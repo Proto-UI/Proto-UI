@@ -51,6 +51,16 @@ function websiteManualChunk(id) {
   // Keep framework icons and deferred components in their own lazy chunks.
   if (/^apps\/www\/src\/generated\/compiled\/wc\/lucide-[\w-]+-icon\.ts$/u.test(modulePath ?? ''))
     return 'preview-wc-icons';
+  // 站点 Select 总是整族同步注册。不要让原型目录的动态入口把它们再次拆散。
+  if (
+    /^packages\/prototypes\/(?:base|brutalist|duostrap|shadcn)\/src\/select\//u.test(
+      modulePath ?? ''
+    )
+  )
+    return 'site-shadcn-controls';
+  // 文档的 Shadcn Tabs 共用同一套 Root、List、Trigger 和 Content。
+  if (/^packages\/prototypes\/(?:base|shadcn)\/src\/tabs\//u.test(modulePath ?? ''))
+    return 'site-tabs';
   // Only the lazy React/Vue/Vue2 adapters use these helpers.
   // Do not pull them into every WC site shell through the broad Base grouping.
   if (

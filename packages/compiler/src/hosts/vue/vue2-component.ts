@@ -219,63 +219,93 @@ export function assembleVue2Module(
     undefined,
     renderBody
   );
-  const instanceState: ts.ObjectLiteralElementLike[] = [property('render', renderFn)];
-  if (contextProviders) instanceState.push(method('provide', [], [ret(object(contextProviders))]));
-  if (handle)
-    instanceState.push(
-      property('handle', call(member(id('Object'), 'freeze'), [object(handle.properties)]))
-    );
   const Vue = id(imports.addDefault('vue', 'Vue'));
-  const legacyFrame = frameName
-    ? vue2InputFrame(vm, Vue, frameName, names.take('$readProps'), names.take('$next'), [
-        ...inputNames,
-      ])
-    : undefined;
-  if (legacyFrame) watchers.unshift(legacyFrame.watch);
-  const hookNames: string[] = [];
-  const hook = (name: string, steps: ts.Statement[]) => {
-    if (!steps.length) return;
-    hookNames.push(name);
-    instanceState.push(method(name, [], steps));
-  };
-  hook('created', watchers);
-  hook('mounted', mount);
-  hook('beforeUpdate', beforeUpdateGeometry);
-  hook('updated', updated);
-  hook('activated', [...activityStep(true), ...bindRoot(true), ...activatedGeometry]);
-  hook('deactivated', [...activityStep(false), ...bindRoot(false)]);
-  hook('beforeDestroy', [...activityStep(false), ...dispose]);
+  const frameSetup: ts.Statement[] = [];
+  if (frameName && state.hasFallback) {
+    const inputs = id(imports.add('@proto.ui/compiler/support/values', 'vue2Inputs'));
+    const keys = Array.from(inputNames, (name) => f.createStringLiteral(name));
+    frameSetup.push(variable(frameName, call(inputs, [Vue, vm, ...keys])));
+  } else if (frameName) {
+    const frame = vue2InputFrame(
+      vm,
+      Vue,
+      frameName,
+      names.take('$readProps'),
+      names.take('$next'),
+      [...inputNames]
+    );
+    frameSetup.push(...frame.setup);
+    watchers.unshift(frame.watch);
+  }
 
-  const key = id(names.take(`${localName}Key`));
-  const instance = vue2Instance(
-    key,
-    id(names.take(`read${localName}Owner`)),
-    createElementType,
-    vnodeType,
-    handle?.typeName,
-    Boolean(contextProviders),
-    hookNames
-  );
-  const attach = call(member(id('Object'), 'defineProperty'), [
-    vm,
-    key,
-    object([property('value', object(instanceState))]),
-  ]);
+  const lifecycle = Object.entries({
+    mounted: mount,
+    beforeUpdate: beforeUpdateGeometry,
+    updated,
+    activated: [...activityStep(true), ...bindRoot(true), ...activatedGeometry],
+    deactivated: [...activityStep(false), ...bindRoot(false)],
+    beforeDestroy: [...activityStep(false), ...dispose],
+  }).filter(([, steps]) => steps.length);
+  const setup: ts.Statement[] = [];
+  let instance: ReturnType<typeof vue2Instance> | undefined;
+  if (state.hasFallback && !handle) {
+    const options = member(vm, '$options');
+    setup.push(stmt(f.createAssignment(member(options, 'render'), renderFn)));
+    if (contextProviders)
+      setup.push(stmt(f.createAssignment(member(options, 'provide'), object(contextProviders))));
+    setup.push(...watchers);
+    for (const [name, steps] of lifecycle) {
+      setup.push(
+        stmt(
+          call(member(vm, '$on'), [f.createStringLiteral(`hook:${name}`), arrow([], block(steps))])
+        )
+      );
+    }
+  } else {
+    if (watchers.length) lifecycle.unshift(['created', watchers]);
+    const key = id(names.take(`${localName}Key`));
+    instance = vue2Instance(
+      key,
+      id(names.take(`read${localName}Owner`)),
+      createElementType,
+      vnodeType,
+      handle?.typeName,
+      Boolean(contextProviders),
+      lifecycle.map(([name]) => name)
+    );
+    const instanceState: ts.ObjectLiteralElementLike[] = [property('render', renderFn)];
+    if (contextProviders)
+      instanceState.push(method('provide', [], [ret(object(contextProviders))]));
+    if (handle)
+      instanceState.push(
+        property('handle', call(member(id('Object'), 'freeze'), [object(handle.properties)]))
+      );
+    for (const [name, steps] of lifecycle) instanceState.push(method(name, [], steps));
+    setup.push(
+      stmt(
+        call(member(id('Object'), 'defineProperty'), [
+          vm,
+          key,
+          object([property('value', object(instanceState))]),
+        ])
+      )
+    );
+  }
   entries.push(
     method(
       'data',
       [],
       [
         variable(vm, f.createThis()),
-        ...(legacyFrame?.setup ?? []),
+        ...frameSetup,
         ...activity,
         ...body,
         ...hooks,
-        stmt(attach),
+        ...setup,
         ret(object([])),
       ]
     ),
-    ...instance.options
+    ...(instance?.options ?? [])
   );
   // Vue 2 does not infer injected instance members from the inject option.
   const ctor = contextInjections.length
@@ -299,7 +329,7 @@ export function assembleVue2Module(
       )
     : Vue;
   return [
-    ...instance.declarations,
+    ...(instance?.declarations ?? []),
     variable(localName, call(member(ctor, 'extend'), [object(entries)])),
   ];
 }

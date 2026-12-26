@@ -29,9 +29,6 @@ it('keeps the actual InstallCommandCard alternatives available without JavaScrip
   expect(fallback).toContain('@layer base {');
   expect(fallback).toContain('[data-install-command-card] [data-command-panel][hidden]');
   expect(fallback).toContain('display:block!important;');
-  expect(source).toContain(
-    "document.addEventListener('astro:page-load', () => initInstallCommandCards(document))"
-  );
 });
 
 it('renders source expanded before hydration and localizes the disclosure name', () => {

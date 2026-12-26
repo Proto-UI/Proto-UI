@@ -53,6 +53,43 @@ const tryFallback = <T, F extends T | undefined>(
 export const prevProp = (prev: unknown, key: string): unknown =>
   prev !== null && typeof prev === 'object' ? (prev as Record<string, unknown>)[key] : undefined;
 
+// Vue 2 assigns normalized props one by one, then replaces propsData. In a
+// slotless child, removing an explicit undefined can leave every prop equal.
+// Queue the same watcher for that patch and publish only the final record.
+export function vue2Inputs<
+  V extends {
+    readonly $props: Record<string, unknown>;
+    readonly $options: { propsData?: object };
+    readonly $parent?: {
+      $on(event: string, callback: () => void): void;
+      $off(event: string, callback: () => void): void;
+    };
+    $on(event: string, callback: () => void): void;
+    $watch<T>(read: () => T, publish: (next: T, prev: T) => void): void;
+  },
+  K extends keyof V & string,
+>(Vue: { observable<T extends object>(value: T): T }, vm: V, ...keys: K[]) {
+  const read = () => Object.freeze({ ...vm.$props }) as Readonly<Pick<V, K>>;
+  let raw = vm.$options.propsData ?? {};
+  const has = (key: K) => Object.hasOwn(raw, key);
+  const frame = Vue.observable({ value: read(), patch: 0, has });
+  const parent = vm.$parent;
+  const queue = () => frame.patch++;
+  parent?.$on('hook:beforeUpdate', queue);
+  vm.$on('hook:beforeDestroy', () => parent?.$off('hook:beforeUpdate', queue));
+  vm.$watch(
+    () => (frame.patch, read()),
+    (next, prev) => {
+      const props = vm.$options.propsData ?? {};
+      if (keys.some((k) => !Object.is(prev[k], next[k]) || has(k) !== Object.hasOwn(props, k))) {
+        raw = props;
+        frame.value = next;
+      }
+    }
+  );
+  return frame;
+}
+
 export const hasVueProp = (raw: unknown, ...keys: string[]): boolean =>
   raw !== null && typeof raw === 'object' && keys.some((key) => Object.hasOwn(raw, key));
 

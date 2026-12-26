@@ -22,37 +22,39 @@ import {
   object,
   registerInput,
   stmt,
+  type VueFallbackSource,
   type VueHostState,
   type VueLocalStorage,
   type VuePublicOwner,
   type VueViewCommit,
 } from './ast.ts';
 
-export function hasFallbackInput(state: VueHostState, name: string) {
-  const camel = vueProp(name);
-  const kebab = eventPropName(name, 'kebab-case');
-  const keys = [...new Set([camel, kebab, name])].map((k) => f.createStringLiteral(k));
-  const hasProp = id(state.imports.add('@proto.ui/compiler/support/values', 'hasVueProp'));
-  if (state.legacy) {
-    return call(hasProp, [member(member(state.vm, '$options'), 'propsData'), ...keys]);
-  }
-  state.vueInst ??= id(state.names.take('$vueInst'));
-  const present = call(hasProp, [
-    f.createPropertyAccessChain(
-      f.createPropertyAccessChain(
-        state.vueInst,
-        f.createToken(ts.SyntaxKind.QuestionDotToken),
-        'vnode'
-      ),
+function createFallbackSource({ names }: VueHostState): VueFallbackSource {
+  const instance = id(names.take('$vueInst'));
+  const tick = id(names.take('$propTick'));
+  return {
+    raw: f.createPropertyAccessChain(
+      f.createPropertyAccessChain(instance, f.createToken(ts.SyntaxKind.QuestionDotToken), 'vnode'),
       undefined,
       'props'
     ),
-    ...keys,
-  ]);
+    tick,
+    instance,
+  };
+}
+
+export function hasFallbackInput(state: VueHostState, name: string) {
+  const camel = vueProp(name);
+  if (state.legacy)
+    return call(member(id(state.frameName!), 'has'), [f.createStringLiteral(camel)]);
+  const kebab = eventPropName(name, 'kebab-case');
+  const keys = [...new Set([camel, kebab, name])].map((k) => f.createStringLiteral(k));
+  const hasProp = id(state.imports.add('@proto.ui/compiler/support/values', 'hasVueProp'));
+  const source = (state.fallbackSource ??= createFallbackSource(state));
+  const present = call(hasProp, [source.raw, ...keys]);
   if (!state.hasOwner) return present;
-  state.propTick ??= id(state.names.take('$propTick'));
   return f.createParenthesizedExpression(
-    f.createBinaryExpression(member(state.propTick, 'value'), ts.SyntaxKind.CommaToken, present)
+    f.createBinaryExpression(member(source.tick, 'value'), ts.SyntaxKind.CommaToken, present)
   );
 }
 
@@ -252,8 +254,23 @@ export function elementVNodeExpr(
   ]);
 }
 
+function registerWatcher(
+  state: VueHostState,
+  read: ts.Expression,
+  effect: ts.Expression,
+  immediate = false
+) {
+  const watch = state.legacy ? member(state.vm, '$watch') : state.vue('watch');
+  const args = [read, effect];
+  if (immediate) args.push(object([property('immediate', f.createTrue())]));
+  const registration = stmt(call(watch, args));
+  if (!state.legacy) return [registration];
+  state.watchers.push(registration);
+  return [];
+}
+
 export function createPublicOwner(state: VueHostState): VuePublicOwner {
-  const { legacy, imports, vm, vue, owner, ownerExpr, watchers } = state;
+  const { imports, owner, ownerExpr } = state;
   return {
     expression: ownerExpr,
     admit(read, check, fallback) {
@@ -273,12 +290,7 @@ export function createPublicOwner(state: VueHostState): VuePublicOwner {
       state.ownerBinding = { statement, liveInputs, reader };
       return [statement];
     },
-    observe(read, accept) {
-      const registration = stmt(call(legacy ? member(vm, '$watch') : vue('watch'), [read, accept]));
-      if (!legacy) return [registration];
-      watchers.push(registration);
-      return [];
-    },
+    observe: (read, accept) => registerWatcher(state, read, accept),
   };
 }
 
@@ -303,16 +315,12 @@ export function bindSync(
   dependencies: readonly ts.Expression[],
   effect: ts.Expression
 ) {
-  const registration = stmt(
-    call(state.legacy ? member(state.vm, '$watch') : state.vue('watch'), [
-      arrow([], f.createArrayLiteralExpression([...dependencies])),
-      effect,
-      object([property('immediate', f.createTrue())]),
-    ])
+  return registerWatcher(
+    state,
+    arrow([], f.createArrayLiteralExpression(dependencies)),
+    effect,
+    true
   );
-  if (!state.legacy) return [registration];
-  state.watchers.push(registration);
-  return [];
 }
 
 export function bindRender(
