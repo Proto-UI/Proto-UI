@@ -92,6 +92,46 @@ def _candidate_jsonls(directory, page, scheme, backdrop=None):
     return out
 
 
+def _normalise_box_rows(use, image_size=None):
+    found = []
+    for idx, entry in enumerate(use):
+        frame = entry.get("frame")
+        pixel = entry.get("pixel_frame")
+        if not (isinstance(frame, list) and len(frame) == 4) and not (
+            isinstance(pixel, list) and len(pixel) == 4
+        ):
+            continue
+        if isinstance(frame, list) and len(frame) == 4:
+            try:
+                pf = [float(v) for v in frame]
+            except (TypeError, ValueError):
+                continue
+        else:
+            scale = float(entry.get("scale", 1.0) or 1.0)
+            pf = [float(v) / scale for v in pixel]
+        if pf[2] <= 2 or pf[3] <= 2 or any(abs(v) > 1e6 for v in pf):
+            continue
+        try:
+            scale = float(entry.get("scale", 1.0))
+        except (TypeError, ValueError):
+            scale = 1.0
+        if scale <= 0 or scale > 10:
+            scale = 1.0
+        if isinstance(pixel, list) and len(pixel) == 4:
+            try:
+                px = [float(v) for v in pixel]
+            except (TypeError, ValueError):
+                px = [pf[0] * scale, pf[1] * scale, pf[2] * scale, pf[3] * scale]
+        else:
+            px = [pf[0] * scale, pf[1] * scale, pf[2] * scale, pf[3] * scale]
+        label = str(entry.get("label") or entry.get("text") or entry.get("title") or "")
+        cid = entry.get("id") or entry.get("accessibilityIdentifier")
+        if not cid:
+            cid = label or entry.get("class") or "item-%d" % idx
+        found.append({"id": str(cid), "label": label, "point_frame": pf, "pixel_frame": px})
+    return found
+
+
 def load_boxes(directory, page, scheme, backdrop=None, image_size=None):
     """Normalised control boxes: [{id, label, point_frame, pixel_frame}] in top-left screen coordinates."""
     rows = []
@@ -100,42 +140,7 @@ def load_boxes(directory, page, scheme, backdrop=None, image_size=None):
         parsed = _read_jsonl(path)
         # Prefer our explicit probe control entries over raw view-tree dumps.
         tagged = [r for r in parsed if r.get("probe") or "id" in r]
-        use = tagged if tagged else parsed
-        found = []
-        for idx, entry in enumerate(use):
-            frame = entry.get("frame")
-            pixel = entry.get("pixel_frame")
-            if not (isinstance(frame, list) and len(frame) == 4) and not (
-                isinstance(pixel, list) and len(pixel) == 4
-            ):
-                continue
-            if isinstance(frame, list) and len(frame) == 4:
-                try:
-                    pf = [float(v) for v in frame]
-                except (TypeError, ValueError):
-                    continue
-            else:
-                scale = float(entry.get("scale", 1.0) or 1.0)
-                pf = [float(v) / scale for v in pixel]
-            if pf[2] <= 2 or pf[3] <= 2 or any(abs(v) > 1e6 for v in pf):
-                continue
-            scale = entry.get("scale", 1.0)
-            try:
-                scale = float(scale)
-            except (TypeError, ValueError):
-                scale = 1.0
-            if scale <= 0 or scale > 10:
-                scale = 1.0
-            if isinstance(pixel, list) and len(pixel) == 4:
-                px = [float(v) for v in pixel]
-            else:
-                px = [pf[0] * scale, pf[1] * scale, pf[2] * scale, pf[3] * scale]
-            label = str(entry.get("label") or entry.get("text") or entry.get("title") or "")
-            cid = entry.get("id") or entry.get("accessibilityIdentifier")
-            if not cid:
-                cid = label or entry.get("class") or "item-%d" % idx
-            found.append({"id": str(cid), "label": label, "point_frame": pf, "pixel_frame": px})
-        # Only stop at a candidate file that actually yielded boxes; merge otherwise identical sets.
+        found = _normalise_box_rows(tagged if tagged else parsed)
         if found:
             new_ids = {b["id"] for b in found if b["id"] not in {x["id"] for x in rows}}
             rows.extend([b for b in found if b["id"] in new_ids])
@@ -458,11 +463,30 @@ def compute_pull_metrics(samples, down_t, up_t, rest):
 
     rest = (midX0, midY0, w0, h0, a0, d0, tx0, ty0). Returns scale/pull/rise/settle metrics.
     `dx`, `dy` are the signed layer-centre displacements at peak absolute excursion (screen points).
+    Layer logs are change-only (`Clock.note`/`LayerLog.note` write `at` only when values change), so
+    carry the last known state into the window and hold it forward rather than dropping sparse records.
     """
     mid_x0, mid_y0, w0, h0, a0, d0, tx0, ty0 = rest
+    if w0 <= 0 or h0 <= 0 or not samples:
+        return None
     lo, hi = down_t - 60.0, up_t + 1500.0
-    window = [(t, v) for (t, v) in samples if lo <= t <= hi]
-    if len(window) < 3 or w0 <= 0 or h0 <= 0:
+    ordered = sorted(samples, key=lambda item: item[0])
+
+    def state_at(t):
+        state = None
+        for st, sv in ordered:
+            if st <= t:
+                state = sv
+            else:
+                break
+        return state if state is not None else ordered[0][1]
+
+    # Merge in-window change records with carried baseline, release point and window end hold.
+    by_time = {}
+    for t, v in [(lo, state_at(lo))] + [(t, v) for (t, v) in ordered if lo < t < hi] + [(up_t, state_at(up_t)), (hi, state_at(hi))]:
+        by_time[round(t, 3)] = (t, v)
+    window = [by_time[k] for k in sorted(by_time)]
+    if not window:
         return None
     scales_x, scales_y, pos_dx, pos_dy, txs, tys, acts, ts = [], [], [], [], [], [], [], []
     for t, v in window:
@@ -581,6 +605,14 @@ def analyze_magnetic(root):
         if cache_key not in boxes_cache:
             boxes_cache[cache_key] = load_boxes(s["dir"], page, scheme, backdrop)
         boxes = boxes_cache[cache_key]
+        # Context-menu pulls happen inside a probe-overlays-all app session after the menu opens;
+        # ProbeAllTouch saves those rows' boxes to boxes-<page>-<scheme>-<backdrop>.jsonl so touch-downs
+        # on menu rows resolve to context-* controls rather than underlying page controls.
+        extra_path = os.path.join(s["dir"], "boxes-%s-%s-%s.jsonl" % (page, scheme, backdrop or ""))
+        if backdrop and os.path.isfile(extra_path):
+            extra_rows = _normalise_box_rows(_read_jsonl(extra_path))
+            known = {b["id"] for b in boxes}
+            boxes = boxes + [b for b in extra_rows if b["id"] not in known]
         if not boxes:
             continue
         for g in s["gestures"]:
@@ -612,12 +644,18 @@ def analyze_magnetic(root):
             if chosen_box is None:
                 continue
             matched = _match_layer_for_box(s["series"], chosen_box["point_frame"], down_t)
-            finger_end = g["up_pos"]
-            for (mt, mxy) in g["moves"]:
-                if mt >= down_t:
-                    finger_end = mxy
-            fx, fy = finger_end[0] - dx_pt, finger_end[1] - dy_pt
-            finger_dist = math.hypot(fx, fy)
+            # Returning pulls (-back) end back at the press point, so measure the peak finger
+            # excursion from the touch-down position across moves and release rather than last move.
+            best_dist, fx, fy = 0.0, 0.0, 0.0
+            candidates = [mxy for (mt, mxy) in g["moves"] if down_t <= mt <= (up_t if up_t is not None else mt)]
+            if up_t is not None:
+                candidates.append(g["up_pos"])
+            for mxy in candidates:
+                ox, oy = mxy[0] - dx_pt, mxy[1] - dy_pt
+                d = math.hypot(ox, oy)
+                if d > best_dist:
+                    best_dist, fx, fy = d, ox, oy
+            finger_dist = best_dist
             if matched is None:
                 continue
             lid, rest = matched

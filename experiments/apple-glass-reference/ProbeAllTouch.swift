@@ -158,6 +158,22 @@ final class ProbeAllTouch: XCTestCase {
     print("MEASURED still \(stem) boxes \(list.count) scale \(scale)")
   }
 
+  private func writeBoxesFile(_ name: String, list: [Box], scale: Double) {
+    let lines: [String] = list.compactMap { box in
+      let f = box.rect
+      let obj: [String: Any] = [
+        "probe": true, "id": box.id, "label": box.label,
+        "frame": [Double((f.minX * 100).rounded() / 100), Double((f.minY * 100).rounded() / 100),
+                  Double((f.width * 100).rounded() / 100), Double((f.height * 100).rounded() / 100)],
+        "scale": scale,
+      ]
+      guard let data = try? JSONSerialization.data(withJSONObject: obj, options: .sortedKeys) else { return nil }
+      return String(decoding: data, as: UTF8.self)
+    }
+    let text = lines.isEmpty ? "" : lines.joined(separator: "\n") + "\n"
+    try? Data(text.utf8).write(to: framesDir().appending(path: name))
+  }
+
   @MainActor private func saveGlowShot(_ stem: String, _ kind: String, _ id: String) {
     let name = "\(stem)-\(kind)-\(id).png"
     let data = XCUIScreen.main.screenshot().pngRepresentation
@@ -212,8 +228,12 @@ final class ProbeAllTouch: XCTestCase {
     let (add, addName) = try call(record, "addPointerEventPath:", Add.self)
     add(record, addName, touch)
     let (send, sendName) = try call(record, "synthesizeWithError:", Send.self)
-    let ok = send(record, sendName, nil as UnsafeMutableRawPointer?)
-    print("MEASURED finger \(tag) sent \(ok)")
+    guard send(record, sendName, nil as UnsafeMutableRawPointer?) else {
+      throw NSError(
+        domain: "ProbeAllTouch", code: 2,
+        userInfo: [NSLocalizedDescriptionKey: "XCSynthesizedEventRecord synthesis failed for \(tag)"])
+    }
+    print("MEASURED finger \(tag) sent true")
   }
 
   /// Touch down outside a control, glide across it at about 60 pt/s and lift outside. A lossless PNG is taken
@@ -240,10 +260,21 @@ final class ProbeAllTouch: XCTestCase {
     }
     path.append((end, 0.25 + travel + 0.35))
 
+    final class FailureBox: @unchecked Sendable {
+      private let lock = NSLock()
+      private var error: Error?
+      func save(_ e: Error) { lock.lock(); error = e; lock.unlock() }
+      func read() -> Error? { lock.lock(); defer { lock.unlock() }; return error }
+    }
     let done = Flag()
+    let failure = FailureBox()
     let dispatchPath = path
     DispatchQueue.global(qos: .userInitiated).async { [self] in
-      try? finger(dispatchPath, tag: "glide-\(id)")
+      do {
+        try finger(dispatchPath, tag: "glide-\(id)")
+      } catch {
+        failure.save(error)
+      }
       done.set(true)
     }
     // Midpoint of the glide across the control, in seconds from synthesis start.
@@ -254,6 +285,12 @@ final class ProbeAllTouch: XCTestCase {
     saveGlowShot(stem, "glide", id)
     let deadline = Date().addingTimeInterval(Double(path.last!.time) + 5)
     while !done.get(), Date() < deadline { Thread.sleep(forTimeInterval: 0.1) }
+    if let error = failure.read() { throw error }
+    guard done.get() else {
+      throw NSError(
+        domain: "ProbeAllTouch", code: 3,
+        userInfo: [NSLocalizedDescriptionKey: "glide synthesis timed out for \(id)"])
+    }
     Thread.sleep(forTimeInterval: 0.6)
   }
 
@@ -395,6 +432,22 @@ final class ProbeAllTouch: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
       }
       if app.buttons["Copy"].firstMatch.waitForExistence(timeout: 5) {
+        // Persist context-row boxes alongside this app session's page metadata so analyze_magnetic
+        // attributes context-row pulls to context-* rather than to underlying page controls.
+        var contextList: [Box] = []
+        for (cid, title) in [("context-copy", "Copy"), ("context-share", "Share"), ("context-delete", "Delete")] {
+          let row = app.buttons[title].firstMatch
+          if row.exists { contextList.append(Box(id: cid, rect: row.frame, label: title)) }
+        }
+        let contextUnion = contextList.map(\.rect).reduce(CGRect.null) { $0.union($1) }
+        if !contextUnion.isNull {
+          contextList.append(Box(id: "context-menu-surface", rect: contextUnion.insetBy(dx: -12, dy: -12), label: "Context menu"))
+        }
+        let ctxShot = XCUIScreen.main.screenshot()
+        let ctxPx = UIImage(data: ctxShot.pngRepresentation)?.cgImage?.width ?? Int(app.frame.width)
+        writeBoxesFile(
+          "boxes-probe-overlays-all-\(scheme)-refraction.jsonl", list: contextList,
+          scale: Double(ctxPx) / Double(max(app.frame.width, 1)))
         for title in ["Copy", "Delete"] {
           let row = app.buttons[title].firstMatch
           if row.exists { try pullPair(row.frame, name: "context-row-\(title)") }
@@ -462,14 +515,20 @@ final class ProbeAllPointerTouch: XCTestCase {
     return app
   }
 
-  @MainActor private func saveBoxes(_ stem: String, ids: [String], app: XCUIApplication) throws {
+  @MainActor private func saveBoxes(
+    _ stem: String, ids: [String], extra: [(id: String, element: XCUIElement)] = [], app: XCUIApplication
+  ) throws {
     let shot = XCUIScreen.main.screenshot()
     try shot.pngRepresentation.write(to: framesDir().appending(path: "\(stem)-rest.png"))
     let pixelWidth = CGFloat(UIImage(data: shot.pngRepresentation)?.cgImage?.width ?? 1170)
     let scale = pixelWidth / max(app.frame.width, 1)
+    var pairs: [(id: String, element: XCUIElement)] = ids.map {
+      (id: $0, element: $0 == "search-field" ? app.searchFields.firstMatch : query($0, app))
+    } + extra
+    var seen = Set<String>()
+    pairs = pairs.filter { seen.insert($0.id).inserted }
     var lines: [String] = []
-    for id in ids {
-      let element = id == "search-field" ? app.searchFields.firstMatch : query(id, app)
+    for (id, element) in pairs {
       guard element.exists, element.frame.width > 2, element.frame.height > 2 else { continue }
       let f = element.frame
       let obj: [String: Any] = [
@@ -554,18 +613,34 @@ final class ProbeAllPointerTouch: XCTestCase {
 
     for scheme in ["light", "dark"] {
       let app = try launch("probe-overlays-all", scheme, "refraction")
-      // Switch pointer to tab bar items and open Menu with a click to hover/press menu rows.
-      for tab in ["One", "Two", "Three"] {
-        let button = app.tabBars.buttons[tab].firstMatch
-        cross(button, id: "tab-\(tab)", stem: "probe-overlays-all-\(scheme)-refraction", in: app)
+      // Park pointer away from controls, then store tab-item boxes together with a clean resting baseline.
+      app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 2, dy: 2)).hover()
+      Thread.sleep(forTimeInterval: 0.5)
+      let tabExtra: [(id: String, element: XCUIElement)] = ["One", "Two", "Three"].map {
+        (id: "tab-\($0)", element: app.tabBars.buttons[$0].firstMatch)
+      }
+      let overlaysStem = "probe-overlays-all-\(scheme)-refraction"
+      try saveBoxes(overlaysStem, ids: overlayIDs, extra: tabExtra, app: app)
+      for (id, element) in tabExtra {
+        cross(element, id: id, stem: overlaysStem, in: app)
       }
       let menu = query("menu-trigger", app)
       if menu.waitForExistence(timeout: 4) {
-        cross(menu, id: "menu-trigger", stem: "probe-overlays-all-\(scheme)-refraction", in: app)
+        cross(menu, id: "menu-trigger", stem: overlaysStem, in: app)
         menu.click()
         Thread.sleep(forTimeInterval: 1.0)
-        for title in ["Menu One", "Menu Two", "Delete"] {
-          cross(app.buttons[title].firstMatch, id: "menu-\(title)", stem: "probe-overlays-all-\(scheme)-refraction", in: app)
+        // Menu-open resting baseline and safe_id-normalised menu-* IDs so hover diffs do not compare
+        // against the underlying closed-menu page or fall back to full-screen crops.
+        let menuStem = "probe-overlays-menu-\(scheme)-refraction"
+        let menuPairs: [(id: String, element: XCUIElement, title: String)] = [
+          ("menu-one", app.buttons["Menu One"].firstMatch, "Menu One"),
+          ("menu-two", app.buttons["Menu Two"].firstMatch, "Menu Two"),
+          ("menu-delete", app.buttons["Delete"].firstMatch, "Delete"),
+        ]
+        let menuExtra: [(id: String, element: XCUIElement)] = menuPairs.map { ($0.id, $0.element) }
+        try saveBoxes(menuStem, ids: [], extra: menuExtra, app: app)
+        for (id, element, _) in menuPairs {
+          cross(element, id: id, stem: menuStem, in: app)
         }
       }
 

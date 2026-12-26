@@ -14,6 +14,7 @@ from analyze_probe import (
     analyze_magnetic,
     analyze_translucency,
     classify_translucency,
+    compute_pull_metrics,
     load_boxes,
     pixel_box,
 )
@@ -241,6 +242,116 @@ class MagneticTests(unittest.TestCase):
             magnetic = {c["id"]: c for c in summary["magnetic"]}
             self.assertTrue(magnetic["row-one"]["magnetic"])
             self.assertNotIn("row-untouched", magnetic)  # listed in MD table with pulls = 0
+
+    def test_returning_pull_uses_peak_finger_excursion(self):
+        # Finger presses inside btn-glass, pulls +80 X and returns to start before releasing (-back style).
+        # Layer follows by ~30 pt during excursion; using only the final move would measure finger_dist=0.
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_boxes(
+                tmp,
+                "probe-buttons-all-light-refraction",
+                [{"id": "btn-glass", "frame": [100, 100, 120, 44], "scale": 1}],
+            )
+            lines = [
+                "0.0\tstart\t-page probe-buttons-all -scheme light -backdrop refraction",
+                "0.0\tlayer 1\tCALayer of MockView",
+            ]
+            # Change-only records: rest before 400 ms, displaced between 800 and 1900 ms, rest after 2500 ms.
+            for t, dx in [(50.0, 0.0), (800.0, 30.0), (1900.0, 30.0), (2500.0, 0.0)]:
+                lines.append("%.1f\tat 1\t%.3f 122 120 44 1 0 0 1 %.3f 0 1" % (t, 160 + dx, dx))
+            lines += [
+                "400.0\ttouch down\t160 122",
+                "700.0\ttouch move\t200 122",
+                "1000.0\ttouch move\t240 122",
+                "1300.0\ttouch move\t200 122",
+                "1800.0\ttouch move\t160 122",
+                "2300.0\ttouch up\t160 122",
+            ]
+            with open(os.path.join(tmp, "motion-returning.log"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+            events = analyze_magnetic(tmp)[1]
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0]["id"], "btn-glass")
+            self.assertGreaterEqual(events[0]["finger_dist"], 75.0)
+            self.assertGreaterEqual(events[0]["max_abs_dx"], 29.0)
+            self.assertTrue(events[0]["magnetic"])
+
+    def test_change_only_logs_keep_sparse_and_unchanged_controls(self):
+        # Pure function: unchanged control with one sample before the window still yields metrics.
+        rest = (160.0, 122.0, 120.0, 44.0, 1.0, 1.0, 0.0, 0.0)
+        metrics = compute_pull_metrics([(50.0, [160, 122, 120, 44, 1, 0, 0, 1, 0, 0, 1])], 1000.0, 2000.0, rest)
+        self.assertIsNotNone(metrics)
+        self.assertEqual(metrics["max_abs_dx"], 0.0)
+        self.assertEqual(metrics["max_scale_x"], 1.0)
+        self.assertIsNotNone(metrics["release_settle_ms"])
+
+        # End-to-end: sparse press/release jump (3 change samples total) + untouched layer both reported.
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_boxes(
+                tmp,
+                "probe-buttons-all-light-refraction",
+                [
+                    {"id": "btn-swell", "frame": [100, 100, 120, 44], "scale": 1},
+                    {"id": "btn-still", "frame": [100, 200, 120, 44], "scale": 1},
+                ],
+            )
+            lines = [
+                "0.0\tstart\t-page probe-buttons-all -scheme light -backdrop refraction",
+                "0.0\tlayer 1\tCALayer of MockView",
+                "0.0\tlayer 2\tCALayer of MockView",
+                "50.0\tat 1\t160 122 120 44 1 0 0 1 0 0 1",
+                "50.0\tat 2\t160 222 120 44 1 0 0 1 0 0 1",
+                # Press at 1000 ms: instant scale+shift change at 1060 ms, revert at 1400 ms.
+                "1060.0\tat 1\t184 122 138 50.6 1.15 0 0 1.15 0 0 1",
+                "1400.0\tat 1\t160 122 120 44 1 0 0 1 0 0 1",
+                "1000.0\ttouch down\t160 122",
+                "1600.0\ttouch move\t240 122",
+                "2000.0\ttouch up\t240 122",
+                "3000.0\ttouch down\t160 222",
+                "3600.0\ttouch move\t230 222",
+                "3800.0\ttouch up\t230 222",
+            ]
+            with open(os.path.join(tmp, "motion-sparse.log"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+            events = analyze_magnetic(tmp)[1]
+            by_id = {e["id"]: e for e in events}
+            self.assertIn("btn-swell", by_id)
+            self.assertIn("btn-still", by_id)
+            self.assertAlmostEqual(by_id["btn-swell"]["max_scale_x"], 1.15, places=3)
+            self.assertGreater(by_id["btn-swell"]["max_abs_dx"], 20.0)
+            self.assertFalse(by_id["btn-still"]["magnetic"])
+            self.assertFalse(by_id["btn-still"]["swell"])
+            self.assertEqual(by_id["btn-still"]["pulls"] if "pulls" in by_id["btn-still"] else 1, 1)
+
+    def test_context_box_metadata_matched_for_overlay_session(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Standard page jsonl has underlying controls; boxes-*.jsonl adds open context menu rows.
+            _write_boxes(
+                tmp,
+                "probe-overlays-all-light-refraction",
+                [{"id": "list-row-1", "frame": [20, 40, 350, 44], "scale": 1}],
+            )
+            _write_boxes(
+                tmp,
+                "boxes-probe-overlays-all-light-refraction",
+                [{"id": "context-copy", "frame": [90, 150, 180, 42], "scale": 1}],
+            )
+            lines = [
+                "0.0\tstart\t-page probe-overlays-all -scheme light -backdrop refraction",
+                "0.0\tlayer 7\tCALayer of ContextMenu",
+                "50.0\tat 7\t180 171 180 42 1 0 0 1 0 0 1",
+                "900.0\tat 7\t205 171 188 44 1.04 0 0 1.04 0 0 1",
+                "1900.0\tat 7\t180 171 180 42 1 0 0 1 0 0 1",
+                "400.0\ttouch down\t170 170",
+                "1000.0\ttouch move\t250 170",
+                "1600.0\ttouch move\t190 170",
+                "2100.0\ttouch up\t170 170",
+            ]
+            with open(os.path.join(tmp, "motion-probe-overlays.log"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+            events = analyze_magnetic(tmp)[1]
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0]["id"], "context-copy")
 
 
 if __name__ == "__main__":

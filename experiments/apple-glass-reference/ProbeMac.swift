@@ -183,6 +183,35 @@ private struct Native: NSViewRepresentable {
   return found
 }
 
+/// Screen top-left rects for native tab selectors (NSTabViewButton / tab-bar NSButtons), not content panes.
+@MainActor private func findTabSelectors() -> [String: CGRect] {
+  let labels = ["General", "Privacy", "Advanced"]
+  let ids = ["tab-general", "tab-privacy", "tab-advanced"]
+  var candidates: [(title: String, rect: CGRect)] = []
+  func walk(_ view: NSView, win: NSWindow) {
+    let cls = NSStringFromClass(type(of: view))
+    let title = (view as? NSButton)?.title ?? ""
+    let isSelector = cls.contains("TabViewButton") || (view is NSButton && labels.contains(title) && view.bounds.height <= 48)
+    if isSelector, view.bounds.width > 12, view.bounds.height > 6 {
+      let r = topLeftRect(win.convertToScreen(view.convert(view.bounds, to: nil)))
+      if r.width > 10, r.height > 6 { candidates.append((title, r)) }
+    }
+    for sub in view.subviews { walk(sub, win: win) }
+  }
+  for win in NSApp.windows where win.isVisible {
+    if let content = win.contentView { walk(content, win: win) }
+  }
+  var found: [String: CGRect] = [:]
+  for (i, label) in labels.enumerated() {
+    if let hit = candidates.first(where: { $0.title == label }) { found[ids[i]] = hit.rect }
+  }
+  let ordered = candidates.map(\.rect).sorted { $0.minX < $1.minX }
+  for (i, id) in ids.enumerated() where found[id] == nil && i < ordered.count {
+    found[id] = ordered[i]
+  }
+  return found
+}
+
 // MARK: - Real cursor driver (CGEvent HID tap + NSEvent fallback)
 
 @MainActor private final class Cursor {
@@ -231,9 +260,10 @@ private struct Native: NSViewRepresentable {
       default: .mouseMoved
       }
     let win = targetWindow(at: p)
+    let winLocation = win?.convertPoint(fromScreen: p) ?? p
     let pressure: Float = nsType == .leftMouseUp || nsType == .mouseMoved ? 0 : 1
     if let ev = NSEvent.mouseEvent(
-      with: nsType, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+      with: nsType, location: winLocation, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
       windowNumber: win?.windowNumber ?? 0, context: nil, eventNumber: fallbackSent, clickCount: Int(clickCount),
       pressure: pressure)
     {
@@ -244,8 +274,9 @@ private struct Native: NSViewRepresentable {
         let winRef = win
         later(0.9) { [weak self] in
           guard let self else { return }
+          let upLocation = winRef?.convertPoint(fromScreen: p) ?? p
           if let up = NSEvent.mouseEvent(
-            with: .leftMouseUp, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            with: .leftMouseUp, location: upLocation, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
             windowNumber: winRef?.windowNumber ?? 0, context: nil, eventNumber: self.fallbackSent, clickCount: 1,
             pressure: 0)
           {
@@ -304,9 +335,9 @@ private struct Native: NSViewRepresentable {
 
 // MARK: - JSONL boxes
 
-@MainActor private func writeBoxes(path: String, extra: [String: CGRect]) {
-  var boxes = TagRegistry.all()
-  for (key, value) in extra { boxes[key] = value }
+@MainActor private func writeBoxes(path: String, extra: [String: CGRect], only: [String: CGRect]? = nil) {
+  var boxes = only ?? TagRegistry.all()
+  if only == nil { for (key, value) in extra { boxes[key] = value } }
   let mainWin = NSApp.windows.first { $0.isVisible && $0.canBecomeKey }
   let scale = mainWin?.backingScaleFactor ?? NSScreen.screens[0].backingScaleFactor
   var lines: [String] = []
@@ -552,13 +583,13 @@ private struct NavigationPage: View {
       }
       TabView(selection: $state.tab) {
         Tab("General", systemImage: "gearshape", value: 1) {
-          Text("General pane").frame(width: 500, height: 70).background(TagBox("tab-general"))
+          Text("General pane").frame(width: 500, height: 70)
         }
         Tab("Privacy", systemImage: "hand.raised", value: 2) {
-          Text("Privacy pane").frame(width: 500, height: 70).background(TagBox("tab-privacy"))
+          Text("Privacy pane").frame(width: 500, height: 70)
         }
         Tab("Advanced", systemImage: "slider.horizontal.3", value: 3) {
-          Text("Advanced pane").frame(width: 500, height: 70).background(TagBox("tab-advanced"))
+          Text("Advanced pane").frame(width: 500, height: 70)
         }
       }
       .frame(width: 560, height: 130)
@@ -667,7 +698,8 @@ private struct ProbeRoot: View {
   private let scheme = options.string(forKey: "scheme") ?? "light"
   private let backdrop = options.string(forKey: "backdrop") ?? "plain"
   private var outDir = "/tmp"
-  private var extraBoxes: [String: CGRect] = [:]
+  private var activeStem: String?
+  private var activeItems: [Item]?
   private var cursor: Cursor?
   private var lastPoint = NSPoint(x: 40, y: 40)
 
@@ -744,11 +776,17 @@ private struct ProbeRoot: View {
   }
 
   private func saveBoxes() {
-    writeBoxes(path: outDir + "/\(combo).jsonl", extra: extraBoxes)
+    let stem = activeStem ?? combo
+    if let activeItems {
+      writeBoxes(path: outDir + "/\(stem).jsonl", extra: [:], only: currentRects(activeItems))
+    } else {
+      // Base JSONL carries only controls present on the resting underlying page (never overlay boxes).
+      writeBoxes(path: outDir + "/\(stem).jsonl", extra: [:], only: TagRegistry.all())
+    }
   }
 
-  private func capture(_ suffix: String) {
-    let path = outDir + "/\(combo)-\(suffix).png"
+  private func capture(_ suffix: String, stem: String? = nil) {
+    let path = outDir + "/\(stem ?? activeStem ?? combo)-\(suffix).png"
     let process = Process()
     process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
     process.arguments = ["-x", path]
@@ -789,12 +827,33 @@ private struct ProbeRoot: View {
   }
 
   private func runBaseProbe() {
+    if page == "navigation" {
+      let nonTabs = staticTargets().filter { !$0.hasPrefix("tab-") }
+      let items: [Item] = nonTabs.map { id in (id: id, rect: { TagRegistry.rect(id) }) }
+      runList(items, index: 0) {
+        self.runTabs(index: 0)
+      }
+      return
+    }
     let items: [Item] = staticTargets().map { id in (id: id, rect: { TagRegistry.rect(id) }) }
     runList(items, index: 0) {
       if self.page == "overlays" {
         self.runOverlayGroup(self.overlayPlan(), index: 0)
       } else {
         self.finish()
+      }
+    }
+  }
+
+  /// Select and probe each native tab selector (General, Privacy, Advanced) in turn.
+  private func runTabs(index: Int) {
+    let ids = ["tab-general", "tab-privacy", "tab-advanced"]
+    guard index < ids.count else { finish(); return }
+    let id = ids[index]
+    state.tab = index + 1
+    later(0.5) {
+      self.runControlSteps(id: id, resolve: { findTabSelectors()[id] }, holdHover: 0.5) {
+        self.runTabs(index: index + 1)
       }
     }
   }
@@ -842,13 +901,11 @@ private struct ProbeRoot: View {
     let found = findButtons(titles: titles)
     var out: [Item] = []
     for title in titles {
-      guard let box = found[title] else { continue }
+      guard found[title] != nil else { continue }
       let id = "\(prefix)-\(title.lowercased())"
-      extraBoxes[id] = box
       let titleCopy = title
       out.append((id, { findButtons(titles: [titleCopy])[titleCopy] }))
     }
-    saveBoxes()
     return out
   }
 
@@ -868,11 +925,7 @@ private struct ProbeRoot: View {
     guard let win = menuWin else { return [] }
     var out: [Item] = []
     for (i, name) in ["new-item", "duplicate", "delete"].enumerated() {
-      let dy = 24 + CGFloat(i) * 26
       let id = "menu-\(name)"
-      let box = CGRect(
-        x: win.frame.minX + 10, y: screenHeight() - win.frame.maxY + dy, width: max(win.frame.width - 20, 40), height: 24)
-      extraBoxes[id] = box
       out.append((
         id,
         {
@@ -882,7 +935,6 @@ private struct ProbeRoot: View {
             width: max(win.frame.width - 20, 40), height: 24)
         }))
     }
-    saveBoxes()
     return out
   }
 
@@ -892,11 +944,30 @@ private struct ProbeRoot: View {
     group.open()
     later(1.3) {
       let items = group.items()
+      // Capture this open overlay's own resting baseline and matching JSONL before hovering controls,
+      // so glow compares open-overlay states against the open overlay rather than the underlying page.
+      let stem = "overlays-\(group.name)-\(self.scheme)-\(self.backdrop)"
+      self.activeStem = stem
+      self.activeItems = items
+      self.saveBoxes()
+      self.capture("rest", stem: stem)
       self.runList(items, index: 0) {
         group.close()
-        later(0.8) { self.runOverlayGroup(plan, index: index + 1) }
+        later(0.8) {
+          self.activeStem = nil
+          self.activeItems = nil
+          self.runOverlayGroup(plan, index: index + 1)
+        }
       }
     }
+  }
+
+  private func currentRects(_ items: [Item]) -> [String: CGRect] {
+    var out: [String: CGRect] = [:]
+    for item in items {
+      if let r = item.rect(), r.width > 2, r.height > 2 { out[item.id] = r }
+    }
+    return out
   }
 
   private func runList(_ targets: [Item], index: Int, onDone: @escaping @MainActor () -> Void) {
