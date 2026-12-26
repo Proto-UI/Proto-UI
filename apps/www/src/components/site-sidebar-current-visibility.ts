@@ -1,5 +1,7 @@
 import { sidebarDisclosureLease } from './site-sidebar-disclosure-policy';
 
+export const SIDEBAR_SCROLL_STORAGE_KEY = 'proto-ui:docs-sidebar-scroll-top';
+
 /** One route-entry layout request. Article identity remains Starlight's native
  * aria-current=page link; this helper never owns selection, focus or navigation. */
 const owners = new WeakMap<HTMLElement, () => void>();
@@ -21,18 +23,73 @@ export function nearestSidebarScroller(
     }
     if (!node || node === document.body || node === document.documentElement) return null;
     if (!(node instanceof view.HTMLElement)) continue;
-    const style = view.getComputedStyle(node);
-    if (
-      node.clientHeight > 0 &&
-      node.scrollHeight > node.clientHeight &&
-      /^(auto|scroll|overlay)$/.test(style.overflowY)
-    )
-      return node;
+    if (isScrollableElement(node, view)) return node;
   }
   return null;
 }
 
-export function nearestEdgeScrollTop(input: {
+function isScrollableElement(element: HTMLElement, view: Window): boolean {
+  const style = view.getComputedStyle(element);
+  return (
+    element.clientHeight > 0 &&
+    element.scrollHeight > element.clientHeight &&
+    /^(auto|scroll|overlay)$/.test(style.overflowY)
+  );
+}
+
+function primarySidebarScroller(boundary: HTMLElement): HTMLElement | null {
+  const view = boundary.ownerDocument.defaultView;
+  if (!view) return null;
+  if (isScrollableElement(boundary, view)) return boundary;
+  const pane =
+    boundary.querySelector<HTMLElement>('#starlight__sidebar') ??
+    boundary.querySelector<HTMLElement>('.sidebar-pane');
+  if (pane && isScrollableElement(pane, view)) return pane;
+  return null;
+}
+
+function readSavedSidebarScrollTop(view: Window | null): number | null {
+  if (!view) return null;
+  try {
+    const raw = view.sessionStorage.getItem(SIDEBAR_SCROLL_STORAGE_KEY);
+    if (raw === null) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSidebarScrollTop(scroller: HTMLElement): void {
+  const view = scroller.ownerDocument.defaultView;
+  if (!view || scroller.clientHeight <= 0 || scroller.scrollHeight <= scroller.clientHeight) return;
+  try {
+    view.sessionStorage.setItem(
+      SIDEBAR_SCROLL_STORAGE_KEY,
+      String(Math.max(0, scroller.scrollTop))
+    );
+  } catch {
+    /* Optional session persistence; never break navigation or sandboxed frames. */
+  }
+}
+
+export function restoreSidebarScrollTop(boundary: HTMLElement): boolean {
+  const view = boundary.ownerDocument.defaultView;
+  const saved = readSavedSidebarScrollTop(view);
+  if (saved === null) return false;
+  const scroller = primarySidebarScroller(boundary);
+  if (!scroller) return false;
+  scroller.scrollTop = Math.min(scroller.scrollHeight - scroller.clientHeight, saved);
+  return true;
+}
+
+export function restoreSiteSidebarScrollTop(document: Document): void {
+  document.querySelectorAll<HTMLElement>('.docs-sidebar').forEach((boundary) => {
+    restoreSidebarScrollTop(boundary);
+  });
+}
+
+export function revealScrollTop(input: {
   top: number;
   bottom: number;
   viewportTop: number;
@@ -41,12 +98,12 @@ export function nearestEdgeScrollTop(input: {
   scrollHeight: number;
 }): number {
   const { top, bottom, viewportTop, viewportHeight, scrollTop, scrollHeight } = input;
-  const end = viewportTop + viewportHeight;
+  const itemHeight = bottom - top;
   const delta =
-    top < viewportTop || bottom - top > viewportHeight
+    itemHeight > viewportHeight
       ? top - viewportTop
-      : bottom > end
-        ? bottom - end
+      : top < viewportTop || bottom > viewportTop + viewportHeight
+        ? (top + bottom - viewportHeight) / 2 - viewportTop
         : 0;
   return Math.max(0, Math.min(Math.max(0, scrollHeight - viewportHeight), scrollTop + delta));
 }
@@ -67,6 +124,7 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
   let stableFrames = 0;
   let previousGeometry = '';
   let measured = false;
+  let restoredSavedScroll = false;
   let policyWaiting = false;
   let policyGeneration = 0;
   let releasePolicyWait: (() => void) | undefined;
@@ -81,6 +139,10 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
   let scrollOwner: HTMLElement | null = null;
   const currentLink = () =>
     boundary.querySelector<HTMLAnchorElement>('.top-level a[aria-current="page"]');
+  const persistNow = () => {
+    const target = primarySidebarScroller(boundary);
+    if (target) saveSidebarScrollTop(target);
+  };
   const cancelFrame = () => {
     if (frame !== undefined) view.cancelAnimationFrame(frame);
     frame = undefined;
@@ -134,6 +196,7 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
     pending = true;
     yielded = false;
     measured = false;
+    restoredSavedScroll = false;
     expectedScroll = null;
     stableFrames = 0;
     previousGeometry = '';
@@ -165,7 +228,7 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
       request();
       return;
     }
-    const rect = current.getBoundingClientRect();
+    let rect = current.getBoundingClientRect();
     // A closed mobile drawer waits for its real opening event, without polling.
     if (rect.width <= 0 || rect.height <= 0 || current.closest('[hidden]')) return;
     const owner = nearestSidebarScroller(current, boundary);
@@ -174,8 +237,17 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
       pending = false;
       return;
     }
+    if (!restoredSavedScroll) {
+      restoredSavedScroll = true;
+      // A closed mobile pane can only restore after opening. Keep native history
+      // restoration and the enclosing Contents popover's scroll position intact.
+      if (owner.scrollTop === 0 && boundary.contains(owner) && restoreSidebarScrollTop(boundary)) {
+        expectedScroll = { owner, top: owner.scrollTop };
+        rect = current.getBoundingClientRect();
+      }
+    }
     const viewport = owner.getBoundingClientRect();
-    const top = nearestEdgeScrollTop({
+    const top = revealScrollTop({
       top: rect.top,
       bottom: rect.bottom,
       viewportTop: viewport.top + owner.clientTop,
@@ -262,6 +334,10 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
   const pageShow = (event: PageTransitionEvent) => {
     if (event.persisted) request();
   };
+  const click = (event: MouseEvent) => {
+    if (!(event.target instanceof view.Element)) return;
+    if (event.target.closest('a[href]')) persistNow();
+  };
   const keydown = (event: KeyboardEvent) => {
     if (
       ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Tab', 'Enter'].includes(
@@ -271,15 +347,12 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
       yieldToUser();
   };
   const scroll = (event: Event) => {
-    if (!measured || !(event.target instanceof view.HTMLElement) || event.target !== scrollOwner)
-      return;
-    if (
-      expectedScroll?.owner === event.target &&
-      Math.abs(event.target.scrollTop - expectedScroll.top) <= 0.5
-    )
+    const target = event.target instanceof view.HTMLElement ? event.target : null;
+    if (!measured || !target || target !== scrollOwner) return;
+    if (expectedScroll?.owner === target && Math.abs(target.scrollTop - expectedScroll.top) <= 0.5)
       return;
     // Layout can adjust our own pending scroll before projection has settled.
-    if (pending && expectedScroll?.owner === event.target) {
+    if (pending && expectedScroll?.owner === target) {
       schedule();
       return;
     }
@@ -311,6 +384,10 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
       }
     }
   }
+  const beforeSwap = () => {
+    persistNow();
+    destroy();
+  };
   function destroy() {
     if (!alive) return;
     alive = false;
@@ -322,21 +399,25 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
     boundary.removeEventListener('wheel', yieldToUser);
     boundary.removeEventListener('touchstart', yieldToUser);
     boundary.removeEventListener('pointerdown', yieldToUser);
+    boundary.removeEventListener('click', click);
     boundary.removeEventListener('keydown', keydown);
     boundary.removeEventListener('scroll', scroll, true);
     document.removeEventListener('site-contents:open', open);
-    document.removeEventListener('astro:before-swap', destroy);
+    document.removeEventListener('astro:before-swap', beforeSwap);
     view?.removeEventListener('pageshow', pageShow);
+    view?.removeEventListener('pagehide', persistNow);
     owners.delete(boundary);
   }
   boundary.addEventListener('wheel', yieldToUser, { passive: true });
   boundary.addEventListener('touchstart', yieldToUser, { passive: true });
   boundary.addEventListener('pointerdown', yieldToUser, { passive: true });
+  boundary.addEventListener('click', click);
   boundary.addEventListener('keydown', keydown);
-  boundary.addEventListener('scroll', scroll, true);
+  boundary.addEventListener('scroll', scroll, { capture: true, passive: true });
   document.addEventListener('site-contents:open', open);
-  document.addEventListener('astro:before-swap', destroy);
+  document.addEventListener('astro:before-swap', beforeSwap);
   view.addEventListener('pageshow', pageShow);
+  view.addEventListener('pagehide', persistNow);
   document.fonts?.ready.then(() => {
     if (!alive) return;
     fontsReady = true;

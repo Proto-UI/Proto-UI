@@ -92,9 +92,10 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
         class:list={['code-panel__title', !scrollableTitle && 'code-panel__title--wrap']}
         data-code-file-header
       >
+        <slot name="header-start" />
         <StaticLucideIcon
           name={titleIcon ?? codeFileIcon(title)}
-          size={scrollableTitle ? '16px' : '1rem'}
+          size={scrollableTitle ? '14px' : '1rem'}
         />
         <span
           data-code-file-title

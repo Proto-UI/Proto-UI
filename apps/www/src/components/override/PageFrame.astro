@@ -68,21 +68,36 @@ const { hasSidebar } = Astro.locals.starlightRoute;
     >
       {
         hasSidebar && (
-          <>
-            <nav
-              class="docs-sidebar text-sidebar-foreground"
-              aria-label={Astro.locals.t('sidebarNav.accessibleLabel')}
-            >
-              <div id="starlight__sidebar" class="mobile-sidebar-pane sidebar-pane">
-                <div class="mobile-sidebar-content sidebar-content sl-flex">
-                  <slot name="sidebar" />
-                </div>
+          <nav
+            class="docs-sidebar text-sidebar-foreground"
+            aria-label={Astro.locals.t('sidebarNav.accessibleLabel')}
+          >
+            <div id="starlight__sidebar" class="mobile-sidebar-pane sidebar-pane">
+              <div class="mobile-sidebar-content sidebar-content sl-flex">
+                <slot name="sidebar" />
               </div>
-            </nav>
-            <div class="main-frame min-w-0 w-full">
-              <slot />
             </div>
-          </>
+          </nav>
+        )
+      }
+      <script is:inline>
+        // Restore the desktop rail before parsing the article or waiting for hydration.
+        (() => {
+          const nav = document.currentScript?.previousElementSibling;
+          if (!nav?.classList.contains('docs-sidebar')) return;
+          try {
+            const top = Number(sessionStorage.getItem('proto-ui:docs-sidebar-scroll-top'));
+            if (Number.isFinite(top) && top > 0) nav.scrollTop = top;
+          } catch {
+            // Storage can be disabled in embedded documentation.
+          }
+        })();
+      </script>
+      {
+        hasSidebar && (
+          <div class="main-frame min-w-0 w-full">
+            <slot />
+          </div>
         )
       }
     </div>
@@ -105,9 +120,13 @@ const { hasSidebar } = Astro.locals.starlightRoute;
   syncLibraryRoute();
   document.addEventListener('astro:page-load', syncLibraryRoute);
 
-  import { initSiteSidebarCurrentVisibility } from '../site-sidebar-current-visibility';
+  import {
+    initSiteSidebarCurrentVisibility,
+    restoreSiteSidebarScrollTop,
+  } from '../site-sidebar-current-visibility';
   const revealCurrentArticle = () => initSiteSidebarCurrentVisibility(document);
   revealCurrentArticle();
+  document.addEventListener('astro:after-swap', () => restoreSiteSidebarScrollTop(document));
   document.addEventListener('astro:page-load', revealCurrentArticle);
 
   import { initSiteContentsNavigation } from '../site-header-disclosure';

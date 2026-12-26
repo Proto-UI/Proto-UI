@@ -3,7 +3,7 @@ import CodePanel, {
   type CodeLang,
   type HighlightLinesInput,
 } from './PrototypePreviewer/CodePanel.astro';
-import { codeFileNodes } from './code-file-tree-model';
+import { codeFileNodes, codeTreeIndent } from './code-file-tree-model';
 
 interface Props {
   id: string;
@@ -18,20 +18,25 @@ interface Props {
   initialFile?: string;
   label: string;
   filesLabel?: string;
+  hideFilesLabel?: string;
+  showFilesLabel?: string;
   copyLabel?: string;
   sourceLinkLabel?: string;
   emptyLabel?: string;
   standalone?: boolean;
 }
 
+const isChinese = Astro.url.pathname.startsWith('/zh-cn/');
 const {
   id,
   files,
   directories = [],
   initialFile,
   label,
-  filesLabel = 'Files',
-  copyLabel = 'Copy',
+  filesLabel = isChinese ? '文件' : 'Files',
+  hideFilesLabel = isChinese ? '收起文件' : 'Hide files',
+  showFilesLabel = isChinese ? '展开文件' : 'Show files',
+  copyLabel = isChinese ? '复制' : 'Copy',
   sourceLinkLabel = 'GitHub',
   emptyLabel = 'empty',
   standalone = false,
@@ -39,6 +44,7 @@ const {
 
 if (!files.length) throw new Error('[CodeFileBrowser] At least one real file is required.');
 const singleFile = files.length === 1 && directories.length === 0;
+const filesPanelId = `${id}-files`;
 const nodes = singleFile
   ? []
   : codeFileNodes(
@@ -62,8 +68,36 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
 >
   {
     !singleFile && (
-      <aside class="code-file-browser__files" data-code-files>
-        <div class="code-file-browser__label">{filesLabel}</div>
+      <aside id={filesPanelId} class="code-file-browser__files" data-code-files>
+        <div class="code-file-browser__label">
+          <span class="code-file-browser__label-text">{filesLabel}</span>
+          <button
+            type="button"
+            class="code-file-browser__toggle"
+            data-code-files-toggle="collapse"
+            aria-controls={filesPanelId}
+            aria-expanded="true"
+            aria-label={hideFilesLabel}
+            title={hideFilesLabel}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path d="M9 3v18" />
+              <path d="m16 15-3-3 3-3" />
+            </svg>
+          </button>
+        </div>
         <div
           class="code-file-browser__tree-scroll"
           data-code-tree-scroll
@@ -84,7 +118,8 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
                 node.fileIndex === undefined ? (
                   <span
                     data-code-directory-path={node.key}
-                    style={`padding-inline-start:${0.5 + node.depth * 0.75}rem`}
+                    title={node.key}
+                    style={`padding-inline-start:${codeTreeIndent(node.depth)}`}
                   >
                     {node.name}/{' '}
                     {!nodes.some((child) => child.parentKey === node.key) && (
@@ -98,9 +133,10 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
                     data-code-file-tab
                     data-code-file-index={node.fileIndex}
                     data-code-file-path={node.key}
+                    title={node.key}
                     aria-controls={`${id}-file-panel-${node.fileIndex}`}
                     data-code-file-selected={node.fileIndex === active ? 'true' : undefined}
-                    style={`padding-inline-start:${0.5 + node.depth * 0.75}rem`}
+                    style={`padding-inline-start:${codeTreeIndent(node.depth)}`}
                   >
                     {node.name}
                   </a>
@@ -134,13 +170,44 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
           code={file.code}
           lang={file.lang}
           highlightLines={file.highlightLines}
-        />
+        >
+          {!singleFile && (
+            <button
+              slot="header-start"
+              type="button"
+              class="code-file-browser__toggle code-file-browser__restore"
+              data-code-files-toggle="expand"
+              aria-controls={filesPanelId}
+              aria-expanded="true"
+              aria-label={showFilesLabel}
+              title={showFilesLabel}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d="M9 3v18" />
+                <path d="m14 9 3 3-3 3" />
+              </svg>
+              <span class="code-file-browser__restore-label">{filesLabel}</span>
+            </button>
+          )}
+        </CodePanel>
       ))
     }
   </div>
 </section>
 <noscript
-  set:html={'<style>@layer base { [data-code-file-browser] [data-code-file-panel][hidden] { display:block!important; } } [data-code-file-browser], [data-code-file-browser] [data-code-file-source] { height:auto!important; } [data-code-file-browser] [data-code-file-source] { --code-file-panel-height:auto; --code-file-panel-max-height:none; } [data-code-file-browser] [data-code-files] { max-height:13rem; }</style>'}
+  set:html={'<style>@layer base { [data-code-file-browser] [data-code-file-panel][hidden] { display:block!important; } } [data-code-file-browser], [data-code-file-browser] [data-code-file-source] { height:auto!important; } [data-code-file-browser] [data-code-file-source] { --code-file-panel-height:auto; --code-file-panel-max-height:none; } [data-code-file-browser] [data-code-files] { max-height:13rem; } [data-code-file-browser] [data-code-files-toggle] { display:none!important; }</style>'}
 />
 <script>
   import { initCodeFileBrowsers } from './code-file-browser-client';
@@ -150,10 +217,10 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
 <style>
   .code-file-browser {
     --code-file-browser-height: 24rem;
-    --code-file-tree-height: 10rem;
+    --code-file-tree-height: 8.5rem;
     --code-file-browser-divider: color-mix(in oklab, var(--color-border) 55%, transparent);
     display: grid;
-    grid-template-columns: minmax(11rem, 13.5rem) minmax(0, 1fr);
+    grid-template-columns: minmax(10.5rem, 12.5rem) minmax(0, 1fr);
     height: var(--code-file-browser-height);
     min-height: 0;
     min-width: 0;
@@ -169,6 +236,12 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
   }
   .code-file-browser[data-compact-file-browser] {
     --code-file-browser-height: 13.5rem;
+  }
+  .code-file-browser[data-files-collapsed='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .code-file-browser[data-files-collapsed='true'] .code-file-browser__files {
+    display: none;
   }
   :global([data-site-library-family='brutalist']) .code-file-browser,
   :global([data-site-library-family='duostrap']) .code-file-browser {
@@ -189,21 +262,81 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
     color: var(--color-muted-foreground);
     display: flex;
     align-items: center;
-    min-height: 2.5rem;
-    padding: 0.25rem 0.875rem;
+    justify-content: space-between;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0.125rem 0.5rem 0.125rem 0.75rem;
     border-bottom: 1px solid var(--code-file-browser-divider);
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.02em;
     flex: none;
   }
+  .code-file-browser__label-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .code-file-browser :global(.code-file-browser__toggle) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    flex: none;
+    height: 1.5rem;
+    min-width: 1.5rem;
+    padding: 0 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.3125rem;
+    background: transparent;
+    color: var(--color-muted-foreground);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color var(--site-motion-feedback) var(--site-motion-ease),
+      background-color var(--site-motion-feedback) var(--site-motion-ease),
+      border-color var(--site-motion-feedback) var(--site-motion-ease);
+  }
+  .code-file-browser :global(.code-file-browser__toggle:hover) {
+    color: var(--color-foreground);
+    background: color-mix(in oklab, var(--color-foreground) 7%, transparent);
+  }
+  .code-file-browser :global(.code-file-browser__toggle:focus-visible) {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 1px;
+  }
+  .code-file-browser :global(.code-file-browser__restore) {
+    padding: 0 0.4375rem 0 0.3125rem;
+    border-color: var(--code-file-browser-divider);
+    background: color-mix(in oklab, var(--color-foreground) 3%, transparent);
+  }
+  .code-file-browser:not([data-files-collapsed]) :global(.code-file-browser__toggle),
+  .code-file-browser[data-file-browser-fallback] :global(.code-file-browser__toggle),
+  .code-file-browser:not([data-files-collapsed='true']) :global(.code-file-browser__restore) {
+    display: none;
+  }
+  :global([data-site-library-family='brutalist'])
+    .code-file-browser
+    :global(.code-file-browser__toggle) {
+    border-radius: 0;
+  }
   .code-file-browser__tree-scroll {
     flex: 1;
     min-height: 0;
     min-width: 0;
     max-width: 100%;
-    padding: 0.375rem 0.25rem;
-    overflow: auto;
+    padding: 0.25rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+  .code-file-browser__tree-scroll :global([data-code-tree-scroll]) {
+    overflow-x: hidden;
   }
   .code-file-browser__tree-scroll[data-code-scroll-ready] {
     overflow: hidden;
@@ -219,8 +352,10 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
   }
   .code-file-browser :global([data-code-file-header]) {
     flex: none;
-    padding-inline: 0.875rem 0.625rem;
-    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.125rem 0.5rem 0.125rem 0.625rem;
+    gap: 0.375rem;
+    font-size: 0.75rem;
   }
   .code-file-browser :global([data-code-inner]) {
     flex: 1;
@@ -240,6 +375,7 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
     :global([data-code-scroll-root]:not([data-code-scroll-ready]) .proto-previewer__code) {
     height: var(--code-file-panel-height, 100%);
     max-height: var(--code-file-panel-max-height, 100%);
+    scrollbar-width: thin;
   }
   /* A failed Tree keeps every linked source visible, just like the no-JS view. */
   .code-file-browser[data-file-browser-fallback],
@@ -262,16 +398,18 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
     flex-direction: column;
     gap: 0.125rem;
     width: 100%;
+    min-width: 0;
   }
   .code-file-browser__fallback :is(a, span) {
-    display: flex;
-    align-items: center;
-    min-height: 1.875rem;
-    padding: 0.25rem 0.5rem;
+    display: block;
+    min-height: 1.5rem;
+    padding: 0.125rem 0.5rem;
     border-radius: 0.375rem;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 0.8125rem;
-    line-height: 1.25rem;
+    line-height: 1.125rem;
     color: var(--color-muted-foreground);
     text-decoration: none;
   }
@@ -293,7 +431,12 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
     display: none;
   }
   [data-standalone-file-browser] {
-    grid-template-columns: minmax(11rem, 14.5rem) minmax(0, 1fr);
+    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+  }
+  @media (max-width: 30rem) {
+    .code-file-browser :global(.code-file-browser__restore-label) {
+      display: none;
+    }
   }
   @media (max-width: 48rem) {
     .code-file-browser:not([data-single-file]) {

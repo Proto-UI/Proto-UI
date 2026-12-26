@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  SIDEBAR_SCROLL_STORAGE_KEY,
+  revealScrollTop,
   initSidebarCurrentVisibility,
-  nearestEdgeScrollTop,
   nearestSidebarScroller,
+  restoreSidebarScrollTop,
 } from './site-sidebar-current-visibility';
 
 let frames: Map<number, FrameRequestCallback>;
 let id: number;
 let stop: (() => void) | undefined;
 beforeEach(() => {
+  sessionStorage.removeItem(SIDEBAR_SCROLL_STORAGE_KEY);
   frames = new Map();
   id = 0;
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
@@ -22,6 +25,7 @@ beforeEach(() => {
 afterEach(() => {
   stop?.();
   stop = undefined;
+  sessionStorage.removeItem(SIDEBAR_SCROLL_STORAGE_KEY);
   document.body.replaceChildren();
   vi.restoreAllMocks();
 });
@@ -36,7 +40,7 @@ async function flush() {
 }
 function fixture(mobile = false) {
   document.body.innerHTML =
-    '<button id="focus">Keep focus</button><nav class="docs-sidebar"><div class="sidebar-pane"><ul class="top-level"><li><details><summary>Group</summary><a href="/current" aria-current="page">Current article</a></details></li></ul></div></nav>';
+    '<button id="focus">Keep focus</button><nav class="docs-sidebar"><div id="starlight__sidebar" class="sidebar-pane"><ul class="top-level"><li><details><summary>Group</summary><a href="/current" aria-current="page">Current article</a></details></li></ul></div></nav>';
   const root = document.querySelector<HTMLElement>('.docs-sidebar')!;
   const pane = root.querySelector<HTMLElement>('.sidebar-pane')!;
   const owner = mobile ? pane : root;
@@ -62,9 +66,13 @@ function fixture(mobile = false) {
   vi.spyOn(link, 'getBoundingClientRect').mockImplementation(() => rect(900 - owner.scrollTop, 44));
   return { root, pane, owner, link };
 }
-describe('current article nearest-edge layout', () => {
+describe('current article comfortable reveal and scroll persistence', () => {
+  // With viewportTop=100, viewportHeight=300, itemHeight=44, link at 900-scrollTop:
+  // targetTop = 100 + 300/2 - 44/2 = 228 -> scrollTop = 900 - 228 = 672.
+  const expectedColdReveal = 672;
+
   it.each([false, true])(
-    'uses the actual desktop/mobile scroll owner (%s), preserving focus and document scroll',
+    'places an out-of-view cold-load item in the center without moving focus or document scroll (%s)',
     async (mobile) => {
       const { root, owner, link } = fixture(mobile);
       const focused = document.querySelector<HTMLButtonElement>('#focus')!;
@@ -75,12 +83,65 @@ describe('current article nearest-edge layout', () => {
       expect(initSidebarCurrentVisibility(root)).toBe(stop);
       await flush();
       expect(root.querySelector('details')!.open).toBe(true);
-      expect(owner.scrollTop).toBe(544);
+      expect(owner.scrollTop).toBe(expectedColdReveal);
       expect(document.activeElement).toBe(focused);
       expect(window.scrollY).toBe(oldY);
-      expect(link.getBoundingClientRect().bottom).toBe(400);
+      const linkRect = link.getBoundingClientRect();
+      expect(linkRect.top).toBe(228);
+      expect(linkRect.bottom).toBeLessThan(400);
     }
   );
+
+  it('restores saved scrollTop before auto-reveal so sidebar stays rock-steady across navigation when active item is already in view', async () => {
+    // Saved scrollTop=680 places link at top=900-680=220, bottom=264 (inside [100, 400]).
+    sessionStorage.setItem(SIDEBAR_SCROLL_STORAGE_KEY, '680');
+    const { root, owner } = fixture(false);
+    stop = initSidebarCurrentVisibility(root);
+    await flush();
+    expect(owner.scrollTop).toBe(680);
+  });
+
+  it('keeps the current row still at the bottom edge after navigation', async () => {
+    sessionStorage.setItem(SIDEBAR_SCROLL_STORAGE_KEY, '544');
+    const { root, owner } = fixture();
+    stop = initSidebarCurrentVisibility(root);
+    await flush();
+    expect(owner.scrollTop).toBe(544);
+  });
+
+  it('persists desktop sidebar scrollTop on link click, pagehide, and astro:before-swap', async () => {
+    const { root, owner, link } = fixture(false);
+    stop = initSidebarCurrentVisibility(root);
+    await flush();
+    owner.scrollTop = 625;
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(sessionStorage.getItem(SIDEBAR_SCROLL_STORAGE_KEY)).toBe('625');
+
+    owner.scrollTop = 410;
+    window.dispatchEvent(new Event('pagehide'));
+    expect(sessionStorage.getItem(SIDEBAR_SCROLL_STORAGE_KEY)).toBe('410');
+
+    owner.scrollTop = 333;
+    document.dispatchEvent(new Event('astro:before-swap'));
+    expect(sessionStorage.getItem(SIDEBAR_SCROLL_STORAGE_KEY)).toBe('333');
+  });
+
+  it('restores saved scrollTop directly via restoreSidebarScrollTop and clamps to scrollable bounds', () => {
+    const { root, owner } = fixture(false);
+    sessionStorage.setItem(SIDEBAR_SCROLL_STORAGE_KEY, '5000');
+    expect(restoreSidebarScrollTop(root)).toBe(true);
+    expect(owner.scrollTop).toBe(1200);
+  });
+
+  it('reveals comfortably when saved scrollTop leaves the new active article out of view', async () => {
+    sessionStorage.setItem(SIDEBAR_SCROLL_STORAGE_KEY, '120');
+    const { root, owner } = fixture(false);
+    stop = initSidebarCurrentVisibility(root);
+    await flush();
+    // 900 - 120 = 780 is outside viewport [100, 400] -> lands comfortably at 672.
+    expect(owner.scrollTop).toBe(expectedColdReveal);
+  });
+
   it('does not schedule forever without a current article', async () => {
     const { root } = fixture();
     root.querySelector('a')!.remove();
@@ -95,7 +156,7 @@ describe('current article nearest-edge layout', () => {
       const initial = [...frames.values()];
       frames.clear();
       for (const callback of initial) callback(0);
-      expect(owner.scrollTop).toBe(544);
+      expect(owner.scrollTop).toBe(expectedColdReveal);
 
       // Projection changes the row geometry while the browser adjusts the
       // same scroller before the initial reveal has settled.
@@ -106,7 +167,7 @@ describe('current article nearest-edge layout', () => {
       owner.scrollTop = 776;
       owner.dispatchEvent(new Event('scroll'));
       await flush();
-      expect(owner.scrollTop).toBe(manual ? 776 : 816);
+      expect(owner.scrollTop).toBe(manual ? 776 : 944);
     }
   );
   it('waits for the actual mobile drawer opening', async () => {
@@ -129,7 +190,7 @@ describe('current article nearest-edge layout', () => {
     open = true;
     document.dispatchEvent(new CustomEvent('site-contents:open'));
     await flush();
-    expect(owner.scrollTop).toBe(544);
+    expect(owner.scrollTop).toBe(expectedColdReveal);
   });
   it.each(['wheel', 'touchstart', 'pointerdown'])(
     'yields to manual %s before late layout/open callbacks',
@@ -161,7 +222,7 @@ describe('current article nearest-edge layout', () => {
     stop = initSidebarCurrentVisibility(root);
     expect(stop).not.toBe(old);
     await flush();
-    expect(owner.scrollTop).toBe(544);
+    expect(owner.scrollTop).toBe(expectedColdReveal);
   });
   it('never selects the body/document as a scroll owner', () => {
     const { root, link } = fixture();
@@ -174,7 +235,7 @@ describe('current article nearest-edge layout', () => {
     stop = initSidebarCurrentVisibility(root);
     await flush();
     expect(owner).toBe(root);
-    expect(root.scrollTop).toBe(544);
+    expect(root.scrollTop).toBe(expectedColdReveal);
 
     // Retain the original inner-pane geometry control. The current public
     // Popover owns an enclosing viewport, exercised separately below.
@@ -229,7 +290,7 @@ describe('current article nearest-edge layout', () => {
     await relocated;
     await flush();
     expect(nearestSidebarScroller(link, root)).toBe(pane);
-    expect(pane.scrollTop).toBe(544);
+    expect(pane.scrollTop).toBe(expectedColdReveal);
     expect(window.scrollY).toBe(0);
   });
   it.each([false, true])(
@@ -241,7 +302,7 @@ describe('current article nearest-edge layout', () => {
       const documentY = window.scrollY;
       stop = initSidebarCurrentVisibility(root);
       await flush();
-      expect(root.scrollTop).toBe(544);
+      expect(root.scrollTop).toBe(expectedColdReveal);
 
       // HappyDOM models parent/ShadowRoot.host ancestry but has no assignedSlot
       // accessor. The existing homepage browser carrier owns the real slotted
@@ -282,8 +343,8 @@ describe('current article nearest-edge layout', () => {
       await relocated;
       await flush();
       expect(nearestSidebarScroller(link, root)).toBe(content);
-      expect(content.scrollTop).toBe(544);
-      expect(link.getBoundingClientRect().bottom).toBe(400);
+      expect(content.scrollTop).toBe(expectedColdReveal);
+      expect(link.getBoundingClientRect().top).toBe(228);
       expect(document.activeElement).toBe(focused);
       expect(window.scrollY).toBe(documentY);
 
@@ -296,19 +357,28 @@ describe('current article nearest-edge layout', () => {
       expect(window.scrollY).toBe(documentY);
     }
   );
-  it('keeps visible rows stable, clamps bounds and aligns an over-tall row start', () => {
+  it('keeps comfortably visible rows stable, positions out-of-view rows in the center, clamps bounds, and aligns over-tall rows', () => {
     const input = {
-      top: 120,
-      bottom: 164,
+      top: 180,
+      bottom: 224,
       viewportTop: 100,
       viewportHeight: 300,
       scrollTop: 50,
       scrollHeight: 1000,
     };
-    expect(nearestEdgeScrollTop(input)).toBe(50);
-    expect(nearestEdgeScrollTop({ ...input, top: 20, bottom: 64 })).toBe(0);
-    expect(nearestEdgeScrollTop({ ...input, top: 120, bottom: 700 })).toBe(70);
-    expect(nearestEdgeScrollTop({ ...input, top: 1600, bottom: 1644 })).toBe(700);
+    // Comfortably inside [100, 400] -> zero jump.
+    expect(revealScrollTop(input)).toBe(50);
+    // Above comfortable zone -> clamps to 0.
+    expect(revealScrollTop({ ...input, top: 20, bottom: 64 })).toBe(0);
+    // Over-tall row -> aligns row start to viewportTop.
+    expect(revealScrollTop({ ...input, top: 120, bottom: 700 })).toBe(70);
+    // Far below -> clamps to maxScroll (700).
+    expect(revealScrollTop({ ...input, top: 1600, bottom: 1644 })).toBe(700);
+    // A fully visible row touching either edge must not trigger a jump.
+    expect(revealScrollTop({ ...input, top: 356, bottom: 400 })).toBe(50);
+    expect(revealScrollTop({ ...input, top: 100, bottom: 144 })).toBe(50);
+    expect(revealScrollTop({ ...input, top: 357, bottom: 401 })).toBe(179);
+    expect(revealScrollTop({ ...input, top: 99, bottom: 143, scrollTop: 200 })).toBe(71);
   });
 });
 
@@ -352,6 +422,8 @@ function disclosurePolicy(root: HTMLElement, initial: 'none' | 'pending' | 'manu
   };
 }
 describe('native disclosure entry arbitration', () => {
+  const expectedColdReveal = 672;
+
   it('preserves a manual closure that happened before the visibility owner initialized', async () => {
     const { root, owner } = fixture();
     disclosurePolicy(root, 'manual');
@@ -375,7 +447,7 @@ describe('native disclosure entry arbitration', () => {
       policy.settle(settled); // none = prevented click/no actual native toggle.
       await flush();
       expect(root.querySelector('details')!.open).toBe(settled === 'none');
-      expect(owner.scrollTop).toBe(settled === 'none' ? 544 : 0);
+      expect(owner.scrollTop).toBe(settled === 'none' ? expectedColdReveal : 0);
       expect(policy.canceled).toHaveBeenCalledOnce();
     }
   );
@@ -408,7 +480,7 @@ describe('native disclosure entry arbitration', () => {
     stale('settled');
     await flush();
     expect(root.querySelector('details')!.open).toBe(true);
-    expect(owner.scrollTop).toBe(544);
+    expect(owner.scrollTop).toBe(expectedColdReveal);
     expect(policy.canceled).toHaveBeenCalledOnce();
   });
   it('does not retain a stale unsubscribe when settlement synchronously reenters request', async () => {
@@ -423,7 +495,7 @@ describe('native disclosure entry arbitration', () => {
     stop = initSidebarCurrentVisibility(root);
     await flush();
     expect(root.querySelector('details')!.open).toBe(true);
-    expect(owner.scrollTop).toBe(544);
+    expect(owner.scrollTop).toBe(expectedColdReveal);
     expect(off).toHaveBeenCalledOnce();
     stop();
     expect(off).toHaveBeenCalledOnce();
@@ -485,7 +557,7 @@ it('records fontsReady even if user interacted before document.fonts.ready settl
     Object.defineProperty(pageShow, 'persisted', { value: true });
     window.dispatchEvent(pageShow);
     await flush();
-    expect(owner.scrollTop).toBe(544);
+    expect(owner.scrollTop).toBe(672);
   } finally {
     if (origFonts) Object.defineProperty(document, 'fonts', origFonts);
     else delete (document as unknown as Record<string, unknown>).fonts;
