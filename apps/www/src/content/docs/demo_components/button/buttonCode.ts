@@ -8,12 +8,16 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-button': formatCode(`
 <div id="button-demo" class="flex flex-wrap items-center justify-center gap-3">
   <proto-ui-shadcn-button>Button</proto-ui-shadcn-button>
-  <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="16"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Submit</span></proto-ui-shadcn-button>
+  <proto-ui-shadcn-button><app-arrow-right-icon></app-arrow-right-icon><span class="sr-only">Submit</span></proto-ui-shadcn-button>
   <proto-ui-shadcn-button>Primary</proto-ui-shadcn-button>
   <proto-ui-shadcn-button>Destructive</proto-ui-shadcn-button>
 </div>
 <script type="module">
-  import { setElementProps } from '@proto.ui/adapter-web-component';
+  // In src/main.ts, import '../proto-ui/components/wc';
+  // Add @proto.ui/prototypes-lucide and load ./styles/proto-ui-style.css.
+  // Provide layout and .sr-only styles in your app stylesheet (./button-demo.css).
+  import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+  import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
   const props = [
     { styleProfile: 'rhea', variant: 'outline' },
     { styleProfile: 'rhea', variant: 'outline', size: 'icon' },
@@ -24,6 +28,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     if (!(button instanceof HTMLElement)) throw new Error('Missing example Button');
     setElementProps(button, props[index]);
   });
+  const icon = document.querySelector('#button-demo app-arrow-right-icon');
+  if (!(icon instanceof HTMLElement)) throw new Error('Missing Submit icon');
+  setElementProps(icon, { size: 16 });
+  AdaptToWebComponent(lucideArrowRightIcon, { registerAs: 'app-arrow-right-icon' });
 </script>
     `),
     'demo-button-default': formatCode(`
@@ -128,24 +136,28 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 <div id="button-sizes-demo" class="flex flex-wrap items-center justify-center gap-4">
   <div class="flex items-center gap-2">
     <proto-ui-shadcn-button>Extra Small</proto-ui-shadcn-button>
-    <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="12"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Extra small icon</span></proto-ui-shadcn-button>
+    <proto-ui-shadcn-button><app-arrow-right-icon data-size="12"></app-arrow-right-icon><span class="sr-only">Extra small icon</span></proto-ui-shadcn-button>
   </div>
   <div class="flex items-center gap-2">
     <proto-ui-shadcn-button>Small</proto-ui-shadcn-button>
-    <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="14"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Small icon</span></proto-ui-shadcn-button>
+    <proto-ui-shadcn-button><app-arrow-right-icon data-size="14"></app-arrow-right-icon><span class="sr-only">Small icon</span></proto-ui-shadcn-button>
   </div>
   <div class="flex items-center gap-2">
     <proto-ui-shadcn-button>Default</proto-ui-shadcn-button>
-    <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="16"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Default icon</span></proto-ui-shadcn-button>
+    <proto-ui-shadcn-button><app-arrow-right-icon data-size="16"></app-arrow-right-icon><span class="sr-only">Default icon</span></proto-ui-shadcn-button>
   </div>
   <div class="flex items-center gap-2">
     <proto-ui-shadcn-button>Large</proto-ui-shadcn-button>
-    <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="18"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Large icon</span></proto-ui-shadcn-button>
+    <proto-ui-shadcn-button><app-arrow-right-icon data-size="18"></app-arrow-right-icon><span class="sr-only">Large icon</span></proto-ui-shadcn-button>
   </div>
-  <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="14"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Compact icon</span></proto-ui-shadcn-button>
+  <proto-ui-shadcn-button><app-arrow-right-icon data-size="14"></app-arrow-right-icon><span class="sr-only">Compact icon</span></proto-ui-shadcn-button>
 </div>
 <script type="module">
-  import { setElementProps } from '@proto.ui/adapter-web-component';
+  // In src/main.ts, import '../proto-ui/components/wc';
+  // Add @proto.ui/prototypes-lucide and load ./styles/proto-ui-style.css.
+  // Provide layout and .sr-only styles in your app stylesheet (./button-demo.css).
+  import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+  import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
   const props = [
     { styleProfile: 'rhea', size: 'xs', variant: 'outline' },
     { styleProfile: 'rhea', size: 'icon-xs', variant: 'outline' },
@@ -161,6 +173,11 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     if (!(button instanceof HTMLElement)) throw new Error('Missing size Button');
     setElementProps(button, props[index]);
   });
+  document.querySelectorAll('#button-sizes-demo app-arrow-right-icon').forEach((icon) => {
+    if (!(icon instanceof HTMLElement)) throw new Error('Missing size icon');
+    setElementProps(icon, { size: Number(icon.dataset.size) });
+  });
+  AdaptToWebComponent(lucideArrowRightIcon, { registerAs: 'app-arrow-right-icon' });
 </script>
     `),
     'demo-button-states': formatCode(`
@@ -212,7 +229,14 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   },
   react: {
     'demo-button': formatCode(`
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/react';
+// Add @proto.ui/prototypes-lucide and load ./styles/proto-ui-style.css.
+// Provide layout and .sr-only styles in your app stylesheet (./button-demo.css).
+import * as React from 'react';
+import { createReactAdapter } from '@proto.ui/adapter-react';
+import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
+import { ShadcnButton } from '../proto-ui/components/react';
+
+const LucideArrowRightIcon = createReactAdapter(React)(lucideArrowRightIcon);
 
 export function DemoButtonDemo() {
   return (
@@ -313,7 +337,14 @@ export function DemoButtonSecondaryExampleDemo() {
 }
     `),
     'demo-button-sizes': formatCode(`
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/react';
+// Add @proto.ui/prototypes-lucide and load ./styles/proto-ui-style.css.
+// Provide layout and .sr-only styles in your app stylesheet (./button-demo.css).
+import * as React from 'react';
+import { createReactAdapter } from '@proto.ui/adapter-react';
+import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
+import { ShadcnButton } from '../proto-ui/components/react';
+
+const LucideArrowRightIcon = createReactAdapter(React)(lucideArrowRightIcon);
 
 export function DemoButtonSizesDemo() {
   return (
@@ -392,7 +423,14 @@ export function DemoButtonVariantsDemo() {
   vue: {
     'demo-button': formatCode(`
 <script setup lang="ts">
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/vue';
+// Add @proto.ui/prototypes-lucide and load ./styles/proto-ui-style.css.
+// Provide layout and .sr-only styles in your app stylesheet (./button-demo.css).
+import * as Vue from 'vue';
+import { createVueAdapter } from '@proto.ui/adapter-vue';
+import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
+import { ShadcnButton } from '../proto-ui/components/vue';
+
+const LucideArrowRightIcon = createVueAdapter(Vue)(lucideArrowRightIcon);
 </script>
 
 <template>
@@ -490,7 +528,14 @@ import { ShadcnButton } from '../proto-ui/components/vue';
     `),
     'demo-button-sizes': formatCode(`
 <script setup lang="ts">
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/vue';
+// Add @proto.ui/prototypes-lucide and load ./styles/proto-ui-style.css.
+// Provide layout and .sr-only styles in your app stylesheet (./button-demo.css).
+import * as Vue from 'vue';
+import { createVueAdapter } from '@proto.ui/adapter-vue';
+import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
+import { ShadcnButton } from '../proto-ui/components/vue';
+
+const LucideArrowRightIcon = createVueAdapter(Vue)(lucideArrowRightIcon);
 </script>
 
 <template>
@@ -558,7 +603,20 @@ import { ShadcnButton } from '../proto-ui/components/vue';
 </template>
 
 <script>
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/vue2';
+// Add @proto.ui/prototypes-lucide and load ./styles/proto-ui-style.css.
+// Provide layout and .sr-only styles in your app stylesheet (./button-demo.css).
+import Vue from 'vue';
+import { createVue2Adapter } from '@proto.ui/adapter-vue2';
+import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
+import { ShadcnButton } from '../proto-ui/components/vue2';
+
+const adapt = createVue2Adapter({
+  extend: Vue.extend.bind(Vue),
+  nextTick: Vue.nextTick.bind(Vue),
+  set: Vue.set.bind(Vue),
+  delete: Vue.delete.bind(Vue),
+});
+const LucideArrowRightIcon = adapt(lucideArrowRightIcon);
 
 export default {
   components: {
@@ -713,7 +771,20 @@ export default {
 </template>
 
 <script>
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/vue2';
+// Add @proto.ui/prototypes-lucide and load ./styles/proto-ui-style.css.
+// Provide layout and .sr-only styles in your app stylesheet (./button-demo.css).
+import Vue from 'vue';
+import { createVue2Adapter } from '@proto.ui/adapter-vue2';
+import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
+import { ShadcnButton } from '../proto-ui/components/vue2';
+
+const adapt = createVue2Adapter({
+  extend: Vue.extend.bind(Vue),
+  nextTick: Vue.nextTick.bind(Vue),
+  set: Vue.set.bind(Vue),
+  delete: Vue.delete.bind(Vue),
+});
+const LucideArrowRightIcon = adapt(lucideArrowRightIcon);
 
 export default {
   components: {

@@ -253,7 +253,7 @@
       "manualEdit": false,
       "id": "website-button-code-example",
       "paths": ["apps/www/src/content/docs/demo_components/button/buttonCode.ts"],
-      "command": "corepack pnpm@10.32.1 --filter apps-www run generate-code",
+      "command": "corepack pnpm@10.32.1 --filter apps-www run generate-code --folder button",
       "inputs": ["apps/www/src/content/docs/demo_components/button/authored-code.ts"],
       "version": "git revision of demo authored-code.ts and example_code_generation scripts",
       "checkCommand": "corepack pnpm@10.32.1 exec vitest run apps/www/test/example-code-generation.test.ts",

@@ -4,6 +4,47 @@
 import { formatCode } from '../../../../utils/conversionUtils';
 import type { RuntimeId } from '@/components/PrototypePreviewer/runtimes/ids';
 
+const iconDependency = '// Add @proto.ui/prototypes-lucide and load ./styles/proto-ui-style.css.';
+const iconStyles =
+  '// Provide layout and .sr-only styles in your app stylesheet (./button-demo.css).';
+const buttonIconSetup = {
+  wc: `// In src/main.ts, import '../proto-ui/components/wc';
+  ${iconDependency}
+  ${iconStyles}
+  import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+  import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';`,
+  react: `${iconDependency}
+${iconStyles}
+import * as React from 'react';
+import { createReactAdapter } from '@proto.ui/adapter-react';
+import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
+import { ShadcnButton } from '../proto-ui/components/react';
+
+const LucideArrowRightIcon = createReactAdapter(React)(lucideArrowRightIcon);`,
+  vue: `${iconDependency}
+${iconStyles}
+import * as Vue from 'vue';
+import { createVueAdapter } from '@proto.ui/adapter-vue';
+import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
+import { ShadcnButton } from '../proto-ui/components/vue';
+
+const LucideArrowRightIcon = createVueAdapter(Vue)(lucideArrowRightIcon);`,
+  vue2: `${iconDependency}
+${iconStyles}
+import Vue from 'vue';
+import { createVue2Adapter } from '@proto.ui/adapter-vue2';
+import { lucideArrowRightIcon } from '@proto.ui/prototypes-lucide/icons/arrow-right';
+import { ShadcnButton } from '../proto-ui/components/vue2';
+
+const adapt = createVue2Adapter({
+  extend: Vue.extend.bind(Vue),
+  nextTick: Vue.nextTick.bind(Vue),
+  set: Vue.set.bind(Vue),
+  delete: Vue.delete.bind(Vue),
+});
+const LucideArrowRightIcon = adapt(lucideArrowRightIcon);`,
+} satisfies Record<RuntimeId, string>;
+
 export const codeMap: Record<RuntimeId, Record<string, string>> = {
   wc: {
     'demo-button-default': formatCode(`
@@ -89,24 +130,24 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 <div id="button-sizes-demo" class="flex flex-wrap items-center justify-center gap-4">
   <div class="flex items-center gap-2">
     <proto-ui-shadcn-button>Extra Small</proto-ui-shadcn-button>
-    <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="12"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Extra small icon</span></proto-ui-shadcn-button>
+    <proto-ui-shadcn-button><app-arrow-right-icon data-size="12"></app-arrow-right-icon><span class="sr-only">Extra small icon</span></proto-ui-shadcn-button>
   </div>
   <div class="flex items-center gap-2">
     <proto-ui-shadcn-button>Small</proto-ui-shadcn-button>
-    <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="14"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Small icon</span></proto-ui-shadcn-button>
+    <proto-ui-shadcn-button><app-arrow-right-icon data-size="14"></app-arrow-right-icon><span class="sr-only">Small icon</span></proto-ui-shadcn-button>
   </div>
   <div class="flex items-center gap-2">
     <proto-ui-shadcn-button>Default</proto-ui-shadcn-button>
-    <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="16"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Default icon</span></proto-ui-shadcn-button>
+    <proto-ui-shadcn-button><app-arrow-right-icon data-size="16"></app-arrow-right-icon><span class="sr-only">Default icon</span></proto-ui-shadcn-button>
   </div>
   <div class="flex items-center gap-2">
     <proto-ui-shadcn-button>Large</proto-ui-shadcn-button>
-    <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="18"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Large icon</span></proto-ui-shadcn-button>
+    <proto-ui-shadcn-button><app-arrow-right-icon data-size="18"></app-arrow-right-icon><span class="sr-only">Large icon</span></proto-ui-shadcn-button>
   </div>
-  <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="14"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Compact icon</span></proto-ui-shadcn-button>
+  <proto-ui-shadcn-button><app-arrow-right-icon data-size="14"></app-arrow-right-icon><span class="sr-only">Compact icon</span></proto-ui-shadcn-button>
 </div>
 <script type="module">
-  import { setElementProps } from '@proto.ui/adapter-web-component';
+  ${buttonIconSetup.wc}
   const props = [
     { styleProfile: 'rhea', size: 'xs', variant: 'outline' },
     { styleProfile: 'rhea', size: 'icon-xs', variant: 'outline' },
@@ -122,6 +163,11 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     if (!(button instanceof HTMLElement)) throw new Error('Missing size Button');
     setElementProps(button, props[index]);
   });
+  document.querySelectorAll('#button-sizes-demo app-arrow-right-icon').forEach((icon) => {
+    if (!(icon instanceof HTMLElement)) throw new Error('Missing size icon');
+    setElementProps(icon, { size: Number(icon.dataset.size) });
+  });
+  AdaptToWebComponent(lucideArrowRightIcon, { registerAs: 'app-arrow-right-icon' });
 </script>
     `),
     'demo-button-states': formatCode(`
@@ -173,12 +219,12 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-button': formatCode(`
 <div id="button-demo" class="flex flex-wrap items-center justify-center gap-3">
   <proto-ui-shadcn-button>Button</proto-ui-shadcn-button>
-  <proto-ui-shadcn-button><proto-ui-lucide-arrow-right-icon size="16"></proto-ui-lucide-arrow-right-icon><span class="sr-only">Submit</span></proto-ui-shadcn-button>
+  <proto-ui-shadcn-button><app-arrow-right-icon></app-arrow-right-icon><span class="sr-only">Submit</span></proto-ui-shadcn-button>
   <proto-ui-shadcn-button>Primary</proto-ui-shadcn-button>
   <proto-ui-shadcn-button>Destructive</proto-ui-shadcn-button>
 </div>
 <script type="module">
-  import { setElementProps } from '@proto.ui/adapter-web-component';
+  ${buttonIconSetup.wc}
   const props = [
     { styleProfile: 'rhea', variant: 'outline' },
     { styleProfile: 'rhea', variant: 'outline', size: 'icon' },
@@ -189,6 +235,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     if (!(button instanceof HTMLElement)) throw new Error('Missing example Button');
     setElementProps(button, props[index]);
   });
+  const icon = document.querySelector('#button-demo app-arrow-right-icon');
+  if (!(icon instanceof HTMLElement)) throw new Error('Missing Submit icon');
+  setElementProps(icon, { size: 16 });
+  AdaptToWebComponent(lucideArrowRightIcon, { registerAs: 'app-arrow-right-icon' });
 </script>
     `),
     'demo-button-secondary-example': formatCode(`
@@ -284,7 +334,7 @@ export function DemoButtonSecondaryDemo() {
 }
     `),
     'demo-button-sizes': formatCode(`
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/react';
+${buttonIconSetup.react}
 
 export function DemoButtonSizesDemo() {
   return (
@@ -360,7 +410,7 @@ export function DemoButtonVariantsDemo() {
 }
     `),
     'demo-button': formatCode(`
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/react';
+${buttonIconSetup.react}
 
 export function DemoButtonDemo() {
   return (
@@ -464,7 +514,7 @@ import { ShadcnButton } from '../proto-ui/components/vue';
     `),
     'demo-button-sizes': formatCode(`
 <script setup lang="ts">
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/vue';
+${buttonIconSetup.vue}
 </script>
 
 <template>
@@ -521,7 +571,7 @@ import { ShadcnButton } from '../proto-ui/components/vue';
     `),
     'demo-button': formatCode(`
 <script setup lang="ts">
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/vue';
+${buttonIconSetup.vue}
 </script>
 
 <template>
@@ -674,7 +724,7 @@ export default {
 </template>
 
 <script>
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/vue2';
+${buttonIconSetup.vue2}
 
 export default {
   components: {
@@ -737,7 +787,7 @@ export default {
 </template>
 
 <script>
-import { ShadcnButton, LucideArrowRightIcon } from '../proto-ui/components/vue2';
+${buttonIconSetup.vue2}
 
 export default {
   components: {
