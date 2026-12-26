@@ -145,8 +145,10 @@ describe('native Props initialization before authored hook capture', () => {
           `packages/prototypes/liquid-glass/src/number-field/${part}.proto.ts`
         ),
       ]);
-      for (const token of ['cursor-not-allowed', 'text-disabled-fill-foreground'])
-        expect(tokens).toContain(`data-[disabled]:${token}`);
+      for (const token of ['cursor-not-allowed', 'text-disabled-fill-foreground']) {
+        expect(tokens).toContain(token);
+        expect(tokens).not.toContain(`data-[disabled]:${token}`);
+      }
     }
   );
 
