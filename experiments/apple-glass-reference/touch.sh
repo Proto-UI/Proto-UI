@@ -1,8 +1,11 @@
 #!/bin/bash
 # Records a UI test, sourced by capture.sh. A touch needs a test, and a test needs a project.
 
-# watch film|pictures NAME SCHEME: a film shows every step, pictures keep every colour. It runs until SIGINT.
+# watch film|pictures|none NAME SCHEME: a film shows every step, pictures keep every colour. It runs until SIGINT.
 watch() {
+  if [ "$1" = none ]; then
+    exit 0
+  fi
   if [ "$1" = film ]; then
     exec xcrun simctl io "$device" recordVideo --codec=h264 --force "$out/$2.mp4" 2> /dev/null
   fi
@@ -32,16 +35,21 @@ touch_test() {
   xcodebuild build-for-testing -quiet -project "$project/Touch.xcodeproj" -scheme "$scheme" \
     -destination "id=$device" -derivedDataPath "$project/build" || return 1
   # Job control, because a background process of a script without it ignores SIGINT.
-  set -m
-  watch "$kind" "$name" "$scheme" &
-  watcher=$!
-  set +m
+  local watcher=""
+  if [ "$kind" != none ]; then
+    set -m
+    watch "$kind" "$name" "$scheme" &
+    watcher=$!
+    set +m
+  fi
   xcodebuild test-without-building -project "$project/Touch.xcodeproj" -scheme "$scheme" \
     -only-testing:"${scheme}Tests/$test" \
     -destination "id=$device" -derivedDataPath "$project/build" > "$out/$name.txt" 2>&1
   status=$?
-  kill -INT $watcher
-  wait $watcher || true
+  if [ -n "$watcher" ]; then
+    kill -INT $watcher 2> /dev/null || true
+    wait $watcher || true
+  fi
   return $status
 }
 

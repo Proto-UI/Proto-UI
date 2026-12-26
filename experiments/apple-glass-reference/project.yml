@@ -37,6 +37,7 @@ targets:
     sources:
       - Motion.swift
       - Panels.swift
+      - ProbeAll.swift
       - { path: refraction.png, buildPhase: resources }
       - { path: pictures, buildPhase: resources, optional: true }
   ReferenceTests:
@@ -70,7 +71,12 @@ targets:
   MotionTests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [MotionTouch.swift, MagnetTouch.swift, PointerTouch.swift, PanelsTouch.swift]
+    sources:
+      - MotionTouch.swift
+      - MagnetTouch.swift
+      - PointerTouch.swift
+      - PanelsTouch.swift
+      - ProbeAllTouch.swift
     dependencies: [target: Motion]
     settings:
       TEST_TARGET_NAME: Motion

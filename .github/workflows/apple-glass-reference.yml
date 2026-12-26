@@ -23,6 +23,10 @@ on:
             styles,
             panels,
             droplets,
+            probe-all,
+            probe-ios,
+            probe-ipados,
+            probe-macos,
           ]
         default: rest
       parts:
@@ -44,7 +48,7 @@ permissions:
 
 jobs:
   capture:
-    if: inputs.set != 'matrix' && inputs.set != 'styles'
+    if: inputs.set != 'matrix' && inputs.set != 'styles' && !startsWith(inputs.set, 'probe-')
     runs-on: macos-26
     timeout-minutes: 110
     steps:
@@ -132,3 +136,80 @@ jobs:
         with:
           name: apple-glass-matrix-scenes-${{ matrix.part }}-${{ inputs.runner }}
           path: ${{ runner.temp }}/scenes
+
+  probe-ios:
+    if: inputs.set == 'probe-all' || inputs.set == 'probe-ios'
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare the probe analysis environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet numpy pillow
+      - name: Probe iOS 26 controls, fields, glow and magnet
+        run: experiments/apple-glass-reference/capture.sh "$RUNNER_TEMP/frames" probe-ios
+      - name: Summarize the iOS probe
+        if: always()
+        run: |
+          "$RUNNER_TEMP/python/bin/python" -m unittest discover -s experiments/apple-glass-reference/fit -p 'test_*.py'
+          "$RUNNER_TEMP/python/bin/python" experiments/apple-glass-reference/fit/analyze_probe.py "$RUNNER_TEMP/frames"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-probe-ios
+          path: ${{ runner.temp }}/frames
+
+  probe-ipados:
+    if: inputs.set == 'probe-all' || inputs.set == 'probe-ipados'
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare the probe analysis environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet numpy pillow
+      - name: Probe iPadOS 26 pointer hover and press on all controls
+        run: experiments/apple-glass-reference/capture.sh "$RUNNER_TEMP/frames" probe-ipados
+      - name: Summarize the iPadOS probe
+        if: always()
+        run: |
+          "$RUNNER_TEMP/python/bin/python" -m unittest discover -s experiments/apple-glass-reference/fit -p 'test_*.py'
+          "$RUNNER_TEMP/python/bin/python" experiments/apple-glass-reference/fit/analyze_probe.py "$RUNNER_TEMP/frames"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-probe-ipados
+          path: ${{ runner.temp }}/frames
+
+  probe-macos:
+    if: inputs.set == 'probe-all' || inputs.set == 'probe-macos'
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare the probe analysis environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet numpy pillow
+      - name: Probe native macOS 26 controls with real cursor events
+        env:
+          SKIP_ANALYZE: '1'
+        run: experiments/apple-glass-reference/probe-mac.sh "$RUNNER_TEMP/frames"
+      - name: Summarize the macOS probe
+        if: always()
+        run: |
+          "$RUNNER_TEMP/python/bin/python" -m unittest discover -s experiments/apple-glass-reference/fit -p 'test_*.py'
+          "$RUNNER_TEMP/python/bin/python" experiments/apple-glass-reference/fit/analyze_probe.py "$RUNNER_TEMP/frames"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-probe-macos
+          path: ${{ runner.temp }}/frames
