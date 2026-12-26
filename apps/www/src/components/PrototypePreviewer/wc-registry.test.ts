@@ -46,7 +46,9 @@ describe('generated Previewer WC registry', () => {
         ).toBeTypeOf('function');
       }
     }
-    for (const { id } of guarded) expect(isCompiledPreviewWc(id), id).toBe(false);
+    // Only these virtual panels have a complete linked Tabs family in the preview.
+    const linkedPanels = new Set(['brutalist-tabs-content', 'duostrap-tabs-content']);
+    for (const { id } of guarded) expect(isCompiledPreviewWc(id), id).toBe(linkedPanels.has(id));
     for (const id of [
       'liquid-glass-fieldset-rows',
       'liquid-glass-surface-root',

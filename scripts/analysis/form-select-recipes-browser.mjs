@@ -16,6 +16,7 @@ import { build } from 'esbuild';
 import { renderBrutalistThemeCss } from '../../packages/prototypes/brutalist/src/theme.ts';
 import { readCollectionsSourceInventory } from './collections-source-inventory.mjs';
 import { readFormSelectRecipeCss } from './form-select-recipe-css.mjs';
+import { websiteRecipePlugin } from './website-recipe-plugin.mjs';
 
 const select = (key, defaults) => process.env[key]?.split(',').filter(Boolean) ?? defaults;
 const families = select('PUI_BROWSER_FAMILIES', ['base', 'shadcn', 'brutalist']);
@@ -57,23 +58,7 @@ const bundle = await build({
   target: 'es2022',
   tsconfig: 'tsconfig.json',
   define: { 'process.env.NODE_ENV': '"production"' },
-  plugins: [
-    {
-      name: 'bundled-runtime-urls',
-      setup(build) {
-        // Normal imports are the site's real local runtime modules, bundled by
-        // esbuild. This isolated consumer does not serve/retest Astro retry URLs.
-        build.onResolve({ filter: /^virtual:proto-ui\/runtime-retry-urls$/ }, () => ({
-          path: 'retry-urls',
-          namespace: 'fixture-runtime',
-        }));
-        build.onLoad({ filter: /.*/, namespace: 'fixture-runtime' }, () => ({
-          contents: 'export default {};',
-          loader: 'js',
-        }));
-      },
-    },
-  ],
+  plugins: [websiteRecipePlugin()],
 });
 const script = bundle.outputFiles.find((file) => file.path.endsWith('.js')).text;
 const fixtureStyles = bundle.outputFiles

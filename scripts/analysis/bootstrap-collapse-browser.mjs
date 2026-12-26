@@ -10,6 +10,7 @@ import { collectProtoStyleTokensFromFiles } from '../../packages/cli/src/service
 import { renderProtoStyleTokenCss } from '../../packages/cli/src/services/proto-style-css.ts';
 import { renderThemeCss } from '../../packages/prototypes/duostrap/src/theme.ts';
 import { installBootstrapCloseEndpointOracle } from './bootstrap-collapse-endpoint-oracle.mjs';
+import { websiteRecipePlugin } from './website-recipe-plugin.mjs';
 
 const output = path.resolve(process.env.PUI_EVIDENCE_DIR ?? '.tmp/bootstrap-collapse-browser');
 await mkdir(output, { recursive: true });
@@ -40,6 +41,7 @@ const report = {
     'Actual authored Bootstrap parts, public four-Web Demo renderers, generated source CSS, native Chromium geometry and click input. Physical touch, real AT, other themes/viewports and Compiler/native targets remain independent.',
   cases: [],
 };
+const linkedInputs = new Map();
 const bundle = await build({
   entryPoints: ['scripts/analysis/fixtures/bootstrap-collapse-browser.ts'],
   write: false,
@@ -52,21 +54,7 @@ const bundle = await build({
   tsconfig: 'tsconfig.json',
   metafile: true,
   define: { 'process.env.NODE_ENV': '"production"' },
-  plugins: [
-    {
-      name: 'fixture-runtime',
-      setup(build) {
-        build.onResolve({ filter: /^virtual:proto-ui\/runtime-retry-urls$/ }, () => ({
-          path: 'retry-urls',
-          namespace: 'fixture-runtime',
-        }));
-        build.onLoad({ filter: /.*/, namespace: 'fixture-runtime' }, () => ({
-          contents: 'export default {};',
-          loader: 'js',
-        }));
-      },
-    },
-  ],
+  plugins: [websiteRecipePlugin((id, source) => linkedInputs.set(id, hash(source)))],
 });
 const script = bundle.outputFiles.find((file) => file.path.endsWith('.js')).text;
 report.source.bundleSha256 = hash(script);
@@ -74,7 +62,10 @@ report.source.inputs = await Promise.all(
   Object.keys(bundle.metafile.inputs)
     .filter((file) => !file.includes('node_modules') && !file.startsWith('fixture-runtime:'))
     .sort()
-    .map(async (file) => ({ path: file, sha256: hash(await readFile(file)) }))
+    .map(async (file) => ({
+      path: file,
+      sha256: linkedInputs.get(file) ?? hash(await readFile(file)),
+    }))
 );
 // Inherited Base rules are part of the consumer's source closure. Collecting
 // only the two Bootstrap directories omitted their hidden-state CSS entirely.

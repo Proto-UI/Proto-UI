@@ -1416,6 +1416,7 @@ export const LINKED_WC_ENTRIES = Object.freeze(
       `${family}-tabs-content`,
     ]),
     ...PREVIEW_LAYOUT_ENTRIES.map((entry) => entry.id),
+    'duostrap-tabs-indicator',
     'shadcn-style-scope',
     'shadcn-button',
     'shadcn-toggle',

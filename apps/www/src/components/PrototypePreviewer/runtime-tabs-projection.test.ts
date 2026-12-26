@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { createProjectionComposition } from './projection-composition';
+import { createProjectionComposition, PROJECTION_FOCUS_KEYS } from './projection-composition';
 import { renderDemo } from './demo-renderer';
 import { loadPrototypes } from './prototype-modules';
-import { collectPrototypeIds } from './demo-types';
+import { previewPrototypeIds } from './wc-registry';
 const cleanups: Array<() => Promise<void> | void> = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
@@ -53,13 +53,19 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
     });
     const host = document.createElement('div');
     document.body.append(host);
-    const ids = new Set<string>();
-    collectPrototypeIds(composition.demo.root, ids);
-    await loadPrototypes([...ids]);
+    await loadPrototypes([...previewPrototypeIds(composition.demo.root, 'wc')]);
     const rendered = await renderDemo({ runtime: 'wc', demo: composition.demo, host });
     cleanups.push(rendered.destroy);
     const tabs = [...host.querySelectorAll<HTMLElement>('[role=tab]')];
     await vi.waitFor(() => expect(tabs[0]!.getAttribute('aria-selected')).toBe('true'));
+    if (family === 'brutalist' || family === 'duostrap') {
+      const panels = [...host.querySelectorAll<HTMLElement>(`wc-${family}-tabs-content`)];
+      expect(panels).toHaveLength(tabs.length);
+      for (const panel of panels) expect(panel.style.display).toBe('contents');
+      expect(panels[0]!.querySelector('[role=tabpanel] [data-projection-content]')).toBeTruthy();
+    }
+    expect(composition.restoreFocus(PROJECTION_FOCUS_KEYS.runtime)).toBe(true);
+    await vi.waitFor(() => expect(document.activeElement).toBe(tabs[0]));
     tabs[1]!.click();
     await vi.waitFor(() => expect(request.mock.calls).toEqual([['react']]));
     expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
