@@ -82,12 +82,16 @@ export function setupKnob(
 
   const move = def.feedback.motion.declareRoot();
   move(LET_GO);
-  // The preference is only known for a key that somebody listens to.
-  def.meta?.subscribe(['preference.reducedMotion'], () => {});
-  held.watch((run, event) => {
-    if (event.type !== 'next') return;
-    // As a held Button, the knob keeps its size where motion is not wanted. The glass shows the hold.
-    const grows = run.meta?.get('preference.reducedMotion') === 'no-preference';
-    move(event.next && grows ? HELD : LET_GO);
+  // 按住期间切换动态效果偏好时，缩放和速度形变一起更新。
+  let refresh = () => {};
+  def.meta?.subscribe(['preference.reducedMotion'], () => refresh());
+  def.lifecycle.onCreated((run) => {
+    refresh = () => {
+      const grows = run.meta?.get('preference.reducedMotion') === 'no-preference';
+      move(held.get() && grows ? HELD : LET_GO);
+    };
+  });
+  held.watch((_, event) => {
+    if (event.type === 'next') refresh();
   });
 }

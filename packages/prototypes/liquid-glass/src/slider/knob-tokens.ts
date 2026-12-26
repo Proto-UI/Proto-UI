@@ -37,7 +37,7 @@ export const UPWARDS = {
   values: 'bottom-[calc(var(--pui-percentage)*1%_-_18.5px)]',
 };
 // Held, the knob is glass of 58 x 37. Both springs are fitted to the layers of the simulator.
-export const HELD = { scale: 1.55, response: 0.25, damping: 0.58 };
-export const LET_GO = { scale: 1, response: 0.5, damping: 0.69 };
+export const HELD = { scale: 1.55, response: 0.25, damping: 0.58, stretch: 1 };
+export const LET_GO = { scale: 1, response: 0.5, damping: 0.69, stretch: 0 };
 // The white leaves and returns with springs of their own.
 export const FADE = { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } };
