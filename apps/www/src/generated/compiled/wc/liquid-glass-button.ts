@@ -48,6 +48,8 @@ function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data0): 
 function held(disabled_3: boolean, pressed_2: boolean): boolean {
     return pressed_2 && !disabled_3;
 }
+const $tokens = ["select-none", "inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "font-sans", "font-normal", "cursor-pointer", "border", "border-muted-foreground", "size-7", "p-0", "text-[0.8125rem]", "leading-[1rem]", "size-[3.125rem]", "text-[1.0625rem]", "leading-[1.375rem]", "size-6", "size-[2.125rem]", "size-5", "text-[0.6875rem]", "leading-[0.875rem]", "text-[0.9375rem]", "leading-[1.25rem]", "px-3.5", "py-1.5", "gap-1.5", "px-5", "py-3.5", "gap-2", "px-3", "py-1", "gap-1", "rounded-[6px]", "px-2.5", "py-[3px]", "rounded-[5px]", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center", "whitespace-nowrap", "bg-destructive-strong", "text-strong-foreground", "bg-destructive", "text-destructive-foreground", "bg-primary-strong", "bg-primary", "text-primary-foreground", "bg-secondary", "text-secondary-foreground", "bg-destructive-strong/80", "bg-primary-strong/80", "bg-fill-pressed", "bg-disabled-fill", "text-disabled-fill-foreground", "text-disabled-foreground", "outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "cursor-default", "shadow-none"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 14, 15, 17, 18, 19, 14, 15, 14, 15, 20, 21, 22, 20, 21, 22, 20, 21, 22, 6, 20, 21, 6, 23, 24, 25, 26, 27, 28, 29, 30, 29, 30, 29, 29, 30, 29, 30, 29, 29, 29, 29, 30, 30, 31, 32, 33, 34, 35, 36, 37, 9, 38];
 export interface LiquidGlassButtonProjection {
     readonly disabled: boolean;
     readonly hovered: boolean;
@@ -58,8 +60,6 @@ export interface LiquidGlassButtonProjection {
 export interface LiquidGlassButtonHandle extends LiquidGlassButtonProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tokens = ["select-none", "inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "font-sans", "font-normal", "cursor-pointer", "border", "border-muted-foreground", "size-7", "p-0", "text-[0.8125rem]", "leading-[1rem]", "size-[3.125rem]", "text-[1.0625rem]", "leading-[1.375rem]", "size-6", "size-[2.125rem]", "size-5", "text-[0.6875rem]", "leading-[0.875rem]", "text-[0.9375rem]", "leading-[1.25rem]", "px-3.5", "py-1.5", "gap-1.5", "px-5", "py-3.5", "gap-2", "px-3", "py-1", "gap-1", "rounded-[6px]", "px-2.5", "py-[3px]", "rounded-[5px]", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center", "whitespace-nowrap", "bg-destructive-strong", "text-strong-foreground", "bg-destructive", "text-destructive-foreground", "bg-primary-strong", "bg-primary", "text-primary-foreground", "bg-secondary", "text-secondary-foreground", "bg-destructive-strong/80", "bg-primary-strong/80", "bg-fill-pressed", "bg-disabled-fill", "text-disabled-fill-foreground", "text-disabled-foreground", "outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "cursor-default", "shadow-none"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 14, 15, 17, 18, 19, 14, 15, 14, 15, 20, 21, 22, 20, 21, 22, 20, 21, 22, 6, 20, 21, 6, 23, 24, 25, 26, 27, 28, 29, 30, 29, 30, 29, 29, 30, 29, 30, 29, 29, 29, 29, 30, 30, 31, 32, 33, 34, 35, 36, 37, 9, 38];
 type LiquidGlassButtonView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -757,9 +757,12 @@ class LiquidGlassButton extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && disabled, this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: [
+                string,
+                ...readonly unknown[]
+            ] = [[...$merged.values()].join(" "), $renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && disabled, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.classes($rendered[0]);
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,
@@ -771,6 +774,7 @@ class LiquidGlassButton extends HTMLElement {
             this.#hostRoot.attribute("role", "button");
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
             $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
         };

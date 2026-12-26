@@ -89,6 +89,8 @@ type Data4 = {
 function answers(appearance_2: string, variant_2: string, liquidGlassBarHeld_2: boolean): boolean {
     return liquidGlassBarHeld_2 && appearance_2 === "default" && variant_2 !== "line";
 }
+const $tokens = ["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none", "w-full", "flex-nowrap", "items-center", "gap-6", "overflow-x-auto", "inline-flex", "box-border", "w-fit", "max-w-full", "gap-0.5", "bg-secondary", "p-1", "font-sans", "text-secondary-foreground", "shadow-sm", "rounded-2xl", "rounded-full", "rounded-[8px]", "p-0.5", "bg-muted", "text-foreground", "border", "border-muted-foreground", "px-2", "py-1", "shadow-xl"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 7, 16, 0, 17, 14, 18, 7, 10, 11, 19, 12, 13, 9, 9, 9, 11, 10, 12, 8, 20, 21, 22, 13];
 export interface LiquidGlassTabsListProjection {
     readonly orientation: string;
     readonly a11yLabel: string;
@@ -101,8 +103,6 @@ export interface LiquidGlassTabsListHandle extends LiquidGlassTabsListProjection
     focusSelected(): ActionDispatch<void>;
     hold(): ActionDispatch<void>;
 }
-const $tokens = ["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none", "w-full", "flex-nowrap", "items-center", "gap-6", "overflow-x-auto", "inline-flex", "box-border", "w-fit", "max-w-full", "gap-0.5", "bg-secondary", "p-1", "font-sans", "text-secondary-foreground", "shadow-sm", "rounded-2xl", "rounded-full", "rounded-[8px]", "p-0.5", "bg-muted", "text-foreground", "border", "border-muted-foreground", "px-2", "py-1", "shadow-xl"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 7, 16, 0, 17, 14, 18, 7, 10, 11, 19, 12, 13, 9, 9, 9, 11, 10, 12, 8, 20, 21, 22, 13];
 type LiquidGlassTabsListView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -649,9 +649,12 @@ class LiquidGlassTabsList extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.appearance === "default" && ($renderInputs.variant === "default" && $renderInputs.prominence === "regular" || $renderInputs.variant === "bar") && $renderInputs.material === "auto", $renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "prominent", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: [
+                string,
+                ...readonly unknown[]
+            ] = [[...$merged.values()].join(" "), $renderInputs.appearance === "default" && ($renderInputs.variant === "default" && $renderInputs.prominence === "regular" || $renderInputs.variant === "bar") && $renderInputs.material === "auto", $renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "prominent", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.classes($rendered[0]);
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
@@ -659,6 +662,7 @@ class LiquidGlassTabsList extends HTMLElement {
             this.#hostRoot.attribute("role", "tablist");
             this.#hostRoot.attribute("aria-label", a11yLabel || undefined);
             this.#hostRoot.attribute("aria-orientation", orientation || undefined);
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
             $motion.sync(undefined, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) ? 0.3 : 0.38, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) ? 0.64 : 0.6, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) && preference_reducedMotion === "no-preference" ? 14 : 0, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) ? 1 : 0, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
         };

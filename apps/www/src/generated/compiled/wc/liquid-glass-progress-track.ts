@@ -293,9 +293,12 @@ class LiquidGlassProgressTrack extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: [
+                string,
+                ...readonly unknown[]
+            ] = [["relative flex w-full items-center overflow-hidden rounded-full ring-1 ring-inset shadow-inner", liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "regular" ? "h-2 bg-muted text-foreground ring-foreground/10" : liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "prominent" ? "h-2.5 bg-muted text-foreground ring-primary/25" : liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "destructive" ? "h-2 bg-muted text-foreground ring-destructive/25" : ""].filter(Boolean).join(" "), $renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(["relative flex w-full items-center overflow-hidden rounded-full ring-1 ring-inset shadow-inner", liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "regular" ? "h-2 bg-muted text-foreground ring-foreground/10" : liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "prominent" ? "h-2.5 bg-muted text-foreground ring-primary/25" : liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "destructive" ? "h-2 bg-muted text-foreground ring-destructive/25" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes($rendered[0]);
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassProgressTrack.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,
@@ -303,6 +306,7 @@ class LiquidGlassProgressTrack extends HTMLElement {
                 status: status
             })));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         return this.#view = {

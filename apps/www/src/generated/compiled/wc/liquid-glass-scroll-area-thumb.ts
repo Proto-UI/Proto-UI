@@ -206,9 +206,13 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: [
+                string,
+                ...readonly unknown[]
+            ] = [[...$merged.values()].join(" "), $renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.classes($rendered[0]);
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         return this.#view = {
