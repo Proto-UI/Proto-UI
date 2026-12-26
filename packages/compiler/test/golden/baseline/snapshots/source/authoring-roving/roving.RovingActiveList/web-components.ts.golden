@@ -254,7 +254,6 @@ class RovingActiveList extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
-        this.#view?.bind(null);
         const _root = this.#root;
         if (!_root)
             return;
@@ -263,8 +262,15 @@ class RovingActiveList extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#root = undefined;
-            view.retire();
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#root = undefined;
+                    view.retire();
+                }
+            }
         });
     }
 }
