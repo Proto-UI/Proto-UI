@@ -122,9 +122,9 @@ float edge(vec2 place, out vec2 inward) {
 }
 
 /** Where red (1), green (0) and blue (-1) read the backdrop of the lens. */
-vec2 lensFrom(vec2 place, float inside, float side, float part) {
+vec2 lensFrom(vec2 place, float split, float side, float part) {
   float zone = GLASS_LENS_ZONE_LENS * side;
-  float share = part * GLASS_LENS_SPLIT * pow(clamp(1.0 - inside / zone, 0.0, 1.0), GLASS_LENS_SPLIT_FALL);
+  float share = part * GLASS_LENS_SPLIT * split;
   vec2 at = place + share * place.yx * size / size.yx;
   vec2 inward;
   float near = clamp(1.0 - max(edge(at, inward), 0.0) / zone, 0.0, 1.0);
@@ -134,10 +134,12 @@ vec2 lensFrom(vec2 place, float inside, float side, float part) {
 
 vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float inside = max(depth, 0.0);
+  float zone = GLASS_LENS_ZONE_LENS * side;
+  float split = pow(clamp(1.0 - inside / zone, 0.0, 1.0), GLASS_LENS_SPLIT_FALL);
   float softness = clamp(GLASS_LENS_SOFT * (1.0 - inside / (GLASS_LENS_SOFT_ZONE * side)), 0.0, 1.0);
   vec3 local;
   for (int channel = 0; channel < 3; channel++) {
-    vec2 from = lensFrom(place, inside, side, 1.0 - float(channel));
+    vec2 from = lensFrom(place, split, side, 1.0 - float(channel));
     local[channel] = mix(textureLod(sharp, from, 0.0)[channel], texture(blurred, from)[channel], softness);
   }
   // The box under the inner shade is blurred by a formula: a soft step over the depth, moved where it is round.
@@ -149,7 +151,7 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float near = dot(local, LUMA);
   vec3 glass = dim * clamp(GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near), 0.0, 1.0);
 
-  vec3 behind = texture(blurred, lensFrom(place, inside, side, 0.0)).rgb;
+  vec3 behind = texture(blurred, lensFrom(place, split, side, 0.0)).rgb;
   float tone = dot(behind, LUMA);
   float facing = -dot(inward, vec2(cos(radians(GLASS_RIM_ANGLE)), sin(radians(GLASS_RIM_ANGLE))));
   float dark = clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
@@ -168,6 +170,10 @@ void main() {
   vec2 inward;
   float depth = edge(place, inward);
   float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
+  if (covered <= 0.0) {
+    color = vec4(0.0);
+    return;
+  }
   if (lens) {
     color = vec4(lensColour(place, depth, inward, side) * covered, covered);
     return;
@@ -382,6 +388,8 @@ function createRenderer(canvas: HTMLCanvasElement) {
     crop: Layer = {};
   const blurs: Blur[] = [];
   let scratch: Picture | undefined;
+  let samples = new Uint8Array(0);
+  const centre = fine ? new Float32Array(4) : new Uint8Array(4);
   const counts = { blurs: 0, paints: 0, extensions: 0 };
 
   function picture(width: number, height: number, reuse?: Picture, pixels?: Uint8Array): Picture {
@@ -591,8 +599,10 @@ function createRenderer(canvas: HTMLCanvasElement) {
         }
       }
 
-      canvas.width = Math.max(1, Math.round(width * dpr));
-      canvas.height = Math.max(1, Math.round(height * dpr));
+      const columns = Math.max(1, Math.round(width * dpr));
+      const rows = Math.max(1, Math.round(height * dpr));
+      if (canvas.width !== columns) canvas.width = columns;
+      if (canvas.height !== rows) canvas.height = rows;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(glassing.program);
@@ -627,12 +637,19 @@ function createRenderer(canvas: HTMLCanvasElement) {
 
   /** The mean of nine points well inside the shape that was just drawn. */
   function meanColor() {
-    const [sum, pixel] = [[0, 0, 0], new Uint8Array(4)];
-    for (const x of [0.3, 0.5, 0.7])
-      for (const y of [0.3, 0.5, 0.7]) {
-        const at = [Math.floor(x * canvas.width), Math.floor(y * canvas.height)] as const;
-        gl!.readPixels(...at, 1, 1, gl!.RGBA, gl!.UNSIGNED_BYTE, pixel);
-        for (let i = 0; i < 3; i++) sum[i]! += pixel[i]! / 9;
+    const left = Math.floor(0.3 * canvas.width);
+    const top = Math.floor(0.3 * canvas.height);
+    const width = Math.floor(0.7 * canvas.width) - left + 1;
+    const height = Math.floor(0.7 * canvas.height) - top + 1;
+    // One synchronous read of the smallest rectangle containing all nine samples.
+    const bytes = 4 * width * height;
+    if (samples.length < bytes) samples = new Uint8Array(bytes);
+    gl!.readPixels(left, top, width, height, gl!.RGBA, gl!.UNSIGNED_BYTE, samples);
+    const sum = [0, 0, 0];
+    for (const x of [0, Math.floor(canvas.width / 2) - left, width - 1])
+      for (const y of [0, Math.floor(canvas.height / 2) - top, height - 1]) {
+        const at = 4 * (y * width + x);
+        for (let i = 0; i < 3; i++) sum[i]! += samples[at + i]! / 9;
       }
     return `rgb(${sum.map(Math.round).join(', ')})`;
   }
@@ -649,9 +666,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
     );
     const x = Math.min(from.width - 1, Math.floor((bounds[0] + bounds[2] / 2) * from.width));
     const y = Math.min(from.height - 1, Math.floor((bounds[1] + bounds[3] / 2) * from.height));
-    const read = fine ? new Float32Array(4) : new Uint8Array(4);
-    gl!.readPixels(x, y, 1, 1, gl!.RGBA, fine ? gl!.FLOAT : gl!.UNSIGNED_BYTE, read);
-    return [...read.slice(0, 3)].map((channel) => (fine ? 255 * channel : channel));
+    gl!.readPixels(x, y, 1, 1, gl!.RGBA, fine ? gl!.FLOAT : gl!.UNSIGNED_BYTE, centre);
+    const scale = fine ? 255 : 1;
+    return [centre[0]! * scale, centre[1]! * scale, centre[2]! * scale];
   }
 }
 

@@ -61,8 +61,18 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
         const pixels = Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0));
         const source = { ...scene, pixels, revision: 1 };
         const images: string[] = [];
+        const colors: string[] = [];
+        const read = WebGL2RenderingContext.prototype.readPixels;
+        let reads = 0;
+        WebGL2RenderingContext.prototype.readPixels = function (
+          this: WebGL2RenderingContext,
+          ...args: Parameters<typeof read>
+        ) {
+          reads++;
+          return read.apply(this, args);
+        } as typeof read;
         for (const { x, y, ...shape } of [...frames, ...frames]) {
-          const { image } = program.render({
+          const { image, color } = program.render({
             ...shape,
             source,
             dpr: scale,
@@ -74,6 +84,7 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
             ],
           });
           if (images.length === frames.length) continue;
+          colors.push(color);
           const picture = new Image();
           picture.src = image;
           await picture.decode();
@@ -87,7 +98,12 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
             text += String.fromCharCode(...data.subarray(i, i + 8192));
           images.push(btoa(text));
         }
-        return { images, counts: (window as any).glass.inspectGlassProgram(document) };
+        return {
+          images,
+          colors,
+          reads,
+          counts: (window as any).glass.inspectGlassProgram(document),
+        };
       },
       {
         scene: { width: scene.width, height: scene.height },
@@ -98,8 +114,19 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
     );
     // Small, large and clear glass and the lens need a blur each, and large regular glass a wide one.
     expect(drawn.counts).toMatchObject({ blurs: 5, paints: 2 * frames.length });
+    expect(drawn.reads).toBeLessThanOrEqual(2 * drawn.counts.paints);
     frames.forEach((frame, index) => {
       const image = Buffer.from(drawn.images[index]!, 'base64');
+      // The nine fallback samples are in WebGL coordinates, from the bottom.
+      const width = frame.width * scale,
+        height = frame.height * scale;
+      const sum = [0, 0, 0];
+      for (const x of [0.3, 0.5, 0.7])
+        for (const y of [0.3, 0.5, 0.7]) {
+          const at = 4 * ((height - 1 - Math.floor(height * y)) * width + Math.floor(width * x));
+          for (let c = 0; c < 3; c++) sum[c]! += image[at + c]! / 9;
+        }
+      expect(drawn.colors[index]).toBe(`rgb(${sum.map(Math.round).join(', ')})`);
       const expected = reference({ ...frame, scene, scale });
       const found = difference(image, expected);
       console.info(

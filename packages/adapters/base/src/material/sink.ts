@@ -539,6 +539,14 @@ function bindDocument(
     report('materialProfile', PROFILE);
     report('materialSource', admission.place.reason);
     report('materialSourceRevision', String(admission.revision));
+    publish(admission, paint, image);
+  }
+
+  function publish(
+    admission: Extract<Admission, { kind: 'glass' }>,
+    paint: GlassPaint,
+    image: HTMLImageElement | null
+  ) {
     report('materialFrame', String(++paints));
     // No glass may lie over a lens, so a third layer stays refused.
     if (admission.frame.variant !== 'lens') setPaintedGlass(host, { image, color: paint.color });
@@ -653,8 +661,20 @@ function bindDocument(
         pending = null;
         const now = admit(last);
         if (now.kind === 'glass' && now.look === ticket.look) {
+          // The first picture is already installed over its mean colour. Recheck
+          // ownership above, then only reveal it if its presentation is unchanged.
+          const reveal =
+            painted === ticket &&
+            now.key === ticket.key &&
+            !now.veil &&
+            !admission.veil &&
+            now.hairline === admission.hairline &&
+            same(now.notes, admission.notes);
           painted = ticket;
-          install(now, paint, image);
+          if (reveal) {
+            own('background-color', 'transparent');
+            publish(now, paint, image);
+          } else install(now, paint, image);
           remember();
           fade();
         }
