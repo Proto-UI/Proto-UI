@@ -4,6 +4,7 @@ import {
 } from './projection-theme';
 import { renderDemo } from './demo-renderer';
 import { loadPrototypes } from './prototype-modules';
+import { usesCompiledWc } from './wc-registry';
 import type { DemoRenderResult, DemoSetupContext, DemoSpec } from './demo-types';
 import type { SiteLibraryFamily } from '../site-library-family';
 import type { RuntimeId } from './runtimes/ids';
@@ -116,7 +117,11 @@ export function createRuntimeLoadingMask(options: {
     const currentRevision = ++revision;
     pending = (async () => {
       const ids = [`${family}-surface-root`, `${family}-text-root`, `${family}-button`];
-      await loadPrototypes(ids);
+      await loadPrototypes(
+        ids.filter(
+          (prototypeId) => !usesCompiledWc({ kind: 'proto', prototypeId }, { material: true })
+        )
+      );
       if (!alive || currentRevision !== revision) return;
       mount.hidden = true;
       activeFamily = null;

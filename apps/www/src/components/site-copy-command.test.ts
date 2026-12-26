@@ -1,5 +1,11 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { retainHappyDomMutationCallbacks } from '../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
+import { BaseLiveRegionRoot } from '../generated/compiled/wc/base-live-region-root';
+import { BrutalistButton } from '../generated/compiled/wc/brutalist-button';
+import { DuostrapButton } from '../generated/compiled/wc/duostrap-button';
+import { LiquidGlassButton } from '../generated/compiled/wc/liquid-glass-button';
+import { LucideCopyIcon } from '../generated/compiled/wc/lucide-copy-icon';
+import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
 let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
 beforeAll(() => {
   observerKeeper = retainHappyDomMutationCallbacks(window);
@@ -95,9 +101,10 @@ describe('real WC Copy command composition', () => {
       await handle.ready;
       expect(root.querySelector('[data-demo-ref="copy-backplate"]')).toBeNull();
       const button = root.querySelector('[data-demo-ref="copy-button"]')!;
-      expect(button.getAttribute('data-pui-style')).toContain('bg-transparent');
+      expect(button).toBeInstanceOf(ShadcnButton);
+      expect(button.classList.contains('bg-transparent')).toBe(true);
       expect(button.getAttribute('role')).toBe('button');
-      expect(button.getAttribute('data-pui-style')).toContain('size-7');
+      expect(button.classList.contains('size-7')).toBe(true);
     },
     15000
   );
@@ -108,14 +115,40 @@ describe('real WC Copy command composition', () => {
     mounted.push(handle);
     await handle.ready;
     const button = root.querySelector<HTMLElement>('[data-demo-ref="copy-button"]')!;
-    expect(button.tagName).toContain('SHADCN-BUTTON');
+    expect(button).toBeInstanceOf(ShadcnButton);
     expect(button.getAttribute('role')).toBe('button');
-    expect(root.querySelector('[role="status"]')?.getAttribute('aria-live')).toBe('polite');
+    const feedback = root.querySelector('[role="status"]')!;
+    expect(feedback).toBeInstanceOf(BaseLiveRegionRoot);
+    expect(feedback.getAttribute('aria-live')).toBe('polite');
+    expect(feedback.getAttribute('aria-atomic')).toBe('true');
     expect(root.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
     expect(button.textContent).toBe('Copy code');
     expect(button.hasAttribute('aria-expanded')).toBe(false);
-    // The real WC Adapter translates the native click into its outward signal.
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const icon = button.querySelector('[data-demo-ref="copy-glyph-idle"]')!.firstElementChild!;
+    expect(icon).toBeInstanceOf(LucideCopyIcon);
+    icon.dispatchEvent(new CustomEvent('click', { bubbles: true, composed: true }));
+    expect(writeText).not.toHaveBeenCalled();
+    const glyph = icon.querySelector('svg')!;
+    const outward = vi.fn();
+    button.addEventListener('click', (event) => {
+      if (event instanceof CustomEvent) outward(event.detail);
+    });
+    // The product commits a pointer press on release. Its native compatibility
+    // click and a repeated public signal while pending must not copy again.
+    for (const event of ['pointerdown', 'pointerup']) {
+      glyph.dispatchEvent(
+        new PointerEvent(event, {
+          bubbles: true,
+          composed: true,
+          pointerId: 1,
+          pointerType: 'mouse',
+          isPrimary: true,
+        })
+      );
+    }
+    glyph.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, composed: true }));
+    expect(outward).toHaveBeenCalledTimes(1);
+    expect(outward).toHaveBeenCalledWith(null);
     expect(writeText).toHaveBeenCalledTimes(1);
     button.dispatchEvent(new CustomEvent('click', { bubbles: true }));
     await settle();
@@ -123,7 +156,8 @@ describe('real WC Copy command composition', () => {
     expect(writeText).toHaveBeenCalledWith('<&\n');
     expect(button.textContent).toBe('Copy code');
     expect(button.dataset.copyState).toBe('success');
-    expect(root.querySelector('[role="status"]')?.textContent).toBe('Copied');
+    expect(root.querySelector('[role="status"]')).toBe(feedback);
+    expect(feedback.textContent).toBe('Copied');
     expect(initCopyCommand(root, () => 'wrong')).toBe(handle);
   }, 15000);
   it('remounts family while pending and delivers settlement only to the current view', async () => {
@@ -139,13 +173,14 @@ describe('real WC Copy command composition', () => {
     mounted.push(handle);
     await handle.ready;
     const old = root.querySelector<HTMLElement>('[data-demo-ref="copy-button"]')!;
-    old.dispatchEvent(new CustomEvent('click'));
+    old.click();
     await settle();
+    expect(old.dataset.copyState).toBe('pending');
     document.documentElement.dataset.siteLibraryFamily = 'brutalist';
     await vi.waitFor(() => expect(root.dataset.copyFamily).toBe('brutalist'));
     const current = root.querySelector<HTMLElement>('[data-demo-ref="copy-button"]')!;
     expect(current).not.toBe(old);
-    expect(current.tagName).toContain('BRUTALIST-BUTTON');
+    expect(current).toBeInstanceOf(BrutalistButton);
     expect(current.getAttribute('aria-disabled')).toBe('false');
     current.click();
     expect(writeText).toHaveBeenCalledTimes(1);
@@ -173,7 +208,9 @@ describe('real WC Copy command composition', () => {
     await vi.waitFor(() => expect(root.dataset.copyView).toBe('retained'));
     expect(root.dataset.copyRuntime).toBe('wc');
     expect(document.activeElement?.id).toBe('elsewhere');
-    button.dispatchEvent(new CustomEvent('click'));
+    button.focus();
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    button.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
     await settle();
     expect(writeText).toHaveBeenCalledTimes(1);
   });
@@ -221,21 +258,22 @@ describe('real WC Copy command composition', () => {
     await handle.ready;
     expect(root.querySelector('[data-demo-ref="copy-backplate"]')).toBeNull();
     const shadcnOverlay = root.querySelector<HTMLElement>('[data-demo-ref="copy-button"]')!;
+    expect(shadcnOverlay).toBeInstanceOf(ShadcnButton);
     expect(shadcnOverlay.classList.contains('site-copy-floating-overlay')).toBe(true);
-    expect(shadcnOverlay.getAttribute('data-pui-style')).toContain('bg-background');
-    expect(shadcnOverlay.getAttribute('data-pui-style')).toContain('border-border');
-    expect(shadcnOverlay.getAttribute('data-pui-style')).not.toContain('bg-transparent');
+    expect(shadcnOverlay.classList.contains('bg-background')).toBe(true);
+    expect(shadcnOverlay.classList.contains('border-border')).toBe(true);
+    expect(shadcnOverlay.classList.contains('bg-transparent')).toBe(false);
 
-    for (const [family, expectedTag, expectedToken] of [
-      ['brutalist', 'BRUTALIST-BUTTON', 'bg-secondary-background'],
-      ['duostrap', 'DUOSTRAP-BUTTON', 'border-'],
-      ['liquid-glass', 'LIQUID-GLASS-BUTTON', 'bg-secondary'],
+    for (const [family, Product, expectedToken] of [
+      ['brutalist', BrutalistButton, 'bg-secondary-background'],
+      ['duostrap', DuostrapButton, 'border-'],
+      ['liquid-glass', LiquidGlassButton, 'bg-secondary'],
     ] as const) {
       wrapper.dataset.projectionFamily = family;
       await vi.waitFor(() => expect(root.dataset.copyFamily).toBe(family));
       const button = root.querySelector<HTMLElement>('[data-demo-ref="copy-button"]')!;
-      expect(button.tagName).toContain(expectedTag);
-      expect(button.getAttribute('data-pui-style')).toContain(expectedToken);
+      expect(button).toBeInstanceOf(Product);
+      expect(button.className).toContain(expectedToken);
     }
 
     // Preview control family beats an enclosing site-level shadcn scope on non-fixed-family pages.
@@ -252,9 +290,9 @@ describe('real WC Copy command composition', () => {
     mounted.push(lgHandle);
     await lgHandle.ready;
     expect(lgRoot.dataset.copyFamily).toBe('liquid-glass');
-    expect(lgRoot.querySelector<HTMLElement>('[data-demo-ref="copy-button"]')?.tagName).toContain(
-      'LIQUID-GLASS-BUTTON'
-    );
+    const glass = lgRoot.querySelector<LiquidGlassButton>('[data-demo-ref="copy-button"]')!;
+    expect(glass).toBeInstanceOf(LiquidGlassButton);
+    expect(glass.material).toBe('opaque');
     expect(lgRoot.querySelector('[data-material-scene], [data-material-backdrop]')).toBeNull();
 
     // Dedicated non-collapsible column returns Shadcn Copy to ghost.
@@ -271,14 +309,20 @@ describe('real WC Copy command composition', () => {
     await secondHandle.ready;
     const nonFloating = secondRoot.querySelector<HTMLElement>('[data-demo-ref="copy-button"]')!;
     expect(nonFloating.classList.contains('site-copy-floating-overlay')).toBe(false);
-    expect(nonFloating.getAttribute('data-pui-style')).toContain('bg-transparent');
+    expect(nonFloating).toBeInstanceOf(ShadcnButton);
+    expect(nonFloating.classList.contains('bg-transparent')).toBe(true);
   }, 20000);
 });
 
 describe('Copy source and page lifetime', () => {
-  it.each(['react', 'vue', 'vue2'] as const)(
-    'revokes %s framework callbacks and carries the complete prop bag',
-    async (runtime) => {
+  it.each([
+    { family: 'shadcn', variant: 'ghost', size: 'icon' },
+    { family: 'brutalist', variant: 'surface', size: 'icon' },
+    { family: 'duostrap', variant: 'default', size: 'small' },
+    { family: 'liquid-glass', variant: 'regular', size: 'icon', material: 'opaque' },
+  ] as const)(
+    'revokes the $family callback and carries the complete Button props',
+    async ({ family, ...props }) => {
       const { root, writeText } = fixture();
       const owner = createCopyController({ readText: () => 'payload', writeText });
       const button = document.createElement('div');
@@ -286,7 +330,7 @@ describe('Copy source and page lifetime', () => {
       root.append(button, feedback);
       let active = false;
       const setProps = vi.fn();
-      const demo = createCopyCommandDemo(root, owner, runtime, 'brutalist', () => active);
+      const demo = createCopyCommandDemo(root, owner, family, () => active);
       const cleanup = demo.setup!({
         host: root,
         refs: {
@@ -304,17 +348,20 @@ describe('Copy source and page lifetime', () => {
       await settle();
       const bag = setProps.mock.calls.find(([ref]) => ref === 'copy-button')![1];
       expect(bag).toMatchObject({
-        variant: 'surface',
-        size: 'icon',
+        ...props,
         disabled: false,
         onClick: expect.any(Function),
       });
       bag.onClick();
       expect(writeText).not.toHaveBeenCalled();
       active = true;
+      button.remove();
       bag.onClick();
-      await settle();
+      expect(writeText).not.toHaveBeenCalled();
+      root.prepend(button);
+      bag.onClick();
       expect(writeText).toHaveBeenCalledTimes(1);
+      await settle();
       expect(feedback.textContent).toBe('Copied');
       if (typeof cleanup === 'function') cleanup();
       bag.onClick();

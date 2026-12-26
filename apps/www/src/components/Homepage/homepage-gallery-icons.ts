@@ -1,5 +1,4 @@
 import { LUCIDE_ACTIVITY_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/activity';
-import { LUCIDE_ARROW_RIGHT_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/arrow-right';
 import { LUCIDE_BELL_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/bell';
 import { LUCIDE_BLOCKS_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/blocks';
 import { LUCIDE_BOOK_OPEN_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/book-open';
@@ -11,10 +10,8 @@ import { LUCIDE_COMPASS_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/
 import { LUCIDE_CPU_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/cpu';
 import { LUCIDE_GLOBE_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/globe';
 import { LUCIDE_LAYERS_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/layers';
-import { LUCIDE_LAYOUT_GRID_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/layout-grid';
 import { LUCIDE_MOUSE_POINTER_CLICK_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/mouse-pointer-click';
 import { LUCIDE_PALETTE_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/palette';
-import { LUCIDE_PLUS_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/plus';
 import { LUCIDE_SCAN_SEARCH_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/scan-search';
 import { LUCIDE_SETTINGS_2_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/settings-2';
 import { LUCIDE_SHIELD_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/shield';
@@ -25,7 +22,7 @@ import { LUCIDE_TERMINAL_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons
 import { LUCIDE_TEXT_CURSOR_INPUT_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/text-cursor-input';
 import { LUCIDE_WORKFLOW_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/workflow';
 import { LUCIDE_WRENCH_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/wrench';
-import type { DemoChild, DemoNode } from '../PrototypePreviewer/demo-types';
+import type { DemoNode } from '../PrototypePreviewer/demo-types';
 
 export type GalleryCardDensity = 'regular' | 'compact';
 export type GalleryCardEmphasis = 'quiet' | 'standard' | 'accent';
@@ -43,7 +40,7 @@ export type GalleryCardOptions = Readonly<{
   icon?: DemoNode;
 }>;
 
-/** Existing public Lucide shape factories; no hand-authored icon geometry. */
+/** Registered glyphs go through the selected renderer. Other artwork uses its public factory. */
 export const HOMEPAGE_GALLERY_ICONS = {
   controls: LUCIDE_MOUSE_POINTER_CLICK_SHAPE_FACTORY,
   hover: LUCIDE_LAYERS_SHAPE_FACTORY,
@@ -55,11 +52,11 @@ export const HOMEPAGE_GALLERY_ICONS = {
   overlays: LUCIDE_SQUARE_CHECK_BIG_SHAPE_FACTORY,
   choices: LUCIDE_BELL_SHAPE_FACTORY,
   analytics: LUCIDE_CHART_NO_AXES_COLUMN_INCREASING_SHAPE_FACTORY,
-  'release-plus': LUCIDE_PLUS_SHAPE_FACTORY,
-  'arrow-right': LUCIDE_ARROW_RIGHT_SHAPE_FACTORY,
+  'release-plus': 'lucide-plus-icon',
+  'arrow-right': 'lucide-arrow-right-icon',
   'nav-blocks': LUCIDE_BLOCKS_SHAPE_FACTORY,
   'nav-layers': LUCIDE_LAYERS_SHAPE_FACTORY,
-  'nav-grid': LUCIDE_LAYOUT_GRID_SHAPE_FACTORY,
+  'nav-grid': 'lucide-layout-grid-icon',
   'nav-box': LUCIDE_BOX_SHAPE_FACTORY,
   'nav-workflow': LUCIDE_WORKFLOW_SHAPE_FACTORY,
   'nav-compass': LUCIDE_COMPASS_SHAPE_FACTORY,
@@ -76,47 +73,49 @@ export const HOMEPAGE_GALLERY_ICONS = {
 } as const;
 export type HomepageGalleryIcon = keyof typeof HOMEPAGE_GALLERY_ICONS;
 
-export type GalleryIconFactory = (typeof HOMEPAGE_GALLERY_ICONS)[HomepageGalleryIcon];
-
 /** Website-owned decorative artwork; the adjacent public Text owns the accessible name. */
 export function homepageGalleryIcon(
   name: HomepageGalleryIcon,
-  ref = `gallery-icon-${name}`
+  ref = `gallery-icon-${name}`,
+  size = 16
 ): DemoNode {
-  return box([iconSlot(name, ref)]);
-}
-
-function box(children: DemoChild[]): DemoNode {
-  return { kind: 'box', tag: 'span', className: 'home-gallery__icon', children };
-}
-
-function iconSlot(name: HomepageGalleryIcon, ref: string): DemoNode {
+  const source = HOMEPAGE_GALLERY_ICONS[name];
   return {
     kind: 'box',
     tag: 'span',
-    ref,
-    attrs: { 'aria-hidden': 'true', 'data-gallery-icon': name },
+    className: 'home-gallery__icon',
+    children: [
+      {
+        kind: 'box',
+        tag: 'span',
+        ref,
+        attrs: { 'aria-hidden': 'true', 'data-gallery-icon': name },
+        children:
+          typeof source === 'string'
+            ? [{ kind: 'proto', prototypeId: source, rootTag: 'span', props: { size } }]
+            : [],
+      },
+    ],
   };
 }
 
-export function appendHomepageGalleryGlyph(
+export function prepareHomepageGalleryGlyph(
   slot: HTMLElement,
   name: HomepageGalleryIcon,
   size = 16
 ): void {
-  const px = String(size);
-  appendGallerySvg(slot, HOMEPAGE_GALLERY_ICONS[name], { width: px, height: px });
-}
-
-export function appendGallerySvg(
-  slot: HTMLElement,
-  factory: GalleryIconFactory,
-  size: { width: string; height: string }
-): void {
+  const factory = HOMEPAGE_GALLERY_ICONS[name];
+  if (typeof factory === 'string') {
+    // The application owns decorative semantics. The renderer owns the SVG and its geometry.
+    const svg = slot.querySelector('svg');
+    svg?.setAttribute('aria-hidden', 'true');
+    svg?.setAttribute('focusable', 'false');
+    return;
+  }
   const svg = slot.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', size.width);
-  svg.setAttribute('height', size.height);
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   svg.setAttribute('fill', 'none');

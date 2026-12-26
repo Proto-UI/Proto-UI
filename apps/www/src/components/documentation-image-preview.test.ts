@@ -2,8 +2,11 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mountDocumentationImagePreview } from './documentation-image-preview';
 import { setPreviewSurfaceDuration, type PreviewControl } from './documentation-image-controls';
+import { BaseButton } from '../generated/compiled/wc/base-button';
+import { BrutalistLiveRegionRoot } from '../generated/compiled/wc/brutalist-live-region-root';
 import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
 import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root';
+import { ShadcnLiveRegionRoot } from '../generated/compiled/wc/shadcn-live-region-root';
 import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import { getElementProps } from '@proto.ui/adapter-web-component';
 let dispose: (() => void) | undefined;
@@ -27,7 +30,7 @@ async function fixture() {
   dispose = mountDocumentationImagePreview(document.querySelector('#viewer')! as HTMLElement);
   await settle();
   return {
-    trigger: document.querySelector('[data-docs-image-trigger]')! as PreviewControl,
+    trigger: document.querySelector<BaseButton>('[data-docs-image-trigger]')!,
     root: document.querySelector('[data-docs-image-dialog]')! as PreviewControl,
   };
 }
@@ -35,7 +38,9 @@ describe('documentation image viewer PUI integration', () => {
   it('composes a public Base Button thumbnail without family variants or moving hover feedback', async () => {
     document.documentElement.dataset.siteLibraryFamily = 'brutalist';
     const { trigger, root } = await fixture();
-    expect(getElementProps(trigger)).not.toHaveProperty('variant');
+    expect(trigger).toBeInstanceOf(BaseButton);
+    expect(trigger).not.toHaveProperty('variant');
+    expect(trigger.getAttribute('role')).toBe('button');
     const triggerSurface = trigger.querySelector<HTMLElement>('[data-docs-image-trigger-surface]')!;
     expect(triggerSurface).toBeInstanceOf(BrutalistSurfaceRoot);
     expect(triggerSurface.hasAttribute('data-pui-root')).toBe(false);
@@ -43,27 +48,41 @@ describe('documentation image viewer PUI integration', () => {
     trigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await settle();
-    expect(trigger.getExposes?.().hovered.get()).toBe(true);
-    expect(trigger.getExposes?.().pressed.get()).toBe(true);
+    expect(trigger.hovered).toBe(true);
+    expect(trigger.pressed).toBe(true);
     expect(triggerSurface.className).not.toMatch(/translate-|scale-|shadow-/);
 
     trigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
-    trigger.getExposes?.().focusSelf({ reason: 'keyboard' });
-    expect(trigger.getExposes?.().focusVisible.get()).toBe(true);
-    expect(trigger.getAttribute('data-focus-visible')).not.toBeNull();
+    trigger.focusSelf({ reason: 'keyboard' });
+    expect(trigger.focusVisible).toBe(true);
     await settle();
+    expect((triggerSurface as BrutalistSurfaceRoot).focusVisible).toBe(true);
     expect(triggerSurface.className).toContain('ring-2');
     trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
     expect(root.getExposes?.().open.get()).toBe(true);
   });
-  it('supplies a supported Brutalist close variant rather than ghost falling back to solid', async () => {
+  it('uses a Brutalist surface close action and preserves the Dialog pointer reason', async () => {
     document.documentElement.dataset.siteLibraryFamily = 'brutalist';
-    await fixture();
+    const { trigger, root } = await fixture();
+    trigger.click();
+    await settle();
+    expect(root.getExposes?.().open.get()).toBe(true);
     const close = document.querySelector<HTMLElement>('[data-docs-image-close]')!;
     expect(getElementProps(close)?.variant).toBe('surface');
     expect(close.getAttribute('data-pui-style')).toContain('bg-secondary-background');
     expect(close.getAttribute('data-pui-style')).not.toContain('bg-main');
+    const requests: unknown[] = [];
+    root.addEventListener('openChange', (event) => requests.push((event as CustomEvent).detail));
+    const pointer = { bubbles: true, pointerId: 1, isPrimary: true, button: 0 };
+    close.dispatchEvent(new PointerEvent('pointerdown', pointer));
+    close.dispatchEvent(new PointerEvent('pointerup', pointer));
+    close.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await settle();
+    expect(requests).toMatchObject([
+      { open: false, reason: 'close.press', focusReason: 'pointer' },
+    ]);
+    expect(root.getExposes?.().open.get()).toBe(false);
   });
   it('enhances eligible images only and restores authored structure on disposal', async () => {
     await fixture();
@@ -466,7 +485,7 @@ it('validates the controlled public Surface duration instead of accepting arbitr
   expect(surface.style.getPropertyValue('--pui-surface-transition-duration')).toBe('0ms');
 });
 
-describe('public Text error presentation with native live semantics', () => {
+describe('public Text and LiveRegion error presentation', () => {
   for (const family of ['shadcn', 'brutalist'])
     it(`${family}: mounts the real Text atom inside the original status paragraph`, async () => {
       document.documentElement.dataset.siteLibraryFamily = family;
@@ -478,10 +497,16 @@ describe('public Text error presentation with native live semantics', () => {
       image.dispatchEvent(new Event('error'));
       await settle();
       expect(status.localName).toBe('p');
-      expect(status.getAttribute('role')).toBe('status');
+      const region = status.querySelector('[role="status"]');
+      expect(region).toBeInstanceOf(
+        family === 'brutalist' ? BrutalistLiveRegionRoot : ShadcnLiveRegionRoot
+      );
+      expect(region?.getAttribute('aria-live')).toBe('polite');
+      expect(region?.getAttribute('aria-atomic')).toBe('true');
       expect(status.hidden).toBe(false);
       expect(status.textContent).toBe('This image could not be loaded');
       const text = status.querySelector<HTMLElement>('[data-docs-image-status-text]')!;
+      expect(region?.contains(text)).toBe(true);
       expect(text).toBeInstanceOf(family === 'brutalist' ? BrutalistTextRoot : ShadcnTextRoot);
       expect(text.dataset.docsPreviewPrototype).toBe(`${family}-text-root`);
       expect(text.hasAttribute('data-pui-root')).toBe(false);

@@ -17,6 +17,7 @@ import {
 } from '@proto.ui/prototypes-base/command';
 import { dialogRoot, dialogContent, dialogTitle } from '@proto.ui/prototypes-base/dialog';
 import { button } from '@proto.ui/prototypes-base/button';
+import { BaseButton } from '../../generated/compiled/wc/base-button';
 import type { DemoKeyedChild, DemoSetupContext } from './demo-types';
 // Only CDN acquisition is replaced. Frameworks, adapters, the renderer and
 // Button are real installed implementations; this is host-unit, not browser evidence.
@@ -1033,25 +1034,22 @@ it('WC no-op suppression preserves changed children, scalar presence, Object.is 
   }
 }, 20_000);
 
-it('WC retained no-op checks keep mutable imperative props, surface sync and public update available', async () => {
+it('WC retained Adapter items keep mutable imperative props, surface sync and public update available', async () => {
   const { ctx, api } = await mount('wc');
-  await api.setChildren!('actions', [action('stable')]);
+  await api.setChildren!('results', [result('stable')]);
   const element = ctx.refs.stable as HTMLElement & { update(): void };
-  const callback = vi.fn();
   const payload = { nested: { value: 1 } };
   const surface = { '--retained-surface': 'old' };
-  api.setProps('stable', { onClick: callback, diagnosticPayload: payload });
+  api.setProps('stable', { diagnosticPayload: payload });
   api.setSurfaceStyle!('stable', surface);
   const update = vi.spyOn(element, 'update');
   try {
     payload.nested.value = 2;
     surface['--retained-surface'] = 'new';
-    await api.setChildren!('actions', [action('stable')]);
+    await api.setChildren!('results', [result('stable')]);
     expect(update).toHaveBeenCalledTimes(1);
     expect(update.mock.contexts).toEqual([element]);
     expect(element.style.getPropertyValue('--retained-surface')).toBe('new');
-    element.click();
-    expect(callback).toHaveBeenCalledTimes(1);
     update.mockClear();
     // Explicit callers still own their update intent; it is not suppressed.
     element.update();
@@ -1060,6 +1058,35 @@ it('WC retained no-op checks keep mutable imperative props, surface sync and pub
   } finally {
     update.mockRestore();
   }
+}, 20_000);
+
+it('WC retained native Buttons keep imperative callbacks and mutable projection and surface inputs', async () => {
+  const { ctx, api } = await mount('wc');
+  await api.setChildren!('actions', [action('stable')]);
+  const element = ctx.refs.stable as BaseButton;
+  expect(element).toBeInstanceOf(BaseButton);
+  const callback = vi.fn();
+  const style = { opacity: '0.5' };
+  const surface = { '--retained-surface': 'old' };
+  api.setProps('stable', { onClick: callback, styleProjection: () => style });
+  api.setSurfaceStyle!('stable', surface);
+  await vi.waitFor(() => expect(element.style.opacity).toBe('0.5'));
+  style.opacity = '0.75';
+  surface['--retained-surface'] = 'new';
+  await api.setChildren!('actions', [action('stable')]);
+  expect(ctx.refs.stable).toBe(element);
+  expect(element.style.getPropertyValue('--retained-surface')).toBe('new');
+  await vi.waitFor(() => expect(element.style.opacity).toBe('0.75'));
+  element.click();
+  expect(callback.mock.calls).toEqual([[null]]);
+  element.setProps({ disabled: true });
+  expect(element.disabled).toBe(true);
+  element.click();
+  expect(callback).toHaveBeenCalledTimes(1);
+  await api.setChildren!('actions', [action('stable')]);
+  expect(element.disabled).toBe(false);
+  element.click();
+  expect(callback.mock.calls).toEqual([[null], [null]]);
 }, 20_000);
 
 it('WC retained updates preserve association and scalar surface changes without changing receiver identity', async () => {
@@ -1212,7 +1239,7 @@ describe.each(['wc', 'react', 'vue', 'vue2'] as const)(
         expect(element.style.getPropertyValue('--dynamic-string')).toBe('mixed');
         expect(element.style.getPropertyValue('--dynamic-object')).toBe('object');
       });
-      if (runtime === 'vue' || runtime === 'vue2') {
+      if (runtime === 'vue' || runtime === 'vue2' || runtime === 'wc') {
         const map = Object.freeze({ '--dynamic-object': 'snapshot' });
         api.setSurfaceStyle!('styled', [
           'color: rgb(1, 2, 3) !important; --dynamic-string: ordered',

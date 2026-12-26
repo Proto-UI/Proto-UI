@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BrutalistTabsRoot } from '../generated/compiled/wc/brutalist-tabs-root';
+import { BrutalistTabsList } from '../generated/compiled/wc/brutalist-tabs-list';
+import { BrutalistTabsTrigger } from '../generated/compiled/wc/brutalist-tabs-trigger';
+import { BrutalistTabsContent } from 'virtual:proto-ui/wc/brutalist-tabs-content';
 import {
   enhanceCodeExampleTabs,
   revealCodeExampleTab,
@@ -67,7 +71,7 @@ function nativeGeometry(root: HTMLElement, observeRead = () => {}) {
   return { viewport, triggers, viewportRead, targetReads };
 }
 
-describe('CodeExample real legacy Tabs enhancement', () => {
+describe('CodeExample family Tabs enhancement', () => {
   it('uses unified underline (variant=line) Tabs prototype styling, retains source nodes, and restores native owners on cleanup', async () => {
     const { root, list, tabs, panels } = fixture();
     const source = panels.map((panel) => panel.querySelector('pre'));
@@ -121,13 +125,73 @@ describe('CodeExample real legacy Tabs enhancement', () => {
       expect(projected?.tagName.toLowerCase()).toBe(`pui-code-example-${family}-tabs-root`);
       const projectedList = projected?.querySelector<HTMLElement>('[role="tablist"]');
       expect(projectedList?.tagName.toLowerCase()).toBe(`pui-code-example-${family}-tabs-list`);
-      expect(projectedList?.getAttribute('data-pui-style')).toContain('bg-transparent');
+      const style =
+        family === 'shadcn'
+          ? projectedList?.getAttribute('data-pui-style')
+          : projectedList?.className;
+      expect(style).toContain('bg-transparent');
       expect(projectedList?.style.overflowX).toBe('auto');
       expect(projectedList?.style.overflowY).toBe('hidden');
       const projectedTabs = projected?.querySelectorAll('[role="tab"]');
       expect(projectedTabs).toHaveLength(2);
     }
   );
+
+  it('moves keyboard focus and selection through the compiled anatomy without recreating source panels', async () => {
+    const { root, list, tabs, panels } = fixture();
+    root.dataset.projectionFamily = 'brutalist';
+    const sources = panels.map((panel) => panel.querySelector('pre'));
+    const changes: number[] = [];
+    tabs[0].setAttribute('aria-selected', 'false');
+    tabs[1].setAttribute('aria-selected', 'true');
+    panels[0].hidden = true;
+    panels[1].hidden = false;
+    const projection = enhanceCodeExampleTabs({
+      list,
+      tabs,
+      panels,
+      onSelect(index) {
+        changes.push(index);
+        panels.forEach((panel, i) => (panel.hidden = i !== index));
+      },
+    });
+    projections.push(projection);
+    const owner = root.querySelector<BrutalistTabsRoot>('[data-code-example-tabs-projection]')!;
+    expect(owner).toBeInstanceOf(BrutalistTabsRoot);
+    expect(owner.querySelector('[role="tablist"]')).toBeInstanceOf(BrutalistTabsList);
+    const triggers = [...owner.querySelectorAll<BrutalistTabsTrigger>('[role="tab"]')];
+    const contents = [...owner.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    const expectSelected = (index: number) => {
+      expect(owner.value).toBe(String(index));
+      for (const [i, panel] of panels.entries()) {
+        const trigger = triggers[i]!;
+        const content = contents[i]!;
+        expect(trigger).toBeInstanceOf(BrutalistTabsTrigger);
+        expect(content).toBeInstanceOf(BrutalistTabsContent);
+        expect(trigger.getAttribute('aria-selected')).toBe(String(i === index));
+        expect(trigger.getAttribute('aria-controls')).toBe(content.id);
+        expect(content.getAttribute('aria-labelledby')).toBe(trigger.id);
+        expect(content.hasAttribute('hidden')).toBe(i !== index);
+        expect(content.contains(panel)).toBe(true);
+        expect(panel.querySelector('pre')).toBe(sources[i]);
+        expect(panel.isConnected).toBe(true);
+      }
+    };
+    await vi.waitFor(() => expectSelected(1));
+    triggers[1]!.focus({ preventScroll: true });
+    triggers[1]!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })
+    );
+    await vi.waitFor(() => expectSelected(0));
+    expect(document.activeElement).toBe(triggers[0]);
+    expect(changes).toEqual([0]);
+    triggers[1]!.click();
+    await vi.waitFor(() => expectSelected(1));
+    expect(changes).toEqual([0, 1]);
+    projection.destroy();
+    expect(panels.map((panel) => panel.parentElement)).toEqual([root, root]);
+    expect(panels.map((panel) => panel.querySelector('pre'))).toEqual(sources);
+  });
 
   it('normalizes SSR label edges without changing source content', () => {
     const { root, list, tabs, panels } = fixture();

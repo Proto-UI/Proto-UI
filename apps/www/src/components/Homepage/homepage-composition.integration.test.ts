@@ -10,7 +10,7 @@ import { installGeneratedProtoUiStylesheet } from '../../../test/helpers/generat
 // Real prototypes require the same generated host layout rules as the website.
 installGeneratedProtoUiStylesheet();
 
-// Real homepage recipe, loader, prototypes, renderer and WC Adapter in Happy DOM.
+// Real homepage recipe, loader, compiled parts and adapter composition in Happy DOM.
 // Synthetic input/keyboard events do not establish browser paint or pointer geometry.
 type Family = 'shadcn' | 'brutalist' | 'duostrap';
 type ProtoElement = HTMLElement & {
@@ -89,7 +89,8 @@ async function mount(family: Family, locale: 'en' | 'zh-cn' = 'en') {
       ariaLabel: 'Adjust example plan progress',
     });
     expect(getElementProps(ref('composition-progress'))).toMatchObject({ value, min: 0, max: 100 });
-    expect(getElementProps(ref('composition-reset'))).toMatchObject({ wrap: true });
+    expect(ref('composition-reset')).toHaveProperty('wrap', true);
+    expect(ref('composition-reset').hasAttribute('data-pui-root')).toBe(false);
     expect(ref('composition-slider-thumb').getAttribute('aria-label')).toBe(
       'Adjust example plan progress'
     );

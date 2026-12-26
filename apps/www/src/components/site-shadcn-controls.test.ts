@@ -358,9 +358,9 @@ describe('site family projections', () => {
       const outside = document.createElement(`wc-site-${family}-button`);
       outside.dataset.siteButton = '';
       header.append(button, root);
-      document.body.append(header, outside);
       const projectStyle = vi.spyOn(button.style, 'setProperty');
       const outsideStyle = vi.spyOn(outside.style, 'setProperty');
+      document.body.append(header, outside);
       initSiteShadcnControls(document);
       await settle();
       // HappyDOM does not retain var() on width/height. Observe the actual CSS
@@ -494,10 +494,14 @@ it('bounds the existing local adapter field without clipping enlarged value text
 });
 
 it('maps a legacy ghost alias to the existing public Brutalist surface variant', async () => {
-  document.body.innerHTML =
-    '<header data-site-header><wc-site-brutalist-button data-site-button data-variant="ghost" data-size="icon">Menu</wc-site-brutalist-button></header>';
-  const button = document.querySelector<HTMLElement>('wc-site-brutalist-button')!;
+  registerSiteShadcnControls();
+  const header = document.createElement('header');
+  header.dataset.siteHeader = '';
+  header.innerHTML =
+    '<wc-site-brutalist-button data-site-button data-variant="ghost" data-size="icon">Menu</wc-site-brutalist-button>';
+  const button = header.querySelector<HTMLElement>('wc-site-brutalist-button')!;
   const projectStyle = vi.spyOn(button.style, 'setProperty');
+  document.body.replaceChildren(header);
   initSiteShadcnControls(document);
   await settle();
   const tokens = button.className.split(/\s+/);

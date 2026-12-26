@@ -23,7 +23,7 @@ describe('documentation theme activation', () => {
     registerSiteControls();
   });
 
-  it.each(['shadcn', 'brutalist'])(
+  it.each(['shadcn', 'brutalist', 'duostrap'])(
     'commits exactly once when a %s theme icon is the native click target',
     async (family) => {
       const button = document.createElement(`wc-site-${family}-button`);
@@ -48,6 +48,10 @@ describe('documentation theme activation', () => {
       window.eval(inlineScript);
       initSiteControls(document);
       await settle();
+
+      button.querySelector('path')!.dispatchEvent(new CustomEvent('click', { bubbles: true }));
+      await settle();
+      expect(toggle).not.toHaveBeenCalled();
 
       // Native descendant clicks must remain one activation even when rendering
       // replaces the icon. This reproduces the real CI double-toggle failure.
@@ -148,6 +152,8 @@ describe('documentation theme activation', () => {
 
     // Simulate View Transition swap to a page without a theme toggle.
     document.dispatchEvent(new Event('astro:before-swap'));
+    oldButton.dispatchEvent(new CustomEvent('click', { bubbles: true }));
+    expect((window as ThemeWindow).StarlightTheme.toggle).not.toHaveBeenCalled();
     oldButton.remove();
 
     const replaceSpy = vi.spyOn(oldButton, 'replaceChildren');
@@ -169,5 +175,8 @@ describe('documentation theme activation', () => {
 
     expect(nextButton.getAttribute('aria-pressed')).toBe('true');
     expect(nextButton.querySelector('svg.dark')).not.toBeNull();
+    nextButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    expect((window as ThemeWindow).StarlightTheme.toggle).toHaveBeenCalledTimes(1);
   });
 });

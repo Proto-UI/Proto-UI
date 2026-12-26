@@ -3,7 +3,10 @@ import { docsSchema } from '@astrojs/starlight/schema';
 import { z } from 'astro/zod';
 import YAML from 'yaml';
 import { describe, expect, it } from 'vitest';
-import { appendHomeActionGlyph, homeActionIcon, HOME_ACTION_ICONS } from './home-action-icons';
+import { LucideArrowRightIcon } from '../../generated/compiled/wc/lucide-arrow-right-icon';
+import { renderDemo } from '../PrototypePreviewer/demo-renderer';
+import { prepareHomeActionGlyph, homeActionIcon, HOME_ACTION_ICONS } from './home-action-icons';
+import { createHomepageContent } from './homepage-runtime-client';
 
 describe('bounded hero decorative icon mapping', () => {
   it('consumes both actual homepage frontmatters through the installed Starlight schema', () => {
@@ -89,22 +92,55 @@ describe('bounded hero decorative icon mapping', () => {
     ])
       expect(homeActionIcon(value)).toBeUndefined();
   });
-  it('uses Lucide arrow geometry with matching SSR and runtime paint', () => {
+  it('uses one compiled Lucide arrow with matching SSR and runtime paint', async () => {
     expect(homeActionIcon('arrow-right')).toBe('arrow-right');
     expect(homeActionIcon({ type: 'icon', name: 'arrow-right' })).toBe('arrow-right');
-    const slot = document.createElement('span');
-    appendHomeActionGlyph(slot, 'arrow-right');
-    const paths = [...slot.querySelectorAll('path')];
-    expect(paths).toHaveLength(2);
-    expect(paths.map((path) => path.getAttribute('d'))).toEqual(['M5 12h14', 'm12 5 7 7-7 7']);
-    for (const path of paths) {
-      expect(path.getAttribute('fill')).toBe('none');
-      expect(path.getAttribute('stroke')).toBe('currentColor');
+    const host = document.createElement('div');
+    const source = document.createElement('a');
+    source.href = '/docs/';
+    source.textContent = 'Docs';
+    source.dataset.homeActionIcon = 'arrow-right';
+    document.body.append(host);
+    const demo = createHomepageContent(
+      {
+        root: host,
+        fallback: host,
+        mount: host,
+        ownerId: 'hero-icon',
+        links: [source],
+        theme: false,
+        runtime: false,
+      },
+      'wc',
+      () => true
+    );
+    const view = await renderDemo({ host, runtime: 'wc', demo });
+    try {
+      const link = host.querySelector('a')!;
+      expect(link.getAttribute('href')).toBe('/docs/');
+      expect(link.textContent).toBe('Docs');
+      expect(link.querySelectorAll('svg')).toHaveLength(1);
+      const svg = link.querySelector('svg')!;
+      expect(svg.parentElement).toBeInstanceOf(LucideArrowRightIcon);
+      expect(svg.getAttribute('width')).toBe('18');
+      expect(svg.style.marginInlineStart).toBe('0.5rem');
+      const paths = [...svg.querySelectorAll('path')];
+      expect(paths).toHaveLength(2);
+      expect(paths.map((path) => path.getAttribute('d'))).toEqual(['M5 12h14', 'm12 5 7 7-7 7']);
+      expect(svg.getAttribute('fill')).toBe(HOME_ACTION_ICONS['arrow-right'].fill);
+      expect(svg.getAttribute('stroke')).toBe(HOME_ACTION_ICONS['arrow-right'].stroke);
+      const ssr = readFileSync('apps/www/src/components/Homepage/HomeActions.astro', 'utf8');
+      expect(ssr).toContain('.paths.map((d) => (');
+      expect(ssr).toContain('d={d}');
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      expect(svg.getAttribute('focusable')).toBe('false');
+      link.dispatchEvent(new Event('pointerenter'));
+      await Promise.resolve();
+      expect(link.querySelector('svg')).toBe(svg);
+    } finally {
+      await view.destroy();
+      host.remove();
     }
-    const ssr = readFileSync('apps/www/src/components/Homepage/HomeActions.astro', 'utf8');
-    expect(ssr).toContain('.paths.map((d) => (');
-    expect(ssr).toContain('d={d}');
-    expect(slot.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('keeps relative arrowhead moves at their own origin and rejects concatenated-path geometry', () => {
@@ -147,7 +183,7 @@ describe('bounded hero decorative icon mapping', () => {
   });
   it('creates passive artwork with no name or focus owner', () => {
     const slot = document.createElement('span');
-    appendHomeActionGlyph(slot, 'external');
+    prepareHomeActionGlyph(slot, 'external');
     const svg = slot.querySelector('svg')!;
     expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(svg.getAttribute('focusable')).toBe('false');

@@ -1,4 +1,8 @@
-import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
+import {
+  AdaptToWebComponent,
+  getElementProps,
+  setElementProps,
+} from '@proto.ui/adapter-web-component';
 import LiquidGlassSurface from '@proto.ui/prototypes-liquid-glass/surface';
 import { BaseSurfaceRoot } from '../generated/compiled/wc/base-surface-root';
 import { BaseTextRoot } from '../generated/compiled/wc/base-text-root';
@@ -19,6 +23,7 @@ import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root'
 import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import { withNativeContentLease } from './PrototypePreviewer/native-content-lease';
 import { bindNativeLinkFacts } from './site-native-link-facts';
+import type { LibraryPart } from './library-card-prototypes';
 import { withLibraryStyleSeed } from './library-style-seed';
 
 type CompiledLibraryElement = HTMLElement & {
@@ -27,13 +32,8 @@ type CompiledLibraryElement = HTMLElement & {
 
 type CompiledLibraryConstructor = new (...args: any[]) => CompiledLibraryElement;
 
-// 17 of 18 library card parts run directly on compiled native Web Components.
-// Only `liquid-glass-surface` remains on AdaptToWebComponent even after #3062:
-// #3062 unlocked bare-slot `hostRoot` rendering, but liquid-glass surface/root.proto.ts
-// pairs `def.view.material` with `renderer.slot()`, and target capability validation
-// (`validation/capabilities.ts`) still rejects presentation capabilities on
-// `body.view.kind === 'slot'` (`ir-shape`: "Presentation capability requires element root.").
-const compiledLibraryCardParts: Readonly<Record<string, CompiledLibraryConstructor>> = {
+// The material-bearing slot has no compiled Liquid Glass Surface product.
+const compiledLibraryCardParts = {
   'base-surface': BaseSurfaceRoot,
   'base-text': BaseTextRoot,
   'shadcn-card': ShadcnCardRoot,
@@ -51,7 +51,7 @@ const compiledLibraryCardParts: Readonly<Record<string, CompiledLibraryConstruct
   'duostrap-surface': DuostrapSurfaceRoot,
   'duostrap-text': DuostrapTextRoot,
   'liquid-glass-text': LiquidGlassTextRoot,
-};
+} satisfies Record<Exclude<LibraryPart, 'liquid-glass-surface'>, CompiledLibraryConstructor>;
 
 function withLibraryInitialProps<TCtor extends CompiledLibraryConstructor>(Base: TCtor): TCtor {
   const seeded = new WeakSet<HTMLElement>();
@@ -61,30 +61,71 @@ function withLibraryInitialProps<TCtor extends CompiledLibraryConstructor>(Base:
       // Seed serialized SSR props before the compiled WC opens its first view
       // so initial paint matches the server snapshot without default-first flicker.
       if (!seeded.has(this)) {
+        if (this.dataset.libraryProps) this.setProps?.(JSON.parse(this.dataset.libraryProps));
         seeded.add(this);
-        this.setProps?.(JSON.parse(this.dataset.libraryProps ?? '{}'));
       }
       if (typeof connect === 'function') Reflect.apply(connect, this, []);
     }
   };
 }
 
-const bound = new WeakSet<HTMLElement>();
+const bound = new WeakMap<HTMLAnchorElement, { count: number; stop: () => void }>();
 const releases = new WeakMap<ParentNode, () => void>();
+
+function bindLibraryAction(link: HTMLAnchorElement) {
+  const surface = link.querySelector<CompiledLibraryElement>('[data-library-part]')!;
+  if (surface.dataset.libraryPart !== 'liquid-glass-surface') {
+    // Generated setProps replaces the entire input record. Only these four
+    // properties belong to the native link; preserve live recipe and preference inputs.
+    const action = surface as
+      | BaseSurfaceRoot
+      | ShadcnSurfaceRoot
+      | BrutalistSurfaceRoot
+      | DuostrapSurfaceRoot;
+    return bindNativeLinkFacts(link, ({ hovered, focusVisible, pressed, current }) => {
+      if (action.hovered !== hovered) action.hovered = hovered;
+      if (action.focusVisible !== focusVisible) action.focusVisible = focusVisible;
+      if (action.pressed !== pressed) action.pressed = pressed;
+      if (action.current !== current) action.current = current;
+    });
+  }
+  const recipe = JSON.parse(surface.dataset.libraryProps ?? '{}');
+  // The candidate module can register its optical host after the gallery starts.
+  // Bind only the upgraded node and ignore registration after this owner retires.
+  let stop: (() => void) | undefined;
+  let live = true;
+  const bind = () => {
+    if (!live) return;
+    const host = link.querySelector<HTMLElement>('[data-library-part]')!;
+    stop = bindNativeLinkFacts(link, (facts) =>
+      setElementProps(host, { ...(getElementProps(host) ?? recipe), ...facts })
+    );
+  };
+  const registry = link.ownerDocument.defaultView!.customElements;
+  if (registry.get(surface.localName)) bind();
+  else void registry.whenDefined(surface.localName).then(bind);
+  return () => {
+    live = false;
+    stop?.();
+  };
+}
+
 export function initLibraryCards(scope: ParentNode = document) {
   if (releases.has(scope)) return releases.get(scope)!;
   const cleanup: Array<() => void> = [];
+  const doc = scope.ownerDocument ?? (scope as Document);
+  const registry = doc.defaultView!.customElements;
   for (const [part, BaseCtor] of Object.entries(compiledLibraryCardParts)) {
     const tag = `wc-library-${part}`;
-    if (!customElements.get(tag))
-      withNativeContentLease(document.documentElement, () => {
-        customElements.define(tag, withLibraryStyleSeed(withLibraryInitialProps(BaseCtor)));
+    if (!registry.get(tag))
+      withNativeContentLease(doc.documentElement, () => {
+        registry.define(tag, withLibraryStyleSeed(withLibraryInitialProps(BaseCtor)));
       });
   }
   const liquidSurfaceTag = 'wc-library-liquid-glass-surface';
-  if (!customElements.get(liquidSurfaceTag))
-    withNativeContentLease(document.documentElement, () => {
-      customElements.define(
+  if (!registry.get(liquidSurfaceTag))
+    withNativeContentLease(doc.documentElement, () => {
+      registry.define(
         liquidSurfaceTag,
         withLibraryStyleSeed(
           AdaptToWebComponent(LiquidGlassSurface, {
@@ -96,18 +137,19 @@ export function initLibraryCards(scope: ParentNode = document) {
       );
     });
   for (const link of scope.querySelectorAll<HTMLAnchorElement>('a[data-library-action]')) {
-    if (bound.has(link)) continue;
-    bound.add(link);
-    const surface = link.querySelector<CompiledLibraryElement>('[data-library-part]')!;
-    const actionProps = JSON.parse(surface.dataset.libraryProps ?? '{}');
-    cleanup.push(
-      bindNativeLinkFacts(link, (facts) => surface.setProps?.({ ...actionProps, ...facts }))
-    );
-    cleanup.push(() => bound.delete(link));
+    const binding = bound.get(link) ?? { count: 0, stop: bindLibraryAction(link) };
+    bound.set(link, binding);
+    binding.count++;
+    cleanup.push(() => {
+      if (--binding.count) return;
+      bound.delete(link);
+      binding.stop();
+    });
   }
   const release = () => {
-    cleanup.forEach((fn) => fn());
+    if (releases.get(scope) !== release) return;
     releases.delete(scope);
+    cleanup.forEach((fn) => fn());
   };
   releases.set(scope, release);
   return release;

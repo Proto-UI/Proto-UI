@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BaseButton } from '../generated/compiled/wc/base-button';
+import { BaseLiveRegionRoot } from '../generated/compiled/wc/base-live-region-root';
+import { LucideFileCodeIcon } from '../generated/compiled/wc/lucide-file-code-icon';
+import { createCompiledLucideIcon } from './StaticLucideIcon.client';
+import { compiledLucideExports } from './StaticLucideIcon.manifest';
 
 const gallerySource = readFileSync('apps/www/src/components/LucideIconGallery.astro', 'utf8');
 const scriptMatch = gallerySource.match(/<script>\s*([\s\S]*?)<\/script>/);
@@ -18,23 +23,23 @@ const compiledScript = ts.transpileModule(strippedScript, {
 
 type ShapeLoader = (name: string) => Promise<Record<string, unknown>>;
 
-function mountGalleryMarkup(entries: Array<[string, string, string, string]>) {
+function mountGalleryMarkup(entries: Array<[string, string, string, string, string?]>) {
   document.body.innerHTML = `
     <section class="lucide-gallery" data-lucide-gallery>
       <input type="search" data-icon-search />
-      <strong data-visible-count>${entries.length}</strong>
+      <pui-lucide-gallery-status><strong data-visible-count>${entries.length}</strong></pui-lucide-gallery-status>
       <div data-icon-grid></div>
       <script type="application/json" data-icon-index>${JSON.stringify(entries)}</script>
-      <button type="button" data-load-more>Load more</button>
+      <pui-lucide-gallery-button data-load-more>Load more</pui-lucide-gallery-button>
       <p data-empty hidden>No icons</p>
       <div class="lucide-modal" data-icon-modal hidden>
-        <button class="lucide-modal__backdrop" type="button" data-modal-close></button>
+        <pui-lucide-gallery-button class="lucide-modal__backdrop" data-modal-close></pui-lucide-gallery-button>
         <section class="lucide-modal__panel" role="dialog" aria-modal="true" tabindex="-1">
           <h3 data-modal-title></h3>
-          <button type="button" data-modal-close>Close</button>
+          <pui-lucide-gallery-button data-modal-close>Close</pui-lucide-gallery-button>
           <div data-modal-preview></div>
           <code data-modal-import-path></code>
-          <button type="button" data-modal-copy-kind="asHook" data-label="Copy" data-copied-label="Copied">Copy</button>
+          <pui-lucide-gallery-button data-modal-copy-kind="asHook" data-label="Copy" data-copied-label="Copied">Copy</pui-lucide-gallery-button>
         </section>
       </div>
     </section>
@@ -42,8 +47,14 @@ function mountGalleryMarkup(entries: Array<[string, string, string, string]>) {
 }
 
 function runGalleryScript(loadLucideIconShape: ShapeLoader) {
-  const fn = new Function('loadLucideIconShape', compiledScript);
-  fn(loadLucideIconShape);
+  const fn = new Function(
+    'loadLucideIconShape',
+    'BaseButton',
+    'BaseLiveRegionRoot',
+    'createCompiledLucideIcon',
+    compiledScript
+  );
+  fn(loadLucideIconShape, BaseButton, BaseLiveRegionRoot, createCompiledLucideIcon);
 }
 
 const settle = async () => {
@@ -59,6 +70,91 @@ afterEach(() => {
 });
 
 describe('LucideIconGallery lifecycle and modal behavior', () => {
+  it('uses the emitted icon at both sizes, copies once and retires stale clipboard feedback', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const { promise, resolve: finish } = Promise.withResolvers<void>();
+    const writeText = vi.fn(() => promise);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const loadShape = vi.fn(async () => ({}));
+    mountGalleryMarkup([
+      [
+        'file-code',
+        '@proto.ui/prototypes-lucide/icons/file-code',
+        'asLucideFileCodeIcon',
+        'renderLucideFileCodeIcon',
+        compiledLucideExports.get('file-code')!,
+      ],
+    ]);
+    runGalleryScript(loadShape);
+    const card = document.querySelector<HTMLElement>('[data-icon-card]')!;
+    expect(card).toBeInstanceOf(BaseButton);
+    const status = document.querySelector('[data-visible-count]')?.parentElement;
+    expect(status).toBeInstanceOf(BaseLiveRegionRoot);
+    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.getAttribute('aria-live')).toBe('polite');
+    await vi.waitFor(() => {
+      expect(card.querySelector('[data-icon-preview]')?.firstElementChild).toBeInstanceOf(
+        LucideFileCodeIcon
+      );
+      expect(card.querySelector('svg')?.getAttribute('width')).toBe('20');
+    });
+    card.focus();
+    card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    card.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    await vi.waitFor(() => {
+      const preview = document.querySelector('[data-modal-preview]')!;
+      expect(preview.firstElementChild).toBeInstanceOf(LucideFileCodeIcon);
+      expect(preview.querySelector('svg')?.getAttribute('width')).toBe('48');
+    });
+    expect(loadShape).not.toHaveBeenCalled();
+    const copy = document.querySelector<HTMLElement>('[data-modal-copy-kind]')!;
+    copy.click();
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "import { asLucideFileCodeIcon, renderLucideFileCodeIcon } from '@proto.ui/prototypes-lucide/icons/file-code';"
+      )
+    );
+    document.querySelector<HTMLElement>('[role="dialog"] [data-modal-close]')!.click();
+    expect(document.activeElement).toBe(card);
+    finish();
+    await settle();
+    expect(copy.textContent).toBe('Copy');
+  });
+
+  it('retains server cards and appends one page per activation before filtering', () => {
+    mountGalleryMarkup(
+      Array.from({ length: 241 }, (_, index) => [
+        `icon-${index}`,
+        `icons/icon-${index}`,
+        `asIcon${index}`,
+        `renderIcon${index}`,
+      ])
+    );
+    const grid = document.querySelector<HTMLElement>('[data-icon-grid]')!;
+    const original = document.createElement('pui-lucide-gallery-button');
+    original.dataset.iconCard = '';
+    original.dataset.iconName = 'icon-0';
+    grid.append(original);
+    runGalleryScript(async () => ({}));
+    const more = document.querySelector<HTMLElement>('[data-load-more]')!;
+    const count = document.querySelector<HTMLElement>('[data-visible-count]')!;
+    expect(grid.firstElementChild).toBe(original);
+    expect(count.textContent).toBe('120 / 241');
+    more.click();
+    expect(count.textContent).toBe('240 / 241');
+    expect(more.hidden).toBe(false);
+    expect(grid.firstElementChild).toBe(original);
+    expect(grid.lastElementChild?.getAttribute('data-icon-name')).toBe('icon-239');
+    const search = document.querySelector<HTMLInputElement>('[data-icon-search]')!;
+    search.value = 'icon-240';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(count.textContent).toBe('1 / 1');
+    expect(more.hidden).toBe(true);
+    expect(grid.firstElementChild?.getAttribute('data-icon-name')).toBe('icon-240');
+    expect(original.isConnected).toBe(false);
+  });
+
   it('disconnects previous IntersectionObserver on re-render and on astro:before-swap', () => {
     const observers: Array<{
       disconnect: ReturnType<typeof vi.fn>;

@@ -13,6 +13,7 @@ import { rehypeEnhancedImage } from './src/utils/rehype-enhanced-image.js';
 import { whitepaperRedirectFragments } from './src/utils/whitepaper-redirect-fragments.mjs';
 import { remarkConceptDirective } from './src/utils/remark-concept-directive.js';
 import { codeThemes } from './src/components/PrototypePreviewer/code-themes.mjs';
+import { compiledWcPlugin } from './scripts/compiled-wc-plugin.mjs';
 import { runtimeRetryUrlsPlugin } from './scripts/runtime-retry-urls.mjs';
 import { websiteClientChunkIsolation } from './scripts/client-chunk-isolation.mjs';
 import { siteCopyPlugin } from './src/utils/expressive-code-copy.mjs';
@@ -2197,6 +2198,7 @@ export default defineConfig({
     },
     plugins: [
       protoUiSourcePlugin,
+      compiledWcPlugin(),
       runtimeRetryUrlsPlugin(),
       websiteBundleGraphPlugin(),
       tailwindcss(),

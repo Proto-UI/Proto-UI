@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import * as webMaterial from '@proto.ui/adapter-base/web-material';
+import { THEME } from '../../../../packages/prototypes/liquid-glass/src/theme';
 import {
   createLibraryLiquidMaterialSink,
   initLibraryLiquidScenes,
   installLibraryLiquidCandidateHarness,
   drawLibraryLiquidBackdrop,
+  type LibraryLiquidCandidateHarness,
 } from './library-liquid-scene';
+const candidateWindow = window as Window & {
+  libraryLiquidCardCandidate?: LibraryLiquidCandidateHarness;
+};
 const bounds = (width: number, height: number) =>
   ({
     x: 0,
@@ -89,7 +95,7 @@ it('creates only the directly owned visible Canvas and scopes the material provi
   const f = fixture(),
     release = initLibraryLiquidScenes(document),
     removeHarness = installLibraryLiquidCandidateHarness(document);
-  const harness = (window as any).libraryLiquidCardCandidate;
+  const harness = candidateWindow.libraryLiquidCardCandidate!;
   const state = harness.state();
   expect(state.sourceRevision).toBe(1);
   expect(f.canvas.width).toBe(320);
@@ -108,6 +114,94 @@ it('creates only the directly owned visible Canvas and scopes the material provi
   expect(() => harness.state()).toThrow('not-initialized');
   removeHarness();
 });
+it('redraws the source with the nearest theme and retires the system preference listener', async () => {
+  const f = fixture();
+  const parent = document.createElement('article');
+  parent.dataset.theme = 'light';
+  document.body.append(parent);
+  parent.append(f.owner);
+  const media = vi.spyOn(window, 'matchMedia');
+  const release = initLibraryLiquidScenes(document);
+  const remove = installLibraryLiquidCandidateHarness(document);
+  const harness = candidateWindow.libraryLiquidCardCandidate!;
+  const animation = vi.mocked(window.requestAnimationFrame);
+  const change = async (element: HTMLElement, name: string, value: string) => {
+    const before = animation.mock.calls.length;
+    element.setAttribute(name, value);
+    await expect.poll(() => animation.mock.calls.length).toBeGreaterThan(before);
+    animation.mock.calls.at(-1)![0](0);
+  };
+  try {
+    const first = harness.state();
+    expect(first.theme).toBe('light');
+    expect(first.sourceRevision).toBeTypeOf('number');
+    await change(parent, 'data-theme', 'dark');
+    const second = harness.state();
+    expect(second.theme).toBe('dark');
+    expect(second.sourceRevision).toBeTypeOf('number');
+    expect(second.sourceRevision).toBeGreaterThan(first.sourceRevision!);
+    await change(f.owner, 'class', 'light');
+    const third = harness.state();
+    expect(third.theme).toBe('light');
+    expect(third.sourceRevision).toBeTypeOf('number');
+    expect(third.sourceRevision).toBeGreaterThan(second.sourceRevision!);
+    const index = media.mock.calls.findIndex(([query]) => query === '(prefers-color-scheme: dark)');
+    const scheme = media.mock.results[index]!.value as MediaQueryList;
+    const before = animation.mock.calls.length;
+    scheme.dispatchEvent(new Event('change'));
+    expect(animation).toHaveBeenCalledTimes(before + 1);
+    release();
+    expect(window.cancelAnimationFrame).toHaveBeenCalledWith(1);
+    scheme.dispatchEvent(new Event('change'));
+    expect(animation).toHaveBeenCalledTimes(before + 1);
+  } finally {
+    release();
+    remove();
+  }
+});
+
+it('rebinds one retained host and its current style after page retirement', () => {
+  const f = fixture();
+  f.owner.dataset.theme = 'dark';
+  const createSink = vi.spyOn(webMaterial, 'createWebMaterialSink');
+  const effects = { queueStyle: vi.fn(), requestFlush: vi.fn() };
+  const sink = createLibraryLiquidMaterialSink(f.target, effects)!;
+  const style = { kind: 'tw', tokens: ['bg-background'] } as const;
+  sink.commit({ view: 1, revision: 0, style, material: { slot: null, candidates: [] } });
+  expect(effects.queueStyle).toHaveBeenLastCalledWith(style);
+  const release = initLibraryLiquidScenes(document);
+  const nested = initLibraryLiquidScenes(document.body);
+  try {
+    expect(createSink).toHaveBeenCalledTimes(1);
+    const first = createSink.mock.calls[0]![2];
+    expect(first.palette.current().colors).toEqual(THEME.dark);
+    expect(first.source.current()).not.toBeNull();
+    nested();
+    expect(first.source.current()).not.toBeNull();
+    release();
+    expect(first.source.current()).toBeNull();
+    expect(effects.queueStyle).toHaveBeenLastCalledWith(style);
+    f.owner.dataset.theme = 'light';
+    const again = initLibraryLiquidScenes(document);
+    try {
+      release();
+      expect(createSink).toHaveBeenCalledTimes(2);
+      const [host, , next] = createSink.mock.calls[1]!;
+      expect(host).toBe(f.target);
+      expect(next.source).not.toBe(first.source);
+      expect(next.source.current()).not.toBeNull();
+      expect(next.palette.current().colors).toEqual(THEME.light);
+      expect(f.link.querySelector('wc-library-liquid-optical-surface')).toBe(f.target);
+    } finally {
+      again();
+    }
+  } finally {
+    nested();
+    release();
+    sink.release(1);
+  }
+});
+
 it('fails the scene closed when the Canvas belongs to an intervening wrapper', () => {
   const f = fixture(false),
     release = initLibraryLiquidScenes(document);
@@ -130,10 +224,10 @@ it('does not remove a newer candidate harness when an earlier one retires', () =
     release = initLibraryLiquidScenes(document);
   const old = installLibraryLiquidCandidateHarness(document);
   const newer = installLibraryLiquidCandidateHarness(document);
-  const current = (window as any).libraryLiquidCardCandidate;
+  const current = candidateWindow.libraryLiquidCardCandidate;
   old();
-  expect((window as any).libraryLiquidCardCandidate).toBe(current);
+  expect(candidateWindow.libraryLiquidCardCandidate).toBe(current);
   newer();
-  expect((window as any).libraryLiquidCardCandidate).toBeUndefined();
+  expect(candidateWindow.libraryLiquidCardCandidate).toBeUndefined();
   release();
 });

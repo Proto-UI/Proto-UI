@@ -263,33 +263,62 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
         if (command === 'close') button.dataset.closeModal = '';
         let live = true;
         let queued = false;
-        // Consume public Button facts. Search owns resource preparation only;
-        // it does not recreate hover/focus semantics or an activation route.
+        // The generated Button publishes a projection on render. Adapters
+        // instead publish individual state changes through public handles.
         const intentSubscriptions: Array<() => void> = [];
+        type Intent = { hovered: boolean; focusVisible: boolean };
+        let styleProjection: ((facts: Intent) => Partial<CSSStyleDeclaration>) | undefined;
+        const prepare = () => {
+          if (!alive || !live || !isActive()) return;
+          queueMicrotask(() => {
+            if (alive && live && isActive()) callbacks?.prepare?.();
+          });
+        };
         if (command === 'open') {
           const exposes = context.api.getExposes('search-command');
-          for (const key of ['hovered', 'focusVisible']) {
-            const fact = exposes?.[key] as ExposeStateExternalHandle<boolean> | undefined;
-            if (!fact?.subscribe) continue;
-            intentSubscriptions.push(
-              fact.subscribe((event) => {
-                if (event.type !== 'next' || event.next !== true) return;
-                queueMicrotask(() => {
-                  if (alive && live && isActive()) callbacks?.prepare?.();
-                });
-              })
-            );
+          const hovered = exposes?.hovered as { get(): boolean };
+          const focusVisible = exposes?.focusVisible as { get(): boolean };
+          if (runtime === 'wc') {
+            let wasHovered = hovered.get();
+            let wasVisible = focusVisible.get();
+            const noOverrides = {};
+            styleProjection = (facts) => {
+              const entered = (facts.hovered && !wasHovered) || (facts.focusVisible && !wasVisible);
+              wasHovered = facts.hovered;
+              wasVisible = facts.focusVisible;
+              if (entered) prepare();
+              return noOverrides;
+            };
+            // A leave and re-entry in one turn share a single render. Record
+            // the Button's own synchronous facts at the exit boundary too.
+            const sampleExit = () => {
+              if (!live || !alive || !button.isConnected) return;
+              wasHovered = hovered.get();
+              wasVisible = focusVisible.get();
+            };
+            for (const event of ['pointerleave', 'pointercancel', 'blur']) {
+              button.addEventListener(event, sampleExit);
+              intentSubscriptions.push(() => button.removeEventListener(event, sampleExit));
+            }
+          } else {
+            for (const key of ['hovered', 'focusVisible']) {
+              const fact = exposes?.[key] as ExposeStateExternalHandle<boolean> | undefined;
+              if (!fact?.subscribe) continue;
+              intentSubscriptions.push(
+                fact.subscribe((event) => {
+                  if (event.type === 'next' && event.next === true) prepare();
+                })
+              );
+            }
           }
         }
         const activate = () => {
+          if (!alive || !live || !isActive() || (command === 'retry' && retryDisabled)) return;
           // Both props and native-dialog focus must happen after the WC callback exits.
           queueMicrotask(() => {
             if (alive && live && isActive() && !(command === 'retry' && retryDisabled))
               callbacks?.[command]();
           });
-        };
-        const click = (event: Event) => {
-          if (event instanceof view.CustomEvent) activate();
         };
         const paint = () => {
           if (queued) return;
@@ -297,15 +326,16 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
           queueMicrotask(() => {
             queued = false;
             if (!alive || !live) return;
-            // The composition retains surfaceStyle; send the complete authored props bag.
+            // Each renderer owns its outward callback, including the WC's
+            // CustomEvent. A native click must never activate a second time.
             context.api.setProps('search-command', {
               ...props,
               disabled: !callbacks || (command === 'retry' && retryDisabled),
-              ...(runtime === 'wc' ? {} : { onClick: activate }),
+              onClick: activate,
+              ...(styleProjection ? { styleProjection } : {}),
             });
           });
         };
-        if (runtime === 'wc') button.addEventListener('click', click);
         const focusTarget = {
           command,
           active: isActive,
@@ -321,7 +351,6 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
           for (const unsubscribe of intentSubscriptions) unsubscribe();
           subscribers.delete(paint);
           focusTargets.delete(focusTarget);
-          button.removeEventListener('click', click);
         };
       },
     };
@@ -656,6 +685,7 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
       };
     },
     dispose() {
+      if (!alive) return;
       alive = false;
       callbacks = null;
       offDialogFocus?.();

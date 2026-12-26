@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BrutalistButton } from '../generated/compiled/wc/brutalist-button';
+import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
+import { LucideListIcon } from '../generated/compiled/wc/lucide-list-icon';
 import { contentsPanelParticipant } from './site-contents-panel';
 import { initSiteNativeControls } from './site-native-controls';
 import type { DemoRuntimeApi } from './PrototypePreviewer/demo-types';
@@ -196,7 +199,15 @@ describe('Docs Contents actual family Button command', () => {
         expect(button.getAttribute('aria-controls')).toBe('starlight__sidebar');
         expect(button.getAttribute('aria-expanded')).toBe('false');
         expect(button.querySelector('button, [role="button"]')).toBeNull();
-        const tokens = button.getAttribute('data-pui-style')!;
+        if (runtime === 'wc') {
+          expect(button).toBeInstanceOf(family === 'shadcn' ? ShadcnButton : BrutalistButton);
+          const icon = button.querySelector('wc-lucide-list-icon')!;
+          expect(icon).toBeInstanceOf(LucideListIcon);
+          icon.dispatchEvent(new CustomEvent('click', { bubbles: true, composed: true }));
+          await settle();
+          expect(button.getAttribute('aria-expanded')).toBe('false');
+        }
+        const tokens = runtime === 'wc' ? button.className : button.getAttribute('data-pui-style')!;
         // The opener is keyboard-focused: public Luma focus paint legitimately
         // replaces its resting transparent border, without losing secondary fill.
         if (family === 'shadcn') {
@@ -220,7 +231,10 @@ describe('Docs Contents actual family Button command', () => {
             expect(tokens.split(/\s+/), tokens).toContain(token);
         }
         expect(tokens.includes('shadow-[4px_4px_0_0_#000]')).toBe(family === 'brutalist');
-        click(button);
+        // Start at the real decorative glyph. Native input must follow the
+        // enclosing Button's activation path exactly once.
+        const glyph = button.querySelector('svg')!;
+        glyph.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
         await settle();
         expect(button.getAttribute('aria-expanded')).toBe('true');
         expect(document.body.hasAttribute('data-mobile-menu-expanded')).toBe(true);
@@ -230,6 +244,7 @@ describe('Docs Contents actual family Button command', () => {
         for (const key of ['Enter', ' ']) {
           const before = button.getAttribute('aria-expanded');
           button.focus();
+          expect(document.activeElement).toBe(button);
           button.dispatchEvent(
             new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
           );
@@ -253,7 +268,10 @@ describe('Docs Contents actual family Button command', () => {
         click(button);
         await settle();
         expect(button.getAttribute('aria-expanded')).toBe(expanded);
+        click(button);
         candidate.setLocked?.(false);
+        await settle();
+        expect(button.getAttribute('aria-expanded')).toBe(expanded);
         click(button);
         await settle();
         expect(button.getAttribute('aria-expanded')).not.toBe(expanded);

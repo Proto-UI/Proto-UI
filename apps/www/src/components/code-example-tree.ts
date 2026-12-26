@@ -80,7 +80,10 @@ export function enhanceCodeExampleTree(options: {
   }
   for (const [direction, CompiledIcon] of Object.entries(compiledTreeIcons)) {
     const tag = `pui-code-example-chevron-${direction}`;
-    if (!customElements.get(tag)) customElements.define(tag, CompiledIcon);
+    if (!customElements.get(tag)) {
+      const Icon: CustomElementConstructor = CompiledIcon;
+      customElements.define(tag, class extends Icon {});
+    }
   }
   const root = doc.createElement(`pui-code-example-${family}-tree-root`);
   root.dataset.codeExampleTree = family;

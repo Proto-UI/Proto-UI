@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mountDocumentationImagePreview } from './documentation-image-preview';
 import type { PreviewControl } from './documentation-image-controls';
+import type { BaseButton } from '../generated/compiled/wc/base-button';
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
 
 let dispose: (() => void) | undefined;
@@ -16,7 +17,7 @@ async function fixture(mediaClass = '') {
   document.body.innerHTML = `<div data-doc-flow><figure><img class="${mediaClass}" src="/image.png" width="400" height="200" alt="Diagram"><figcaption>Diagram caption</figcaption></figure></div><div id="viewer"></div>`;
   dispose = mountDocumentationImagePreview(document.querySelector('#viewer')!);
   await settle();
-  const trigger = document.querySelector<PreviewControl>('[data-docs-image-trigger]')!;
+  const trigger = document.querySelector<BaseButton>('[data-docs-image-trigger]')!;
   trigger.focus();
   trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   await settle();
@@ -35,6 +36,7 @@ describe('borderless image presentation / maintainer request #796', () => {
       document.documentElement.dataset.siteLibraryFamily = family;
       try {
         const { trigger, root, content } = await fixture('whitepaper-diagram');
+        const restore = vi.spyOn(trigger, 'focusSelf');
         const close = content.querySelector<PreviewControl>('[data-docs-image-close]')!;
         expect(root.getExposes?.().open.get()).toBe(true);
         expect(document.activeElement).toBe(content);
@@ -50,12 +52,21 @@ describe('borderless image presentation / maintainer request #796', () => {
         );
         await settle();
         expect(document.activeElement).toBe(close);
+        const requests: unknown[] = [];
+        root.addEventListener('openChange', (event) =>
+          requests.push((event as CustomEvent).detail)
+        );
         close.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         await settle();
+        expect(requests).toMatchObject([
+          { open: false, reason: 'close.press', focusReason: 'keyboard' },
+        ]);
         expect(root.getExposes?.().open.get()).toBe(false);
         content.getExposes?.().complete();
         await settle();
         expect(document.activeElement).toBe(trigger);
+        expect(restore).toHaveBeenCalledTimes(1);
+        expect(restore).toHaveBeenCalledWith({ reason: 'keyboard', preventScroll: true });
 
         trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await settle();
@@ -68,6 +79,8 @@ describe('borderless image presentation / maintainer request #796', () => {
         content.getExposes?.().complete();
         await settle();
         expect(document.activeElement).toBe(trigger);
+        expect(restore).toHaveBeenCalledTimes(2);
+        expect(restore).toHaveBeenLastCalledWith({ reason: 'keyboard', preventScroll: true });
       } finally {
         if (previousFamily === undefined) delete document.documentElement.dataset.siteLibraryFamily;
         else document.documentElement.dataset.siteLibraryFamily = previousFamily;
@@ -75,7 +88,8 @@ describe('borderless image presentation / maintainer request #796', () => {
     }
   );
   it('prevents mask pointer defaults while Content remains the outside-close owner', async () => {
-    const { trigger, root } = await fixture();
+    const { trigger, root, content } = await fixture();
+    const restore = vi.spyOn(trigger, 'focusSelf');
     const requests: any[] = [];
     root.addEventListener('openChange', (event) => requests.push((event as CustomEvent).detail));
     const mask = document.querySelector<HTMLElement>('[data-docs-image-mask]')!;
@@ -86,6 +100,10 @@ describe('borderless image presentation / maintainer request #796', () => {
     expect(root.getExposes?.().open.get()).toBe(false);
     expect(requests.at(-1)).toMatchObject({ reason: 'outside.press', focusReason: 'pointer' });
     expect(document.activeElement).toBe(trigger);
+    expect(restore).toHaveBeenCalledWith({ reason: 'pointer', preventScroll: true });
+    content.getExposes?.().complete();
+    await settle();
+    expect(restore).toHaveBeenCalledTimes(1);
   });
   it('composes public Base Dialog and Surface without an original-size toolbar', async () => {
     const { content } = await fixture();
@@ -154,11 +172,18 @@ describe('borderless image presentation / maintainer request #796', () => {
   });
   it('retains the current source through interrupted close/reopen and restores it on route cleanup', async () => {
     const { trigger, root, content } = await fixture();
+    const restore = vi.spyOn(trigger, 'focusSelf');
     root.getExposes?.().close('test.interrupt');
     await settle();
+    expect(document.activeElement).toBe(trigger);
+    expect(restore).toHaveBeenCalledWith({ reason: 'programmatic', preventScroll: true });
+    restore.mockClear();
     trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
     content.dispatchEvent(new CustomEvent('afterLeave'));
+    await settle();
+    expect(restore).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(content);
     expect(root.getExposes?.().open.get()).toBe(true);
     expect(document.querySelector<HTMLImageElement>('.docs-image-full')!.src).toContain(
       '/image.png'
@@ -170,6 +195,17 @@ describe('borderless image presentation / maintainer request #796', () => {
     expect(document.querySelector('[data-docs-image-source-instant]')).toBeNull();
     expect(trigger.hasAttribute('data-docs-image-source-instant')).toBe(false);
     expect(document.querySelector('figure > img')).not.toBeNull();
+    expect(restore).not.toHaveBeenCalled();
+  });
+  it('leaves focus in the new presentation on a same-turn reopen', async () => {
+    const { trigger, root, content } = await fixture();
+    const restore = vi.spyOn(trigger, 'focusSelf');
+    root.getExposes?.().close('test.immediate');
+    trigger.click();
+    await settle();
+    expect(root.getExposes?.().open.get()).toBe(true);
+    expect(document.activeElement).toBe(content);
+    expect(restore).not.toHaveBeenCalled();
   });
   it('uses the safe fade fallback when the source is removed before closing', async () => {
     const { trigger, root, content } = await fixture();

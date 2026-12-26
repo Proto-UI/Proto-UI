@@ -4,6 +4,8 @@ import { createRequire } from 'node:module';
 import { compile } from 'tailwindcss';
 import { createSiteSearchComposition, type SiteSearchCopy } from './site-search-composition';
 import { createSiteSearchSession } from './site-search-session';
+import { BrutalistLiveRegionRoot } from '../generated/compiled/wc/brutalist-live-region-root';
+import { ShadcnLiveRegionRoot } from '../generated/compiled/wc/shadcn-live-region-root';
 import { renderDemo } from './PrototypePreviewer/demo-renderer';
 import {
   collectPrototypeIds,
@@ -206,8 +208,16 @@ describe('public Search composition, actual prototype loaders and four hosts', (
         expect(context.refs.list.style.maxHeight).toBe('100%');
         expect(context.refs.list.contains(context.refs.status)).toBe(false);
         expect(context.refs.list.contains(context.refs.actions)).toBe(false);
-        expect(context.refs.status.getAttribute('role')).toBe('status');
-        expect(context.refs.status.getAttribute('aria-live')).toBe('polite');
+        const statusRegion = context.refs['status-region'];
+        expect(statusRegion.contains(context.refs.status)).toBe(true);
+        expect(statusRegion.getAttribute('role')).toBe('status');
+        expect(statusRegion.getAttribute('aria-live')).toBe('polite');
+        expect(statusRegion.getAttribute('aria-atomic')).toBe('true');
+        if (runtime === 'wc') {
+          expect(statusRegion).toBeInstanceOf(
+            family === 'shadcn' ? ShadcnLiveRegionRoot : BrutalistLiveRegionRoot
+          );
+        }
         const input = editor();
         const instance = context.api.getPublicInstance!('query');
         expect(searched).toEqual(['prepared-latest']);
@@ -233,6 +243,8 @@ describe('public Search composition, actual prototype loaders and four hosts', (
           expect(session.read().snapshot.phase).toBe('empty');
           expect(context.refs.results.textContent).toBe('No results');
           expect(context.refs.status.textContent).toBe('0 documents');
+          expect(context.refs['status-region']).toBe(statusRegion);
+          expect(statusRegion.textContent).toBe('0 documents');
           expect(context.refs.actions.textContent).toBe('');
         });
         expect(editor()).toBe(input);
@@ -441,6 +453,12 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     expect(context.refs.results.getAttribute('aria-label')).toBe('Pages');
     expect(context.refs['query-decoration'].getAttribute('aria-hidden')).toBe('true');
     expect(context.refs['query-decoration'].querySelector('svg')).not.toBeNull();
+    const shell = context.refs['query-shell'];
+    expect(shell.contains(editor())).toBe(true);
+    // The Command wrapper supplies the menu presentation. A standalone
+    // InputShell here would add a second field border and inset.
+    const shellTokens = shell.getAttribute('data-pui-style')!.split(/\s+/);
+    expect(shellTokens).toEqual(expect.arrayContaining(['h-9', 'border-0', 'bg-transparent']));
     expect(context.refs['keyboard-hint'].textContent).toContain('Go to page');
     const initialHint = context.refs['keyboard-hint'];
     expect(initialHint.isConnected).toBe(true);

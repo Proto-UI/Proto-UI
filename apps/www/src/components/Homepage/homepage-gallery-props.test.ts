@@ -1,5 +1,20 @@
 import { afterEach, expect, it } from 'vitest';
 import { getElementProps, setElementProps } from '@proto.ui/adapter-web-component';
+import { BrutalistButton } from '../../generated/compiled/wc/brutalist-button';
+import { BrutalistCardRoot } from '../../generated/compiled/wc/brutalist-card-root';
+import { BrutalistCheckboxRoot } from '../../generated/compiled/wc/brutalist-checkbox-root';
+import { BrutalistCheckboxIndicator } from '../../generated/compiled/wc/brutalist-checkbox-indicator';
+import { BrutalistLabelRoot } from '../../generated/compiled/wc/brutalist-label-root';
+import { DuostrapButton } from '../../generated/compiled/wc/duostrap-button';
+import { DuostrapCheckboxRoot } from '../../generated/compiled/wc/duostrap-checkbox-root';
+import { DuostrapCheckboxIndicator } from '../../generated/compiled/wc/duostrap-checkbox-indicator';
+import { DuostrapLabelRoot } from '../../generated/compiled/wc/duostrap-label-root';
+import { DuostrapSurfaceRoot } from '../../generated/compiled/wc/duostrap-surface-root';
+import { ShadcnButton } from '../../generated/compiled/wc/shadcn-button';
+import { ShadcnCardRoot } from '../../generated/compiled/wc/shadcn-card-root';
+import { ShadcnCheckboxRoot } from '../../generated/compiled/wc/shadcn-checkbox-root';
+import { ShadcnCheckboxIndicator } from '../../generated/compiled/wc/shadcn-checkbox-indicator';
+import { ShadcnLabelRoot } from '../../generated/compiled/wc/shadcn-label-root';
 import { renderDemo } from '../PrototypePreviewer/demo-renderer';
 import { loadPrototypes } from '../PrototypePreviewer/prototype-modules';
 import { createHomepageShowcase } from './homepage-showcase';
@@ -94,7 +109,18 @@ afterEach(async () => {
 // The published page loads the generated token sheet, and a host that only
 // declares `relative` becomes a positioned padding box through that rule.
 installGeneratedProtoUiStylesheet();
+const products = {
+  shadcn: [ShadcnButton, ShadcnCheckboxRoot, ShadcnCheckboxIndicator, ShadcnLabelRoot],
+  brutalist: [
+    BrutalistButton,
+    BrutalistCheckboxRoot,
+    BrutalistCheckboxIndicator,
+    BrutalistLabelRoot,
+  ],
+  duostrap: [DuostrapButton, DuostrapCheckboxRoot, DuostrapCheckboxIndicator, DuostrapLabelRoot],
+} as const;
 for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
+  const [Button, Checkbox, Indicator, Label] = products[family];
   it(`${family} retains full editor and preferences props through edits and resets`, async () => {
     const content = createHomepageShowcase(family, 'wc', 'en', () => true);
     await loadPrototypes([...content.recipe.prototypeIds]);
@@ -123,10 +149,12 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       }
       for (const name of ['settings-save', 'settings-reset', 'editor-reset']) {
         // Family-owned wrapping replaces homepage numeric height overrides.
-        expect(getElementProps(ref(name))).toMatchObject({ wrap: true });
+        expect(ref(name)).toBeInstanceOf(Button);
+        expect(ref(name)).toHaveProperty('wrap', true);
+        expect(ref(name).hasAttribute('data-pui-root')).toBe(false);
         for (const property of ['height', 'minHeight', 'whiteSpace', 'overflowWrap'] as const)
           expect(ref(name).style[property]).toBe('');
-        const tokens = (ref(name).getAttribute('data-pui-style') ?? '').split(/\s+/);
+        const tokens = [...ref(name).classList];
         expect(tokens).toContain('h-auto');
         expect(tokens).toContain('whitespace-normal');
         expect(tokens).not.toContain('whitespace-nowrap');
@@ -141,9 +169,10 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       expect(input('settings-note').placeholder).toBe('Add a note for this example');
       expect(input('settings-note').getAttribute('aria-label')).toBe('Additional note');
       expect(getElementProps(ref('settings-view'))).toMatchObject({ closeOnSelect: true });
-      expect(getElementProps(ref('settings-reset'))).toMatchObject({
-        variant: homepageButtonVariant(family, 'secondary'),
-      });
+      expect(ref('settings-reset')).toHaveProperty(
+        'variant',
+        homepageButtonVariant(family, 'secondary')
+      );
       // The authored variant must be a name this family actually declares, so
       // an unknown entry cannot silently fall back to the family default.
       expect(BUTTON_VARIANT_OPTIONS[family]).toContain(homepageButtonVariant(family, 'secondary'));
@@ -231,11 +260,8 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
         expect(roots).toHaveLength(1);
         const text = roots[0]!;
         expect(text.localName).toBe(`wc-${family}-text-root`);
-        const textTokens =
-          text.getAttribute('data-pui-style') ||
-          text.firstElementChild?.className ||
-          text.className;
-        expect(textTokens).toContain('font-');
+        expect(text.hasAttribute('data-pui-root')).toBe(false);
+        expect(text.className).toContain('font-');
         expect(text.querySelectorAll('[data-home-text-slot]')).toHaveLength(1);
       }
     };
@@ -278,28 +304,25 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       ['choice-components', 'New components'],
       ['choice-events', 'Community events'],
     ] as const;
-    const labelNode = (label: HTMLElement) =>
-      label.id ? label : (label.querySelector<HTMLElement>('span') ?? label);
     const verifyLabels = () => {
       expect(labels).toHaveLength(4);
-      const ids = labels.map((label) => labelNode(label).id);
+      const ids = labels.map((label) => label.id);
       expect(new Set(ids).size).toBe(4);
       expect(ids.every(Boolean)).toBe(true);
       for (const [name, text] of expectedLabels) {
         const control = ref(name);
         const label = labels.find((label) => label.textContent?.trim() === text)!;
         expect(label, text).toBeDefined();
-        expect(label.hasAttribute('data-pui-root') || label.tagName.startsWith('WC-')).toBe(true);
+        expect(label).toBeInstanceOf(Label);
+        expect(control).toBeInstanceOf(Checkbox);
+        expect(control.querySelector(`wc-${family}-checkbox-indicator`)).toBeInstanceOf(Indicator);
+        expect(control.querySelector('[data-pui-root]')).toBeNull();
         expect(label.closest('[data-home-text]')).toBeNull();
-        const labelTarget = labelNode(label);
-        const labelTokens = label.getAttribute('data-pui-style') || labelTarget.className;
-        expect(labelTokens).toContain('font-');
+        expect(label.className).toContain('font-');
         expect(control.getAttribute('role')).toBe('checkbox');
-        expect(control.getAttribute('aria-labelledby')?.split(/\s+/)).toEqual([labelTarget.id]);
+        expect(control.getAttribute('aria-labelledby')?.split(/\s+/)).toEqual([label.id]);
         for (const other of labels.filter((other) => other !== label)) {
-          expect(control.getAttribute('aria-labelledby')?.split(/\s+/)).not.toContain(
-            labelNode(other).id
-          );
+          expect(control.getAttribute('aria-labelledby')?.split(/\s+/)).not.toContain(other.id);
         }
       }
     };
@@ -312,28 +335,56 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
     expect(verifyLabels).toThrow();
     labelledControl.setAttribute(
       'aria-labelledby',
-      labelNode(labels.find((label) => label.textContent?.trim() === 'Product updates')!).id
+      labels.find((label) => label.textContent?.trim() === 'Product updates')!.id
     );
     expect(verifyLabels).toThrow();
     labelledControl.setAttribute('aria-labelledby', originalRelation);
     verifyLabels();
+    const indicator = labelledControl.querySelector(`wc-${family}-checkbox-indicator`)!;
+    expect(labelledControl.getAttribute('aria-checked')).toBe('true');
+    expect(indicator.querySelectorAll('svg path')).toHaveLength(1);
+    const label = labels.find((label) => label.id === originalRelation)!;
+    for (const type of ['pointerdown', 'pointerup'])
+      label.dispatchEvent(new PointerEvent(type, { pointerId: 1, button: 0, bubbles: true }));
+    label.dispatchEvent(new MouseEvent('click', { button: 0, bubbles: true }));
+    await settle();
+    expect(labelledControl.getAttribute('aria-checked')).toBe('false');
+    expect(indicator.querySelectorAll('svg path')).toHaveLength(0);
+    labelledControl.click();
+    await settle();
+    expect(labelledControl.getAttribute('aria-checked')).toBe('true');
+    expect(labelledControl.querySelector(`wc-${family}-checkbox-indicator`)).toBe(indicator);
+    expect(indicator.querySelectorAll('svg path')).toHaveLength(1);
+    verifyLabels();
     for (const tile of host.querySelectorAll('[data-gallery-demo]')) {
       const id = tile.getAttribute('data-gallery-demo');
-      const surface = tile.querySelector(
+      const surface = tile.querySelector<HTMLElement>(
         family === 'shadcn'
-          ? 'wc-shadcn-card-root'
+          ? 'wc-shadcn-card-root, wc-compiled-shadcn-card-root'
           : family === 'brutalist'
             ? 'wc-brutalist-card-root'
             : 'wc-duostrap-surface-root'
       )!;
       if (family === 'shadcn') {
-        expect(surface.localName).toBe('wc-shadcn-card-root');
-        expect(getElementProps(surface as HTMLElement)).toMatchObject({ styleProfile: 'luma' });
+        const compiled = surface instanceof ShadcnCardRoot;
+        if (id === 'ecosystem' || id === 'choices' || id === 'highlights')
+          expect(compiled, id).toBe(true);
+        if (id === 'editor' || id === 'preferences') expect(compiled, id).toBe(false);
+        if (compiled) {
+          expect(surface.localName).toBe('wc-compiled-shadcn-card-root');
+          expect(surface.styleProfile).toBe('luma');
+          expect(surface.hasAttribute('data-pui-root')).toBe(false);
+        } else {
+          expect(surface.localName).toBe('wc-shadcn-card-root');
+          expect(getElementProps(surface)).toMatchObject({ styleProfile: 'luma' });
+        }
         const headless =
           id === 'controls' || id === 'shortcuts' || id === 'hover' || id === 'overlays';
         expect(tile.querySelectorAll('wc-shadcn-card-header').length).toBe(headless ? 0 : 1);
         expect(tile.querySelectorAll('wc-shadcn-card-content').length).toBeGreaterThanOrEqual(1);
-        const tokens = surface.getAttribute('data-pui-style')?.split(/\s+/) ?? [];
+        const tokens = compiled
+          ? [...surface.classList]
+          : surface.getAttribute('data-pui-style')!.split(/\s+/);
         expect(tokens).toContain('rounded-[var(--pui-radius-4xl)]');
         expect(tokens).toContain(id === 'shortcuts' ? 'py-4' : 'py-6');
         expect(tokens).toContain('shadow-md');
@@ -342,21 +393,15 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
           expect((surface as HTMLElement).style[property]).toBe('');
       } else if (family === 'brutalist') {
         expect(surface.localName).toBe('wc-brutalist-card-root');
-        const raw = surface.getAttribute('data-pui-style') || surface.className;
-        const tokens = raw.split(/\s+/);
+        expect(surface).toBeInstanceOf(BrutalistCardRoot);
+        const tokens = [...surface.classList];
         expect(tokens).toContain('border-2');
         expect(tokens).toContain('shadow-[4px_4px_0_0_#000]');
       } else {
-        const surfaceProps = getElementProps(surface as HTMLElement) ?? {
-          variant: (surface as unknown as { variant?: string }).variant,
-          elevation: (surface as unknown as { elevation?: string }).elevation,
-        };
-        expect(surfaceProps).toMatchObject({
-          variant: 'outline',
-          elevation: 'raised',
-        });
-        const raw = surface.getAttribute('data-pui-style') || surface.className;
-        expect(raw.includes('shadow-')).toBe(true);
+        expect(surface).toBeInstanceOf(DuostrapSurfaceRoot);
+        expect(surface).toHaveProperty('variant', 'outline');
+        expect(surface).toHaveProperty('elevation', 'raised');
+        expect(surface.className).toContain('shadow-');
       }
     }
     if (family === 'brutalist') {

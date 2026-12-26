@@ -1,3 +1,4 @@
+import { compiledWcPlugin } from './apps/www/scripts/compiled-wc-plugin.mjs';
 import { runtimeRetryUrlsPlugin } from './apps/www/scripts/runtime-retry-urls.mjs';
 import { RUNTIME_TEST_INCLUDES } from './scripts/test/runtime-inventory.mjs';
 import fs from 'node:fs';
@@ -77,6 +78,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    compiledWcPlugin(),
     runtimeRetryUrlsPlugin(path.resolve(__dirname, 'apps/www')),
     {
       name: 'proto-ui-alias',

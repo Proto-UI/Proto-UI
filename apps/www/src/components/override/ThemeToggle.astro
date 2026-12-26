@@ -79,20 +79,21 @@ const startupTokens = await snapshotStartupStyle(`${family}-button`, buttonProps
       });
     }
 
-    function initToggles() {
+    function initToggles(toggles, signal) {
       const theme = current();
-      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      toggles.forEach((btn) => {
         render(btn, theme);
-        if (btn.dataset.themeToggleInit === '1') return;
-        btn.dataset.themeToggleInit = '1';
-        // 点击切换
-        // The Web Component adapter emits an untrusted projected click signal in
-        // addition to the browser's trusted native click. Handle the projection
-        // only so pointer activation toggles the theme exactly once.
-        btn.addEventListener('click', (event) => {
-          if (!(event instanceof CustomEvent)) return;
-          window.StarlightTheme.toggle();
-        });
+        // The compiled Button owns keyboard and pointer activation. Consume
+        // only its outward click, under the same page lease as theme updates.
+        btn.addEventListener(
+          'click',
+          (event) => {
+            if (signal.aborted || !btn.isConnected) return;
+            if (!(event instanceof CustomEvent) || event.composedPath()[0] !== btn) return;
+            window.StarlightTheme.toggle();
+          },
+          { signal }
+        );
       });
     }
 
@@ -136,7 +137,7 @@ const startupTokens = await snapshotStartupStyle(`${family}-button`, buttonProps
         { signal, once: true }
       );
 
-      initToggles();
+      initToggles(toggles, signal);
     }
 
     if (!window.__puiThemeTogglePageLoadBound) {

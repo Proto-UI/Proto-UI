@@ -30,16 +30,20 @@ export function homeActionIcon(value: unknown): HomeActionIcon | undefined {
       : undefined;
   return undefined;
 }
-export function appendHomeActionGlyph(slot: HTMLElement, icon: HomeActionIcon): void {
-  const source = HOME_ACTION_ICONS[icon];
+export function prepareHomeActionGlyph(slot: HTMLElement, icon: HomeActionIcon): void {
+  const svg = icon === 'arrow-right' ? slot.querySelector('svg') : appendExternalGlyph(slot);
+  if (!svg) return;
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.style.marginInlineStart = '0.5rem';
+}
+
+function appendExternalGlyph(slot: HTMLElement): SVGSVGElement {
+  const source = HOME_ACTION_ICONS.external;
   const svg = slot.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', source.viewBox);
   svg.setAttribute('width', '18');
   svg.setAttribute('height', '18');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  svg.style.marginInlineStart = '0.5rem';
-  // Keep each factory node separate: a leading relative move starts at its own origin.
   for (const d of source.paths) {
     const path = slot.ownerDocument.createElementNS(svg.namespaceURI, 'path');
     path.setAttribute('fill', source.fill);
@@ -51,4 +55,5 @@ export function appendHomeActionGlyph(slot: HTMLElement, icon: HomeActionIcon): 
     svg.append(path);
   }
   slot.append(svg);
+  return svg;
 }
