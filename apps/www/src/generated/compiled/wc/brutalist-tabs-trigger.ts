@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, missingProvider, someContext } from 
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { prevProp, readBool, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
@@ -133,6 +133,8 @@ export interface BrutalistTabsTriggerHandle extends BrutalistTabsTriggerProjecti
     activate(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150", "relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-heading", "font-bold", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "pt-1", "pb-1.5", "border-foreground", "text-foreground", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "opacity-50", "cursor-pointer", "px-1", "bg-secondary-background", "cursor-default", "rounded-base", "border-2", "px-3", "border-black", "bg-main", "text-main-foreground"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 21, 25, 26, 27, 28, 11, 16, 29, 30, 31, 32, 33, 34, 35, 26, 12, 35, 9, 10, 26, 11, 12, 16];
 type BrutalistTabsTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -665,61 +667,64 @@ class BrutalistTabsTrigger extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
+            const $t: number[] = [];
             if (preference_reducedMotion === "no-preference")
-                $t.push("transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150");
+                $t.push(0, 1);
             if ($renderInputs.appearance === "default") {
                 if (variant === "default") {
-                    $t.push(..."inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-base border-2 border-transparent px-3 py-1.5 text-sm font-heading font-bold outline-none text-foreground select-none".split(" "));
+                    $t.push(3, 6, 25, 7, 8, 42, 43, 11, 44, 24, 13, 14, 15, 19, 31, 18);
                     if (orientation === "vertical")
-                        $t.push("w-full", "justify-start");
+                        $t.push(20, 21);
                     if (selected) {
-                        $t.push("bg-main", "text-main-foreground", "border-black");
+                        $t.push(46, 47, 45);
                         if (!pressed)
-                            $t.push("border-black");
+                            $t.push(45);
                     }
                     else if (hovered && !pressed)
-                        $t.push("bg-secondary-background", "border-black");
+                        $t.push(40, 45);
                     if (focusVisible)
-                        $t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                        $t.push(19, 32, 33, 34, 35);
                     if (pressed)
-                        $t.push("border-black");
+                        $t.push(45);
                     if (disabled)
-                        $t.push("pointer-events-none", "opacity-50");
+                        $t.push(36, 37);
                 }
                 else if (variant === "line") {
-                    $t.push(..."relative inline-flex flex-none h-auto items-center gap-1.5 whitespace-nowrap rounded-none border-0 border-transparent bg-transparent text-sm font-heading font-bold text-muted-foreground shadow-none select-none outline-none cursor-pointer".split(" "));
+                    $t.push(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 38);
                     if (orientation === "horizontal")
-                        $t.push(..."justify-center border-b-2 px-1 pt-1 pb-1.5".split(" "));
+                        $t.push(25, 26, 39, 28, 29);
                     else if (orientation === "vertical")
-                        $t.push(..."w-full justify-start border-l-2 pl-3 py-1.5".split(" "));
+                        $t.push(20, 21, 22, 23, 24);
                     if (selected)
-                        $t.push("border-foreground", "text-foreground", "cursor-default");
+                        $t.push(30, 31, 41);
                     else if (hovered && !disabled)
-                        $t.push("bg-secondary-background", "text-foreground");
+                        $t.push(40, 31);
                     if (focusVisible)
-                        $t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                        $t.push(19, 32, 33, 34, 35);
                     if (disabled)
-                        $t.push("pointer-events-none", "opacity-50");
+                        $t.push(36, 37);
                 }
             }
             else if ($renderInputs.appearance === "underline") {
-                $t.push(..."relative inline-flex flex-none h-auto items-center gap-1.5 whitespace-nowrap rounded-none border-0 border-transparent bg-transparent text-sm font-heading font-bold text-muted-foreground shadow-none select-none outline-none".split(" "));
+                $t.push(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
                 if (orientation === "horizontal")
-                    $t.push(..."justify-center border-b-2 px-0 pt-1 pb-1.5".split(" "));
+                    $t.push(25, 26, 27, 28, 29);
                 else if (orientation === "vertical")
-                    $t.push(..."w-full justify-start border-l-2 pl-3 py-1.5".split(" "));
+                    $t.push(20, 21, 22, 23, 24);
                 if (selected)
-                    $t.push("border-foreground", "text-foreground");
+                    $t.push(30, 31);
                 if (hovered && !disabled)
-                    $t.push("text-foreground");
+                    $t.push(31);
                 if (focusVisible)
-                    $t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                    $t.push(19, 32, 33, 34, 35);
                 if (disabled)
-                    $t.push("pointer-events-none", "opacity-50");
+                    $t.push(36, 37);
             }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistTabsTrigger.styleProjection")?.(Object.freeze({
                 value: $renderInputs.value,
                 disabled: disabled,

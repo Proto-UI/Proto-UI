@@ -5,7 +5,6 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallb
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { prevProp, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
     readonly root: {};
@@ -22,6 +21,8 @@ export interface LiquidGlassScrollAreaScrollbarProjection {
 }
 export interface LiquidGlassScrollAreaScrollbarHandle extends LiquidGlassScrollAreaScrollbarProjection {
 }
+const $tokens = ["absolute", "flex", "touch-none", "select-none", "border-2", "border-transparent", "transition-opacity", "transition-none", "bottom-0", "left-0", "h-2.5", "w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "flex-col", "top-0", "right-0", "w-2.5", "h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13, 10, 9];
 type LiquidGlassScrollAreaScrollbarView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -175,16 +176,19 @@ class LiquidGlassScrollAreaScrollbar extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            const $t: string[] = [];
-            $t.push(..."absolute flex touch-none select-none border-2 border-transparent transition-opacity".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6);
             if (preference_reducedMotion === "reduce")
-                $t.push("transition-none");
+                $t.push(7);
             if (orientation === "vertical")
-                $t.push(..."top-0 right-0 w-2.5 h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]".split(" "));
+                $t.push(13, 14, 15, 16);
             else if (orientation === "horizontal")
-                $t.push(..."bottom-0 left-0 h-2.5 w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] flex-col".split(" "));
+                $t.push(8, 9, 10, 11, 12);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
             })));

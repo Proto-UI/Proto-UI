@@ -2,26 +2,36 @@
 // packages/prototypes/brutalist/src/button/button.proto.ts
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
-import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
+import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";
 import{hasVueProp,prevProp,readBool,readCallback,readFallbackBool,readFallbackEnum,readText,retainInputs}from"@proto.ui/compiler/support/values";
 function bind(runtime,dom){const{defineComponent,getCurrentInstance,h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,
 shallowRef,watch}=runtime;function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map(
-[["main","bg-main/80 text-main-foreground"],["mint","bg-mint/80 text-mint-foreground"],["lavender","bg-lavender/80 text-lavender-for\
-eground"],["coral","bg-coral/80 text-coral-foreground"],["sky","bg-sky/80 text-sky-foreground"]]);return defineComponent({name:"Brut\
-alistButton",props:{disabled:{type:null,default:!1},variant:{type:null,default:void 0},color:{type:null,default:void 0},size:{type:null,
-default:void 0},wrap:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},preferenceSource:{type:null,default:void 0},
-styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},emits:{click:()=>!0},setup(props,{slots:$slots,
-emit:$emit,expose:$expose}){const $vueInst=getCurrentInstance();let $lastVnodeProps=$vueInst?.vnode.props;const $propTick=shallowRef(
-0),$readInputs=retainInputs($prev=>({disabled:props.disabled===void 0?!1:readBool(props.disabled,"BrutalistButton.disabled"),variant:readFallbackEnum(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"variant")),props.variant,prevProp($prev,"variant"),"solid",["solid","surface","de\
-structive","noShadow"]),color:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"color")),props.color,prevProp($prev,
-"color"),"main",["main","mint","lavender","coral","sky"]),size:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"s\
-ize")),props.size,prevProp($prev,"size"),"default",["default","xs","sm","lg","icon","icon-xs","icon-sm","icon-lg"]),wrap:readFallbackBool(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"wrap")),props.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:props.puiTriggerParent,
-preferenceSource:props.preferenceSource})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,focusVisible=!1,
-preference_reducedMotion=shallowRef("unknown"),disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=shallowRef(Object.freeze(
-{"st_focused:10":focused,"st_focusVisible:11":focusVisible})),stateCell_2=shallowRef(Object.freeze({"st_disabled:3":disabled,"st_hov\
-ered:7":hovered,"st_pressed:15":pressed})),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget(),$preferences=new PreferenceObserver(
+[["main",[59,27]],["mint",[60,25]],["lavender",[61,23]],["coral",[62,21]],["sky",[63,18]]]),$tokens=["select-none","group/brutalist-\
+button","inline-flex","shrink-0","items-center","justify-center","gap-2","font-sans","font-medium","rounded-base","border-2","border\
+-black","shadow-[4px_4px_0_0_#000]","transition-none","transition-all","duration-200","ease-[cubic-bezier(0.34,1.8,0.64,1)]","bg-sky",
+"text-sky-foreground","shadow-none","bg-coral","text-coral-foreground","bg-lavender","text-lavender-foreground","bg-mint","text-mint\
+-foreground","bg-main","text-main-foreground","bg-destructive","text-destructive-foreground","bg-secondary-background","text-foregro\
+und","h-11","aspect-square","whitespace-nowrap","size-9","h-6","w-6","size-10","min-h-11","h-auto","px-8","py-1","text-sm","whitespa\
+ce-normal","min-w-0","max-w-full","wrap-anywhere","text-center","min-h-9","px-3","h-9","min-h-6","px-2.5","py-0.5","text-xs","min-h-\
+10","px-4","h-10","bg-main/80","bg-mint/80","bg-lavender/80","bg-coral/80","bg-sky/80","shadow-[inset_2px_2px_0_0_#000]","translate-\
+x-0.5","translate-y-0.5","shadow-[2px_2px_0_0_#000]","duration-100","ease-out","relative","hit-envelope-translate-1","translate-x-1",
+"translate-y-1","shadow-[0_0_0_0_#000]","outline-none","ring-2","ring-ring","ring-offset-2","ring-offset-background","pointer-events\
+-none","opacity-50"],$groups=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,13,14,15,16,17,12,16,17,16,17,16,17,16,17,16,17,16,17,18,19,20,21,18,22,
+23,24,18,25,26,27,28,29,30,31,32,24,25,18,24,25,26,27,24,25,18,16,16,16,16,16,12,33,34,12,14,15,35,36,33,34,12,37,38,39,40,41,42,43];
+return defineComponent({name:"BrutalistButton",props:{disabled:{type:null,default:!1},variant:{type:null,default:void 0},color:{type:null,
+default:void 0},size:{type:null,default:void 0},wrap:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},preferenceSource:{
+type:null,default:void 0},styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},emits:{click:()=>!0},
+setup(props,{slots:$slots,emit:$emit,expose:$expose}){const $vueInst=getCurrentInstance();let $lastVnodeProps=$vueInst?.vnode.props;
+const $propTick=shallowRef(0),$readInputs=retainInputs($prev=>({disabled:props.disabled===void 0?!1:readBool(props.disabled,"Brutali\
+stButton.disabled"),variant:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"variant")),props.variant,prevProp($prev,
+"variant"),"solid",["solid","surface","destructive","noShadow"]),color:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.
+props,"color")),props.color,prevProp($prev,"color"),"main",["main","mint","lavender","coral","sky"]),size:readFallbackEnum(($propTick.
+value,hasVueProp($vueInst?.vnode.props,"size")),props.size,prevProp($prev,"size"),"default",["default","xs","sm","lg","icon","icon-x\
+s","icon-sm","icon-lg"]),wrap:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,"wrap")),props.wrap,prevProp($prev,
+"wrap"),!1),puiTriggerParent:props.puiTriggerParent,preferenceSource:props.preferenceSource})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),
+focused=!1,focusVisible=!1,preference_reducedMotion=shallowRef("unknown"),disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=shallowRef(
+Object.freeze({"st_focused:10":focused,"st_focusVisible:11":focusVisible})),stateCell_2=shallowRef(Object.freeze({"st_disabled:3":disabled,
+"st_hovered:7":hovered,"st_pressed:15":pressed})),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget(),$preferences=new PreferenceObserver(
 ["preference.reducedMotion"]);watch(()=>[props.preferenceSource],()=>$preferences.update(props.preferenceSource),{immediate:!0}),watch(
 $readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{$before.disabled!==$after.disabled&&observeCallback(syncDisabled())})));
 function clearTransientInteraction($dispatch=dispatchAction){return $dispatch($owner,()=>{let hovered_2=stateCell_2.value["st_hovere\
@@ -71,40 +81,24 @@ onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(()=>{$viewEpoch(nul
 $owner.release()}}),$expose({get disabled(){return $owner.read(),stateCell_2.value["st_disabled:3"]},get hovered(){return $owner.read(),
 stateCell_2.value["st_hovered:7"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.
 read(),stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:15"]},focusSelf(options){
-$focusTarget.focusSelf(options)}}),()=>{const $renderInputs=$owner.read(),$t=[];if($t.push(..."select-none group/brutalist-button in\
-line-flex shrink-0 items-center justify-center gap-2 font-sans font-medium rounded-base border-2 border-black shadow-[4px_4px_0_0_#0\
-00]".split(" ")),preference_reducedMotion.value==="no-preference"?$t.push("transition-all","duration-200","ease-[cubic-bezier(0.34,1\
-.8,0.64,1)]"):$t.push("transition-none"),$renderInputs.color==="main"?$renderInputs.variant==="solid"?$t.push(..."rounded-base borde\
-r-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-main text-main-foreground".split(" ")):$renderInputs.variant==="\
-noShadow"&&$t.push("bg-main","text-main-foreground","shadow-none"):$renderInputs.color==="mint"?$renderInputs.variant==="solid"?$t.push(
-..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-mint text-mint-foreground".split(" ")):$renderInputs.
-variant==="noShadow"&&$t.push("bg-mint","text-mint-foreground","shadow-none"):$renderInputs.color==="lavender"?$renderInputs.variant===
-"solid"?$t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-lavender text-lavender-for\
-eground".split(" ")):$renderInputs.variant==="noShadow"&&$t.push("bg-lavender","text-lavender-foreground","shadow-none"):$renderInputs.
-color==="coral"?$renderInputs.variant==="solid"?$t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans f\
-ont-medium bg-coral text-coral-foreground".split(" ")):$renderInputs.variant==="noShadow"&&$t.push("bg-coral","text-coral-foreground",
-"shadow-none"):$renderInputs.color==="sky"&&($renderInputs.variant==="solid"?$t.push(..."rounded-base border-2 border-black shadow-[\
-4px_4px_0_0_#000] font-sans font-medium bg-sky text-sky-foreground".split(" ")):$renderInputs.variant==="noShadow"&&$t.push("bg-sky",
-"text-sky-foreground","shadow-none")),$renderInputs.variant==="surface"?$t.push(..."rounded-base border-2 border-black shadow-[4px_4\
-px_0_0_#000] font-sans font-medium bg-secondary-background text-foreground".split(" ")):$renderInputs.variant==="destructive"&&$t.push(
-..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-destructive text-destructive-foreground".split(
-" ")),$renderInputs.size==="default"?$renderInputs.wrap?$t.push(..."min-h-10 h-auto px-4 py-1 text-sm whitespace-normal min-w-0 max-\
-w-full wrap-anywhere text-center".split(" ")):$t.push(..."h-10 px-4 text-sm whitespace-nowrap".split(" ")):$renderInputs.size==="xs"?
-$renderInputs.wrap?$t.push(..."min-h-6 h-auto px-2.5 py-0.5 text-xs whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".
-split(" ")):$t.push(..."h-6 px-2.5 text-xs whitespace-nowrap".split(" ")):$renderInputs.size==="sm"?$renderInputs.wrap?$t.push(..."m\
-in-h-9 h-auto px-3 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" ")):$t.push(..."h-9 px-3 tex\
-t-sm whitespace-nowrap".split(" ")):$renderInputs.size==="lg"?$renderInputs.wrap?$t.push(..."min-h-11 h-auto px-8 py-1 text-sm white\
-space-normal min-w-0 max-w-full wrap-anywhere text-center".split(" ")):$t.push(..."h-11 px-8 text-sm whitespace-nowrap".split(" ")):
-$renderInputs.size==="icon"?$t.push("size-10","whitespace-nowrap"):$renderInputs.size==="icon-xs"?$t.push("h-6","w-6","whitespace-no\
-wrap"):$renderInputs.size==="icon-sm"?$t.push("size-9","whitespace-nowrap"):$renderInputs.size==="icon-lg"&&$t.push("h-11","aspect-s\
-quare","whitespace-nowrap"),stateCell_2.value["st_hovered:7"]&&$renderInputs.variant!=="noShadow")$t.push(..."translate-x-0.5 transl\
-ate-y-0.5 shadow-[2px_2px_0_0_#000] duration-100 ease-out relative hit-envelope-translate-1".split(" "));else if($renderInputs.variant===
-"noShadow"){if(stateCell_2.value["st_hovered:7"]||stateCell_2.value["st_pressed:15"]){const $m=$tw.get($renderInputs.color);$m&&$t.push(
-...$m.split(" "))}stateCell_2.value["st_pressed:15"]&&$t.push("shadow-[inset_2px_2px_0_0_#000]")}return stateCell_2.value["st_presse\
-d:15"]&&$renderInputs.variant!=="noShadow"&&$t.push(..."translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out rela\
-tive hit-envelope-translate-1".split(" ")),stateCell.value["st_focusVisible:11"]&&$t.push(..."outline-none ring-2 ring-ring ring-off\
-set-2 ring-offset-background".split(" ")),stateCell_2.value["st_disabled:3"]&&$t.push("pointer-events-none","opacity-50"),h("div",{ref:$bindView,
-class:mergeTwTokensV0($t).tokens.join(" "),style:readCallback(props.styleProjection,"BrutalistButton.styleProjection")?.(Object.freeze(
-{disabled:stateCell_2.value["st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.
-value["st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),tabindex:String($renderInputs.disabled?-1:0),role:"button",
-"aria-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"},[...$slots.default?.()??[]])}}})}export{bind as default};
+$focusTarget.focusSelf(options)}}),()=>{const $renderInputs=$owner.read(),$t=[];if($t.push(0,1,2,3,4,5,6,7,8,9,10,11,12),preference_reducedMotion.
+value==="no-preference"?$t.push(14,15,16):$t.push(13),$renderInputs.color==="main"?$renderInputs.variant==="solid"?$t.push(9,10,11,12,
+7,8,26,27):$renderInputs.variant==="noShadow"&&$t.push(26,27,19):$renderInputs.color==="mint"?$renderInputs.variant==="solid"?$t.push(
+9,10,11,12,7,8,24,25):$renderInputs.variant==="noShadow"&&$t.push(24,25,19):$renderInputs.color==="lavender"?$renderInputs.variant===
+"solid"?$t.push(9,10,11,12,7,8,22,23):$renderInputs.variant==="noShadow"&&$t.push(22,23,19):$renderInputs.color==="coral"?$renderInputs.
+variant==="solid"?$t.push(9,10,11,12,7,8,20,21):$renderInputs.variant==="noShadow"&&$t.push(20,21,19):$renderInputs.color==="sky"&&($renderInputs.
+variant==="solid"?$t.push(9,10,11,12,7,8,17,18):$renderInputs.variant==="noShadow"&&$t.push(17,18,19)),$renderInputs.variant==="surf\
+ace"?$t.push(9,10,11,12,7,8,30,31):$renderInputs.variant==="destructive"&&$t.push(9,10,11,12,7,8,28,29),$renderInputs.size==="defaul\
+t"?$renderInputs.wrap?$t.push(56,40,57,42,43,44,45,46,47,48):$t.push(58,57,43,34):$renderInputs.size==="xs"?$renderInputs.wrap?$t.push(
+52,40,53,54,55,44,45,46,47,48):$t.push(36,53,55,34):$renderInputs.size==="sm"?$renderInputs.wrap?$t.push(49,40,50,42,43,44,45,46,47,
+48):$t.push(51,50,43,34):$renderInputs.size==="lg"?$renderInputs.wrap?$t.push(39,40,41,42,43,44,45,46,47,48):$t.push(32,41,43,34):$renderInputs.
+size==="icon"?$t.push(38,34):$renderInputs.size==="icon-xs"?$t.push(36,37,34):$renderInputs.size==="icon-sm"?$t.push(35,34):$renderInputs.
+size==="icon-lg"&&$t.push(32,33,34),stateCell_2.value["st_hovered:7"]&&$renderInputs.variant!=="noShadow")$t.push(65,66,67,68,69,70,
+71);else if($renderInputs.variant==="noShadow"){if(stateCell_2.value["st_hovered:7"]||stateCell_2.value["st_pressed:15"]){const $m=$tw.
+get($renderInputs.color);$m&&$t.push(...$m)}stateCell_2.value["st_pressed:15"]&&$t.push(64)}stateCell_2.value["st_pressed:15"]&&$renderInputs.
+variant!=="noShadow"&&$t.push(72,73,74,68,69,70,71),stateCell.value["st_focusVisible:11"]&&$t.push(75,76,77,78,79),stateCell_2.value["\
+st_disabled:3"]&&$t.push(80,81);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,
+class:[...$merged.values()].join(" "),style:readCallback(props.styleProjection,"BrutalistButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.
+value["st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["\
+st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-\
+disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"},[...$slots.default?.()??[]])}}})}export{bind as default};

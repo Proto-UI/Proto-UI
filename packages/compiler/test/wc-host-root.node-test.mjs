@@ -375,6 +375,47 @@ test(
   }
 );
 
+test(
+  'class commits retain caller overlaps, batch changes and skip unchanged renders',
+  limit,
+  async () => {
+    const seen = await page.evaluate(async () => {
+      const el = document.createElement('compiled-text');
+      el.className = 'mine text-lg font-medium';
+      el.setProps({ size: 'lg', weight: 'medium', tone: 'muted' });
+      const records = [];
+      const observer = new MutationObserver((batch) => records.push(...batch));
+      observer.observe(el, { attributeFilter: ['class'] });
+      const writes = async () => {
+        await window.settle();
+        return records.splice(0).length;
+      };
+      document.querySelector('main').append(el);
+      const initial = await writes();
+      const next = { size: 'sm', weight: 'bold', tone: 'default', emphasis: 'italic' };
+      el.setProps(next);
+      const update = await writes();
+      const active = [...el.classList];
+      el.setProps(next);
+      const unchanged = await writes();
+      el.classList.toggle('text-sm', false);
+      const restored = el.classList.contains('text-sm');
+      el.classList.toggle('outside', true);
+      el.remove();
+      await window.settle();
+      const released = el.className;
+      observer.disconnect();
+      return { initial, update, active, unchanged, restored, released };
+    });
+    assert.deepEqual([seen.initial, seen.update, seen.unchanged], [1, 1, 0]);
+    assert.deepEqual(seen.active.slice(0, 3), ['mine', 'text-lg', 'font-medium']);
+    for (const token of ['text-sm', 'font-bold', 'italic']) assert.ok(seen.active.includes(token));
+    assert.ok(!seen.active.includes('text-muted-foreground'));
+    assert.equal(seen.restored, true);
+    assert.equal(seen.released, 'mine text-lg font-medium outside');
+  }
+);
+
 test('the caller and the part can both hide the element', limit, async () => {
   const seen = await page.evaluate(async () => {
     const display = (el) => getComputedStyle(el).display;

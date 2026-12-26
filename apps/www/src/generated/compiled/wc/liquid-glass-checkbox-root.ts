@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readFallbackBool, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
     readonly root: {
@@ -109,6 +109,8 @@ export interface LiquidGlassCheckboxRootHandle extends LiquidGlassCheckboxRootPr
     resetValue(): ActionDispatch<boolean>;
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["inline-flex", "size-4", "shrink-0", "items-center", "justify-center", "border", "border-transparent", "bg-slider-track", "text-foreground", "outline-none", "select-none", "cursor-pointer", "rounded-[5px]", "border-foreground", "bg-primary", "text-primary-foreground", "bg-primary-strong", "text-strong-foreground", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "opacity-40", "cursor-not-allowed"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 6, 7, 8, 7, 8, 13, 14, 15, 16, 17, 18, 11];
 type LiquidGlassCheckboxRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -792,21 +794,24 @@ class LiquidGlassCheckboxRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            const $t: string[] = [];
-            $t.push(..."inline-flex size-4 shrink-0 items-center justify-center border border-transparent bg-slider-track text-foreground outline-none select-none cursor-pointer rounded-[5px]".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
             if (!(checked || indeterminate) && preference_contrast === "more")
-                $t.push("border-foreground");
+                $t.push(13);
             if (checked || indeterminate) {
-                $t.push("bg-primary", "text-primary-foreground");
+                $t.push(14, 15);
                 if (preference_contrast === "more")
-                    $t.push("bg-primary-strong", "text-strong-foreground");
+                    $t.push(16, 17);
             }
             if (focusVisible)
-                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                $t.push(9, 18, 19, 20, 21, 22);
             if (disabled)
-                $t.push("opacity-40", "cursor-not-allowed");
+                $t.push(23, 24);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassCheckboxRoot.styleProjection")?.(Object.freeze({
                 checked: checked,
                 disabled: disabled,

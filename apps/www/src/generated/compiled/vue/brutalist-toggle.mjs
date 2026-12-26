@@ -2,14 +2,20 @@
 // packages/prototypes/brutalist/src/toggle/toggle.proto.ts
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
-import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
+import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";
 import{hasVueProp,omittedInput,presentInput,prevProp,readBool,readCallback,readFallbackEnum,readText,retainInputs}from"@proto.ui/compiler/support/values";
 function bind(runtime,dom){const{defineComponent,getCurrentInstance,h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,
 shallowRef,watch}=runtime;function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}
 function init_active(active_3,defaultActive_2){const controlled=active_3;return controlled.kind==="present"?controlled.value:defaultActive_2}
-function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.key===" "}return defineComponent({name:"Brut\
-alistToggle",props:{active:{type:null,default:void 0},defaultActive:{type:null,default:!1},disabled:{type:null,default:!1},variant:{
-type:null,default:void 0},size:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},preferenceSource:{type:null,default:void 0},
+function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.key===" "}const $tokens=["group/brutalist-to\
+ggle","rounded-base","border-2","border-black","bg-secondary-background","text-foreground","inline-flex","shrink-0","items-center","\
+justify-center","gap-2","font-heading","font-bold","whitespace-nowrap","select-none","cursor-pointer","transition-[color,background-\
+color,border-color,box-shadow,transform,opacity]","duration-150","h-11","min-w-11","px-4","text-sm","h-9","min-w-9","px-2.5","text-[\
+0.8rem]","h-10","min-w-10","px-3","bg-main","text-main-foreground","shadow-[inset_0_0_0_2px_#000]","bg-transparent","bg-muted","outl\
+ine-none","ring-2","ring-ring","ring-offset-2","ring-offset-background","pointer-events-none","opacity-50"],$groups=[0,1,2,3,4,5,6,7,
+8,9,10,11,12,13,14,15,16,17,18,19,20,21,18,19,20,21,18,19,20,4,5,22,4,4,23,24,25,26,27,28,29];return defineComponent({name:"Brutalis\
+tToggle",props:{active:{type:null,default:void 0},defaultActive:{type:null,default:!1},disabled:{type:null,default:!1},variant:{type:null,
+default:void 0},size:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},preferenceSource:{type:null,default:void 0},
 styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},emits:{activeChange:_v=>!0},setup(props,{
 slots:$slots,emit:$emit,expose:$expose}){const $vueInst=getCurrentInstance();let $lastVnodeProps=$vueInst?.vnode.props;const $propTick=shallowRef(
 0),$readInputs=retainInputs($prev=>({active:props.active===void 0?omittedInput:presentInput(readBool(props.active,"BrutalistToggle.a\
@@ -74,25 +80,16 @@ $owner.release()}}),$expose({get active(){return $owner.read(),stateCell_2.value
 stateCell_2.value["st_disabled:4"]},get hovered(){return $owner.read(),stateCell_2.value["st_hovered:6"]},get focused(){return $owner.
 read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:11"]},get pressed(){
 return $owner.read(),stateCell_2.value["st_pressed:8"]},focusSelf(options){$focusTarget.focusSelf(options)}}),()=>{const $renderInputs=$owner.
-read(),$t=[];return $t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground in\
-line-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer".split(" ")),
-preference_reducedMotion.value==="no-preference"&&$t.push("transition-[color,background-color,border-color,box-shadow,transform,opac\
-ity]","duration-150"),$renderInputs.size==="default"?$t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-second\
-ary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap selec\
-t-none cursor-pointer h-10 min-w-10 px-3 text-sm".split(" ")):$renderInputs.size==="sm"?$t.push(..."group/brutalist-toggle rounded-b\
-ase border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-headin\
-g font-bold whitespace-nowrap select-none cursor-pointer h-9 min-w-9 px-2.5 text-[0.8rem]".split(" ")):$renderInputs.size==="lg"&&$t.
-push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 item\
-s-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer h-11 min-w-11 px-4 text-sm".split(
-" ")),$renderInputs.variant==="outline"&&!stateCell_2.value["st_active:1"]?$t.push("bg-transparent"):stateCell_2.value["st_active:1"]&&
-($t.push("bg-main","text-main-foreground"),stateCell_2.value["st_pressed:8"]||$t.push("shadow-[inset_0_0_0_2px_#000]")),stateCell_2.
-value["st_active:1"]?stateCell_2.value["st_pressed:8"]&&$t.push("border-black","shadow-[inset_0_0_0_2px_#000]"):stateCell_2.value["s\
-t_hovered:6"]&&!stateCell_2.value["st_pressed:8"]?$t.push("bg-muted","text-foreground","border-black"):stateCell_2.value["st_pressed\
-:8"]&&$t.push("bg-main","text-main-foreground","border-black"),stateCell.value["st_focusVisible:11"]&&$t.push(..."outline-none ring-\
-2 ring-ring ring-offset-2 ring-offset-background".split(" ")),stateCell_2.value["st_disabled:4"]&&$t.push("pointer-events-none","opa\
-city-50"),h("div",{ref:$bindView,class:mergeTwTokensV0($t).tokens.join(" "),style:readCallback(props.styleProjection,"BrutalistToggl\
-e.styleProjection")?.(Object.freeze({active:stateCell_2.value["st_active:1"],disabled:stateCell_2.value["st_disabled:4"],hovered:stateCell_2.
-value["st_hovered:6"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_focusVisible:11"],pressed:stateCell_2.
-value["st_pressed:8"]})),tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-pressed":stateCell_2.value["st_active:1"]?
-"true":"false","aria-disabled":stateCell_2.value["st_disabled:4"]?"true":"false","data-pui-a11y-actions":"activate"},[...$slots.default?.()??
-[]])}}})}export{bind as default};
+read(),$t=[];$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15),preference_reducedMotion.value==="no-preference"&&$t.push(16,17),$renderInputs.
+size==="default"?$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,26,27,28,21):$renderInputs.size==="sm"?$t.push(0,1,2,3,4,5,6,7,8,9,10,
+11,12,13,14,15,22,23,24,25):$renderInputs.size==="lg"&&$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,18,19,20,21),$renderInputs.variant===
+"outline"&&!stateCell_2.value["st_active:1"]?$t.push(32):stateCell_2.value["st_active:1"]&&($t.push(29,30),stateCell_2.value["st_pre\
+ssed:8"]||$t.push(31)),stateCell_2.value["st_active:1"]?stateCell_2.value["st_pressed:8"]&&$t.push(3,31):stateCell_2.value["st_hover\
+ed:6"]&&!stateCell_2.value["st_pressed:8"]?$t.push(33,5,3):stateCell_2.value["st_pressed:8"]&&$t.push(29,30,3),stateCell.value["st_f\
+ocusVisible:11"]&&$t.push(34,35,36,37,38),stateCell_2.value["st_disabled:4"]&&$t.push(39,40);const $merged=new Map;for(const $i of $t)
+$merged.set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,class:[...$merged.values()].join(" "),style:readCallback(props.styleProjection,
+"BrutalistToggle.styleProjection")?.(Object.freeze({active:stateCell_2.value["st_active:1"],disabled:stateCell_2.value["st_disabled:\
+4"],hovered:stateCell_2.value["st_hovered:6"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_focusVisible\
+:11"],pressed:stateCell_2.value["st_pressed:8"]})),tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-pressed":stateCell_2.
+value["st_active:1"]?"true":"false","aria-disabled":stateCell_2.value["st_disabled:4"]?"true":"false","data-pui-a11y-actions":"activ\
+ate"},[...$slots.default?.()??[]])}}})}export{bind as default};
