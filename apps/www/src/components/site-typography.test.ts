@@ -575,6 +575,34 @@ describe('inline renderer cache isolation', () => {
 });
 
 describe('native-source lease boundaries', () => {
+  it('keeps authored inline roles and private roots distinct inside compiled Text', async () => {
+    document.body.innerHTML = `<main><div data-doc-flow><p>Read <span id="inline">caption</span>
+      <span data-pui-root><span data-site-typography="label">Private</span></span></p></div></main>`;
+    const root = document.querySelector<HTMLElement>('main')!;
+    const inline = root.querySelector<HTMLElement>('#inline')!;
+    const source = inline.firstChild;
+    const participant = siteTypographyParticipant(root, { docsOnly: true });
+    const first = await participant.materialize(request('react', 1));
+    candidates.push(first);
+    first.activate();
+    expect(participant.needsRefresh()).toBe(false);
+
+    inline.dataset.siteTypography = 'caption';
+    expect(participant.needsRefresh()).toBe(true);
+    const next = await participant.materialize(request('vue', 2));
+    candidates.push(next);
+    next.activate();
+    await first.dispose();
+    expect(root.querySelectorAll('[data-typography-prototype]')).toHaveLength(2);
+    const caption = inline.querySelector('[data-typography-role="caption"]')!;
+    expect(caption.querySelector('[data-site-typography-slot]')?.firstChild).toBe(source);
+    expect(participant.needsRefresh()).toBe(false);
+    await next.dispose();
+    expect(inline.firstChild).toBe(source);
+    expect(root.querySelector('[data-typography-prototype]')).toBeNull();
+    participant.destroy();
+  });
+
   it('only lets explicit native labels cross the exact actual passive Header frame', async () => {
     document.body.innerHTML =
       '<div data-pui-root><span data-site-typography="label">Component text</span></div><header><div data-site-header-panel><div data-site-header-surface-mount></div><div data-site-header-panel-content><span data-site-typography="label">Runtime</span></div></div></header>';

@@ -6,7 +6,6 @@ import {
 } from './site-text-recipes';
 import { SITE_TYPOGRAPHY_ROLES, type SiteTypographyRole } from './site-text-recipes';
 import { isCompiledLeaf, prepareDemoRuntime, renderDemo } from './PrototypePreviewer/demo-renderer';
-import { loadPrototype } from './PrototypePreviewer/prototype-modules';
 import type { DemoRenderResult, DemoSpec } from './PrototypePreviewer/demo-types';
 import type { MaterializedProjectionCandidate } from './PrototypePreviewer/projection-materializer';
 import type { ProjectionScopeMaterializeRequest } from './PrototypePreviewer/projection-scope';
@@ -68,7 +67,19 @@ function excludedTypographyOwner(native: Element, docsOnly: boolean): Element | 
   if (component && !(explicitRole && native.matches(NATIVE_STATUS))) return component;
   const batch = native.closest('[data-site-typography-batch]');
   if (batch) return batch;
-  const prototype = native.closest(PROTOTYPE_OWNED);
+  let prototype = native.closest(PROTOTYPE_OWNED);
+  // Compiled framework Text marks its own span as a Proto root. Source inside
+  // its borrowed slot keeps the same eligibility it had before activation.
+  while (prototype) {
+    const source = selectionContainers.get(prototype);
+    if (
+      !source ||
+      activeViews.get(source.native)?.surface !== prototype ||
+      !source.slot.contains(native)
+    )
+      break;
+    prototype = prototype.parentElement?.closest(PROTOTYPE_OWNED) ?? null;
+  }
   // Only the existing passive Header frame is allowed to contain explicitly
   // marked native labels. An explicit marker never bypasses another actual
   // component's text owner or a preview/example island.
@@ -421,7 +432,13 @@ export function siteTypographyParticipant(
           if (!alive) throw new Error('[SiteTypography] Scope was disposed during preparation.');
           const ready = prepareDemoRuntime(runtime, compiled);
           if (compiled) await ready;
-          else await Promise.all([ready, loadPrototype(prototypeId)]);
+          else
+            await Promise.all([
+              ready,
+              import('./PrototypePreviewer/prototype-modules').then(({ loadPrototype }) =>
+                loadPrototype(prototypeId)
+              ),
+            ]);
           if (!alive) throw new Error('[SiteTypography] Scope was disposed during preparation.');
           // Native document targets can arrive while the renderer modules load.
           selected = targets();
