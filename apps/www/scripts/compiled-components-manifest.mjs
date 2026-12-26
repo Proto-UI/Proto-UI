@@ -1473,6 +1473,7 @@ export const LINKED_WC_ENTRIES = Object.freeze(
       `${family}-tabs-trigger`,
       `${family}-tabs-content`,
     ]),
+    'duostrap-tabs-indicator',
     'shadcn-style-scope',
     'shadcn-button',
     'shadcn-toggle',

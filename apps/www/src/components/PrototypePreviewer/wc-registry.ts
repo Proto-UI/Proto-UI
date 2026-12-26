@@ -35,6 +35,10 @@ import { BrutalistLiveRegionRoot } from '../../generated/compiled/wc/brutalist-l
 import { BrutalistSkeletonRoot } from '../../generated/compiled/wc/brutalist-skeleton-root';
 import { BrutalistSpinnerRoot } from '../../generated/compiled/wc/brutalist-spinner-root';
 import { BrutalistSurfaceRoot } from '../../generated/compiled/wc/brutalist-surface-root';
+import { BrutalistTabsRoot } from '../../generated/compiled/wc/brutalist-tabs-root';
+import { BrutalistTabsList } from '../../generated/compiled/wc/brutalist-tabs-list';
+import { BrutalistTabsTrigger } from '../../generated/compiled/wc/brutalist-tabs-trigger';
+import { BrutalistTabsContent } from 'virtual:proto-ui/wc/brutalist-tabs-content';
 import { BrutalistTextRoot } from '../../generated/compiled/wc/brutalist-text-root';
 import { BrutalistSeparatorRoot } from '../../generated/compiled/wc/brutalist-separator-root';
 import { DuostrapButton } from '../../generated/compiled/wc/duostrap-button';
@@ -49,6 +53,11 @@ import { BrutalistToggle } from '../../generated/compiled/wc/brutalist-toggle';
 import { DuostrapAsyncRegionRoot } from '../../generated/compiled/wc/duostrap-async-region-root';
 import { DuostrapLabelRoot } from '../../generated/compiled/wc/duostrap-label-root';
 import { DuostrapSurfaceRoot } from '../../generated/compiled/wc/duostrap-surface-root';
+import { DuostrapTabsRoot } from '../../generated/compiled/wc/duostrap-tabs-root';
+import { DuostrapTabsList } from '../../generated/compiled/wc/duostrap-tabs-list';
+import { DuostrapTabsTrigger } from '../../generated/compiled/wc/duostrap-tabs-trigger';
+import { DuostrapTabsContent } from 'virtual:proto-ui/wc/duostrap-tabs-content';
+import { DuostrapTabsIndicator } from '../../generated/compiled/wc/duostrap-tabs-indicator';
 import { DuostrapToggle } from '../../generated/compiled/wc/duostrap-toggle';
 import { LiquidGlassAsyncRegionRoot } from '../../generated/compiled/wc/liquid-glass-async-region-root';
 import { LiquidGlassButton } from '../../generated/compiled/wc/liquid-glass-button';
@@ -201,6 +210,44 @@ const INDICATOR_PUBLIC = {
   exposeReadKeys: ['checked', 'indeterminate'],
   exposeMethods: ['isChecked', 'isIndeterminate'],
 } as const;
+const TABS_ROOT_KEYS = [
+  'value',
+  'defaultValue',
+  'orientation',
+  'activationMode',
+  'styleProjection',
+] as const;
+const TABS_ROOT_PUBLIC = {
+  exposeReadKeys: ['value', 'activeValue', 'orientation', 'activationMode'],
+  exposeMethods: ['requestValue', 'setActiveValue', 'validateSelection'],
+} as const;
+const TABS_LIST_KEYS = [
+  'appearance',
+  'variant',
+  'orientation',
+  'loop',
+  'a11yLabel',
+  'styleProjection',
+] as const;
+const TABS_LIST_PUBLIC = {
+  exposeReadKeys: ['orientation', 'a11yLabel'],
+  exposeMethods: ['focusFirst', 'focusLast', 'focusNext', 'focusPrev', 'focusSelected'],
+} as const;
+const TABS_TRIGGER_KEYS = ['value', 'disabled', 'appearance', 'styleProjection'] as const;
+const TABS_TRIGGER_PUBLIC = {
+  exposeReadKeys: [
+    'value',
+    'disabled',
+    'selected',
+    'focused',
+    'hovered',
+    'pressed',
+    'focusVisible',
+  ],
+  exposeMethods: ['activate', 'focusSelf'],
+} as const;
+const TABS_CONTENT_KEYS = ['value', 'keepMounted', 'styleProjection'] as const;
+const TABS_CONTENT_PUBLIC = { exposeReadKeys: ['value', 'current', 'hidden'] } as const;
 
 type CompiledWcRegistration = {
   readonly ctor: CustomElementConstructor;
@@ -289,6 +336,18 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     ['styleProjection'],
     INDICATOR_PUBLIC
   ),
+
+  'brutalist-tabs-root': product(BrutalistTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
+  'brutalist-tabs-list': product(BrutalistTabsList, TABS_LIST_KEYS, TABS_LIST_PUBLIC),
+  'brutalist-tabs-trigger': product(BrutalistTabsTrigger, TABS_TRIGGER_KEYS, TABS_TRIGGER_PUBLIC),
+  'brutalist-tabs-content': product(BrutalistTabsContent, TABS_CONTENT_KEYS, TABS_CONTENT_PUBLIC),
+  'duostrap-tabs-root': product(DuostrapTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
+  'duostrap-tabs-list': product(DuostrapTabsList, TABS_LIST_KEYS, TABS_LIST_PUBLIC),
+  'duostrap-tabs-trigger': product(DuostrapTabsTrigger, TABS_TRIGGER_KEYS, TABS_TRIGGER_PUBLIC),
+  'duostrap-tabs-content': product(DuostrapTabsContent, TABS_CONTENT_KEYS, TABS_CONTENT_PUBLIC),
+  'duostrap-tabs-indicator': product(DuostrapTabsIndicator, ['styleProjection'], {
+    exposeReadKeys: ['value', 'activeValue', 'orientation'],
+  }),
 
   'base-async-region-root': {
     ctor: BaseAsyncRegionRoot,
@@ -558,6 +617,7 @@ export type WcComposition = Readonly<{
   material: boolean;
   trigger?: boolean;
   adapterCheckbox?: boolean;
+  compiledTabs?: boolean;
   commandInput?: boolean;
 }>;
 
@@ -572,6 +632,23 @@ function hasAdapterConsumer(node: DemoChild): boolean {
   return node.children?.some(hasAdapterConsumer) ?? false;
 }
 
+const tabsPart = /-tabs-(?:list|trigger|content|indicator)$/;
+
+// The nearest Tabs root owns the entire anatomy, including parts inside layout
+// boxes. A nested Tabs demo in a runtime panel starts its own independent group.
+function hasForeignTabsPart(node: DemoChild, prefix: string): boolean {
+  if (typeof node === 'string' || node.kind === 'text') return false;
+  if (node.kind === 'proto') {
+    const id = node.prototypeId;
+    if (id.endsWith('-tabs-root')) return false;
+    if (tabsPart.test(id) && (!id.startsWith(prefix) || !isCompiledPreviewWc(id))) return true;
+  } else if (node.dynamicChildren?.prototypeIds.some((id) => tabsPart.test(id))) {
+    // An open slot can change which parts share the current owner after mount.
+    return true;
+  }
+  return node.children?.some((child) => hasForeignTabsPart(child, prefix)) ?? false;
+}
+
 /** Keep each end of a private Adapter protocol in the same composition. */
 export function usesCompiledWc(
   node: Extract<DemoNode, { kind: 'proto' }>,
@@ -579,6 +656,11 @@ export function usesCompiledWc(
 ): boolean {
   const id = node.prototypeId;
   if (!isCompiledPreviewWc(id)) return false;
+  if (id.endsWith('-tabs-root')) {
+    const prefix = id.slice(0, -'root'.length);
+    return !node.children?.some((child) => hasForeignTabsPart(child, prefix));
+  }
+  if (tabsPart.test(id)) return scope.compiledTabs === true;
   if (scope.material && (id === 'liquid-glass-button' || id === 'liquid-glass-toggle'))
     return false;
   if (scope.trigger && /-(button|toggle|checkbox-root)$/.test(id)) return false;
@@ -594,6 +676,7 @@ export function wcChildComposition(
 ): WcComposition {
   if (node.kind === 'box') return node.materialStage ? { ...scope, material: true } : scope;
   const id = node.prototypeId;
+  if (id.endsWith('-tabs-root')) return { ...scope, compiledTabs: compiled };
   // FieldCheckbox and CheckboxGroup use their own Adapter control as the root.
   // A real CheckboxRoot starts a new domain even inside another composition.
   if (id.endsWith('-checkbox-root')) return { ...scope, adapterCheckbox: !compiled };
