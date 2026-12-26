@@ -1,31 +1,30 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDrawerHeader,
-  asDrawerAcceptedSide,
-  type DrawerHeaderExposes,
-} from '@proto.ui/prototypes-base/drawer';
-import type { DrawerHeaderProps } from './types';
-import { setupOverlayPaint } from '../dialog/style';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDrawerHeader, drawerHeaderSide } from '@proto.ui/prototypes-base/drawer/header/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 import { DRAWER_HEADER } from './recipes';
 
-export default definePrototype<DrawerHeaderProps, DrawerHeaderExposes>({
+const drawerHeader = definePrototype({
   name: 'shadcn-drawer-header',
   setup(def) {
     asDrawerHeader();
-    const acceptedSide = asDrawerAcceptedSide();
-    const side = def.state.string('headerSide', '');
-    acceptedSide.observe((value) => side.set(value ?? '', 'reason: drawer header side projection'));
-    def.lifecycle.onCreated(() => side.set(acceptedSide.read() ?? ''));
-    def.feedback.style.use(tw('flex flex-col'));
-    setupOverlayPaint(def, DRAWER_HEADER);
+    const side = drawerHeaderSide(def);
+    def.rule({ when: () => true, style: tw('flex flex-col') });
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const profile = SHADCN_STYLE_IDS[i]!;
+      def.rule({ when: (read) => read.get(style) === profile, style: DRAWER_HEADER[profile] });
+    }
     def.rule({
-      when: (w) => w.any(w.state(side).eq('top'), w.state(side).eq('bottom')),
-      intent: (i) => i.feedback.style.use(tw('text-center')),
+      when: (read) => read.get(side) === 'top' || read.get(side) === 'bottom',
+      style: tw('text-center'),
     });
     def.rule({
-      when: (w) => w.any(w.state(side).eq('left'), w.state(side).eq('right')),
-      intent: (i) => i.feedback.style.use(tw('text-start')),
+      when: (read) => read.get(side) === 'left' || read.get(side) === 'right',
+      style: tw('text-start'),
     });
-    return (renderer) => renderer.r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerHeader;

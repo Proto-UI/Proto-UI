@@ -347,6 +347,48 @@ export const LEVEL = createContextKey<{ label: string }>('level');
   };
 }
 
+test('a Context and an exported component with the same name keep distinct outputs', async (t) => {
+  const source = 'src/reader.proto.ts';
+  const reader = (
+    withContext
+  ) => `import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
+${withContext ? "const LEVEL = createContextKey<{ label: string }>('level');" : ''}
+const Reader = definePrototype({ name: 'level-reader', setup(def) {
+  ${withContext ? 'const level = def.context.consume(LEVEL);' : ''}
+  return view => view.el('span', {}, [${withContext ? 'view.get(level).label' : "'Standalone'"}]);
+} });
+export { Reader as LEVEL };
+`;
+  const { root, read, put, at } = createProject(
+    t,
+    `{ target: 'react', components: [{ source: '${source}', export: 'LEVEL', name: 'Reader' }] }`,
+    { [source]: reader(false) }
+  );
+  const events = inbox();
+  const watcher = await watch(await loadProject(root), { onEvent: events.push });
+  stopFirst(t, () => watcher.close());
+  await events.next((event) => event.type === 'ready');
+  const output = 'src/generated/Reader.ts';
+  assert.match(read(output), /Standalone/);
+  put(source, reader(true));
+  const rebuilt = await events.next((event) => event.type === 'built' || event.type === 'failed');
+  assert.equal(rebuilt.unit.output, at(output));
+  assert.equal(rebuilt.unit.status, 'written');
+  await watcher.close();
+  const file = sharedFile(root, 'LEVEL');
+  assert.ok(read(output).includes(`from "./${file.slice(0, -3)}"`));
+  const reopened = await loadProject(root);
+  assert.deepEqual(
+    (await build(reopened)).units.map((unit) => unit.status),
+    ['unchanged', 'unchanged']
+  );
+  assert.ok((await check(reopened)).ok);
+  put(source, reader(false));
+  assert.ok((await build(reopened)).ok);
+  assert.match(read(output), /Standalone/);
+  assert.equal(existsSync(at(`src/generated/${file}`)), false);
+});
+
 test('units that use one Context import one module, which outlives a failed user and leaves with the last', async (t) => {
   const sources = levelSources();
   const reader = sources['src/reader.proto.ts'];

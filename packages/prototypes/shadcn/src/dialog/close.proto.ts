@@ -1,16 +1,16 @@
-import { definePrototype } from '@proto.ui/core';
-import { asDialogClose } from '@proto.ui/prototypes-base/dialog';
-import type { ShadcnDialogCloseExposes, ShadcnDialogCloseProps } from './types';
-import { setupShadcnStyleScope } from '../style-scope';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDialogClose } from '@proto.ui/prototypes-base/dialog/authoring';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
-const dialogClose = definePrototype<ShadcnDialogCloseProps, ShadcnDialogCloseExposes>({
+const dialogClose = definePrototype({
   name: 'shadcn-dialog-close',
   setup(def) {
     // P-SHADCN-DIALOG-CLOSE-BASE-INHERITANCE,
     // P-SHADCN-DIALOG-CLOSE-CURRENT-BASE-DEVIATIONS
     asDialogClose();
-    setupShadcnStyleScope(def);
+    setupShadcnStyleScope04(def);
     // P-SHADCN-DIALOG-CLOSE-UNSTYLED-SURFACE: consumers own layout bounds.
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

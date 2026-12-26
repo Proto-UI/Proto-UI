@@ -30,37 +30,37 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex w-full max-w-xl flex-col gap-3',
+    className: 'flex w-full max-w-xl flex-col gap-3.5',
     children: [
       {
         kind: 'box',
-        className: 'flex flex-wrap items-center gap-2',
+        className: 'flex flex-wrap items-center gap-2.5',
         children: [
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-button',
-            props: { variant: 'prominent' },
+            props: { variant: 'prominent', size: 'sm' },
             ref: 'filterAll',
             children: ['All (500)'],
           },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-button',
-            props: { variant: 'regular' },
+            props: { variant: 'regular', size: 'sm' },
             ref: 'filterRelease',
             children: ['Releases (375)'],
           },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-button',
-            props: { variant: 'regular' },
+            props: { variant: 'regular', size: 'sm' },
             ref: 'filterAlert',
             children: ['Alerts (125)'],
           },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-button',
-            props: { variant: 'regular' },
+            props: { variant: 'regular', size: 'sm' },
             ref: 'filterEmpty',
             children: ['Empty (0)'],
           },
@@ -100,18 +100,33 @@ export default {
           {
             kind: 'box',
             className:
-              'pointer-events-none absolute inset-0 hidden items-center justify-center p-6 text-center text-sm text-foreground/75',
+              'pointer-events-none absolute inset-0 hidden items-center justify-center p-6 text-center',
             ref: 'emptyState',
-            children: ['No matching records. Select another filter to populate the list.'],
+            children: [
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-text-root',
+                rootTag: 'span',
+                props: { size: 'sm', tone: 'muted' },
+                children: ['No matching records. Select another filter to populate the list.'],
+              },
+            ],
           },
         ],
       },
       {
         kind: 'box',
-        className: 'text-xs text-foreground/80',
         attrs: { role: 'status', 'aria-live': 'polite' },
-        ref: 'status',
-        children: ['Showing 500 logical items (All).'],
+        children: [
+          {
+            kind: 'proto',
+            prototypeId: 'liquid-glass-text-root',
+            rootTag: 'span',
+            ref: 'status',
+            props: { size: 'xs', tone: 'muted' },
+            children: ['Showing 500 logical items (All).'],
+          },
+        ],
       },
     ],
   },
@@ -131,24 +146,20 @@ export default {
       renderItem(key) {
         const item = RECORD_BY_KEY.get(key);
         const row = doc.createElement('div');
-        row.className = 'flex flex-col gap-1 border-b border-border/50 px-4 py-3 text-sm';
+        row.className = 'flex flex-col gap-1.5 border-b border-border/40 px-4 py-3 text-sm';
 
         const top = doc.createElement('div');
-        top.className = 'flex items-center justify-between gap-2';
+        top.className = 'flex items-center justify-between gap-3';
 
         const title = doc.createElement('span');
-        title.className = 'font-medium';
+        title.className = 'font-medium text-foreground';
         title.textContent = item?.title ?? key;
 
         const badge = doc.createElement('span');
-        badge.className = 'rounded-full px-2 py-0.5 text-xs font-medium';
-        if (item?.category === 'alert') {
-          badge.style.backgroundColor = 'var(--pui-destructive, #d93829)';
-          badge.style.color = 'var(--pui-destructive-foreground, #ffffff)';
-        } else {
-          badge.style.backgroundColor = 'var(--pui-muted, #e8e8ed)';
-          badge.style.color = 'var(--pui-foreground, #1d1d1f)';
-        }
+        badge.className =
+          item?.category === 'alert'
+            ? 'rounded-full bg-destructive/12 px-2 py-0.5 text-[0.6875rem] font-medium leading-4 text-destructive'
+            : 'rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-medium leading-4 text-muted-foreground';
         badge.textContent = item?.category === 'alert' ? 'Alert' : 'Release';
 
         top.append(title, badge);
@@ -156,8 +167,7 @@ export default {
 
         if (item?.summary) {
           const summary = doc.createElement('p');
-          summary.className = 'm-0 text-xs';
-          summary.style.color = 'var(--pui-muted-foreground, #626267)';
+          summary.className = 'm-0 text-xs leading-relaxed text-muted-foreground';
           summary.textContent = item.summary;
           row.append(summary);
         }

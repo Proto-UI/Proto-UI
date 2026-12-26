@@ -3,7 +3,7 @@ import { RootMotion } from '@proto.ui/module-feedback/web';
 
 /** Follows the current physical root, so a replaced element starts without movement. */
 export function createWebRootMotionSink(surface: () => Element | null | undefined): RootMotionSink {
-  const motion = new RootMotion();
+  let motion: RootMotion | undefined;
   let root: Element | null = null;
   let lifetime: AbortController | null = null;
   const release = () => {
@@ -13,6 +13,7 @@ export function createWebRootMotionSink(surface: () => Element | null | undefine
   };
   return {
     commit({ scale, response, damping, grow, pull, light, opacity, growAcross }) {
+      motion ??= new RootMotion();
       const next = surface() ?? null;
       if (next !== root) {
         release();
@@ -24,7 +25,7 @@ export function createWebRootMotionSink(surface: () => Element | null | undefine
       }
       motion.sync(scale, response, damping, grow, pull, light, opacity, growAcross);
     },
-    settled: (done) => motion.settled(done),
+    settled: (done) => (motion ??= new RootMotion()).settled(done),
     release,
   };
 }

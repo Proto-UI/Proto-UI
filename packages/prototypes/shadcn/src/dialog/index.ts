@@ -1,16 +1,20 @@
 import type { Prototype } from '@proto.ui/core';
 import type { ShadcnStyleProps } from '../style-scope';
-import dialogClose from './close.proto';
+import dialogCloseProto from './close.proto';
 import dialogContent from './content.proto';
 import dialogCloseIcon from './close-icon.proto';
 import dialogDescriptionProto from './description.proto';
 import dialogMask from './overlay.proto';
 import dialogRoot from './root.proto';
 import dialogTitleProto from './title.proto';
-import dialogTrigger from './trigger.proto';
+import dialogTriggerProto from './trigger.proto';
 import dialogHeaderProto from './header.proto';
 import dialogFooterProto from './footer.proto';
 import type {
+  ShadcnDialogCloseProps,
+  ShadcnDialogCloseExposes,
+  ShadcnDialogTriggerProps,
+  ShadcnDialogTriggerExposes,
   ShadcnDialogDescriptionExposes,
   ShadcnDialogDescriptionProps,
   ShadcnDialogTitleExposes,
@@ -41,6 +45,11 @@ export type {
   ShadcnDialogCloseAsHookContract,
 } from './types';
 
+const dialogClose = dialogCloseProto as Prototype<ShadcnDialogCloseProps, ShadcnDialogCloseExposes>;
+const dialogTrigger = dialogTriggerProto as Prototype<
+  ShadcnDialogTriggerProps,
+  ShadcnDialogTriggerExposes
+>;
 const dialogTitle: Prototype<ShadcnDialogTitleProps, ShadcnDialogTitleExposes> =
   dialogTitleProto as Prototype<ShadcnDialogTitleProps, ShadcnDialogTitleExposes>;
 const dialogDescription: Prototype<ShadcnDialogDescriptionProps, ShadcnDialogDescriptionExposes> =
@@ -62,12 +71,12 @@ export {
 };
 
 export { default as shadcnDialogRoot } from './root.proto';
-export { default as shadcnDialogTrigger } from './trigger.proto';
+export { dialogTrigger as shadcnDialogTrigger };
 export { default as shadcnDialogMask } from './overlay.proto';
 export { default as shadcnDialogContent } from './content.proto';
 export { dialogTitle as shadcnDialogTitle };
 export { dialogDescription as shadcnDialogDescription };
-export { default as shadcnDialogClose } from './close.proto';
+export { dialogClose as shadcnDialogClose };
 export { default as shadcnDialogCloseIcon } from './close-icon.proto';
 export { dialogHeader as shadcnDialogHeader };
 export { dialogFooter as shadcnDialogFooter };

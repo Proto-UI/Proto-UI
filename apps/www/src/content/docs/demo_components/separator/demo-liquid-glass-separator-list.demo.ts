@@ -1,4 +1,27 @@
-import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
+import type { DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
+
+function row(label: string, value: string): DemoNode {
+  return {
+    kind: 'box',
+    className: 'flex items-center justify-between gap-4 py-1',
+    children: [
+      {
+        kind: 'proto',
+        prototypeId: 'liquid-glass-text-root',
+        rootTag: 'span',
+        props: { size: 'sm', weight: 'medium' },
+        children: [label],
+      },
+      {
+        kind: 'proto',
+        prototypeId: 'liquid-glass-text-root',
+        rootTag: 'span',
+        props: { size: 'sm', tone: 'muted' },
+        children: [value],
+      },
+    ],
+  };
+}
 
 export default {
   type: 'demo',
@@ -7,57 +30,25 @@ export default {
     className: 'w-full max-w-md',
     children: [
       {
-        kind: 'box',
-        className:
-          'flex flex-col gap-2.5 rounded-xl bg-background/75 p-4 text-sm shadow-sm ring-1 ring-border/50 backdrop-blur-md',
+        kind: 'proto',
+        prototypeId: 'liquid-glass-surface-root',
+        props: {
+          variant: 'outline',
+          material: 'auto',
+          radius: 'default',
+          elevation: 'raised',
+          border: 'none',
+        },
         children: [
           {
             kind: 'box',
-            className: 'flex items-center justify-between',
+            className: 'flex flex-col gap-2 p-4',
             children: [
-              { kind: 'box', tag: 'span', children: ['Item 1'] },
-              {
-                kind: 'box',
-                tag: 'span',
-                className: 'text-muted-foreground',
-                children: ['Value 1'],
-              },
-            ],
-          },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-separator-root',
-            props: { decorative: false },
-          },
-          {
-            kind: 'box',
-            className: 'flex items-center justify-between',
-            children: [
-              { kind: 'box', tag: 'span', children: ['Item 2'] },
-              {
-                kind: 'box',
-                tag: 'span',
-                className: 'text-muted-foreground',
-                children: ['Value 2'],
-              },
-            ],
-          },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-separator-root',
-            props: { decorative: false },
-          },
-          {
-            kind: 'box',
-            className: 'flex items-center justify-between',
-            children: [
-              { kind: 'box', tag: 'span', children: ['Item 3'] },
-              {
-                kind: 'box',
-                tag: 'span',
-                className: 'text-muted-foreground',
-                children: ['Value 3'],
-              },
+              row('Item 1', 'Value 1'),
+              { kind: 'proto', prototypeId: 'liquid-glass-separator-root', props: { decorative: false } },
+              row('Item 2', 'Value 2'),
+              { kind: 'proto', prototypeId: 'liquid-glass-separator-root', props: { decorative: false } },
+              row('Item 3', 'Value 3'),
             ],
           },
         ],

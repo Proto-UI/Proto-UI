@@ -57,6 +57,22 @@ function fixture(kind: 'effects' | 'final' | 'visual') {
 }
 
 describe('main Root provenance and final visual sinks', () => {
+  it('相同规则 token 保留独立撤销权，撤销后恢复同名 setup 来源', () => {
+    const f = fixture('effects');
+    f.module.facade.style.use(tw('bg-primary'));
+    f.mount(1);
+    const first = f.port.useStyleRuntime(tw('bg-primary'));
+    const second = f.port.useStyleRuntime(tw('bg-primary'));
+    first();
+    expect(f.frames.at(-1).entries[0].origin).toBe('rule');
+    expect(() =>
+      f.port.useStyleRuntime({ kind: 'tw', tokens: ['bg-primary', 'hover:bg-primary'] })
+    ).toThrow(/forbidden/);
+    second();
+    expect(f.frames.at(-1).entries[0].origin).toBe('setup');
+    f.hooks.dispose?.();
+  });
+
   it('projects presence with opaque style when material has no combined sink', () => {
     const f = fixture('visual');
     const sink = { commit: vi.fn(), release: vi.fn(), cancel: vi.fn(), settle: vi.fn() };
