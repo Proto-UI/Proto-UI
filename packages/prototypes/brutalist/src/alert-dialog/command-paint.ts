@@ -1,4 +1,4 @@
-import { tw, type Definition } from '@proto.ui/core/authoring';
+import { tw, type Definition, type StyleTokens } from '@proto.ui/core/authoring';
 import type { AlertDialogCommand } from '@proto.ui/prototypes-base/alert-dialog/authoring';
 import {
   BRUTALIST_STRUCTURE_TOKENS,
@@ -13,7 +13,7 @@ import {
 export function setupAlertDialogPaint(
   def: Definition,
   { hovered, pressed, disabled, focusVisible }: AlertDialogCommand,
-  fill: ReturnType<typeof tw>
+  fill: StyleTokens
 ) {
   const motion = def.meta.preference('preference.reducedMotion');
   def.rule({

@@ -23,16 +23,13 @@ import {
   SHADCN_BUTTON_FOCUS_TOKENS,
   SHADCN_BUTTON_DISABLED_TOKENS,
 } from '../button/paint';
-export type ShadcnAlertDialogActionVariant =
-  | 'default'
-  | 'destructive'
-  | 'outline'
-  | 'secondary'
-  | 'ghost'
-  | 'link';
-export type ShadcnAlertDialogActionSize = 'default' | 'sm' | 'lg' | 'icon';
 
-const MODERN_VARIANTS: Record<Exclude<ShadcnAlertDialogActionVariant, 'outline'>, string> = {
+type ModernVariant = 'default' | 'destructive' | 'secondary' | 'ghost' | 'link';
+type WrapSize = 'default' | 'sm' | 'lg';
+export type ShadcnAlertDialogActionVariant = ModernVariant | 'outline';
+export type ShadcnAlertDialogActionSize = WrapSize | 'icon';
+
+const MODERN_VARIANTS: Record<ModernVariant, string> = {
   default: 'bg-primary text-primary-foreground',
   destructive: 'border-transparent bg-destructive/10 text-destructive',
   secondary: 'border-transparent bg-secondary text-secondary-foreground',
@@ -40,7 +37,7 @@ const MODERN_VARIANTS: Record<Exclude<ShadcnAlertDialogActionVariant, 'outline'>
   link: 'border-transparent bg-transparent text-primary underline-offset-4',
 };
 
-const MODERN_HOVER: Record<Exclude<ShadcnAlertDialogActionVariant, 'outline'>, string> = {
+const MODERN_HOVER: Record<ModernVariant, string> = {
   default: 'bg-primary/80',
   destructive: 'bg-destructive/20',
   secondary: SHADCN_SECONDARY_HOVER,
@@ -73,7 +70,7 @@ const NEW_YORK_SIZES: Record<ShadcnAlertDialogActionSize, string> = {
   icon: 'size-9 whitespace-nowrap',
 };
 
-const NEW_YORK_WRAP_SIZES: Record<Exclude<ShadcnAlertDialogActionSize, 'icon'>, string> = {
+const NEW_YORK_WRAP_SIZES: Record<WrapSize, string> = {
   default: SHADCN_BUTTON_WRAP_DEFAULT_SIZE_TOKENS,
   sm: 'min-h-8 h-auto gap-1.5 px-3 py-1 whitespace-normal min-w-0 max-w-full wrap-anywhere text-center',
   lg: 'min-h-10 h-auto gap-2 px-6 py-1 whitespace-normal min-w-0 max-w-full wrap-anywhere text-center',

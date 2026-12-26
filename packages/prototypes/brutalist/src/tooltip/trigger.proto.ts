@@ -8,3 +8,5 @@ export const BrutalistTooltipTrigger = definePrototype({
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default BrutalistTooltipTrigger;
