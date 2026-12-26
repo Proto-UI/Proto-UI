@@ -1159,6 +1159,22 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
     }
   });
 
+  const mixedLabelChildren: PrototypeUsagePageSpec['tree'] = [
+    { kind: 'text', text: 'value: ' },
+    {
+      kind: 'element',
+      tag: 'span',
+      isProto: false,
+      itemIdx: -1,
+      props: {},
+      children: [{ kind: 'text', text: 'none ' }],
+    },
+    { kind: 'text', text: ' State: ' },
+    { kind: 'text', text: 'still' },
+    { kind: 'text', text: 'active' },
+  ];
+  const mixedLabelText = 'value: none  State: still active';
+
   it('renders generic package-mode specs without component-name special cases and escapes props via AST', () => {
     const customSpec: PrototypeUsagePageSpec = {
       key: 'custom/widget',
@@ -1274,18 +1290,7 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
           children: [
             { kind: 'text', text: literal },
             { kind: 'element', tag: '', isProto: true, itemIdx: 0, props: { data }, children: [] },
-            { kind: 'text', text: 'value: ' },
-            {
-              kind: 'element',
-              tag: 'span',
-              isProto: false,
-              itemIdx: -1,
-              props: {},
-              children: [{ kind: 'text', text: 'none ' }],
-            },
-            { kind: 'text', text: ' State: ' },
-            { kind: 'text', text: 'still' },
-            { kind: 'text', text: 'active' },
+            ...mixedLabelChildren,
           ],
         },
         { kind: 'text', text: 'tail' },
@@ -1318,7 +1323,7 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
     const nestedDoc = parseExample(nested.wc[1].code);
     const section = nestedDoc.querySelector('section')!;
     expect(section.title).toBe(literal);
-    expect(section.textContent).toBe(literal + 'value: none  State: still active');
+    expect(section.textContent).toBe(literal + mixedLabelText);
     expect(section.querySelector('span')?.textContent).toBe('none ');
     expect(section.querySelector('x-custom-widget')?.nextSibling?.textContent).toBe('value: ');
   });
@@ -1373,7 +1378,7 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
             tag: 'section',
             isProto: false,
             itemIdx: -1,
-            props: { title: label },
+            props: { title: label, 'aria-label': 'Search area' },
             children: [
               { kind: 'text', text: mixed },
               {
@@ -1393,9 +1398,16 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
                 tag: '',
                 isProto: true,
                 itemIdx: 0,
-                props: { placeholder, ariaLabel: 'Search' },
+                props: {
+                  placeholder,
+                  ariaLabel: 'Search',
+                  defaultValue: 'Read-only value',
+                  readOnly: true,
+                  maxLength: 120,
+                },
                 children: [],
               },
+              ...mixedLabelChildren,
             ],
           },
         ],
@@ -1439,12 +1451,21 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
       unmount = () => app.$destroy();
     }
     try {
-      expect(container.querySelector('section')?.title).toBe(label);
-      expect(container.querySelector('section')?.textContent).toContain(mixed);
-      expect(container.querySelector('span')?.textContent).toBe('value: ' + label + ' end ');
-      await vi.waitFor(() =>
-        expect(container.querySelector('input')?.placeholder).toBe(placeholder)
-      );
+      const section = container.querySelector('section')!;
+      const labelText = 'value: ' + label + ' end ';
+      expect(section.title).toBe(label);
+      expect(section.getAttribute('aria-label')).toBe('Search area');
+      expect(section.querySelector('span')?.textContent).toBe(labelText);
+      await vi.waitFor(() => {
+        const input = container.querySelector('input')!;
+        expect(input.placeholder).toBe(placeholder);
+        expect(input.getAttribute('aria-label')).toBe('Search');
+        expect(input.value).toBe('Read-only value');
+        expect(input.readOnly).toBe(true);
+        expect(input.maxLength).toBe(120);
+      });
+      // Vue 2 在挂载后才提交 Input，届时再检查包含它的整段文本。
+      expect(section.textContent).toBe(mixed + labelText + mixedLabelText);
     } finally {
       unmount();
     }

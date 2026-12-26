@@ -176,6 +176,21 @@ const manualPrototypeModules: Record<string, PrototypeModuleLoader> = {
     () => import('../../../../../packages/prototypes/lucide/src/icons/arrow-down'),
     false
   ),
+  'lucide-sparkles-icon': protoLoader(
+    'lucide-sparkles-icon',
+    () => import('../../../../../packages/prototypes/lucide/src/icons/sparkles'),
+    false
+  ),
+  'lucide-send-horizontal-icon': protoLoader(
+    'lucide-send-horizontal-icon',
+    () => import('../../../../../packages/prototypes/lucide/src/icons/send-horizontal'),
+    false
+  ),
+  'lucide-rotate-ccw-icon': protoLoader(
+    'lucide-rotate-ccw-icon',
+    () => import('../../../../../packages/prototypes/lucide/src/icons/rotate-ccw'),
+    false
+  ),
   'lucide-circle-icon': protoLoader(
     'lucide-circle-icon',
     () => import('../../../../../packages/prototypes/lucide/src/icons/circle'),

@@ -107,6 +107,22 @@ describe('adapter-web-component surface projection', () => {
     expect(target.style.getPropertyValue('--consumer-color')).toBe('');
   });
 
+  it('外部值恰好等于下一次投影时，仍记录新值以便卸载时恢复原值', () => {
+    const boundary = document.createElement('x-surface-boundary');
+    const target = document.createElement('div');
+    target.style.setProperty('--ink', 'green', 'important');
+    const unbind = bindElementSurfaceProjection(
+      boundary,
+      createHostSurfaceProjection(boundary, target)
+    );
+    setElementProps(boundary, { surfaceStyle: { '--ink': 'red' } });
+    target.style.setProperty('--ink', 'blue');
+    setElementProps(boundary, { surfaceStyle: { '--ink': 'blue' } });
+    unbind();
+    expect(target.style.getPropertyValue('--ink')).toBe('green');
+    expect(target.style.getPropertyPriority('--ink')).toBe('important');
+  });
+
   it('reasserts same props after external value or priority changes', () => {
     const boundary = document.createElement('x-surface-boundary');
     const target = document.createElement('div');

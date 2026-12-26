@@ -1,6 +1,6 @@
 import type { StyleHandle } from './style';
 import { getSemanticGroupKeyV0 } from './semantic-merge';
-import { assertTwTokenV0 } from './tokens';
+import { assertTwTokenV0, memoizeToken } from './tokens';
 import {
   createRootStyleEffect,
   mergeRootStyleEntries,
@@ -22,6 +22,19 @@ type PatchEntry =
       kind: 'suppress';
     };
 
+function assertStyleHandle(h: StyleHandle) {
+  if (!h || h.kind !== 'tw' || !Array.isArray(h.tokens)) {
+    throw new Error(`[feedback] unsupported style handle in v0`);
+  }
+}
+
+// 只复用通过作者校验的不可变 Rule 条目。每次注册仍有独立的 chunk 和撤销句柄。
+function authorEntry(token: string, origin: RootStyleOrigin): RootStyleEntry {
+  assertTwTokenV0(token, 'feedback.style.use');
+  return resolveRootStyleEntry(token, origin);
+}
+const ruleEntry = /* @__PURE__ */ memoizeToken((token) => authorEntry(token, 'rule'));
+
 export class FeedbackStyleRecorder {
   private chunks = new Set<readonly RootStyleEntry[]>();
   private runtimePatch = new Map<string, PatchEntry>();
@@ -39,19 +52,12 @@ export class FeedbackStyleRecorder {
   }
 
   private recordAuthorHandles(handles: StyleHandle[], origin: RootStyleOrigin): UnUse {
-    // flatten & validate
-    const flattened: string[] = [];
+    const entries: RootStyleEntry[] = [];
     for (const h of handles) {
-      if (!h || h.kind !== 'tw' || !Array.isArray(h.tokens)) {
-        throw new Error(`[feedback] unsupported style handle in v0`);
-      }
-      for (const t of h.tokens) {
-        assertTwTokenV0(t, 'feedback.style.use');
-        flattened.push(t);
-      }
+      assertStyleHandle(h);
+      for (const t of h.tokens)
+        entries.push(origin === 'rule' ? ruleEntry(t) : authorEntry(t, origin));
     }
-
-    const entries = flattened.map((t) => resolveRootStyleEntry(t, origin));
     this.chunks.add(entries);
     return () => {
       this.chunks.delete(entries);
@@ -65,9 +71,7 @@ export class FeedbackStyleRecorder {
   useUnsafe(...handles: StyleHandle[]): UnUse {
     const flattened: RootStyleEntry[] = [];
     for (const h of handles) {
-      if (!h || h.kind !== 'tw' || !Array.isArray(h.tokens)) {
-        throw new Error(`[feedback] unsupported style handle in v0`);
-      }
+      assertStyleHandle(h);
       for (const t of h.tokens) {
         if (typeof t !== 'string' || !t) {
           throw new Error(`[feedback] invalid tw token (unsafe): empty`);
@@ -146,9 +150,7 @@ export class FeedbackStyleRecorder {
       inputs.push(...entries);
     }
     for (const h of additionalHandles) {
-      if (!h || h.kind !== 'tw' || !Array.isArray(h.tokens)) {
-        throw new Error(`[feedback] unsupported style handle in v0`);
-      }
+      assertStyleHandle(h);
       inputs.push(...readRootStyleEntries(h, 'rule'));
     }
     return mergeRootStyleEntries(inputs);
@@ -175,9 +177,7 @@ export class FeedbackStyleRecorder {
   private flattenRuntimePatchHandles(handles: StyleHandle[], op: string): string[] {
     const flattened: string[] = [];
     for (const h of handles) {
-      if (!h || h.kind !== 'tw' || !Array.isArray(h.tokens)) {
-        throw new Error(`[feedback] unsupported style handle in v0`);
-      }
+      assertStyleHandle(h);
       for (const t of h.tokens) {
         assertTwTokenV0(t, op);
         if (t === 'data-pui-style') {
