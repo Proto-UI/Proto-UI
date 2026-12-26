@@ -7,27 +7,54 @@ export default {
     className: 'w-full max-w-md',
     children: [
       {
-        kind: 'box',
-        attrs: { dir: 'rtl' },
-        className:
-          'flex flex-col gap-4 rounded-xl bg-background/75 p-4 text-sm shadow-sm ring-1 ring-border/50 backdrop-blur-md',
+        kind: 'proto',
+        prototypeId: 'liquid-glass-surface-root',
+        props: {
+          variant: 'outline',
+          material: 'auto',
+          radius: 'default',
+          elevation: 'raised',
+          border: 'none',
+        },
         children: [
           {
             kind: 'box',
-            className: 'flex flex-col gap-1.5',
+            className: 'flex flex-col gap-3 p-4',
             children: [
-              { kind: 'box', className: 'leading-none font-semibold', children: ['Proto UI'] },
               {
                 kind: 'box',
-                className: 'text-muted-foreground',
-                children: ['الأساس لنظام التصميم الخاص بك'],
+                className: 'flex flex-col gap-1',
+                children: [
+                  {
+                    kind: 'proto',
+                    prototypeId: 'liquid-glass-text-root',
+                    rootTag: 'span',
+                    props: { size: 'base', weight: 'semibold', font: 'heading', leading: 'snug' },
+                    children: ['Proto UI'],
+                  },
+                  {
+                    kind: 'proto',
+                    prototypeId: 'liquid-glass-text-root',
+                    rootTag: 'span',
+                    props: { size: 'sm', tone: 'muted' },
+                    children: ['الأساس لنظام التصميم الخاص بك'],
+                  },
+                ],
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-separator-root',
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-text-root',
+                rootTag: 'span',
+                props: { size: 'sm', leading: 'relaxed' },
+                children: [
+                  'مجموعة من المكونات القابلة للتخصيص والتوسيع والبناء عليها.',
+                ],
               },
             ],
-          },
-          { kind: 'proto', prototypeId: 'liquid-glass-separator-root' },
-          {
-            kind: 'box',
-            children: ['مجموعة من المكونات القابلة للتخصيص والتوسيع والبناء عليها.'],
           },
         ],
       },

@@ -124,7 +124,7 @@ export class Session {
   static async open(project: Project): Promise<Session> {
     const record = new Map<string, RecordEntry>();
     for (const entry of await readRecord(project.outDir)) {
-      record.set(`${entry.source}#${entry.export}@${entry.target}`, entry);
+      record.set(unitKey(entry.source, entry.export, entry.target, entry.shared), entry);
     }
     return new Session(project, record);
   }
@@ -183,7 +183,7 @@ export class Session {
     const imports: string[] = [];
     this.#imports.set(unit.key, imports);
     for (const { source, exportName, name, text } of result.shared) {
-      const key = unitKey(this.project.root, source, exportName, unit.target);
+      const key = unitKey(projectPath(this.project.root, source), exportName, unit.target, true);
       let shared = this.#shared.get(key);
       if (!shared) {
         const state: UnitState = {

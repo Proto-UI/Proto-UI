@@ -4,26 +4,57 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: '',
+    className: 'w-fit',
     children: [
       {
-        kind: 'box',
-        className:
-          'flex h-10 items-center gap-4 rounded-xl bg-background/75 px-4 py-2 text-sm shadow-sm ring-1 ring-border/50 backdrop-blur-md',
+        kind: 'proto',
+        prototypeId: 'liquid-glass-surface-root',
+        props: {
+          variant: 'outline',
+          material: 'auto',
+          radius: 'full',
+          border: 'none',
+        },
         children: [
-          { kind: 'box', children: ['Blog'] },
           {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-separator-root',
-            props: { orientation: 'vertical' },
+            kind: 'box',
+            className: 'flex h-10 items-center px-4 py-2',
+            children: [
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-text-root',
+                rootTag: 'span',
+                props: { size: 'sm', weight: 'medium' },
+                children: ['Blog'],
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-separator-root',
+                className: 'mx-3.5',
+                props: { orientation: 'vertical' },
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-text-root',
+                rootTag: 'span',
+                props: { size: 'sm', weight: 'medium' },
+                children: ['Docs'],
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-separator-root',
+                className: 'mx-3.5',
+                props: { orientation: 'vertical' },
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-text-root',
+                rootTag: 'span',
+                props: { size: 'sm', weight: 'medium' },
+                children: ['Source'],
+              },
+            ],
           },
-          { kind: 'box', children: ['Docs'] },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-separator-root',
-            props: { orientation: 'vertical' },
-          },
-          { kind: 'box', children: ['Source'] },
         ],
       },
     ],

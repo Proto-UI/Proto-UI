@@ -1,4 +1,8 @@
-import { createAnatomyFamily, type AnatomyFamily } from '@proto.ui/core/authoring';
+import {
+  createAnatomyFamily,
+  createContextKey,
+  type AnatomyFamily,
+} from '@proto.ui/core/authoring';
 
 export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
   roles: {
@@ -39,3 +43,10 @@ export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
 });
 
 export type DrawerFamily = typeof DRAWER_FAMILY extends AnatomyFamily<infer R> ? R : never;
+
+// 只读取命令和展示所需的 Root 字段，与完整的上下文共用同一把键。
+export const DRAWER_CONTEXT = createContextKey<{
+  rootId: string;
+  open: boolean;
+  disabled: boolean;
+}>('base-drawer');

@@ -1,5 +1,5 @@
-import { createContextKey } from '@proto.ui/core';
-import { DIALOG_FAMILY } from './authoring';
+import type { createContextKey } from '@proto.ui/core';
+import { DIALOG_CONTEXT as commandContext, DIALOG_FAMILY } from './authoring';
 
 export type DialogOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
 
@@ -68,4 +68,6 @@ export function requestDialogOpen(
 export { DIALOG_FAMILY };
 
 // P-BASE-DIALOG-CONTEXT
-export const DIALOG_CONTEXT = createContextKey<DialogContextValue>('base-dialog');
+export const DIALOG_CONTEXT = commandContext as unknown as ReturnType<
+  typeof createContextKey<DialogContextValue>
+>;
