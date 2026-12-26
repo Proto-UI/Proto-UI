@@ -192,6 +192,18 @@ test('capability metadata and target-specific input slices use the same analysis
   selected(escape, 'gpui');
 });
 
+test('pruning a Flutter relation retains non-enumerable accessible metadata', () => {
+  const meta = { relations: [{ key: 'describedBy', target: 'help' }] };
+  Object.defineProperty(meta, 'role', { value: 'button' });
+  Object.defineProperty(meta, 'nameFromContent', { value: true });
+  const ir = component({ kind: 'accessible', meta });
+  const warnings = [];
+  const unit = analyzeComponent(ir, 'flutter', (warning) => warnings.push(warning));
+  assert.deepEqual(unit.ir.capabilities[0].meta, { role: 'button', nameFromContent: true });
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0].message, /accessible describedBy/);
+});
+
 test('Flutter does not accept scroll, portal, control or accessibility options that it ignores', () => {
   for (const declaration of [
     { kind: 'positioning', inputs: [input('x', 'offset'), input('y', 'offset')] },
