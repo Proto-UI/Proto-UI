@@ -70,8 +70,7 @@ private let options = UserDefaults.standard
   private func visit(_ layer: CALayer, root: CALayer, win: NSWindow) {
     guard !layer.isHidden else { return }
     let shown = layer.presentation() ?? layer
-    let inWindow = shown.convert(shown.bounds, to: root)
-    let screenRect = win.convertToScreen(inWindow)
+    let screenRect = win.convertToScreen(shown.convert(shown.bounds, to: nil))
     if screenRect.width > 3, screenRect.height > 3, screenRect.width < 4000 {
       let oid = ObjectIdentifier(layer)
       let number: Int
@@ -297,7 +296,7 @@ private struct Native: NSViewRepresentable {
   func escape() {
     for type in [CGEventType.keyDown, CGEventType.keyUp] {
       if let ev = CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: type == .keyDown) {
-        if hidAccess { ev.post(tap: .cghidEventTap) } else { NSApp.sendEvent(ev) }
+        if hidAccess { ev.post(tap: .cghidEventTap) } else if let ns = NSEvent(cgEvent: ev) { NSApp.sendEvent(ns) }
       }
     }
   }
@@ -552,12 +551,15 @@ private struct NavigationPage: View {
         }
       }
       TabView(selection: $state.tab) {
-        Tab("General", systemImage: "gearshape", value: 1) { Text("General pane").frame(width: 500, height: 70) }
-          .background(TagBox("tab-general"))
-        Tab("Privacy", systemImage: "hand.raised", value: 2) { Text("Privacy pane").frame(width: 500, height: 70) }
-          .background(TagBox("tab-privacy"))
-        Tab("Advanced", systemImage: "slider.horizontal.3", value: 3) { Text("Advanced pane") }
-          .background(TagBox("tab-advanced"))
+        Tab("General", systemImage: "gearshape", value: 1) {
+          Text("General pane").frame(width: 500, height: 70).background(TagBox("tab-general"))
+        }
+        Tab("Privacy", systemImage: "hand.raised", value: 2) {
+          Text("Privacy pane").frame(width: 500, height: 70).background(TagBox("tab-privacy"))
+        }
+        Tab("Advanced", systemImage: "slider.horizontal.3", value: 3) {
+          Text("Advanced pane").frame(width: 500, height: 70).background(TagBox("tab-advanced"))
+        }
       }
       .frame(width: 560, height: 130)
     }
@@ -703,10 +705,9 @@ private struct ProbeRoot: View {
       if let win = self.mainWindow {
         let log = LayerLog.shared
         log.open(path: self.outDir + "/\(self.combo).layers.log")
-        if let display = win.displayLink(target: log, selector: #selector(LayerLog.tick(_:))) {
-          display.add(to: .main, forMode: .common)
-          self.link = display
-        }
+        let display = win.displayLink(target: log, selector: #selector(LayerLog.tick(_:)))
+        display.add(to: .main, forMode: .common)
+        self.link = display
         self.cursor = Cursor(log: log, cover: cover)
       }
       sharpen()
@@ -734,15 +735,15 @@ private struct ProbeRoot: View {
   }
 
   private func laterRestThenStart() {
-    writeBoxes()
+    saveBoxes()
     capture("rest")
     later(0.8) {
-      self.writeBoxes()
+      self.saveBoxes()
       self.runBaseProbe()
     }
   }
 
-  private func writeBoxes() {
+  private func saveBoxes() {
     writeBoxes(path: outDir + "/\(combo).jsonl", extra: extraBoxes)
   }
 
@@ -847,7 +848,7 @@ private struct ProbeRoot: View {
       let titleCopy = title
       out.append((id, { findButtons(titles: [titleCopy])[titleCopy] }))
     }
-    writeBoxes()
+    saveBoxes()
     return out
   }
 
@@ -881,7 +882,7 @@ private struct ProbeRoot: View {
             width: max(win.frame.width - 20, 40), height: 24)
         }))
     }
-    writeBoxes()
+    saveBoxes()
     return out
   }
 
@@ -912,7 +913,7 @@ private struct ProbeRoot: View {
     then: @escaping @MainActor () -> Void
   ) {
     guard let cursor else { then(); return }
-    writeBoxes()
+    saveBoxes()
     guard let rect = resolve(), rect.width > 2, rect.height > 2, rect.minX >= 0, rect.minY >= 0 else {
       print("skip missing target", id)
       later(0.1) { then() }
@@ -946,7 +947,7 @@ private struct ProbeRoot: View {
   }
 
   private func finish() {
-    writeBoxes()
+    saveBoxes()
     LayerLog.shared.write("done", "\(combo) hid \(cursor?.hidPosted ?? 0) fallback \(cursor?.fallbackSent ?? 0)")
     try? Data().write(to: URL(filePath: outDir + "/\(combo).done"))
     later(0.3) { NSApp.terminate(nil) }
