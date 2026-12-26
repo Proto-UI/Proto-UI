@@ -48,10 +48,19 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
   });
   let run: RunHandle<CheckboxGroupRootProps> | null = null,
     value: string[] = [];
+  // Item 正在提交激活时，再向它发起同步查询会排队。按部件身份保存最近的属性，
+  // 以当前 anatomy 顺序读取，避免重排、同值项和已分离的 Item 混在一起。
+  const itemFacts = new Map<string, { value: string; disabled: boolean }>();
   const items = () =>
     run?.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'item').flatMap((part) => {
-      const fn = part.getExpose('__groupItem');
-      return typeof fn === 'function' ? [fn() as { value: string; disabled: boolean }] : [];
+      const known = part.id && itemFacts.get(part.id);
+      if (known) return [known];
+      const read = part.getExpose('__groupItem');
+      const item = typeof read === 'function' ? read() : null;
+      if (typeof item?.value !== 'string' || typeof item.disabled !== 'boolean') return [];
+      const facts = { value: item.value as string, disabled: item.disabled as boolean };
+      if (part.id) itemFacts.set(part.id, facts);
+      return [facts];
     }) ?? [];
   let initialValue: string[] = [],
     previousFocused = false;
@@ -185,7 +194,12 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
       if (e.type === 'next') publish();
     });
   def.expose.method('getValue', () => [...value]);
-  def.expose.method('__itemsChanged', publish);
+  def.expose.method('__itemsChanged', (id?: string, key?: string, off?: boolean) => {
+    if (id && key !== undefined && off !== undefined)
+      itemFacts.set(id, { value: key, disabled: off });
+    else itemFacts.clear();
+    publish();
+  });
   def.expose.method('requestToggle', (key) => {
     const matches = items().filter((i) => i.value === key);
     if (matches.length !== 1 || matches[0].disabled) return false;
@@ -194,13 +208,7 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
   def.expose.method('requestAll', () => {
     const allItems = items();
     if (new Set(allItems.map((item) => item.value)).size !== allItems.length) return false;
-    const enabled = [
-      ...new Set(
-        items()
-          .filter((i) => !i.disabled)
-          .map((i) => i.value)
-      ),
-    ];
+    const enabled = [...new Set(allItems.filter((i) => !i.disabled).map((i) => i.value))];
     return request(
       checked.get()
         ? value.filter((v) => !enabled.includes(v))
@@ -225,6 +233,7 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
   def.lifecycle.onUpdated(publish);
   def.lifecycle.onUnmounted(() => {
     viewEpoch++;
+    itemFacts.clear();
     cancelChangeReport();
     focusTask?.cancel();
     focusTask = null;
@@ -233,6 +242,7 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
   });
   def.lifecycle.onBeforeDispose(() => {
     viewEpoch++;
+    itemFacts.clear();
     cancelChangeReport();
     focusTask?.cancel();
     focusTask = null;
@@ -243,8 +253,10 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
     if (current.props.isProvided('value')) value = normalizeSelection(current.props.get().value);
     publish();
   });
-  def.anatomy.subscribeParts(CHECKBOX_GROUP_FAMILY, 'item', (current) => {
+  def.anatomy.subscribeParts(CHECKBOX_GROUP_FAMILY, 'item', (current, parts) => {
     run = current;
+    const liveIds = new Set(parts.map((part) => part.id));
+    for (const id of itemFacts.keys()) if (!liveIds.has(id)) itemFacts.delete(id);
     publish();
     scheduleFocus();
   });

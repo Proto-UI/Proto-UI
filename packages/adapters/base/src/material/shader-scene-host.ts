@@ -113,6 +113,13 @@ function scoped(root: HTMLElement | null, frame: SceneFrame): root is HTMLElemen
     frame.canvas.height === frame.height
   );
 }
+
+// The scene supplies opaque sRGB bytes. Quantize each possible channel once.
+const linear = Uint8Array.from({ length: 256 }, (_, byte) => {
+  const srgb = byte / 255;
+  return Math.round(255 * (srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4));
+});
+
 function snapshot(frame: SceneFrame, resources: number): NativeShaderSource {
   const { width, height, pixels } = frame;
   if (
@@ -139,10 +146,7 @@ function snapshot(frame: SceneFrame, resources: number): NativeShaderSource {
       const value = pixels[i + c];
       if (!Number.isInteger(value) || value < 0 || value > 255)
         throw new Error('shader-scene-invalid-pixels');
-      const srgb = value / 255;
-      owned[i + c] = Math.round(
-        255 * (srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4)
-      );
+      owned[i + c] = linear[value]!;
     }
     owned[i + 3] = 255;
   }

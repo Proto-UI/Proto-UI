@@ -21,11 +21,16 @@ import {
 } from './ast-utils.ts';
 import {
   collectSetupFunctions,
-  findPersistentCapture,
+  createCaptureLookup,
   mutatedMember,
   persistentCaptureMessage,
 } from './captures.ts';
-import { getProtoSourceClosure, semanticDiagnostics } from './closure.ts';
+import {
+  getProtoSourceClosure,
+  planSourceChecks,
+  semanticDiagnostics,
+  type SourceChecks,
+} from './closure.ts';
 import { programRecords } from './program.ts';
 import {
   checkPureCallable,
@@ -89,8 +94,9 @@ export function analyzeProtoProgram(
   const diagnostics: ProtoDiagnostic[] = [];
   const reporter = createAnalysisReporter(checker, diagnostics);
   const domains = createDomainHelpers(checker, reporter);
-  const handledAccess = lintAuthoringSources(program, checker, reporter, domains);
-  collectTypescriptDiagnostics(program, checker, reporter, handledAccess);
+  const checks = planSourceChecks(program, closure);
+  const handledAccess = lintAuthoringSources(program, checker, reporter, domains, checks);
+  collectTypescriptDiagnostics(program, checker, reporter, handledAccess, checks);
   collectSourceClosureDiagnostics(program, closure, diagnostics);
   const base = summarizeAnalysis(closure, diagnostics);
   analysisCache.set(program, base);
@@ -127,7 +133,7 @@ function createAnalysisReporter(checker: ts.TypeChecker, diagnostics: ProtoDiagn
   };
   const reportInvalid = (
     ruleKey: keyof typeof DIAGNOSTIC_RULES,
-    message: string,
+    message: string | (() => string),
     node: ts.Node,
     extra?: { callChain?: readonly string[]; relatedNodes?: readonly ts.Node[] }
   ) => {
@@ -153,7 +159,7 @@ function createAnalysisReporter(checker: ts.TypeChecker, diagnostics: ProtoDiagn
       criterion: criteria.map(fnd),
       category: 'source-invalid',
       severity: 'error',
-      message,
+      message: typeof message === 'string' ? message : message(),
       location: nodeLoc(node),
       ...(related !== undefined ? { relatedLocations: related } : {}),
       ...(callChain !== undefined ? { callChain } : {}),
@@ -214,6 +220,7 @@ function createDomainHelpers(checker: ts.TypeChecker, reporter: AnalysisReporter
 interface AuthoringLintEnv {
   checker: ts.TypeChecker;
   setups: ReturnType<typeof collectSetupFunctions>;
+  findPersistentCapture: ReturnType<typeof createCaptureLookup>;
   reportInvalid: AnalysisReporter['reportInvalid'];
   reportMissing: AnalysisReporter['reportMissing'];
   typeAt: DomainHelpers['typeAt'];
@@ -278,8 +285,9 @@ function checkCapturesAndScalarDomains(node: ts.Node, env: AuthoringLintEnv): vo
   if (ts.isVariableDeclarationList(node) && node.flags & ts.NodeFlags.Let) {
     const owner = enclosingFunction(node),
       scope = owner === undefined ? node.getSourceFile() : setups.has(owner) ? owner : undefined;
-    const capture = scope && findPersistentCapture(checker, node, scope);
-    if (capture) reportInvalid('pc', persistentCaptureMessage(checker, capture), capture.write);
+    const capture = scope && env.findPersistentCapture(node, scope);
+    if (capture)
+      reportInvalid('pc', () => persistentCaptureMessage(checker, capture), capture.write);
   }
   if (ts.isIfStatement(node) || ts.isWhileStatement(node) || ts.isDoStatement(node))
     requireScalar(node.expression, 'boolean');
@@ -425,7 +433,8 @@ function lintAuthoringSources(
   program: ts.Program,
   checker: ts.TypeChecker,
   reporter: AnalysisReporter,
-  domains: DomainHelpers
+  domains: DomainHelpers,
+  checks: SourceChecks
 ): Set<ts.Node> {
   const { reportInvalid, reportMissing } = reporter;
   const { typeAt, typeText, domsOf, requireScalar } = domains;
@@ -434,6 +443,7 @@ function lintAuthoringSources(
   const env: AuthoringLintEnv = {
     checker,
     setups,
+    findPersistentCapture: createCaptureLookup(checker),
     reportInvalid,
     reportMissing,
     typeAt,
@@ -449,8 +459,17 @@ function lintAuthoringSources(
     checkStringAndUnicodeLint(node, env);
     node.forEachChild(visit);
   };
-  for (const file of program.getSourceFiles())
-    if (!isCanonicalTsPath(file.fileName, PRELUDE_PATH) && !file.isDeclarationFile) visit(file);
+  for (const file of checks.sources) {
+    if (isCanonicalTsPath(file.fileName, PRELUDE_PATH) || file.isDeclarationFile) continue;
+    const before = reporter.diagnostics.length;
+    visit(file);
+    if (
+      checks.runtimeKey &&
+      before !== reporter.diagnostics.length &&
+      isTrustedRuntimeImplementationSource(file.fileName)
+    )
+      checks.runtimeKey = undefined;
+  }
   return handledAccess;
 }
 
@@ -458,7 +477,8 @@ function collectTypescriptDiagnostics(
   program: ts.Program,
   checker: ts.TypeChecker,
   reporter: AnalysisReporter,
-  handledAccess: Set<ts.Node>
+  handledAccess: Set<ts.Node>,
+  checks: SourceChecks
 ): void {
   const { diagnostics, contextOf } = reporter;
   const syntactic = new Set<ts.Diagnostic>(program.getSyntacticDiagnostics());
@@ -466,12 +486,12 @@ function collectTypescriptDiagnostics(
     ...syntactic,
     ...program.getOptionsDiagnostics(),
     ...program.getGlobalDiagnostics(),
-    ...semanticDiagnostics(program),
+    ...semanticDiagnostics(program, checks),
   ]) {
-    const file = diag.file,
-      targetNode = file && diag.start !== undefined ? nodeAt(file, diag.start) : undefined,
-      access = targetNode ? accessAt(targetNode) : undefined;
+    const file = diag.file;
     if (file && isTrustedRuntimeImplementationSource(file.fileName)) continue;
+    const targetNode = file && diag.start !== undefined ? nodeAt(file, diag.start) : undefined,
+      access = targetNode ? accessAt(targetNode) : undefined;
     if (access && handledAccess.has(access)) continue;
     let isErr = syntactic.has(diag) || DEFINITE_TS_ERRORS.has(diag.code);
     if ((diag.code === 2339 || diag.code === 2551) && access) {

@@ -1,5 +1,5 @@
 import { enhanceInstallCommandTabs, type InstallCommandTabsProjection } from './code-example-tabs';
-import { enhanceCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
+import { enhanceVisibleCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
 import { isSiteButtonActivation } from './site-button-activation';
 import { mapSiteButtonProps } from './site-button-props';
 import type { PreviewControlFamily } from './site-library-family';
@@ -93,7 +93,7 @@ function initInstallCommandCard(card: HTMLElement): void {
 
   for (const panel of panels) {
     if (panel.querySelector('[data-code-scroll-root]')) {
-      void enhanceCodeScrollArea(panel).catch(() => {
+      void enhanceVisibleCodeScrollArea(panel).catch(() => {
         // Fallback pre stays usable if ScrollArea enhancement cannot attach.
       });
     }

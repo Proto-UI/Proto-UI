@@ -1,65 +1,20 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { setupDialogCommand } from './command';
-import {
-  DIALOG_CONTEXT,
-  DIALOG_FAMILY,
-  requestDialogOpen,
-  type DialogOpenFocusReason,
-} from './shared';
-import type { DialogCloseAsHookContract, DialogCloseExposes, DialogCloseProps } from './types';
-
-function setupDialogClose(def: DefHandle<DialogCloseProps, DialogCloseExposes>): void {
-  // P-BASE-DIALOG-CLOSE-COMMAND, P-BASE-DIALOG-CLOSE-NO-BUTTON-DEPENDENCY
-  def.anatomy.claim(DIALOG_FAMILY, { role: 'close' });
-  const command = setupDialogCommand(def, 'dialog close');
-
-  const readRootDisabled = (run: RunHandle<DialogCloseProps>): boolean => {
-    try {
-      return run.context.read(DIALOG_CONTEXT).disabled;
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
-      throw error;
-    }
-  };
-
-  const sync = (run: RunHandle<DialogCloseProps>) => {
-    command.syncDisabled(!!run.props.get().disabled || readRootDisabled(run));
-  };
-
-  def.context.subscribe(DIALOG_CONTEXT, (run, next) => {
-    // P-BASE-DIALOG-CLOSE-DISABLED
-    command.syncDisabled(!!run.props.get().disabled || next.disabled);
-  });
-
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-
-  def.props.watch(['disabled'], (run, next) => {
-    command.syncDisabled(!!next.disabled || readRootDisabled(run));
-  });
-
-  def.event.on('press.commit', (run, ev) => {
-    // P-BASE-DIALOG-CLOSE-REQUEST, P-BASE-DIALOG-CLOSE-DISABLED
-    if (command.disabled.get()) return;
-    const returnFocusReason: DialogOpenFocusReason = ev?.key ? 'keyboard' : 'pointer';
-    requestDialogOpen(run, false, 'close.press', returnFocusReason);
-  });
-}
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { setupDialogCommand, type DialogCommand } from './command';
 
 // P-BASE-DIALOG-CLOSE-AUTHORING-ENTRIES
-export const asDialogClose = defineAsHook<
-  DialogCloseProps,
-  DialogCloseExposes,
-  DialogCloseAsHookContract
->({
+export const asDialogClose: AsHook<DialogCommand> = defineAsHook<DialogCommand>({
   name: 'as-dialog-close',
-  setup: setupDialogClose,
+  setup(def) {
+    return setupDialogCommand(def, 'close');
+  },
 });
 
 const dialogClose = definePrototype({
   name: 'base-dialog-close',
-  setup: setupDialogClose,
+  setup() {
+    asDialogClose();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default dialogClose;

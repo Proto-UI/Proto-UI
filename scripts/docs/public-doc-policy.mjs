@@ -378,10 +378,30 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base DropdownTrigger and asDropdownTrigger used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
         },
+        './checkbox-group/all/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CheckboxGroupAll and asCheckboxGroupAll. The family is documented at ./checkbox-group (P-BASE-CHECKBOX-GROUP).',
+        },
+        './checkbox-group/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CheckboxGroupItem and asCheckboxGroupItem. The family is documented at ./checkbox-group (P-BASE-CHECKBOX-GROUP).',
+        },
         './field/description/proto': {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base FieldDescription and asFieldDescription used by closed-world compiler consumers; the component family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/error/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldError and asFieldError. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/validity/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldValidity and asFieldValidity. The family is documented at ./field (P-BASE-FIELD).',
         },
         './form/reset/proto': {
           kind: 'non-component',
@@ -392,6 +412,16 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base FormSubmit and asFormSubmit used by closed-world compiler consumers; the component family is documented at ./form (P-BASE-FORM).',
+        },
+        './number-field/decrement/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldDecrement and asNumberFieldDecrement. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './number-field/increment/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldIncrement and asNumberFieldIncrement. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
         },
         './radio-group/indicator/proto': {
           kind: 'non-component',
@@ -517,6 +547,11 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base TooltipContent and setupTooltipContent used by closed-world compiler consumers; the component family is documented at ./tooltip (P-BASE-TOOLTIP).',
+        },
+        './tooltip/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Compiler subpath for the atomic 0.4 migration of Base TooltipTrigger and asTooltipTrigger. The family is documented at ./tooltip (P-BASE-TOOLTIP).',
         },
       },
     },

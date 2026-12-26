@@ -1,8 +1,15 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import * as vueAdapter from '@proto.ui/adapter-vue';
+import * as vue2Adapter from '@proto.ui/adapter-vue2';
+import * as baseButton from '@proto.ui/prototypes-base/button';
+import * as baseInput from '@proto.ui/prototypes-base/input';
+import { compileScript, parse } from '@vue/compiler-sfc';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as Vue from 'vue';
 import {
   addComponentToConfig,
   createDefaultConfig,
@@ -45,6 +52,7 @@ vi.mock('./code-example-tree', () => ({
 
 const HOSTS = ['wc', 'react', 'vue', 'vue2'] as const;
 const LOCALES = ['zh-cn', 'en'] as const;
+const requireVue2 = createRequire(path.resolve('packages/adapters/vue2/package.json'));
 
 const cleanupDirs: string[] = [];
 afterEach(() => {
@@ -1151,6 +1159,22 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
     }
   });
 
+  const mixedLabelChildren: PrototypeUsagePageSpec['tree'] = [
+    { kind: 'text', text: 'value: ' },
+    {
+      kind: 'element',
+      tag: 'span',
+      isProto: false,
+      itemIdx: -1,
+      props: {},
+      children: [{ kind: 'text', text: 'none ' }],
+    },
+    { kind: 'text', text: ' State: ' },
+    { kind: 'text', text: 'still' },
+    { kind: 'text', text: 'active' },
+  ];
+  const mixedLabelText = 'value: none  State: still active';
+
   it('renders generic package-mode specs without component-name special cases and escapes props via AST', () => {
     const customSpec: PrototypeUsagePageSpec = {
       key: 'custom/widget',
@@ -1179,7 +1203,10 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
           isProto: true,
           itemIdx: 0,
           props: { label: 'Say "hi" & bye', enabled: true, count: 3 },
-          children: [{ kind: 'text', text: 'Label text' }],
+          children: [
+            { kind: 'text', text: 'Label' },
+            { kind: 'text', text: '{{ 2 + 3 }} &lt; <em>' },
+          ],
         },
       ],
     };
@@ -1212,7 +1239,7 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
       { element, props: { label: 'Say "hi" & bye', enabled: true, count: 3 } },
     ]);
 
-    const { exports: reactExports } = executeTsModule(app.react[0].code, 'src/App.tsx', {
+    const reactModules = {
       '@proto.ui/adapter-react': {
         createReactAdapter: () => (p: unknown) => {
           expect(p).toBe(proto);
@@ -1227,9 +1254,221 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
         Fragment: 'Fragment',
       },
       '@example/protos-widget': { widgetProtoExport: proto },
-    });
-    const rendered = (reactExports.default as () => { type: unknown })();
+    };
+    const { exports: reactExports } = executeTsModule(
+      app.react[0].code,
+      'src/App.tsx',
+      reactModules
+    );
+    const rendered = (
+      reactExports.default as () => { type: unknown; props: { children: string } }
+    )();
     expect(rendered.type).toBe('AdaptedCustomWidget');
+    expect(rendered.props).toMatchObject({ label: 'Say "hi" & bye', enabled: true, count: 3 });
+    expect(rendered.props.children).toBe('Label {{ 2 + 3 }} &lt; <em>');
+    // Parse the full example without loading its /src/main.ts in happy-dom.
+    function parseExample(code: string) {
+      const template = document.createElement('template');
+      template.innerHTML = code;
+      return template.content;
+    }
+    const html = parseExample(app.wc[1].code);
+    expect(html.querySelector('x-custom-widget')?.textContent).toBe(rendered.props.children);
+
+    const literal = '"{value}" &amp; </section>\nnext';
+    const data = { ['__proto__']: 'own data', 'field-name': [-2.5, null, false, literal] };
+    const nested = renderPageAppFiles({
+      ...customSpec,
+      tree: [
+        {
+          kind: 'element',
+          tag: 'section',
+          isProto: false,
+          itemIdx: -1,
+          className: 'one &amp; two',
+          props: { tabindex: 0, title: literal },
+          children: [
+            { kind: 'text', text: literal },
+            { kind: 'element', tag: '', isProto: true, itemIdx: 0, props: { data }, children: [] },
+            ...mixedLabelChildren,
+          ],
+        },
+        { kind: 'text', text: 'tail' },
+      ],
+    });
+    const fragment = executeTsModule(nested.react[0].code, 'src/App.tsx', reactModules);
+    expect((fragment.exports.default as () => unknown)()).toStrictEqual({
+      type: 'Fragment',
+      props: {
+        children: [
+          {
+            type: 'section',
+            props: {
+              className: 'one &amp; two',
+              tabIndex: '0',
+              title: literal,
+              children: [
+                literal,
+                { type: 'AdaptedCustomWidget', props: { data } },
+                'value: ',
+                { type: 'span', props: { children: 'none ' } },
+                ' State: still active',
+              ],
+            },
+          },
+          'tail',
+        ],
+      },
+    });
+    const nestedDoc = parseExample(nested.wc[1].code);
+    const section = nestedDoc.querySelector('section')!;
+    expect(section.title).toBe(literal);
+    expect(section.textContent).toBe(literal + mixedLabelText);
+    expect(section.querySelector('span')?.textContent).toBe('none ');
+    expect(section.querySelector('x-custom-widget')?.nextSibling?.textContent).toBe('value: ');
+  });
+
+  it('mounts both Button instances through the generated Vue 2 facade registration', async () => {
+    const usage = getPrototypeUsage('base/button');
+    const host = usage.hosts.find((h) => h.host === 'vue2')!;
+    const Vue2 = requireVue2('vue/dist/vue.common.js');
+    const facade = executeTsModule(host.facadeCode!, host.facadePath!, {
+      vue: Vue2,
+      '@proto.ui/adapter-vue2': vue2Adapter,
+      [usage.packageImport]: baseButton,
+    });
+    const file = host.appFiles[0];
+    const { descriptor, errors } = parse(file.code, { filename: 'App.vue' });
+    expect(errors).toEqual([]);
+    const { exports } = executeTsModule(scriptOf(file), 'App.vue.ts', {
+      [host.facadeImport!]: facade.exports,
+    });
+    const app = new Vue2({
+      ...(exports.default as object),
+      ...Vue2.compile(descriptor.template!.content),
+    });
+    const container = document.body.appendChild(document.createElement('div'));
+    app.$mount(container.appendChild(document.createElement('div')));
+    try {
+      await vi.waitFor(() => {
+        const buttons = container.querySelectorAll('button, [role="button"]');
+        expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual([
+          'Run action',
+          'Disabled',
+        ]);
+        expect(buttons[1].getAttribute('aria-disabled')).toBe('true');
+      });
+    } finally {
+      app.$destroy();
+    }
+  });
+
+  it.each(['vue', 'vue2'] as const)('renders %s package bindings and literals', async (host) => {
+    const spec = PROTOTYPE_USAGE_PAGE_DATA['base/input'];
+    const mixed = 'Total {{ 2 + 3 }} &amp; <em>';
+    const label = '{{ "quoted" }} &lt; &#123;&#123;';
+    const placeholder = 'Type &lt; &amp; &quot; here';
+    const usage = buildPagePrototypeUsage(
+      {
+        ...spec,
+        items: [{ ...spec.items[0]!, reactExport: 'ReactUsageInput', vueExport: 'VueUsageInput' }],
+        tree: [
+          {
+            kind: 'element',
+            tag: 'section',
+            isProto: false,
+            itemIdx: -1,
+            props: { title: label, 'aria-label': 'Search area' },
+            children: [
+              { kind: 'text', text: mixed },
+              {
+                kind: 'element',
+                tag: 'span',
+                isProto: false,
+                itemIdx: -1,
+                props: {},
+                children: [
+                  { kind: 'text', text: 'value: ' },
+                  { kind: 'text', text: label },
+                  { kind: 'text', text: ' end ' },
+                ],
+              },
+              {
+                kind: 'element',
+                tag: '',
+                isProto: true,
+                itemIdx: 0,
+                props: {
+                  placeholder,
+                  ariaLabel: 'Search',
+                  defaultValue: 'Read-only value',
+                  readOnly: true,
+                  maxLength: 120,
+                },
+                children: [],
+              },
+              ...mixedLabelChildren,
+            ],
+          },
+        ],
+      },
+      { [spec.primarySource.sourcePath]: getPrototypeUsage(spec.key).prototypeCode }
+    );
+    expect(Object.fromEntries(usage.hosts.map((h) => [h.host, h.targetExport]))).toEqual({
+      react: 'ReactUsageInput',
+      vue: 'VueUsageInput',
+      vue2: 'VueUsageInput',
+      wc: 'inputRoot',
+    });
+    const file = usage.hosts.find((h) => h.host === host)!.appFiles[0];
+    const { descriptor, errors } = parse(file.code, { filename: 'App.vue' });
+    expect(errors).toEqual([]);
+    const container = document.createElement('div');
+    document.body.append(container);
+    let unmount: () => void;
+    if (host === 'vue') {
+      const script = compileScript(descriptor, { id: 'usage-input', inlineTemplate: true });
+      expect(script.bindings).toHaveProperty('VueUsageInput');
+      const { exports } = executeTsModule(script.content, 'App.vue.ts', {
+        vue: Vue,
+        '@proto.ui/adapter-vue': vueAdapter,
+        [spec.packageImport]: baseInput,
+      });
+      const app = Vue.createApp(exports.default as Vue.Component);
+      app.mount(container);
+      unmount = () => app.unmount();
+    } else {
+      const Vue2 = requireVue2('vue/dist/vue.common.js');
+      const { exports } = executeTsModule(scriptOf(file), 'App.vue.ts', {
+        vue: Vue2,
+        '@proto.ui/adapter-vue2': vue2Adapter,
+        [spec.packageImport]: baseInput,
+      });
+      const options = exports.default as { components: Record<string, unknown> };
+      expect(options.components).toHaveProperty('VueUsageInput');
+      const app = new Vue2({ ...options, ...Vue2.compile(descriptor.template!.content) });
+      app.$mount(container.appendChild(document.createElement('div')));
+      unmount = () => app.$destroy();
+    }
+    try {
+      const section = container.querySelector('section')!;
+      const labelText = 'value: ' + label + ' end ';
+      expect(section.title).toBe(label);
+      expect(section.getAttribute('aria-label')).toBe('Search area');
+      expect(section.querySelector('span')?.textContent).toBe(labelText);
+      await vi.waitFor(() => {
+        const input = container.querySelector('input')!;
+        expect(input.placeholder).toBe(placeholder);
+        expect(input.getAttribute('aria-label')).toBe('Search');
+        expect(input.value).toBe('Read-only value');
+        expect(input.readOnly).toBe(true);
+        expect(input.maxLength).toBe(120);
+      });
+      // Vue 2 在挂载后才提交 Input，届时再检查包含它的整段文本。
+      expect(section.textContent).toBe(mixed + labelText + mixedLabelText);
+    } finally {
+      unmount();
+    }
   });
 
   it('keeps non-package WC main.ts setElementProps imports working alongside side-effect facade imports', () => {

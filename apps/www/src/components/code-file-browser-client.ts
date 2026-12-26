@@ -1,6 +1,7 @@
 import { enhanceCodeExampleTree } from './code-example-tree';
 import { refreshCodePanel } from './PrototypePreviewer/code-panel-client';
-import { enhanceCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
+import { enhanceVisibleCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
+import { ensurePreviewWcRegistered } from './PrototypePreviewer/wc-registry';
 
 const nativeRevealOwners = new WeakSet<HTMLElement>();
 const collapseControllers = new WeakSet<HTMLElement>();
@@ -84,6 +85,8 @@ function initCodeFileBrowserCollapse(browser: HTMLElement): void {
   const doc = browser.ownerDocument;
   const view = doc.defaultView;
   if (!view || browser.hasAttribute('data-file-browser-fallback')) return;
+  // Base Button is eager. Upgrade both controls before syncWidth reveals either one.
+  const toggleTag = ensurePreviewWcRegistered('base-button');
   collapseControllers.add(browser);
   // Keep phone and desktop choices separate. A wide-screen preference should
   // not consume the code column when this example first opens on a phone.
@@ -102,10 +105,17 @@ function initCodeFileBrowserCollapse(browser: HTMLElement): void {
     }
     setCodeFileBrowserCollapsed(browser, collapsed, true);
   };
-  const onClick = (event: MouseEvent) => {
-    if (!(event.target instanceof Element)) return;
-    const toggle = event.target.closest<HTMLElement>('[data-code-files-toggle]');
-    if (!toggle || toggle.closest('[data-code-file-browser]') !== browser) return;
+  const onClick = (event: Event) => {
+    // Only the Button's committed activation can move focus or save a preference.
+    const toggle = event.target;
+    if (
+      !(event instanceof view.CustomEvent) ||
+      !(toggle instanceof view.HTMLElement) ||
+      toggle.localName !== toggleTag ||
+      !toggle.hasAttribute('data-code-files-toggle') ||
+      toggle.closest('[data-code-file-browser]') !== browser
+    )
+      return;
     const collapsed = toggle.dataset.codeFilesToggle === 'collapse';
     setCodeFileBrowserCollapsed(browser, collapsed, true);
     try {
@@ -142,7 +152,7 @@ export function initCodeFileBrowsers(scope: ParentNode = document): void {
     '[data-code-file-browser] [data-code-files]'
   )) {
     installNativeFileReveal(files);
-    void enhanceCodeScrollArea(files).catch((error) => {
+    void enhanceVisibleCodeScrollArea(files).catch((error) => {
       console.error(
         '[CodeFileBrowser] ScrollArea unavailable; retaining native file scrolling.',
         error

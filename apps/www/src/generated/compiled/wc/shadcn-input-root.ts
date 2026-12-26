@@ -8,8 +8,8 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnInputRootInputMode = ("" | "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search");
 type ShadcnInputRootEnterKeyHint = ("" | "enter" | "done" | "go" | "next" | "previous" | "search" | "send");
@@ -141,7 +141,9 @@ export interface ShadcnInputRootHandle extends ShadcnInputRootProjection {
     focusSelf(options?: FocusRequestOptions): void;
     blurSelf(): void;
 }
-const $tw = new Map<string, string>([["vega", "bg-input/30"], ["nova", "bg-input/30"], ["maia", "bg-input/30"], ["lyra", "bg-input/30"], ["mira", "bg-input/30"], ["luma", "bg-input/30"], ["rhea", "bg-input/30"], ["new-york-v4", "bg-input/30"]]);
+const $tw = new Map<string, number[]>([["vega", [46]], ["nova", [46]], ["maia", [46]], ["lyra", [46]], ["mira", [46]], ["luma", [46]], ["rhea", [46]], ["new-york-v4", [46]]]);
+const $tokens = ["w-full", "min-w-0", "border", "text-foreground", "outline-none", "selection:bg-primary", "selection:text-primary-foreground", "placeholder:text-muted-foreground", "h-9", "rounded-md", "border-input", "bg-transparent", "px-3", "py-1", "text-base", "shadow-xs", "transition-[color,box-shadow]", "border-ring", "ring-ring/50", "ring-3", "text-sm", "h-8", "rounded-[var(--pui-radius-2xl)]", "border-transparent", "bg-input/50", "px-2.5", "duration-200", "ring-ring/30", "h-10", "rounded-none", "border-b-input", "px-0", "transition-[color,border-color]", "border-b-ring", "rounded-[var(--pui-radius-3xl)]", "transition-[color,box-shadow,background-color]", "h-7", "bg-input/20", "px-2", "py-0.5", "transition-colors", "ring-2", "text-xs", "leading-relaxed", "ring-1", "rounded-[var(--pui-radius-4xl)]", "bg-input/30", "rounded-lg", "pointer-events-none", "cursor-not-allowed", "opacity-50", "forced-colors-focus-outline", "bg-input/80"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 10, 17, 18, 14, 8, 9, 10, 11, 12, 19, 20, 8, 9, 21, 12, 16, 21, 9, 16, 8, 11, 12, 13, 16, 22, 14, 23, 24, 9, 11, 9, 25, 26, 27, 28, 11];
 type ShadcnInputRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -504,10 +506,10 @@ class ShadcnInputRoot extends HTMLElement {
     #view: ShadcnInputRootView | undefined;
     #open(): ShadcnInputRootView {
         const $host = this;
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "ShadcnInputRoot.value")),
             defaultValue: readFallbackText(this.#has_defaultValue, this.#in_defaultValue, prevProp($prev, "defaultValue"), ""),
             disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
@@ -525,7 +527,7 @@ class ShadcnInputRoot extends HTMLElement {
             describedBy: readFallbackText(this.#has_describedBy, this.#in_describedBy, prevProp($prev, "describedBy"), ""),
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnInputRoot.styleProfile"),
             preferenceSource: this.#in_preferenceSource,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         const $owner = new LiveInputs($readInputs);
         let $renderInputs = $owner.read();
@@ -811,125 +813,128 @@ class ShadcnInputRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
-            const $t: string[] = [];
-            $t.push(..."w-full min-w-0 border text-foreground outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground".split(" "));
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7);
             if ($s === "vega") {
-                $t.push(..."h-9 rounded-md border-input bg-transparent px-2.5 py-1 text-base shadow-xs transition-[color,box-shadow]".split(" "));
+                $t.push(8, 9, 10, 11, 25, 13, 14, 15, 16);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/50", "ring-3");
+                    $t.push(17, 18, 19);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(20);
             }
             else if ($s === "nova") {
-                $t.push(..."h-8 rounded-lg border-input bg-transparent px-2.5 py-1 text-base transition-colors".split(" "));
+                $t.push(21, 47, 10, 11, 25, 13, 14, 40);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/50", "ring-3");
+                    $t.push(17, 18, 19);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(20);
             }
             else if ($s === "maia") {
-                $t.push(..."h-9 rounded-[var(--pui-radius-4xl)] border-input bg-input/30 px-3 py-1 text-base transition-colors".split(" "));
+                $t.push(8, 45, 10, 46, 12, 13, 14, 40);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/50", "ring-3");
+                    $t.push(17, 18, 19);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(20);
             }
             else if ($s === "lyra") {
-                $t.push(..."h-8 rounded-none border-input bg-transparent px-2.5 py-1 text-xs transition-colors".split(" "));
+                $t.push(21, 29, 10, 11, 25, 13, 42, 40);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/50", "ring-1");
+                    $t.push(17, 18, 44);
                 if (preference_viewport === "wide")
-                    $t.push("text-xs");
+                    $t.push(42);
             }
             else if ($s === "mira") {
-                $t.push(..."h-7 rounded-md border-input bg-input/20 px-2 py-0.5 text-sm transition-colors".split(" "));
+                $t.push(36, 9, 10, 37, 38, 39, 20, 40);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/30", "ring-2");
+                    $t.push(17, 27, 41);
                 if (preference_viewport === "wide")
-                    $t.push("text-xs", "leading-relaxed");
+                    $t.push(42, 43);
             }
             else if ($s === "luma") {
-                $t.push(..."h-9 rounded-[var(--pui-radius-3xl)] border-transparent bg-input/50 px-3 py-1 text-base transition-[color,box-shadow,background-color]".split(" "));
+                $t.push(8, 34, 23, 24, 12, 13, 14, 35);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/30", "ring-3");
+                    $t.push(17, 27, 19);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(20);
             }
             else if ($s === "sera") {
-                $t.push(..."h-10 rounded-none border-transparent border-b-input bg-transparent px-0 py-1 text-base transition-[color,border-color]".split(" "));
+                $t.push(28, 29, 23, 30, 11, 31, 13, 14, 32);
                 if (focusVisible)
-                    $t.push("border-b-ring");
+                    $t.push(33);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(20);
             }
             else if ($s === "rhea") {
-                $t.push(..."h-8 rounded-[var(--pui-radius-2xl)] border-transparent bg-input/50 px-2.5 py-1 text-base transition-[color,box-shadow] duration-200".split(" "));
+                $t.push(21, 22, 23, 24, 25, 13, 14, 16, 26);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/30", "ring-3");
+                    $t.push(17, 27, 19);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(20);
             }
             else if ($s === "new-york-v4") {
-                $t.push(..."h-9 rounded-md border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow]".split(" "));
+                $t.push(8, 9, 10, 11, 12, 13, 14, 15, 16);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/50", "ring-3");
+                    $t.push(17, 18, 19);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(20);
             }
             if (disabled)
-                $t.push("pointer-events-none", "cursor-not-allowed", "opacity-50");
+                $t.push(48, 49, 50);
             if (focusVisible)
-                $t.push("forced-colors-focus-outline");
+                $t.push(51);
             if (preference_colorScheme === "dark") {
                 const $m = $tw.get($s);
                 if ($m)
-                    $t.push($m);
+                    $t.push(...$m);
             }
             if (disabled) {
                 if ($s === "vega") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(52);
                 }
                 else if ($s === "nova") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(52);
                 }
                 else if ($s === "maia") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(52);
                 }
                 else if ($s === "lyra") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(52);
                 }
                 else if ($s === "mira") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(52);
                 }
                 else if ($s === "luma") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(52);
                 }
                 else if ($s === "rhea") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(52);
                 }
                 else if ($s === "new-york-v4") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(52);
                 }
             }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.className = mergeTwTokensV0($t).tokens.join(" ");
+            _root.className = [...$merged.values()].join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnInputRoot.styleProjection")?.(Object.freeze({
                 value: value,

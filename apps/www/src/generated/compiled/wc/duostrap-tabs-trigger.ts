@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, missingProvider, someContext } from 
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { prevProp, readBool, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
@@ -133,6 +133,8 @@ export interface DuostrapTabsTriggerHandle extends DuostrapTabsTriggerProjection
     activate(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-[14px]", "leading-[20px]", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "border-primary", "text-foreground", "cursor-default", "border-ring", "outline-2", "outline-ring", "outline-offset-2", "opacity-50", "cursor-not-allowed", "px-[12px]", "py-[8px]", "border", "text-[#08c]", "mb-[2px]", "mr-[-1px]", "rounded-l-[4px]", "mr-[2px]", "mb-[-1px]", "rounded-t-[4px]", "text-ring", "bg-[#eee]", "text-[#005580]", "border-[#eee]", "border-[#eee_#eee_#ddd]", "bg-secondary", "border-border", "bg-white", "text-[#555]", "border-[#eee_#fff_#eee_#eee]", "border-[#ddd]", "border-b-transparent", "bg-background", "text-[#999]"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 20, 24, 25, 9, 14, 18, 9, 26, 27, 28, 29, 18, 25, 23, 8, 14, 30, 31, 32, 31, 30, 33, 14, 10, 14, 9, 9, 10, 9, 10, 14, 9, 9, 34, 10, 14];
 type DuostrapTabsTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -665,89 +667,92 @@ class DuostrapTabsTrigger extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
+            const $t: number[] = [];
             if ($renderInputs.appearance === "default") {
                 if (variant === "default") {
-                    $t.push(..."inline-flex flex-none items-center justify-center gap-1.5 whitespace-nowrap px-[12px] py-[8px] border border-transparent text-[14px] leading-[20px] text-[#08c] select-none outline-none cursor-pointer".split(" "));
+                    $t.push(1, 2, 4, 24, 5, 6, 36, 37, 38, 9, 11, 12, 39, 16, 17, 18);
                     if (orientation === "horizontal")
-                        $t.push("mr-[2px]", "mb-[-1px]", "rounded-t-[4px]");
+                        $t.push(43, 44, 45);
                     else if (orientation === "vertical")
-                        $t.push(..."w-full justify-start mb-[2px] mr-[-1px] rounded-l-[4px]".split(" "));
+                        $t.push(19, 20, 40, 41, 42);
                     if (preference_colorScheme === "dark")
-                        $t.push("text-ring");
+                        $t.push(46);
                     if (hovered || focused) {
                         if (!selected) {
                             if (!disabled) {
                                 if (orientation === "horizontal")
-                                    $t.push("bg-[#eee]", "text-[#005580]", "border-[#eee_#eee_#ddd]");
+                                    $t.push(47, 48, 50);
                                 else if (orientation === "vertical")
-                                    $t.push("bg-[#eee]", "text-[#005580]", "border-[#eee]");
+                                    $t.push(47, 48, 49);
                                 if (preference_colorScheme === "dark")
-                                    $t.push("bg-secondary", "text-foreground", "border-border");
+                                    $t.push(51, 28, 52);
                             }
                         }
                     }
                     if (selected) {
                         if (orientation === "horizontal")
-                            $t.push(..."bg-white text-[#555] border-[#ddd] border-b-transparent cursor-default".split(" "));
+                            $t.push(53, 54, 56, 57, 29);
                         else if (orientation === "vertical")
-                            $t.push(..."bg-white text-[#555] border-[#eee_#fff_#eee_#eee] cursor-default".split(" "));
+                            $t.push(53, 54, 55, 29);
                         if (preference_colorScheme === "dark") {
                             if (orientation === "horizontal")
-                                $t.push(..."bg-background text-foreground border-border border-b-transparent cursor-default".split(" "));
+                                $t.push(58, 28, 52, 57, 29);
                             else if (orientation === "vertical")
-                                $t.push(..."bg-background text-foreground border-border cursor-default".split(" "));
+                                $t.push(58, 28, 52, 29);
                         }
                     }
                     if (focusVisible)
-                        $t.push("outline-2", "outline-ring", "outline-offset-2");
+                        $t.push(31, 32, 33);
                     if (disabled) {
-                        $t.push("text-[#999]", "cursor-default");
+                        $t.push(59, 29);
                         if (preference_colorScheme === "dark")
-                            $t.push("text-muted-foreground", "cursor-default");
+                            $t.push(14, 29);
                         if (hovered || focused)
-                            $t.push("bg-transparent", "border-transparent");
+                            $t.push(10, 9);
                     }
                 }
                 else if (variant === "line") {
-                    $t.push(..."relative inline-flex flex-none h-auto items-center gap-1.5 whitespace-nowrap rounded-none border-0 border-transparent bg-transparent text-[14px] leading-[20px] font-medium text-muted-foreground shadow-none select-none outline-none cursor-pointer".split(" "));
+                    $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18);
                     if (orientation === "horizontal")
-                        $t.push(..."justify-center border-b-2 px-0 py-1.5".split(" "));
+                        $t.push(24, 25, 26, 23);
                     else if (orientation === "vertical")
-                        $t.push(..."w-full justify-start border-l-2 pl-3 py-1.5".split(" "));
+                        $t.push(19, 20, 21, 22, 23);
                     if (selected) {
-                        $t.push("border-primary", "text-foreground", "cursor-default");
+                        $t.push(27, 28, 29);
                         if (preference_colorScheme === "dark")
-                            $t.push("border-ring", "text-foreground", "cursor-default");
+                            $t.push(30, 28, 29);
                     }
                     if (hovered && !disabled)
-                        $t.push("text-foreground");
+                        $t.push(28);
                     if (focusVisible)
-                        $t.push("outline-2", "outline-ring", "outline-offset-2");
+                        $t.push(31, 32, 33);
                     if (disabled)
-                        $t.push("opacity-50", "cursor-not-allowed");
+                        $t.push(34, 35);
                 }
             }
             else if ($renderInputs.appearance === "underline") {
-                $t.push(..."relative inline-flex flex-none h-auto items-center gap-1.5 whitespace-nowrap rounded-none border-0 border-transparent bg-transparent text-[14px] leading-[20px] font-medium text-muted-foreground shadow-none select-none outline-none cursor-pointer".split(" "));
+                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18);
                 if (orientation === "horizontal")
-                    $t.push(..."justify-center border-b-2 px-0 py-1.5".split(" "));
+                    $t.push(24, 25, 26, 23);
                 else if (orientation === "vertical")
-                    $t.push(..."w-full justify-start border-l-2 pl-3 py-1.5".split(" "));
+                    $t.push(19, 20, 21, 22, 23);
                 if (selected) {
-                    $t.push("border-primary", "text-foreground", "cursor-default");
+                    $t.push(27, 28, 29);
                     if (preference_colorScheme === "dark")
-                        $t.push("border-ring", "text-foreground", "cursor-default");
+                        $t.push(30, 28, 29);
                 }
                 if (hovered && !disabled)
-                    $t.push("text-foreground");
+                    $t.push(28);
                 if (focusVisible)
-                    $t.push("outline-2", "outline-ring", "outline-offset-2");
+                    $t.push(31, 32, 33);
                 if (disabled)
-                    $t.push("opacity-50", "cursor-not-allowed");
+                    $t.push(34, 35);
             }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapTabsTrigger.styleProjection")?.(Object.freeze({
                 value: $renderInputs.value,
                 disabled: disabled,

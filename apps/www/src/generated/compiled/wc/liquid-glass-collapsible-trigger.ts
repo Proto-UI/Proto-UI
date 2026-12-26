@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant, createAccessiblePartRelations } from 
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
@@ -76,6 +76,8 @@ export interface LiquidGlassCollapsibleTriggerProjection {
 export interface LiquidGlassCollapsibleTriggerHandle extends LiquidGlassCollapsibleTriggerProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["flex", "box-border", "w-full", "min-w-0", "min-h-[52px]", "items-center", "gap-3", "py-[15px]", "ps-4", "pe-[13px]", "text-start", "wrap-anywhere", "whitespace-normal", "font-normal", "cursor-pointer", "select-none", "outline-none", "text-[1.0625rem]", "leading-[1.375rem]", "bg-fill", "min-h-6", "gap-0.5", "rounded-[6px]", "py-1", "ps-0", "pe-0", "text-[0.8125rem]", "leading-[1rem]", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-inset", "text-muted-foreground", "pointer-events-none", "cursor-default", "shadow-none"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 4, 6, 20, 7, 8, 9, 17, 18, 21, 22, 23, 24, 25, 26, 14, 27];
 type LiquidGlassCollapsibleTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -535,18 +537,21 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            const $t: string[] = [];
-            $t.push(..."flex box-border w-full min-w-0 min-h-[52px] items-center gap-3 py-[15px] ps-4 pe-[13px] text-start wrap-anywhere whitespace-normal font-normal cursor-pointer select-none outline-none text-[1.0625rem] leading-[1.375rem]".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18);
             if (preference_controlProfile === "fine")
-                $t.push(..."min-h-6 gap-0.5 rounded-[6px] py-1 ps-0 pe-0 text-[0.8125rem] leading-[1rem]".split(" "));
+                $t.push(20, 21, 22, 23, 24, 25, 26, 27);
             else if (pressed && !disabled)
-                $t.push("bg-fill");
+                $t.push(19);
             if (focusVisible)
-                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-inset".split(" "));
+                $t.push(16, 28, 29, 30, 31);
             if (disabled)
-                $t.push(..."text-muted-foreground pointer-events-none cursor-default shadow-none".split(" "));
+                $t.push(32, 33, 34, 35);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.className = mergeTwTokensV0($t).tokens.join(" ");
+            _root.className = [...$merged.values()].join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,

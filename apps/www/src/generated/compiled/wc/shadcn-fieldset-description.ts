@@ -5,7 +5,6 @@ import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, obser
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readCallback, readEnum } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
     readonly root: {};
@@ -50,6 +49,8 @@ export interface ShadcnFieldsetDescriptionProjection {
 }
 export interface ShadcnFieldsetDescriptionHandle extends ShadcnFieldsetDescriptionProjection {
 }
+const $tokens = ["block", "break-words", "font-normal", "leading-normal", "text-muted-foreground", "text-sm", "text-xs", "leading-relaxed", "opacity-50"];
+const $groups = [0, 1, 2, 3, 4, 5, 5, 3, 6];
 type ShadcnFieldsetDescriptionView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -202,18 +203,21 @@ class ShadcnFieldsetDescription extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
-            const $t: string[] = [];
-            $t.push(..."block break-words font-normal leading-normal text-muted-foreground".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4);
             if ($s === "mira")
-                $t.push("text-xs", "leading-relaxed");
+                $t.push(6, 7);
             else if ($s === "lyra")
-                $t.push("text-xs");
+                $t.push(6);
             else if ($s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "sera" || $s === "rhea" || $s === "new-york-v4")
-                $t.push("text-sm");
+                $t.push(5);
             if (disabled)
-                $t.push("opacity-50");
+                $t.push(8);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnFieldsetDescription.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));

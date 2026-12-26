@@ -1,5 +1,28 @@
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
+function comparisonRow(label: string, mode: string) {
+  return {
+    kind: 'box' as const,
+    className: 'flex items-center justify-between gap-3',
+    children: [
+      {
+        kind: 'proto' as const,
+        prototypeId: 'liquid-glass-text-root',
+        rootTag: 'span' as const,
+        props: { size: 'sm', weight: 'medium' },
+        children: [label],
+      },
+      {
+        kind: 'proto' as const,
+        prototypeId: 'liquid-glass-text-root',
+        rootTag: 'span' as const,
+        props: { size: 'xs', font: 'mono', tone: 'muted' },
+        children: [mode],
+      },
+    ],
+  };
+}
+
 export default {
   type: 'demo',
   root: {
@@ -7,51 +30,40 @@ export default {
     className: 'w-full max-w-md',
     children: [
       {
-        kind: 'box',
-        className:
-          'flex flex-col gap-3 rounded-xl bg-background p-4 text-sm shadow-sm ring-1 ring-border',
+        kind: 'proto',
+        prototypeId: 'liquid-glass-surface-root',
+        props: {
+          variant: 'outline',
+          material: 'opaque',
+          radius: 'default',
+          border: 'all',
+        },
         children: [
           {
             kind: 'box',
-            className: 'flex items-center justify-between',
+            className: 'flex flex-col gap-3 p-4',
             children: [
-              { kind: 'box', tag: 'span', className: 'font-medium', children: ['Vibrancy'] },
+              comparisonRow('Vibrancy', 'material="auto"'),
               {
-                kind: 'box',
-                tag: 'span',
-                className: 'text-xs text-muted-foreground',
-                children: ['material="auto"'],
+                kind: 'proto',
+                prototypeId: 'liquid-glass-separator-root',
+                props: { material: 'auto' },
               },
-            ],
-          },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-separator-root',
-            props: { material: 'auto' },
-          },
-          {
-            kind: 'box',
-            className: 'flex items-center justify-between',
-            children: [
-              { kind: 'box', tag: 'span', className: 'font-medium', children: ['Opaque'] },
+              comparisonRow('Opaque', 'material="opaque"'),
               {
-                kind: 'box',
-                tag: 'span',
-                className: 'text-xs text-muted-foreground',
-                children: ['material="opaque"'],
+                kind: 'proto',
+                prototypeId: 'liquid-glass-separator-root',
+                props: { material: 'opaque' },
               },
-            ],
-          },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-separator-root',
-            props: { material: 'opaque' },
-          },
-          {
-            kind: 'box',
-            className: 'text-xs text-muted-foreground',
-            children: [
-              'Opaque mode forces a solid hairline without translucency, matching Reduce Transparency.',
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-text-root',
+                rootTag: 'span',
+                props: { size: 'xs', tone: 'muted', leading: 'relaxed' },
+                children: [
+                  'Opaque mode forces a solid hairline without translucency, matching Reduce Transparency.',
+                ],
+              },
             ],
           },
         ],

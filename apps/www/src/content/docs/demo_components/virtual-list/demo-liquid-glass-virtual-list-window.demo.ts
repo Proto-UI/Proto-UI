@@ -11,27 +11,27 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex w-full max-w-xl flex-col gap-3',
+    className: 'flex w-full max-w-xl flex-col gap-3.5',
     children: [
       {
         kind: 'box',
-        className: 'flex flex-wrap items-center justify-between gap-2',
+        className: 'flex flex-wrap items-center justify-between gap-3',
         children: [
           {
             kind: 'box',
-            className: 'flex items-center gap-2',
+            className: 'flex items-center gap-2.5',
             children: [
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-button',
-                props: { variant: 'prominent' },
+                props: { variant: 'prominent', size: 'sm' },
                 ref: 'overscanLow',
                 children: ['overscan: 1'],
               },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-button',
-                props: { variant: 'regular' },
+                props: { variant: 'regular', size: 'sm' },
                 ref: 'overscanHigh',
                 children: ['overscan: 6'],
               },
@@ -39,10 +39,17 @@ export default {
           },
           {
             kind: 'box',
-            className: 'text-xs tabular-nums text-foreground/80',
             attrs: { role: 'status', 'aria-live': 'polite' },
-            ref: 'metrics',
-            children: ['Logical: 2,000 · Mounted: 0 · Cap: 40'],
+            children: [
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-text-root',
+                rootTag: 'span',
+                ref: 'metrics',
+                props: { size: 'xs', font: 'mono', tone: 'muted' },
+                children: ['Logical: 2,000 · Mounted: 0 · Cap: 40'],
+              },
+            ],
           },
         ],
       },
@@ -97,15 +104,14 @@ export default {
         const num = Number(key.slice(4));
         const row = doc.createElement('div');
         row.className =
-          'flex items-center justify-between border-b border-border/50 px-4 py-2.5 text-sm';
+          'flex items-center justify-between border-b border-border/40 px-4 py-2.5 text-sm text-foreground';
 
         const label = doc.createElement('span');
-        label.className = 'font-medium';
+        label.className = 'font-medium text-foreground';
         label.textContent = `Metric stream #${num}`;
 
         const detail = doc.createElement('span');
-        detail.className = 'text-xs tabular-nums';
-        detail.style.color = 'var(--pui-muted-foreground, #626267)';
+        detail.className = 'font-mono text-xs tabular-nums text-muted-foreground';
         detail.textContent = `${12 + (num % 48)} ms`;
 
         row.append(label, detail);

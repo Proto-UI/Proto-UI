@@ -5,17 +5,21 @@ import { BrutalistCardRoot } from '../../generated/compiled/wc/brutalist-card-ro
 import { BrutalistCheckboxRoot } from '../../generated/compiled/wc/brutalist-checkbox-root';
 import { BrutalistCheckboxIndicator } from '../../generated/compiled/wc/brutalist-checkbox-indicator';
 import { BrutalistLabelRoot } from '../../generated/compiled/wc/brutalist-label-root';
+import { BrutalistLiveRegionRoot } from '../../generated/compiled/wc/brutalist-live-region-root';
 import { DuostrapButton } from '../../generated/compiled/wc/duostrap-button';
 import { DuostrapCheckboxRoot } from '../../generated/compiled/wc/duostrap-checkbox-root';
 import { DuostrapCheckboxIndicator } from '../../generated/compiled/wc/duostrap-checkbox-indicator';
 import { DuostrapLabelRoot } from '../../generated/compiled/wc/duostrap-label-root';
+import { DuostrapLiveRegionRoot } from '../../generated/compiled/wc/duostrap-live-region-root';
 import { DuostrapSurfaceRoot } from '../../generated/compiled/wc/duostrap-surface-root';
 import { ShadcnButton } from '../../generated/compiled/wc/shadcn-button';
 import { ShadcnCardRoot } from '../../generated/compiled/wc/shadcn-card-root';
 import { ShadcnCheckboxRoot } from '../../generated/compiled/wc/shadcn-checkbox-root';
 import { ShadcnCheckboxIndicator } from '../../generated/compiled/wc/shadcn-checkbox-indicator';
 import { ShadcnLabelRoot } from '../../generated/compiled/wc/shadcn-label-root';
+import { ShadcnLiveRegionRoot } from '../../generated/compiled/wc/shadcn-live-region-root';
 import { renderDemo } from '../PrototypePreviewer/demo-renderer';
+import { updateShadcnStyleScopeBridge } from '../PrototypePreviewer/shadcn-style-scope-bridge';
 import { loadPrototypes } from '../PrototypePreviewer/prototype-modules';
 import { createHomepageShowcase } from './homepage-showcase';
 import { homepageButtonVariant } from './homepage-button-variants';
@@ -66,7 +70,7 @@ const CARD_TEXT_OWNERS: Record<string, Record<string, number>> = {
     '.home-gallery__caption': 1,
     '.home-settings__label': 3,
     '[data-demo-ref="settings-count"]': 1,
-    '[data-demo-ref="settings-feedback"][role="status"]': 1,
+    '[data-demo-ref="settings-feedback"][role="status"] .home-settings__feedback': 1,
   },
   overlays: {
     '.home-gallery__title': 1,
@@ -110,17 +114,30 @@ afterEach(async () => {
 // declares `relative` becomes a positioned padding box through that rule.
 installGeneratedProtoUiStylesheet();
 const products = {
-  shadcn: [ShadcnButton, ShadcnCheckboxRoot, ShadcnCheckboxIndicator, ShadcnLabelRoot],
+  shadcn: [
+    ShadcnButton,
+    ShadcnCheckboxRoot,
+    ShadcnCheckboxIndicator,
+    ShadcnLabelRoot,
+    ShadcnLiveRegionRoot,
+  ],
   brutalist: [
     BrutalistButton,
     BrutalistCheckboxRoot,
     BrutalistCheckboxIndicator,
     BrutalistLabelRoot,
+    BrutalistLiveRegionRoot,
   ],
-  duostrap: [DuostrapButton, DuostrapCheckboxRoot, DuostrapCheckboxIndicator, DuostrapLabelRoot],
+  duostrap: [
+    DuostrapButton,
+    DuostrapCheckboxRoot,
+    DuostrapCheckboxIndicator,
+    DuostrapLabelRoot,
+    DuostrapLiveRegionRoot,
+  ],
 } as const;
 for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
-  const [Button, Checkbox, Indicator, Label] = products[family];
+  const [Button, Checkbox, Indicator, Label, LiveRegion] = products[family];
   it(`${family} retains full editor and preferences props through edits and resets`, async () => {
     const content = createHomepageShowcase(family, 'wc', 'en', () => true);
     await loadPrototypes([...content.recipe.prototypeIds]);
@@ -132,16 +149,23 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
     const settle = async () => {
       for (let i = 0; i < 16; i++) await Promise.resolve();
     };
+    const settingsFeedback = ref('settings-feedback');
     const verify = () => {
+      expect(ref('settings-feedback')).toBe(settingsFeedback);
+      expect(settingsFeedback).toBeInstanceOf(LiveRegion);
+      expect(settingsFeedback.getAttribute('role')).toBe('status');
+      expect(settingsFeedback.getAttribute('aria-live')).toBe('polite');
+      expect(settingsFeedback.getAttribute('aria-atomic')).toBe('true');
+      expect(settingsFeedback.hasAttribute('tabindex')).toBe(false);
       if (family === 'shadcn') {
         for (const name of ['settings-note', 'editor-text']) {
-          const tokens = input(name).getAttribute('data-pui-style')?.split(/\s+/) ?? [];
+          const tokens = [...input(name).classList];
           expect(tokens).toContain('rounded-[var(--pui-radius-2xl)]');
           expect(tokens).toContain('resize-none');
           expect(tokens).toContain('bg-input/50');
           expect(tokens).not.toContain('resize-y');
           expect(tokens).not.toContain('shadow-xs');
-          expect(getElementProps(ref(name))).not.toHaveProperty('styleProfile');
+          expect(ref(name)).toHaveProperty('styleProfile', undefined);
         }
         const tabsList = host.querySelector<HTMLElement>('wc-shadcn-tabs-list')!;
         expect(tabsList.getAttribute('data-pui-style')?.split(/\s+/)).toContain('rounded-full');
@@ -179,6 +203,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
     };
     await settle();
     verify();
+    expect(settingsFeedback.textContent).toBe('No unsaved changes');
     const assertTextOwners = () => {
       // Direct WC rendering retains authored boxes inside detached content hosts.
       const owners = [...host.querySelectorAll('[data-home-text]')];
@@ -436,22 +461,24 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       expect(node.value).toBe('A meaningful edit');
       verify();
     }
+    expect(settingsFeedback.textContent).toBe('Unsaved changes');
     if (family === 'shadcn') {
       const editor = input('editor-text');
       const card = ref('editor-text').closest<HTMLElement>('wc-shadcn-card-root')!;
       const tabsList = card.querySelector<HTMLElement>('wc-shadcn-tabs-list')!;
       for (const styleProfile of ['new-york-v4', 'luma'] as const) {
         setElementProps(card, { styleProfile });
+        updateShadcnStyleScopeBridge(card, { styleProfile });
         await settle();
         expect(input('editor-text')).toBe(editor);
         expect(editor.value).toBe('A meaningful edit');
-        const tokens = editor.getAttribute('data-pui-style')?.split(/\s+/) ?? [];
+        const tokens = [...editor.classList];
         expect(tokens).toContain(styleProfile === 'luma' ? 'resize-none' : 'resize-y');
         expect(tokens).not.toContain(styleProfile === 'luma' ? 'resize-y' : 'resize-none');
         expect(tabsList.getAttribute('data-pui-style')?.split(/\s+/)).toContain(
           styleProfile === 'luma' ? 'rounded-full' : 'rounded-lg'
         );
-        expect(getElementProps(ref('editor-text'))).not.toHaveProperty('styleProfile');
+        expect(ref('editor-text')).toHaveProperty('styleProfile', undefined);
         expect(getElementProps(tabsList)).not.toHaveProperty('styleProfile');
       }
       const select = ref('settings-view');
@@ -460,6 +487,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       const note = input('settings-note');
       for (const styleProfile of ['new-york-v4', 'luma'] as const) {
         setElementProps(settingsCard, { styleProfile });
+        updateShadcnStyleScopeBridge(settingsCard, { styleProfile });
         await settle();
         expect(ref('settings-view')).toBe(select);
         expect(ref('settings-view-trigger')).toBe(trigger);
@@ -481,6 +509,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
     ref('settings-reset').click();
     await settle();
     expect(input('settings-note').value).toBe('');
+    expect(settingsFeedback.textContent).toBe('Defaults restored · No unsaved changes');
     verify();
   }, 20000);
 }

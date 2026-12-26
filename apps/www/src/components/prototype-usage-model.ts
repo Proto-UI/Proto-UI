@@ -9,9 +9,11 @@ import {
   getHostAdapterFactoryName,
 } from '../../../../packages/cli/src/services/emission/host-emission';
 import {
-  factory,
+  factory as f,
+  numberExpression,
   printSourceFile,
 } from '../../../../packages/cli/src/services/emission/typescript-printer';
+import { escapeMarkup, markupAttribute, markupElement, printMarkupList } from './example-markup';
 import type { PublicRuntimeId } from './PrototypePreviewer/runtimes/ids';
 import type {
   CodeExampleFile,
@@ -51,37 +53,15 @@ function snakeCase(name: string): string {
     .replace(/-/g, '_')
     .toLowerCase();
 }
-function kebab(name: string): string {
-  return name
-    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .replace(/_/g, '-')
-    .toLowerCase();
-}
 
-function escapeAttr(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function appendLabel(text: string, next: string): string {
+  // Keep authored spaces, separating adjacent labels only if neither supplies one.
+  return /\S$/.test(text) && /^\S/.test(next) ? text + ' ' + next : text + next;
 }
-
-function escapeText(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function indentBlock(value: string, pad = '  '): string {
-  return value
-    .split('\n')
-    .map((line) => (line ? pad + line : line))
-    .join('\n');
-}
-
-const f = factory;
 
 function printStatements(statements: readonly ts.Statement[]): string {
   return printSourceFile(
-    f.createSourceFile(
-      [...statements],
-      f.createToken(ts.SyntaxKind.EndOfFileToken),
-      ts.NodeFlags.None
-    )
+    f.createSourceFile(statements, f.createToken(ts.SyntaxKind.EndOfFileToken), ts.NodeFlags.None)
   );
 }
 
@@ -107,11 +87,7 @@ function jsonValueExpression(value: unknown): ts.Expression {
   if (value === null) return f.createNull();
   if (typeof value === 'boolean') return value ? f.createTrue() : f.createFalse();
   if (typeof value === 'string') return f.createStringLiteral(value);
-  if (typeof value === 'number') {
-    return value < 0
-      ? f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(-value))
-      : f.createNumericLiteral(value);
-  }
+  if (typeof value === 'number') return numberExpression(value);
   if (Array.isArray(value)) {
     return f.createArrayLiteralExpression(value.map(jsonValueExpression), false);
   }
@@ -120,33 +96,25 @@ function jsonValueExpression(value: unknown): ts.Expression {
       Object.entries(value)
         .filter(([, v]) => v !== undefined)
         .map(([key, v]) => {
-          const name = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
-            ? f.createIdentifier(key)
-            : f.createStringLiteral(key);
+          const name =
+            key === '__proto__'
+              ? f.createComputedPropertyName(f.createStringLiteral(key))
+              : /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
+                ? f.createIdentifier(key)
+                : f.createStringLiteral(key);
           return f.createPropertyAssignment(name, jsonValueExpression(v));
         }),
       false
     );
   }
-  throw new Error(
-    `[PrototypeUsage] Cannot emit non-JSON prop value for setElementProps: ${typeof value}`
-  );
+  throw new Error(`[PrototypeUsage] Cannot emit non-JSON prop value: ${typeof value}`);
 }
 
-function constAdaptBindingStatement(localName: string, prototypeImport: string): ts.Statement {
+function constBindingStatement(localName: string, value: ts.Expression): ts.Statement {
   return f.createVariableStatement(
     undefined,
     f.createVariableDeclarationList(
-      [
-        f.createVariableDeclaration(
-          f.createIdentifier(localName),
-          undefined,
-          undefined,
-          f.createCallExpression(f.createIdentifier('adapt'), undefined, [
-            f.createIdentifier(prototypeImport),
-          ])
-        ),
-      ],
+      [f.createVariableDeclaration(f.createIdentifier(localName), undefined, undefined, value)],
       ts.NodeFlags.Const
     )
   );
@@ -229,101 +197,171 @@ function collectUsedItemIndices(nodes: readonly PrototypeUsageTreeNode[], into: 
   }
 }
 
-function renderJsxTree(
+function reactAppStatement(
   nodes: readonly PrototypeUsageTreeNode[],
   tagOf: (i: number) => string
-): string {
-  return nodes
-    .map((node) => {
-      if (node.kind === 'text') {
-        const text = node.text.trim();
-        return /[{}]/.test(text) ? `{${JSON.stringify(text)}}` : escapeText(text);
-      }
-      const tag = node.isProto ? tagOf(node.itemIdx) : node.tag;
-      const attrs: string[] = [];
-      if (node.className) attrs.push(`className="${escapeAttr(node.className)}"`);
+): ts.FunctionDeclaration {
+  function jsxName(name: string): ts.Identifier {
+    if (!/^[A-Za-z_$][\w$-]*$/.test(name)) {
+      throw new Error(`[PrototypeUsage] Invalid JSX name: ${name}`);
+    }
+    return f.createIdentifier(name);
+  }
+
+  function attribute(name: string, value: unknown): ts.JsxAttribute {
+    const initializer =
+      typeof value === 'string' && !/[<>"\n\r{}&]/.test(value)
+        ? f.createStringLiteral(value)
+        : f.createJsxExpression(undefined, jsonValueExpression(value));
+    return f.createJsxAttribute(jsxName(name), initializer);
+  }
+
+  function textChild(text: string): ts.JsxChild {
+    if (/^\s|\s$|[<>{}&\r\n]/.test(text)) {
+      return f.createJsxExpression(undefined, f.createStringLiteral(text));
+    }
+    return f.createJsxText(text);
+  }
+
+  function element(
+    node: Extract<PrototypeUsageTreeNode, { kind: 'element' }>,
+    depth: number
+  ): ts.JsxElement | ts.JsxSelfClosingElement {
+    const tag = jsxName(node.isProto ? tagOf(node.itemIdx) : node.tag);
+    const attrs: ts.JsxAttribute[] = [];
+    if (node.className) attrs.push(attribute('className', node.className));
+    for (const [key, value] of Object.entries(node.props)) {
       if (node.isProto) {
-        for (const [key, value] of Object.entries(node.props)) {
-          if (value === undefined || value === null) continue;
-          if (typeof value === 'string' && !/[<>"\n\r{}&]/.test(value)) {
-            attrs.push(`${key}="${value}"`);
-          } else {
-            attrs.push(`${key}={${JSON.stringify(value)}}`);
-          }
-        }
+        if (value !== undefined && value !== null) attrs.push(attribute(key, value));
       } else {
-        for (const [key, value] of Object.entries(node.props)) {
-          const name = key === 'tabindex' ? 'tabIndex' : key;
-          attrs.push(`${name}="${escapeAttr(String(value))}"`);
-        }
+        attrs.push(attribute(key === 'tabindex' ? 'tabIndex' : key, String(value)));
       }
-      const attrText = attrs.length ? ` ${attrs.join(' ')}` : '';
-      const children = node.children.filter(
-        (child) => !(child.kind === 'text' && !child.text.trim())
-      );
-      if (children.length === 0) return `<${tag}${attrText} />`;
-      if (children.every((child) => child.kind === 'text')) {
-        const text = children
-          .map((child) => (child.kind === 'text' ? child.text.trim() : ''))
-          .filter(Boolean)
-          .join(' ');
-        if (!/[{}]/.test(text)) return `<${tag}${attrText}>${escapeText(text)}</${tag}>`;
-        return `<${tag}${attrText}>${children
-          .map((child) =>
-            child.kind === 'text' && child.text.trim()
-              ? `{${JSON.stringify(child.text.trim())}}`
-              : ''
-          )
-          .join('')}</${tag}>`;
+    }
+    const attributes = f.createJsxAttributes(attrs);
+    const children = childNodes(node.children, depth);
+    if (!children.length) return f.createJsxSelfClosingElement(tag, undefined, attributes);
+    return f.createJsxElement(
+      f.createJsxOpeningElement(tag, undefined, attributes),
+      children,
+      f.createJsxClosingElement(tag)
+    );
+  }
+
+  function childNodes(list: readonly PrototypeUsageTreeNode[], depth: number): ts.JsxChild[] {
+    if (!list.length) return [];
+    const children: ts.JsxChild[] = [];
+    const indent = '\n' + '  '.repeat(depth + 1);
+    let text = '';
+    for (const child of list) {
+      if (child.kind === 'text') {
+        text = appendLabel(text, child.text);
+        continue;
       }
-      const body = children.map((child) => indentBlock(renderJsxTree([child], tagOf))).join('\n');
-      return `<${tag}${attrText}>\n${body}\n</${tag}>`;
-    })
-    .join('\n');
+      if (text) {
+        children.push(f.createJsxText(indent, true), textChild(text));
+        text = '';
+      }
+      children.push(f.createJsxText(indent, true), element(child, depth + 1));
+    }
+    if (!children.length) return text ? [textChild(text)] : [];
+    if (text) children.push(f.createJsxText(indent, true), textChild(text));
+    children.push(f.createJsxText('\n' + '  '.repeat(depth), true));
+    return children;
+  }
+
+  const root = nodes[0];
+  const body =
+    root && nodes.length === 1
+      ? root.kind === 'text'
+        ? f.createStringLiteral(root.text)
+        : element(root, 2)
+      : f.createJsxFragment(
+          f.createJsxOpeningFragment(),
+          childNodes(nodes, 2),
+          f.createJsxJsxClosingFragment()
+        );
+  return f.createFunctionDeclaration(
+    [f.createModifier(ts.SyntaxKind.ExportKeyword), f.createModifier(ts.SyntaxKind.DefaultKeyword)],
+    undefined,
+    'App',
+    undefined,
+    [],
+    undefined,
+    f.createBlock([f.createReturnStatement(body)], true)
+  );
 }
 
-function renderTemplateTree(
+type ElementProps = { id: string; props: Record<string, unknown> };
+
+/** A WC has an explicit end tag and receives its typed props from the companion script. */
+function markupNodes(
   nodes: readonly PrototypeUsageTreeNode[],
-  tagOf: (i: number) => string
-): string {
-  return nodes
-    .map((node) => {
-      if (node.kind === 'text') return escapeText(node.text.trim());
-      const tag = node.isProto ? tagOf(node.itemIdx) : node.tag;
-      const attrs: string[] = [];
-      if (node.className) attrs.push(`class="${escapeAttr(node.className)}"`);
-      if (node.isProto) {
-        for (const [key, value] of Object.entries(node.props)) {
-          if (value === undefined || value === null) continue;
-          if (typeof value === 'string' && !/["'\n<>]/.test(value)) {
-            attrs.push(`${kebab(key)}="${value}"`);
-          } else {
-            attrs.push(`:${kebab(key)}="${escapeAttr(JSON.stringify(value))}"`);
-          }
-        }
-      } else {
-        for (const [key, value] of Object.entries(node.props)) {
-          attrs.push(`${key}="${escapeAttr(String(value))}"`);
-        }
+  tagOf: (i: number) => string,
+  wcProps?: ElementProps[]
+): ts.JsxChild[] {
+  const vue = wcProps === undefined;
+  function attribute(name: string, value: unknown) {
+    if (typeof value === 'string' && (!vue || !/["'\n\r<>]|\{\{/.test(value)))
+      return markupAttribute(name, value);
+    return markupAttribute(':' + name, JSON.stringify(value));
+  }
+
+  function element(node: Extract<PrototypeUsageTreeNode, { kind: 'element' }>, depth: number) {
+    const tag = node.isProto ? tagOf(node.itemIdx) : node.tag;
+    const attrs: ts.JsxAttribute[] = [];
+    if (node.className) attrs.push(attribute('class', node.className));
+    if (node.isProto && wcProps) {
+      const entries = Object.entries(node.props).filter(([, value]) => value != null);
+      if (entries.length) {
+        const id = 'example-node-' + (wcProps.length + 1);
+        attrs.push(markupAttribute('id', id));
+        wcProps.push({ id, props: Object.fromEntries(entries) });
       }
-      const attrText = attrs.length ? ` ${attrs.join(' ')}` : '';
-      const children = node.children.filter(
-        (child) => !(child.kind === 'text' && !child.text.trim())
-      );
-      if (children.length === 0) return `<${tag}${attrText} />`;
-      if (children.every((child) => child.kind === 'text')) {
-        const text = children
-          .map((child) => (child.kind === 'text' ? child.text.trim() : ''))
-          .filter(Boolean)
-          .join(' ');
-        return `<${tag}${attrText}>${escapeText(text)}</${tag}>`;
+    } else {
+      // Vue preserves undeclared SFC keys in attrs. Both adapters read protocol props there.
+      for (const [key, value] of Object.entries(node.props)) {
+        if (!node.isProto) attrs.push(attribute(key, String(value)));
+        else if (value != null) attrs.push(attribute(key, value));
       }
-      const body = children
-        .map((child) => indentBlock(renderTemplateTree([child], tagOf)))
-        .join('\n');
-      return `<${tag}${attrText}>\n${body}\n</${tag}>`;
-    })
-    .join('\n');
+    }
+    const attributes = f.createJsxAttributes(attrs);
+    if (!node.children.length && vue)
+      return f.createJsxSelfClosingElement(f.createIdentifier(tag), undefined, attributes);
+    return markupElement(tag, attributes, children(node.children, depth + 1));
+  }
+
+  function children(list: readonly PrototypeUsageTreeNode[], depth: number): ts.JsxChild[] {
+    const out: ts.JsxChild[] = [];
+    const block = list.length > 0 && list.every((child) => child.kind === 'element');
+    let text = '';
+    const flush = () => {
+      if (!text) return;
+      // Vue 2 decodes entities before scanning for interpolation. A quoted expression
+      // also keeps whitespace which the template compiler would otherwise collapse.
+      if (vue && /\{\{|^\s|\s$|\s\s|[\r\n\t]/.test(text)) {
+        const literal = JSON.stringify(text).replace(
+          /[{}<>&]/g,
+          (char) => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0')
+        );
+        out.push(f.createJsxText('{{ '), f.createJsxText(literal), f.createJsxText(' }}'));
+      } else out.push(f.createJsxText(escapeMarkup(text)));
+      text = '';
+    };
+    for (const child of list) {
+      if (child.kind === 'text') {
+        text = appendLabel(text, child.text);
+        continue;
+      }
+      flush();
+      if (block && (depth || out.length))
+        out.push(f.createJsxText('\n' + '  '.repeat(depth), true));
+      out.push(element(child, depth));
+    }
+    flush();
+    if (block && depth) out.push(f.createJsxText('\n' + '  '.repeat(depth - 1), true));
+    return out;
+  }
+  return children(nodes, vue ? 1 : 0);
 }
 
 function renderWcFiles(
@@ -332,50 +370,16 @@ function renderWcFiles(
   cssImportPath: string | null,
   setupStatements: readonly ts.Statement[]
 ): readonly CodeExampleFile[] {
-  const propsNodes: { id: string; props: Record<string, unknown> }[] = [];
-  let counter = 0;
-  const renderHtml = (list: readonly PrototypeUsageTreeNode[]): string =>
-    list
-      .map((node) => {
-        if (node.kind === 'text') return escapeText(node.text.trim());
-        const tag = node.isProto ? tagOf(node.itemIdx) : node.tag;
-        const attrs: string[] = [];
-        if (node.className) attrs.push(`class="${escapeAttr(node.className)}"`);
-        if (!node.isProto) {
-          for (const [key, value] of Object.entries(node.props)) {
-            attrs.push(`${key}="${escapeAttr(String(value))}"`);
-          }
-        }
-        if (node.isProto) {
-          const clean: Record<string, unknown> = {};
-          for (const [key, value] of Object.entries(node.props)) {
-            if (value !== undefined && value !== null) clean[key] = value;
-          }
-          if (Object.keys(clean).length > 0) {
-            const id = `example-node-${++counter}`;
-            attrs.push(`id="${id}"`);
-            propsNodes.push({ id, props: clean });
-          }
-        }
-        const attrText = attrs.length ? ` ${attrs.join(' ')}` : '';
-        const children = node.children.filter(
-          (child) => !(child.kind === 'text' && !child.text.trim())
-        );
-        // Custom elements always use explicit closing tags in HTML documents.
-        if (children.length === 0) return `<${tag}${attrText}></${tag}>`;
-        if (children.every((child) => child.kind === 'text')) {
-          const text = children
-            .map((child) => (child.kind === 'text' ? child.text.trim() : ''))
-            .filter(Boolean)
-            .join(' ');
-          return `<${tag}${attrText}>${escapeText(text)}</${tag}>`;
-        }
-        const body = children.map((child) => indentBlock(renderHtml([child]))).join('\n');
-        return `<${tag}${attrText}>\n${body}\n</${tag}>`;
-      })
-      .join('\n');
-
-  const htmlBody = renderHtml(nodes);
+  const propsNodes: ElementProps[] = [];
+  const html = markupNodes(nodes, tagOf, propsNodes);
+  const script = markupElement(
+    'script',
+    f.createJsxAttributes([
+      markupAttribute('type', 'module'),
+      markupAttribute('src', '/src/main.ts'),
+    ]),
+    []
+  );
   const statements: ts.Statement[] = [];
   if (cssImportPath) statements.push(sideEffectImportStatement(cssImportPath));
   if (propsNodes.length > 0) {
@@ -392,7 +396,12 @@ function renderWcFiles(
     {
       name: 'index.html',
       lang: 'html',
-      code: `${htmlBody}\n<script type="module" src="/src/main.ts"></script>\n`,
+      code: printMarkupList([
+        ...html,
+        f.createJsxText('\n', true),
+        script,
+        f.createJsxText('\n', true),
+      ]),
     },
   ];
 }
@@ -403,134 +412,94 @@ export function renderPageAppFiles(
 ): Record<PublicRuntimeId, readonly CodeExampleFile[]> {
   const cssImportPath = spec.family === 'lucide' ? null : './styles/proto-ui-style.css';
   const out = {} as Record<PublicRuntimeId, readonly CodeExampleFile[]>;
+  const used = new Set<number>();
+  collectUsedItemIndices(spec.tree, used);
+  const usedItems = spec.items.filter((_, index) => used.has(index));
+  const protoImport =
+    spec.mode === 'package'
+      ? namedImportStatement(spec.packageImport, [
+          ...new Set(usedItems.map((item) => item.prototypeImport)),
+        ])
+      : null;
 
-  if (spec.mode !== 'package') {
-    for (const host of HOSTS) {
-      const used = new Set<number>();
-      collectUsedItemIndices(spec.tree, used);
-      const usedItems = spec.items.filter((_, index) => used.has(index));
-      if (host === 'react') {
-        const tagOf = (i: number) => spec.items[i]!.reactExport;
-        const names = usedItems.map((item) => item.reactExport);
-        const scriptStatements: ts.Statement[] = [];
-        if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
-        scriptStatements.push(namedImportStatement('../proto-ui/components/react', names));
-        const script = printStatements(scriptStatements).trimEnd();
-        const code = `${script}\n\nexport default function App() {\n  return (\n${indentBlock(
-          renderJsxTree(spec.tree, tagOf),
-          '    '
-        )}\n  );\n}\n`;
-        out[host] = [{ name: 'src/App.tsx', lang: 'tsx', code }];
-      } else if (host === 'vue') {
-        const tagOf = (i: number) => spec.items[i]!.vueExport;
-        const names = usedItems.map((item) => item.vueExport);
-        const scriptStatements: ts.Statement[] = [];
-        if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
-        scriptStatements.push(namedImportStatement('../proto-ui/components/vue', names));
-        const script = printStatements(scriptStatements).trimEnd();
-        const tpl = indentBlock(renderTemplateTree(spec.tree, tagOf));
-        out[host] = [
-          {
-            name: 'src/App.vue',
-            lang: 'vue',
-            code: `<script setup lang="ts">\n${script}\n</script>\n\n<template>\n${tpl}\n</template>\n`,
-          },
-        ];
-      } else if (host === 'vue2') {
-        const tagOf = (i: number) => spec.items[i]!.vueExport;
-        const names = usedItems.map((item) => item.vueExport);
-        const scriptStatements: ts.Statement[] = [];
-        if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
-        scriptStatements.push(namedImportStatement('../proto-ui/components/vue2', names));
-        const script = printStatements(scriptStatements).trimEnd();
-        const tpl = indentBlock(renderTemplateTree(spec.tree, tagOf));
-        const components = names.map((name) => `    ${name},`).join('\n');
-        out[host] = [
-          {
-            name: 'src/App.vue',
-            lang: 'vue',
-            code: `<script lang="ts">\n${script}\n\nexport default {\n  components: {\n${components}\n  },\n};\n</script>\n\n<template>\n${tpl}\n</template>\n`,
-          },
-        ];
-      } else {
-        const tagOf = (i: number) => spec.items[i]!.elementName;
-        out[host] = renderWcFiles(spec.tree, tagOf, cssImportPath, [
-          sideEffectImportStatement('../proto-ui/components/wc'),
-        ]);
-      }
-    }
-    return out;
-  }
-
-  // Direct package mode: bind prototypes through shared adapter AST helpers.
   for (const host of HOSTS) {
-    const used = new Set<number>();
-    collectUsedItemIndices(spec.tree, used);
-    const usedItems = spec.items.filter((_, index) => used.has(index));
-    const importNames = [...new Set(usedItems.map((item) => item.prototypeImport))];
-    const protoImport = namedImportStatement(spec.packageImport, importNames);
-    if (host === 'react' || host === 'vue') {
-      const tagOf = (i: number) => spec.items[i]!.reactExport;
-      const scriptStatements: ts.Statement[] = [];
-      if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
-      scriptStatements.push(...createHostImportStatements(host), protoImport);
-      const adapterStatement = createAppAdapterStatement(host);
-      if (adapterStatement) scriptStatements.push(adapterStatement);
-      for (const item of usedItems) {
-        scriptStatements.push(constAdaptBindingStatement(item.reactExport, item.prototypeImport));
-      }
-      const script = printStatements(scriptStatements).trimEnd();
-      if (host === 'react') {
-        const jsx = renderJsxTree(spec.tree, tagOf);
-        out[host] = [
-          {
-            name: 'src/App.tsx',
-            lang: 'tsx',
-            code: `${script}\n\nexport default function App() {\n  return (\n${indentBlock(
-              jsx,
-              '    '
-            )}\n  );\n}\n`,
-          },
-        ];
-      } else {
-        const tpl = indentBlock(renderTemplateTree(spec.tree, tagOf));
-        out[host] = [
-          {
-            name: 'src/App.vue',
-            lang: 'vue',
-            code: `<script setup lang="ts">\n${script}\n</script>\n\n<template>\n${tpl}\n</template>\n`,
-          },
-        ];
-      }
-    } else if (host === 'vue2') {
-      const tagOf = (i: number) => spec.items[i]!.vueExport;
-      const scriptStatements: ts.Statement[] = [];
-      if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
-      scriptStatements.push(...createHostImportStatements(host), protoImport);
-      const adapterStatement = createAppAdapterStatement(host);
-      if (adapterStatement) scriptStatements.push(adapterStatement);
-      const script = printStatements(scriptStatements).trimEnd();
-      const compLines = usedItems.map(
-        (item) => `    ${item.vueExport}: adapt(${item.prototypeImport}),`
-      );
-      const tpl = indentBlock(renderTemplateTree(spec.tree, tagOf));
-      out[host] = [
-        {
-          name: 'src/App.vue',
-          lang: 'vue',
-          code: `<script lang="ts">\n${script}\n\nexport default {\n  components: {\n${compLines.join(
-            '\n'
-          )}\n  },\n};\n</script>\n\n<template>\n${tpl}\n</template>\n`,
-        },
-      ];
-    } else {
-      const tagOf = (i: number) => spec.items[i]!.elementName;
-      const setupStatements: ts.Statement[] = [...createHostImportStatements(host), protoImport];
-      for (const item of usedItems) {
-        setupStatements.push(wcRegistrationStatement(item.prototypeImport, item.elementName));
-      }
-      out[host] = renderWcFiles(spec.tree, tagOf, cssImportPath, setupStatements);
+    const facade = `../proto-ui/components/${host}`;
+    if (host === 'wc') {
+      const setup = protoImport
+        ? [
+            ...createHostImportStatements(host),
+            protoImport,
+            ...usedItems.map((item) =>
+              wcRegistrationStatement(item.prototypeImport, item.elementName)
+            ),
+          ]
+        : [sideEffectImportStatement(facade)];
+      out.wc = renderWcFiles(spec.tree, (i) => spec.items[i]!.elementName, cssImportPath, setup);
+      continue;
     }
+
+    const binding = host === 'react' ? 'reactExport' : 'vueExport';
+    const tagOf = (i: number) => spec.items[i]![binding];
+    const scriptStatements: ts.Statement[] = [];
+    const registrations: ts.ObjectLiteralElementLike[] | undefined =
+      host === 'vue2' ? [] : undefined;
+    if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
+    if (protoImport) {
+      scriptStatements.push(...createHostImportStatements(host), protoImport);
+      const adapterStatement = createAppAdapterStatement(host);
+      if (adapterStatement) scriptStatements.push(adapterStatement);
+      for (const item of usedItems) {
+        const component = f.createCallExpression(f.createIdentifier('adapt'), undefined, [
+          f.createIdentifier(item.prototypeImport),
+        ]);
+        if (registrations)
+          registrations.push(f.createPropertyAssignment(item.vueExport, component));
+        else scriptStatements.push(constBindingStatement(item[binding], component));
+      }
+    } else {
+      const names = usedItems.map((item) => item[binding]);
+      scriptStatements.push(namedImportStatement(facade, names));
+      if (registrations) {
+        for (const name of names) registrations.push(f.createShorthandPropertyAssignment(name));
+      }
+    }
+    if (host === 'react') {
+      scriptStatements.push(reactAppStatement(spec.tree, tagOf));
+      out.react = [{ name: 'src/App.tsx', lang: 'tsx', code: printStatements(scriptStatements) }];
+      continue;
+    }
+    if (registrations) {
+      const components = f.createPropertyAssignment(
+        'components',
+        f.createObjectLiteralExpression(registrations, true)
+      );
+      scriptStatements.push(
+        f.createExportAssignment(
+          undefined,
+          false,
+          f.createObjectLiteralExpression([components], true)
+        )
+      );
+    }
+    const scriptAttrs = [markupAttribute('lang', 'ts')];
+    if (host === 'vue') scriptAttrs.unshift(markupAttribute('setup'));
+    const script = markupElement('script', f.createJsxAttributes(scriptAttrs), [
+      f.createJsxText('\n', true),
+      f.createJsxText(printStatements(scriptStatements).trimEnd()),
+      f.createJsxText('\n', true),
+    ]);
+    const template = markupElement(
+      'template',
+      f.createJsxAttributes([]),
+      markupNodes(spec.tree, tagOf)
+    );
+    const code = printMarkupList([
+      script,
+      f.createJsxText('\n\n', true),
+      template,
+      f.createJsxText('\n', true),
+    ]);
+    out[host] = [{ name: 'src/App.vue', lang: 'vue', code }];
   }
   return out;
 }
@@ -570,12 +539,12 @@ export function buildPagePrototypeUsage(
     const adapter = getAdapter(host)!;
     const targetExport =
       host === 'wc'
-        ? spec.items[0]!.wcExport
+        ? mode === 'package'
+          ? spec.items[0]!.prototypeImport
+          : spec.items[0]!.wcExport
         : host === 'react'
           ? spec.items[0]!.reactExport
           : spec.items[0]!.vueExport;
-    const packageTargetExport =
-      host === 'wc' ? spec.items[0]!.prototypeImport : spec.items[0]!.reactExport;
     return {
       host,
       targetLabel: TARGET_LABELS[host],
@@ -591,7 +560,7 @@ export function buildPagePrototypeUsage(
         : {}),
       adapterPackage: adapter.packageName,
       adapterFactory: getHostAdapterFactoryName(host),
-      targetExport: mode === 'package' ? packageTargetExport : targetExport,
+      targetExport,
       elementTag: host === 'wc' ? spec.items[0]!.elementName : undefined,
       appFiles: appFilesByHost[host],
     };

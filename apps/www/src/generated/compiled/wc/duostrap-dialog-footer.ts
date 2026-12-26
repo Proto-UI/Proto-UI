@@ -5,7 +5,10 @@ import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface Base_dialogParts {
-    readonly root: {};
+    readonly root: {
+        readonly toggle: (a0: string, a1: string) => void;
+        readonly close: (a0: string, a1: string) => void;
+    };
     readonly trigger: {};
     readonly mask: {};
     readonly content: {};

@@ -35,7 +35,7 @@ async function traceRules({ target, name }) {
       dispose = () => app.unmount();
     }
     const button = host.querySelector('button');
-    const classes = () => [...button.classList].sort().join(' ');
+    const classes = () => [...button.classList].join(' ');
     const steps = [classes()];
     for (let press = 0; press < 2; press++) {
       target === 'react' ? flushSync(() => button.click()) : button.click();
@@ -81,16 +81,48 @@ test('root style rules merge by group in authored order and withdraw in every na
       typecheckNativeModule([authored, modules.reversed], target);
       assert.deepEqual(await inputTraces(browser, target, 'StyleRules', modules, traceRules), {
         authored: {
-          plain: ['base p-2', 'base on p-4', 'base p-2'],
-          strong: ['base p-8', 'base on p-8', 'base p-8'],
+          plain: ['p-2 base', 'p-4 base on', 'p-2 base'],
+          strong: ['p-8 base', 'p-8 base on', 'p-8 base'],
         },
         reversed: {
-          plain: ['base p-2', 'base on p-4', 'base p-2'],
-          strong: ['base p-8', 'base on p-4', 'base p-8'],
+          plain: ['p-2 base', 'p-4 base on', 'p-2 base'],
+          strong: ['p-8 base', 'p-4 base on', 'p-8 base'],
         },
         concatenated: {
-          plain: ['base p-2', 'base on p-2 p-4', 'base p-2'],
-          strong: ['base p-2 p-8', 'base on p-2 p-4 p-8', 'base p-2 p-8'],
+          plain: ['p-2 base', 'p-2 base p-4 on', 'p-2 base'],
+          strong: ['p-2 base p-8', 'p-2 base p-4 on p-8', 'p-2 base p-8'],
+        },
+      });
+    });
+});
+
+test('literal groups preserve first position and last active value across toggles', async (t) => {
+  const rules = styleRuleSource([
+    `def.rule({ when: read => read.get(props.strong), style: tw("p-8 text-sm") });`,
+    `def.rule({ when: read => read.get(active), style: tw("p-4 text-lg on") });`,
+    `def.rule({ when: read => !read.get(props.strong), style: tw("font-medium") });`,
+    `def.rule({ when: read => !read.get(active), style: tw("text-xs") });`,
+    `def.rule({ when: read => read.get(props.strong), style: tw("font-bold") });`,
+  ]);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of nativeInputTargets)
+    await t.test(target, async () => {
+      const compiled = emitters[target](rules);
+      assert.doesNotMatch(compiled, /\bmergeTwTokensV0\b/);
+      typecheckNativeModule([compiled], target);
+      assert.deepEqual(await inputTraces(browser, target, 'StyleRules', { compiled }, traceRules), {
+        compiled: {
+          plain: [
+            'p-2 base font-medium text-xs',
+            'p-4 base text-lg on font-medium',
+            'p-2 base font-medium text-xs',
+          ],
+          strong: [
+            'p-8 base text-xs font-bold',
+            'p-4 base text-lg on font-bold',
+            'p-8 base text-xs font-bold',
+          ],
         },
       });
     });

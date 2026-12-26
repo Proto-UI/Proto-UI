@@ -3,7 +3,7 @@
 import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createAccessiblePartRelations}from"@proto.ui/compiler/support/anatomy";import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";
 import{bindReattachableViewEpoch}from"@proto.ui/compiler/support/elements";import{createTextControl}from"@proto.ui/compiler/support/native-controls";
-import{colorSchemeObserver}from"@proto.ui/compiler/support/preferences";import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
+import{colorSchemeObserver}from"@proto.ui/compiler/support/preferences";import{createFocusTarget}from"@proto.ui/compiler/support/traits";
 import{omittedInput,ownMember,presentInput,prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,
 readFallbackText,readNumber,readObject,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";function bind(runtime,dom){
 const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,
@@ -19,19 +19,23 @@ o,"value",$o),$o+".value")})}})(readObject($v,$o))}function readData9($v,$o){ret
 ".inputType"),selection:readData8(ownMember(o,"selection",$o),$o+".selection"),type:readText(ownMember(o,"type",$o),$o+".type"),value:readText(
 ownMember(o,"value",$o),$o+".value")}))(readObject($v,$o))}function init___authoring_controlledMode(value_3){return value_3.kind==="\
 present"}function init_value(value_3,defaultValue_2){const controlled=value_3;return controlled.kind==="present"?controlled.value:defaultValue_2}
-return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindReattachableViewEpoch(
-(_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>!(disabledRef.
-current||disabledRef.current)),$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0]))},
-$owner.read().preferenceSource),$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(onEdit($facts))}),$partRelations.attach(
-void 0,_root,$signal),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.
-current||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||
-observeNativeAction(onLabelActivate())))})},()=>observeCallback(retireComposition(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(
-null),[$bindView]);const $published=useFallbackInputs($prev=>({value:props.value===void 0?omittedInput:presentInput(readText(props.value,
-"BrutalistInputRoot.value")),defaultValue:readFallbackText(Object.hasOwn(props,"defaultValue"),props.defaultValue,prevProp($prev,"de\
-faultValue"),""),disabled:readFallbackBool(Object.hasOwn(props,"disabled"),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(
-Object.hasOwn(props,"readOnly"),props.readOnly,prevProp($prev,"readOnly"),!1),placeholder:readFallbackText(Object.hasOwn(props,"plac\
-eholder"),props.placeholder,prevProp($prev,"placeholder"),""),required:readFallbackBool(Object.hasOwn(props,"required"),props.required,
-prevProp($prev,"required"),!1),name:readFallbackText(Object.hasOwn(props,"name"),props.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(
+const $tokens=["flex","h-10","w-full","rounded-base","border-2","border-border","bg-secondary-background","px-3","py-2","text-sm","f\
+ont-sans","font-medium","text-foreground","placeholder:text-muted-foreground","selection:bg-main","selection:text-main-foreground","\
+outline-none","forced-colors-focus-outline","ring-2","ring-offset-2","ring-offset-background","ring-ring","ring-black","bg-muted","c\
+ursor-not-allowed","opacity-50"],$groups=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,6,23,24];return forwardRef((props,ref)=>{
+previewLayout(()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindReattachableViewEpoch((_root,$signal)=>{$focusTarget.
+attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>!(disabledRef.current||disabledRef.
+current)),$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0]))},$owner.
+read().preferenceSource),$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(onEdit($facts))}),$partRelations.attach(void 0,
+_root,$signal),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||
+($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(
+onLabelActivate())))})},()=>observeCallback(retireComposition(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);
+const $published=useFallbackInputs($prev=>({value:props.value===void 0?omittedInput:presentInput(readText(props.value,"BrutalistInpu\
+tRoot.value")),defaultValue:readFallbackText(Object.hasOwn(props,"defaultValue"),props.defaultValue,prevProp($prev,"defaultValue"),""),
+disabled:readFallbackBool(Object.hasOwn(props,"disabled"),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(Object.
+hasOwn(props,"readOnly"),props.readOnly,prevProp($prev,"readOnly"),!1),placeholder:readFallbackText(Object.hasOwn(props,"placeholder"),
+props.placeholder,prevProp($prev,"placeholder"),""),required:readFallbackBool(Object.hasOwn(props,"required"),props.required,prevProp(
+$prev,"required"),!1),name:readFallbackText(Object.hasOwn(props,"name"),props.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(
 Object.hasOwn(props,"autoComplete"),props.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackNumber(Object.hasOwn(
 props,"minLength"),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackNumber(Object.hasOwn(props,"maxLength"),props.
 maxLength,prevProp($prev,"maxLength"),-1),inputMode:readFallbackEnum(Object.hasOwn(props,"inputMode"),props.inputMode,prevProp($prev,
@@ -87,17 +91,14 @@ preference_colorSchemeRef.current=preference_colorScheme_2)})):disposed}const[$p
 useLayoutEffect(()=>$partRelations.sync(void 0,[{kind:"id",attribute:"aria-labelledby",targetId:$published.labelledBy,mode:"append"},
 {kind:"id",attribute:"aria-describedby",targetId:$published.describedBy,mode:"append"}]),[$published.labelledBy,$published.describedBy]);
 const[$labelParticipant]=useState(()=>createLabelParticipant());useLayoutEffect(()=>$labelParticipant.update(props.instanceAssociations),
-[props.instanceAssociations,props.instanceAssociations?.controlLabel]);const $t=[];$t.push(..."flex h-10 w-full rounded-base border-\
-2 border-border bg-secondary-background px-3 py-2 text-sm font-sans font-medium text-foreground placeholder:text-muted-foreground se\
-lection:bg-main selection:text-main-foreground".split(" ")),focusVisible&&($t.push(..."outline-none forced-colors-focus-outline ring\
--2 ring-offset-2 ring-offset-background".split(" ")),preference_colorScheme!=="dark"?$t.push("ring-black"):$t.push("ring-ring")),readOnly&&
-$t.push("bg-muted"),disabled&&$t.push("cursor-not-allowed","opacity-50"),useCreatedActions($owner,()=>{observeNativeAction(syncProps())});
-const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get value(){return $owner.read(),
-valueRef.current},get disabled(){return $owner.read(),disabledRef.current},get readOnly(){return $owner.read(),readOnlyRef.current},
-get composing(){return $owner.read(),composingRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){
-return $owner.read(),focusVisibleRef.current},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){
-$focusTarget.focusSelf(options)},blurSelf(){$focusTarget.blurSelf()}}),[$owner],createElement("input",{...props.previewRoot,ref:$bindView.
-view,className:[mergeTwTokensV0($t).tokens.join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,
-"BrutalistInputRoot.styleProjection")?.(Object.freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:
-0,role:"textbox","aria-label":$published.ariaLabel||void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"\
-false"}))})}export{bind as default};
+[props.instanceAssociations,props.instanceAssociations?.controlLabel]);const $t=[];$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15),focusVisible&&
+($t.push(16,17,18,19,20),preference_colorScheme!=="dark"?$t.push(22):$t.push(21)),readOnly&&$t.push(23),disabled&&$t.push(24,25);const $merged=new Map;
+for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);useCreatedActions($owner,()=>{observeNativeAction(syncProps())});const $handle=useRef(
+null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get value(){return $owner.read(),valueRef.current},get disabled(){
+return $owner.read(),disabledRef.current},get readOnly(){return $owner.read(),readOnlyRef.current},get composing(){return $owner.read(),
+composingRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.
+current},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},
+blurSelf(){$focusTarget.blurSelf()}}),[$owner],createElement("input",{...props.previewRoot,ref:$bindView.view,className:[[...$merged.
+values()].join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"BrutalistInputRoot.stylePro\
+jection")?.(Object.freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:0,role:"textbox","aria-lab\
+el":$published.ariaLabel||void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};

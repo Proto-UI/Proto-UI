@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   collectPrototypeIds,
   type DemoSpec,
+  type DemoRuntimeApi,
+  type DemoNode,
 } from '../../../../apps/www/src/components/PrototypePreviewer/demo-types';
 import { loadPrototypes } from '../../../../apps/www/src/components/PrototypePreviewer/prototype-modules';
 import { renderDemo } from '../../../../apps/www/src/components/PrototypePreviewer/demo-renderer';
@@ -39,15 +41,46 @@ async function completeTransitions(...elements: Array<HTMLElement | null>): Prom
 }
 
 describe('PrototypePreviewer demo-renderer / wc', () => {
-  it('keeps the Textarea demo ref on the boundary and projects visual classes to the control', async () => {
-    await loadPrototypes(['base-textarea-root']);
+  it('keeps the Textarea demo ref on the default WC boundary', async () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
-    const session = await renderDemo({ runtime: 'wc', demo: baseTextareaDemo as any, host });
-    await settle();
-
+    const session = await renderDemo({ runtime: 'wc', demo: baseTextareaDemo as DemoSpec, host });
     try {
-      const boundary = host.querySelector('wc-base-textarea-root') as HTMLElement | null;
+      await settle();
+      const boundary = host.querySelector('wc-base-textarea-root');
+      expect(boundary?.getAttribute('data-demo-ref')).toBe('textarea');
+      expect(boundary?.querySelector('textarea')?.name).toBe('protocol-notes');
+    } finally {
+      await session.destroy();
+      host.remove();
+    }
+  });
+
+  it('projects the Textarea demo classes to the native control in an Adapter slot', async () => {
+    // 默认预览使用编译 WC。可替换 Shell 控件的插槽需要 Adapter 的实例订阅。
+    const node = baseTextareaDemo.root.children.find(
+      (child) => child.ref === 'textarea'
+    ) as DemoNode;
+    const ids = ['base-textarea-root', 'shadcn-input-shell-control'];
+    await loadPrototypes(ids);
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    let api!: DemoRuntimeApi;
+    const session = await renderDemo({
+      runtime: 'wc',
+      host,
+      demo: {
+        type: 'demo',
+        root: { kind: 'box', ref: 'slot', dynamicChildren: { prototypeIds: ids } },
+        setup(context) {
+          api = context.api;
+        },
+      },
+    });
+    try {
+      expect(await api.setChildren!('slot', [{ key: 'editor', node }])).toBe('committed');
+      await settle();
+      const boundary = host.querySelector<HTMLElement>('[data-demo-ref=textarea]');
       const textarea = boundary?.querySelector('textarea') as HTMLTextAreaElement | null;
 
       expect(boundary).not.toBeNull();

@@ -6,8 +6,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { checkConstrainedNumber, fallbackInputs, prevProp, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, prevProp, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
     readonly root: {};
     readonly label: {};
@@ -66,7 +65,9 @@ export interface DuostrapProgressIndicatorProjection {
 }
 export interface DuostrapProgressIndicatorHandle extends DuostrapProgressIndicatorProjection {
 }
-const $tw = new Map<string, string>([["default", "bg-[#0e90d2_linear-gradient(#149bdf,#0480be)_0_0_repeat-x]"], ["info", "bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]"], ["success", "bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]"], ["warning", "bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]"], ["danger", "bg-[#dd514c_linear-gradient(#ee5f5b,#c43c35)_0_0_repeat-x]"]]);
+const $tw = new Map<string, number[]>([["default", [11]], ["info", [12]], ["success", [13]], ["warning", [14]], ["danger", [15]]]);
+const $tokens = ["block", "h-full", "box-border", "text-[12px]", "text-center", "text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "shadow-[inset_0_-1px_0_rgb(0_0_0/15%)]", "transition-none", "transition-[width]", "duration-600", "ease-[cubic-bezier(0.25,0.1,0.25,1)]", "bg-[#0e90d2_linear-gradient(#149bdf,#0480be)_0_0_repeat-x]", "bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]", "bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]", "bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]", "bg-[#dd514c_linear-gradient(#ee5f5b,#c43c35)_0_0_repeat-x]", "w-1/3", "ms-auto", "me-auto", "opacity-80", "float-left", "w-[calc(var(--pui-percentage)*1%)]"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 10, 10, 10, 10, 10, 11, 12, 13, 14, 15, 11];
 type DuostrapProgressIndicatorView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -153,14 +154,14 @@ class DuostrapProgressIndicator extends HTMLElement {
         const context_base_progress = () => {
             return this.#ctx0.read();
         };
-        const context_duostrap_progress = () => {
+        const $ctx = () => {
             return this.#ctx1.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = retainInputs(($prev?: unknown) => ({
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "inherit", ["default", "info", "success", "warning", "danger", "inherit"]),
             preferenceSource: this.#in_preferenceSource,
             context_base_progress: context_base_progress,
-            context_duostrap_progress: context_duostrap_progress
+            $ctx: $ctx
         }));
         const $readInputs = () => ({ ...$accepted(), context_base_progressValue: context_base_progress() });
         const $owner = new LiveInputs($accepted);
@@ -268,19 +269,22 @@ class DuostrapProgressIndicator extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."block h-full box-border text-[12px] text-center text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)] shadow-[inset_0_-1px_0_rgb(0_0_0/15%)] transition-none".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7);
             if (preference_reducedMotion === "no-preference")
-                $t.push("transition-[width]", "duration-600", "ease-[cubic-bezier(0.25,0.1,0.25,1)]");
-            const $m = $tw.get(duostrapProgressVariant($renderInputs.variant, context_duostrap_progress()));
+                $t.push(8, 9, 10);
+            const $m = $tw.get(duostrapProgressVariant($renderInputs.variant, $ctx()));
             if ($m)
-                $t.push($m);
+                $t.push(...$m);
             if (!indeterminate)
-                $t.push("float-left", "w-[calc(var(--pui-percentage)*1%)]");
+                $t.push(20, 21);
             else
-                $t.push(..."w-1/3 ms-auto me-auto opacity-80".split(" "));
+                $t.push(16, 17, 18, 19);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "DuostrapProgressIndicator.styleProjection")?.(Object.freeze({

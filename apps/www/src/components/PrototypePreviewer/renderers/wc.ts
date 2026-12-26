@@ -264,8 +264,12 @@ export async function renderDemoWc(
     ...Array.from(deferred, prepareCompiledPreviewWc),
   ] as const);
   if (!ownsLease(opt, lease)) return abandonLease(lease);
-  // 等待动态模块时宿主可能移入或移出材质场景，按当前所有者重新选择。
-  if (material !== !!findPreviewMaterialProvider(host)) return renderDemoWc(opt, lease);
+  if (material !== !!findPreviewMaterialProvider(host)) {
+    // Losing an inherited provider can require an automatic scene. Hand the
+    // uncommitted lease back to renderDemo before choosing a scene-free WC.
+    if (material && opt.automaticMaterialScene !== false) return EMPTY_DEMO_RENDER;
+    return renderDemoWc(opt, lease);
+  }
   const { associations, dynamic, owner } = prepareDemoContext(demo, {
     isCompiled: isCompiledPreviewWc,
   });

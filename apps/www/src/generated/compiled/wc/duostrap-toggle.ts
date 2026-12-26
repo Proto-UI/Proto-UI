@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 type DuostrapToggleVariant = ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse");
 type DuostrapToggleSize = ("default" | "large" | "small" | "mini");
@@ -67,7 +67,9 @@ export interface DuostrapToggleProjection {
 export interface DuostrapToggleHandle extends DuostrapToggleProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tw = new Map<string, string>([["default", "px-[12px] py-[4px] rounded-[4px] text-[14px]"], ["large", "px-[19px] py-[11px] text-[17.5px] rounded-[6px]"], ["small", "px-[10px] py-[2px] text-[11.9px] rounded-[3px]"], ["mini", "px-[6px] py-[0px] text-[10.5px] rounded-[3px]"]]);
+const $tw = new Map<string, number[]>([["default", [16, 17, 18, 19]], ["large", [20, 21, 22, 23]], ["small", [24, 25, 26, 27]], ["mini", [28, 29, 30, 27]]]);
+const $tokens = ["inline-flex", "shrink-0", "items-center", "justify-center", "gap-1", "border", "font-sans", "font-normal", "leading-[20px]", "text-center", "align-middle", "whitespace-nowrap", "select-none", "cursor-pointer", "transition-none", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", "px-[12px]", "py-[4px]", "rounded-[4px]", "text-[14px]", "px-[19px]", "py-[11px]", "text-[17.5px]", "rounded-[6px]", "px-[10px]", "py-[2px]", "text-[11.9px]", "rounded-[3px]", "px-[6px]", "py-[0px]", "text-[10.5px]", "text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]", "text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]", "transition-[background-position]", "duration-100", "ease-linear", "bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]", "bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]", "bg-[#222_none_0_-15px_repeat-x]", "bg-[#222_none_0_0_repeat-x]", "bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]", "bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]", "bg-[#2f96b4_none_0_-15px_repeat-x]", "bg-[#2f96b4_none_0_0_repeat-x]", "bg-[#51a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]", "bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]", "bg-[#51a351_none_0_-15px_repeat-x]", "bg-[#51a351_none_0_0_repeat-x]", "bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]", "bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]", "bg-[#bd362f_none_0_-15px_repeat-x]", "bg-[#bd362f_none_0_0_repeat-x]", "bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]", "bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]", "bg-[#f89406_none_0_-15px_repeat-x]", "bg-[#f89406_none_0_0_repeat-x]", "bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]", "bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]", "bg-[#04c_none_0_-15px_repeat-x]", "bg-[#04c_none_0_0_repeat-x]", "bg-[#e6e6e6_none_0_-15px_repeat-x]", "bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]", "outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "forced-colors-focus-outline", "opacity-65", "pointer-events-none", "cursor-default", "shadow-none"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 16, 17, 19, 18, 16, 17, 19, 18, 16, 17, 19, 20, 21, 20, 21, 14, 22, 23, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 15, 25, 26, 27, 28, 29, 30, 31, 32, 13, 15];
 type DuostrapToggleView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -496,139 +498,142 @@ class DuostrapToggle extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."inline-flex shrink-0 items-center justify-center gap-1 border font-sans font-normal leading-[20px] text-center align-middle whitespace-nowrap select-none cursor-pointer transition-none shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
             const $m = $tw.get($renderInputs.size);
             if ($m)
-                $t.push(...$m.split(" "));
+                $t.push(...$m);
             if ($renderInputs.variant === "default")
-                $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                $t.push(33, 34);
             else
-                $t.push("text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]");
+                $t.push(31, 32);
             if (!disabled) {
                 if (hovered || focused)
-                    $t.push("transition-[background-position]", "duration-100", "ease-linear");
+                    $t.push(35, 36, 37);
                 if ($renderInputs.variant === "default") {
                     if (!pressed) {
                         if (!active) {
                             if (!hovered && !focused)
-                                $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]");
+                                $t.push(39);
                             else if (hovered || focused)
-                                $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]");
+                                $t.push(38);
                         }
                     }
                 }
             }
             if ($renderInputs.variant === "default") {
                 if (disabled || (pressed || active) && !hovered && !focused)
-                    $t.push("bg-[#e6e6e6_none_0_0_repeat-x]");
+                    $t.push(65);
                 else if ((pressed || active) && (hovered || focused))
-                    $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]");
+                    $t.push(64);
             }
             else if ($renderInputs.variant === "primary") {
                 if (!disabled) {
                     if (!pressed) {
                         if (!active) {
                             if (!hovered && !focused)
-                                $t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]");
+                                $t.push(61);
                             else if (hovered || focused)
-                                $t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]");
+                                $t.push(60);
                         }
                     }
                 }
                 if (disabled || (pressed || active) && !hovered && !focused)
-                    $t.push("bg-[#04c_none_0_0_repeat-x]");
+                    $t.push(63);
                 else if ((pressed || active) && (hovered || focused))
-                    $t.push("bg-[#04c_none_0_-15px_repeat-x]");
+                    $t.push(62);
             }
             else if ($renderInputs.variant === "warning") {
                 if (!disabled) {
                     if (!pressed) {
                         if (!active) {
                             if (!hovered && !focused)
-                                $t.push("bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]");
+                                $t.push(57);
                             else if (hovered || focused)
-                                $t.push("bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]");
+                                $t.push(56);
                         }
                     }
                 }
                 if (disabled || (pressed || active) && !hovered && !focused)
-                    $t.push("bg-[#f89406_none_0_0_repeat-x]");
+                    $t.push(59);
                 else if ((pressed || active) && (hovered || focused))
-                    $t.push("bg-[#f89406_none_0_-15px_repeat-x]");
+                    $t.push(58);
             }
             else if ($renderInputs.variant === "danger") {
                 if (!disabled) {
                     if (!pressed) {
                         if (!active) {
                             if (!hovered && !focused)
-                                $t.push("bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]");
+                                $t.push(53);
                             else if (hovered || focused)
-                                $t.push("bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]");
+                                $t.push(52);
                         }
                     }
                 }
                 if (disabled || (pressed || active) && !hovered && !focused)
-                    $t.push("bg-[#bd362f_none_0_0_repeat-x]");
+                    $t.push(55);
                 else if ((pressed || active) && (hovered || focused))
-                    $t.push("bg-[#bd362f_none_0_-15px_repeat-x]");
+                    $t.push(54);
             }
             else if ($renderInputs.variant === "success") {
                 if (!disabled) {
                     if (!pressed) {
                         if (!active) {
                             if (!hovered && !focused)
-                                $t.push("bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]");
+                                $t.push(49);
                             else if (hovered || focused)
-                                $t.push("bg-[#51a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]");
+                                $t.push(48);
                         }
                     }
                 }
                 if (disabled || (pressed || active) && !hovered && !focused)
-                    $t.push("bg-[#51a351_none_0_0_repeat-x]");
+                    $t.push(51);
                 else if ((pressed || active) && (hovered || focused))
-                    $t.push("bg-[#51a351_none_0_-15px_repeat-x]");
+                    $t.push(50);
             }
             else if ($renderInputs.variant === "info") {
                 if (!disabled) {
                     if (!pressed) {
                         if (!active) {
                             if (!hovered && !focused)
-                                $t.push("bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]");
+                                $t.push(45);
                             else if (hovered || focused)
-                                $t.push("bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]");
+                                $t.push(44);
                         }
                     }
                 }
                 if (disabled || (pressed || active) && !hovered && !focused)
-                    $t.push("bg-[#2f96b4_none_0_0_repeat-x]");
+                    $t.push(47);
                 else if ((pressed || active) && (hovered || focused))
-                    $t.push("bg-[#2f96b4_none_0_-15px_repeat-x]");
+                    $t.push(46);
             }
             else if ($renderInputs.variant === "inverse") {
                 if (!disabled) {
                     if (!pressed) {
                         if (!active) {
                             if (!hovered && !focused)
-                                $t.push("bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]");
+                                $t.push(41);
                             else if (hovered || focused)
-                                $t.push("bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]");
+                                $t.push(40);
                         }
                     }
                 }
                 if (disabled || (pressed || active) && !hovered && !focused)
-                    $t.push("bg-[#222_none_0_0_repeat-x]");
+                    $t.push(43);
                 else if ((pressed || active) && (hovered || focused))
-                    $t.push("bg-[#222_none_0_-15px_repeat-x]");
+                    $t.push(42);
             }
             if (!disabled && (pressed || active))
-                $t.push("shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                $t.push(66);
             if (focusVisible)
-                $t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background forced-colors-focus-outline".split(" "));
+                $t.push(67, 68, 69, 70, 71, 72);
             if (disabled)
-                $t.push(..."opacity-65 pointer-events-none cursor-default shadow-none".split(" "));
+                $t.push(73, 74, 75, 76);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,

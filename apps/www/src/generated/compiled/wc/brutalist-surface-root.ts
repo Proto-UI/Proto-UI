@@ -4,15 +4,16 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { prevProp, readFallbackBool, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type BrutalistSurfaceRootVariant = ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim");
 type BrutalistSurfaceRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
 type BrutalistSurfaceRootBorder = ("all" | "bottom" | "none");
 type BrutalistSurfaceRootElevation = ("none" | "raised");
 type BrutalistSurfaceRootTransitionState = ("closed" | "preparing" | "entering" | "entered" | "leaving");
-const $tw = new Map<string, string>([["default", "rounded-base"], ["none", "rounded-none"], ["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["full", "rounded-full"]]);
-const $tw_2 = new Map<string, string>([["transparent", "bg-transparent text-foreground"], ["outline", "bg-background text-foreground"], ["secondary", "bg-secondary-background text-foreground"], ["muted", "bg-muted text-foreground"], ["accent", "bg-canary text-canary-foreground"], ["solid", "bg-main text-main-foreground"]]);
+const $tw = new Map<string, number[]>([["default", [8]], ["none", [9]], ["sm", [10]], ["md", [11]], ["lg", [12]], ["xl", [13]], ["full", [14]]]);
+const $tw_2 = new Map<string, number[]>([["transparent", [19, 20]], ["outline", [21, 20]], ["secondary", [22, 20]], ["muted", [23, 20]], ["accent", [24, 25]], ["solid", [26, 27]]]);
+const $tokens = ["transition-none", "transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]", "bg-black/80", "surface-fade", "opacity-100", "opacity-0", "rounded-base", "rounded-none", "rounded-sm", "rounded-md", "rounded-lg", "rounded-xl", "rounded-full", "border-0", "border-b-2", "border-border", "border-2", "bg-transparent", "text-foreground", "bg-background", "bg-secondary-background", "bg-muted", "bg-canary", "text-canary-foreground", "bg-main", "text-main-foreground", "shadow-[4px_4px_0_0_#000]", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "translate-x-0.5", "translate-y-0.5", "shadow-[2px_2px_0_0_#000]", "duration-100", "ease-out", "translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]"];
+const $groups = [0, 0, 1, 2, 3, 4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 7, 8, 9, 7, 3, 10, 3, 3, 3, 3, 10, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 11, 1, 2, 17, 18, 11];
 type BrutalistSurfaceRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -298,50 +299,53 @@ class BrutalistSurfaceRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
+            const $t: number[] = [];
             if ($renderInputs.elevation === "raised") {
                 if (!$renderInputs.fade) {
                     if (preference_reducedMotion === "no-preference")
-                        $t.push("transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]");
+                        $t.push(1, 2, 3);
                     else
-                        $t.push("transition-none");
+                        $t.push(0);
                 }
             }
             if ($renderInputs.variant === "scrim")
-                $t.push("bg-black/80");
+                $t.push(4);
             if ($renderInputs.fade) {
-                $t.push("surface-fade");
+                $t.push(5);
                 if ($renderInputs.transitionState === "closed" || $renderInputs.transitionState === "preparing" || $renderInputs.transitionState === "leaving")
-                    $t.push("opacity-0");
+                    $t.push(7);
                 else if ($renderInputs.transitionState === "entering" || $renderInputs.transitionState === "entered")
-                    $t.push("opacity-100");
+                    $t.push(6);
             }
             const $m = $tw.get($renderInputs.radius);
             if ($m)
-                $t.push($m);
+                $t.push(...$m);
             if ($renderInputs.border === "all")
-                $t.push("border-2", "border-border");
+                $t.push(18, 17);
             else if ($renderInputs.border === "bottom")
-                $t.push("border-b-2", "border-border");
+                $t.push(16, 17);
             else if ($renderInputs.border === "none")
-                $t.push("border-0");
+                $t.push(15);
             const $m_2 = $tw_2.get($renderInputs.variant);
             if ($m_2)
-                $t.push(...$m_2.split(" "));
+                $t.push(...$m_2);
             if ($renderInputs.elevation === "raised")
-                $t.push("shadow-[4px_4px_0_0_#000]");
+                $t.push(28);
             if ($renderInputs.focusVisible)
-                $t.push(..."forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                $t.push(29, 30, 31, 32, 33);
             if ($renderInputs.elevation === "raised") {
                 if ($renderInputs.hovered)
-                    $t.push(..."translate-x-0.5 translate-y-0.5 shadow-[2px_2px_0_0_#000] duration-100 ease-out".split(" "));
+                    $t.push(34, 35, 36, 37, 38);
                 if ($renderInputs.pressed)
-                    $t.push(..."translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out".split(" "));
+                    $t.push(39, 40, 41, 37, 38);
             }
             if (($renderInputs.variant === "outline" || $renderInputs.variant === "transparent") && ($renderInputs.hovered || $renderInputs.current))
-                $t.push("bg-muted", "text-foreground");
+                $t.push(23, 20);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
         };
         return this.#view = {
             root: this,

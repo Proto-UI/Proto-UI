@@ -1,8 +1,19 @@
+import fieldErrorProto, { asFieldError as asFieldErrorProto } from './error.proto';
+import fieldValidityProto, { asFieldValidity as asFieldValidityProto } from './validity.proto';
+import type {
+  FieldDescriptionExposes,
+  FieldDescriptionProps,
+  FieldErrorAsHookContract,
+  FieldErrorExposes,
+  FieldErrorProps,
+  FieldValidityAsHookContract,
+  FieldValidityExposes,
+  FieldValidityProps,
+} from './types';
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import fieldDescriptionProto, {
   asFieldDescription as asFieldDescriptionProto,
 } from './description.proto';
-import type { FieldDescriptionExposes, FieldDescriptionProps } from './types';
 
 export * from './types';
 export { FIELD_FAMILY, FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
@@ -17,8 +28,28 @@ export const asFieldDescription: AsHookCaller<FieldDescriptionProps, FieldDescri
   >;
 export const fieldDescription: Prototype<FieldDescriptionProps, FieldDescriptionExposes> =
   fieldDescriptionProto as Prototype<FieldDescriptionProps, FieldDescriptionExposes>;
-export { default as fieldError, asFieldError } from './error.proto';
-export { default as fieldValidity, asFieldValidity } from './validity.proto';
+export const asFieldError: AsHookCaller<
+  FieldErrorProps,
+  FieldErrorExposes,
+  FieldErrorAsHookContract
+> = asFieldErrorProto as unknown as AsHookCaller<
+  FieldErrorProps,
+  FieldErrorExposes,
+  FieldErrorAsHookContract
+>;
+export const fieldError: Prototype<FieldErrorProps, FieldErrorExposes> =
+  fieldErrorProto as Prototype<FieldErrorProps, FieldErrorExposes>;
+export const asFieldValidity: AsHookCaller<
+  FieldValidityProps,
+  FieldValidityExposes,
+  FieldValidityAsHookContract
+> = asFieldValidityProto as unknown as AsHookCaller<
+  FieldValidityProps,
+  FieldValidityExposes,
+  FieldValidityAsHookContract
+>;
+export const fieldValidity: Prototype<FieldValidityProps, FieldValidityExposes> =
+  fieldValidityProto as Prototype<FieldValidityProps, FieldValidityExposes>;
 
 export { default as fieldTextarea, asFieldTextarea } from './textarea.proto';
 export type {

@@ -71,8 +71,7 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
       <aside id={filesPanelId} class="code-file-browser__files" data-code-files>
         <div class="code-file-browser__label">
           <span class="code-file-browser__label-text">{filesLabel}</span>
-          <button
-            type="button"
+          <wc-base-button
             class="code-file-browser__toggle"
             data-code-files-toggle="collapse"
             aria-controls={filesPanelId}
@@ -96,7 +95,7 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
               <path d="M9 3v18" />
               <path d="m16 15-3-3 3-3" />
             </svg>
-          </button>
+          </wc-base-button>
         </div>
         <div
           class="code-file-browser__tree-scroll"
@@ -172,9 +171,8 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
           highlightLines={file.highlightLines}
         >
           {!singleFile && (
-            <button
+            <wc-base-button
               slot="header-start"
-              type="button"
               class="code-file-browser__toggle code-file-browser__restore"
               data-code-files-toggle="expand"
               aria-controls={filesPanelId}
@@ -199,7 +197,7 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
                 <path d="m14 9 3 3-3 3" />
               </svg>
               <span class="code-file-browser__restore-label">{filesLabel}</span>
-            </button>
+            </wc-base-button>
           )}
         </CodePanel>
       ))

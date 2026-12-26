@@ -38,6 +38,23 @@ async function fixture(props: Record<string, unknown> = {}) {
     },
   };
 }
+it('projects both step bounds across empty, unbounded, and read-only values', async () => {
+  const f = await fixture({ value: null, min: 0, max: 0 });
+  const disabled = () => [f.minus.getExposes().disabled.get(), f.plus.getExposes().disabled.get()];
+  expect(disabled()).toEqual([false, false]);
+  setElementProps(f.root, { value: 0, min: 0, max: 0 });
+  await flush();
+  expect(disabled()).toEqual([true, true]);
+  setElementProps(f.root, { value: 0, min: null, max: 0 });
+  await flush();
+  expect(disabled()).toEqual([false, true]);
+  setElementProps(f.root, { value: 0, min: 0, max: null });
+  await flush();
+  expect(disabled()).toEqual([true, false]);
+  setElementProps(f.root, { value: 0, min: null, max: null, readOnly: true });
+  await flush();
+  expect(disabled()).toEqual([true, true]);
+});
 for (const props of [{}, { value: 2 }])
   it(`preserves partial draft on unrelated props ${JSON.stringify(props)}`, async () => {
     const f = await fixture(props);

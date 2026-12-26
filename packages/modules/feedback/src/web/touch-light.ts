@@ -13,149 +13,152 @@ const AT_REST: SpringState = { position: 2e-3, velocity: 2e-2 };
 const FULL = { position: 1, velocity: 0 };
 
 /** The course of the light on one part. It holds no element and no clock. */
-export class TouchLight {
-  #strength: SpringState = { position: 0, velocity: 0 };
-  #size: SpringState = FULL;
-  #target = 0;
+export function createTouchLight() {
+  let intensity: SpringState = { position: 0, velocity: 0 };
+  let extent: SpringState = FULL;
+  let peak = 0;
   /** Seconds since the finger went far. */
-  #far: number | null = null;
+  let farTime: number | null = null;
   /** Seconds since the press and since letting go. */
-  #age = 0;
-  #gone: number | null = null;
+  let age = 0;
+  let gone: number | null = null;
   /** Share of the light that was there when it began, and the size when it was let go. */
-  #from = 0;
-  #left = 1;
-  #on = false;
-  #look: TouchLook = touchLook(false, false);
-
-  get on(): boolean {
-    return this.#on;
-  }
-
-  /** The surface can change under a stationary or fading light. Keep its age and springs. */
-  set look(look: TouchLook) {
-    this.#look = look;
-  }
-
-  press(level: number, longest: number): void {
-    const target = level * touchStrength(longest);
-    this.#from = this.#on && target > 0 ? Math.min(1, this.strength / target) : 0;
-    this.#target = target;
-    this.#strength = { position: target, velocity: 0 };
-    this.#size = FULL;
-    this.#far = null;
-    this.#age = 0;
-    this.#gone = null;
-    this.#on = true;
-  }
-
-  /** The finger is this far from the pressed point. The change stays when it comes back. */
-  reach(way: number): boolean {
-    if (this.#far !== null || this.#gone !== null || !this.#on || way <= TOUCH.far.way)
-      return false;
-    this.#far = 0;
-    return true;
-  }
-
-  release(): void {
-    if (!this.#on || this.#gone !== null) return;
-    this.#strength = { position: this.strength, velocity: 0 };
-    this.#left = this.#size.position;
-    this.#gone = 0;
-  }
-
-  clear(): void {
-    this.#on = false;
-    this.#gone = null;
-  }
-
-  /** Whether the next frame can look different. */
-  get moves(): boolean {
-    if (!this.#on) return false;
-    if (this.#gone !== null || this.#age < 6 * TOUCH.appear) return true;
-    const { size, strength } = TOUCH.far;
-    return (
-      this.#far !== null &&
-      !(
-        isAtRest(this.#strength, this.#target * strength, AT_REST) &&
-        isAtRest(this.#size, size, AT_REST)
-      )
-    );
-  }
-
-  advance(seconds: number): void {
-    if (!this.#on) return;
-    this.#age += seconds;
-    if (this.#gone !== null) {
-      this.#strength = advanceSpring(this.#strength, 0, TOUCH.spotSpring, seconds);
-      if ((this.#gone += seconds) >= TOUCH.evenStay + TOUCH.evenGo) this.clear();
-    } else if (this.#far !== null) {
-      const { size, strength, delay } = TOUCH.far;
-      const before = this.#far;
-      this.#far += seconds;
-      // Only the part of the frame after the delay counts, so the frame rate changes nothing.
-      const since = Math.max(0, this.#far - Math.max(before, delay));
-      const aim = this.#target * strength;
-      this.#strength = advanceSpring(this.#strength, aim, TOUCH.spotSpring, since);
-      this.#size = advanceSpring(this.#size, size, TOUCH.spotSpring, since);
-    }
-  }
-
-  get strength(): number {
-    if (!this.#on) return 0;
-    const shown =
-      this.#gone === null ? 1 - (1 - this.#from) * Math.exp(-this.#age / TOUCH.appear) : 1;
-    return Math.max(0, this.#strength.position) * shown;
-  }
-
-  /** Opacity of the label, and white in it. */
-  get label(): { solid: number; white: number } {
-    const { label, labelWhite } = this.#look;
-    return { solid: 1 - (1 - label) * this.#held, white: labelWhite * this.strength };
-  }
+  let from = 0;
+  let left = 1;
+  let on = false;
+  let appearance: TouchLook = touchLook(false, false);
 
   /** 1 while held, then with the spring of the light to 0. */
-  get #held(): number {
-    if (!this.#on || this.#target <= 0) return 0;
-    if (this.#gone === null) return 1;
-    return advanceSpring({ position: 1, velocity: 0 }, 0, TOUCH.spotSpring, this.#gone).position;
+  function held(): number {
+    if (!on || peak <= 0) return 0;
+    if (gone === null) return 1;
+    return advanceSpring(FULL, 0, TOUCH.spotSpring, gone).position;
   }
 
-  /** The white over the fill, for a spot at `x`, `y` on a shape with this shorter side, in CSS px. */
-  paint(x: number, y: number, shortest: number): string {
-    const { spread, evenStay, evenGo, appear } = TOUCH;
-    let size = this.#size.position;
-    let even = 1 - (1 - this.#from) * Math.exp(-this.#age / appear);
-    if (this.#gone !== null) {
-      size = spread.size + (this.#left - spread.size) * Math.exp(-this.#gone / spread.time);
-      even = Math.min(1, Math.max(0, (evenStay + evenGo - this.#gone) / evenGo));
-    }
-    const radius = (touchSpot(shortest) * size) / 2;
-    const stops = Array.from({ length: 13 }, (_, i) => {
-      const { color, opacity } = touchWhite(
-        this.#look,
-        i / 4,
-        this.strength,
-        even * Math.min(1, this.#target * 1e3)
-      );
-      return `rgb(${color.map((level) => level.toFixed(1)).join(' ')} / ${opacity.toFixed(4)}) ${((i / 12) * 100).toFixed(2)}%`;
-    });
-    const spot = `radial-gradient(circle ${(3 * radius).toFixed(2)}px at ${x.toFixed(2)}px ${y.toFixed(2)}px, ${stops.join(', ')})`;
-    if (!this.#look.filled) return spot;
-    // The brighter fill lies under the spot and leaves the rim of 1 px as it is.
-    const fill = `rgb(${this.#look.base.map((level) => level.toFixed(1)).join(' ')} / ${even.toFixed(4)})`;
-    return `${spot} border-box, linear-gradient(${fill}, ${fill}) content-box`;
+  const appear = () => 1 - (1 - from) * Math.exp(-age / TOUCH.appear);
+
+  function brightness(): number {
+    if (!on) return 0;
+    const shown = gone === null ? appear() : 1;
+    return Math.max(0, intensity.position) * shown;
   }
+
+  return {
+    get on(): boolean {
+      return on;
+    },
+
+    /** The surface can change under a stationary or fading light. Keep its age and springs. */
+    set look(look: TouchLook) {
+      appearance = look;
+    },
+
+    press(level: number, longest: number): void {
+      const target = level * touchStrength(longest);
+      from = on && target > 0 ? Math.min(1, brightness() / target) : 0;
+      peak = target;
+      intensity = { position: target, velocity: 0 };
+      extent = FULL;
+      farTime = null;
+      age = 0;
+      gone = null;
+      on = true;
+    },
+
+    /** The finger is this far from the pressed point. The change stays when it comes back. */
+    reach(way: number): void {
+      if (farTime !== null || gone !== null || !on || way <= TOUCH.far.way) return;
+      farTime = 0;
+    },
+
+    release(): void {
+      if (!on || gone !== null) return;
+      intensity = { position: brightness(), velocity: 0 };
+      left = extent.position;
+      gone = 0;
+    },
+
+    clear(): void {
+      on = false;
+      gone = null;
+    },
+
+    /** Whether the next frame can look different. */
+    get moves(): boolean {
+      if (!on) return false;
+      if (gone !== null || age < 6 * TOUCH.appear) return true;
+      const { size, strength } = TOUCH.far;
+      return (
+        farTime !== null &&
+        !(isAtRest(intensity, peak * strength, AT_REST) && isAtRest(extent, size, AT_REST))
+      );
+    },
+
+    advance(seconds: number): void {
+      if (!on) return;
+      age += seconds;
+      if (gone !== null) {
+        intensity = advanceSpring(intensity, 0, TOUCH.spotSpring, seconds);
+        if ((gone += seconds) >= TOUCH.evenStay + TOUCH.evenGo) this.clear();
+      } else if (farTime !== null) {
+        const { size, strength, delay } = TOUCH.far;
+        const before = farTime;
+        farTime += seconds;
+        // Only the part of the frame after the delay counts, so the frame rate changes nothing.
+        const since = Math.max(0, farTime - Math.max(before, delay));
+        const aim = peak * strength;
+        intensity = advanceSpring(intensity, aim, TOUCH.spotSpring, since);
+        extent = advanceSpring(extent, size, TOUCH.spotSpring, since);
+      }
+    },
+
+    /** Opacity of the label, and white in it. */
+    get label(): { solid: number; white: number } {
+      const { label, labelWhite } = appearance;
+      return { solid: 1 - (1 - label) * held(), white: labelWhite * brightness() };
+    },
+
+    /** The white over the fill, for a spot at `x`, `y` on a shape with this shorter side, in CSS px. */
+    paint(x: number, y: number, shortest: number): string {
+      const { spread, evenStay, evenGo } = TOUCH;
+      let size = extent.position;
+      let even = appear();
+      if (gone !== null) {
+        size = spread.size + (left - spread.size) * Math.exp(-gone / spread.time);
+        even = Math.min(1, Math.max(0, (evenStay + evenGo - gone) / evenGo));
+      }
+      const radius = (touchSpot(shortest) * size) / 2;
+      const strength = brightness();
+      const active = even * Math.min(1, peak * 1e3);
+      const stops = Array.from({ length: 13 }, (_, i) => {
+        const { color, opacity } = touchWhite(appearance, i / 4, strength, active);
+        return `rgb(${color.map((level) => level.toFixed(1)).join(' ')} / ${opacity.toFixed(4)}) ${((i / 12) * 100).toFixed(2)}%`;
+      });
+      const spot = `radial-gradient(circle ${(3 * radius).toFixed(2)}px at ${x.toFixed(2)}px ${y.toFixed(2)}px, ${stops.join(', ')})`;
+      if (!appearance.filled) return spot;
+      // The brighter fill lies under the spot and leaves the rim of 1 px as it is.
+      const fill = `rgb(${appearance.base.map((level) => level.toFixed(1)).join(' ')} / ${even.toFixed(4)})`;
+      return `${spot} border-box, linear-gradient(${fill}, ${fill}) content-box`;
+    },
+  };
 }
 
 type GlassFill = Readonly<{ color: string; tinted: boolean }>;
 const glass = new WeakMap<object, GlassFill>();
-const lights = new WeakMap<object, () => void>();
+type ActiveLight = { refresh(): void; unlitColor(): string | undefined };
+const lights = new WeakMap<object, ActiveLight>();
 
 /** Only the root motion that currently paints a light needs changes to the optical fill. */
-export function watchGlassFill(root: object, refresh: () => void): () => void {
-  lights.set(root, refresh);
-  return () => lights.delete(root);
+export function watchGlassFill(root: object, light: ActiveLight): () => void {
+  lights.set(root, light);
+  return () => {
+    if (lights.get(root) === light) lights.delete(root);
+  };
+}
+
+/** A light may lend its own inline colour back for a fresh reading of the cascade. */
+export function unlitForeground(root: HTMLElement, css: CSSStyleDeclaration): string {
+  return lights.get(root)?.unlitColor() ?? css.color;
 }
 
 /** The painter of the glass says which colour its picture has. No CSS property shows it. */
@@ -164,7 +167,7 @@ export function setGlassFill(root: object, fill: GlassFill | null): void {
   if (previous?.color === fill?.color && previous?.tinted === fill?.tinted) return;
   if (fill) glass.set(root, fill);
   else glass.delete(root);
-  lights.get(root)?.();
+  lights.get(root)?.refresh();
 }
 
 /** Levels of a computed colour that can be seen, or null. */
@@ -192,7 +195,8 @@ const MARK = TOUCH_LIGHT_MARK;
 const PAINT = '--proto-ui-touch-light';
 /** Between the fill and the content. The `scale` of the root makes it the frame of this layer. */
 const RULE = `[${MARK}]::after{content:"";position:absolute;inset:0;z-index:-1;box-sizing:border-box;padding:1px;border-radius:inherit;background:var(${PAINT});pointer-events:none}`;
-const sheets = new WeakMap<object, CSSStyleSheet>();
+// Constructed sheets belong to their document. A shadow root can move to another one.
+const sheets = new WeakMap<Document, CSSStyleSheet>();
 
 /** Shows this paint on the root, or takes it away. */
 export function showTouchLight(root: HTMLElement | SVGElement, paint: string | null): void {
@@ -201,14 +205,16 @@ export function showTouchLight(root: HTMLElement | SVGElement, paint: string | n
     root.style.removeProperty(PAINT);
     return;
   }
-  const Sheet = (root.ownerDocument.defaultView as (Window & typeof globalThis) | null)
-    ?.CSSStyleSheet;
-  const scope = root.getRootNode() as Partial<DocumentOrShadowRoot> & object;
+  const doc = root.ownerDocument;
+  const Sheet = doc.defaultView?.CSSStyleSheet;
+  // A disconnected element may have neither a document nor a shadow root as its tree root.
+  const scope = root.getRootNode() as Node & Partial<DocumentOrShadowRoot>;
   if (!Sheet?.prototype.replaceSync || !scope.adoptedStyleSheets) return;
-  let sheet = sheets.get(scope);
+  let sheet = sheets.get(doc);
   if (!sheet) {
-    sheets.set(scope, (sheet = new Sheet()));
+    sheet = new Sheet();
     sheet.replaceSync(RULE);
+    sheets.set(doc, sheet);
   }
   if (!scope.adoptedStyleSheets.includes(sheet))
     scope.adoptedStyleSheets = [...scope.adoptedStyleSheets, sheet];

@@ -6,7 +6,6 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
     readonly root: {};
@@ -37,6 +36,8 @@ export interface ShadcnProgressIndicatorProjection {
 }
 export interface ShadcnProgressIndicatorHandle extends ShadcnProgressIndicatorProjection {
 }
+const $tokens = ["block", "h-full", "bg-primary", "transition-none", "transition-[width]", "duration-300", "ease-in-out", "w-1/3", "ms-auto", "me-auto", "rounded-[inherit]", "opacity-80", "w-[calc(var(--pui-percentage)*1%)]"];
+const $groups = [0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 6];
 type ShadcnProgressIndicatorView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -120,14 +121,14 @@ class ShadcnProgressIndicator extends HTMLElement {
         const context_base_progress = () => {
             return this.#ctx0.read();
         };
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx1.read();
         };
         const $accepted = () => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnProgressIndicator.styleProfile"),
             preferenceSource: this.#in_preferenceSource,
             context_base_progress: context_base_progress,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         });
         const $readInputs = () => ({ ...$accepted(), context_base_progressValue: context_base_progress() });
         const $owner = new LiveInputs($accepted);
@@ -231,16 +232,19 @@ class ShadcnProgressIndicator extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            const $t: string[] = [];
-            $t.push(..."block h-full bg-primary transition-none".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3);
             if (preference_reducedMotion === "no-preference")
-                $t.push("transition-[width]", "duration-300", "ease-in-out");
+                $t.push(4, 5, 6);
             if (!indeterminate)
-                $t.push("w-[calc(var(--pui-percentage)*1%)]");
+                $t.push(12);
             else
-                $t.push(..."w-1/3 ms-auto me-auto rounded-[inherit] opacity-80".split(" "));
+                $t.push(7, 8, 9, 10, 11);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "ShadcnProgressIndicator.styleProjection")?.(Object.freeze({

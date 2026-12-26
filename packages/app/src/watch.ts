@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import {
   lstatSync,
   readFileSync,
+  readlinkSync,
+  realpathSync,
   statSync,
   watch as watchDirectory,
   type FSWatcher,
@@ -59,29 +61,99 @@ function linkEntry(file: string) {
 
 const isDirectory = (file: string) => entry(file)?.isDirectory() ?? false;
 
-/** True when `file` is still what a compile saw there. */
-function unchanged(file: string, seen: Seen): boolean {
-  const now = entry(file);
-  if (seen.file !== undefined && seen.file !== (now?.isFile() ?? false)) return false;
-  if (seen.directory !== undefined && seen.directory !== (now?.isDirectory() ?? false)) {
-    return false;
+/** Observe each link, the directories reached through it and the target or first missing entry.
+ * Resolve `..` only after expanding preceding links. A fresh scan is needed after registration. */
+function linkRoutes() {
+  const routes = new Map<string, string[] | null>();
+  const entries = new Map<string, string | boolean>();
+  const separator = path.sep === '\\' ? /[\\/]/ : '/';
+  return (file: string): string[] | null => {
+    const known = routes.get(file);
+    if (known !== undefined) return known;
+    let directory = path.parse(file).root;
+    const pending = file.slice(directory.length).split(separator).reverse();
+    let links: string[] | null = null;
+    let hops = 0;
+    while (pending.length) {
+      const part = pending.pop()!;
+      if (!part || part === '.') continue;
+      if (part === '..') {
+        directory = path.dirname(directory);
+        continue;
+      }
+      const next = path.join(directory, part);
+      let step = entries.get(next);
+      if (step === undefined) {
+        const info = linkEntry(next);
+        step = info?.isDirectory() ?? false;
+        if (info?.isSymbolicLink()) {
+          try {
+            step = readlinkSync(next);
+          } catch {
+            // The link disappeared or changed type. Keep watching its parent.
+            step = false;
+          }
+        }
+        entries.set(next, step);
+      }
+      if (typeof step !== 'string') {
+        // A swap above the target's parent can leave that parent alive under another name.
+        // Only follow the branch beyond the link, excluding common ancestors and volume roots.
+        if (links && step && pending.length && !isWithin(next, file)) {
+          if (directory !== path.dirname(directory)) links.push(next);
+        }
+        directory = next;
+        if (!step) break;
+        continue;
+      }
+      (links ??= []).push(next);
+      // Also bound cycles that grow the unresolved suffix on every hop.
+      if (++hops >= 64) {
+        routes.set(file, links);
+        return links;
+      }
+      const root = path.parse(step).root;
+      if (root) directory = root;
+      const parts = step.slice(root.length).split(separator);
+      for (let index = parts.length - 1; index >= 0; index--) pending.push(parts[index]!);
+    }
+    links?.push(directory);
+    routes.set(file, links);
+    return links;
+  };
+}
+
+/** Compare every unit's own observations against one synchronous scan of new watches. */
+function unchanged(file: string, seen: Seen, observed: Map<string, Seen>): boolean {
+  let now = observed.get(file);
+  if (!now) observed.set(file, (now = {}));
+  if (seen.file !== undefined || seen.directory !== undefined) {
+    if (now.file === undefined) {
+      const info = entry(file);
+      now.file = info?.isFile() ?? false;
+      now.directory = info?.isDirectory() ?? false;
+    }
+    if (seen.file !== undefined && seen.file !== now.file) return false;
+    if (seen.directory !== undefined && seen.directory !== now.directory) return false;
   }
   if (seen.present !== undefined || seen.symbolicLink !== undefined) {
-    const link = linkEntry(file);
-    if (seen.present !== undefined && seen.present !== (link !== undefined)) return false;
-    if (
-      seen.symbolicLink !== undefined &&
-      seen.symbolicLink !== (link?.isSymbolicLink() ?? false)
-    ) {
+    if (now.present === undefined) {
+      const link = linkEntry(file);
+      now.present = link !== undefined;
+      now.symbolicLink = link?.isSymbolicLink() ?? false;
+    }
+    if (seen.present !== undefined && seen.present !== now.present) return false;
+    if (seen.symbolicLink !== undefined && seen.symbolicLink !== now.symbolicLink) return false;
+  }
+  if (seen.sha256 === undefined) return true;
+  if (now.sha256 === undefined) {
+    try {
+      now.sha256 = createHash('sha256').update(readFileSync(file)).digest('hex');
+    } catch {
       return false;
     }
   }
-  if (seen.sha256 === undefined) return true;
-  try {
-    return createHash('sha256').update(readFileSync(file)).digest('hex') === seen.sha256;
-  } catch {
-    return false;
-  }
+  return now.sha256 === seen.sha256;
 }
 
 /** Build once, then recompile the units whose source closure contains a changed file.
@@ -90,8 +162,12 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
   const emit = (event: WatchEvent) => options.onEvent?.(event);
   const session = await Session.open(project);
   const watchers = new Map<string, FSWatcher>();
+  /** A directory may be traversable to a watched child even when its own watch failed. */
+  const requestedDirectories = new Set<string>();
+  const linkUsers = new Map<string, Set<string>>();
+  const watchedRoutes = new WeakMap<Seen, string[] | null>();
   const dirty = new Set<string>();
-  /** Directories whose watch failed for a reason other than absence. Each is reported once. */
+  /** Report a failed watch once while its directory remains requested. */
   const unwatchable = new Set<string>();
   let sourceDirectories = new Set<string>();
   /** Wanted directories that do not exist. The nearest directory above each is watched. */
@@ -122,8 +198,24 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
     );
   };
 
+  const touchLink = (file: string, users: Set<string>) => {
+    for (const key of users) dirty.add(key);
+    if (!requestedDirectories.has(file)) return;
+    // Reopen the whole affected branch before compiling, even if all pathnames still exist.
+    // A watch on the displaced directory's inode would miss the next edit.
+    for (const [directory, watcher] of watchers) {
+      if (!isWithin(file, directory)) continue;
+      watcher.close();
+      watchers.delete(directory);
+    }
+    moved = true;
+  };
+
   /** Mark the units that read a path directly in `directory`, and the directory's own sources. */
   const touch = (directory: string) => {
+    for (const [file, users] of linkUsers) {
+      if (path.dirname(file) === directory) touchLink(file, users);
+    }
     for (const { unit, dependencies } of session.states()) {
       for (const file of dependencies.keys()) {
         if (path.dirname(file) !== directory) continue;
@@ -161,6 +253,8 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
       return;
     }
     const changed = path.join(directory, name);
+    const users = linkUsers.get(changed);
+    if (users) touchLink(changed, users);
     for (const { unit, dependencies } of session.states()) {
       if (dependencies.has(changed)) dirty.add(unit.key);
     }
@@ -185,16 +279,39 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
       wanted.add(path.join(project.root, 'src'));
       for (const directory of sourceDirectories) wanted.add(directory);
     }
-    for (const { inputs, dependencies } of session.states()) {
-      for (const file of inputs) wanted.add(path.dirname(file));
-      // A lookup that found nothing matters where the project can create the file.
-      for (const file of dependencies.keys()) {
-        if (isWithin(project.root, path.dirname(file))) wanted.add(path.dirname(file));
+    const outside = new Set<string>();
+    const checkLinks = new Set<string>();
+    const routeFor = linkRoutes();
+    linkUsers.clear();
+    const follow = (file: string, key: string) => {
+      wanted.add(path.dirname(file));
+      let users = linkUsers.get(file);
+      if (!users) linkUsers.set(file, (users = new Set()));
+      users.add(key);
+    };
+    for (const { unit, inputs, dependencies } of session.states()) {
+      for (const [file, seen] of dependencies) {
+        const directory = path.dirname(file);
+        // Keep external inputs, but only follow speculative lookups within the project.
+        if (!inputs.has(file) && (outside.has(directory) || !isWithin(project.root, directory))) {
+          outside.add(directory);
+          continue;
+        }
+        let route = watchedRoutes.get(seen);
+        if (route === undefined) {
+          route = routeFor(file);
+          watchedRoutes.set(seen, route);
+          if (route || session.aliases.has(file)) checkLinks.add(file);
+        }
+        // Watching a lexical directory through a link would pin its old inode after a move.
+        if (route) {
+          for (const step of route) follow(step, unit.key);
+        } else wanted.add(directory);
       }
     }
     // A project directory that does not exist is seen appearing from the nearest one above it.
     awaited = new Set();
-    const present = new Set<string>();
+    requestedDirectories.clear();
     for (let directory of wanted) {
       while (
         directory !== project.root &&
@@ -204,15 +321,18 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
         awaited.add(directory);
         directory = path.dirname(directory);
       }
-      present.add(directory);
+      requestedDirectories.add(directory);
     }
     for (const [directory, watcher] of watchers) {
-      if (present.has(directory)) continue;
+      if (requestedDirectories.has(directory)) continue;
       watcher.close();
       watchers.delete(directory);
     }
+    for (const directory of unwatchable) {
+      if (!requestedDirectories.has(directory)) unwatchable.delete(directory);
+    }
     const added = new Set<string>();
-    for (const directory of present) {
+    for (const directory of requestedDirectories) {
       if (watchers.has(directory)) continue;
       try {
         const watcher = watchDirectory(directory, (_event, name) => onChange(directory, name));
@@ -237,11 +357,43 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
         });
       }
     }
-    if (!added.size) return;
+    if (!added.size && !checkLinks.size) return;
     // What was read from a directory before its watch started may have changed since.
-    for (const { unit, dependencies } of session.states()) {
+    const observed = new Map<string, Seen>();
+    const registeredRoute = linkRoutes();
+    const resolved = new Map<string, string>();
+    for (const { unit, inputs, dependencies } of session.states()) {
       for (const [file, seen] of dependencies) {
-        if (!added.has(path.dirname(file)) || unchanged(file, seen)) continue;
+        if (!checkLinks.has(file) && !added.has(path.dirname(file))) continue;
+        const before = watchedRoutes.get(seen);
+        if (before === undefined) continue;
+        const after = registeredRoute(file);
+        if (before?.length !== after?.length || before?.some((step, i) => step !== after?.[i])) {
+          dirty.add(unit.key);
+          break;
+        }
+        // Equal bytes do not establish that the output safety scan and the
+        // registered watches refer to the same physical input.
+        // The initial watch precedes the first compile, so it has no input snapshot yet.
+        if (
+          inputs.has(file) &&
+          ((after && seen.sha256 !== undefined) || session.aliases.has(file))
+        ) {
+          let physical = resolved.get(file);
+          if (physical === undefined) {
+            try {
+              physical = realpathSync.native(file);
+            } catch {
+              physical = file;
+            }
+            resolved.set(file, physical);
+          }
+          if (physical !== (session.aliases.get(file) ?? file)) {
+            dirty.add(unit.key);
+            break;
+          }
+        }
+        if (unchanged(file, seen, observed)) continue;
         dirty.add(unit.key);
         break;
       }

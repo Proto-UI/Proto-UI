@@ -1,17 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { TYPE_FOOTNOTE } from '../type-scale';
-import {
-  asFieldValidity,
-  type FieldValidityProps,
-  type FieldValidityExposes,
-} from '@proto.ui/prototypes-base/field';
+import { asFieldValidity } from '@proto.ui/prototypes-base/field/validity/proto';
 
-export default definePrototype<FieldValidityProps, FieldValidityExposes>({
+const fieldValidity = definePrototype({
   name: 'liquid-glass-field-validity',
-  modules: asFieldValidity.modules,
   setup(def) {
-    const inherited = asFieldValidity();
-    def.feedback.style.use(tw(`block px-1 ${TYPE_FOOTNOTE} text-muted-foreground`));
-    return inherited.render;
+    asFieldValidity();
+    def.rule({ when: () => true, style: tw(`block px-1 ${TYPE_FOOTNOTE} text-muted-foreground`) });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+export default fieldValidity;

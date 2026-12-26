@@ -6,7 +6,7 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnButtonVariant = ("default" | "destructive" | "outline" | "secondary" | "ghost" | "link");
@@ -74,11 +74,13 @@ export interface ShadcnButtonProjection {
 export interface ShadcnButtonHandle extends ShadcnButtonProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tw = new Map<string, string>([["default", "bg-primary text-primary-foreground"], ["destructive", "border-transparent bg-destructive/10 text-destructive"], ["secondary", "border-transparent bg-secondary text-secondary-foreground"], ["ghost", "border-transparent bg-transparent text-foreground"], ["link", "border-transparent bg-transparent text-primary underline-offset-4"]]);
-const $tw_2 = new Map<string, string>([["default", "bg-primary/80"], ["secondary", "bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]"], ["ghost", "bg-muted text-foreground"], ["link", "underline"], ["destructive", "bg-destructive/20"]]);
-const $tw_3 = new Map<string, string>([["vega", "border-ring ring-3 ring-ring/50"], ["nova", "border-ring ring-3 ring-ring/50"], ["maia", "border-ring ring-3 ring-ring/50"], ["lyra", "border-ring ring-1 ring-ring/50"], ["mira", "border-ring ring-2 ring-ring/30"], ["luma", "border-ring ring-3 ring-ring/30"], ["sera", "border-ring ring-2 ring-ring/30"], ["rhea", "border-ring ring-3 ring-ring/30"]]);
-const $tw_4 = new Map<string, string>([["default", "bg-primary text-primary-foreground"], ["destructive", "bg-destructive text-white"], ["outline", "border border-border bg-background text-foreground shadow-xs"], ["secondary", "bg-secondary text-secondary-foreground"], ["ghost", "bg-transparent text-foreground"], ["link", "bg-transparent text-primary underline-offset-4"]]);
-const $tw_5 = new Map<string, string>([["default", "bg-primary/90"], ["destructive", "bg-destructive/90"], ["outline", "bg-accent text-accent-foreground"], ["secondary", "bg-secondary/80"], ["ghost", "bg-accent text-accent-foreground"], ["link", "underline"]]);
+const $tw = new Map<string, number[]>([["default", [12, 13]], ["destructive", [7, 14, 15]], ["secondary", [7, 16, 17]], ["ghost", [7, 18, 19]], ["link", [7, 18, 20, 21]]]);
+const $tw_2 = new Map<string, number[]>([["default", [87]], ["secondary", [88]], ["ghost", [56, 19]], ["link", [85]], ["destructive", [89]]]);
+const $tw_3 = new Map<string, number[]>([["vega", [92, 93, 94]], ["nova", [92, 93, 94]], ["maia", [92, 93, 94]], ["lyra", [92, 95, 94]], ["mira", [92, 96, 97]], ["luma", [92, 93, 97]], ["sera", [92, 96, 97]], ["rhea", [92, 93, 97]]]);
+const $tw_4 = new Map<string, number[]>([["default", [12, 13]], ["destructive", [101, 102]], ["outline", [6, 26, 27, 19, 84]], ["secondary", [16, 17]], ["ghost", [18, 19]], ["link", [18, 20, 21]]]);
+const $tw_5 = new Map<string, number[]>([["default", [106]], ["destructive", [107]], ["outline", [108, 109]], ["secondary", [110]], ["ghost", [108, 109]], ["link", [85]]]);
+const $tokens = ["select-none", "inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "border", "border-transparent", "bg-clip-padding", "py-0", "transition-all", "outline-none", "bg-primary", "text-primary-foreground", "bg-destructive/10", "text-destructive", "bg-secondary", "text-secondary-foreground", "bg-transparent", "text-foreground", "text-primary", "underline-offset-4", "text-sm", "leading-5", "font-medium", "rounded-[var(--pui-radius-2xl)]", "border-border", "bg-background", "size-7", "gap-2", "rounded-md", "whitespace-nowrap", "size-9", "size-6", "size-8", "min-h-9", "h-auto", "gap-1.5", "px-4", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere", "h-9", "min-h-7", "gap-1", "px-3", "h-7", "min-h-6", "px-2", "py-0.5", "text-xs", "h-6", "min-h-8", "h-8", "bg-muted", "font-semibold", "uppercase", "tracking-widest", "rounded-none", "size-11", "size-10", "min-h-11", "px-8", "h-11", "min-h-10", "px-6", "h-10", "rounded-[var(--pui-radius-4xl)]", "px-2.5", "leading-relaxed", "size-5", "rounded-[min(var(--pui-radius-md),8px)]", "min-h-5", "px-1.5", "text-[0.625rem]", "h-5", "bg-input/50", "bg-input/30", "rounded-lg", "rounded-[min(var(--pui-radius-md),12px)]", "rounded-[min(var(--pui-radius-md),10px)]", "text-[0.8rem]", "shadow-xs", "underline", "translate-y-px", "bg-primary/80", "bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]", "bg-destructive/20", "border-input", "bg-destructive/30", "border-ring", "ring-3", "ring-ring/50", "ring-1", "ring-2", "ring-ring/30", "border-destructive/40", "ring-destructive/20", "ring-destructive/40", "bg-destructive", "text-white", "break-words", "py-2", "bg-destructive/60", "bg-primary/90", "bg-destructive/90", "bg-accent", "text-accent-foreground", "bg-secondary/80", "bg-accent/50", "bg-muted/50", "transition-none", "pointer-events-none", "opacity-50"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 12, 13, 12, 13, 12, 13, 13, 14, 15, 16, 17, 18, 7, 12, 19, 20, 18, 21, 22, 23, 24, 25, 26, 20, 27, 9, 28, 29, 30, 31, 26, 25, 20, 27, 26, 25, 27, 9, 15, 26, 25, 26, 12, 17, 32, 33, 18, 34, 35, 25, 27, 26, 25, 27, 26, 18, 27, 16, 36, 18, 25, 27, 15, 26, 12, 12, 18, 18, 18, 15, 37, 38, 39, 12, 12, 12, 7, 12, 7, 40, 41, 42, 43, 44, 7, 45, 46, 12, 13, 47, 9, 12, 12, 12, 12, 13, 12, 12, 12, 10, 48, 49];
 type ShadcnButtonView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -575,497 +577,500 @@ class ShadcnButton extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
-            const $t: string[] = [];
-            $t.push("select-none");
+            const $t: number[] = [];
+            $t.push(0);
             if ($s !== "new-york-v4") {
-                $t.push(..."inline-flex box-border shrink-0 items-center justify-center border border-transparent bg-clip-padding py-0 transition-all outline-none".split(" "));
+                $t.push(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
                 const $m = $tw.get($renderInputs.variant);
                 if ($m)
-                    $t.push(...$m.split(" "));
+                    $t.push(...$m);
             }
             if ($s === "vega") {
-                $t.push("text-sm", "leading-5", "font-medium");
+                $t.push(22, 23, 24);
                 if ($renderInputs.size !== "icon-compact")
-                    $t.push("rounded-md");
+                    $t.push(30);
                 if ($renderInputs.variant === "outline")
-                    $t.push(..."border-border bg-background text-foreground shadow-xs".split(" "));
+                    $t.push(26, 27, 19, 84);
                 if ($renderInputs.size === "default") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-9 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                        $t.push(44, 37, 70, 31);
                     else
-                        $t.push(..."min-h-9 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(35, 36, 37, 70, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "xs") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-6 gap-1 rounded-[min(var(--pui-radius-md),8px)] px-2 text-xs whitespace-nowrap".split(" "));
+                        $t.push(53, 46, 73, 50, 52, 31);
                     else
-                        $t.push(..."min-h-6 h-auto gap-1 rounded-[min(var(--pui-radius-md),8px)] px-2 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(49, 36, 46, 73, 50, 51, 52, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "sm") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-8 gap-1 rounded-[min(var(--pui-radius-md),10px)] px-2.5 whitespace-nowrap".split(" "));
+                        $t.push(55, 46, 82, 70, 31);
                     else
-                        $t.push(..."min-h-8 h-auto gap-1 rounded-[min(var(--pui-radius-md),10px)] px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(54, 36, 46, 82, 70, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "lg") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-10 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                        $t.push(68, 37, 70, 31);
                     else
-                        $t.push(..."min-h-10 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(66, 36, 37, 70, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "icon")
-                    $t.push("size-9", "whitespace-nowrap");
+                    $t.push(32, 31);
                 else if ($renderInputs.size === "icon-xs")
-                    $t.push("size-6", "rounded-[min(var(--pui-radius-md),8px)]", "whitespace-nowrap");
+                    $t.push(33, 73, 31);
                 else if ($renderInputs.size === "icon-sm")
-                    $t.push("size-8", "rounded-[min(var(--pui-radius-md),10px)]", "whitespace-nowrap");
+                    $t.push(34, 82, 31);
                 else if ($renderInputs.size === "icon-lg")
-                    $t.push("size-10", "whitespace-nowrap");
+                    $t.push(62, 31);
                 else if ($renderInputs.size === "icon-compact")
-                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if (hovered && $renderInputs.variant === "outline")
-                    $t.push("bg-muted", "text-foreground");
+                    $t.push(56, 19);
             }
             else if ($s === "nova") {
-                $t.push("text-sm", "leading-5", "font-medium");
+                $t.push(22, 23, 24);
                 if ($renderInputs.size !== "icon-compact")
-                    $t.push("rounded-lg");
+                    $t.push(80);
                 if ($renderInputs.variant === "outline")
-                    $t.push("border-border", "bg-background", "text-foreground");
+                    $t.push(26, 27, 19);
                 if ($renderInputs.size === "default") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-8 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                        $t.push(55, 37, 70, 31);
                     else
-                        $t.push(..."min-h-8 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(54, 36, 37, 70, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "xs") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-6 gap-1 rounded-[min(var(--pui-radius-md),10px)] px-2 text-xs whitespace-nowrap".split(" "));
+                        $t.push(53, 46, 82, 50, 52, 31);
                     else
-                        $t.push(..."min-h-6 h-auto gap-1 rounded-[min(var(--pui-radius-md),10px)] px-2 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(49, 36, 46, 82, 50, 51, 52, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "sm") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-7 gap-1 rounded-[min(var(--pui-radius-md),12px)] px-2.5 text-[0.8rem] whitespace-nowrap".split(" "));
+                        $t.push(48, 46, 81, 70, 83, 31);
                     else
-                        $t.push(..."min-h-7 h-auto gap-1 rounded-[min(var(--pui-radius-md),12px)] px-2.5 py-1 text-[0.8rem] min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(45, 36, 46, 81, 70, 39, 83, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "lg") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-9 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                        $t.push(44, 37, 70, 31);
                     else
-                        $t.push(..."min-h-9 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(35, 36, 37, 70, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "icon")
-                    $t.push("size-8", "whitespace-nowrap");
+                    $t.push(34, 31);
                 else if ($renderInputs.size === "icon-xs")
-                    $t.push("size-6", "rounded-[min(var(--pui-radius-md),10px)]", "whitespace-nowrap");
+                    $t.push(33, 82, 31);
                 else if ($renderInputs.size === "icon-sm")
-                    $t.push("size-7", "rounded-[min(var(--pui-radius-md),12px)]", "whitespace-nowrap");
+                    $t.push(28, 81, 31);
                 else if ($renderInputs.size === "icon-lg")
-                    $t.push("size-9", "whitespace-nowrap");
+                    $t.push(32, 31);
                 else if ($renderInputs.size === "icon-compact")
-                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if (hovered && $renderInputs.variant === "outline")
-                    $t.push("bg-muted", "text-foreground");
+                    $t.push(56, 19);
             }
             else if ($s === "maia") {
-                $t.push("text-sm", "leading-5", "font-medium");
+                $t.push(22, 23, 24);
                 if ($renderInputs.size !== "icon-compact")
-                    $t.push("rounded-[var(--pui-radius-4xl)]");
+                    $t.push(69);
                 if ($renderInputs.variant === "outline")
-                    $t.push("border-border", "bg-input/30", "text-foreground");
+                    $t.push(26, 79, 19);
                 if ($renderInputs.size === "default") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-9 gap-1.5 px-3 whitespace-nowrap".split(" "));
+                        $t.push(44, 37, 47, 31);
                     else
-                        $t.push(..."min-h-9 h-auto gap-1.5 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(35, 36, 37, 47, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "xs") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-6 gap-1 px-2.5 text-xs whitespace-nowrap".split(" "));
+                        $t.push(53, 46, 70, 52, 31);
                     else
-                        $t.push(..."min-h-6 h-auto gap-1 px-2.5 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(49, 36, 46, 70, 51, 52, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "sm") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-8 gap-1 px-3 whitespace-nowrap".split(" "));
+                        $t.push(55, 46, 47, 31);
                     else
-                        $t.push(..."min-h-8 h-auto gap-1 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(54, 36, 46, 47, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "lg") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-10 gap-1.5 px-4 whitespace-nowrap".split(" "));
+                        $t.push(68, 37, 38, 31);
                     else
-                        $t.push(..."min-h-10 h-auto gap-1.5 px-4 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(66, 36, 37, 38, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "icon")
-                    $t.push("size-9", "whitespace-nowrap");
+                    $t.push(32, 31);
                 else if ($renderInputs.size === "icon-xs")
-                    $t.push("size-6", "whitespace-nowrap");
+                    $t.push(33, 31);
                 else if ($renderInputs.size === "icon-sm")
-                    $t.push("size-8", "whitespace-nowrap");
+                    $t.push(34, 31);
                 else if ($renderInputs.size === "icon-lg")
-                    $t.push("size-10", "whitespace-nowrap");
+                    $t.push(62, 31);
                 else if ($renderInputs.size === "icon-compact")
-                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if (hovered && $renderInputs.variant === "outline")
-                    $t.push("bg-input/50", "text-foreground");
+                    $t.push(78, 19);
             }
             else if ($s === "lyra") {
-                $t.push("text-xs", "font-medium");
+                $t.push(52, 24);
                 if ($renderInputs.size !== "icon-compact")
-                    $t.push("rounded-none");
+                    $t.push(60);
                 if ($renderInputs.variant === "outline")
-                    $t.push("border-border", "bg-background", "text-foreground");
+                    $t.push(26, 27, 19);
                 if ($renderInputs.size === "default") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-8 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                        $t.push(55, 37, 70, 31);
                     else
-                        $t.push(..."min-h-8 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(54, 36, 37, 70, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "xs") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-6 gap-1 px-2 text-xs whitespace-nowrap".split(" "));
+                        $t.push(53, 46, 50, 52, 31);
                     else
-                        $t.push(..."min-h-6 h-auto gap-1 px-2 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(49, 36, 46, 50, 51, 52, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "sm") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-7 gap-1 px-2.5 whitespace-nowrap".split(" "));
+                        $t.push(48, 46, 70, 31);
                     else
-                        $t.push(..."min-h-7 h-auto gap-1 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(45, 36, 46, 70, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "lg") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-9 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                        $t.push(44, 37, 70, 31);
                     else
-                        $t.push(..."min-h-9 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(35, 36, 37, 70, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "icon")
-                    $t.push("size-8", "whitespace-nowrap");
+                    $t.push(34, 31);
                 else if ($renderInputs.size === "icon-xs")
-                    $t.push("size-6", "whitespace-nowrap");
+                    $t.push(33, 31);
                 else if ($renderInputs.size === "icon-sm")
-                    $t.push("size-7", "whitespace-nowrap");
+                    $t.push(28, 31);
                 else if ($renderInputs.size === "icon-lg")
-                    $t.push("size-9", "whitespace-nowrap");
+                    $t.push(32, 31);
                 else if ($renderInputs.size === "icon-compact")
-                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if (hovered && $renderInputs.variant === "outline")
-                    $t.push("bg-muted", "text-foreground");
+                    $t.push(56, 19);
             }
             else if ($s === "mira") {
-                $t.push("text-xs", "leading-relaxed", "font-medium");
+                $t.push(52, 71, 24);
                 if ($renderInputs.size !== "icon-compact")
-                    $t.push("rounded-md");
+                    $t.push(30);
                 if ($renderInputs.variant === "outline")
-                    $t.push("border-border", "bg-transparent", "text-foreground");
+                    $t.push(26, 18, 19);
                 if ($renderInputs.size === "default") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-7 gap-1 px-2 whitespace-nowrap".split(" "));
+                        $t.push(48, 46, 50, 31);
                     else
-                        $t.push(..."min-h-7 h-auto gap-1 px-2 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(45, 36, 46, 50, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "xs") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-5 gap-1 rounded-[min(var(--pui-radius-md),8px)] px-1.5 text-[0.625rem] whitespace-nowrap".split(" "));
+                        $t.push(77, 46, 73, 75, 76, 31);
                     else
-                        $t.push(..."min-h-5 h-auto gap-1 rounded-[min(var(--pui-radius-md),8px)] px-1.5 py-0.5 text-[0.625rem] min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(74, 36, 46, 73, 75, 51, 76, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "sm") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-6 gap-1 px-2 whitespace-nowrap".split(" "));
+                        $t.push(53, 46, 50, 31);
                     else
-                        $t.push(..."min-h-6 h-auto gap-1 px-2 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(49, 36, 46, 50, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "lg") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-8 gap-1 px-2.5 whitespace-nowrap".split(" "));
+                        $t.push(55, 46, 70, 31);
                     else
-                        $t.push(..."min-h-8 h-auto gap-1 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(54, 36, 46, 70, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "icon")
-                    $t.push("size-7", "whitespace-nowrap");
+                    $t.push(28, 31);
                 else if ($renderInputs.size === "icon-xs")
-                    $t.push("size-5", "rounded-[min(var(--pui-radius-md),8px)]", "whitespace-nowrap");
+                    $t.push(72, 73, 31);
                 else if ($renderInputs.size === "icon-sm")
-                    $t.push("size-6", "whitespace-nowrap");
+                    $t.push(33, 31);
                 else if ($renderInputs.size === "icon-lg")
-                    $t.push("size-8", "whitespace-nowrap");
+                    $t.push(34, 31);
                 else if ($renderInputs.size === "icon-compact")
-                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if (hovered && $renderInputs.variant === "outline")
-                    $t.push("bg-input/50", "text-foreground");
+                    $t.push(78, 19);
             }
             else if ($s === "luma") {
-                $t.push("text-sm", "leading-5", "font-medium");
+                $t.push(22, 23, 24);
                 if ($renderInputs.size !== "icon-compact")
-                    $t.push("rounded-[var(--pui-radius-4xl)]");
+                    $t.push(69);
                 if ($renderInputs.variant === "outline")
-                    $t.push("border-border", "bg-background", "text-foreground");
+                    $t.push(26, 27, 19);
                 if ($renderInputs.size === "default") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-9 gap-1.5 px-3 whitespace-nowrap".split(" "));
+                        $t.push(44, 37, 47, 31);
                     else
-                        $t.push(..."min-h-9 h-auto gap-1.5 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(35, 36, 37, 47, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "xs") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-6 gap-1 px-2.5 text-xs whitespace-nowrap".split(" "));
+                        $t.push(53, 46, 70, 52, 31);
                     else
-                        $t.push(..."min-h-6 h-auto gap-1 px-2.5 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(49, 36, 46, 70, 51, 52, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "sm") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-8 gap-1 px-3 whitespace-nowrap".split(" "));
+                        $t.push(55, 46, 47, 31);
                     else
-                        $t.push(..."min-h-8 h-auto gap-1 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(54, 36, 46, 47, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "lg") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-10 gap-1.5 px-4 whitespace-nowrap".split(" "));
+                        $t.push(68, 37, 38, 31);
                     else
-                        $t.push(..."min-h-10 h-auto gap-1.5 px-4 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(66, 36, 37, 38, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "icon")
-                    $t.push("size-9", "whitespace-nowrap");
+                    $t.push(32, 31);
                 else if ($renderInputs.size === "icon-xs")
-                    $t.push("size-6", "whitespace-nowrap");
+                    $t.push(33, 31);
                 else if ($renderInputs.size === "icon-sm")
-                    $t.push("size-8", "whitespace-nowrap");
+                    $t.push(34, 31);
                 else if ($renderInputs.size === "icon-lg")
-                    $t.push("size-10", "whitespace-nowrap");
+                    $t.push(62, 31);
                 else if ($renderInputs.size === "icon-compact")
-                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if (hovered && $renderInputs.variant === "outline")
-                    $t.push("bg-muted", "text-foreground");
+                    $t.push(56, 19);
             }
             else if ($s === "sera") {
-                $t.push(..."text-xs font-semibold uppercase tracking-widest".split(" "));
+                $t.push(52, 57, 58, 59);
                 if ($renderInputs.size !== "icon-compact")
-                    $t.push("rounded-none");
+                    $t.push(60);
                 if ($renderInputs.variant === "outline")
-                    $t.push("border-border", "bg-transparent", "text-foreground");
+                    $t.push(26, 18, 19);
                 if ($renderInputs.size === "default") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-10 gap-1.5 px-6 whitespace-nowrap".split(" "));
+                        $t.push(68, 37, 67, 31);
                     else
-                        $t.push(..."min-h-10 h-auto gap-1.5 px-6 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(66, 36, 37, 67, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "xs") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-8 gap-1 px-3 text-xs whitespace-nowrap".split(" "));
+                        $t.push(55, 46, 47, 52, 31);
                     else
-                        $t.push(..."min-h-8 h-auto gap-1 px-3 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(54, 36, 46, 47, 51, 52, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "sm") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-9 gap-1 px-4 whitespace-nowrap".split(" "));
+                        $t.push(44, 46, 38, 31);
                     else
-                        $t.push(..."min-h-9 h-auto gap-1 px-4 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(35, 36, 46, 38, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "lg") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-11 gap-1.5 px-8 whitespace-nowrap".split(" "));
+                        $t.push(65, 37, 64, 31);
                     else
-                        $t.push(..."min-h-11 h-auto gap-1.5 px-8 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(63, 36, 37, 64, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "icon")
-                    $t.push("size-10", "whitespace-nowrap");
+                    $t.push(62, 31);
                 else if ($renderInputs.size === "icon-xs")
-                    $t.push("size-8", "whitespace-nowrap");
+                    $t.push(34, 31);
                 else if ($renderInputs.size === "icon-sm")
-                    $t.push("size-9", "whitespace-nowrap");
+                    $t.push(32, 31);
                 else if ($renderInputs.size === "icon-lg")
-                    $t.push("size-11", "whitespace-nowrap");
+                    $t.push(61, 31);
                 else if ($renderInputs.size === "icon-compact")
-                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if (hovered && $renderInputs.variant === "outline")
-                    $t.push("bg-muted", "text-foreground");
+                    $t.push(56, 19);
             }
             else if ($s === "rhea") {
-                $t.push("text-sm", "leading-5", "font-medium");
+                $t.push(22, 23, 24);
                 if ($renderInputs.size !== "icon-compact")
-                    $t.push("rounded-[var(--pui-radius-2xl)]");
+                    $t.push(25);
                 if ($renderInputs.variant === "outline")
-                    $t.push("border-border", "bg-background", "text-foreground");
+                    $t.push(26, 27, 19);
                 if ($renderInputs.size === "default") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-8 gap-1.5 px-3 whitespace-nowrap".split(" "));
+                        $t.push(55, 37, 47, 31);
                     else
-                        $t.push(..."min-h-8 h-auto gap-1.5 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(54, 36, 37, 47, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "xs") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-6 gap-1 px-2 text-xs whitespace-nowrap".split(" "));
+                        $t.push(53, 46, 50, 52, 31);
                     else
-                        $t.push(..."min-h-6 h-auto gap-1 px-2 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(49, 36, 46, 50, 51, 52, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "sm") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-7 gap-1 px-3 whitespace-nowrap".split(" "));
+                        $t.push(48, 46, 47, 31);
                     else
-                        $t.push(..."min-h-7 h-auto gap-1 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(45, 36, 46, 47, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "lg") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-9 gap-1.5 px-4 whitespace-nowrap".split(" "));
+                        $t.push(44, 37, 38, 31);
                     else
-                        $t.push(..."min-h-9 h-auto gap-1.5 px-4 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                        $t.push(35, 36, 37, 38, 39, 40, 41, 42, 43);
                 }
                 else if ($renderInputs.size === "icon")
-                    $t.push("size-8", "whitespace-nowrap");
+                    $t.push(34, 31);
                 else if ($renderInputs.size === "icon-xs")
-                    $t.push("size-6", "whitespace-nowrap");
+                    $t.push(33, 31);
                 else if ($renderInputs.size === "icon-sm")
-                    $t.push("size-7", "whitespace-nowrap");
+                    $t.push(28, 31);
                 else if ($renderInputs.size === "icon-lg")
-                    $t.push("size-9", "whitespace-nowrap");
+                    $t.push(32, 31);
                 else if ($renderInputs.size === "icon-compact")
-                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if (hovered && $renderInputs.variant === "outline")
-                    $t.push("bg-muted", "text-foreground");
+                    $t.push(56, 19);
             }
             if ($s === "sera" && $renderInputs.variant === "link")
-                $t.push("underline");
+                $t.push(85);
             if ($s !== "new-york-v4") {
                 if (pressed && preference_reducedMotion !== "reduce")
-                    $t.push("translate-y-px");
+                    $t.push(86);
                 if (hovered) {
                     const $m_2 = $tw_2.get($renderInputs.variant);
                     if ($m_2)
-                        $t.push(...$m_2.split(" "));
+                        $t.push(...$m_2);
                 }
             }
             if (preference_colorScheme === "dark") {
                 if ($renderInputs.variant === "outline") {
                     if ($s === "vega") {
-                        $t.push("border-input", "bg-input/30");
+                        $t.push(90, 79);
                         if (hovered)
-                            $t.push("bg-input/50");
+                            $t.push(78);
                     }
                     else if ($s === "nova") {
-                        $t.push("border-input", "bg-input/30");
+                        $t.push(90, 79);
                         if (hovered)
-                            $t.push("bg-input/50");
+                            $t.push(78);
                     }
                     else if ($s === "lyra") {
-                        $t.push("border-input", "bg-input/30");
+                        $t.push(90, 79);
                         if (hovered)
-                            $t.push("bg-input/50");
+                            $t.push(78);
                     }
                     else if ($s === "luma") {
-                        $t.push("bg-transparent");
+                        $t.push(18);
                         if (hovered)
-                            $t.push("bg-input/30");
+                            $t.push(79);
                     }
                     else if ($s === "rhea") {
-                        $t.push("bg-transparent");
+                        $t.push(18);
                         if (hovered)
-                            $t.push("bg-input/30");
+                            $t.push(79);
                     }
                     else if ($s === "mira") {
-                        $t.push("bg-input/30");
+                        $t.push(79);
                         if (hovered)
-                            $t.push("bg-input/50");
+                            $t.push(78);
                     }
                     else if ($s === "sera" && hovered)
-                        $t.push("bg-input/30");
+                        $t.push(79);
                 }
                 if ($s !== "new-york-v4") {
                     if ($renderInputs.variant === "destructive") {
-                        $t.push("bg-destructive/20");
+                        $t.push(89);
                         if (hovered)
-                            $t.push("bg-destructive/30");
+                            $t.push(91);
                     }
                 }
             }
             if (focusVisible) {
                 const $m_3 = $tw_3.get($s);
                 if ($m_3)
-                    $t.push(...$m_3.split(" "));
+                    $t.push(...$m_3);
                 if ($s !== "new-york-v4") {
                     if ($renderInputs.variant === "destructive") {
-                        $t.push("border-destructive/40", "ring-destructive/20");
+                        $t.push(98, 99);
                         if (preference_colorScheme === "dark")
-                            $t.push("ring-destructive/40");
+                            $t.push(100);
                     }
                 }
             }
             if ($s !== "new-york-v4" && preference_colorScheme === "dark" && hovered && $renderInputs.variant === "ghost")
-                $t.push("bg-muted/50");
+                $t.push(112);
             else if ($s === "new-york-v4") {
-                $t.push(..."inline-flex box-border shrink-0 items-center justify-center rounded-md text-sm leading-5 font-medium transition-all outline-none".split(" "));
+                $t.push(1, 2, 3, 4, 5, 30, 22, 23, 24, 10, 11);
                 const $m_4 = $tw_4.get($renderInputs.variant);
                 if ($m_4)
-                    $t.push(...$m_4.split(" "));
+                    $t.push(...$m_4);
                 if ($renderInputs.size === "default") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-9 gap-2 px-4 py-2 whitespace-nowrap".split(" "));
+                        $t.push(44, 29, 38, 104, 31);
                     else
-                        $t.push(..."min-h-9 h-auto gap-2 px-4 py-1 min-w-0 max-w-full whitespace-normal break-words".split(" "));
+                        $t.push(35, 36, 29, 38, 39, 40, 41, 42, 103);
                 }
                 else if ($renderInputs.size === "xs") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-6 gap-1 px-2 text-xs whitespace-nowrap".split(" "));
+                        $t.push(53, 46, 50, 52, 31);
                     else
-                        $t.push(..."min-h-6 h-auto gap-1 px-2 py-0.5 text-xs min-w-0 max-w-full whitespace-normal break-words".split(" "));
+                        $t.push(49, 36, 46, 50, 51, 52, 40, 41, 42, 103);
                 }
                 else if ($renderInputs.size === "sm") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-8 gap-1.5 px-3 whitespace-nowrap".split(" "));
+                        $t.push(55, 37, 47, 31);
                     else
-                        $t.push(..."min-h-8 h-auto gap-1.5 px-3 py-1 min-w-0 max-w-full whitespace-normal break-words".split(" "));
+                        $t.push(54, 36, 37, 47, 39, 40, 41, 42, 103);
                 }
                 else if ($renderInputs.size === "lg") {
                     if (!$renderInputs.wrap)
-                        $t.push(..."h-10 gap-2 px-6 whitespace-nowrap".split(" "));
+                        $t.push(68, 29, 67, 31);
                     else
-                        $t.push(..."min-h-10 h-auto gap-2 px-6 py-1 min-w-0 max-w-full whitespace-normal break-words".split(" "));
+                        $t.push(66, 36, 29, 67, 39, 40, 41, 42, 103);
                 }
                 else if ($renderInputs.size === "icon")
-                    $t.push("size-9", "gap-2", "whitespace-nowrap");
+                    $t.push(32, 29, 31);
                 else if ($renderInputs.size === "icon-xs")
-                    $t.push("size-6", "gap-1", "whitespace-nowrap");
+                    $t.push(33, 46, 31);
                 else if ($renderInputs.size === "icon-sm")
-                    $t.push("size-8", "gap-1.5", "whitespace-nowrap");
+                    $t.push(34, 37, 31);
                 else if ($renderInputs.size === "icon-lg")
-                    $t.push("size-10", "gap-2", "whitespace-nowrap");
+                    $t.push(62, 29, 31);
                 else if ($renderInputs.size === "icon-compact")
-                    $t.push("size-7", "gap-2", "whitespace-nowrap");
+                    $t.push(28, 29, 31);
                 if (preference_colorScheme === "dark") {
                     if ($renderInputs.variant === "outline")
-                        $t.push("border-input", "bg-input/30");
+                        $t.push(90, 79);
                     else if ($renderInputs.variant === "destructive")
-                        $t.push("bg-destructive/60");
+                        $t.push(105);
                 }
                 if (hovered) {
                     const $m_5 = $tw_5.get($renderInputs.variant);
                     if ($m_5)
-                        $t.push(...$m_5.split(" "));
+                        $t.push(...$m_5);
                     if (preference_colorScheme === "dark") {
                         if ($renderInputs.variant === "outline")
-                            $t.push("bg-input/50");
+                            $t.push(78);
                         else if ($renderInputs.variant === "ghost")
-                            $t.push("bg-accent/50");
+                            $t.push(111);
                     }
                 }
                 if (focusVisible) {
-                    $t.push("border-ring", "ring-3", "ring-ring/50");
+                    $t.push(92, 93, 94);
                     if ($renderInputs.variant === "destructive") {
-                        $t.push("ring-destructive/20");
+                        $t.push(99);
                         if (preference_colorScheme === "dark")
-                            $t.push("ring-destructive/40");
+                            $t.push(100);
                     }
                 }
             }
             if (preference_reducedMotion === "reduce")
-                $t.push("transition-none");
+                $t.push(113);
             if (disabled)
-                $t.push("pointer-events-none", "opacity-50");
+                $t.push(114, 115);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,

@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, missingProvider, someContext } from 
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { prevProp, readBool, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
@@ -145,6 +145,8 @@ export interface LiquidGlassTabsTriggerHandle extends LiquidGlassTabsTriggerProj
     activate(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer", "transition-colors", "duration-150", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "border-primary", "text-foreground", "cursor-default", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "box-border", "min-w-0", "w-[94px]", "h-[54px]", "mx-[-4px]", "flex-col", "gap-0.5", "rounded-full", "text-[0.625rem]", "leading-[0.75rem]", "bg-foreground/7", "font-semibold", "text-primary-ink", "bg-foreground/15", "text-primary-bar", "ring-inset", "gap-2", "px-3.5", "transition-[color,box-shadow,background-color]", "rounded-xl", "min-h-6", "rounded-[6px]", "px-3", "py-1", "text-[0.8125rem]", "leading-[1rem]", "bg-primary", "text-primary-foreground", "bg-segmented-selected", "shadow-sm", "bg-fill", "bg-fill-pressed", "bg-primary/80", "bg-primary-strong", "text-strong-foreground", "ring-1", "ring-foreground", "transition-none"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 21, 25, 26, 9, 13, 17, 27, 28, 29, 30, 31, 32, 33, 34, 20, 3, 35, 36, 5, 7, 11, 37, 10, 12, 13, 10, 13, 38, 5, 26, 18, 7, 39, 7, 26, 24, 11, 37, 10, 13, 10, 14, 10, 10, 10, 10, 13, 40, 41, 18];
 type LiquidGlassTabsTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -734,96 +736,99 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             const $s = blueSelected(preference_controlProfile, prominence);
-            const $t: string[] = [];
+            const $t: number[] = [];
             if ($renderInputs.appearance === "default") {
                 if (variant === "default") {
-                    $t.push(..."inline-flex box-border flex-none items-center justify-center gap-2 whitespace-nowrap px-3.5 py-1.5 text-sm font-medium text-muted-foreground select-none outline-none cursor-pointer transition-[color,box-shadow,background-color] duration-150".split(" "));
+                    $t.push(1, 37, 2, 4, 25, 53, 6, 54, 24, 11, 12, 13, 15, 16, 17, 55, 19);
                     if (orientation === "horizontal")
-                        $t.push("rounded-full");
+                        $t.push(44);
                     else if (orientation === "vertical")
-                        $t.push("w-full", "justify-start", "rounded-xl");
+                        $t.push(20, 21, 56);
                     if (preference_controlProfile === "fine")
-                        $t.push(..."min-h-6 rounded-[6px] px-3 py-1 text-[0.8125rem] leading-[1rem]".split(" "));
+                        $t.push(57, 58, 59, 60, 61, 62);
                     if (hovered && !selected && !pressed && !disabled)
-                        $t.push("text-foreground", "bg-fill");
+                        $t.push(29, 67);
                     else if (selected) {
                         if (!$s)
-                            $t.push(..."bg-segmented-selected text-foreground font-semibold shadow-sm cursor-default".split(" "));
+                            $t.push(65, 29, 48, 66, 30);
                         else
-                            $t.push(..."bg-primary text-primary-foreground font-semibold shadow-none cursor-default".split(" "));
+                            $t.push(63, 64, 48, 14, 30);
                     }
                     if (pressed) {
                         if (!disabled) {
                             if (!(selected && $s))
-                                $t.push("bg-fill-pressed");
+                                $t.push(68);
                             if (selected && $s)
-                                $t.push("bg-primary/80");
+                                $t.push(69);
                         }
                     }
                     if (selected) {
                         if (!$s && (preference_contrast === "more" || preference_forcedColors === "active"))
-                            $t.push("ring-1", "ring-inset", "ring-foreground");
+                            $t.push(72, 52, 73);
                         else if ($s && preference_contrast === "more")
-                            $t.push("bg-primary-strong", "text-strong-foreground");
+                            $t.push(70, 71);
                     }
                     if (focusVisible)
-                        $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-inset".split(" "));
+                        $t.push(16, 31, 32, 33, 52);
                     if (disabled) {
-                        $t.push("pointer-events-none", "cursor-default", "shadow-none");
+                        $t.push(36, 30, 14);
                         if (!(selected && $s))
-                            $t.push("text-muted-foreground");
+                            $t.push(13);
                     }
                 }
                 else if (variant === "bar") {
-                    $t.push(..."inline-flex box-border min-w-0 w-[94px] h-[54px] mx-[-4px] flex-col items-center justify-center gap-0.5 rounded-full text-[0.625rem] leading-[0.75rem] font-medium whitespace-nowrap select-none outline-none cursor-pointer".split(" "));
+                    $t.push(1, 37, 38, 39, 40, 41, 42, 4, 25, 43, 44, 45, 46, 12, 6, 15, 16, 17);
                     if (selected) {
-                        $t.push(..."bg-foreground/7 font-semibold text-primary-ink cursor-default".split(" "));
+                        $t.push(47, 48, 49, 30);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-foreground/15");
+                            $t.push(50);
                         if (preference_contrast === "no-preference")
-                            $t.push("text-primary-bar");
+                            $t.push(51);
                     }
                     if (focusVisible)
-                        $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-inset".split(" "));
+                        $t.push(16, 31, 32, 33, 52);
                     if (disabled)
-                        $t.push(..."pointer-events-none cursor-default shadow-none text-muted-foreground".split(" "));
+                        $t.push(36, 30, 14, 13);
                 }
                 else if (variant === "line") {
-                    $t.push(..."relative inline-flex flex-none h-auto items-center gap-1.5 whitespace-nowrap rounded-none border-0 border-transparent bg-transparent text-sm font-medium text-muted-foreground shadow-none select-none outline-none cursor-pointer transition-colors duration-150".split(" "));
+                    $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
                     if (orientation === "horizontal")
-                        $t.push(..."justify-center border-b-2 px-0 py-1.5".split(" "));
+                        $t.push(25, 26, 27, 24);
                     else if (orientation === "vertical")
-                        $t.push(..."w-full justify-start border-l-2 pl-3 py-1.5".split(" "));
+                        $t.push(20, 21, 22, 23, 24);
                     if (selected)
-                        $t.push("border-primary", "text-foreground", "cursor-default");
+                        $t.push(28, 29, 30);
                     if (hovered && !disabled)
-                        $t.push("text-foreground");
+                        $t.push(29);
                     if (focusVisible)
-                        $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                        $t.push(16, 31, 32, 33, 34, 35);
                     if (disabled)
-                        $t.push(..."pointer-events-none cursor-default shadow-none text-muted-foreground".split(" "));
+                        $t.push(36, 30, 14, 13);
                 }
             }
             else if ($renderInputs.appearance === "underline")
-                $t.push(..."relative inline-flex flex-none h-auto items-center gap-1.5 whitespace-nowrap rounded-none border-0 border-transparent bg-transparent text-sm font-medium text-muted-foreground shadow-none select-none outline-none cursor-pointer transition-colors duration-150".split(" "));
+                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
             if (preference_reducedMotion === "reduce")
-                $t.push("transition-none");
+                $t.push(74);
             if ($renderInputs.appearance === "underline") {
                 if (orientation === "horizontal")
-                    $t.push(..."justify-center border-b-2 px-0 py-1.5".split(" "));
+                    $t.push(25, 26, 27, 24);
                 else if (orientation === "vertical")
-                    $t.push(..."w-full justify-start border-l-2 pl-3 py-1.5".split(" "));
+                    $t.push(20, 21, 22, 23, 24);
                 if (selected)
-                    $t.push("border-primary", "text-foreground", "cursor-default");
+                    $t.push(28, 29, 30);
                 if (hovered && !disabled)
-                    $t.push("text-foreground");
+                    $t.push(29);
                 if (focusVisible)
-                    $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                    $t.push(16, 31, 32, 33, 34, 35);
                 if (disabled)
-                    $t.push(..."pointer-events-none cursor-default shadow-none text-muted-foreground".split(" "));
+                    $t.push(36, 30, 14, 13);
             }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassTabsTrigger.styleProjection")?.(Object.freeze({
                 value: $renderInputs.value,
                 disabled: disabled,

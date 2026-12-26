@@ -47,6 +47,10 @@ function websiteManualChunk(id) {
     modulePath === 'apps/www/src/data/concepts.ts'
   )
     return 'site-concepts';
+  // The WC registry imports this entire generated icon set synchronously.
+  // Keep framework icons and deferred components in their own lazy chunks.
+  if (/^apps\/www\/src\/generated\/compiled\/wc\/lucide-[\w-]+-icon\.ts$/u.test(modulePath ?? ''))
+    return 'preview-wc-icons';
   // Only the lazy React/Vue/Vue2 adapters use these helpers.
   // Do not pull them into every WC site shell through the broad Base grouping.
   if (
