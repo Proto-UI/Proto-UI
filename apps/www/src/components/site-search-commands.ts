@@ -834,7 +834,12 @@ export function initDocumentationSearchCommands(participant: SearchCommandPartic
     dialogController = owner;
     observe(owner.start(), owner, release);
   };
-  const offDialogOpen = participant.onOpen?.(() => ensureDialog());
+  const offDialogOpen = participant.onOpen?.(() => {
+    // A shortcut can close and reopen Search while a replacement is loading.
+    // Only a continuous opening may carry focus into the next generation.
+    pendingDialogFocus = null;
+    ensureDialog();
+  });
   const create = () => {
     const namespace = `docs-${++attempt}`;
     return createCriticalScope('opener', {

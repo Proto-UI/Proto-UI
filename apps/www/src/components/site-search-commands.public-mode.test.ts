@@ -229,6 +229,27 @@ it('returns focus to the current Docs opener after a first opening without prior
   await vi.waitFor(() => expect(document.activeElement).toBe(opener));
 });
 
+it('auto-enters the query when a shortcut reopens Docs Search during a runtime switch', async () => {
+  const { owner } = await openDocumentationWithoutTriggerFocus();
+  const close = surface(1, 'close');
+  close.focus();
+  expect(document.activeElement).toBe(close);
+  document.dispatchEvent(
+    new CustomEvent(PREFERRED_ADAPTER_EVENT, { detail: { adapter: 'react' } })
+  );
+  // The preference handler captured Close, but the replacement cannot commit
+  // until this stack returns. Both shortcut intents belong to the live session.
+  owner.toggle();
+  expect(owner.isOpen()).toBe(false);
+  owner.toggle();
+  expect(owner.isOpen()).toBe(true);
+  await vi.waitFor(() => {
+    expect(surface(2, 'panel').getAttribute('data-transition-state')).toBe('entered');
+    expect(close.isConnected).toBe(false);
+    expect(document.activeElement).toBe(editor(2));
+  });
+});
+
 it('initial Docs handback preserves newer focus even after it returns to body', async () => {
   const { owner, opener } = await openDocumentationWithoutTriggerFocus();
   const outside = document.createElement('button');
