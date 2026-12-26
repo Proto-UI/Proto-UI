@@ -271,23 +271,29 @@ describe('prototypes/brutalist: typed depth and motion grammar', () => {
     document.body.appendChild(root);
     await flush();
 
-    const restMotion = motionTokens(root).filter((token) => token.includes('translate'));
-    expect(shadowTokens(root)).toContain(HARD_SHADOW_4PX);
-    expect(restMotion).toEqual([]);
+    expect(shadowTokens(root)).toEqual([HARD_SHADOW_4PX]);
+    expect(motionTokens(root).filter((token) => token.startsWith('translate-'))).toEqual([]);
+    expect(root.hasAttribute('data-hovered')).toBe(false);
+    expect(root.hasAttribute('data-pressed')).toBe(false);
     expect(styleContains(thumb, 'rounded-base')).toBe(true);
     expect(shadowTokens(thumb)).toContain('shadow-[2px_2px_0_0_#000]');
     expect(styleContains(thumb, 'translate-x-0')).toBe(true);
 
     root.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
-    expect(shadowTokens(root)).toContain('shadow-[2px_2px_0_0_#000]');
+    expect(root.hasAttribute('data-hovered')).toBe(true);
+    const hover = 'data-[hovered]:not-[data-pressed]';
+    expect(styleContains(root, `${hover}:shadow-[2px_2px_0_0_#000]`)).toBe(true);
+    expect(styleContains(root, `${hover}:translate-y-0.5`)).toBe(true);
 
     root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(root.hasAttribute('data-pressed')).toBe(true);
-    expect(shadowTokens(root)).toContain('shadow-[0_0_0_0_#000]');
+    expect(styleContains(root, 'data-[pressed]:shadow-[0_0_0_0_#000]')).toBe(true);
+    expect(styleContains(root, 'data-[pressed]:translate-y-1')).toBe(true);
     root.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     await flush();
+    expect(root.hasAttribute('data-pressed')).toBe(false);
 
     root.click();
     await flush();
