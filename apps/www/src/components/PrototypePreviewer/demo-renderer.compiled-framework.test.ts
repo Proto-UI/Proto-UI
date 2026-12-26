@@ -1,5 +1,6 @@
 import { groupedTriggerIds } from './renderers/compiled-framework';
 import { previewSources } from './preview-sources';
+import duostrapButtonDemo from '../../content/docs/demo_components/duostrap/demo-duostrap-button.demo';
 import { readFileSync } from 'node:fs';
 import {
   duostrapButtonRestFill,
@@ -29,6 +30,20 @@ afterEach(async () => {
 
 for (const runtime of ['react', 'vue', 'vue2'] as const)
   describe(`${runtime} compiled previews`, () => {
+    it('counts Continue once and ignores the disabled Duostrap example', async () => {
+      const host = document.createElement('div');
+      document.body.append(host);
+      views.push(await renderDemo({ runtime, host, demo: duostrapButtonDemo }));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const count = host.querySelector('[data-demo-ref="count"]')!;
+      const primary = host.querySelector<HTMLElement>('[data-demo-ref="primary"]')!;
+      expect(primary.textContent).toBe('Continue');
+      primary.click();
+      expect(count.textContent).toBe('1 activations');
+      host.querySelector<HTMLElement>('[data-demo-ref="unavailable"]')!.click();
+      expect(count.textContent).toBe('1 activations');
+    });
+
     it('keeps grouped trigger sources while omitting compiled glyphs', async () => {
       const slot = {
         kind: 'box' as const,
