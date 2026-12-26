@@ -258,6 +258,7 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
 ) {
   let jobs = new Set<TaskJob<R>>();
   let disposed = false;
+  let cancels = 0;
   const viewOwned = lifetime === 'view';
   let view: AbortSignal | undefined;
   let usesView = viewOwned;
@@ -314,18 +315,24 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
     retireViews();
     if (view && deferred.length > 0) {
       const queued = deferred.splice(0);
+      const cancelMark = cancels;
       let index = 0;
       for (; index < queued.length; index++) {
         if (!view || disposed) break;
         const item = queued[index];
         admit(view, item.args, item.settled);
+        if (cancels !== cancelMark) {
+          index++;
+          break;
+        }
       }
-      if (index < queued.length || !view || disposed) {
+      if (index < queued.length || !view || disposed || cancels !== cancelMark) {
+        const outcome = cancels !== cancelMark ? cancelled : ownerEnded;
         for (; index < queued.length; index++) {
           const item = queued[index];
-          if (item.settled !== undefined) queueMicrotask(() => item.settled?.(ownerEnded));
+          if (item.settled !== undefined) queueMicrotask(() => item.settled?.(outcome));
         }
-        if (!view || disposed) settleDeferred(ownerEnded);
+        if (!view || disposed) settleDeferred(outcome);
       }
     }
   }
@@ -405,7 +412,10 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
           settleDeferred(cancelled);
           return;
         }
-        if (eligible(epoch)) stop(cancelled);
+        if (eligible(epoch)) {
+          cancels += 1;
+          stop(cancelled);
+        }
       });
     },
     bindView,

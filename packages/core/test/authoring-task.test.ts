@@ -550,8 +550,10 @@ describe('owned task scheduler contract', () => {
   it.each([
     ['parallel', 'abort'],
     ['parallel', 'dispose'],
+    ['parallel', 'cancel'],
     ['serial', 'abort'],
     ['serial', 'dispose'],
+    ['serial', 'cancel'],
   ] as const)(
     'settles every deferred %s invocation once when the first admission triggers %s',
     async (policy, stop) => {
@@ -577,7 +579,8 @@ describe('owned task scheduler contract', () => {
         events.push(`invoke:${key}`);
         if (key === 'first') {
           if (stop === 'abort') view.abort();
-          else group.dispose();
+          else if (stop === 'dispose') group.dispose();
+          else group.cancel((commit) => commit());
         }
         return new Promise<string>(() => {});
       });
@@ -590,10 +593,11 @@ describe('owned task scheduler contract', () => {
       }
       group.bindView(view.signal);
       await flushMicrotasks();
+      const terminal = stop === 'cancel' ? 'cancelled' : 'owner-ended';
       expect(outcomes.sort()).toEqual([
-        'first:owner-ended',
-        'second:owner-ended',
-        'third:owner-ended',
+        `first:${terminal}`,
+        `second:${terminal}`,
+        `third:${terminal}`,
       ]);
       expect(events.filter((event) => event.startsWith('invoke:'))).toEqual(['invoke:first']);
     }

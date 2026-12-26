@@ -3,6 +3,7 @@ import { styleContains } from '../../test-utils/style';
 import { afterTwoHostFrames } from '../../test-utils/host-rendering';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { hoverCardContent, hoverCardRoot, hoverCardTrigger } from '../src/hover-card';
+import { HOVER_CARD_FAMILY } from '../src/hover-card/shared';
 
 AdaptToWebComponent(hoverCardRoot as any);
 AdaptToWebComponent(hoverCardTrigger as any);
@@ -48,6 +49,12 @@ afterEach(async () => {
 });
 
 describe('prototypes/base: hover-card', () => {
+  it('declares the canonical Hover Card anatomy cardinalities', () => {
+    expect(HOVER_CARD_FAMILY.decl.roles.root.cardinality).toEqual({ min: 1, max: 1 });
+    expect(HOVER_CARD_FAMILY.decl.roles.trigger.cardinality).toEqual({ min: 0, max: 1 });
+    expect(HOVER_CARD_FAMILY.decl.roles.content.cardinality).toEqual({ min: 0, max: 1 });
+  });
+
   it('honors open/close delays and keeps the hover bridge open through Transition presence', async () => {
     // T-BASE-HOVER-CARD-0001-CASE-DELAYS
     // T-BASE-HOVER-CARD-CONTENT-0001-CASE-PRESENCE

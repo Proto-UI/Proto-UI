@@ -44,7 +44,6 @@ export function deriveHoverCardInteractionOpen(ctx: HoverCardContextValue): bool
 export const HOVER_CARD_FAMILY = createAnatomyFamily('base-hover-card', {
   roles: {
     root: {
-      cardinality: { min: 1, max: 1 },
       actions: {
         releaseInteraction: ['string', 'number'],
         __markTriggerHover: ['string', 'boolean'],
@@ -55,8 +54,13 @@ export const HOVER_CARD_FAMILY = createAnatomyFamily('base-hover-card', {
         __withdrawContent: ['string'],
       },
     },
-    trigger: { cardinality: { min: 0, max: 1 } },
-    content: { cardinality: { min: 0, max: 1 } },
+    trigger: {},
+    content: {},
+  },
+  cardinality: {
+    root: { min: 1, max: 1 },
+    trigger: { min: 0, max: 1 },
+    content: { min: 0, max: 1 },
   },
   relations: [
     { kind: 'contains', parent: 'root', child: 'trigger' },
