@@ -1,0 +1,217 @@
+import type { DemoPublicInstance } from '../demo-types';
+import type { RuntimeId } from '../runtimes/ids';
+import type { DemoInstance } from './shared';
+
+type Framework = Exclude<RuntimeId, 'wc'>;
+type Factory = (runtime: any, dom?: any) => any;
+export type HostEntry = {
+  facts: string[];
+  events: string[];
+  associations: boolean;
+  load: () => Promise<{ default: Factory }>;
+};
+export type CompiledHost = Omit<HostEntry, 'load'> & { Component: any };
+const registries = {
+  react: () => import('../../../generated/compiled/react/index'),
+  vue: () => import('../../../generated/compiled/vue/index'),
+  vue2: () => import('../../../generated/compiled/vue2/index'),
+};
+
+// Never share constructors (or React hook bindings) across runtime instances.
+const caches = new WeakMap<object, Map<HostEntry, CompiledHost>>();
+export async function planCompiledHosts(host: Framework, ids: readonly string[]) {
+  const registry = ids.length ? (await registries[host]()).default : new Map<string, HostEntry>();
+  return {
+    compiledOnly: ids.length > 0 && ids.every((id) => registry.has(id)),
+    async load(runtime: object, dom?: object) {
+      const result = new Map<string, CompiledHost>();
+      let cache = caches.get(runtime);
+      if (!cache) caches.set(runtime, (cache = new Map()));
+      await Promise.all(
+        ids.map(async (id) => {
+          const entry = registry.get(id);
+          if (!entry) return;
+          if (!cache.has(entry)) {
+            const { default: bind } = await entry.load();
+            if (!cache.has(entry)) cache.set(entry, { ...entry, Component: bind(runtime, dom) });
+          }
+          result.set(id, cache.get(entry)!);
+        })
+      );
+      return result;
+    },
+  };
+}
+
+export async function loadCompiledHost(host: Framework, id: string, runtime: object, dom?: object) {
+  const plan = await planCompiledHosts(host, [id]);
+  return (await plan.load(runtime, dom)).get(id);
+}
+
+// The native targets expose getters, while demo bindings expect a stable
+// { get, subscribe } per fact. Only publish committed values on host updates.
+type Listener = (
+  event: { type: 'next'; next: unknown; prev: unknown } | { type: 'disconnect'; reason: 'unmount' }
+) => void;
+export function compiledInstances(refs: Map<string, DemoInstance>, changed: () => void) {
+  const current = new Map<
+    string,
+    { handle: object; instance: DemoPublicInstance; publish: () => void; retire: () => void }
+  >();
+  function release(ref: string) {
+    const old = current.get(ref);
+    if (!old) return;
+    current.delete(ref);
+    if (refs.get(ref) === old.instance) refs.delete(ref);
+    old.retire();
+    changed();
+  }
+  function attach(ref: string, host: CompiledHost, handle: Record<string, unknown> | null) {
+    if (!handle) {
+      release(ref);
+      return;
+    }
+    if (current.get(ref)?.handle === handle) return;
+    release(ref);
+    const exposes: Record<string, unknown> = {};
+    const facts = host.facts.map((name) => {
+      const listeners = new Set<Listener>();
+      let previous = handle[name];
+      exposes[name] = {
+        get: () => handle[name],
+        subscribe(listener: Listener) {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      };
+      return {
+        publish() {
+          const next = handle[name];
+          if (Object.is(next, previous)) return;
+          const prev = previous;
+          previous = next;
+          for (const listener of [...listeners]) listener({ type: 'next', next, prev });
+        },
+        retire() {
+          for (const listener of [...listeners])
+            listener({ type: 'disconnect', reason: 'unmount' });
+          listeners.clear();
+        },
+      };
+    });
+    if (host.facts.length)
+      for (const key of Object.keys(handle))
+        if (!Object.hasOwn(exposes, key) && typeof handle[key] === 'function')
+          exposes[key] = handle[key];
+    const instance = { getExposes: () => exposes };
+    current.set(ref, {
+      handle,
+      instance,
+      publish: () => facts.forEach((f) => f.publish()),
+      retire: () => facts.forEach((f) => f.retire()),
+    });
+    refs.set(ref, instance);
+    changed();
+  }
+  // Inline callback refs are detached and reattached within a render. Keep
+  // one ref function per mounted name to avoid spurious identity changes.
+  const bindings = new Map<string, { host: CompiledHost; ref: (value: any) => void }>();
+  return {
+    bind(name: string, host: CompiledHost) {
+      const old = bindings.get(name);
+      if (old?.host === host) return old.ref;
+      const ref = (value: any) => attach(name, host, value);
+      bindings.set(name, { host, ref });
+      return ref;
+    },
+    publish(name: string) {
+      current.get(name)?.publish();
+    },
+    release(name: string) {
+      bindings.delete(name);
+      release(name);
+    },
+    dispose() {
+      bindings.clear();
+      for (const name of current.keys()) release(name);
+    },
+  };
+}
+
+type Props = Record<string, unknown>;
+export function compiledProps(
+  host: CompiledHost,
+  framework: Framework,
+  input: Props,
+  publish?: () => void
+): Props {
+  const {
+    hostClassName,
+    surfaceClassName,
+    className,
+    hostClass,
+    surfaceClass,
+    hostStyle,
+    surfaceStyle,
+    style,
+    instanceAssociations,
+    'data-demo-ref': ref,
+    ...props
+  } = input;
+  if (host.associations && instanceAssociations) props.instanceAssociations = instanceAssociations;
+  const attrs = {
+    'data-disabled': props.disabled === true ? '' : undefined,
+    'data-pui-root': '',
+    'data-demo-ref': ref,
+  };
+  if (framework === 'react') {
+    const merged = { ...(surfaceStyle as Props), ...(hostStyle as Props), ...(style as Props) };
+    props.className = [surfaceClassName, hostClassName, className].filter(Boolean).join(' ');
+    props.previewRoot = { ...attrs, style: merged, dir: props.dir };
+    if (host.facts.length) {
+      const projection = props.styleProjection;
+      props.styleProjection = (snapshot: unknown) => ({
+        ...merged,
+        ...(typeof projection === 'function' ? projection(snapshot) : {}),
+      });
+      props.previewCommit = publish && (() => queueMicrotask(publish));
+    }
+  } else {
+    Object.assign(props, attrs, {
+      class: [props.class, surfaceClass, hostClass],
+      style: [surfaceStyle, hostStyle, style],
+    });
+    if (framework === 'vue' && publish) props.onVnodeUpdated = publish;
+  }
+  return props;
+}
+
+export function compiledVue2Data(host: CompiledHost, input: Props, publish?: () => void) {
+  const {
+    class: classes,
+    style,
+    'data-disabled': disabled,
+    'data-pui-root': root,
+    'data-demo-ref': ref,
+    ...props
+  } = compiledProps(host, 'vue2', input);
+  const on: Record<string, any> = {};
+  if (publish) on['hook:updated'] = publish;
+  for (const event of host.events) {
+    const callback = `on${event[0].toUpperCase()}${event.slice(1)}`;
+    if (typeof props[callback] === 'function')
+      on[event.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()] = props[callback];
+    delete props[callback];
+  }
+  return {
+    props,
+    on,
+    class: classes,
+    style,
+    attrs: {
+      'data-disabled': disabled,
+      'data-pui-root': root,
+      'data-demo-ref': ref,
+    },
+  };
+}

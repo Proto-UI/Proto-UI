@@ -1,7 +1,13 @@
 import runtimeUrls from 'virtual:proto-ui/runtime-retry-urls';
 import { planMaterialStages, withMaterialStages } from './demo-material-stages';
-import type { DemoChild, DemoRenderOptions, DemoRenderResult } from './demo-types';
+import {
+  collectPrototypeIds,
+  type DemoChild,
+  type DemoRenderOptions,
+  type DemoRenderResult,
+} from './demo-types';
 import { findPreviewMaterialProvider } from './preview-material-provider';
+import { planCompiledHosts } from './renderers/compiled-framework';
 import { renderDemoReact } from './renderers/react';
 import {
   EMPTY_DEMO_RENDER,
@@ -41,13 +47,15 @@ const vue2Runtime = retryableModule(
   () => import('./runtimes/vue2-runtime'),
   runtimeUrls.vue2Runtime
 );
-const reactModules = (canLoad: () => boolean = () => true) =>
+const reactModules = (canLoad: () => boolean = () => true, compiledOnly = false) =>
   Promise.all([
-    reactAdapter(),
+    compiledOnly ? undefined : reactAdapter(),
     reactRuntime().then((runtime) => (canLoad() ? runtime.loadReact() : undefined)),
   ]);
-const vueModules = () => Promise.all([vueAdapter(), vueRuntime()]);
-const vue2Modules = () => Promise.all([vue2Adapter(), vue2Runtime()]);
+const vueModules = (compiledOnly = false) =>
+  Promise.all([compiledOnly ? undefined : vueAdapter(), vueRuntime()]);
+const vue2Modules = (compiledOnly = false) =>
+  Promise.all([compiledOnly ? undefined : vue2Adapter(), vue2Runtime()]);
 
 /**
  * Resolve a framework's browser dependency before replacing the currently
@@ -129,47 +137,79 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
       original.commit(() => retiringScene.dispose());
       opt = { ...opt, host: scene.mount };
     }
+    if (opt.runtime === 'wc') return await renderDemoWc(opt, lease);
+    // Dynamic slots declare their complete set of IDs up front. A compiled-only
+    // demo therefore needs neither an adapter module nor a prototype lookup.
+    const ids = new Set<string>();
+    collectPrototypeIds(opt.demo.root, ids);
+    const plan = await planCompiledHosts(opt.runtime, [...ids]);
+    if (!ownsLease(opt, lease)) return abandonLease(lease);
+    const prepareFramework = async (runtime: object, dom?: object) => {
+      const compiled = await plan.load(runtime, dom);
+      return {
+        compiled,
+        context: prepareDemoContext(opt.demo, { isCompiled: (id) => compiled.has(id) }),
+      };
+    };
     switch (opt.runtime) {
-      case 'wc':
-        return await renderDemoWc(opt, lease);
       case 'react': {
-        const context = prepareDemoContext(opt.demo);
-        const [{ createReactAdapter }, runtime] = await reactModules(() => ownsLease(opt, lease));
+        const [adapter, runtime] = await reactModules(
+          () => ownsLease(opt, lease),
+          plan.compiledOnly
+        );
         if (!runtime || !ownsLease(opt, lease)) {
+          return abandonLease(lease);
+        }
+        const { compiled, context } = await prepareFramework(runtime.React, runtime.ReactDOM);
+        if (!ownsLease(opt, lease)) {
           context.dispose();
           return abandonLease(lease);
         }
-        return await renderDemoReact(opt, lease, context, { createReactAdapter, runtime });
+        return await renderDemoReact(opt, lease, context, {
+          compiled,
+          createReactAdapter: adapter?.createReactAdapter,
+          runtime,
+        });
       }
       case 'vue': {
-        const context = prepareDemoContext(opt.demo);
-        const [{ createVueAdapter }, { loadVue }] = await vueModules();
+        const [adapter, { loadVue }] = await vueModules(plan.compiledOnly);
         if (!ownsLease(opt, lease)) {
-          context.dispose();
           return abandonLease(lease);
         }
         const Vue = await loadVue();
         if (!ownsLease(opt, lease)) {
-          context.dispose();
           return abandonLease(lease);
         }
-        return await renderDemoVue(opt, lease, context, { createVueAdapter, Vue });
-      }
-      case 'vue2': {
-        const context = prepareDemoContext(opt.demo);
-        const [{ createVue2Adapter }, { loadVue2, toVue2ComponentData, toVue2Runtime }] =
-          await vue2Modules();
+        const { compiled, context } = await prepareFramework(Vue);
         if (!ownsLease(opt, lease)) {
           context.dispose();
           return abandonLease(lease);
         }
+        return await renderDemoVue(opt, lease, context, {
+          compiled,
+          createVueAdapter: adapter?.createVueAdapter,
+          Vue,
+        });
+      }
+      case 'vue2': {
+        const [adapter, { loadVue2, toVue2ComponentData, toVue2Runtime }] = await vue2Modules(
+          plan.compiledOnly
+        );
+        if (!ownsLease(opt, lease)) {
+          return abandonLease(lease);
+        }
         const Vue = await loadVue2();
+        if (!ownsLease(opt, lease)) {
+          return abandonLease(lease);
+        }
+        const { compiled, context } = await prepareFramework(Vue);
         if (!ownsLease(opt, lease)) {
           context.dispose();
           return abandonLease(lease);
         }
         return await renderDemoVue2(opt, lease, context, {
-          createVue2Adapter,
+          compiled,
+          createVue2Adapter: adapter?.createVue2Adapter,
           Vue,
           toVue2ComponentData,
           toVue2Runtime,

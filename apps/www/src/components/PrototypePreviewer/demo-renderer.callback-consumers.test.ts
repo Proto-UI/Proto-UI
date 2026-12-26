@@ -105,12 +105,18 @@ describe('one owner for migrated demo callbacks', () => {
       expect(f.refs.requestStatus!.textContent).toBe(
         family === 'base'
           ? 'Requested open (trigger); owner has not accepted it.'
-          : 'Pending request to expand (trigger). Click Accept to apply.'
+          : family === 'liquid'
+            ? 'Asked to open the invoice. Accept?'
+            : 'Pending request to expand (trigger). Click Accept to apply.'
       );
       f.refs.accept!.click();
       expect(f.props.mock.calls.filter(([ref]) => ref === 'controlled')).toHaveLength(1);
       expect(f.refs.requestStatus!.textContent).toBe(
-        family === 'base' ? 'Owner accepted: open.' : 'Invoice details are now expanded.'
+        family === 'base'
+          ? 'Owner accepted: open.'
+          : family === 'liquid'
+            ? 'The invoice is open.'
+            : 'Invoice details are now expanded.'
       );
     });
   }

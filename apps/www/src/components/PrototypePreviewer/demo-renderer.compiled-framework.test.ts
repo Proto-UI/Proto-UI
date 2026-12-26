@@ -1,0 +1,163 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderDemo } from './demo-renderer';
+import type { DemoRenderResult, DemoSetupContext } from './demo-types';
+import { runtimeLoaders } from './runtimes/registry';
+import { frameworkEntries } from '../../../scripts/compiled-framework-hosts-manifest.mjs';
+
+// Keep actual framework imports, DOM commits and generated modules. No prototypes
+// are registered for the compiled IDs; loading any adapter fails the test.
+const unexpected = vi.hoisted(() => () => {
+  throw new Error('Unexpected adapter for compiled host');
+});
+vi.mock('@proto.ui/adapter-react', unexpected);
+vi.mock('@proto.ui/adapter-vue', unexpected);
+vi.mock('@proto.ui/adapter-vue2', unexpected);
+const views: DemoRenderResult[] = [];
+afterEach(async () => {
+  for (const view of views.splice(0)) await view.destroy();
+  document.body.replaceChildren();
+});
+
+for (const runtime of ['react', 'vue', 'vue2'] as const)
+  describe(`${runtime} compiled previews`, () => {
+    it('mounts every manifest entry on its native root with owned refs and styles', async () => {
+      const host = document.createElement('div');
+      document.body.append(host);
+      let context!: DemoSetupContext;
+      views.push(
+        await renderDemo({
+          runtime,
+          host,
+          automaticMaterialScene: false,
+          demo: {
+            type: 'demo',
+            root: {
+              kind: 'box',
+              children: frameworkEntries.map(({ id }) => ({
+                kind: 'proto',
+                prototypeId: id,
+                ref: id,
+                className: 'surface-test',
+                surfaceStyle: { '--demo-color': 'red' },
+              })),
+            },
+            setup(ctx) {
+              context = ctx;
+            },
+          },
+        })
+      );
+      expect(Object.keys(context.refs).sort()).toEqual(frameworkEntries.map((e) => e.id).sort());
+      for (const { id } of frameworkEntries) {
+        const root = context.refs[id]!;
+        expect(root.classList.contains('surface-test'), id).toBe(true);
+        expect(root.style.getPropertyValue('--demo-color'), id).toBe('red');
+        expect(root.hasAttribute('data-pui-root'), id).toBe(true);
+      }
+      expect(context.refs['base-input-root']!.localName).toBe('input');
+      expect(context.refs['base-textarea-root']!.localName).toBe('textarea');
+      expect(context.refs['lucide-search-icon']!.querySelector('path')).toBeTruthy();
+    }, 60000);
+
+    it('commits props, projected style and events without replacing a public handle', async () => {
+      const host = document.createElement('div');
+      document.body.append(host);
+      let context!: DemoSetupContext;
+      const changed = vi.fn();
+      views.push(
+        await renderDemo({
+          runtime,
+          host,
+          demo: {
+            type: 'demo',
+            root: {
+              kind: 'proto',
+              prototypeId: 'base-toggle',
+              ref: 'toggle',
+              children: ['Bold'],
+            },
+            setup(ctx) {
+              context = ctx;
+            },
+          },
+        })
+      );
+      const { api, refs } = context;
+      api.setProps('toggle', { onActiveChange: changed });
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const toggle = refs.toggle!;
+      expect(toggle.textContent).toBe('Bold');
+      expect(toggle.getAttribute('aria-pressed')).toBe('false');
+      const instance = api.getPublicInstance!('toggle');
+      const active = instance!.getExposes()!.active as {
+        get(): boolean;
+        subscribe(fn: (event: unknown) => void): () => void;
+      };
+      const events = vi.fn();
+      active.subscribe(events);
+      toggle.click();
+      await vi.waitFor(() => expect(toggle.getAttribute('aria-pressed')).toBe('true'));
+      expect(changed.mock.calls).toEqual([[{ active: true }]]);
+      expect(active.get()).toBe(true);
+      expect(events).toHaveBeenCalledWith({ type: 'next', prev: false, next: true });
+      api.setProps('toggle', { disabled: true });
+      api.setSurfaceStyle!('toggle', { 'background-color': 'red' });
+      await vi.waitFor(() => {
+        expect(toggle.getAttribute('aria-disabled')).toBe('true');
+        expect(toggle.style.backgroundColor).toBe('red');
+      });
+      expect(api.getPublicInstance!('toggle')).toBe(instance);
+      toggle.click();
+      expect(changed).toHaveBeenCalledTimes(1);
+      await views.pop()!.destroy();
+      expect(events).toHaveBeenLastCalledWith({ type: 'disconnect', reason: 'unmount' });
+      expect(host.childElementCount).toBe(0);
+    }, 15000);
+
+    it('preloads declared dynamic hosts and renders newly inserted children', async () => {
+      const host = document.createElement('div');
+      document.body.append(host);
+      let context!: DemoSetupContext;
+      views.push(
+        await renderDemo({
+          runtime,
+          host,
+          demo: {
+            type: 'demo',
+            root: {
+              kind: 'box',
+              ref: 'slot',
+              dynamicChildren: { prototypeIds: ['lucide-search-icon'] },
+            },
+            setup(ctx) {
+              context = ctx;
+            },
+          },
+        })
+      );
+      await context.api.setChildren!('slot', [
+        {
+          key: 'icon',
+          node: {
+            kind: 'proto',
+            prototypeId: 'lucide-search-icon',
+            ref: 'search',
+            props: { size: 19 },
+          },
+        },
+      ]);
+      expect(context.refs.search!.getAttribute('width')).toBe('19');
+    });
+    it('also bypasses the adapter on direct runtime mounts', async () => {
+      const host = document.createElement('div');
+      document.body.append(host);
+      const target = await runtimeLoaders[runtime]();
+      try {
+        await target.mount(host, { name: 'base-async-region-root' }, { props: { busy: true } });
+        await vi.waitFor(() => expect(host.querySelector('[aria-busy="true"]')).toBeTruthy());
+      } finally {
+        await target.unmount(host);
+      }
+      expect(host.childElementCount).toBe(0);
+    });
+  });
