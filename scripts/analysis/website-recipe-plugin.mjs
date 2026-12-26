@@ -38,8 +38,16 @@ export function websiteRecipePlugin(onModule) {
 
       let pending;
       build.onResolve(
-        { filter: /^virtual:proto-ui\/wc\/|\/generated\/compiled\/wc\// },
+        // A generated registry imports its siblings with `./part`. Canonicalize
+        // those and direct imports to one module before resolving declarations.
+        { filter: /^virtual:proto-ui\/wc\/|\/generated\/compiled\/wc\/|^\.\//, namespace: 'file' },
         ({ path: source, resolveDir }) => {
+          if (
+            source.startsWith('./') &&
+            resolveDir !== directory &&
+            !source.includes('/generated/compiled/wc/')
+          )
+            return;
           const key = source.startsWith('virtual:')
             ? source
             : path.resolve(resolveDir, source.replace(/\.ts$/, ''));
