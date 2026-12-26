@@ -1,16 +1,13 @@
-import { definePrototype } from '@proto.ui/core';
-import { asInputRoot } from '@proto.ui/prototypes-base/input';
-import type { InputShellControlProps, InputShellControlExposes } from './types';
-import { setupInputShellControlPaint } from './visual';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asInputRoot } from '@proto.ui/prototypes-base/input/root/proto';
+import { setupInputShellControlPaint04 } from './visual04';
 /** Ordinary Input semantic editor for the same passive shell used by Command. */
-export const inputShellControl = definePrototype<InputShellControlProps, InputShellControlExposes>({
+export const inputShellControl = definePrototype({
   name: 'shadcn-input-shell-control',
-  modules: asInputRoot.modules,
   setup(def) {
-    const state = asInputRoot().stateHandles;
-    if (!state) throw new Error('[input-shell] Input state handles are required');
-    setupInputShellControlPaint(def, state.disabled);
-    return () => null;
+    const state = asInputRoot();
+    setupInputShellControlPaint04(def, state.disabled);
+    return (renderer) => renderer.nativeControl();
   },
 });
 export default inputShellControl;
