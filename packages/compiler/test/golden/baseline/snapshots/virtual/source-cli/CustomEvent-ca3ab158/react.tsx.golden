@@ -37,7 +37,6 @@ const CustomEvent = forwardRef<CustomEventHandle, CustomEventProps>((props, ref)
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "CustomEvent.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "CustomEvent.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "CustomEvent.disabled") : false,
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "CustomEvent.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "CustomEvent.styleProjection")
     }), ($before, $after) => {

@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, d
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 type DuostrapToggleVariant = ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse");
 type DuostrapToggleSize = ("default" | "large" | "small" | "mini");
 interface DuostrapToggleEvents {
@@ -227,7 +227,7 @@ class DuostrapToggle extends HTMLElement {
     #view: DuostrapToggleView | undefined;
     #open(): DuostrapToggleView {
         const $host = this;
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             active: this.#in_active as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_active, "DuostrapToggle.active")),
             defaultActive: this.#in_defaultActive as unknown === undefined ? false : readBool(this.#in_defaultActive, "DuostrapToggle.defaultActive"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "DuostrapToggle.disabled"),

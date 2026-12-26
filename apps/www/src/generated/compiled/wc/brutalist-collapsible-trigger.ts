@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, ownMember, prevProp, readBool, readCallback, readFallbackEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ownMember, prevProp, readBool, readCallback, readFallbackEnum, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
         readonly open: () => boolean;
@@ -189,17 +189,17 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
     #view: BrutalistCollapsibleTriggerView | undefined;
     #open(): BrutalistCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
-        const context_base_collapsible = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = retainInputs(($prev?: unknown) => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "BrutalistCollapsibleTrigger.disabled"),
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "default", ["default", "neutral", "noShadow"]),
             puiTriggerParent: this.#in_puiTriggerParent,
             preferenceSource: this.#in_preferenceSource,
-            context_base_collapsible: context_base_collapsible
+            $ctx: $ctx
         }));
-        const $readInputs = () => ({ ...$accepted(), context_base_collapsibleValue: context_base_collapsible() });
+        const $readInputs = () => ({ ...$accepted(), $ctxValue: $ctx() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
@@ -240,9 +240,9 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
             $lastInputs = $after_2;
             return () => {
                 (($after, $before) => observeCallback(dispatchAction($owner, () => {
-                    const previous = $before.context_base_collapsibleValue;
+                    const previous = $before.$ctxValue;
                     const previous_2 = $before.disabled;
-                    const changed = !sameData3(previous, $after.context_base_collapsibleValue);
+                    const changed = !sameData3(previous, $after.$ctxValue);
                     const changed_2 = !(previous_2 === $after.disabled);
                     if (changed || changed_2)
                         observeCallback(syncContext());
@@ -267,7 +267,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
                     }
                     return { status: "failed", reason: "Collapsible permits only one trigger per domain.", source: { file: "packages/prototypes/base/src/collapsible/shared.ts", start: 1691, end: 1821 } };
                 }
-                const next = $inputs.context_base_collapsible();
+                const next = $inputs.$ctx();
                 const nextOpen = next.kind === "some" ? next.value.open : false;
                 const nextDisabled = next.kind === "some" ? next.value.disabled : false;
                 expanded_2 = nextOpen;
@@ -317,7 +317,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
                         $invalidate();
                     return;
                 }
-                const next = $inputs.context_base_collapsible();
+                const next = $inputs.$ctx();
                 switch (next.kind) {
                     case "none": {
                         lastSource_2 = "pointer";

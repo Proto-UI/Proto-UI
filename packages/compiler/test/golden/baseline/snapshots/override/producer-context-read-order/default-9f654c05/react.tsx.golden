@@ -35,7 +35,6 @@ const Input = forwardRef<InputHandle, InputProps>((props, ref) => {
     const context_b = useRequiredContext(B, "Input.b");
     const context_bValue = useContextSnapshot(context_b);
     const $owner = useRetainedInputs({
-        className: props.className,
         context_a: context_a,
         context_b: context_b
     });

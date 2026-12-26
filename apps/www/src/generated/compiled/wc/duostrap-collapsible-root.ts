@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
@@ -203,7 +203,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
         let preference_colorScheme: string = "unknown";
         let open: boolean = init_open($initialInputs.open, $initialInputs.defaultOpen);
         let disabled: boolean = $initialInputs.disabled;
-        const $preferences = new PreferenceObserver(["preference.colorScheme"]);
+        const $preferences = colorSchemeObserver();
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();

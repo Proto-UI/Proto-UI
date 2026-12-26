@@ -17,10 +17,10 @@ test('the public aliases select one source binding per object across disjoint sh
   const { families } = inventory;
   const plan = planEntries(families);
   assert.deepEqual(Object.fromEntries(families.map((f) => [f.family, f.prototypeCount])), {
-    base: 274,
+    base: 275,
     brutalist: 277,
     duostrap: 274,
-    'liquid-glass': 270,
+    'liquid-glass': 272,
     lucide: 1696,
     shadcn: 288,
   });

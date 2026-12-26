@@ -6,7 +6,7 @@ import{bindReattachableViewEpoch}from"@proto.ui/compiler/support/elements";impor
 import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{omittedInput,ownMember,presentInput,prevProp,
 readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,readFallbackText,readNumber,readObject,readText}from"@proto.ui/compiler/support/values";
 import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,
-{useFixedInputs,useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,
+{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,
 useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind===
 "present"&&a.value===b.value}function readData3($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"n\
 one":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readText(ownMember(o,"value",$o),$o+".va\
@@ -25,8 +25,8 @@ const controlled=value_3;return controlled.kind==="present"?controlled.value:def
 attach(_root,$signal,$facts=>{observeNativeAction(onEdit($facts))}),$partRelations.attach(void 0,_root,$signal),$labelParticipant.attach(
 _root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||($focusTarget.focusSelf({reason:src===
 "pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(onLabelActivate())))})},
-()=>observeCallback(retireComposition(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFixedInputs(
-props,(_,$prev)=>({value:props.value===void 0?omittedInput:presentInput(readText(props.value,"DuostrapTextareaRoot.value")),defaultValue:readFallbackText(
+()=>observeCallback(retireComposition(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs(
+$prev=>({value:props.value===void 0?omittedInput:presentInput(readText(props.value,"DuostrapTextareaRoot.value")),defaultValue:readFallbackText(
 Object.hasOwn(props,"defaultValue"),props.defaultValue,prevProp($prev,"defaultValue"),""),disabled:readFallbackBool(Object.hasOwn(props,
 "disabled"),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(Object.hasOwn(props,"readOnly"),props.readOnly,prevProp(
 $prev,"readOnly"),!1),placeholder:readFallbackText(Object.hasOwn(props,"placeholder"),props.placeholder,prevProp($prev,"placeholder"),
@@ -37,12 +37,12 @@ $prev,"name"),""),autoComplete:readFallbackText(Object.hasOwn(props,"autoComplet
 Object.hasOwn(props,"maxLength"),props.maxLength,prevProp($prev,"maxLength"),-1),wrap:readFallbackEnum(Object.hasOwn(props,"wrap"),props.
 wrap,prevProp($prev,"wrap"),"soft",["soft","hard"]),ariaLabel:readFallbackText(Object.hasOwn(props,"ariaLabel"),props.ariaLabel,prevProp(
 $prev,"ariaLabel"),""),labelledBy:readFallbackText(Object.hasOwn(props,"labelledBy"),props.labelledBy,prevProp($prev,"labelledBy"),""),
-describedBy:readFallbackText(Object.hasOwn(props,"describedBy"),props.describedBy,prevProp($prev,"describedBy"),""),className:props.
-className,$signal_valueChange:readCallback(props.onValueChange,"DuostrapTextareaRoot.onValueChange"),$signal_change:readCallback(props.
-onChange,"DuostrapTextareaRoot.onChange"),$signal_compositionStart:readCallback(props.onCompositionStart,"DuostrapTextareaRoot.onCom\
-positionStart"),$signal_compositionUpdate:readCallback(props.onCompositionUpdate,"DuostrapTextareaRoot.onCompositionUpdate"),$signal_compositionEnd:readCallback(
-props.onCompositionEnd,"DuostrapTextareaRoot.onCompositionEnd")})),$owner=useRetainedInputs($published),[focused,set_focused]=useState(
-()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),[__authoring_controlledMode]=useState(
+describedBy:readFallbackText(Object.hasOwn(props,"describedBy"),props.describedBy,prevProp($prev,"describedBy"),""),$signal_valueChange:readCallback(
+props.onValueChange,"DuostrapTextareaRoot.onValueChange"),$signal_change:readCallback(props.onChange,"DuostrapTextareaRoot.onChange"),
+$signal_compositionStart:readCallback(props.onCompositionStart,"DuostrapTextareaRoot.onCompositionStart"),$signal_compositionUpdate:readCallback(
+props.onCompositionUpdate,"DuostrapTextareaRoot.onCompositionUpdate"),$signal_compositionEnd:readCallback(props.onCompositionEnd,"Du\
+ostrapTextareaRoot.onCompositionEnd")})),$owner=useRetainedInputs($published),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(
+focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),[__authoring_controlledMode]=useState(
 ()=>init___authoring_controlledMode($published.value)),[__authoring_initialValue]=useState(()=>init___authoring_initialValue($published.
 value,$published.defaultValue)),[value,set_value]=useState(()=>init_value($published.value,$published.defaultValue)),valueRef=useRef(
 value),[disabled,set_disabled]=useState(()=>$published.disabled),disabledRef=useRef(disabled),[readOnly,set_readOnly]=useState(()=>$published.

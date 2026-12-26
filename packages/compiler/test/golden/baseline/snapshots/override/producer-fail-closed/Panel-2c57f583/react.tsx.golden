@@ -1,5 +1,5 @@
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface PanelProps {
@@ -11,9 +11,7 @@ function Panel(props: PanelProps) {
         $geometry.publishInputs(1, 2);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    useRetainedInputs({
-        className: props.className
-    });
+    usePublishedInputs(undefined);
     const [$geometry] = useState(() => new ViewGeometry());
     const $rendered: readonly unknown[] = [1, 2];
     useInsertionEffect(() => {

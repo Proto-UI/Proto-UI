@@ -4,7 +4,7 @@ import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNative
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindReattachableViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
 import{prevProp,readBool,readCallback,readFallbackBool,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";
-function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFixedInputs,useInputPublication}=hooks,
+function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,
 {useRetainedHandle,useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,
 useState}=runtime;function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map(
 [["main","bg-main/80 text-main-foreground"],["mint","bg-mint/80 text-mint-foreground"],["lavender","bg-lavender/80 text-lavender-for\
@@ -22,19 +22,19 @@ observeNativeAction(pointerUp())},{signal:$signal}),$triggerRoute.attach(_root,$
 observeNativeAction(activate())}],cancel:[()=>{observeNativeAction(clearTransientInteraction())}]},()=>!disabledRef.current),$labelParticipant.
 attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||($focusTarget.focusSelf({reason:src===
 "pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(activate())))},$triggerRoute)},
-()=>observeCallback(clearTransientInteraction(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFixedInputs(
-props,(_,$prev)=>({disabled:Object.hasOwn(props,"disabled")?readBool(props.disabled,"BrutalistButton.disabled"):!1,variant:readFallbackEnum(
-Object.hasOwn(props,"variant"),props.variant,prevProp($prev,"variant"),"solid",["solid","surface","destructive","noShadow"]),color:readFallbackEnum(
+()=>observeCallback(clearTransientInteraction(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs(
+$prev=>({disabled:Object.hasOwn(props,"disabled")?readBool(props.disabled,"BrutalistButton.disabled"):!1,variant:readFallbackEnum(Object.
+hasOwn(props,"variant"),props.variant,prevProp($prev,"variant"),"solid",["solid","surface","destructive","noShadow"]),color:readFallbackEnum(
 Object.hasOwn(props,"color"),props.color,prevProp($prev,"color"),"main",["main","mint","lavender","coral","sky"]),size:readFallbackEnum(
 Object.hasOwn(props,"size"),props.size,prevProp($prev,"size"),"default",["default","xs","sm","lg","icon","icon-xs","icon-sm","icon-l\
 g"]),wrap:readFallbackBool(Object.hasOwn(props,"wrap"),props.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:props.puiTriggerParent,
-preferenceSource:props.preferenceSource,className:props.className,$signal_click:readCallback(props.onClick,"BrutalistButton.onClick")})),
-$owner=useRetainedInputs($published),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(
-()=>!1),focusVisibleRef=useRef(focusVisible),[preference_reducedMotion,set_preference_reducedMotion]=useState(()=>"unknown"),preference_reducedMotionRef=useRef(
-preference_reducedMotion),[disabled,set_disabled]=useState(()=>$published.disabled),disabledRef=useRef(disabled),[hovered,set_hovered]=useState(
-()=>!1),hoveredRef=useRef(hovered),[pressed,set_pressed]=useState(()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),
-[$focusTarget]=useState(()=>createFocusTarget()),[$preferences]=useState(()=>new PreferenceObserver(["preference.reducedMotion"]));useLayoutEffect(
-()=>$preferences.update(props.preferenceSource),[props.preferenceSource]),useInputPublication({disabled:$published.disabled},($before,$after)=>observeCallback(
+preferenceSource:props.preferenceSource,$signal_click:readCallback(props.onClick,"BrutalistButton.onClick")})),$owner=useRetainedInputs(
+$published),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(
+focusVisible),[preference_reducedMotion,set_preference_reducedMotion]=useState(()=>"unknown"),preference_reducedMotionRef=useRef(preference_reducedMotion),
+[disabled,set_disabled]=useState(()=>$published.disabled),disabledRef=useRef(disabled),[hovered,set_hovered]=useState(()=>!1),hoveredRef=useRef(
+hovered),[pressed,set_pressed]=useState(()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(
+()=>createFocusTarget()),[$preferences]=useState(()=>new PreferenceObserver(["preference.reducedMotion"]));useLayoutEffect(()=>$preferences.
+update(props.preferenceSource),[props.preferenceSource]),useInputPublication({disabled:$published.disabled},($before,$after)=>observeCallback(
 dispatchAction($owner,()=>{$before.disabled!==$after.disabled&&observeCallback(syncDisabled())})),[$published.disabled]);function clearTransientInteraction($dispatch=dispatchAction){
 return $dispatch($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.
 current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=disabledRef.

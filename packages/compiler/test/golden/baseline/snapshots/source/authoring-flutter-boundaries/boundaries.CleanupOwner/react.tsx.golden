@@ -19,7 +19,6 @@ const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((props, r
     const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeNativeActions(cleanupFirst(dispatchViewCleanup), cleanupSecond(dispatchViewCleanup))));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_notice: readCallback(props.onNotice, "CleanupOwner.onNotice")
     });
     const [value, set_value] = useState<number>(() => 0);

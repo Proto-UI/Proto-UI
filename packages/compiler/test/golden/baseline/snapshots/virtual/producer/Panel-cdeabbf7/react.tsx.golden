@@ -1,6 +1,6 @@
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createContext, createElement, useInsertionEffect, useState } from "react";
 interface FParts {
     readonly root: {};
@@ -26,9 +26,7 @@ function Panel(props: PanelProps) {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<FParts, "root">("root", true));
-    useRetainedInputs({
-        className: props.className
-    });
+    usePublishedInputs(undefined);
     const [a] = useState<number>(() => 1);
     return createElement(FDomain.Provider, {
         value: $part_fam_0.domain

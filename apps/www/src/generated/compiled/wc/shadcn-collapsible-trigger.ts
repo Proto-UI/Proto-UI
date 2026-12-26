@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant, createAccessiblePartRelations } from 
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, ownMember, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ownMember, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
         readonly open: () => boolean;
@@ -234,22 +234,22 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
     #view: ShadcnCollapsibleTriggerView | undefined;
     #open(): ShadcnCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
-        const context_base_collapsible = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx_2 = () => {
             return this.#ctx1.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = retainInputs(($prev?: unknown) => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "ShadcnCollapsibleTrigger.disabled"),
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnCollapsibleTrigger.styleProfile"),
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "default", ["default", "ghost", "outline", "plain"]),
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "default", ["default", "sm", "icon"]),
             puiTriggerParent: this.#in_puiTriggerParent,
-            context_base_collapsible: context_base_collapsible,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx,
+            $ctx_2: $ctx_2
         }));
-        const $readInputs = () => ({ ...$accepted(), context_base_collapsibleValue: context_base_collapsible() });
+        const $readInputs = () => ({ ...$accepted(), $ctxValue: $ctx() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
@@ -276,9 +276,9 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
             $lastInputs = $after_2;
             return () => {
                 (($after, $before) => observeCallback(dispatchAction($owner, () => {
-                    const previous = $before.context_base_collapsibleValue;
+                    const previous = $before.$ctxValue;
                     const previous_2 = $before.disabled;
-                    const changed = !sameData3(previous, $after.context_base_collapsibleValue);
+                    const changed = !sameData3(previous, $after.$ctxValue);
                     const changed_2 = !(previous_2 === $after.disabled);
                     if (changed || changed_2)
                         observeCallback(syncContext());
@@ -303,7 +303,7 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
                     }
                     return { status: "failed", reason: "Collapsible permits only one trigger per domain.", source: { file: "packages/prototypes/base/src/collapsible/shared.ts", start: 1691, end: 1821 } };
                 }
-                const next = $inputs.context_base_collapsible();
+                const next = $inputs.$ctx();
                 const nextOpen = next.kind === "some" ? next.value.open : false;
                 const nextDisabled = next.kind === "some" ? next.value.disabled : false;
                 expanded_2 = nextOpen;
@@ -353,7 +353,7 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
                         $invalidate();
                     return;
                 }
-                const next = $inputs.context_base_collapsible();
+                const next = $inputs.$ctx();
                 switch (next.kind) {
                     case "none": {
                         lastSource_2 = "pointer";
@@ -597,7 +597,7 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
             $renderInputs = $owner.read();
             const $t: string[] = [];
             $t.push(..."min-w-0 max-w-full text-foreground wrap-anywhere whitespace-break-spaces text-left cursor-pointer select-none inline-flex items-center justify-start gap-2 rounded-md border border-border bg-background text-sm font-medium shadow-sm transition-colors".split(" "));
-            const $m = $tw.get(shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()));
+            const $m = $tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx_2()));
             if ($m)
                 $t.push(...$m.split(" "));
             if ($renderInputs.variant === "ghost")

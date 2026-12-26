@@ -46,7 +46,6 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     const $owner = useRetainedInputs({
         label: label,
         size: size,
-        className: props.className,
         $signal_made: readCallback(props.onMade, "Panel.onMade")
     });
     const [n] = useState<number>(() => 0);

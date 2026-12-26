@@ -34,8 +34,7 @@ const EntryWithParent = forwardRef<EntryWithParentHandle, EntryWithParentProps>(
     const tone = Object.hasOwn(props, "tone") ? readText(props.tone, "EntryWithParent.tone") : "offline";
     const $owner = useRetainedInputs({
         label: label,
-        tone: tone,
-        className: props.className
+        tone: tone
     });
     const $handle = useRef<EntryWithParentHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({

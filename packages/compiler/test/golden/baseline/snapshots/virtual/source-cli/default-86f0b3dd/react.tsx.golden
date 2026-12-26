@@ -37,7 +37,6 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "Toggle.active")),
         constructor: Object.hasOwn(props, "constructor") ? readBool(props.constructor, "Toggle.constructor") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Toggle.disabled") : false,
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "Toggle.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "Toggle.styleProjection")
     }), ($before, $after) => {

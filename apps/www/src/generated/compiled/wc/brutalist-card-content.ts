@@ -35,7 +35,7 @@ class BrutalistCardContent extends HTMLElement {
             this.#rerender?.();
             return;
         }
-        const context_brutalist_card_density = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         let $stale = false;
@@ -51,7 +51,7 @@ class BrutalistCardContent extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $s = brutalistCardPartDensity(context_brutalist_card_density());
+            const $s = brutalistCardPartDensity($ctx());
             this.#hostRoot.classes($s === "default" ? "px-6" : $s === "sm" ? "px-4" : "");
         };
         this.#rerender = () => {

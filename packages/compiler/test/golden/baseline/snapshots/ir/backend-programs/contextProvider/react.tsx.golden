@@ -1,9 +1,9 @@
-import { createNativeContext } from "@proto.ui/compiler/support/react";
+import { createTextContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext } from "@proto.ui/compiler/support/react/earlier";
 import { missingInput, readText } from "@proto.ui/compiler/support/values";
 import { type ReactNode, createElement } from "react";
 const LEVELId = Symbol();
-const LEVEL = createNativeContext<string, typeof LEVELId>(LEVELId, "level", $contextValue => readText($contextValue, "Context \"level\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const LEVEL = createTextContext(LEVELId, "level");
 export { LEVEL as LEVEL };
 export interface ContextProviderProps {
     readonly value: string;

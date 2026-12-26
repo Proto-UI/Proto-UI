@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
     readonly root: {};
     readonly viewport: {};
@@ -99,7 +99,7 @@ class LiquidGlassScrollAreaScrollbar extends HTMLElement {
     #view: LiquidGlassScrollAreaScrollbarView | undefined;
     #open(): LiquidGlassScrollAreaScrollbarView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "scrollbar">("scrollbar", false);
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "vertical", ["horizontal", "vertical"]),
             preferenceSource: this.#in_preferenceSource
         }));

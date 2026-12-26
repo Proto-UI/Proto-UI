@@ -1,7 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readText } from "@proto.ui/compiler/support/values";
 import { createElement, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
@@ -17,9 +17,8 @@ function Panel(props: PanelProps) {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const a = Object.hasOwn(props, "a") ? readText(props.a, "Panel.a") : "x";
-    const $owner = useRetainedInputs({
-        a: a,
-        className: props.className
+    const $owner = usePublishedInputs({
+        a: a
     });
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);

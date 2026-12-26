@@ -26,7 +26,6 @@ const NativeTaskMultiAwait = forwardRef<NativeTaskMultiAwaitHandle, NativeTaskMu
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_finished: readCallback(props.onFinished, "NativeTaskMultiAwait.onFinished")
     });
     const [status, set_status] = useState<string>(() => "idle");

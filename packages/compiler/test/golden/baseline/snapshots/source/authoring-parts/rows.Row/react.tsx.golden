@@ -46,7 +46,6 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "Row.label") : "";
     const $owner = useRetainedInputs({
         label: label,
-        className: props.className,
         $signal_relabel: readCallback(props.onRelabel, "Row.onRelabel")
     });
     const [disabled, set_disabled] = useState<boolean>(() => false);

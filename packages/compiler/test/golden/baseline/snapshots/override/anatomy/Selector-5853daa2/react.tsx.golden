@@ -1,6 +1,6 @@
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createContext, createElement, useContext, useInsertionEffect, useLayoutEffect, useState } from "react";
 interface SameParts {
     readonly root: {};
@@ -25,9 +25,7 @@ function Selector(props: SelectorProps) {
     const [$part_fam_1] = useState(() => new PartParticipant<SameParts_2, "member">("member", false));
     const $inj_part_fam_1 = useContext(SameDomain_2);
     useLayoutEffect(() => $part_fam_1.bind($inj_part_fam_1), [$inj_part_fam_1]);
-    useRetainedInputs({
-        className: props.className
-    });
+    usePublishedInputs(undefined);
     return createElement(SameDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("div", {

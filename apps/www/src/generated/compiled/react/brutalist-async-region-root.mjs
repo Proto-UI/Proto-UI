@@ -2,12 +2,12 @@
 // packages/prototypes/brutalist/src/async-region/root.proto.ts
 import{dispatchAction,observeCallback}from"@proto.ui/compiler/support/actions";import{prevProp,readCallback,readFallbackBool}from"@proto.ui/compiler/support/values";
 import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,
-{useFixedInputs,useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{createElement,forwardRef,useRef,useState}=runtime;
-return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});const $published=useFixedInputs(props,(_,$prev)=>({busy:readFallbackBool(
-Object.hasOwn(props,"busy"),props.busy,prevProp($prev,"busy"),!1),className:props.className})),$owner=useRetainedInputs($published),
-[busy,set_busy]=useState(()=>$published.busy),busyRef=useRef(busy);useInputPublication({busy:$published.busy},($before,$after)=>observeCallback(
-dispatchAction($owner,()=>{$before.busy!==$after.busy&&observeCallback(syncBusy())})),[$published.busy]);function syncBusy(){return dispatchAction(
-$owner,$inputs=>{let busy_3=busyRef.current;busy_3=$inputs.busy,set_busy(busyRef.current=busy_3)})}const $handle=useRef(null);return useRetainedHandle(
-$owner,ref,()=>$handle.current??=Object.freeze({get busy(){return $owner.read(),busyRef.current}}),[$owner],createElement("div",{...props.
-previewRoot,className:["block min-w-0 max-w-full font-sans text-foreground",props.className].filter(Boolean).join(" "),style:readCallback(
-props.styleProjection,"BrutalistAsyncRegionRoot.styleProjection")?.(Object.freeze({busy})),"aria-busy":busy?"true":"false"},props.children))})}export{bind as default};
+{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{createElement,forwardRef,useRef,useState}=runtime;
+return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});const $published=useFallbackInputs($prev=>({busy:readFallbackBool(
+Object.hasOwn(props,"busy"),props.busy,prevProp($prev,"busy"),!1)})),$owner=useRetainedInputs($published),[busy,set_busy]=useState(()=>$published.
+busy),busyRef=useRef(busy);useInputPublication({busy:$published.busy},($before,$after)=>observeCallback(dispatchAction($owner,()=>{$before.
+busy!==$after.busy&&observeCallback(syncBusy())})),[$published.busy]);function syncBusy(){return dispatchAction($owner,$inputs=>{let busy_3=busyRef.
+current;busy_3=$inputs.busy,set_busy(busyRef.current=busy_3)})}const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.
+current??=Object.freeze({get busy(){return $owner.read(),busyRef.current}}),[$owner],createElement("div",{...props.previewRoot,className:[
+"block min-w-0 max-w-full font-sans text-foreground",props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,
+"BrutalistAsyncRegionRoot.styleProjection")?.(Object.freeze({busy})),"aria-busy":busy?"true":"false"},props.children))})}export{bind as default};

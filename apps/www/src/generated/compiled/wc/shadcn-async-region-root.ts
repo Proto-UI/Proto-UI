@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readCallback, readFallbackBool } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readFallbackBool, retainInputs } from "@proto.ui/compiler/support/values";
 export interface ShadcnAsyncRegionRootProjection {
     readonly busy: boolean;
 }
@@ -67,7 +67,7 @@ class ShadcnAsyncRegionRoot extends HTMLElement {
     }
     #view: ShadcnAsyncRegionRootView | undefined;
     #open(): ShadcnAsyncRegionRootView {
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             busy: readFallbackBool(this.#has_busy, this.#in_busy, prevProp($prev, "busy"), false)
         }));
         const $owner = new LiveInputs($readInputs);

@@ -8,7 +8,7 @@ import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent,
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readBool, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
         readonly value: () => string;
@@ -276,23 +276,23 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         const context_base_tabs = () => {
             return this.#ctx0.read();
         };
-        const context_base_tabs_2 = () => {
+        const $ctx = () => {
             return this.#ctx1.read();
         };
-        const context_liquid_glass_tabs_list_variant = () => {
+        const $ctx_2 = () => {
             return this.#ctx2.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = retainInputs(($prev?: unknown) => ({
             appearance: readFallbackEnum(this.#has_appearance, this.#in_appearance, prevProp($prev, "appearance"), "default", ["default", "underline"]),
             value: this.#in_value as unknown === undefined ? "" : readText(this.#in_value, "LiquidGlassTabsTrigger.value"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "LiquidGlassTabsTrigger.disabled"),
             puiTriggerParent: this.#in_puiTriggerParent,
             preferenceSource: this.#in_preferenceSource,
             context_base_tabs: context_base_tabs,
-            context_base_tabs_2: context_base_tabs_2,
-            context_liquid_glass_tabs_list_variant: context_liquid_glass_tabs_list_variant
+            $ctx: $ctx,
+            $ctx_2: $ctx_2
         }));
-        const $readInputs = () => ({ ...$accepted(), context_base_tabsValue: context_base_tabs(), context_base_tabs_2Value: context_base_tabs_2(), context_liquid_glass_tabs_list_variantValue: context_liquid_glass_tabs_list_variant() });
+        const $readInputs = () => ({ ...$accepted(), context_base_tabsValue: context_base_tabs(), $ctxValue: $ctx(), $ctx_2Value: $ctx_2() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
@@ -345,15 +345,15 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     const previous_3 = $before.disabled;
                     const previous_4 = $before.value;
                     const previous_5 = $before.disabled;
-                    const previous_6 = $before.context_base_tabs_2Value;
-                    const previous_7 = $before.context_liquid_glass_tabs_list_variantValue;
+                    const previous_6 = $before.$ctxValue;
+                    const previous_7 = $before.$ctx_2Value;
                     const changed = !sameData0(previous, $after.context_base_tabsValue);
                     const changed_2 = !(previous_2 === $after.value);
                     const changed_3 = !(previous_3 === $after.disabled);
                     const changed_4 = !(previous_4 === $after.value);
                     const changed_5 = !(previous_5 === $after.disabled);
-                    const changed_6 = !sameData8(previous_6, $after.context_base_tabs_2Value);
-                    const changed_7 = !sameData11(previous_7, $after.context_liquid_glass_tabs_list_variantValue);
+                    const changed_6 = !sameData8(previous_6, $after.$ctxValue);
+                    const changed_7 = !sameData11(previous_7, $after.$ctx_2Value);
                     if (changed || changed_2 || changed_3)
                         observeCallback(syncContext());
                     if (changed_4 || changed_5)
@@ -550,8 +550,8 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 let orientation_2: string = orientation;
                 let variant_2: string = variant;
                 let prominence_2: string = prominence;
-                const tabs = $inputs.context_base_tabs_2();
-                const list = $inputs.context_liquid_glass_tabs_list_variant();
+                const tabs = $inputs.$ctx();
+                const list = $inputs.$ctx_2();
                 orientation_2 = tabs.kind === "some" ? tabs.value.orientation : "horizontal";
                 variant_2 = list.kind === "some" ? list.value.variant : "default";
                 prominence_2 = list.kind === "some" && list.value.prominence === "prominent" ? "prominent" : "regular";

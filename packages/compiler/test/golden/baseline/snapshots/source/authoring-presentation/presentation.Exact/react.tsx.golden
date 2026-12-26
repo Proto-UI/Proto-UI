@@ -35,7 +35,6 @@ const Exact = forwardRef<ExactHandle, ExactProps>((props, ref) => {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_sampled: readCallback(props.onSampled, "Exact.onSampled")
     });
     const [revision, set_revision] = useState<number>(() => 0);

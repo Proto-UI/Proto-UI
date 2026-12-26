@@ -1,6 +1,6 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { missingInput, ownMember, readBool, readCallback, readNumber, readObject, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { WindowCoordinator, bindScroll } from "@proto.ui/compiler/support/viewport";
@@ -68,11 +68,10 @@ function Rows(props: RowsProps) {
     const items = Object.hasOwn(props, "items") ? readTextList(props.items, "Rows.items") : missingInput("Rows.items");
     const extent = Object.hasOwn(props, "extent") ? readNumber(props.extent, "Rows.extent") : 20;
     const position = Object.hasOwn(props, "position") ? readNumber(props.position, "Rows.position") : 0;
-    const $owner = useRetainedInputs({
+    const $owner = usePublishedInputs({
         items: items,
         extent: extent,
         position: position,
-        className: props.className,
         $signal_windowed: readCallback(props.onWindowed, "Rows.onWindowed"),
         $signal_scrolled: readCallback(props.onScrolled, "Rows.onScrolled")
     });

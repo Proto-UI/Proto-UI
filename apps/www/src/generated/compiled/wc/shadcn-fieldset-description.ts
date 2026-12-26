@@ -118,13 +118,13 @@ class ShadcnFieldsetDescription extends HTMLElement {
         const context_base_fieldset = () => {
             return this.#ctx0.read();
         };
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx1.read();
         };
         const $accepted = () => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnFieldsetDescription.styleProfile"),
             context_base_fieldset: context_base_fieldset,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         });
         const $readInputs = () => ({ ...$accepted(), context_base_fieldsetValue: context_base_fieldset() });
         const $owner = new LiveInputs($accepted);
@@ -201,7 +201,7 @@ class ShadcnFieldsetDescription extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             const $t: string[] = [];
             $t.push(..."block break-words font-normal leading-normal text-muted-foreground".split(" "));
             if ($s === "mira")

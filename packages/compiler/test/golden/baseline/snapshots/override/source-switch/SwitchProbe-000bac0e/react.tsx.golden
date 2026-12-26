@@ -14,9 +14,7 @@ export interface SwitchProbeHandle extends SwitchProbeProjection {
     choose(): ActionDispatch<string>;
 }
 const SwitchProbe = forwardRef<SwitchProbeHandle, SwitchProbeProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [log, set_log] = useState<string>(() => "");
     const logRef = useRef(log);
     function choose(): ActionDispatch<string> {

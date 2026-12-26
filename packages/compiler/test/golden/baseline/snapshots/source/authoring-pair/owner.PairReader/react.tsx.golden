@@ -1,12 +1,12 @@
 import { fixtureLoadKeyedItem as loadItemExtern } from "./externs";
 import { type ActionDispatch, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const PAIR_ZONEId = Symbol();
-const PAIR_ZONE = createNativeContext<string, typeof PAIR_ZONEId>(PAIR_ZONEId, "pair-zone", $contextValue => readText($contextValue, "Context \"pair-zone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const PAIR_ZONE = createTextContext(PAIR_ZONEId, "pair-zone");
 export { PAIR_ZONE as PAIR_ZONE };
 export interface PairReaderProps {
     readonly className?: string;
@@ -28,7 +28,6 @@ const PairReader = forwardRef<PairReaderHandle, PairReaderProps>((props, ref) =>
     const context_pair_zone = useRequiredContext(PAIR_ZONE, "PairReader.pair-zone");
     const context_pair_zoneValue = useContextSnapshot(context_pair_zone);
     const $owner = useRetainedInputs({
-        className: props.className,
         context_pair_zone: context_pair_zone
     });
     const [stage, set_stage] = useState<string>(() => "idle");

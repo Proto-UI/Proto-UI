@@ -123,13 +123,13 @@ class ShadcnMeterTrack extends HTMLElement {
         const context_base_meter = () => {
             return this.#ctx0.read();
         };
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx1.read();
         };
         const $accepted = () => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnMeterTrack.styleProfile"),
             context_base_meter: context_base_meter,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         });
         const $readInputs = () => ({ ...$accepted(), context_base_meterValue: context_base_meter() });
         const $owner = new LiveInputs($accepted);
@@ -204,7 +204,7 @@ class ShadcnMeterTrack extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(["relative flex w-full items-center overflow-hidden", $tw.get(shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04())) ?? ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["relative flex w-full items-center overflow-hidden", $tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnMeterTrack.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,

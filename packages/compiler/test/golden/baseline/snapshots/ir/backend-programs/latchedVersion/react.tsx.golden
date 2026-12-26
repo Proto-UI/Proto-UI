@@ -17,8 +17,7 @@ export interface LatchedVersionHandle extends LatchedVersionProjection {
 const LatchedVersion = forwardRef<LatchedVersionHandle, LatchedVersionProps>((props, ref) => {
     const initial = Object.hasOwn(props, "initial") ? readNumber(props.initial, "LatchedVersion.initial") : 0;
     const $owner = useRetainedInputs({
-        initial: initial,
-        className: props.className
+        initial: initial
     });
     const [count] = useState<number>(() => initial);
     function verify(expected: number): ActionDispatch<void> {

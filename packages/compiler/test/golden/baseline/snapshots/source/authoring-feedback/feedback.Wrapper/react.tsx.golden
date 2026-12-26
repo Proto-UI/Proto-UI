@@ -16,8 +16,7 @@ export interface WrapperHandle extends WrapperProjection {
 const Wrapper = forwardRef<WrapperHandle, WrapperProps>((props, ref) => {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "Wrapper.label") : "before";
     const $owner = useRetainedInputs({
-        label: label,
-        className: props.className
+        label: label
     });
     const [active, set_active] = useState<boolean>(() => false);
     const activeRef = useRef(active);

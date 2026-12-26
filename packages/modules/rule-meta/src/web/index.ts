@@ -1,9 +1,11 @@
+const scheme = 'preference.colorScheme';
+const schemeQuery = ['prefers-color-scheme', ['light', 'dark']] as const;
 export const PREFERENCE_QUERIES = {
   'preference.reducedMotion': ['prefers-reduced-motion', ['no-preference', 'reduce']],
   'preference.reducedTransparency': ['prefers-reduced-transparency', ['no-preference', 'reduce']],
   'preference.contrast': ['prefers-contrast', ['no-preference', 'less', 'more', 'custom']],
   'preference.forcedColors': ['forced-colors', ['none', 'active']],
-  'preference.colorScheme': ['prefers-color-scheme', ['light', 'dark']],
+  'preference.colorScheme': schemeQuery,
   // No media query. The document answers once, for its lifetime.
   'styleSupport.backdropBlur4px': [undefined, ['supported', 'unsupported']],
   'preference.controlProfile': ['pointer', ['coarse', 'fine']],
@@ -33,15 +35,6 @@ export interface WebPreferenceSource {
   ): () => void;
 }
 
-type Query = { readonly value: PreferenceValue; readonly media: MediaQueryList };
-type Listener = { readonly keys: readonly PreferenceKey[]; readonly invalidate: () => void };
-type Observed = {
-  entries: readonly Query[];
-  cleanup?: () => void;
-  value: PreferenceValue;
-  onChange: () => void;
-};
-
 export function isPreferenceKey(key: string): key is PreferenceKey {
   return Object.hasOwn(PREFERENCE_QUERIES, key);
 }
@@ -69,200 +62,243 @@ export function supportsBackdropBlur(doc: Document | undefined): boolean | 'unkn
   }
 }
 
-function queries(doc: Document, key: PreferenceKey): Query[] {
-  const [feature, values] = PREFERENCE_QUERIES[key];
-  const view = doc.defaultView;
-  if (!feature || typeof view?.matchMedia !== 'function') return [];
-  try {
-    const entries = values.map((value) => ({
-      value,
-      media: view.matchMedia(`(${feature}: ${value})`),
-    }));
-    return entries.every(
-      ({ media }) =>
-        typeof media.addEventListener === 'function' &&
-        typeof media.removeEventListener === 'function'
-    )
-      ? entries
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Attributes with which a document forces a preference. The system answers for the others. */
-const MARKERS: Partial<Record<PreferenceKey, readonly string[]>> = {
-  'preference.colorScheme': ['class', 'data-theme'],
-  'preference.controlProfile': ['data-control-profile'],
+type QuerySpec = (typeof PREFERENCE_QUERIES)[PreferenceKey];
+type Read = () => PreferenceValue;
+type Channel = {
+  read: Read;
+  close: () => void;
+  live: boolean;
+  refs: number;
+  value: PreferenceValue;
 };
+type Listener = { channels: Channel[]; notify: () => void };
 
-function readDocumentMarker(doc: Document, key: PreferenceKey): PreferenceValue | undefined {
+function readScheme(doc: Document): PreferenceValue | undefined {
   const root = doc.documentElement;
-  if (!root) return undefined;
-  if (key === 'preference.controlProfile') {
-    const profile = root.dataset?.controlProfile;
-    return profile === 'coarse' || profile === 'fine' ? profile : undefined;
-  }
-  if (key !== 'preference.colorScheme') return undefined;
-  const theme = root.dataset?.theme;
-  if (theme === 'dark' || root.classList?.contains('dark')) return 'dark';
-  if (theme === 'light' || root.classList?.contains('light')) return 'light';
-  return undefined;
+  const theme = root?.dataset?.theme;
+  if (theme === 'dark' || root?.classList?.contains('dark')) return 'dark';
+  if (theme === 'light' || root?.classList?.contains('light')) return 'light';
 }
 
-function sample(key: PreferenceKey, entries: readonly Query[], doc: Document): PreferenceValue {
-  if (key === 'styleSupport.backdropBlur4px')
-    return normalizePreference(key, supportsBackdropBlur(doc));
-  let match: PreferenceValue | undefined;
-  try {
-    if (key === 'preference.viewport') {
-      const width = doc.defaultView?.innerWidth ?? -1;
-      if (!Number.isFinite(width) || width < 0) return 'unknown';
-      return width >= 768 ? 'wide' : 'compact';
-    }
-    const explicit = readDocumentMarker(doc, key);
-    if (explicit) return explicit;
-    for (const { media, value } of entries) {
-      const matches = media.matches;
-      if (matches === false) continue;
-      if (matches !== true || match !== undefined) return 'unknown';
-      match = value;
-    }
-  } catch {
-    return 'unknown';
-  }
-  return match ?? 'unknown';
+function readProfile(doc: Document): PreferenceValue | undefined {
+  const profile = doc.documentElement?.dataset?.controlProfile;
+  return profile === 'coarse' || profile === 'fine' ? profile : undefined;
 }
 
-function createDocumentSource(doc: Document) {
-  const listeners = new Set<Listener>();
-  const observed = new Map<PreferenceKey, Observed>();
-  let generation = 0;
-  let pending = false;
-
-  function read(key: PreferenceKey): PreferenceValue {
-    const state = observed.get(key);
-    if (key === 'preference.viewport' && !state?.cleanup) return 'unknown';
-    return sample(key, state?.entries ?? queries(doc, key), doc);
-  }
-
-  function flush(current: number) {
-    if (current !== generation) return;
-    pending = false;
-    const changed = new Set<PreferenceKey>();
-    for (const [key, state] of observed) {
-      if (!state.entries.length && !state.cleanup) continue;
-      const next = read(key);
-      if (next !== state.value) {
-        state.value = next;
-        changed.add(key);
-      }
-    }
-    for (const listener of [...listeners]) {
-      if (!listeners.has(listener) || !listener.keys.some((key) => changed.has(key))) continue;
-      try {
-        listener.invalidate();
-      } catch (error) {
-        queueMicrotask(() => {
-          throw error;
-        });
-      }
+function mediaChannel(
+  doc: Document,
+  [feature, values]: QuerySpec,
+  changed?: () => void,
+  markers?: string[],
+  override?: (doc: Document) => PreferenceValue | undefined
+) {
+  const view = doc.defaultView;
+  let observer: MutationObserver | undefined;
+  let media: MediaQueryList[] = [];
+  const remove = () => {
+    if (changed) for (const entry of media) entry.removeEventListener?.('change', changed);
+  };
+  if (feature && typeof view?.matchMedia === 'function') {
+    try {
+      media = values.map((value) => view.matchMedia(`(${feature}: ${value})`));
+      if (
+        !media.every(
+          (m) =>
+            typeof m.addEventListener === 'function' && typeof m.removeEventListener === 'function'
+        )
+      )
+        media = [];
+    } catch {
+      media = [];
     }
   }
-
-  function reconcile() {
-    const needed = new Set([...listeners].flatMap((listener) => listener.keys));
-    for (const [key, state] of observed) {
-      if (needed.has(key)) continue;
-      observed.delete(key);
-      try {
-        state.cleanup?.();
-      } catch {}
-      for (const { media } of state.entries) media.removeEventListener('change', state.onChange);
+  if (changed && markers && doc.documentElement) {
+    try {
+      observer = new (view?.MutationObserver ?? globalThis.MutationObserver)(changed);
+      observer.observe(doc.documentElement, { attributes: true, attributeFilter: markers });
+    } catch {
+      observer?.disconnect();
+      observer = undefined;
     }
-    for (const key of needed) {
-      if (observed.has(key)) continue;
-      const current = generation;
-      const state: Observed = {
-        entries: queries(doc, key),
-        value: 'unknown',
-        onChange() {
-          if (observed.get(key) !== state || pending) return;
-          pending = true;
-          queueMicrotask(() => flush(current));
-        },
-      };
-      observed.set(key, state);
-      const markers = MARKERS[key];
-      const view = doc.defaultView;
+  }
+  if (changed)
+    try {
+      for (const m of media) m.addEventListener('change', changed);
+    } catch {
+      remove();
+      media = [];
+    }
+  return {
+    live: !!(observer || media.length),
+    read: (): PreferenceValue => {
+      let value: PreferenceValue = 'unknown';
       try {
-        if (key === 'preference.viewport' && typeof view?.removeEventListener === 'function') {
-          view.addEventListener('resize', state.onChange);
-          state.cleanup = () => view.removeEventListener('resize', state.onChange);
-        } else if (markers && doc.documentElement) {
-          const Observer = view?.MutationObserver ?? globalThis.MutationObserver;
-          const observer = new Observer(state.onChange);
-          state.cleanup = () => observer.disconnect();
-          observer.observe(doc.documentElement, {
-            attributes: true,
-            attributeFilter: [...markers],
-          });
+        const marker = override?.(doc);
+        if (marker) return marker;
+        for (const [i, m] of media.entries()) {
+          const match = m.matches;
+          if (match === false) continue;
+          if (match !== true || value !== 'unknown') return 'unknown';
+          value = values[i]!;
         }
       } catch {
-        state.cleanup?.();
-        state.cleanup = undefined;
+        return 'unknown';
       }
+      return value;
+    },
+    close: () => {
       try {
-        for (const { media } of state.entries) media.addEventListener('change', state.onChange);
-      } catch {
-        // A partially observed alternative set cannot establish a live preference.
-        for (const { media } of state.entries) media.removeEventListener('change', state.onChange);
-        state.entries = [];
-      }
-      state.value = read(key);
-    }
-  }
-
-  function subscribe(keys: readonly PreferenceKey[], invalidate: () => void, signal?: AbortSignal) {
-    if (signal?.aborted) return () => {};
-    const listener = { keys: keys.filter(isPreferenceKey), invalidate };
-    listeners.add(listener);
-    reconcile();
-    function unsubscribe() {
-      if (!listeners.delete(listener)) return;
-      signal?.removeEventListener('abort', unsubscribe);
-      if (!listeners.size) {
-        ++generation;
-        pending = false;
-      }
-      reconcile();
-    }
-    signal?.addEventListener('abort', unsubscribe, { once: true });
-    if (signal?.aborted) unsubscribe();
-    return unsubscribe;
-  }
-  return { read, subscribe };
+        observer?.disconnect();
+      } catch {}
+      remove();
+    },
+  };
 }
 
-const sources = new WeakMap<Document, ReturnType<typeof createDocumentSource>>();
+const openScheme = (doc: Document, changed?: () => void) =>
+  mediaChannel(doc, schemeQuery, changed, ['class', 'data-theme'], readScheme);
+function viewportChannel(doc: Document, changed?: () => void) {
+  const view = doc.defaultView;
+  if (changed && typeof view?.removeEventListener === 'function') {
+    try {
+      view.addEventListener('resize', changed);
+      return {
+        live: true,
+        read(): PreferenceValue {
+          try {
+            const width = view.innerWidth;
+            if (Number.isFinite(width) && width >= 0) return width >= 768 ? 'wide' : 'compact';
+          } catch {}
+          return 'unknown';
+        },
+        close() {
+          try {
+            view.removeEventListener('resize', changed);
+          } catch {}
+        },
+      };
+    } catch {}
+  }
+  return { live: false, read: () => 'unknown' as const, close: () => {} };
+}
+
+function openPreference(key: PreferenceKey, doc: Document, changed?: () => void) {
+  if (key === scheme) return openScheme(doc, changed);
+  if (key === 'preference.viewport') return viewportChannel(doc, changed);
+  if (key === 'styleSupport.backdropBlur4px')
+    return {
+      live: false,
+      read: () => normalizePreference(key, supportsBackdropBlur(doc)),
+      close: () => {},
+    };
+  return key === 'preference.controlProfile'
+    ? mediaChannel(doc, PREFERENCE_QUERIES[key], changed, ['data-control-profile'], readProfile)
+    : mediaChannel(doc, PREFERENCE_QUERIES[key], changed);
+}
+
+// 同一 Document 的单项和组合订阅共用媒体监听器，按注册顺序每批只通知一次。
+const sources = new WeakMap<Document, ReturnType<typeof createChannels>>();
+function createChannels() {
+  const active = new Map<PreferenceKey, Channel>(),
+    listeners = new Set<Listener>();
+  let pending: Channel | undefined;
+  function acquire(
+    key: PreferenceKey,
+    open: (changed: () => void) => Pick<Channel, 'read' | 'close' | 'live'>
+  ) {
+    let entry = active.get(key);
+    if (!entry) {
+      const channel = open(() => {
+        if (pending || !entry || active.get(key) !== entry) return;
+        pending = entry;
+        queueMicrotask(() => {
+          if (pending !== entry) return;
+          pending = undefined;
+          const changed = new Set<Channel>();
+          for (const item of active.values()) {
+            if (!item.live) continue;
+            const next = item.read();
+            if (item.value !== next) {
+              item.value = next;
+              changed.add(item);
+            }
+          }
+          for (const listener of [...listeners])
+            if (listeners.has(listener) && listener.channels.some((item) => changed.has(item)))
+              try {
+                listener.notify();
+              } catch (error) {
+                queueMicrotask(() => {
+                  throw error;
+                });
+              }
+        });
+      });
+      entry = { ...channel, refs: 0, value: channel.read() };
+      active.set(key, entry);
+    }
+    entry.refs++;
+    return entry;
+  }
+  function listen(keys: readonly PreferenceKey[], channels: Channel[], notify: () => void) {
+    const listener = { channels, notify };
+    listeners.add(listener);
+    return () => {
+      if (!listeners.delete(listener)) return;
+      if (!listeners.size) pending = undefined;
+      channels.forEach((item, i) => {
+        if (!--item.refs) {
+          active.delete(keys[i]!);
+          item.close();
+        }
+      });
+    };
+  }
+  return { active, acquire, listen };
+}
+function channelsFor(doc: Document) {
+  let source = sources.get(doc);
+  if (!source) sources.set(doc, (source = createChannels()));
+  return source;
+}
 
 export function createDefaultWebPreferenceSource(
   getter?: (key: string) => unknown,
   doc: Document | undefined = globalThis.document
 ): WebPreferenceSource | undefined {
   if (!doc) return undefined;
-  let source = sources.get(doc);
-  if (!source) sources.set(doc, (source = createDocumentSource(doc)));
-  const { read, subscribe } = source;
+  const source = channelsFor(doc);
   return {
     get: (key) => {
       try {
-        return normalizePreference(key, getter ? getter(key) : read(key));
+        return normalizePreference(
+          key,
+          getter
+            ? getter(key)
+            : isPreferenceKey(key)
+              ? (source.active.get(key) ?? openPreference(key, doc)).read()
+              : undefined
+        );
       } catch {
         return 'unknown' as PreferenceValue<typeof key>;
       }
     },
-    subscribe,
+    subscribe(keys, notify, signal) {
+      if (signal?.aborted) return () => {};
+      const unique = [...new Set(keys)].filter(isPreferenceKey);
+      const off = source.listen(
+        unique,
+        unique.map((key) => source.acquire(key, (changed) => openPreference(key, doc, changed))),
+        notify
+      );
+      const unsubscribe = () => {
+        signal?.removeEventListener('abort', unsubscribe);
+        off();
+      };
+      signal?.addEventListener('abort', unsubscribe, { once: true });
+      if (signal?.aborted) unsubscribe();
+      return unsubscribe;
+    },
   };
 }
 
@@ -376,4 +412,78 @@ export class PreferenceObserver {
     this.#last = next;
     this.#publish(next);
   }
+}
+
+// 只有一种媒体偏好时不需要构造全量快照或运行多键检查。
+export function colorSchemeObserver() {
+  type Source = WebPreferenceSource | undefined;
+  let reset: (() => void) | undefined, refresh: ((source: Source) => void) | undefined;
+  let generation = 0;
+  return {
+    update(source?: Source) {
+      refresh?.(source);
+    },
+    attach(
+      root: HTMLElement,
+      signal: AbortSignal,
+      publish: (values: readonly PreferenceValue[]) => void,
+      source?: Source
+    ) {
+      const ticket = ++generation;
+      reset?.();
+      if (ticket !== generation || signal.aborted) return;
+      let last: PreferenceValue | undefined,
+        current: Source,
+        doc: Document | undefined,
+        off: (() => void) | undefined;
+      function retire() {
+        const release = off;
+        off = undefined;
+        release?.();
+      }
+      function close() {
+        signal.removeEventListener('abort', close);
+        refresh = reset = undefined;
+        retire();
+      }
+      function bind(next?: Source) {
+        if (current === next && (next || doc === root.ownerDocument)) return;
+        current = next;
+        doc = next ? undefined : root.ownerDocument;
+        const id = ++generation;
+        retire();
+        if (id !== generation || signal.aborted) return;
+        let get: Read;
+        const sync = () => {
+          if (!off || id !== generation) return;
+          const value = get();
+          if (id === generation && !signal.aborted && value !== last) publish([(last = value)]);
+        };
+        let unsubscribe: () => void;
+        if (next) {
+          get = () => {
+            const value = next.get(scheme);
+            return value === 'light' || value === 'dark' ? value : 'unknown';
+          };
+          unsubscribe = next.subscribe([scheme], sync, signal);
+        } else {
+          const owner = doc!;
+          const src = channelsFor(owner),
+            entry = src.acquire(scheme, (changed) => openScheme(owner, changed));
+          get = entry.read;
+          unsubscribe = src.listen([scheme], [entry], sync);
+        }
+        if (signal.aborted || id !== generation) {
+          unsubscribe?.();
+          return;
+        }
+        off = unsubscribe;
+        sync();
+      }
+      reset = close;
+      refresh = bind;
+      signal.addEventListener('abort', close, { once: true });
+      bind(source);
+    },
+  };
 }

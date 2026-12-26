@@ -24,16 +24,26 @@ export const reactDeclarations: DeclarationBinding = ({ names, imports, declarat
   contextKey(key, value, imported) {
     const local = imported ?? names.take(key.binding.name);
     if (!imported) {
+      const text = key.binding.type === 'text';
       const identity = names.take(`${local}Id`),
-        native = id(imports.add('@proto.ui/compiler/support/react', 'createNativeContext'));
+        native = id(
+          imports.add(
+            '@proto.ui/compiler/support/react',
+            text ? 'createTextContext' : 'createNativeContext'
+          )
+        );
       declarations.push(
         variable(identity, f.createCallExpression(id('Symbol'), undefined, [])),
         variable(
           local,
           f.createCallExpression(
             native,
-            [value.type(), f.createTypeQueryNode(id(identity))],
-            [id(identity), f.createStringLiteral(key.debugName), value.check(), value.same()]
+            text ? undefined : [value.type(), f.createTypeQueryNode(id(identity))],
+            [
+              id(identity),
+              f.createStringLiteral(key.debugName),
+              ...(text ? [] : [value.check(), value.same()]),
+            ]
           )
         )
       );
@@ -82,13 +92,24 @@ export function reactLocalBinding(
     props,
     hasChildren,
     hasOwner,
+    needsRetentionMarker,
     trustedHostTypes,
   }: LocalHostContext,
   earlier = true
 ): LocalHost {
   const declare = reactDeclarations({ names, imports, declarations });
   const env = createReactHostEnv(
-    { names, imports, localName, propsName, props, hasChildren, hasOwner, trustedHostTypes },
+    {
+      names,
+      imports,
+      localName,
+      propsName,
+      props,
+      hasChildren,
+      hasOwner,
+      needsRetentionMarker,
+      trustedHostTypes,
+    },
     earlier,
     declare
   );

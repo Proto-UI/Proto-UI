@@ -1,6 +1,6 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createElement, useInsertionEffect, useState } from "react";
 export interface InputTestProps {
     readonly className?: string;
@@ -34,9 +34,7 @@ function InputTest(props: InputTestProps) {
         }, { signal: $signal });
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = usePublishedInputs(undefined);
     const [enabled] = useState<boolean>(() => true);
     function run(): ActionDispatch<void> {
         if (!$owner.active())

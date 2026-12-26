@@ -82,12 +82,12 @@ class ShadcnDialogHeader extends HTMLElement {
     #view: ShadcnDialogHeaderView | undefined;
     #open(): ShadcnDialogHeaderView {
         const $part_fam_0 = new PartParticipant<Base_dialogParts, "header">("header", false);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         const $owner = new LiveInputs(() => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnDialogHeader.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         $owner.read();
         const $bindView = bindViewEpoch((_root_2, $signal) => {
@@ -107,7 +107,7 @@ class ShadcnDialogHeader extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             this.#hostRoot.classes(["flex min-w-0 flex-col", $s === "vega" || $s === "nova" || $s === "maia" || $s === "sera" ? "gap-2" : $s === "lyra" ? "gap-1 text-start" : $s === "mira" ? "gap-1" : $s === "luma" || $s === "rhea" ? "gap-1.5" : $s === "new-york-v4" ? "gap-2 text-start" : ""].filter(Boolean).join(" "));
         };
         return this.#view = {

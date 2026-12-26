@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, presentInput, prevProp, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, prevProp, readCallback, readEnum, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
         readonly value: () => string;
@@ -273,16 +273,16 @@ class ShadcnTabsRoot extends HTMLElement {
     #open(): ShadcnTabsRootView {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "ShadcnTabsRoot.value")),
             defaultValue: this.#in_defaultValue as unknown === undefined ? "" : readText(this.#in_defaultValue, "ShadcnTabsRoot.defaultValue"),
             orientation: this.#in_orientation as unknown === undefined ? "horizontal" : readEnum(this.#in_orientation, ["horizontal", "vertical"], "ShadcnTabsRoot.orientation"),
             activationMode: this.#in_activationMode as unknown === undefined ? "automatic" : readEnum(this.#in_activationMode, ["automatic", "manual"], "ShadcnTabsRoot.activationMode"),
             styleProfile: readFallbackEnum(this.#has_styleProfile, this.#in_styleProfile, prevProp($prev, "styleProfile"), "inherit", ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"]),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         const $owner = new LiveInputs($readInputs);
         const $initialInputs = $readInputs();
@@ -527,7 +527,7 @@ class ShadcnTabsRoot extends HTMLElement {
         }
         this.#provide2 = () => {
             const $inputs = $owner.read();
-            return shadcnStyleScope($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
+            return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx());
         };
         this.#provide1 = () => Object.freeze({ variant: "default" });
         this.#provide0 = () => {
