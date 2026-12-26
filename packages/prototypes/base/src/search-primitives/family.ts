@@ -9,7 +9,12 @@ import {
   type RunHandle,
 } from '@proto.ui/core';
 import { createAnatomyFamily } from '@proto.ui/core/authoring';
-import { SEARCH_SPEC, type SearchContext, type SearchChipContext } from './authoring';
+import {
+  SEARCH_GROUP_SCOPE_SPEC,
+  SEARCH_SPEC,
+  type SearchContext,
+  type SearchChipContext,
+} from './authoring';
 import { declareTextControl } from '@proto.ui/module-text-control';
 import { setupSearchChip, setupSearchChipRemove, setupSearchChips } from './chips-setup';
 import { setupSearchContent } from './content-setup';
@@ -140,6 +145,7 @@ let sequence = 0;
 
 type SearchIdentity = {
   family: AnatomyFamily;
+  groupScopeFamily?: AnatomyFamily;
   context: import('@proto.ui/core/authoring').ContextKey<SearchContext>;
   chipContext?: import('@proto.ui/core/authoring').ContextKey<SearchChipContext>;
 };
@@ -173,21 +179,9 @@ export function createSearchFamily<M extends SearchFamilyMode>(
 ): SearchFamilyProtocol<M> | SearchParts<M> {
   const family = identity?.family ?? createAnatomyFamily(`base-${slug}`, SEARCH_SPEC);
   /** Naming and local-item scopes: Group owns local Labels and immediate Items; Root is an isolation barrier. */
-  const groupScopeFamily = createAnatomyFamily(`base-${slug}-group-scope`, {
-    roles: {
-      root: {},
-      label: {},
-      item: {},
-    },
-    cardinality: {
-      root: { min: 1, max: 1 },
-      label: { min: 0, max: 1 },
-    },
-    relations: [
-      { kind: 'contains', parent: 'root', child: 'label' },
-      { kind: 'contains', parent: 'root', child: 'item' },
-    ],
-  });
+  const groupScopeFamily =
+    identity?.groupScopeFamily ??
+    createAnatomyFamily(`base-${slug}-group-scope`, SEARCH_GROUP_SCOPE_SPEC);
   const context = identity
     ? (identity.context as unknown as SearchFamilyEnv['context'])
     : createContextKey<SearchContext>(`base-${slug}`);
