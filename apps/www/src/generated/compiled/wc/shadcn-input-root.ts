@@ -9,7 +9,7 @@ import { ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } f
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnInputRootInputMode = ("" | "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search");
 type ShadcnInputRootEnterKeyHint = ("" | "enter" | "done" | "go" | "next" | "previous" | "search" | "send");
@@ -504,10 +504,10 @@ class ShadcnInputRoot extends HTMLElement {
     #view: ShadcnInputRootView | undefined;
     #open(): ShadcnInputRootView {
         const $host = this;
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "ShadcnInputRoot.value")),
             defaultValue: readFallbackText(this.#has_defaultValue, this.#in_defaultValue, prevProp($prev, "defaultValue"), ""),
             disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
@@ -525,7 +525,7 @@ class ShadcnInputRoot extends HTMLElement {
             describedBy: readFallbackText(this.#has_describedBy, this.#in_describedBy, prevProp($prev, "describedBy"), ""),
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnInputRoot.styleProfile"),
             preferenceSource: this.#in_preferenceSource,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         const $owner = new LiveInputs($readInputs);
         let $renderInputs = $owner.read();
@@ -811,7 +811,7 @@ class ShadcnInputRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             const $t: string[] = [];
             $t.push(..."w-full min-w-0 border text-foreground outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground".split(" "));
             if ($s === "vega") {
