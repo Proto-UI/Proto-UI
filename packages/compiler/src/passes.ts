@@ -25,8 +25,11 @@ interface ComponentPass<Context> extends PassTrace {
 class OccurrenceTypes extends Map<Expr, ValueType> {
   ambiguous = false;
 
-  constructor(readonly ir: ComponentIR) {
+  readonly ir: ComponentIR;
+
+  constructor(ir: ComponentIR) {
     super();
+    this.ir = ir;
   }
 
   override set(expr: Expr, type: ValueType): this {
