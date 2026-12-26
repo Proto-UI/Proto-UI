@@ -129,10 +129,9 @@ class BlurPanel extends HTMLElement {
         $owner.read();
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
+        const $materialInputs = { current: [] as readonly unknown[] };
         const $syncDeps = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps = $syncDeps();
         $syncEffect();
         const $sync = () => {
@@ -160,11 +159,10 @@ class BlurPanel extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.mode === "auto", "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs.mode === "auto") {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "adaptive-blur", tone: "light" });
                 }
                 return $candidates;
@@ -189,10 +187,17 @@ class BlurPanel extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.mode === "auto", "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly [
+                string,
+                boolean,
+                ...Parameters<typeof $material.update>
+            ] = ["blur-panel bg-card text-card-foreground", $renderInputs.mode === "auto", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            _root.className = "blur-panel";
+            _root.className = $rendered[0];
             text.data = "Blur";
+            $materialInputs.current = $rendered;
+            $material.update($rendered[2], $rendered[3]);
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         return this.#view = {
