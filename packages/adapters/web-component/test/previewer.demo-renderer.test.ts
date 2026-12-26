@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   collectPrototypeIds,
   type DemoSpec,
+  type DemoRuntimeApi,
+  type DemoNode,
 } from '../../../../apps/www/src/components/PrototypePreviewer/demo-types';
 import { loadPrototypes } from '../../../../apps/www/src/components/PrototypePreviewer/prototype-modules';
 import { renderDemo } from '../../../../apps/www/src/components/PrototypePreviewer/demo-renderer';
-import { previewPrototypeIds } from '../../../../apps/www/src/components/PrototypePreviewer/wc-registry';
 import shadcnTabsDemo from '../../../../apps/www/src/content/docs/demo_components/tabs/demo-shadcn-tabs.demo';
 import newYorkTabsDemo from '../../../../apps/www/src/content/docs/demo_components/tabs/demo-shadcn-tabs-preset-new-york-v4.demo';
 import baseDialogDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-base-dialog.demo';
@@ -40,15 +41,46 @@ async function completeTransitions(...elements: Array<HTMLElement | null>): Prom
 }
 
 describe('PrototypePreviewer demo-renderer / wc', () => {
-  it('keeps the Textarea demo ref on the boundary and projects visual classes to the control', async () => {
-    await loadPrototypes(['base-textarea-root']);
+  it('keeps the Textarea demo ref on the default WC boundary', async () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
-    const session = await renderDemo({ runtime: 'wc', demo: baseTextareaDemo as any, host });
-    await settle();
-
+    const session = await renderDemo({ runtime: 'wc', demo: baseTextareaDemo as DemoSpec, host });
     try {
-      const boundary = host.querySelector<HTMLElement>('wc-adapter-base-textarea-root');
+      await settle();
+      const boundary = host.querySelector('wc-base-textarea-root');
+      expect(boundary?.getAttribute('data-demo-ref')).toBe('textarea');
+      expect(boundary?.querySelector('textarea')?.name).toBe('protocol-notes');
+    } finally {
+      await session.destroy();
+      host.remove();
+    }
+  });
+
+  it('projects the Textarea demo classes to the native control in an Adapter slot', async () => {
+    // 默认预览使用编译 WC。可替换 Shell 控件的插槽需要 Adapter 的实例订阅。
+    const node = baseTextareaDemo.root.children.find(
+      (child) => child.ref === 'textarea'
+    ) as DemoNode;
+    const ids = ['base-textarea-root', 'shadcn-input-shell-control'];
+    await loadPrototypes(ids);
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    let api!: DemoRuntimeApi;
+    const session = await renderDemo({
+      runtime: 'wc',
+      host,
+      demo: {
+        type: 'demo',
+        root: { kind: 'box', ref: 'slot', dynamicChildren: { prototypeIds: ids } },
+        setup(context) {
+          api = context.api;
+        },
+      },
+    });
+    try {
+      expect(await api.setChildren!('slot', [{ key: 'editor', node }])).toBe('committed');
+      await settle();
+      const boundary = host.querySelector<HTMLElement>('[data-demo-ref=textarea]');
       const textarea = boundary?.querySelector('textarea') as HTMLTextAreaElement | null;
 
       expect(boundary).not.toBeNull();
@@ -62,34 +94,6 @@ describe('PrototypePreviewer demo-renderer / wc', () => {
       expect(textarea?.classList.contains('w-full')).toBe(true);
       expect(textarea?.classList.contains('border-2')).toBe(true);
       expect(textarea?.classList.contains('outline-none')).toBe(true);
-    } finally {
-      await session.destroy();
-      host.remove();
-    }
-  });
-
-  it('把 Input 的表面样式投影到原生编辑器并保留外层 ref', async () => {
-    const demo: DemoSpec = {
-      type: 'demo',
-      root: {
-        kind: 'proto',
-        prototypeId: 'base-input-root',
-        ref: 'editor',
-        surfaceStyle: { '--editor-color': 'red' },
-      },
-    };
-    const sources = previewPrototypeIds(demo.root, 'wc');
-    expect(sources).toEqual(new Set(['base-input-root']));
-    await loadPrototypes([...sources]);
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const session = await renderDemo({ runtime: 'wc', host, demo });
-    try {
-      await settle();
-      const boundary = host.querySelector<HTMLElement>('[data-demo-ref="editor"]')!;
-      const input = boundary.querySelector<HTMLInputElement>('input[part="control"]')!;
-      expect(boundary.style.getPropertyValue('--editor-color')).toBe('');
-      expect(input.style.getPropertyValue('--editor-color')).toBe('red');
     } finally {
       await session.destroy();
       host.remove();

@@ -129,3 +129,18 @@ export function assertTwTokenV0(token: string, ctx?: string): void {
     }
   }
 }
+
+// 仅缓存短 token 的纯派生结果，限制动态任意值的常驻开销。
+export function memoizeToken<T>(resolve: (token: string) => T) {
+  const cache = new Map<string, T>();
+  return (token: string): T => {
+    const cached = cache.get(token);
+    if (cached !== undefined) return cached;
+    const result = resolve(token);
+    if (typeof token === 'string' && token.length <= 128) {
+      if (cache.size >= 1024) cache.clear();
+      cache.set(token, result);
+    }
+    return result;
+  };
+}

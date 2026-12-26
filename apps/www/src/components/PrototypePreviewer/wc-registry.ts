@@ -305,13 +305,9 @@ export function usesCompiledWc(
   if (id.endsWith('-checkbox-indicator') && scope.checkboxOwner === 'adapter') return false;
   // Command Wrapper 在 Adapter 内提供 COMMAND_INPUT_PAINT_04，普通 Shell 不依赖它。
   if (id === 'shadcn-input-shell' && scope.commandPaint) return false;
-  if (/-(?:input|textarea)-root$/.test(id)) {
-    // bindInputShellControl 在插槽替换后仍需订阅 disabled/focusVisible，编译 WC 仅暴露 getter。
-    if (scope.shellControlSlot) return false;
-    // 静态配方声明的表面样式必须落到原生编辑器。编译 WC 的外层只能承载逻辑边界。
-    // 开放插槽按声明的 prototypeIds 预取，不能在提交时临时改换宿主。
-    if (!scope.dynamic && (node.className || node.surfaceStyle)) return false;
-  }
+  // bindInputShellControl 在插槽替换后仍需订阅 disabled/focusVisible，编译 WC 仅暴露 getter。
+  // demo-renderer.public-instance.test.ts 验证替换、重绑定和卸载。
+  if (scope.shellControlSlot && /-(?:input|textarea)-root$/.test(id)) return false;
   return !isShadcnPreviewProvider(id) || !node.children?.some(hasAdapterConsumer);
 }
 
