@@ -92,7 +92,9 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
     };
 
     // Knob and rail have one middle, also when the slider stands.
-    const upright = page.locator('[role=slider][aria-orientation=vertical]').first();
+    const vertical = page.locator('[data-demo-id="demo-liquid-glass-slider-vertical"]');
+    await vertical.scrollIntoViewIfNeeded();
+    const upright = vertical.locator('[role=slider][aria-orientation=vertical]').first();
     await upright.scrollIntoViewIfNeeded();
     for (const [part, across] of [
       [knob, 'y'],
