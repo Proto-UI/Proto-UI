@@ -37,26 +37,42 @@ export function displayKind(value: unknown): string {
 export const isObjectRecord = (value: unknown): value is Raw =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
-export function requireText(
+/** Required IR fields must be present on the record. Optional metadata can be prototype-visible. */
+export function ownField<T extends object, K extends keyof T>(owner: T, key: K): T[K] | undefined {
+  return Object.hasOwn(owner, key) ? owner[key] : undefined;
+}
+
+function requireText(
   owner: Raw,
   key: string,
   at: SourceSpan | undefined,
-  detail: string
-): string {
-  const value = owner[key];
-  return typeof value === 'string' && value ? value : reject('ir-shape', at, detail);
+  detail: string,
+  optional = false
+): void {
+  const value = optional ? owner[key] : ownField(owner, key);
+  if (optional && value === undefined) return;
+  if (typeof value !== 'string' || !value) reject('ir-shape', at, detail);
 }
 
-export function requireBindingRecord(
-  binding: unknown,
+export function requireBindingFields(
+  binding: Raw,
   at: SourceSpan | undefined,
   label: string
-): asserts binding is Raw {
+): void {
+  requireText(binding, 'id', at, `${label} binding requires a nonempty id.`);
+  requireText(binding, 'name', at, `${label} binding requires a nonempty name.`);
+  requireText(binding, 'type', at, `${label} binding requires a type.`);
+}
+
+function requireBindingRecord(
+  owner: Raw,
+  at: SourceSpan | undefined,
+  label: string,
+  key = 'binding'
+): void {
+  const binding = ownField(owner, key);
   if (!isObjectRecord(binding)) reject('ir-shape', at, `${label} requires a binding object.`);
-  const bindingAt = sourceSpanOf(binding.source) ?? at;
-  requireText(binding, 'id', bindingAt, `${label} binding requires a nonempty id.`);
-  requireText(binding, 'name', bindingAt, `${label} binding requires a nonempty name.`);
-  requireText(binding, 'type', bindingAt, `${label} binding requires a type.`);
+  requireBindingFields(binding, sourceSpanOf(binding.source) ?? at, label);
 }
 
 export function requireArray(
@@ -67,13 +83,13 @@ export function requireArray(
   what: string,
   accepts: (item: unknown) => boolean
 ): readonly unknown[] {
-  const value = owner[key];
+  const value = optional ? owner[key] : ownField(owner, key);
   if (optional && value === undefined) return [];
   if (!Array.isArray(value))
     reject('ir-shape', source, `Component IR field ${key} must be an array.`);
-  const index = value.findIndex((item) => !accepts(item));
-  if (index >= 0)
-    reject('ir-shape', source, `Component IR field ${key}[${index}] must be ${what}.`);
+  for (let i = 0; i < value.length; i++)
+    if (!Object.hasOwn(value, i) || !accepts(value[i]))
+      reject('ir-shape', source, `Component IR field ${key}[${i}] must be ${what}.`);
   return value;
 }
 
@@ -85,16 +101,26 @@ export const requireStrings = (
 ): void =>
   void requireArray(owner, key, source, optional, 'a string', (item) => typeof item === 'string');
 
-/** Each record of an array field with its own span, or the owner's when it has none. */
-export const requireRecords = (
+const requireObjects = (
   owner: Raw,
   key: string,
   source: SourceSpan | undefined,
   optional = false
-): readonly (readonly [Raw, SourceSpan | undefined])[] =>
-  (requireArray(owner, key, source, optional, 'an object', isObjectRecord) as Raw[]).map(
-    (item) => [item, sourceSpanOf(item.source) ?? source] as const
-  );
+) => requireArray(owner, key, source, optional, 'an object', isObjectRecord) as readonly Raw[];
+
+/** Each record of an array field with its own span, or the owner's when it has none. */
+export function* requireRecords(
+  owner: Raw,
+  key: string,
+  source: SourceSpan | undefined,
+  optional = false
+): IterableIterator<readonly [Raw, SourceSpan | undefined]> {
+  const records = requireObjects(owner, key, source, optional);
+  for (let i = 0; i < records.length; i++) {
+    const item = records[i]!;
+    yield [item, sourceSpanOf(item.source) ?? source] as const;
+  }
+}
 
 function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
   requireText(body, 'id', source, 'Component IR body requires a nonempty id.');
@@ -102,28 +128,28 @@ function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
   requireStrings(body, 'created', source);
   requireStrings(body, 'unmounted', source, true);
   for (const [prop, at] of requireRecords(body, 'props', source))
-    requireBindingRecord(prop, at, 'Prop');
+    requireBindingFields(prop, at, 'Prop');
   for (const [signal, at] of requireRecords(body, 'signals', source))
-    requireBindingRecord(signal, at, 'Signal');
+    requireBindingFields(signal, at, 'Signal');
   for (const [provide, at] of requireRecords(body, 'provides', source)) {
     requireText(provide, 'key', at, 'Context provide key must be a nonempty string.');
     requireText(provide, 'fn', at, 'Context provide requires a behavior id.');
   }
   for (const [field, at] of requireRecords(body, 'fields', source)) {
-    requireBindingRecord(field.binding, at, 'Field');
+    requireBindingRecord(field, at, 'Field');
     requireText(field, 'init', at, 'Field init must be a behavior id.');
   }
   for (const [read, at] of requireRecords(body, 'consumes', source)) {
-    requireBindingRecord(read.binding, at, 'Context read');
+    requireBindingRecord(read, at, 'Context read');
     requireText(read, 'key', at, 'Context read key must be a nonempty string.');
     if (read.optional !== undefined && read.optional !== true)
       reject('ir-shape', at, 'Context read optional must be true when present.');
   }
   for (const [behavior, at] of requireRecords(body, 'behaviors', source)) {
-    requireBindingRecord(behavior.binding, at, 'Behavior');
+    requireBindingRecord(behavior, at, 'Behavior');
     for (const [parameter, parameterAt] of requireRecords(behavior, 'params', at))
-      requireBindingRecord(parameter, parameterAt, 'Behavior parameter');
-    requireRecords(behavior, 'body', at);
+      requireBindingFields(parameter, parameterAt, 'Behavior parameter');
+    requireObjects(behavior, 'body', at);
     requireStrings(behavior, 'dependencies', at);
   }
   for (const [task, at] of requireRecords(body, 'tasks', source)) {
@@ -142,11 +168,15 @@ function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
     }
   for (const [capability, at] of requireRecords(body, 'capabilities', source)) {
     requireText(capability, 'kind', at, 'Capability requires a nonempty kind.');
-    if (capability.callback !== undefined)
-      requireText(capability, 'callback', at, 'Capability callback must be a behavior id.');
+    requireText(capability, 'callback', at, 'Capability callback must be a behavior id.', true);
     for (const key of ['meta', 'policies'])
       if (capability[key] !== undefined && !isObjectRecord(capability[key]))
         reject('ir-shape', at, `Capability ${key} must be an object.`);
+    if (capability.kind === 'control-label' && isObjectRecord(capability.meta)) {
+      const { kind, naming, activation } = capability.meta;
+      if (kind === undefined && (typeof naming === 'boolean' || typeof activation === 'boolean'))
+        reject('ir-shape', at, 'Static control label options require kind=label.');
+    }
     for (const [input, inputAt] of requireRecords(capability, 'inputs', at)) {
       requireText(input, 'name', inputAt, 'Capability input requires a nonempty name.');
       requireText(input, 'fn', inputAt, 'Capability input requires a behavior id.');
@@ -161,8 +191,13 @@ function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
     requireText(connection, 'fn', at, 'Connection requires a behavior id.');
     if (connection.scope !== undefined && connection.scope !== 'global')
       reject('ir-shape', at, `Unknown connection scope ${String(connection.scope)}.`);
-    if (connection.payload !== undefined)
-      requireText(connection, 'payload', at, 'Connection payload must be a data type reference.');
+    requireText(
+      connection,
+      'payload',
+      at,
+      'Connection payload must be a data type reference.',
+      true
+    );
     if (connection.response !== undefined) {
       if (!isObjectRecord(connection.response))
         reject('ir-shape', at, 'Input response must be an object.');
@@ -172,22 +207,23 @@ function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
         at,
         'Input response predicate must be a behavior id.'
       );
+      if (ownField(connection.response, 'kind') !== 'prevent-default')
+        reject('ir-shape', at, 'Input response kind must be prevent-default.');
     }
   }
   for (const [pair, at] of requireRecords(body, 'controlled', source, true)) {
     requireText(pair, 'prop', at, 'Controlled pair requires a prop id.');
     requireText(pair, 'signal', at, 'Controlled pair requires a signal id.');
-    if (pair.local !== undefined)
-      requireText(pair, 'local', at, 'Controlled pair local must be a state id.');
+    requireText(pair, 'local', at, 'Controlled pair local must be a state id.', true);
   }
   for (const [domain, at] of requireRecords(body, 'domains', source, true)) {
     if (domain.kind === 'focus') {
-      requireBindingRecord(domain.focused, at, 'Focus domain focused');
-      requireBindingRecord(domain.focusVisible, at, 'Focus domain focusVisible');
+      requireBindingRecord(domain, at, 'Focus domain focused', 'focused');
+      requireBindingRecord(domain, at, 'Focus domain focusVisible', 'focusVisible');
     } else if (domain.kind === 'preferences')
       for (const [entry, entryAt] of requireRecords(domain, 'entries', at)) {
         requireText(entry, 'key', entryAt, 'Preference entry requires a key.');
-        requireBindingRecord(entry.binding, entryAt, 'Preference entry');
+        requireBindingRecord(entry, entryAt, 'Preference entry');
       }
     else reject('ir-shape', at, `Unknown domain ${String(domain.kind)}.`);
   }
@@ -248,19 +284,18 @@ export function validateRootShape(raw: unknown): SourceSpan | undefined {
   if (raw.version !== IR_VERSION)
     reject('ir-shape', rootSource, `Unsupported IR version ${String(raw.version)}.`);
   for (const [type, at] of requireRecords(raw, 'types', rootSource))
-    if (type.kind === 'record') requireRecords(type, 'fields', at);
-    else if (type.kind === 'tagged') requireRecords(type, 'cases', at);
+    if (type.kind === 'record') requireObjects(type, 'fields', at);
+    else if (type.kind === 'tagged') requireObjects(type, 'cases', at);
   for (const [key, at] of requireRecords(raw, 'keys', rootSource)) {
-    requireBindingRecord(key.binding, at, 'Context key');
+    requireBindingRecord(key, at, 'Context key');
     requireText(key, 'debugName', at, 'Context key requires a debugName.');
-    if (key.exportName !== undefined)
-      requireText(key, 'exportName', at, 'Context key exportName must be a nonempty string.');
+    requireText(key, 'exportName', at, 'Context key exportName must be a nonempty string.', true);
   }
   for (const [extern, at] of requireRecords(raw, 'externs', rootSource)) {
-    requireBindingRecord(extern.binding, at, 'Extern');
+    requireBindingRecord(extern, at, 'Extern');
     requireText(extern, 'name', at, 'Extern requires a name.');
     for (const [parameter, parameterAt] of requireRecords(extern, 'params', at))
-      requireBindingRecord(parameter, parameterAt, 'Extern parameter');
+      requireBindingFields(parameter, parameterAt, 'Extern parameter');
     requireStrings(extern, 'targets', at);
   }
   const isRepeatedBody = repeatCheck();

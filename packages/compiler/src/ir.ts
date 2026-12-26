@@ -56,6 +56,13 @@ export function lookupDataType(
   return index < Math.min(types.length, before) ? types[index] : undefined;
 }
 
+/** The field observed by both a tag expression and a match on this type. */
+export function dataDiscriminant(type: DataType | undefined): string | undefined {
+  if (type?.kind === 'tagged') return type.discriminant;
+  if (type?.kind === 'presence') return 'kind';
+  return undefined;
+}
+
 /** An optional input has a Presence type. `inner` is the type of a value that a host supplies. */
 export function inputShape(ir: Pick<ComponentIR, 'types'>, input: InputBinding) {
   const type = lookupDataType(ir.types, input.type);
@@ -123,7 +130,7 @@ export type Expr =
   | { kind: 'hasValue'; value: Expr }
   | { kind: 'record'; type: DataRef; fields: readonly { name: string; value: Expr }[] }
   | { kind: 'tagged'; type: DataRef; tag: string; payload: Expr }
-  | { kind: 'list'; items: readonly Expr[]; type?: ValueType }
+  | { kind: 'list'; items: readonly Expr[]; type: ValueType }
   | { kind: 'cond'; test: Expr; then: Expr; else: Expr }
   | { kind: 'call'; fn: string; args: readonly Expr[] }
   | { kind: 'capOp'; cap: string; op: string; args: readonly Expr[]; source?: SourceSpan };
