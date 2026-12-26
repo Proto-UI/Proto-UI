@@ -145,6 +145,39 @@ describe('bounded visible Previewer source layout', () => {
     expect(roundedPaint).toHaveLength(0);
   });
 
+  it('scopes viewport paint to an opted-in preview and retires it with the scene', async () => {
+    const preview = createPreviewMaterialScene(document.body, { presentation: 'preview' });
+    cleanups.push(() => preview.dispose());
+    const marker = document.createElement('div');
+    const panel = document.createElement('div');
+    preview.mount.append(marker);
+    preview.overlayMount.append(panel);
+    const local = findPreviewMaterialProvider(panel);
+    expect(local).toBeTruthy();
+    expect(preview.overlayMount.querySelector('canvas')).toBeNull();
+    marker.setAttribute('data-viewport-backdrop', '');
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const canvas = preview.overlayMount.querySelector('canvas')!;
+    expect(canvas.hidden).toBe(true);
+    expect(findPreviewMaterialProvider(panel)).not.toBe(local);
+    expect(findPreviewMaterialProvider(marker)).toBe(local);
+    rects.set(canvas, rect(0, 0, 402, 874));
+    panel.setAttribute('data-is-present', '');
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(canvas.hidden).toBe(false);
+    expect(canvas.width).toBe(402);
+    expect(canvas.height).toBe(874);
+    panel.removeAttribute('data-is-present');
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(canvas.hidden).toBe(true);
+    marker.remove();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(canvas.isConnected).toBe(false);
+    expect(findPreviewMaterialProvider(panel)).toBe(local);
+    preview.dispose();
+    expect(findPreviewMaterialProvider(panel)).toBeNull();
+  });
+
   it('owns scene spacing without a second centered preview reserve or outside overrides', () => {
     const parent = document.createElement('div');
     parent.style.setProperty('--runtime-box-content-min', '10rem');

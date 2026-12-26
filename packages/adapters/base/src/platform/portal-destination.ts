@@ -129,12 +129,25 @@ export function resolveWebPortalDestinationBinding(
     const view = doc.defaultView;
     if (!view) return unavailable();
     const body = doc.body;
+    // HTML 根元素溢出可见时，普通 body 的滚动锁传播到视口，body 自身不形成裁剪框。
+    const safe = (element: Element, css: CSSStyleDeclaration) => {
+      const viewportLock =
+        element === body &&
+        body.localName === 'body' &&
+        doc.documentElement.localName === 'html' &&
+        css.overflow === 'hidden' &&
+        css.contain === 'none' &&
+        css.display === 'block' &&
+        view.getComputedStyle(doc.documentElement).overflow === 'visible' &&
+        view.getComputedStyle(doc.documentElement).contain === 'none';
+      return isClippingSafe(css, true, viewportLock);
+    };
     let inlineSize = false;
     try {
       for (const ancestor of destinationChain) {
         if (ancestor.nodeType !== 1) continue;
         const css = view.getComputedStyle(ancestor as Element);
-        if (!isClippingSafe(css, true)) return unavailable();
+        if (!safe(ancestor as Element, css)) return unavailable();
         inlineSize ||= css.getPropertyValue('container-type').trim() === 'inline-size';
       }
       if (inlineSize) {
@@ -144,7 +157,7 @@ export function resolveWebPortalDestinationBinding(
         for (const ancestor of destinationChain) {
           if (
             ancestor.nodeType === 1 &&
-            !isClippingSafe(view.getComputedStyle(ancestor as Element), true)
+            !safe(ancestor as Element, view.getComputedStyle(ancestor as Element))
           )
             return unavailable();
         }
@@ -338,14 +351,21 @@ function sameChain(a: Node[], b: Node[]): boolean {
   return a.length === b.length && a.every((node, index) => node === b[index]);
 }
 
-function isClippingSafe(css: CSSStyleDeclaration, inlineSize: boolean): boolean {
+function isClippingSafe(
+  css: CSSStyleDeclaration,
+  inlineSize: boolean,
+  viewportLock: boolean
+): boolean {
   const neutral = (key: string, allowed: string) => {
     const value = css.getPropertyValue(key).trim();
     return !value || value === allowed;
   };
   // Ordinary overflow cannot be accepted on a promise that today's popup fits;
   // a later placement or paintOutset can exceed that component's clip.
-  if (!['overflow', 'overflow-x', 'overflow-y'].every((key) => neutral(key, 'visible')))
+  if (
+    !viewportLock &&
+    !['overflow', 'overflow-x', 'overflow-y'].every((key) => neutral(key, 'visible'))
+  )
     return false;
   if (
     ![
