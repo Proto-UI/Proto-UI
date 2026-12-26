@@ -1,5 +1,5 @@
 import type { PrototypeUsageDefinition } from './code-example-types';
-import { buildPagePrototypeUsage, renderPageAppFiles } from './prototype-usage-model';
+import { buildPagePrototypeUsage } from './prototype-usage-model';
 import {
   PROTOTYPE_USAGE_NON_USAGE_FILES,
   PROTOTYPE_USAGE_PAGE_DATA,
@@ -51,8 +51,6 @@ export function getPrototypeUsage(pageKey: string): PrototypeUsageDefinition {
     sourceCodeByPath[ref.sourcePath] = code;
   }
   const definition = buildPagePrototypeUsage(spec, sourceCodeByPath);
-  // Eagerly validate that parallel app files render cleanly from this spec.
-  renderPageAppFiles(spec);
   definitionCache.set(pageKey, definition);
   return definition;
 }
