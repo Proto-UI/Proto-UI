@@ -72,6 +72,25 @@ function observeInventory(root: HTMLElement) {
 }
 
 describe('documentation typography discovery ownership', () => {
+  it('ignores sidebar link decoration but checks links inside a document list item', async () => {
+    const { root, flow } = fixture();
+    const item = document.createElement('li');
+    item.innerHTML = '<a data-site-native-link>Link</a>';
+    root.prepend(item);
+    await start();
+    const reads = observeInventory(root);
+    const link = item.querySelector('a')!;
+    link.append(document.createElement('span'));
+    await settle();
+    expect(reads()).toBe(0);
+    flow.append(item);
+    await settle();
+    expect(item.dataset.typographyRuntime).toBe('wc');
+    link.append(document.createElement('div'));
+    await settle();
+    expect(item.dataset.typographyRuntime).toBeUndefined();
+  });
+
   it('inventories initial native source without borrowing a component island', async () => {
     const { article, results } = fixture();
     const source = article.firstChild;
