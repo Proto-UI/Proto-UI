@@ -516,6 +516,18 @@
       "import": "./dist/drawer/index.js",
       "default": "./dist/drawer/index.js"
     },
+    "./drawer/close/proto": {
+      "proto": "./src/drawer/close.proto.ts",
+      "types": "./dist/drawer/close.proto.d.ts",
+      "import": "./dist/drawer/close.proto.js",
+      "default": "./dist/drawer/close.proto.js"
+    },
+    "./drawer/trigger/proto": {
+      "proto": "./src/drawer/trigger.proto.ts",
+      "types": "./dist/drawer/trigger.proto.d.ts",
+      "import": "./dist/drawer/trigger.proto.js",
+      "default": "./dist/drawer/trigger.proto.js"
+    },
     "./drawer/footer/proto": {
       "proto": "./src/drawer/footer.proto.ts",
       "types": "./dist/drawer/footer.proto.d.ts",

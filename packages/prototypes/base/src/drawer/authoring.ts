@@ -6,7 +6,7 @@ import {
 
 export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
   roles: {
-    root: {},
+    root: { actions: { requestFromCommand: ['string', 'string', 'string'] } },
     trigger: {},
     mask: {},
     content: {},
@@ -49,4 +49,5 @@ export const DRAWER_CONTEXT = createContextKey<{
   rootId: string;
   open: boolean;
   disabled: boolean;
+  contentAdmitted: boolean;
 }>('base-drawer');

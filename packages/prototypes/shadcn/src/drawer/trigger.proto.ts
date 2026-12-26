@@ -1,18 +1,14 @@
-import { definePrototype } from '@proto.ui/core';
-import { asDrawerTrigger, type DrawerTriggerExposes } from '@proto.ui/prototypes-base/drawer';
-
-import type { DrawerTriggerProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDrawerTrigger } from '@proto.ui/prototypes-base/drawer/trigger/proto';
 import { setupDrawerCommandPaint } from './command-paint';
 
-export default definePrototype<DrawerTriggerProps, DrawerTriggerExposes>({
+const drawerTrigger = definePrototype({
   name: 'shadcn-drawer-trigger',
   setup(def) {
-    const behavior = asDrawerTrigger();
-    const state = behavior.getState!;
-    setupDrawerCommandPaint(def, {
-      hovered: state('hovered')!,
-      focusVisible: state('focusVisible')!,
-      disabled: state('disabled')!,
-    });
+    const { hovered, focusVisible, disabled } = asDrawerTrigger();
+    setupDrawerCommandPaint(def, { hovered, focusVisible, disabled });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerTrigger;

@@ -267,6 +267,12 @@
       "@proto.ui/prototypes-base/drawer/title/proto": [
         "packages/prototypes/base/src/drawer/title.proto.ts"
       ],
+      "@proto.ui/prototypes-base/drawer/close/proto": [
+        "packages/prototypes/base/src/drawer/close.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/trigger/proto": [
+        "packages/prototypes/base/src/drawer/trigger.proto.ts"
+      ],
       "@proto.ui/prototypes-base/input-otp/separator/proto": [
         "packages/prototypes/base/src/input-otp/separator.proto.ts"
       ],

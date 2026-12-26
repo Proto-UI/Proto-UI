@@ -1,5 +1,5 @@
 import type { RunHandle } from '@proto.ui/core';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import { defineAsHook, definePrototype, type DefHandle, type ExposeMethod } from '@proto.ui/core';
 import { useOpenState } from '../tools';
 import {
   createDrawerRootId,
@@ -7,6 +7,7 @@ import {
   DRAWER_FAMILY,
   requestDrawerOpen,
   type DrawerContextValue,
+  type DrawerOpenFocusReason,
 } from './shared';
 import type { DrawerRootAsHookContract, DrawerRootExposes, DrawerRootProps } from './types';
 
@@ -28,7 +29,13 @@ function sameContext(a: DrawerContextValue, b: DrawerContextValue): boolean {
   );
 }
 
-function setupDrawerRoot(def: DefHandle<DrawerRootProps, DrawerRootExposes>): void {
+type RootCommands = {
+  requestFromCommand: ExposeMethod<
+    (action: string, reason: string, focusReason: 'programmatic' | 'keyboard' | 'pointer') => void
+  >;
+};
+
+function setupDrawerRoot(def: DefHandle<DrawerRootProps, DrawerRootExposes & RootCommands>): void {
   def.anatomy.claim(DRAWER_FAMILY, { role: 'root' });
   const rootId = createDrawerRootId();
 
@@ -134,6 +141,16 @@ function setupDrawerRoot(def: DefHandle<DrawerRootProps, DrawerRootExposes>): vo
     generation++;
     syncContext(currentRun);
   });
+  def.expose.method('requestFromCommand', (action, reason, focusReason) => {
+    if (dead || !currentRun) return;
+    const focus: DrawerOpenFocusReason =
+      focusReason === 'keyboard' || focusReason === 'pointer' ? focusReason : 'programmatic';
+    const ctx = currentRun.context.read(DRAWER_CONTEXT);
+    if (ctx.disabled) return;
+    const nextOpen = action === 'toggle' ? !ctx.open : false;
+    requestDrawerOpen(currentRun, nextOpen, reason, focus);
+  });
+
   def.lifecycle.onBeforeDispose(() => {
     dead = true;
     contentId = null;

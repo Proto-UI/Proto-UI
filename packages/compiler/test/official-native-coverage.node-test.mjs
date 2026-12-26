@@ -391,6 +391,11 @@ const targets = {
     compiles: [
       ...both,
       ...numberFieldSteps,
+      ...['base', 'shadcn', 'duostrap'].flatMap((library) => [
+        `${library}/drawer/close`,
+        `${library}/drawer/trigger`,
+      ]),
+      'duostrap/dialog/trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/slider/root`,
         `${library}/slider/label`,
@@ -555,6 +560,8 @@ const targets = {
       'liquid-glass/popover/trigger hasPopup',
       'base/dialog/trigger hasPopup',
       'shadcn/dialog/trigger hasPopup',
+      ...['base', 'shadcn', 'duostrap'].map((library) => `${library}/drawer/trigger hasPopup`),
+      'duostrap/dialog/trigger hasPopup',
       'shadcn/input-shell/control labelledBy',
       'shadcn/input-shell/control describedBy',
       'shadcn/input-shell/control minLength',
@@ -704,7 +711,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 579;
+const partCount = 586;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

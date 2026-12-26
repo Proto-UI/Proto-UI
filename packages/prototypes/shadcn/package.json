@@ -423,6 +423,7 @@
     "src/drawer/header.proto.ts",
     "src/drawer/index.ts",
     "src/drawer/mask.proto.ts",
+    "src/drawer/motion.ts",
     "src/drawer/recipes.ts",
     "src/drawer/root.proto.ts",
     "src/drawer/title.proto.ts",

@@ -4,6 +4,12 @@ import drawerDescriptionProto, {
   asDrawerDescription as asDrawerDescriptionProto,
 } from './description.proto';
 import type {
+  DrawerCloseAsHookContract,
+  DrawerCloseExposes,
+  DrawerCloseProps,
+  DrawerTriggerAsHookContract,
+  DrawerTriggerExposes,
+  DrawerTriggerProps,
   DrawerDescriptionAsHookContract,
   DrawerDescriptionExposes,
   DrawerDescriptionProps,
@@ -12,6 +18,8 @@ import type {
   DrawerTitleProps,
 } from './types';
 import drawerRoot from './root.proto';
+import drawerTriggerProto, { asDrawerTrigger as asDrawerTrigger04 } from './trigger.proto';
+import drawerCloseProto, { asDrawerClose as asDrawerClose04 } from './close.proto';
 import drawerFooterProto, { asDrawerFooter as asDrawerFooterProto } from './footer.proto';
 import drawerHeaderProto, { asDrawerHeader as asDrawerHeaderProto } from './header.proto';
 import type {
@@ -55,7 +63,13 @@ export type { DrawerContextValue } from './shared';
 
 export { DRAWER_CONTEXT, DRAWER_FAMILY } from './shared';
 export { asDrawerRoot, default as drawerRoot } from './root.proto';
-export { asDrawerTrigger, default as drawerTrigger } from './trigger.proto';
+export const asDrawerTrigger = asDrawerTrigger04 as unknown as AsHookCaller<
+  DrawerTriggerProps,
+  DrawerTriggerExposes,
+  DrawerTriggerAsHookContract
+>;
+export const drawerTrigger: Prototype<DrawerTriggerProps, DrawerTriggerExposes> =
+  drawerTriggerProto as Prototype<DrawerTriggerProps, DrawerTriggerExposes>;
 export { asDrawerMask, default as drawerMask } from './overlay.proto';
 export { asDrawerContent, default as drawerContent } from './content.proto';
 export const asDrawerTitle: AsHookCaller<
@@ -80,7 +94,13 @@ export const asDrawerDescription: AsHookCaller<
 >;
 export const drawerDescription: Prototype<DrawerDescriptionProps, DrawerDescriptionExposes> =
   drawerDescriptionProto as Prototype<DrawerDescriptionProps, DrawerDescriptionExposes>;
-export { asDrawerClose, default as drawerClose } from './close.proto';
+export const asDrawerClose = asDrawerClose04 as unknown as AsHookCaller<
+  DrawerCloseProps,
+  DrawerCloseExposes,
+  DrawerCloseAsHookContract
+>;
+export const drawerClose: Prototype<DrawerCloseProps, DrawerCloseExposes> =
+  drawerCloseProto as Prototype<DrawerCloseProps, DrawerCloseExposes>;
 
 export { asDrawerHandle, useDrawerHandleEdgeStyle, default as drawerHandle } from './handle.proto';
 
