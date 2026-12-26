@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 import ts from 'typescript';
+import { printPresetManifest } from '../../packages/cli/src/services/emission/preset-manifest.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 export const SHADCN_THEME_SOURCE = 'packages/cli/src/legacy/type.ts';
@@ -20,6 +21,7 @@ type ModePalette = {
   expectedInputs: Record<string, string>;
   unresolved: Record<string, Diagnostic>;
 };
+type MotionPalette = { sourceHash: string; light: ModePalette; dark: ModePalette };
 type Resolution = { color: Rgba; input: string } | { diagnostic: Diagnostic };
 
 /** Read only the canonical variable-bank literal without importing or executing the CLI module. */
@@ -219,6 +221,81 @@ export function deriveShadcnMotionPalette(css: string) {
   };
 }
 
+function printMotionPalette(palette: MotionPalette) {
+  const f = ts.factory;
+  const text = () => f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
+  const field = (name: string, type: ts.TypeNode) =>
+    f.createPropertySignature(
+      [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+      name,
+      undefined,
+      type
+    );
+  const record = (value: ts.TypeNode) =>
+    f.createTypeReferenceNode('Readonly', [f.createTypeReferenceNode('Record', [text(), value])]);
+  const diagnostic = f.createTypeLiteralNode([
+    field(
+      'code',
+      f.createUnionTypeNode(
+        ['missing-reference', 'reference-cycle', 'unsupported-value'].map((code) =>
+          f.createLiteralTypeNode(f.createStringLiteral(code))
+        )
+      )
+    ),
+    field('value', text()),
+    field(
+      'path',
+      f.createTypeOperatorNode(ts.SyntaxKind.ReadonlyKeyword, f.createArrayTypeNode(text()))
+    ),
+  ]);
+  const rgba = f.createTypeOperatorNode(
+    ts.SyntaxKind.ReadonlyKeyword,
+    f.createTupleTypeNode(
+      Array.from({ length: 4 }, () => f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))
+    )
+  );
+  const mode = f.createTypeLiteralNode([
+    field('colors', record(f.createTypeReferenceNode('ShadcnMotionRgba'))),
+    field('expectedInputs', record(text())),
+    field('unresolved', record(diagnostic)),
+  ]);
+  const shape = f.createTypeLiteralNode([
+    field('sourceHash', text()),
+    field('light', f.createTypeReferenceNode('ShadcnMotionPaletteMode')),
+    field('dark', f.createTypeReferenceNode('ShadcnMotionPaletteMode')),
+  ]);
+  return printPresetManifest({
+    comments: [
+      `*
+ * Generated from ${SHADCN_THEME_SOURCE}#SHADCN_THEME_VARIABLES_CSS.
+ * Run: node --import tsx scripts/styles/generate-shadcn-motion-palette.ts [--check]
+ * Do not edit by hand. sourceHash hashes the exact extracted CSS literal.
+ * RGBA is non-premultiplied, gamma-encoded sRGB in [0,1], with channel clipping.
+ * Lab conversion uses CSS Color 4 D50 -> Bradford D65; no perceptual gamut mapping.
+ * expectedInputs contains resolved source Lab strings for provenance checks only.
+ * External variables and unsupported values remain unresolved; no fallback is invented.
+ `,
+    ],
+    typeAliases: [
+      f.createTypeAliasDeclaration(
+        [f.createModifier(ts.SyntaxKind.ExportKeyword)],
+        'ShadcnMotionRgba',
+        undefined,
+        rgba
+      ),
+      f.createTypeAliasDeclaration(
+        [f.createModifier(ts.SyntaxKind.ExportKeyword)],
+        'ShadcnMotionPaletteMode',
+        undefined,
+        mode
+      ),
+    ],
+    declarations: [
+      { name: 'SHADCN_MOTION_PALETTE', form: 'as-const', value: palette, satisfies: shape },
+    ],
+  });
+}
+
 export async function generateShadcnMotionPalette(
   options: {
     sourcePath?: string;
@@ -232,34 +309,11 @@ export async function generateShadcnMotionPalette(
     extractShadcnThemeVariablesCss(await readFile(sourcePath, 'utf8'))
   );
   const config = (await resolveConfig(path.join(root, SHADCN_PALETTE_OUTPUT))) ?? {};
-  const generated = await format(
-    `/**
- * Generated from ${SHADCN_THEME_SOURCE}#SHADCN_THEME_VARIABLES_CSS.
- * Run: node --import tsx scripts/styles/generate-shadcn-motion-palette.ts [--check]
- * Do not edit by hand. sourceHash hashes the exact extracted CSS literal.
- * RGBA is non-premultiplied, gamma-encoded sRGB in [0,1], with channel clipping.
- * Lab conversion uses CSS Color 4 D50 -> Bradford D65; no perceptual gamut mapping.
- * expectedInputs contains resolved source Lab strings for provenance checks only.
- * External variables and unsupported values remain unresolved; no fallback is invented.
- */
-export type ShadcnMotionRgba = readonly [number, number, number, number];
-export type ShadcnMotionPaletteMode = {
-  readonly colors: Readonly<Record<string, ShadcnMotionRgba>>;
-  readonly expectedInputs: Readonly<Record<string, string>>;
-  readonly unresolved: Readonly<Record<string, {
-    readonly code: 'missing-reference' | 'reference-cycle' | 'unsupported-value';
-    readonly value: string;
-    readonly path: readonly string[];
-  }>>;
-};
-export const SHADCN_MOTION_PALETTE = ${JSON.stringify(palette, null, 2)} as const satisfies {
-  readonly sourceHash: string;
-  readonly light: ShadcnMotionPaletteMode;
-  readonly dark: ShadcnMotionPaletteMode;
-};
-`,
-    { ...config, filepath: outputPath, parser: 'typescript' }
-  );
+  const generated = await format(printMotionPalette(palette), {
+    ...config,
+    filepath: outputPath,
+    parser: 'typescript',
+  });
   if (options.check) {
     const current = await readFile(outputPath, 'utf8').catch((error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') return null;

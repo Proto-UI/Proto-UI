@@ -5,6 +5,14 @@ export const factory = ts.factory;
 
 const printer = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
 
+/** A leading minus is a prefix operator in the TypeScript grammar. */
+export function numberExpression(value: number): ts.Expression {
+  const magnitude = factory.createNumericLiteral(Math.abs(value));
+  return value < 0
+    ? factory.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, magnitude)
+    : magnitude;
+}
+
 export function printSourceFile(file: ts.SourceFile): string {
   return printer.printFile(file);
 }
