@@ -86,9 +86,16 @@ export function compileExpectedOutputs() {
 }
 
 /** Plan one declaration graph and let Vite request individual parts without writing files. */
-export async function planWebsiteComponents(watchFile) {
+export async function planWebsiteComponents(watchFile, standaloneId) {
   const { planMultiPartSharing } = await import('../../../packages/compiler/src/multi-part.ts');
-  const program = componentProgram(LINKED_WC_ENTRIES, watchFile);
+  const standalone = IR_ONLY_PROTOTYPE_ENTRIES.find((entry) => entry.id === standaloneId);
+  if (standaloneId !== undefined && (!standalone || LINKED_WC_ENTRIES.includes(standalone))) {
+    throw new Error(`Invalid standalone website component ${standaloneId}`);
+  }
+  const program = componentProgram(
+    standalone ? [...LINKED_WC_ENTRIES, standalone] : LINKED_WC_ENTRIES,
+    watchFile
+  );
   const inputs = LINKED_WC_ENTRIES.map((entry) => {
     const { component, declarations } = produceEntry(program, entry);
     // The planner hashes declaration paths. Keep checkout prefixes out of module IDs.
@@ -113,6 +120,17 @@ export async function planWebsiteComponents(watchFile) {
     }
     parts.set(entry.id, () =>
       emitWebComponents(component, { componentName: entry.componentName, ...options })
+    );
+  }
+  // Share source analysis and watch coverage, but only emit this independent
+  // product when requested. Keep the compiler Program out of the load closure.
+  if (standalone) {
+    const { component } = produceEntry(program, standalone);
+    if (component.families?.length || component.consumes.some((read) => !read.optional)) {
+      throw new Error(`Missing shared declarations for ${standalone.id}`);
+    }
+    parts.set(standalone.id, () =>
+      emitWebComponents(component, { componentName: standalone.componentName })
     );
   }
   return { parts, modules: plan.modules };
