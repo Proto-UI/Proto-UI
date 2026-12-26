@@ -338,6 +338,10 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
+      "file": "packages/compiler/test/roving-focus-browser.node-test.mjs",
+      "reason": "Exercises keyboard focus in compiled Web Components and React with Playwright and Chromium in the full compiler consumer suite."
+    },
+    {
       "file": "packages/compiler/test/part-relations-browser.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
