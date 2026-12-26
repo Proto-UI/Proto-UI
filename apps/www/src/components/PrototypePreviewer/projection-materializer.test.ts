@@ -224,7 +224,7 @@ describe('Website projection materializer', () => {
     const postTask = vi.fn(async (callback: () => void) => callback());
     Object.defineProperty(window, 'scheduler', { configurable: true, value: { postTask } });
     let pending = true;
-    fakes.loadPrototypes.mockImplementationOnce(async () => {
+    fakes.prepareRuntime.mockImplementationOnce(async () => {
       pending = false;
     });
     fakes.createComposition.mockReturnValue({

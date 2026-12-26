@@ -23,7 +23,7 @@ import type {
   DemoRuntimeApi,
   DemoSurfaceStyle,
 } from '../demo-types';
-import { createPreviewMaterialSink } from '../preview-material-provider';
+import type { PreviewMaterialFactory } from '../preview-material-provider';
 import { getPrototype } from '../registry';
 import type { HostMountLease } from '../runtimes/host-mount';
 import type { loadReact } from '../runtimes/react-runtime';
@@ -49,6 +49,7 @@ const reactComponentCache = new WeakMap<object, Map<string, any>>();
 
 export type ResolvedReactDemoModules = {
   compiled: Map<string, CompiledHost>;
+  createVisualSink?: PreviewMaterialFactory;
   createReactAdapter?: typeof CreateReactAdapter;
   runtime: Awaited<ReturnType<typeof loadReact>>;
 };
@@ -173,7 +174,7 @@ export async function renderDemoReact(
       if (!Component) {
         Component = adapter(proto as Prototype<PropsBaseType>, {
           rootTag: node.rootTag,
-          createVisualSink: createPreviewMaterialSink,
+          createVisualSink: modules.createVisualSink,
           residentMotion: { palette: createCanonicalMotionPalette },
         });
         scopedCache.set(componentKey, Component);

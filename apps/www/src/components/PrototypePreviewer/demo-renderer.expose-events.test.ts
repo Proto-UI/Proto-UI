@@ -534,8 +534,8 @@ it.each(['brutalist', 'shadcn'] as const)(
   }
 );
 
-it('inherits through nested Adapter providers with one native Card consumer', async () => {
-  await loadPrototypes(['shadcn-style-scope', 'shadcn-card-root', 'shadcn-input-root']);
+it.each([true, false])('嵌套的 Card 和 Input 继承同一主题，含 Adapter Field=%s', async (mixed) => {
+  if (mixed) await loadPrototypes(['shadcn-style-scope', 'shadcn-card-root', 'shadcn-field-root']);
   const host = document.createElement('div');
   document.body.append(host);
   let ctx!: DemoSetupContext;
@@ -564,7 +564,12 @@ it('inherits through nested Adapter providers with one native Card consumer', as
                     kind: 'proto',
                     prototypeId: 'shadcn-card-content',
                     ref: 'content',
-                    children: [{ kind: 'proto', prototypeId: 'shadcn-input-root', ref: 'input' }],
+                    children: [
+                      { kind: 'proto', prototypeId: 'shadcn-input-root', ref: 'input' },
+                      ...(mixed
+                        ? [{ kind: 'proto' as const, prototypeId: 'shadcn-field-root' }]
+                        : []),
+                    ],
                   },
                 ],
               },
@@ -579,8 +584,10 @@ it('inherits through nested Adapter providers with one native Card consumer', as
   });
   views.push(view);
   const content = ctx.refs.content!;
-  expect(ctx.refs.card).not.toBeInstanceOf(ShadcnCardRoot);
+  expect(ctx.refs.card instanceof ShadcnCardRoot).toBe(!mixed);
   const input = ctx.refs.input!;
+  const editor = input.querySelector('input');
+  expect(editor).toBeTruthy();
   await vi.waitFor(() => expect(content.classList.contains('px-5')).toBe(true));
   ctx.api.setProps('outer', { styleProfile: 'luma' });
   await vi.waitFor(() => expect(content.classList.contains('px-6')).toBe(true));
@@ -589,6 +596,7 @@ it('inherits through nested Adapter providers with one native Card consumer', as
   ctx.api.setProps('card', { size: 'sm' });
   await vi.waitFor(() => expect(content.classList.contains('px-4')).toBe(true));
   expect(ctx.refs.input).toBe(input);
+  expect(input.querySelector('input')).toBe(editor);
   expect(input.isConnected).toBe(true);
 });
 

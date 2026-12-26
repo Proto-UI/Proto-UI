@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createPassiveShellComposition } from './passive-shell-composition';
 import { loadPrototypes } from './prototype-modules';
-import { renderDemo } from './demo-renderer';
+import { isCompiledLeaf, renderDemo } from './demo-renderer';
 import { panelSurfaceProps, surfacePrototypeId } from '../surface-recipes';
 import type { ProjectionFamilyId } from './projection-families';
 import type { ProjectionThemeSurfaceStyle } from './projection-theme';
@@ -11,7 +11,11 @@ import type { RuntimeId } from './runtimes/registry';
 // and failures, and replace CDN framework loading with installed dependencies.
 vi.mock('./demo-renderer', async (original) => {
   const current = await original<typeof import('./demo-renderer')>();
-  return { ...current, renderDemo: vi.fn(current.renderDemo) };
+  return {
+    ...current,
+    isCompiledLeaf: vi.fn(current.isCompiledLeaf),
+    renderDemo: vi.fn(current.renderDemo),
+  };
 });
 vi.mock('./prototype-modules', async (original) => {
   const current = await original<typeof import('./prototype-modules')>();
@@ -64,11 +68,10 @@ function defer() {
 function delayNextLoad() {
   const gate = defer();
   pendingLoads.push(gate);
-  vi.mocked(loadPrototypes).mockImplementationOnce(async (ids) => {
+  vi.mocked(isCompiledLeaf).mockImplementationOnce(async (...args) => {
     await gate.promise;
-    const original =
-      await vi.importActual<typeof import('./prototype-modules')>('./prototype-modules');
-    await original.loadPrototypes(ids);
+    const original = await vi.importActual<typeof import('./demo-renderer')>('./demo-renderer');
+    return original.isCompiledLeaf(...args);
   });
   return gate;
 }

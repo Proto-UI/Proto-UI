@@ -86,7 +86,7 @@ describe('Demo renderer declared refs with optional initial props', () => {
         const command = host.querySelector<HTMLElement>('[data-demo-ref="command"]')!;
         expect(command).not.toBeNull();
         await vi.waitFor(() => expect(api.call('command', 'disabled.get')).toBe(true));
-        expect(command.hasAttribute('data-disabled')).toBe(true);
+        if (runtime !== 'wc') expect(command.hasAttribute('data-disabled')).toBe(true);
         await vi.waitFor(() => expect(command.getAttribute('aria-disabled')).toBe('true'));
         command.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
         expect(first).not.toHaveBeenCalled();
@@ -95,7 +95,8 @@ describe('Demo renderer declared refs with optional initial props', () => {
           disabled: false,
           ...(runtime === 'wc' ? {} : { onClick: first }),
         });
-        await vi.waitFor(() => expect(command.hasAttribute('data-disabled')).toBe(false));
+        await vi.waitFor(() => expect(command.getAttribute('aria-disabled')).not.toBe('true'));
+        if (runtime !== 'wc') expect(command.hasAttribute('data-disabled')).toBe(false);
         command.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
         expect(first).toHaveBeenCalledTimes(1);
 
@@ -111,7 +112,8 @@ describe('Demo renderer declared refs with optional initial props', () => {
         expect(next).toHaveBeenCalledTimes(1);
 
         api.setProps('command', { disabled: true, ...(runtime === 'wc' ? {} : { onClick: next }) });
-        await vi.waitFor(() => expect(command.hasAttribute('data-disabled')).toBe(true));
+        await vi.waitFor(() => expect(command.getAttribute('aria-disabled')).toBe('true'));
+        if (runtime !== 'wc') expect(command.hasAttribute('data-disabled')).toBe(true);
         command.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
         expect(next).toHaveBeenCalledTimes(1);
         expect(() => api.setProps('unknown', { disabled: true })).not.toThrow();

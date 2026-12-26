@@ -385,7 +385,7 @@ export function initPreviewer(options: PreviewerOptions) {
         if (destroyed || myVersion !== version) return;
         ids.delete(prototypeId);
       }
-      await loadPrototypes(Array.from(ids));
+      if (ids.size) await loadPrototypes(Array.from(ids));
       if (destroyed || myVersion !== version) return;
       const result = await renderDemo({
         runtime,

@@ -153,9 +153,13 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
     const plan = await planCompiledHosts(opt.runtime, [...ids], opt.demo.root);
     if (!ownsLease(opt, lease)) return abandonLease(lease);
     const prepareFramework = async (runtime: object, dom?: object) => {
-      const compiled = await plan.load(runtime, dom);
+      const [compiled, material] = await Promise.all([
+        plan.load(runtime, dom),
+        plan.compiledOnly ? undefined : import('./preview-material-sink'),
+      ]);
       return {
         compiled,
+        createVisualSink: material?.createPreviewMaterialSink,
         context: prepareDemoContext(opt.demo, { isCompiled: (id) => compiled.has(id) }),
       };
     };
@@ -168,13 +172,17 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         if (!runtime || !ownsLease(opt, lease)) {
           return abandonLease(lease);
         }
-        const { compiled, context } = await prepareFramework(runtime.React, runtime.ReactDOM);
+        const { compiled, context, createVisualSink } = await prepareFramework(
+          runtime.React,
+          runtime.ReactDOM
+        );
         if (!ownsLease(opt, lease)) {
           context.dispose();
           return abandonLease(lease);
         }
         return await renderDemoReact(opt, lease, context, {
           compiled,
+          createVisualSink,
           createReactAdapter: adapter?.createReactAdapter,
           runtime,
         });
@@ -188,13 +196,14 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         if (!ownsLease(opt, lease)) {
           return abandonLease(lease);
         }
-        const { compiled, context } = await prepareFramework(Vue);
+        const { compiled, context, createVisualSink } = await prepareFramework(Vue);
         if (!ownsLease(opt, lease)) {
           context.dispose();
           return abandonLease(lease);
         }
         return await renderDemoVue(opt, lease, context, {
           compiled,
+          createVisualSink,
           createVueAdapter: adapter?.createVueAdapter,
           Vue,
         });
@@ -210,13 +219,14 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         if (!ownsLease(opt, lease)) {
           return abandonLease(lease);
         }
-        const { compiled, context } = await prepareFramework(Vue);
+        const { compiled, context, createVisualSink } = await prepareFramework(Vue);
         if (!ownsLease(opt, lease)) {
           context.dispose();
           return abandonLease(lease);
         }
         return await renderDemoVue2(opt, lease, context, {
           compiled,
+          createVisualSink,
           createVue2Adapter: adapter?.createVue2Adapter,
           Vue,
           toVue2ComponentData,

@@ -117,11 +117,10 @@ export function createRuntimeLoadingMask(options: {
     const currentRevision = ++revision;
     pending = (async () => {
       const ids = [`${family}-surface-root`, `${family}-text-root`, `${family}-button`];
-      await loadPrototypes(
-        ids.filter(
-          (prototypeId) => !usesCompiledWc({ kind: 'proto', prototypeId }, { material: true })
-        )
+      const sources = ids.filter(
+        (prototypeId) => !usesCompiledWc({ kind: 'proto', prototypeId }, { material: true })
       );
+      if (sources.length) await loadPrototypes(sources);
       if (!alive || currentRevision !== revision) return;
       mount.hidden = true;
       activeFamily = null;

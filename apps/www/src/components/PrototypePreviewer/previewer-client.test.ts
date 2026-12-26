@@ -46,7 +46,15 @@ vi.mock('./prototype-modules', () => ({
   loadPrototypes: prototypeSpies.loadMany,
 }));
 vi.mock('./demo-modules', () => ({
-  loadDemo: async () => ({ type: 'demo', root: { kind: 'box', children: ['Custom demo'] } }),
+  loadDemo: async (id: string) => ({
+    type: 'demo',
+    root:
+      id === 'compiled-editor'
+        ? { kind: 'proto', prototypeId: 'base-input-root' }
+        : id === 'needs-source'
+          ? { kind: 'proto', prototypeId: 'base-dialog-root' }
+          : { kind: 'box', children: ['Custom demo'] },
+  }),
 }));
 vi.mock('./projection-theme', async (original) => {
   const current = await original<typeof import('./projection-theme')>();
@@ -378,7 +386,7 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
     });
     initPreviewer({
       root,
-      demoId: 'demo-custom-preview',
+      demoId: 'needs-source',
       initialRuntime: 'wc',
       demoProps: {},
       runtimeList: ['wc'],
@@ -594,7 +602,7 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
       initPreviewer({
         root,
-        demoId: 'demo-custom-preview',
+        demoId: 'needs-source',
         initialRuntime: 'wc',
         demoProps: {},
         runtimeList: ['wc'],
@@ -616,6 +624,24 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
       }
     }
   );
+
+  it('纯编译编辑器挂载时跳过单个和批量原型加载器', async () => {
+    const root = createPreviewerRoot();
+    initPreviewer({
+      root,
+      demoId: 'compiled-editor',
+      initialRuntime: 'wc',
+      demoProps: {},
+      runtimeList: ['wc'],
+    });
+    try {
+      await vi.waitFor(() => expect(demoSpies.render).toHaveBeenCalledTimes(1));
+      expect(loadPrototypeSpy).not.toHaveBeenCalled();
+      expect(prototypeSpies.loadMany).not.toHaveBeenCalled();
+    } finally {
+      await (root as any).__previewer__.destroy();
+    }
+  });
 
   it('keeps an uncataloged demo on the legacy demo renderer', async () => {
     const root = createPreviewerRoot();
@@ -659,7 +685,8 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
     try {
       await vi.waitFor(() => expect(demoSpies.render).toHaveBeenCalled());
       expect(document.documentElement.dataset.runtimeCustomLoader).toBeUndefined();
-      expect(prototypeSpies.loadMany).toHaveBeenCalledWith([]);
+      expect(loadPrototypeSpy).toHaveBeenCalledWith('demo');
+      expect(prototypeSpies.loadMany).not.toHaveBeenCalled();
     } finally {
       await (root as any).__previewer__.destroy();
     }
