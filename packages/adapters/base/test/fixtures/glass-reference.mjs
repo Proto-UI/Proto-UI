@@ -26,15 +26,22 @@ export function blur({ width, height, pixels }, sigma) {
   const run = (from, along, across, step, turn, stride) => {
     const to = new Float32Array(3 * width * height);
     for (let row = 0; row < across; row++)
-      for (let place = 0; place < along; place++)
-        for (let channel = 0; channel < 3; channel++) {
-          let sum = 0;
-          for (let i = -reach; i <= reach; i++)
-            sum +=
-              kernel[i + reach] *
-              from[stride * (row * turn + clamp(place + i, 0, along - 1) * step) + channel];
-          to[3 * (row * turn + place * step) + channel] = sum / weight;
+      for (let place = 0; place < along; place++) {
+        let red = 0,
+          green = 0,
+          blue = 0;
+        for (let i = -reach; i <= reach; i++) {
+          const index = stride * (row * turn + clamp(place + i, 0, along - 1) * step);
+          const tap = kernel[i + reach];
+          red += tap * from[index];
+          green += tap * from[index + 1];
+          blue += tap * from[index + 2];
         }
+        const out = 3 * (row * turn + place * step);
+        to[out] = red / weight;
+        to[out + 1] = green / weight;
+        to[out + 2] = blue / weight;
+      }
     return to;
   };
   const across = run(pixels, width, height, 1, width, 4);
