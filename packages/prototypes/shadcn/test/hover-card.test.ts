@@ -13,6 +13,26 @@ async function flush(): Promise<void> {
   await Promise.resolve();
 }
 
+async function advance(milliseconds: number): Promise<void> {
+  await vi.advanceTimersByTimeAsync(milliseconds);
+  await flush();
+}
+
+function createInterruptCard(interrupt: 'wait' | 'immediate') {
+  const root = document.createElement('shadcn-hover-card-root') as any;
+  const trigger = document.createElement('shadcn-hover-card-trigger') as any;
+  const content = document.createElement('shadcn-hover-card-content') as any;
+  setElementProps(root, { openDelay: 0, closeDelay: 0 });
+  setElementProps(content, { interrupt, enterDuration: 300, leaveDuration: 200 });
+  const events: string[] = [];
+  for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
+    content.addEventListener(name, () => events.push(name));
+  }
+  root.append(trigger, content);
+  document.body.appendChild(root);
+  return { root, content, events };
+}
+
 afterEach(async () => {
   document.body.replaceChildren();
   await flush();
@@ -77,5 +97,93 @@ describe('prototypes/shadcn: hover-card', () => {
     expect(styleContains(content, 'animate-out')).toBe(true);
     expect(styleContains(content, 'fade-out-0')).toBe(true);
     expect(styleContains(content, 'zoom-out-95')).toBe(true);
+  });
+
+  it('preserves wait interruption through the shared Content setup', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { root, content, events } = createInterruptCard('wait');
+    await flush();
+
+    root.getExposes().openHoverCard('test.open');
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(100);
+    root.getExposes().close('test.close');
+    await flush();
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(200);
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave']);
+
+    await advance(100);
+    root.getExposes().openHoverCard('test.open');
+    await flush();
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    await advance(100);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+      'afterLeave',
+      'beforeEnter',
+    ]);
+
+    await advance(300);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(events).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+      'afterLeave',
+      'beforeEnter',
+      'afterEnter',
+    ]);
+  });
+
+  it('preserves immediate interruption through the shared Content setup', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { root, content, events } = createInterruptCard('immediate');
+    await flush();
+
+    root.getExposes().openHoverCard('test.open');
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(100);
+    root.getExposes().close('test.close');
+    await flush();
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave']);
+
+    await advance(100);
+    root.getExposes().openHoverCard('test.open');
+    await flush();
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+      'afterLeave',
+      'beforeEnter',
+    ]);
+
+    await advance(299);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    await advance(1);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(events).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+      'afterLeave',
+      'beforeEnter',
+      'afterEnter',
+    ]);
   });
 });

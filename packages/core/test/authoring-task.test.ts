@@ -547,6 +547,58 @@ describe('owned task scheduler contract', () => {
     expect(events).toEqual(['commit:idle', 'commit:idle', 'commit:published']);
   });
 
+  it.each([
+    ['parallel', 'abort'],
+    ['parallel', 'dispose'],
+    ['serial', 'abort'],
+    ['serial', 'dispose'],
+  ] as const)(
+    'settles every deferred %s invocation once when the first admission triggers %s',
+    async (policy, stop) => {
+      const { host, events } = harness();
+      const view = new AbortController();
+      const outcomes: string[] = [];
+      const group = createTaskGroup<[string], string>(
+        host,
+        `deferred-${policy}-${stop}`,
+        { policy },
+        taskOperators.body(
+          (execution: TaskExecution) =>
+            function* (task: TaskContext, key: string): Generator<TaskYield, string, unknown> {
+              task.set(state, key);
+              const loaded = yield taskOperators.suspend(execution, task.await(load, key));
+              task.set(state, loaded as string);
+              return key;
+            }
+        ),
+        'view'
+      );
+      host.bind = bindTaskExtern(load, (_signal, key) => {
+        events.push(`invoke:${key}`);
+        if (key === 'first') {
+          if (stop === 'abort') view.abort();
+          else group.dispose();
+        }
+        return new Promise<string>(() => {});
+      });
+      for (const key of ['first', 'second', 'third']) {
+        group.start(
+          (commit) => commit(),
+          [key],
+          (outcome) => outcomes.push(`${key}:${outcome.status}`)
+        );
+      }
+      group.bindView(view.signal);
+      await flushMicrotasks();
+      expect(outcomes.sort()).toEqual([
+        'first:owner-ended',
+        'second:owner-ended',
+        'third:owner-ended',
+      ]);
+      expect(events.filter((event) => event.startsWith('invoke:'))).toEqual(['invoke:first']);
+    }
+  );
+
   it('treats invalid delay as an owned synchronous result', async () => {
     const { host, state: value, events } = harness();
     const view = new AbortController();

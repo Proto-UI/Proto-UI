@@ -314,12 +314,18 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
     retireViews();
     if (view && deferred.length > 0) {
       const queued = deferred.splice(0);
-      for (const item of queued) {
-        if (!view || disposed) {
-          settleDeferred(ownerEnded);
-          break;
-        }
+      let index = 0;
+      for (; index < queued.length; index++) {
+        if (!view || disposed) break;
+        const item = queued[index];
         admit(view, item.args, item.settled);
+      }
+      if (index < queued.length || !view || disposed) {
+        for (; index < queued.length; index++) {
+          const item = queued[index];
+          if (item.settled !== undefined) queueMicrotask(() => item.settled?.(ownerEnded));
+        }
+        if (!view || disposed) settleDeferred(ownerEnded);
       }
     }
   }

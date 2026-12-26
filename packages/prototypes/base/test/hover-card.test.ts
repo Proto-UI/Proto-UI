@@ -206,6 +206,182 @@ describe('prototypes/base: hover-card', () => {
     expect(trigger.getExposes().disabled.get()).toBe(true);
   });
 
+  it('queues wait targets in both directions until the active transition finishes', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { root, content } = createHoverCard({ openDelay: 0, closeDelay: 0 });
+    setElementProps(content, { interrupt: 'wait', enterDuration: 300, leaveDuration: 200 });
+    const events: string[] = [];
+    for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
+      content.addEventListener(name, () => events.push(name));
+    }
+    await flushViewReconciliation();
+
+    root.getExposes().openHoverCard('test.open');
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(100);
+    root.getExposes().close('test.close');
+    await flushViewReconciliation();
+    expect(content.getExposes().open.get()).toBe(false);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(199);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter']);
+    await advance(1);
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave']);
+
+    await advance(100);
+    root.getExposes().openHoverCard('test.open');
+    await flushViewReconciliation();
+    expect(content.getExposes().open.get()).toBe(true);
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave']);
+
+    await advance(99);
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    await advance(1);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(events).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+      'afterLeave',
+      'beforeEnter',
+    ]);
+
+    await advance(300);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(events).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+      'afterLeave',
+      'beforeEnter',
+      'afterEnter',
+    ]);
+  });
+
+  it('keeps only the latest pending wait direction', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { root, content } = createHoverCard({ openDelay: 0, closeDelay: 0 });
+    setElementProps(content, { interrupt: 'wait', enterDuration: 300, leaveDuration: 200 });
+    const events: string[] = [];
+    for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
+      content.addEventListener(name, () => events.push(name));
+    }
+    await flushViewReconciliation();
+
+    root.getExposes().openHoverCard('test.open');
+    await advance(0);
+    await advance(100);
+    root.getExposes().close('test.close');
+    await flushViewReconciliation();
+    await advance(50);
+    root.getExposes().openHoverCard('test.open');
+    await flushViewReconciliation();
+    expect(content.getExposes().open.get()).toBe(true);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(149);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    await advance(1);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(events).toEqual(['beforeEnter', 'afterEnter']);
+    await advance(200);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(events).toEqual(['beforeEnter', 'afterEnter']);
+  });
+
+  it('completes an active transition phase before switching with interrupt="immediate"', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { root, content } = createHoverCard({ openDelay: 0, closeDelay: 0 });
+    setElementProps(content, { interrupt: 'immediate', enterDuration: 300, leaveDuration: 200 });
+    const events: string[] = [];
+    for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
+      content.addEventListener(name, () => events.push(name));
+    }
+    await flushViewReconciliation();
+
+    root.getExposes().openHoverCard('test.open');
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(100);
+    root.getExposes().close('test.close');
+    await flushViewReconciliation();
+    expect(content.getExposes().open.get()).toBe(false);
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave']);
+
+    await advance(100);
+    root.getExposes().openHoverCard('test.open');
+    await flushViewReconciliation();
+    expect(content.getExposes().open.get()).toBe(true);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(events).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+      'afterLeave',
+      'beforeEnter',
+    ]);
+
+    await advance(299);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    await advance(1);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(events).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+      'afterLeave',
+      'beforeEnter',
+      'afterEnter',
+    ]);
+  });
+
+  it('closes an initially open Content closed before mount and enters again after reopen', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { root, content } = createHoverCard({ open: true, openDelay: 0, closeDelay: 0 });
+    const events: string[] = [];
+    for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
+      content.addEventListener(name, () => events.push(name));
+    }
+    setElementProps(root, { open: false, openDelay: 0, closeDelay: 0 });
+    await advance(400);
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(content.getExposes().open.get()).toBe(false);
+    expect(content.getExposes().transitionState.get()).toBe('closed');
+    expect(content.getExposes().isPresent.get()).toBe(false);
+    expect(content.hasAttribute('data-pui-view-detached')).toBe(true);
+    expect(events).toEqual([]);
+
+    setElementProps(root, { open: true, openDelay: 0, closeDelay: 0 });
+    await advance(0);
+    expect(content.hasAttribute('data-pui-view-detached')).toBe(false);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(299);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    await advance(1);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(events).toEqual(['beforeEnter', 'afterEnter']);
+  });
+
   it('positions from side and alignment props through the anchored host while exposing Transition controls', async () => {
     // T-BASE-HOVER-CARD-CONTENT-0001-CASE-POSITION
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });

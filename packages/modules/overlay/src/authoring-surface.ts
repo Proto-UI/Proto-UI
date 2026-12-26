@@ -247,6 +247,8 @@ function createPresence(
   let duration = 0;
   let isMounted = false;
   let timer: Pick<DelayTask, 'cancel'> | undefined;
+  let applying = false;
+  let deferredSet: { next: boolean; milliseconds: number } | undefined;
   const cancel = () => {
     timer?.cancel();
     timer = undefined;
@@ -265,31 +267,67 @@ function createPresence(
     cancel();
     if (immediate || !Number.isFinite(duration)) return settle();
     enterPhase(present ? 'mounting' : 'unmounting');
-    if (settled) timer = whenSettled(settled, settle);
-    else if (duration > 0) timer = delay(duration, settle);
+    if (settled) timer = whenSettled(settled, () => guard(settle));
+    else if (duration > 0) timer = delay(duration, () => guard(settle));
     else settle();
+  };
+  const applySet = (next: boolean, milliseconds: number) => {
+    duration = milliseconds;
+    if (phase !== undefined && next === present) return;
+    const first = phase === undefined;
+    present = next;
+    if (next) show(true);
+    // Nothing can be seen to leave before its first view, and it enters when it has one.
+    if (immediate || (first && !next)) settle();
+    else if (isMounted) move();
+    else if (!next) settle();
+  };
+  const drainDeferredSet = () => {
+    while (deferredSet !== undefined) {
+      const pending = deferredSet;
+      deferredSet = undefined;
+      applying = true;
+      try {
+        applySet(pending.next, pending.milliseconds);
+      } finally {
+        applying = false;
+      }
+    }
+  };
+  const guard = (work: () => void) => {
+    if (applying) {
+      work();
+      return;
+    }
+    applying = true;
+    try {
+      work();
+    } finally {
+      applying = false;
+    }
+    drainDeferredSet();
   };
   return {
     set(next: boolean, milliseconds: number) {
-      duration = milliseconds;
-      if (phase !== undefined && next === present) return;
-      const first = phase === undefined;
-      present = next;
-      if (next) show(true);
-      // Nothing can be seen to leave before its first view, and it enters when it has one.
-      if (immediate || (first && !next)) settle();
-      else if (isMounted) move();
-      else if (!next) settle();
+      if (applying) {
+        // A phase callback can change the target synchronously. Finish settling the
+        // current phase before applying the replacement so its events stay ordered.
+        deferredSet = { next, milliseconds };
+        return;
+      }
+      guard(() => applySet(next, milliseconds));
     },
     mounted(next: boolean) {
-      isMounted = next;
-      if (!next) {
-        if (!timer) return;
-        // The part may be going away for good, so only a later view hears that it is not wanted.
-        cancel();
-        enterPhase(present ? 'present' : 'absent');
-      } else if (!present) show(false);
-      else if (phase !== 'present') move();
+      guard(() => {
+        isMounted = next;
+        if (!next) {
+          if (!timer) return;
+          // The part may be going away for good, so only a later view hears that it is not wanted.
+          cancel();
+          enterPhase(present ? 'present' : 'absent');
+        } else if (!present) show(false);
+        else if (phase !== 'present') move();
+      });
     },
     dispose: cancel,
   };

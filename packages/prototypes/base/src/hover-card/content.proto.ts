@@ -127,10 +127,23 @@ export function setupHoverCardContent(
     initialize: (read) =>
       read.get(open) && !read.get(props.appear) ? 'entered' : 'closed',
   });
+  const presenceTarget = def.state.define<boolean>('presenceTarget', {
+    initialize: (read) => read.get(open),
+  });
+  const hasQueuedPresence = def.state.define<boolean>('hasQueuedPresence', {
+    initialize: () => false,
+  });
+  const queuedPresence = def.state.define<boolean>('queuedPresence', {
+    initialize: () => false,
+  });
   const sample = def.action<[PresenceSample], void>('phaseChanged', (run, sampleArg) => {
     const nextPhase = sampleArg.phase;
     if (run.get(still) && nextPhase !== 'unmounting') {
       if (nextPhase === 'present') run.set(still, false);
+      else if (nextPhase === 'absent') {
+        run.set(still, false);
+        run.set(phase, 'closed');
+      }
       return;
     }
     run.set(still, false);
@@ -142,19 +155,61 @@ export function setupHoverCardContent(
           : nextPhase === 'unmounting'
             ? 'leaving'
             : 'closed';
-    if (run.get(phase) === next) return;
-    run.set(phase, next);
-    if (nextPhase === 'mounting') run.emit(events.beforeEnter, undefined);
-    if (nextPhase === 'present') run.emit(events.afterEnter, undefined);
-    if (nextPhase === 'unmounting') run.emit(events.beforeLeave, undefined);
-    if (nextPhase === 'absent') run.emit(events.afterLeave, undefined);
+    if (run.get(phase) !== next) {
+      run.set(phase, next);
+      if (nextPhase === 'mounting') run.emit(events.beforeEnter, undefined);
+      if (nextPhase === 'present') run.emit(events.afterEnter, undefined);
+      if (nextPhase === 'unmounting') run.emit(events.beforeLeave, undefined);
+      if (nextPhase === 'absent') run.emit(events.afterLeave, undefined);
+    }
+    if ((nextPhase === 'present' || nextPhase === 'absent') && run.get(hasQueuedPresence)) {
+      const queued = run.get(queuedPresence);
+      run.set(hasQueuedPresence, false);
+      if (run.get(presenceTarget) !== queued) run.set(presenceTarget, queued);
+    }
   });
+  const openChanged = def.action<[], void>('openChanged', (run) => {
+    const next = run.get(open);
+    const target = run.get(presenceTarget);
+    if (next === target) {
+      if (run.get(hasQueuedPresence)) run.set(hasQueuedPresence, false);
+      return;
+    }
+    const current = run.get(phase);
+    const active = current === 'entering' || current === 'leaving';
+    if (!active) {
+      if (run.get(hasQueuedPresence)) run.set(hasQueuedPresence, false);
+      run.set(presenceTarget, next);
+      return;
+    }
+    const interrupt = run.get(props.interrupt);
+    if (interrupt === 'wait') {
+      run.set(queuedPresence, next);
+      run.set(hasQueuedPresence, true);
+      return;
+    }
+    if (interrupt === 'immediate') {
+      if (run.get(hasQueuedPresence)) run.set(hasQueuedPresence, false);
+      if (current === 'entering') {
+        run.set(phase, 'entered');
+        run.emit(events.afterEnter, undefined);
+      } else {
+        run.set(phase, 'closed');
+        run.emit(events.afterLeave, undefined);
+      }
+      run.set(presenceTarget, next);
+      return;
+    }
+    if (run.get(hasQueuedPresence)) run.set(hasQueuedPresence, false);
+    run.set(presenceTarget, next);
+  });
+  def.observe(open, openChanged);
   const duration = def.derive<number>('phaseDuration', (read) => {
     if (read.get(still)) return 0;
     const raw = read.get(open) ? read.get(props.enterDuration) : read.get(props.leaveDuration);
     return durationValue(raw, read.get(open) ? defaultEnterDuration : defaultLeaveDuration);
   });
-  def.view.presence({ present: open, mode: 'transition', duration, onSample: sample });
+  def.view.presence({ present: presenceTarget, mode: 'transition', duration, onSample: sample });
   const transitionState = def.derive<TransitionState>('transitionState', (read) =>
     read.get(phase)
   );
