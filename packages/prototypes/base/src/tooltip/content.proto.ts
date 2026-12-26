@@ -3,6 +3,7 @@ import {
   defineAsHook,
   definePrototype,
   tw,
+  type ActionContext,
   type AsHook,
   type Definition,
   type DerivedHandle,
@@ -90,11 +91,43 @@ export function setupTooltipContent(
     closeOnFocusOutside: false,
     onDismiss: dismiss,
   });
-  const presence = setupOverlayPresenceWithInstant(def, effectiveOpen, defaults, handoff);
-
   const interactionOwner = def.state.define<string>('interactionOwner', {
     initialize: () => '',
   });
+  const rootPartId = def.state.define<string>('rootPartId', {
+    initialize: () => '',
+  });
+  const hovered = def.state.define<boolean>('hovered', {
+    initialize: () => false,
+  });
+  const releaseHover = (run: ActionContext): void => {
+    if (!run.get(hovered)) return;
+    run.set(hovered, false);
+    const owner = run.get(interactionOwner);
+    const knownRoot = run.get(rootPartId);
+    if (owner === '' || knownRoot === '') return;
+    const roots = run.anatomy.order.partsOf(TOOLTIP_FAMILY, 'root');
+    if (roots.length === 0) return;
+    const root = roots.at(0);
+    if (root.id() !== knownRoot) return;
+    root.call('__releaseInteraction', 'content', owner);
+  };
+  const releaseHoverOnUnmount = def.action('releaseHoverOnUnmount', (run) => {
+    releaseHover(run);
+  });
+  // Register before setupOverlayPresenceWithInstant so teardown clears `hovered`
+  // inside lifecycle cleanup (where anatomy queries tolerate a detached domain)
+  // before `resetOnUnmount` transitions `isPresent` to false.
+  def.lifecycle.onUnmounted(releaseHoverOnUnmount);
+
+  const presence = setupOverlayPresenceWithInstant(def, effectiveOpen, defaults, handoff);
+
+  const releaseHoverWhenHidden = def.action('releaseHoverWhenHidden', (run) => {
+    if (run.get(presence.isPresent) || !run.get(hovered)) return;
+    releaseHover(run);
+  });
+  def.observe(presence.isPresent, releaseHoverWhenHidden);
+
   const pointerEnter = def.action('contentPointerEnter', (run) => {
     const facts = run.get(context);
     if (facts.kind === 'none' || facts.value.disabled) return;
@@ -104,11 +137,16 @@ export function setupTooltipContent(
     run.set(interactionOwner, owner);
     const roots = run.anatomy.order.partsOf(TOOLTIP_FAMILY, 'root');
     if (roots.length === 0) return;
-    roots.at(0).call('__updateContentInteraction', owner, true, 'content.pointerenter');
+    const root = roots.at(0);
+    const rootId = root.id();
+    if (run.get(rootPartId) !== rootId) run.set(rootPartId, rootId);
+    run.set(hovered, true);
+    root.call('__updateContentInteraction', owner, true, 'content.pointerenter');
   });
   const pointerLeave = def.action('contentPointerLeave', (run) => {
     const facts = run.get(context);
     if (facts.kind === 'none' || facts.value.disabled) return;
+    run.set(hovered, false);
     const stored = run.get(interactionOwner);
     const owner = stored !== '' ? stored : run.anatomy.order.idOfSelf(TOOLTIP_FAMILY);
     if (owner === '') return;
@@ -123,6 +161,7 @@ export function setupTooltipContent(
   const clearDisabledHover = def.action('clearDisabledHover', (run) => {
     const facts = run.get(context);
     if (facts.kind === 'none' || !facts.value.disabled || !facts.value.contentHovered) return;
+    run.set(hovered, false);
     const stored = run.get(interactionOwner);
     const owner = stored !== '' ? stored : run.anatomy.order.idOfSelf(TOOLTIP_FAMILY);
     if (owner === '') return;

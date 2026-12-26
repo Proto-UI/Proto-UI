@@ -408,6 +408,40 @@ describe('prototypes/base: tooltip', () => {
     await advance(0);
     expect(requests.at(-1)).toMatchObject({ open: false, reason: 'trigger.pointerleave' });
   });
+
+  it('releases content hover when programmatic close detaches the retained content view', async () => {
+    vi.useFakeTimers();
+    const { root, trigger, content } = createTooltip({ openDelay: 0, closeDelay: 50 });
+    await flushViewReconciliation();
+
+    trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    await completeTransition(content);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    content.dispatchEvent(new Event('pointerenter'));
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(50);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    // Programmatic close detaches Content's view (L1 unmount) without firing pointerleave.
+    root.getExposes().close('programmatic');
+    await advance(0);
+    await completeTransition(content);
+    await advance(50);
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(content.getExposes().isPresent.get()).toBe(false);
+    expect(content.hasAttribute('data-pui-view-detached')).toBe(true);
+
+    // Reopening via Trigger and leaving Trigger must close normally without stale content hover.
+    trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(50);
+    expect(root.getExposes().open.get()).toBe(false);
+  });
 });
 
 describe('prototypes/base: tooltip group', () => {

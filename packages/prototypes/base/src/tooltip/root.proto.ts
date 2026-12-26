@@ -109,24 +109,35 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
         contributionId > 0;
       const stringOwner = typeof contributionId === 'string' && contributionId.length > 0;
       if (part === 'trigger' ? !numericOwner : !(numericOwner || stringOwner)) return false;
-      const current = cleanupRun.context.read(TOOLTIP_CONTEXT);
+      let current: TooltipContextValue;
+      try {
+        current = cleanupRun.context.read(TOOLTIP_CONTEXT);
+      } catch (error) {
+        if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+        throw error;
+      }
       const ownerKey = part === 'trigger' ? 'triggerInteractionOwner' : 'contentInteractionOwner';
       if (current[ownerKey] !== contributionId) return false;
       const wasActive =
         part === 'trigger'
           ? current.triggerHovered || current.triggerFocused
           : current.contentHovered;
-      cleanupRun.context.update(TOOLTIP_CONTEXT, {
-        ...current,
-        ...(part === 'trigger'
-          ? { triggerHovered: false, triggerFocused: false }
-          : { contentHovered: false }),
-        [ownerKey]: null,
-        interactionReason: wasActive
-          ? (`${part}.pointerleave` as const)
-          : current.interactionReason,
-        interactionVersion: current.interactionVersion + (wasActive ? 1 : 0),
-      });
+      try {
+        cleanupRun.context.update(TOOLTIP_CONTEXT, {
+          ...current,
+          ...(part === 'trigger'
+            ? { triggerHovered: false, triggerFocused: false }
+            : { contentHovered: false }),
+          [ownerKey]: null,
+          interactionReason: wasActive
+            ? (`${part}.pointerleave` as const)
+            : current.interactionReason,
+          interactionVersion: current.interactionVersion + (wasActive ? 1 : 0),
+        });
+      } catch (error) {
+        if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+        throw error;
+      }
       return true;
     }) as any
   );
