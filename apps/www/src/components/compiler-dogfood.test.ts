@@ -35,6 +35,7 @@ import { LiquidGlassLabelRoot } from '../generated/compiled/wc/liquid-glass-labe
 import { LiquidGlassLiveRegionRoot } from '../generated/compiled/wc/liquid-glass-live-region-root';
 import { LiquidGlassMeterIndicator } from '../generated/compiled/wc/liquid-glass-meter-indicator';
 import { LiquidGlassProgressTrack } from '../generated/compiled/wc/liquid-glass-progress-track';
+import { LiquidGlassSurfaceRoot } from 'virtual:proto-ui/wc/liquid-glass-surface-root';
 import { LiquidGlassTextRoot } from '../generated/compiled/wc/liquid-glass-text-root';
 import { LucideBoldIcon } from '../generated/compiled/wc/lucide-bold-icon';
 import { LucideChevronDownIcon } from '../generated/compiled/wc/lucide-chevron-down-icon';
@@ -677,7 +678,7 @@ describe('compiled Web Components on the website', () => {
     }
   );
 
-  it('cuts over site-native-controls (6/6) and library-card-client (17/18) to compiled WCs', async () => {
+  it('mounts compiled site-native controls and all ordinary library card parts', async () => {
     // Static source invariants: site-native-controls.ts and library-style-seed.ts
     // must have zero @proto.ui/adapter-* or @proto.ui/prototypes-* imports.
     for (const file of [
@@ -698,8 +699,7 @@ describe('compiled Web Components on the website', () => {
     expect(librarySource).not.toContain('@proto.ui/prototypes-shadcn');
     expect(librarySource).not.toContain('@proto.ui/prototypes-brutalist');
     expect(librarySource).not.toContain('@proto.ui/prototypes-duostrap');
-    // LibraryPart is type-only. Check the executable module for runtime prototype imports.
-    expect(stripTypeScriptTypes(librarySource)).not.toContain('./library-card-prototypes');
+    expect(librarySource).not.toContain('./library-card-prototypes');
 
     // 1. site-native-controls: all 3 families (shadcn, brutalist, duostrap) mount compiled WCs.
     for (const token of WEBSITE_SHADCN_THEME_TOKENS) {
@@ -735,8 +735,7 @@ describe('compiled Web Components on the website', () => {
     }
     delete document.documentElement.dataset.siteLibraryFamily;
 
-    // 2. library-card-client: 17 of 18 library card parts (including shadcn-card)
-    // mount as compiled WCs with zero runtime adapter host markers.
+    // 2. Every ordinary library part retains its native children on upgrade.
     // Register custom elements first so Happy DOM 15 upgrades elem-root slots
     // with intact child parentNode pointers (real browsers upgrade in-place).
     initLibraryCards(document.createElement('div'))();
@@ -758,14 +757,17 @@ describe('compiled Web Components on the website', () => {
       ['brutalist-text', BrutalistTextRoot],
       ['duostrap-surface', DuostrapSurfaceRoot],
       ['duostrap-text', DuostrapTextRoot],
+      ['liquid-glass-surface', LiquidGlassSurfaceRoot],
       ['liquid-glass-text', LiquidGlassTextRoot],
     ] as const;
+    const children = new Map<string, HTMLElement>();
     for (const [part] of checks) {
       const el = document.createElement(`wc-library-${part}`);
       el.dataset.libraryPart = part;
       el.dataset.libraryProps = JSON.stringify({});
       const child = document.createElement('span');
       child.textContent = part;
+      children.set(part, child);
       el.append(child);
       gallery.append(el);
     }
@@ -778,6 +780,7 @@ describe('compiled Web Components on the website', () => {
       const el = gallery.querySelector<HTMLElement>(`wc-library-${part}`)!;
       expect(el, part).toBeInstanceOf(Ctor);
       expect(el.hasAttribute('data-pui-root'), part).toBe(false);
+      expect(el.firstElementChild, part).toBe(children.get(part));
     }
   });
 
