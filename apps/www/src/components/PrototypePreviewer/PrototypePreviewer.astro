@@ -249,14 +249,12 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       min-width: 0;
     }
 
+    /* Tabs also owns the active panel. Only the label row may clip or scroll,
+       otherwise material portals cannot use the scene overlay inside the panel. */
     .proto-previewer__runtime-tabs {
       min-width: 0;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
+      overflow: visible;
     }
-    .proto-previewer__runtime-tabs::-webkit-scrollbar,
     .proto-previewer__runtime-fallback::-webkit-scrollbar {
       display: none;
       width: 0;

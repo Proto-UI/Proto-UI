@@ -21,7 +21,8 @@ describe('PrototypePreviewer documentation layout', () => {
     for (const part of ['runtime-tabs', 'preview-panel', 'preview .host']) {
       expect(rule(`.proto-previewer__${part}`)).toContain('min-width: 0;');
     }
-    expect(rule('.proto-previewer__runtime-tabs')).toContain('overflow-x: auto;');
+    expect(rule('.proto-previewer__runtime-tabs')).toContain('overflow: visible;');
+    expect(rule('.proto-previewer__runtime-fallback')).toContain('overflow-x: auto;');
   });
 
   it('renders one toolbar before the preview panel and keeps the loading status in the host', () => {
