@@ -75,7 +75,7 @@ function requireBindingRecord(
   requireBindingFields(binding, sourceSpanOf(binding.source) ?? at, label);
 }
 
-export function requireArray(
+function requireArray(
   owner: Raw,
   key: string,
   source: SourceSpan | undefined,
@@ -93,7 +93,7 @@ export function requireArray(
   return value;
 }
 
-export const requireStrings = (
+const requireStrings = (
   owner: Raw,
   key: string,
   source: SourceSpan | undefined,

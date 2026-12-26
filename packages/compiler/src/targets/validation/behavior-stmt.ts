@@ -54,7 +54,7 @@ export function checkBlock(
   return terminates;
 }
 
-export function checkStmt(
+function checkStmt(
   state: BehaviorCheckState,
   stmt: Stmt,
   scope: BehaviorScope,
