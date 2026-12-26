@@ -268,23 +268,14 @@ private struct Native: NSViewRepresentable {
       pressure: pressure)
     {
       fallbackSent += 1
-      NSApp.sendEvent(ev)
-      // Control tracking loops pull nextEvent from the WindowServer queue; schedule release on common RunLoop modes.
       if nsType == .leftMouseDown {
+        // Schedule release BEFORE mouse-down so a synchronous AppKit tracking loop can always consume it,
+        // and run it on common + event-tracking modes. Enqueue via postEvent so callers never deadlock.
         let winRef = win
-        later(0.9) { [weak self] in
-          guard let self else { return }
-          let upLocation = winRef?.convertPoint(fromScreen: p) ?? p
-          if let up = NSEvent.mouseEvent(
-            with: .leftMouseUp, location: upLocation, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: winRef?.windowNumber ?? 0, context: nil, eventNumber: self.fallbackSent, clickCount: 1,
-            pressure: 0)
-          {
-            self.fallbackSent += 1
-            NSApp.sendEvent(up)
-          }
-        }
+        releaseTimer(upAfter: 0.9, window: winRef, point: p)
       }
+      // Enqueue into the event queue where AppKit's main loop and NSControl tracking loops pull events.
+      NSApp.postEvent(ev, atStart: false)
     }
   }
 
@@ -318,6 +309,27 @@ private struct Native: NSViewRepresentable {
     log.write("touch up", "\(t.x) \(t.y)")
   }
 
+  private func releaseTimer(upAfter delay: TimeInterval, window win: NSWindow?, point p: NSPoint) {
+    let box = ReleaseBox()
+    let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+      MainActor.assumeIsolated {
+        guard let self, !box.fired else { return }
+        box.fired = true
+        let loc = win?.convertPoint(fromScreen: p) ?? p
+        let up = NSEvent.mouseEvent(
+          with: .leftMouseUp, location: loc, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+          windowNumber: win?.windowNumber ?? 0, context: nil, eventNumber: self.fallbackSent, clickCount: 1,
+          pressure: 0)
+        self.fallbackSent += 1
+        if let up {
+          NSApp.postEvent(up, atStart: true)
+        }
+      }
+    }
+    RunLoop.main.add(timer, forMode: .common)
+    RunLoop.main.add(timer, forMode: .modalPanel)
+  }
+
   func click(at p: NSPoint) {
     post(.mouseMoved, at: p)
     down(at: p)
@@ -332,6 +344,8 @@ private struct Native: NSViewRepresentable {
     }
   }
 }
+
+private final class ReleaseBox: @unchecked Sendable { var fired = false }
 
 // MARK: - JSONL boxes
 
@@ -700,6 +714,7 @@ private struct ProbeRoot: View {
   private var outDir = "/tmp"
   private var activeStem: String?
   private var activeItems: [Item]?
+  private var activeBoxProvider: (() -> [String: CGRect])?
   private var cursor: Cursor?
   private var lastPoint = NSPoint(x: 40, y: 40)
 
@@ -766,6 +781,13 @@ private struct ProbeRoot: View {
     return view
   }
 
+  /// Move pointer off the window onto plain cover background so `-rest.png` has no lingering hover.
+  private func parkCursor() {
+    cursor?.moveSmooth(
+      from: lastPoint, to: NSPoint(x: 12, y: screenHeight() - 180), steps: 4)
+    lastPoint = NSPoint(x: 12, y: screenHeight() - 180)
+  }
+
   private func laterRestThenStart() {
     saveBoxes()
     capture("rest")
@@ -777,11 +799,17 @@ private struct ProbeRoot: View {
 
   private func saveBoxes() {
     let stem = activeStem ?? combo
-    if let activeItems {
+    if let activeBoxProvider {
+      writeBoxes(path: outDir + "/\(stem).jsonl", extra: [:], only: activeBoxProvider())
+    } else if let activeItems {
       writeBoxes(path: outDir + "/\(stem).jsonl", extra: [:], only: currentRects(activeItems))
     } else {
-      // Base JSONL carries only controls present on the resting underlying page (never overlay boxes).
-      writeBoxes(path: outDir + "/\(stem).jsonl", extra: [:], only: TagRegistry.all())
+      // Base JSONL carries controls present on the resting underlying page (plus tab selectors), never overlay boxes.
+      var base = TagRegistry.all()
+      if page == "navigation" {
+        for (k, v) in findTabSelectors() { base[k] = v }
+      }
+      writeBoxes(path: outDir + "/\(stem).jsonl", extra: [:], only: base)
     }
   }
 
@@ -845,15 +873,27 @@ private struct ProbeRoot: View {
     }
   }
 
-  /// Select and probe each native tab selector (General, Privacy, Advanced) in turn.
+  /// Select and probe each native tab selector (General, Privacy, Advanced) in turn, with its own rest baseline.
   private func runTabs(index: Int) {
     let ids = ["tab-general", "tab-privacy", "tab-advanced"]
-    guard index < ids.count else { finish(); return }
+    guard index < ids.count else {
+      activeStem = nil
+      activeBoxProvider = nil
+      finish()
+      return
+    }
     let id = ids[index]
     state.tab = index + 1
+    activeStem = "navigation-\(id)-\(scheme)-\(backdrop)"
+    activeBoxProvider = { findTabSelectors() }
     later(0.5) {
-      self.runControlSteps(id: id, resolve: { findTabSelectors()[id] }, holdHover: 0.5) {
-        self.runTabs(index: index + 1)
+      self.parkCursor()
+      later(0.5) {
+        self.saveBoxes()
+        self.capture("rest", stem: self.activeStem)
+        self.runControlSteps(id: id, resolve: { findTabSelectors()[id] }, holdHover: 0.5) {
+          self.runTabs(index: index + 1)
+        }
       }
     }
   }
@@ -949,14 +989,19 @@ private struct ProbeRoot: View {
       let stem = "overlays-\(group.name)-\(self.scheme)-\(self.backdrop)"
       self.activeStem = stem
       self.activeItems = items
-      self.saveBoxes()
-      self.capture("rest", stem: stem)
-      self.runList(items, index: 0) {
-        group.close()
-        later(0.8) {
-          self.activeStem = nil
-          self.activeItems = nil
-          self.runOverlayGroup(plan, index: index + 1)
+      LayerLog.shared.write("overlay", stem)
+      self.parkCursor()
+      later(0.5) {
+        self.saveBoxes()
+        self.capture("rest", stem: stem)
+        self.runList(items, index: 0) {
+          group.close()
+          later(0.8) {
+            LayerLog.shared.write("overlay", "base")
+            self.activeStem = nil
+            self.activeItems = nil
+            self.runOverlayGroup(plan, index: index + 1)
+          }
         }
       }
     }

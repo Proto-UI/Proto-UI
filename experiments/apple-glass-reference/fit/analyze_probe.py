@@ -378,6 +378,7 @@ def parse_layer_logs(paths):
                 "series": {},
                 "gestures": [],
                 "open_gesture": None,
+                "overlay": None,
             }
 
         session = fresh()
@@ -422,6 +423,8 @@ def parse_layer_logs(paths):
                             continue
                         if len(nums) >= 10:
                             session["series"].setdefault(lid, []).append((t, nums))
+                    elif key == "overlay":
+                        session["overlay"] = val.strip() or None
                     elif key.startswith("touch "):
                         try:
                             xy = [float(v) for v in val.split()[:2]]
@@ -432,7 +435,10 @@ def parse_layer_logs(paths):
                         if kind == "down":
                             if g is not None and g.get("up_t") is None:
                                 g["up_t"] = t
-                            g = {"down_t": t, "down_pos": xy, "moves": [], "up_t": None, "up_pos": xy}
+                            g = {
+                                "down_t": t, "down_pos": xy, "moves": [], "up_t": None, "up_pos": xy,
+                                "overlay": session.get("overlay"),
+                            }
                             session["gestures"].append(g)
                             session["open_gesture"] = g
                         elif kind == "move" and g is not None:
@@ -458,7 +464,7 @@ def parse_layer_logs(paths):
     return sessions
 
 
-def compute_pull_metrics(samples, down_t, up_t, rest):
+def compute_pull_metrics(samples, down_t, up_t, rest, next_down=None):
     """Pure metric extraction for one layer's samples [(t, nums11)] inside a pull gesture.
 
     rest = (midX0, midY0, w0, h0, a0, d0, tx0, ty0). Returns scale/pull/rise/settle metrics.
@@ -469,7 +475,11 @@ def compute_pull_metrics(samples, down_t, up_t, rest):
     mid_x0, mid_y0, w0, h0, a0, d0, tx0, ty0 = rest
     if w0 <= 0 or h0 <= 0 or not samples:
         return None
-    lo, hi = down_t - 60.0, up_t + 1500.0
+    lo = down_t - 60.0
+    hi = up_t + 1500.0
+    if next_down is not None:
+        # Stop before the next press begins so its response cannot contaminate this gesture.
+        hi = max(up_t, min(hi, next_down - 5.0))
     ordered = sorted(samples, key=lambda item: item[0])
 
     def state_at(t):
@@ -604,21 +614,33 @@ def analyze_magnetic(root):
         cache_key = (s["dir"], page, scheme, backdrop)
         if cache_key not in boxes_cache:
             boxes_cache[cache_key] = load_boxes(s["dir"], page, scheme, backdrop)
-        boxes = boxes_cache[cache_key]
-        # Context-menu pulls happen inside a probe-overlays-all app session after the menu opens;
-        # ProbeAllTouch saves those rows' boxes to boxes-<page>-<scheme>-<backdrop>.jsonl so touch-downs
-        # on menu rows resolve to context-* controls rather than underlying page controls.
-        extra_path = os.path.join(s["dir"], "boxes-%s-%s-%s.jsonl" % (page, scheme, backdrop or ""))
-        if backdrop and os.path.isfile(extra_path):
-            extra_rows = _normalise_box_rows(_read_jsonl(extra_path))
-            known = {b["id"] for b in boxes}
-            boxes = boxes + [b for b in extra_rows if b["id"] not in known]
-        if not boxes:
+        base_boxes = boxes_cache[cache_key]
+        if not base_boxes:
             continue
-        for g in s["gestures"]:
+        gestures = s["gestures"]
+        for gi, g in enumerate(gestures):
             down_t, up_t = g["down_t"], g["up_t"]
             if up_t is None or up_t - down_t < 150.0:
                 continue
+            # Overlay sessions write boxes-<page>-...jsonl (iOS context rows) and macOS writes
+            # overlays-<group>-<scheme>-<backdrop>.jsonl plus an `overlay <stem>` log marker.
+            overlay_stem = g.get("overlay")
+            overlay_jsonl = (
+                os.path.join(s["dir"], overlay_stem + ".jsonl")
+                if overlay_stem and backdrop
+                else None
+            )
+            if overlay_jsonl and os.path.isfile(overlay_jsonl):
+                boxes = _normalise_box_rows(_read_jsonl(overlay_jsonl))
+            else:
+                boxes = list(base_boxes)
+                if backdrop:
+                    extra_path = os.path.join(s["dir"], "boxes-%s-%s-%s.jsonl" % (page, scheme, backdrop))
+                    if os.path.isfile(extra_path):
+                        extra_rows = _normalise_box_rows(_read_jsonl(extra_path))
+                        known = {b["id"] for b in boxes}
+                        boxes += [b for b in extra_rows if b["id"] not in known]
+            next_down = gestures[gi + 1]["down_t"] if gi + 1 < len(gestures) else None
             dx_pt = g["down_pos"][0]
             dy_pt = g["down_pos"][1]
             containing = []
@@ -659,7 +681,7 @@ def analyze_magnetic(root):
             if matched is None:
                 continue
             lid, rest = matched
-            metrics = compute_pull_metrics(s["series"][lid], down_t, up_t, rest)
+            metrics = compute_pull_metrics(s["series"][lid], down_t, up_t, rest, next_down=next_down)
             if metrics is None:
                 continue
             magnetic = finger_dist >= 25.0 and (metrics["max_abs_dx"] >= 3.0 or metrics["max_abs_dy"] >= 3.0)

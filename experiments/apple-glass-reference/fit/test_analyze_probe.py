@@ -353,6 +353,69 @@ class MagneticTests(unittest.TestCase):
             self.assertEqual(len(events), 1)
             self.assertEqual(events[0]["id"], "context-copy")
 
+    def test_window_capped_before_next_gesture_down(self):
+        # Gesture 1 is unchanged; a 1.1x scale jump occurs right at gesture 2's press (up1 + 1200 ms).
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_boxes(
+                tmp,
+                "probe-buttons-all-light-refraction",
+                [{"id": "btn-glass", "frame": [100, 100, 120, 44], "scale": 1}],
+            )
+            lines = [
+                "0.0\tstart\t-page probe-buttons-all -scheme light -backdrop refraction",
+                "0.0\tlayer 1\tCALayer of MockView",
+                "50.0\tat 1\t160 122 120 44 1 0 0 1 0 0 1",
+                # Next press at 3200 ms: scale jumps to 1.1 immediately.
+                "3200.0\tat 1\t160 122 132 48.4 1.1 0 0 1.1 0 0 1",
+                # Gesture 1: down 1000, up 2000 (window previously ran to 3500 ms).
+                "1000.0\ttouch down\t160 122",
+                "1400.0\ttouch move\t240 122",
+                "2000.0\ttouch up\t240 122",
+                # Gesture 2: down 3200, up 4400.
+                "3200.0\ttouch down\t160 122",
+                "3700.0\ttouch move\t240 122",
+                "4400.0\ttouch up\t240 122",
+            ]
+            with open(os.path.join(tmp, "motion-next-down.log"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+            events = analyze_magnetic(tmp)[1]
+            self.assertEqual(len(events), 2)
+            self.assertEqual(events[0]["max_scale_x"], 1.0)
+            self.assertFalse(events[0]["swell"])
+            self.assertAlmostEqual(events[1]["max_scale_x"], 1.1, places=3)
+            self.assertTrue(events[1]["swell"])
+
+    def test_macos_overlay_marker_selects_overlay_boxes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Underlying page jsonl has open-alert trigger; overlay jsonl has alert-cancel row.
+            _write_boxes(
+                tmp,
+                "overlays-light-refraction",
+                [{"id": "open-alert", "frame": [100, 80, 120, 32], "scale": 1}],
+            )
+            _write_boxes(
+                tmp,
+                "overlays-alert-light-refraction",
+                [{"id": "alert-cancel", "frame": [300, 380, 110, 30], "scale": 1}],
+            )
+            lines = [
+                "0.0\tstart\t-out /tmp -page overlays -scheme light -backdrop refraction",
+                "0.0\tlayer 9\tCALayer of AlertView",
+                "50.0\tat 9\t355 395 110 30 1 0 0 1 0 0 1",
+                "800.0\tat 9\t370 395 116 32 1.05 0 0 1.05 0 0 1",
+                "1900.0\tat 9\t355 395 110 30 1 0 0 1 0 0 1",
+                "500.0\toverlay\toverlays-alert-light-refraction",
+                "600.0\ttouch down\t355 395",
+                "1000.0\ttouch move\t420 395",
+                "1700.0\ttouch up\t420 395",
+            ]
+            with open(os.path.join(tmp, "overlays-light-refraction.layers.log"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+            events = analyze_magnetic(tmp)[1]
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0]["id"], "alert-cancel")
+            self.assertTrue(events[0]["magnetic"])
+
 
 if __name__ == "__main__":
     unittest.main()
