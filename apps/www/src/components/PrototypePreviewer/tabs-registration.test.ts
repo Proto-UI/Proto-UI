@@ -1,11 +1,18 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { BrutalistTabsRoot } from '../../generated/compiled/wc/brutalist-tabs-root';
+import { BrutalistTabsContent } from 'virtual:proto-ui/wc/brutalist-tabs-content';
+import { DuostrapTabsRoot } from '../../generated/compiled/wc/duostrap-tabs-root';
+import { DuostrapTabsContent } from 'virtual:proto-ui/wc/duostrap-tabs-content';
+import { DuostrapTabsIndicator } from '../../generated/compiled/wc/duostrap-tabs-indicator';
 import { loadDemo } from './demo-modules';
-import { loadPrototype } from './prototype-modules';
+import { renderDemo } from './demo-renderer';
+import { loadPrototype, loadPrototypes } from './prototype-modules';
 import { getPrototype } from './registry';
-import { assertDemoSpec, type DemoChild } from './demo-types';
+import { assertDemoSpec, type DemoChild, type DemoSpec } from './demo-types';
 import { PROJECTION_FAMILY_MANIFESTS, resolveProjectionRecipe } from './projection-families';
+import { previewPrototypeIds } from './wc-registry';
 
 function prototypes(node: DemoChild): string[] {
   if (typeof node === 'string' || node.kind === 'text') return [];
@@ -78,6 +85,82 @@ const TABS_FAMILIES = [
 ] as const;
 
 describe('Tabs actual DemoSpec registration', () => {
+  for (const [family, Root, Content] of [
+    ['brutalist', BrutalistTabsRoot, BrutalistTabsContent],
+    ['duostrap', DuostrapTabsRoot, DuostrapTabsContent],
+  ] as const) {
+    it(`${family} shares selection and panel ownership across the compiled demo parts`, async () => {
+      const demo: DemoSpec = await loadDemo(`demo-${family}-tabs`);
+      const host = document.createElement('div');
+      document.body.append(host);
+      const view = await renderDemo({ runtime: 'wc', demo, host });
+      try {
+        const root = await vi.waitFor(() => {
+          const owner = host.querySelector<BrutalistTabsRoot | DuostrapTabsRoot>('[role=group]')!;
+          expect(owner.querySelector('[role=tab]')?.getAttribute('aria-selected')).toBe('true');
+          return owner;
+        });
+        expect(root).toBeInstanceOf(Root);
+        const tabs = root.querySelectorAll<HTMLElement>('[role=tab]');
+        const indicator = root.querySelector<DuostrapTabsIndicator>('wc-duostrap-tabs-indicator');
+        if (family === 'duostrap') expect(indicator).toBeInstanceOf(DuostrapTabsIndicator);
+        const initial = root.value;
+        tabs[1]!.click();
+        await vi.waitFor(() => {
+          expect(root.value).not.toBe(initial);
+          expect(tabs[1]!.getAttribute('aria-selected')).toBe('true');
+          // Inactive content detaches its view until its trigger is selected.
+          const panel = root.querySelector<HTMLElement>('[role=tabpanel]:not([hidden])')!;
+          const content = panel.closest<InstanceType<typeof Content>>(`wc-${family}-tabs-content`)!;
+          expect(content).toBeInstanceOf(Content);
+          expect(content.value).toBe(root.value);
+          expect(tabs[1]!.getAttribute('aria-controls')).toBe(panel.id);
+          expect(panel.getAttribute('aria-labelledby')).toBe(tabs[1]!.id);
+          if (indicator) {
+            expect(indicator.value).toBe(root.value);
+            expect(indicator.activeValue).toBe(root.activeValue);
+            expect(indicator.orientation).toBe(root.orientation);
+          }
+        });
+      } finally {
+        await view.destroy();
+        host.remove();
+      }
+    });
+  }
+
+  it('keeps a mixed Tabs anatomy on one Adapter even beside a compiled group', async () => {
+    const example: DemoSpec = await loadDemo('demo-duostrap-tabs');
+    if (example.root.kind !== 'proto') throw new Error('Expected a Tabs root');
+    const demo: DemoSpec = {
+      type: 'demo',
+      root: {
+        kind: 'box',
+        children: [example.root, { ...example.root, prototypeId: 'brutalist-tabs-root' }],
+      },
+    };
+    await loadPrototypes([...previewPrototypeIds(demo.root, 'wc')]);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const view = await renderDemo({ runtime: 'wc', demo, host });
+    try {
+      const [standalone, mixed] = await vi.waitFor(() => {
+        const groups = host.querySelectorAll<HTMLElement>('[role=group]');
+        expect(groups[1]?.querySelector('[role=tab]')?.getAttribute('aria-selected')).toBe('true');
+        return groups;
+      });
+      expect(standalone).toBeInstanceOf(DuostrapTabsRoot);
+      expect(mixed).not.toBeInstanceOf(BrutalistTabsRoot);
+      const tabs = mixed!.querySelectorAll<HTMLElement>('[role=tab]');
+      tabs[1]!.click();
+      await vi.waitFor(() => expect(tabs[1]!.getAttribute('aria-selected')).toBe('true'));
+      expect(standalone!.querySelector('[role=tab]')!.getAttribute('aria-selected')).toBe('true');
+    } finally {
+      await view.destroy();
+      host.remove();
+    }
+  });
+
   for (const {
     family,
     mdxPath,
