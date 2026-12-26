@@ -230,7 +230,27 @@ export const plain = (st: ts.Statement) =>
 
 /** The parameters a call's arguments bind to; `this` takes none. */
 export const paramsOf = (fn: ts.SignatureDeclarationBase) =>
-  fn.parameters.filter((p) => p.name.getText() !== 'this');
+  fn.parameters.filter((p) => !ts.isIdentifier(p.name) || p.name.text !== 'this');
+
+/** Bind in declaration order, before erasing any Context or handle operands.
+ * Defaults belong to the consuming environment. A rest parameter owns the
+ * entire remaining tail, including the empty tail. Return the first surplus. */
+export function bindCallArguments<T>(
+  parameters: readonly ts.ParameterDeclaration[],
+  args: readonly T[],
+  bind: (parameter: ts.ParameterDeclaration, value: T | undefined) => void,
+  rest: (parameter: ts.ParameterDeclaration, start: number) => void
+): number {
+  let next = 0;
+  for (const parameter of parameters) {
+    if (parameter.dotDotDotToken) {
+      rest(parameter, next);
+      return args.length;
+    }
+    bind(parameter, args[next++]);
+  }
+  return next;
+}
 
 export const local = (d?: ts.Node): d is ts.FunctionLikeDeclaration =>
   !!d && ts.isFunctionLike(d) && 'body' in d && !!d.body && !d.getSourceFile().isDeclarationFile;
@@ -377,7 +397,7 @@ export interface CompBuilder {
   def?: object;
   hooks?: Map<string, { caller: object; installed: boolean; result?: unknown }>;
   env: Map<ts.Symbol, HandleValue>;
-  helperCache: WeakMap<object, string>;
+  helperCache: WeakMap<object, Map<IR.ValueType, string>>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration;
   traits?: Map<string, unknown>;
@@ -453,9 +473,13 @@ export interface ProducerHost {
     evaluate: (e: ts.Expression) => StaticVal
   ): void;
 
-  internType(key: string, create: () => IR.DataType): IR.DataRef;
   internRecord(fields: readonly IR.DataField[], source: IR.SourceSpan): IR.DataRef;
-  internParts(family: string, role: string, at: ts.Node): IR.DataRef;
+  internTagged(
+    discriminant: string,
+    cases: readonly IR.TaggedCase[],
+    source: IR.SourceSpan
+  ): IR.DataRef;
+  internPart(kind: 'part' | 'parts', family: string, role: string, at: ts.Node): IR.DataRef;
   internPresence(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef;
   internTextList(source: IR.SourceSpan): IR.DataRef;
   internNumberList(source: IR.SourceSpan): IR.DataRef;

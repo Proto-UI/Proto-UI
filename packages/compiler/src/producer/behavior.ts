@@ -10,6 +10,8 @@ import {
   BIN_OPS,
   ROVING_MOVES,
   SK,
+  TF,
+  bindCallArguments,
   calledMember,
   checkArguments,
   fail,
@@ -54,15 +56,20 @@ function lowerHelperCallImpl(
   const parameters = paramsOf(sigDecl);
   // A scalar literal reads no bindings and cannot throw. Never move an
   // arbitrary initializer out of the callee's parameter environment.
-  const argumentAt = (index: number) => {
-    const supplied = callExpr.arguments[index];
-    const initial = parameters[index]?.initializer;
-    if (!initial) return supplied;
+  const argumentFor = (p: ts.ParameterDeclaration, supplied?: ts.Expression) => {
+    const initial = p.initializer;
+    if (!initial && !(p.questionToken && needsSpec)) return supplied;
     if (supplied) {
       const arg = unwrap(supplied);
-      const sym = ts.isIdentifier(arg) && host.symOf(arg);
-      if (!sym || !host.checker.isUndefinedSymbol(sym)) return supplied;
+      if (ts.isVoidExpression(arg)) {
+        if (!host.nil(arg))
+          fail('producer/void', arg, 'Folding void here would discard evaluation of its operand.');
+      } else {
+        const sym = ts.isIdentifier(arg) && host.symOf(arg);
+        if (!sym || !host.checker.isUndefinedSymbol(sym)) return supplied;
+      }
     }
+    if (!initial) return undefined;
     if (
       readNumber(initial) !== undefined ||
       readBool(initial) !== undefined ||
@@ -75,33 +82,35 @@ function lowerHelperCallImpl(
       'This default needs the callee parameter environment.'
     );
   };
-  const needsSpec = parameters.some(
-    (p, i) =>
-      host.authContext(host.typeOf(p)) ||
-      (callExpr.arguments[i] && env.isCtx(unwrap(callExpr.arguments[i]!))) ||
-      isAuthHandle(host.typeOf(p), host.checker) ||
-      (callExpr.arguments[i] &&
-        host.lookupHandle(comp, callExpr.arguments[i]!, bound) !== undefined)
-  );
+  const lowerDefault = (p: ts.ParameterDeclaration, initial: ts.Expression) => {
+    // A projected default reaches the callee as a call, so the literal's
+    // singleton domain must survive in the projection's return type.
+    const domain = readString(initial) !== undefined ? host.typeOf(p) : undefined;
+    const expected = domain?.isStringLiteral() ? host.lowerType(domain, p) : undefined;
+    return lowerExpr(env, initial, expected);
+  };
+  const needsSpec =
+    parameters.some((p) => {
+      const type = host.typeOf(p);
+      return host.authContext(type) || isAuthHandle(type, host.checker);
+    }) ||
+    callExpr.arguments.some(
+      (arg) => env.isCtx(unwrap(arg)) || host.lookupHandle(comp, arg, bound) !== undefined
+    );
   // The helper also reads what its own closure captured, such as a handle of setup.
   const own = callee.value ?? host.valueAt(comp, callExpr.expression, bound),
     outer = new Map([...(bound ?? []), ...(own ? host.boundOf(own, callExpr) : [])]);
-  if (needsSpec) {
-    if (callExpr.arguments.length > parameters.length)
-      fail(
-        'producer/helper-arguments',
-        callExpr.arguments[parameters.length]!,
-        'Specializing this helper would discard an extra argument. Bind its value before the call.'
-      );
-    const subBound = new Map(outer),
-      valArgs: IR.Expr[] = [],
-      valTypes: IR.ValueType[] = [];
-    const subCtx = new Set<ts.Symbol>();
-    parameters.forEach((p, i) => {
-      if (!ts.isIdentifier(p.name)) return;
+  const args: IR.Expr[] = [];
+  const subCtx = needsSpec ? new Set<ts.Symbol>() : undefined;
+  const argTypes: IR.ValueType[] | undefined = needsSpec ? [] : undefined;
+  const bind = (p: ts.ParameterDeclaration, supplied?: ts.Expression) => {
+    const arg = argumentFor(p, supplied);
+    let declaredDomain: IR.ValueType | undefined;
+    let operandHint: IR.ValueType | undefined;
+    if (subCtx && ts.isIdentifier(p.name)) {
       const ps = host.symOf(p.name)!,
-        arg = argumentAt(i);
-      const contextType = host.authContext(host.typeOf(p));
+        type = host.typeOf(p);
+      const contextType = host.authContext(type);
       const contextValue = arg !== undefined && env.isCtx(unwrap(arg));
       if (contextType || contextValue) {
         if (!contextType || !contextValue)
@@ -113,46 +122,110 @@ function lowerHelperCallImpl(
         subCtx.add(ps);
         return;
       }
-      if (!arg) return;
-      const h = host.lookupHandle(comp, arg, bound);
-      if (h && isAuthHandle(host.typeOf(p), host.checker)) {
-        subBound.set(ps, h);
+      if (!arg) {
+        // A missing optional still occupies its slot before later defaults or rest.
+        if (p.questionToken) {
+          args.push({ kind: 'lit', value: { kind: 'unit' } });
+          argTypes?.push('unit');
+        }
         return;
       }
-      const la = lowerExpr(env, arg);
-      valArgs.push(la.expr);
-      valTypes.push(la.type);
+      const h = host.lookupHandle(comp, arg, bound);
+      if (h && isAuthHandle(type, host.checker)) {
+        outer.set(ps, h);
+        return;
+      }
+      // Check the whole declaration, including payloads of unselected union arms.
+      const objectUnion =
+        type.isUnion() && type.types.every((part) => part.flags & (TF.Object | TF.Intersection));
+      if (
+        type.flags & (TF.StringLiteral | TF.NumberLiteral | TF.BooleanLiteral) ||
+        objectUnion ||
+        (type.isUnion() && type.types.every((part) => part.isNumberLiteral()))
+      ) {
+        declaredDomain = host.lowerType(type, p);
+        // Supply the union to each constructed arm, but let a computed undefined
+        // retain its own result type so it still selects the parameter default.
+        if (
+          objectUnion
+            ? !(host.typeOf(unwrap(arg)).flags & (TF.Undefined | TF.Void))
+            : host.typeOf(arg).isStringLiteral()
+        )
+          operandHint = declaredDomain;
+      }
+    }
+    if (!arg) return;
+    let value = arg === p.initializer ? lowerDefault(p, arg) : lowerExpr(env, arg, operandHint);
+    // A computed undefined selects the same default as an omitted argument.
+    // Keep its computation in the original argument slot, before the rest tail.
+    if (p.initializer && value.type === 'unit') {
+      const fallback = lowerDefault(p, argumentFor(p)!);
+      value =
+        value.expr.kind === 'lit' || value.expr.kind === 'ref'
+          ? fallback
+          : env.evaluatedCall(
+              'default_value',
+              'defaultValue',
+              arg,
+              fallback.type,
+              [{ node: arg, ...value }],
+              () => fallback.expr
+            );
+    }
+    args.push(value.expr);
+    argTypes?.push(declaredDomain ?? value.type);
+  };
+  const lowerArguments = () => {
+    const extra = bindCallArguments(parameters, callExpr.arguments, bind, (p, start) => {
+      const type = host.lowerType(host.typeOf(p), p);
+      const kind = lookupDataType(host.types, type)?.kind;
+      if (kind !== 'number-list' && kind !== 'text-list')
+        fail('producer/parameter-rest', p, 'A helper rest parameter needs a portable list type.');
+      const item = kind === 'number-list' ? 'number' : 'text';
+      const items: IR.Expr[] = [];
+      for (let i = start; i < callExpr.arguments.length; i++)
+        items.push(lowerExpr(env, callExpr.arguments[i]!, item).expr);
+      args.push({ kind: 'list', type, items });
+      argTypes?.push(type);
     });
+    if (needsSpec && extra < callExpr.arguments.length)
+      fail(
+        'producer/helper-arguments',
+        callExpr.arguments[extra]!,
+        'Specializing this helper would discard an extra argument. Bind its value before the call.'
+      );
+    // Keep surplus arguments visible to checked-IR arity validation.
+    for (let i = extra; i < callExpr.arguments.length; i++)
+      args.push(lowerExpr(env, callExpr.arguments[i]!).expr);
+  };
+  if (needsSpec) {
+    lowerArguments();
     const specId = comp.nextId(`hlp_${fnLabel}`);
     const helper = host.lowerBehavior(comp, specId, fnLabel, helperPhase, sigDecl, rt, {
       ctxSyms: subCtx,
-      bound: subBound,
-      argTypes: valTypes,
+      bound: outer,
+      argTypes,
       env: callee.env,
     });
     env.add(helper);
-    return { fn: specId, args: valArgs };
+    return { fn: specId, args };
   }
-  // A declaration can create multiple closures. Aliases of a recorded
-  // function share its captures, while separate factory calls never do.
+  // Aliases share a closure, but a literal and its widened result need distinct bodies.
+  // Publish each typed id before descending so a recursive call can refer back to it.
   const identity = helperPhase === 'pure' && typeof own === 'function' ? own : undefined;
-  let helperId = identity && comp.helperCache.get(identity);
+  const variants = identity && comp.helperCache.get(identity);
+  let helperId = variants?.get(rt);
   if (!helperId) {
     helperId = comp.nextId(`fn_${fnLabel}`);
-    if (identity) comp.helperCache.set(identity, helperId);
+    if (variants) variants.set(rt, helperId);
+    else if (identity) comp.helperCache.set(identity, new Map([[rt, helperId]]));
     const helper = host.lowerBehavior(comp, helperId, fnLabel, helperPhase, sigDecl, rt, {
       bound: outer,
       env: callee.env,
     });
     env.add(helper);
   }
-  const args: IR.Expr[] = [];
-  const count = Math.max(parameters.length, callExpr.arguments.length);
-  for (let i = 0; i < count; i++) {
-    const arg = argumentAt(i);
-    if (!arg) break;
-    args.push(lowerExpr(env, arg).expr);
-  }
+  lowerArguments();
   return { fn: helperId, args };
 }
 
@@ -677,10 +750,9 @@ export function lowerBody(
       fail('producer/param', param, 'Destructured parameter unsupported.');
     const sym = host.symOf(param.name);
     if (!sym) fail('producer/param', param, 'The compiler cannot resolve this parameter.');
-    const pt = host.typeOf(param);
     if (ctxSyms.has(sym)) continue;
     if (bound.has(sym)) continue;
-    const vt = opts.argTypes?.[params.length] ?? host.lowerType(pt, param);
+    const vt = opts.argTypes?.[params.length] ?? host.lowerType(host.typeOf(param), param);
     const binding: IR.Binding = {
       id: `p_${params.length}_${param.name.text}`,
       name: param.name.text,

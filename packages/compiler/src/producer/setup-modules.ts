@@ -119,11 +119,7 @@ export function installLazySetupModules(host: ProducerHost): void {
       return next;
     };
     const visit = (sf: ts.SourceFile): void => {
-      if (
-        !compiled.has(sf) &&
-        !isTrustedRuntimeImplementationSource(sf.fileName) &&
-        containsAccessor(sf)
-      )
+      if (!compiled.has(sf) && !isTrustedRuntimeImplementationSource(sf) && containsAccessor(sf))
         compileOne(sf);
       for (const ms of specsOf(sf).values()) {
         const dep = depOf(ms);

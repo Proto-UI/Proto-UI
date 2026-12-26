@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { initProjectedPreviewer } from './projected-previewer-client';
+import { initPreviewer } from './previewer-client';
+import { previewerFixture, currentRuntime } from './previewer-test-fixture';
 import {
   assertDemoSpec,
   type DemoNode,
@@ -72,24 +73,20 @@ type Previewer = HTMLElement & {
 
 function expectRuntimeToolbar(root: Previewer, family: string, runtime: Runtime) {
   const roots = root.querySelectorAll<HTMLElement>(
-    `[data-projection-scope][data-projection-state="ready"] [data-projection-prototype="${family}-tabs-root"]`
+    `pui-runtime-${family}-tabs-root[data-runtime-tabs-root]`
   );
   expect(roots).toHaveLength(1);
-  const toolbar = root.querySelectorAll<HTMLElement>('[data-projection-control="runtime"]');
+  const toolbar = roots[0]!.querySelectorAll<HTMLElement>(
+    `pui-runtime-${family}-tabs-list[role=tablist][aria-label=Runtime]`
+  );
   expect(toolbar).toHaveLength(1);
-  expect(
-    roots[0]!.querySelectorAll('[data-projection-control="runtime"][data-runtime-tabs]')
-  ).toHaveLength(1);
-  expect(toolbar[0]!.querySelectorAll('[role="tablist"][aria-label="Runtime"]')).toHaveLength(1);
-  expect(
-    toolbar[0]!.querySelectorAll(`[data-projection-prototype="${family}-tabs-list"]`)
-  ).toHaveLength(1);
+  expect(root.querySelector('.host')!.contains(toolbar[0]!)).toBe(false);
   const tabs = toolbar[0]!.querySelectorAll<HTMLElement>('[role="tab"]');
   expect(tabs).toHaveLength(runtimes.length);
   const selected = toolbar[0]!.querySelectorAll<HTMLElement>('[role="tab"][aria-selected="true"]');
   expect(selected).toHaveLength(1);
-  expect(selected[0]!.dataset.projectionPrototype).toBe(`${family}-tabs-trigger`);
-  expect(selected[0]!.dataset.projectionRuntime).toBe(runtime);
+  expect(selected[0]!.localName).toBe(`pui-runtime-${family}-tabs-trigger`);
+  expect(selected[0]!.dataset.runtimeTab).toBe(runtime);
   expect(selected[0]!.textContent?.trim()).toBe(runtimeLabels[runtime]);
   const panelId = selected[0]!.getAttribute('aria-controls');
   expect(panelId).toBeTruthy();
@@ -97,9 +94,7 @@ function expectRuntimeToolbar(root: Previewer, family: string, runtime: Runtime)
   expect(panels).toHaveLength(1);
   const panel = panels[0]!;
   expect(panel.getAttribute('role')).toBe('tabpanel');
-  // 编译 WC 的 Content 负责投影身份，Presence 在其内部创建带 aria 关系的原生 panel。
-  const owner = runtime === 'wc' ? panel.closest(`wc-${family}-tabs-content`) : panel;
-  expect(owner?.getAttribute('data-projection-prototype')).toBe(`${family}-tabs-content`);
+  expect(panel.closest(`pui-runtime-${family}-tabs-content`)).not.toBeNull();
   expect(panel.getAttribute('aria-labelledby')).toBe(selected[0]!.id);
   // P-BASE-TABS-CONTENT: a linked retained panel is not necessarily current.
   // Emulated DOM proves eligibility only; native coverage checks visibility too.
@@ -113,7 +108,7 @@ function expectRuntimeToolbar(root: Previewer, family: string, runtime: Runtime)
   }
   expect(root.querySelectorAll('.pui-runtime-preview-surface')).toHaveLength(1);
   expect(panel.querySelectorAll('.pui-runtime-preview-surface')).toHaveLength(1);
-  expect(panel.querySelectorAll('[data-projection-content]')).toHaveLength(1);
+  expect(panel.querySelectorAll('.host')).toHaveLength(1);
   expect(root.__previewer__?.getCurrentRuntime?.()).toBe(runtime);
   return { tabs };
 }
@@ -142,33 +137,28 @@ for (const [family, demo, covered] of [
     });
     for (const runtime of covered) {
       it(`${runtime}: preserves composed selection, controlled requests, disabled state, focus and the real family toolbar`, async () => {
-        const root = document.createElement('section');
+        const root = previewerFixture(family);
         root.dataset.previewerId = `select-${family}-${runtime}`;
-        root.innerHTML = '<div class="host"></div>';
         document.body.append(root);
         mounted.push(root);
-        initProjectedPreviewer({
+        initPreviewer({
           root,
           initialRuntime: runtime,
           runtimeList: [...runtimes],
-          projectionFamilyId: family,
-          componentId: 'select',
-          toolbar: true,
+          demoProps: {},
+          demoId: `demo-${family}-select`,
         });
         // Cold materialization imports/adapts the complete demo, toolbar and
         // surface before committing ready. Bound that async fixture boundary
         // explicitly; the exact state assertion and 20s case budget are unchanged.
-        await vi.waitFor(
-          () => expect(root.dataset.projectionState, root.textContent ?? '').toBe('ready'),
-          { timeout: 8000 }
-        );
-        const content = root.querySelector('[data-projection-content]')!;
+        await vi.waitFor(() => expect(currentRuntime(root), root.textContent ?? '').toBe(runtime), {
+          timeout: 8000,
+        });
+        const content = root.querySelector('.host')!;
         const query = (ref: string) =>
           content.querySelector<HTMLElement>(`[data-demo-ref="${ref}"]`)!;
         const select = query('fruitSelect');
-        const trigger = select.querySelector<HTMLElement>(
-          `[data-projection-prototype="${family}-select-trigger"]`
-        )!;
+        const trigger = select.querySelector<HTMLElement>('[role=combobox]')!;
         const api = authoredApis.get(`demo-${family}-select`)!;
         expect(api).toBeDefined();
         await vi.waitFor(() => expect(trigger.textContent).toContain('Apple'));
@@ -223,9 +213,10 @@ for (const [family, demo, covered] of [
           expect(document.activeElement?.textContent).toBe('Apple');
           expect(popup().querySelectorAll('[role="option"]')).toHaveLength(6);
         });
-        const banana = Array.from(popup().querySelectorAll<HTMLElement>('[role="option"]')).find(
-          (item) => item.textContent === 'Banana'
-        )!;
+        const previousPopup = popup();
+        const banana = Array.from(
+          previousPopup.querySelectorAll<HTMLElement>('[role="option"]')
+        ).find((item) => item.textContent === 'Banana')!;
         banana.dispatchEvent(
           new PointerEvent('pointerdown', {
             pointerId: 1,
@@ -252,12 +243,13 @@ for (const [family, demo, covered] of [
         // it can commit ready.
         await vi.waitFor(
           () => {
-            expect(root.dataset.projectionState).toBe('ready');
-            expect(root.dataset.projectionRuntime).toBe(next);
+            expect(currentRuntime(root)).toBe(next);
           },
           { timeout: 8000 }
         );
-        expectRuntimeToolbar(root, family, next);
+        expect(expectRuntimeToolbar(root, family, next).tabs[0]).toBe(initial.tabs[0]);
+        expect(previousPopup.isConnected).toBe(false);
+        expect(trigger.isConnected).toBe(false);
       }, 20_000);
     }
   });

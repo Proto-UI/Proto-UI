@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -25,6 +25,8 @@ import {
   STATE_RUNTIME_SOURCE_ROOT,
   TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT,
 } from '../src/frontend.ts';
+
+const directoryLink = process.platform === 'win32' ? 'junction' : 'dir';
 
 function fixture(t, files = { 'entry.ts': 'export const value = 1;' }) {
   const directory = mkdtempSync(path.join(tmpdir(), 'proto-frontend-'));
@@ -243,6 +245,33 @@ test('Core, hooks, a11y, anatomy, base, collection, and expose runtime implement
       .sort(),
     ['PUI_COMPOSITE_MUTATION', 'PUI_COMPOSITE_OPERATOR_EQUALITY']
   );
+});
+
+test('retargeting a runtime link to identical authored bytes changes trust only for new Programs', (t) => {
+  const runtime = path.join(ANATOMY_RUNTIME_SOURCE_ROOT, 'error.ts');
+  const f = fixture(t, { 'copy/error.ts': readFileSync(runtime) });
+  const link = f.file('linked');
+  const entry = path.join(link, 'error.ts');
+  const load = () => createProtoProgram({ rootNames: [entry], currentDirectory: f.directory });
+  symlinkSync(ANATOMY_RUNTIME_SOURCE_ROOT, link, directoryLink);
+  const original = load();
+  assert.equal(isTrustedRuntimeImplementationSource(entry), true);
+
+  rmSync(link);
+  symlinkSync(f.file('copy'), link, directoryLink);
+  const replacement = load();
+  assert.equal(isTrustedRuntimeImplementationSource(entry), false);
+  assert.equal(isTrustedRuntimeImplementationSource(original.getSourceFile(entry)), true);
+  assert.equal(isTrustedRuntimeImplementationSource(replacement.getSourceFile(entry)), false);
+
+  // First analyze the original after the link has moved, so no cached result can mask a reread.
+  const before = analyzeProtoProgram(original).sourceClosure;
+  const after = analyzeProtoProgram(replacement).sourceClosure;
+  assert.equal(
+    before.files.find((file) => file.path === entry).sha256,
+    after.files.find((file) => file.path === entry).sha256
+  );
+  assert.notEqual(before.digest, after.digest);
 });
 
 test('Anatomy runtime implementations are admitted while authored equivalents remain invalid', (t) => {
@@ -749,6 +778,12 @@ test('only the last bound setup owns persistent writes through reexports and sho
     errors(changed).map((d) => [d.code, d.location.line]),
     [['PUI_PERSISTENT_CAPTURE', 6]]
   );
+  const ordinary = f.analyze({
+    sourceOverrides: {
+      [f.file('surface.ts')]: 'export function make(value: unknown) { return value; }',
+    },
+  });
+  assert.equal(ordinary.sourceValid, true, JSON.stringify(ordinary.diagnostics));
   const original = readFileSync(f.file(), 'utf8');
   const clean = f.analyze({
     sourceOverrides: { [f.file()]: original.replace('...clean, ...dirty', '...dirty, ...clean') },
@@ -827,6 +862,34 @@ test('TypeScript paths resolution checks the actual imported helper', (t) => {
     result.sourceClosure.resolutions.find((item) => item.specifier === '@values/check')
       .resolvedPath,
     f.file('shared/check.ts')
+  );
+});
+
+test('the same package name binds to the nearest declaration in each importer directory', (t) => {
+  const source = 'import { flag } from "choice"; if (flag) {}';
+  const declaration = 'node_modules/choice/index.d.ts';
+  const f = fixture(t, {
+    'entry.ts': source,
+    'nested/entry.ts': source,
+    [declaration]: 'export declare const flag: boolean;',
+    [`nested/${declaration}`]: 'export declare const flag: number;',
+  });
+  const options = { rootNames: ['entry.ts', 'nested/entry.ts'] };
+  const result = f.analyze(options);
+  assert.equal(result.sourceClosure.complete, true);
+  const resolutions = result.sourceClosure.resolutions.filter(
+    (edge) => edge.specifier === 'choice'
+  );
+  assert.deepEqual(
+    new Map(resolutions.map(({ from, resolvedPath }) => [from, resolvedPath])),
+    new Map([
+      [f.file(), f.file(declaration)],
+      [f.file('nested/entry.ts'), f.file(`nested/${declaration}`)],
+    ])
+  );
+  assert.deepEqual(
+    errors(result, 'proto/explicit-bool-condition').map((d) => d.location.file),
+    [f.file('nested/entry.ts')]
   );
 });
 
@@ -1367,6 +1430,70 @@ test('source hashes bind original bytes and identical disk/editor snapshots shar
   assert.notEqual(react.analysisConfigurationHash, gpui.analysisConfigurationHash);
 });
 
+test('linked package edits follow the resolved declaration while preserving lexical probes', (t) => {
+  const original = 'export declare const flag: boolean;';
+  const edited = 'export declare const flag: number;';
+  const f = fixture(t, {
+    'entry.ts': 'import { flag } from "choice"; if (flag) {}',
+    'vendor/choice/package.json': JSON.stringify({ name: 'choice', types: './index.d.ts' }),
+    'vendor/choice/index.d.ts': original,
+  });
+  mkdirSync(f.file('node_modules'));
+  symlinkSync(f.file('vendor/choice'), f.file('node_modules/choice'), directoryLink);
+  const link = f.file('node_modules/choice/index.d.ts');
+  const target = f.file('vendor/choice/index.d.ts');
+  const disk = f.analyze();
+  assert.deepEqual(errors(disk), []);
+  const linked = f.analyze({ sourceOverrides: { [link]: edited } });
+  const direct = f.analyze({ sourceOverrides: { [target]: edited } });
+  assert.equal(errors(linked, 'proto/explicit-bool-condition').length, 1);
+  assert.ok(
+    linked.sourceClosure.resolutionProbes.some(
+      (probe) => probe.kind === 'file' && probe.path === link && probe.exists
+    )
+  );
+  assert.notEqual(linked.sourceClosure.digest, disk.sourceClosure.digest);
+  assert.equal(linked.sourceClosure.digest, direct.sourceClosure.digest);
+  assert.throws(
+    () => f.analyze({ sourceOverrides: { [target]: original, [link]: edited } }),
+    /Conflicting sourceOverrides/
+  );
+  assert.equal(f.analyze().sourceClosure.digest, disk.sourceClosure.digest);
+});
+
+test('a physical editor override stays with its target when an import link moves', (t) => {
+  const source = 'export const flag = true;';
+  const f = fixture(t, {
+    'entry.ts': 'import { flag } from "./active/flag"; if (flag) {}',
+    'first/flag.ts': source,
+    'second/flag.ts': source,
+  });
+  const active = f.file('active');
+  const load = () =>
+    createProtoProgram({
+      currentDirectory: f.directory,
+      rootNames: [f.file()],
+      sourceOverrides: { [f.file('first/flag.ts')]: 'export const flag = 1;' },
+    });
+  symlinkSync(f.file('first'), active, directoryLink);
+  const before = load();
+  rmSync(active);
+  symlinkSync(f.file('second'), active, directoryLink);
+  const after = load();
+  assert.equal(errors(analyzeProtoProgram(before), 'proto/explicit-bool-condition').length, 1);
+  assert.deepEqual(errors(analyzeProtoProgram(after)), []);
+});
+
+test('a directory link cannot override the compiler prelude', (t) => {
+  const f = fixture(t);
+  symlinkSync(path.dirname(PRELUDE_PATH), f.file('linked'), directoryLink);
+  const alias = f.file(`linked/${path.basename(PRELUDE_PATH)}`);
+  assert.throws(
+    () => f.analyze({ sourceOverrides: { [alias]: 'export {};' } }),
+    /Prelude cannot be overridden/
+  );
+});
+
 test('resolution probes preserve virtual editor files and directories without changing identical saved input', (t) => {
   const f = fixture(t, {
     'entry.ts': 'import { flag } from "./unsaved/helper"; if (flag) {}',
@@ -1433,6 +1560,39 @@ test('lint reports composite equality and mutation without a producer run', (t) 
       ['PUI_COMPOSITE_MUTATION', 5],
     ]
   );
+});
+
+test('persistent capture diagnostics identify readers in shorthand assignment defaults', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `let saved = 0;
+      export function write() { saved = 1; }
+      export function read() {
+        let current: number;
+        ({ current = saved } = {});
+        return current;
+      }`,
+  });
+  const [capture] = errors(f.analyze(), 'proto/persistent-capture-state');
+  assert.match(capture.message, /written by function "write" and read by function "read"/);
+});
+
+test('a forwarded helper that only overwrites a shorthand loop target is not a reader', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `let saved = 0;
+      export function write() { saved = 1; }
+      function overwrite() {
+        for ({ saved = 0 } of [{ saved: 2 }]) {}
+      }
+      function later() {
+        const call = forwarded;
+        call();
+      }
+      const forwarded = overwrite;
+      export { later };
+      export function read() { return saved; }`,
+  });
+  const [capture] = errors(f.analyze(), 'proto/persistent-capture-state');
+  assert.match(capture.message, /read by function "read"/);
 });
 
 test('lint reports module and setup bindings written by later invocations only', (t) => {

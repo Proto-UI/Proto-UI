@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { lowerDomains, materializeBodyDeclarations } from '../src/domains.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
@@ -1062,6 +1063,177 @@ function focusDomainFixture() {
   ir.projections.push({ name: 'isFocused', fn: 'isFocused' });
   return ir;
 }
+
+function immediatePresenceFixture() {
+  const ir = fixture([stmt('emit', { target: 'changed', value: number() })]);
+  ir.actions = [];
+  ir.behaviors.push(
+    behavior('visible', 'bool', 'pure', [returns(bool(true))]),
+    behavior('duration', 'number', 'pure', [returns(number())])
+  );
+  ir.capabilities.push({
+    kind: 'presence',
+    mode: 'immediate',
+    inputs: [
+      { name: 'present', fn: 'visible', source },
+      { name: 'duration', fn: 'duration', source },
+    ],
+    source,
+  });
+  return ir;
+}
+
+test('cleanup remains reachable when immediate presence drops its duration input', () => {
+  const ir = immediatePresenceFixture();
+  assert.equal(materializeBodyDeclarations(ir), ir);
+  const unmounted = ['run'];
+  const own = analyzeComponent({ ...ir, unmounted });
+  const expected = own.bodies.get(ir.id).reachedBehaviors;
+  assert.ok(expected.has('run'));
+  assert.ok(!expected.has('duration'));
+  for (const input of [
+    Object.setPrototypeOf({ ...ir }, { unmounted }),
+    Object.defineProperty({ ...ir }, 'unmounted', { value: unmounted }),
+  ]) {
+    const lowered = analyzeComponent(input);
+    assert.deepEqual(lowered.bodies.get(ir.id).reachedBehaviors, expected);
+    assert.deepEqual(lowered.ir.unmounted, ['run']);
+    assert.equal(Object.prototype.propertyIsEnumerable.call(input, 'unmounted'), false);
+  }
+});
+
+test('copying inherited cleanup preserves hidden required body and module declarations', () => {
+  const ir = immediatePresenceFixture();
+  const { view } = ir;
+  delete ir.view;
+  Object.setPrototypeOf(ir, { view, unmounted: ['run'] });
+  for (const key of ['id', 'capabilities', 'behaviors', 'components', 'version', 'source'])
+    Object.defineProperty(ir, key, { enumerable: false });
+  const unit = analyzeComponent(ir);
+  assert.equal(unit.ir.view, view);
+  assert.ok(unit.bodies.get(ir.id).reachedBehaviors.has('run'));
+  assert.equal(Object.hasOwn(ir, 'view'), false);
+  assert.equal(Object.getOwnPropertyDescriptor(ir, 'capabilities').enumerable, false);
+});
+
+test('presence trimming retains hidden callbacks for native host admission', () => {
+  const ir = immediatePresenceFixture();
+  const use = ir.capabilities[0];
+  const at = { ...source, start: 61, end: 83 };
+  const inherited = Object.setPrototypeOf({ ...use, source: at }, { callback: 'run' });
+  const hidden = Object.defineProperties(
+    { ...use, source: at },
+    {
+      callback: { value: 'run' },
+      kind: { enumerable: false },
+      inputs: { enumerable: false },
+      source: { enumerable: false },
+    }
+  );
+  for (const cap of [inherited, hidden]) {
+    const input = { ...ir, capabilities: [cap] };
+    for (const target of ['gpui', 'flutter'])
+      assert.throws(() => analyzeComponent(input, target), {
+        name: 'ComponentIRDiagnostic',
+        category: 'backend-missing',
+        code: 'host-lowering',
+        message: /does not implement presence callbacks/,
+        source: at,
+        bindings: [ir.id, 'run'],
+      });
+  }
+});
+
+test('materializing cleanup never writes through an inherited descriptor', () => {
+  const ir = fixture();
+  const unmounted = ['run'];
+  const previous = Object.getOwnPropertyDescriptor(Object.prototype, 'unmounted');
+  let writes = 0;
+  const prepared = [];
+  try {
+    for (const descriptor of [
+      { value: unmounted },
+      { get: () => unmounted, set: () => writes++ },
+    ]) {
+      Object.defineProperty(Object.prototype, 'unmounted', { ...descriptor, configurable: true });
+      prepared.push(materializeBodyDeclarations(ir));
+    }
+  } finally {
+    if (previous) Object.defineProperty(Object.prototype, 'unmounted', previous);
+    else delete Object.prototype.unmounted;
+  }
+  assert.equal(writes, 0);
+  assert.deepEqual(
+    prepared.map((body) => body.unmounted),
+    [['run'], ['run']]
+  );
+  assert.equal(Object.hasOwn(ir, 'unmounted'), false);
+});
+
+test('domain lowering preserves hidden child cleanup and inherited module declarations', () => {
+  const ir = fixture();
+  const families = [
+    {
+      id: 'controls',
+      debugName: 'Controls',
+      roles: [{ name: 'root', focusSelf: false, states: [], actions: [] }],
+      source,
+    },
+  ];
+  Object.setPrototypeOf(ir, { families });
+  const child = focusDomainFixture();
+  child.id = 'inner';
+  child.name = 'Inner';
+  child.actions = [];
+  const { domains } = child;
+  delete child.domains;
+  Object.setPrototypeOf(child, { domains });
+  Object.defineProperty(child, 'unmounted', { value: ['run'] });
+  Object.defineProperty(child.capabilities[0], 'kind', { enumerable: false });
+  ir.components.push(child);
+
+  const direct = lowerDomains(ir);
+  assert.equal(direct.families, families);
+  assert.equal(direct.components[0].fields[0].binding, domains[0].focused);
+  assert.equal(direct.components[0].capabilities[0].kind, 'focus');
+  assert.deepEqual(direct.components[0].unmounted, ['run']);
+  const unit = analyzeComponent(ir);
+  assert.ok(unit.bodies.get(child.id).reachedBehaviors.has('run'));
+  assert.equal(unit.ir.families, families);
+  assert.equal(Object.hasOwn(child, 'domains'), false);
+});
+
+test('adding the focus publisher preserves hidden and inherited handle commands', () => {
+  const ir = focusDomainFixture();
+  const meta = Object.create({ blurCommand: 'blurSelf' });
+  Object.defineProperty(meta, 'command', { value: 'focusSelf' });
+  ir.capabilities[0].meta = meta;
+
+  const unit = analyzeComponent(ir, 'react');
+  const focus = unit.ir.capabilities[0].meta;
+  assert.equal(focus.command, 'focusSelf');
+  assert.equal(focus.blurCommand, 'blurSelf');
+  assert.ok(unit.bodies.get(ir.id).reachedBehaviors.has(focus.publish));
+  assert.equal(Object.hasOwn(meta, 'publish'), false);
+});
+
+test('domain initializers and publisher parameters retain hidden binding types and origins', () => {
+  const ir = focusDomainFixture();
+  const at = { ...source, start: 81, end: 93 };
+  Object.defineProperties(ir.domains[0].focused, {
+    type: { enumerable: false },
+    source: { value: at, enumerable: false },
+  });
+
+  const lowered = analyzeComponent(ir).ir;
+  const init = lowered.behaviors.find((fn) => fn.binding.id === lowered.fields[0].init);
+  const publish = lowered.capabilities[0].meta.publish;
+  const publisher = lowered.behaviors.find((fn) => fn.binding.id === publish);
+  for (const generated of [init.binding, publisher.params[0]]) {
+    assert.equal(generated.type, 'bool');
+    assert.deepEqual(generated.source, at);
+  }
+});
 
 test('declared domains admit typed reads and dependencies before lowering, but never source writes', () => {
   const ir = focusDomainFixture();

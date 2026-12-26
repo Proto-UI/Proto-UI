@@ -5,9 +5,10 @@
 import ts from 'typescript';
 import {
   enclosingFunction,
-  getAuthoringName,
+  getAuthoringLookup,
   hasMod,
   isWrapperNode,
+  shorthandOf,
   sourceBinding,
   targetSymbol,
   unwrap,
@@ -18,7 +19,7 @@ import { isTrustedRuntimeImplementationSource } from './types.ts';
 const SK = ts.SyntaxKind;
 
 function isDestructuringLhs(expr: ts.Expression): boolean {
-  for (let cur: ts.Node = expr; cur.parent; ) {
+  for (let cur: ts.Node = shorthandOf(expr)?.parent ?? expr; cur.parent; ) {
     const parent = cur.parent;
     if (isWrapperNode(parent) || ts.isArrayLiteralExpression(parent)) cur = parent;
     else if (
@@ -228,20 +229,28 @@ function sameSegmentFunctions(
   };
   scan(scope);
   if (bySymbol.size > 0) {
+    const forwarded = new Map<ts.Symbol, [ts.Symbol, ts.Identifier][]>();
+    for (const decl of aliases) {
+      const init = unwrap(decl.initializer!);
+      if (!ts.isIdentifier(init)) continue;
+      const source = targetSymbol(checker, init),
+        alias = checker.getSymbolAtLocation(decl.name);
+      if (!source || !alias) continue;
+      const edges = forwarded.get(source);
+      if (edges) edges.push([alias, init]);
+      else forwarded.set(source, [[alias, init]]);
+    }
+    // Map iteration visits newly appended aliases, including forward references in a
+    // nested helper. Each symbol enters once, so cycles cannot restart the traversal.
     const aliasInits = new Set<ts.Identifier>();
-    for (let added = true; added; ) {
-      added = false;
-      for (const decl of aliases) {
-        const aliasSym = checker.getSymbolAtLocation(decl.name),
-          init = unwrap(decl.initializer!);
-        if (!aliasSym || bySymbol.has(aliasSym) || !ts.isIdentifier(init)) continue;
-        const cand = bySymbol.get(targetSymbol(checker, init)!);
-        if (cand) {
-          bySymbol.set(aliasSym, cand);
-          aliasInits.add(init);
-          cand.callers.add(enclosingFunction(decl));
-          added = true;
-        }
+    for (const [source, cand] of bySymbol) {
+      const edges = forwarded.get(source);
+      if (!edges) continue;
+      for (const [alias, init] of edges) {
+        if (bySymbol.has(alias)) continue;
+        bySymbol.set(alias, cand);
+        aliasInits.add(init);
+        cand.callers.add(enclosingFunction(init));
       }
     }
     const inspect = (node: ts.Node) => {
@@ -388,30 +397,11 @@ export function persistentCaptureMessage(
     writer = enclosingFunction(capture.write),
     declName = (decl as ts.VariableDeclaration).name,
     readers: (ts.Node | undefined)[] = [];
-  const isAssignLhs = (ref: ts.Identifier) => {
-    let cur: ts.Node = ts.isShorthandPropertyAssignment(ref.parent) ? ref.parent : ref;
-    for (;;) {
-      const parent = cur.parent;
-      if (
-        isWrapperNode(parent) ||
-        ts.isObjectLiteralExpression(parent) ||
-        ts.isArrayLiteralExpression(parent) ||
-        (ts.isPropertyAssignment(parent) && parent.initializer === cur)
-      )
-        cur = parent;
-      else
-        return (
-          ts.isBinaryExpression(parent) &&
-          parent.operatorToken.kind === SK.EqualsToken &&
-          parent.left === cur
-        );
-    }
-  };
   const scan = (node: ts.Node) => {
     if (
       ts.isIdentifier(node) &&
       node !== declName &&
-      !isAssignLhs(node) &&
+      !isDestructuringLhs(node) &&
       targetSymbol(checker, node) === sym
     )
       readers.push(enclosingFunction(node));
@@ -428,19 +418,15 @@ export function persistentCaptureMessage(
   return `${owner ? 'Setup binding' : 'Module binding'} "${capture.target.text}" is written by ${describeClosure(writer)}${readPart}, so it outlives one synchronous segment. ${migration}`;
 }
 
-export function collectSetupFunctions(
-  program: ts.Program,
-  authExports: ReadonlyMap<ts.Symbol, string>
-): ReadonlySet<ts.Node> {
+export function collectSetupFunctions(program: ts.Program): ReadonlySet<ts.Node> {
   const checker = program.getTypeChecker(),
+    authoring = getAuthoringLookup(program),
     setups = new Set<ts.Node>();
   const visit = (node: ts.Node) => {
     if (
       ts.isCallExpression(node) &&
       node.arguments.length >= 1 &&
-      /^(definePrototype|defineAsHook)$/.test(
-        getAuthoringName(checker, authExports, node.expression) ?? ''
-      )
+      /^(definePrototype|defineAsHook)$/.test(authoring.nameOf(node.expression) ?? '')
     ) {
       const fn = sourceBinding(checker, node.arguments[0]!, 'setup');
       if (fn && ts.isFunctionLike(fn)) setups.add(fn);
@@ -448,7 +434,6 @@ export function collectSetupFunctions(
     ts.forEachChild(node, visit);
   };
   for (const file of program.getSourceFiles())
-    if (!file.isDeclarationFile && !isTrustedRuntimeImplementationSource(file.fileName))
-      visit(file);
+    if (!file.isDeclarationFile && !isTrustedRuntimeImplementationSource(file)) visit(file);
   return setups;
 }

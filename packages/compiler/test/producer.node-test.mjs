@@ -161,6 +161,62 @@ test('data literals retain the last computed field and shorthand values', async 
   assert.equal(await p.render(p.produce(), 'last-data-field.ts', {}), '<div>last-write</div>');
 });
 
+test('separators in record fields, discriminants and tags preserve distinct data types', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'separators', setup(def) {
+      def.derive<{ 'a:text,b': string }>('single', () => ({ 'a:text,b': 'one' }));
+      def.derive<{ a: string; b: string }>('pair', () => ({ a: 'one', b: 'two' }));
+      def.derive<{ 'tag:a': 'b' } | { 'tag:a': 'c' }>('inKey', () => ({ 'tag:a': 'b' } as const));
+      def.derive<{ tag: 'a:b' } | { tag: 'c' }>('inTag', () => ({ tag: 'a:b' } as const));
+      return view => view.el('div', {}, []);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { types, behaviors } = result.component;
+  const typeOf = (name) =>
+    lookupDataType(types, behaviors.find((b) => b.binding.name === name).binding.type);
+  assert.deepEqual(
+    typeOf('single').fields.map((f) => f.name),
+    ['a:text,b']
+  );
+  assert.deepEqual(
+    typeOf('pair').fields.map((f) => f.name),
+    ['a', 'b']
+  );
+  assert.equal(typeOf('inKey').discriminant, 'tag:a');
+  assert.equal(typeOf('inTag').discriminant, 'tag');
+  assert.deepEqual(
+    typeOf('inTag').cases.map((arm) => arm.tag),
+    ['a:b', 'c']
+  );
+});
+
+test('aliased closures preserve both widened and literal result types', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'typed-helper', setup(def) {
+      const label = () => 'ok' as const;
+      const alias = label;
+      const wide = def.derive<string>('wide', () => label());
+      const exact = def.derive<'ok'>('exact', () => alias());
+      return view => view.el('div', {}, [view.get(wide), view.get(exact)]);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { types, behaviors } = result.component;
+  const resultType = (name) => behaviors.find((b) => b.binding.name === name).binding.type;
+  assert.equal(resultType('wide'), 'text');
+  assert.equal(lookupDataType(types, resultType('exact')).value, 'ok');
+  assert.equal(await p.render(result, 'typed-helper.ts', {}), '<div>okok</div>');
+});
+
 test('an empty literal spread has no operands to evaluate', async (t) => {
   const p = await project(t);
   await p.write(

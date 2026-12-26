@@ -40,6 +40,9 @@ criteria:
   - id: C-FEEDBACK-ROOT-MOTION-0001-PULL
     text:
       en: 'pull moves the root by a small share of the way of the pointer since the press and stretches it along that way, with the same area. It has its own springs, one while held and one for the way back, and keeps its speed when they change. The size of a long root comes back with that same spring instead of the declared one. Reduced or unknown motion does not pull.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-STRETCH
+    text:
+      en: 'stretch, from 0 to 1, responds to the speed of the primary pointer that went down on the root along its longer layout axis. Travel to the right or up lengthens that axis, travel to the left or down shortens it. The bounded deformation preserves area about the centre, neither moving the root nor claiming a gesture. When movement stops, even while held, its springs return to neutral and stop requesting frames. Release preserves the returning spring. Reduced or unknown motion and hidden views clear it. A host without this effect warns and keeps the declared size spring.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-LIGHT
     text:
       en: 'light paints a white spot at the pointer, or at the nearest point of the root, above the fill and below the content, cut by the shape of the root, and makes the label paler. It works on glass, tinted and opaque fills, makes a tinted fill brighter while held, and stays under reduced motion. A part that must keep its contrast sets it to 0. All numbers of pull and light are in one shared table.'
@@ -69,6 +72,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: refined
     summary: Allow a local pointer light on hover without a press or a change to the label.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Add centred stretch from pointer speed with an independent return spring.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Add growAcross, a growth of the shorter side of its own.

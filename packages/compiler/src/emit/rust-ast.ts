@@ -333,6 +333,12 @@ function pat(p: Pat): string {
   }
 }
 
+/** Rust requires PatternNoTopAlt in let statements and function or closure parameters. */
+function binding(p: Pat, annotation?: Type): string {
+  const pattern = p.kind === 'or' ? `(${pat(p)})` : pat(p);
+  return annotation ? `${pattern}: ${type(annotation)}` : pattern;
+}
+
 // ---------------------------------------------------------------------------
 // Expressions
 // ---------------------------------------------------------------------------
@@ -1404,7 +1410,7 @@ function exprMatch(e: Extract<Expr, { kind: 'match' }>, c: Ctx): Out {
 }
 
 function exprClosure(e: Extract<Expr, { kind: 'closure' }>, c: Ctx): Out {
-  const params = e.params.map((p) => (p.type ? `${pat(p.pat)}: ${type(p.type)}` : pat(p.pat)));
+  const params = e.params.map((p) => binding(p.pat, p.type));
   let head = `${e.move ? 'move ' : ''}|${join(params)}|`;
   let body: Out;
   let bodyMarks: RelativeMark[] = [];
@@ -1484,7 +1490,7 @@ function stmtInner(s: Stmt, ind: number): string {
   if (s.kind === 'item') return item(s.item, ind);
   if (s.kind === 'expr')
     return blockLike(s.expr) ? stmtExpr(s.expr, ind) : `${stmtExpr(s.expr, ind, 1)};`;
-  let text = `let ${pat(s.pat)}${s.type ? `: ${type(s.type)}` : ''}`;
+  let text = `let ${binding(s.pat, s.type)}`;
   if (!s.init) {
     if (tracking) lastMarks = [];
     return `${text};`;
@@ -1576,7 +1582,7 @@ function fields(f: Fields, ind: number, limit: number, used = 0): string {
 }
 
 function param(p: Param): string {
-  if (p.kind === 'param') return `${pat(p.pat)}: ${type(p.type)}`;
+  if (p.kind === 'param') return binding(p.pat, p.type);
   const ref = p.ref ? `&${p.lifetime ? `${lifetime(p.lifetime)} ` : ''}` : '';
   return `${ref}${p.mut ? 'mut ' : ''}self`;
 }

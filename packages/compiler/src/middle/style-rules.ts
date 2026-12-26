@@ -1,6 +1,7 @@
 /** Compile-time style-rule folding, mutual-exclusion analysis, factoring, and pure-expression inlining. */
 import { getSemanticGroupKeyV0, mergeTwTokensV0 } from '@proto.ui/core';
 import {
+  bitsToNumber,
   childExprs,
   rootBehaviorIds,
   trivialPureValue,
@@ -119,25 +120,6 @@ function exprKey(expr: Expr): string {
   }
 }
 
-function isBoolExpr(expr: Expr, expressionTypes: ReadonlyMap<Expr, ValueType>): boolean {
-  if (expressionTypes.get(expr) === 'bool') return true;
-  if (expr.kind === 'lit') return expr.value.kind === 'bool';
-  if (expr.kind === 'unary') return expr.op === 'not';
-  if (expr.kind === 'hasValue') return true;
-  if (expr.kind === 'bin')
-    return (
-      expr.op === 'eq' ||
-      expr.op === 'neq' ||
-      expr.op === 'lt' ||
-      expr.op === 'lte' ||
-      expr.op === 'gt' ||
-      expr.op === 'gte' ||
-      expr.op === 'and' ||
-      expr.op === 'or'
-    );
-  return false;
-}
-
 const TRUE_EXPR: Expr = { kind: 'lit', value: { kind: 'bool', value: true } };
 const FALSE_EXPR: Expr = { kind: 'lit', value: { kind: 'bool', value: false } };
 
@@ -169,53 +151,24 @@ function simplifyBoolExpr(
           ...(operandType !== undefined ? { operandType } : {}),
         });
       }
-      if (inner.kind === 'unary' && inner.op === 'not' && isBoolExpr(inner.value, expressionTypes))
-        return inner.value;
+      if (inner.kind === 'unary' && inner.op === 'not') return inner.value;
       return mapped;
     }
     if (mapped.kind === 'bin' && (mapped.op === 'eq' || mapped.op === 'neq')) {
       const isEq = mapped.op === 'eq';
-      const prop =
-        mapped.left.kind === 'prop'
-          ? mapped.left
-          : mapped.right.kind === 'prop'
-            ? mapped.right
-            : undefined;
-      const lit = prop === mapped.left ? mapped.right : mapped.left;
-      if (prop && lit.kind === 'lit' && lit.value.kind === 'text') {
-        const choices = propOptions.get(prop.id);
+      const lit = mapped.right.kind === 'lit' ? mapped.right : mapped.left;
+      const subject = lit === mapped.right ? mapped.left : mapped.right;
+      // Checked equality with a boolean literal requires a boolean on the other side.
+      if (lit.kind === 'lit' && lit.value.kind === 'bool')
+        return lit.value.value === isEq
+          ? subject
+          : rec({ kind: 'unary', op: 'not', value: subject });
+      if (subject.kind === 'prop' && lit.kind === 'lit' && lit.value.kind === 'text') {
+        const choices = propOptions.get(subject.id);
         if (choices) {
           if (!choices.has(lit.value.value)) return isEq ? FALSE_EXPR : TRUE_EXPR;
           if (choices.size === 1) return isEq ? TRUE_EXPR : FALSE_EXPR;
         }
-      }
-    }
-    if (mapped.kind === 'bin' && mapped.op === 'eq') {
-      if (mapped.right.kind === 'lit' && mapped.right.value.kind === 'bool') {
-        if (isBoolExpr(mapped.left, expressionTypes))
-          return mapped.right.value.value
-            ? mapped.left
-            : rec({ kind: 'unary', op: 'not', value: mapped.left });
-      }
-      if (mapped.left.kind === 'lit' && mapped.left.value.kind === 'bool') {
-        if (isBoolExpr(mapped.right, expressionTypes))
-          return mapped.left.value.value
-            ? mapped.right
-            : rec({ kind: 'unary', op: 'not', value: mapped.right });
-      }
-    }
-    if (mapped.kind === 'bin' && mapped.op === 'neq') {
-      if (mapped.right.kind === 'lit' && mapped.right.value.kind === 'bool') {
-        if (isBoolExpr(mapped.left, expressionTypes))
-          return mapped.right.value.value
-            ? rec({ kind: 'unary', op: 'not', value: mapped.left })
-            : mapped.left;
-      }
-      if (mapped.left.kind === 'lit' && mapped.left.value.kind === 'bool') {
-        if (isBoolExpr(mapped.right, expressionTypes))
-          return mapped.left.value.value
-            ? rec({ kind: 'unary', op: 'not', value: mapped.right })
-            : mapped.right;
       }
     }
     if (mapped.kind === 'bin' && mapped.op === 'and') {
@@ -237,23 +190,22 @@ function simplifyBoolExpr(
   return rec(expr);
 }
 
-interface ConjAtom {
-  readonly kind: 'eq' | 'neq' | 'bool' | 'other';
-  /** Canonical key of the tested subject (for eq/neq/bool) or the full expr (for other). */
-  readonly targetKey: string;
-  /** Canonical key of the whole atom expression (used for shared-guard factoring). */
-  readonly atomKey: string;
-  readonly litKey?: string;
-  readonly boolVal?: boolean;
-  readonly expr: Expr;
-}
+type ConjAtom =
+  | { readonly kind: 'eq' | 'neq'; readonly targetKey: string; readonly litKey: string | number }
+  | { readonly kind: 'bool'; readonly targetKey: string; readonly boolVal: boolean };
 
 type Conjunction = readonly ConjAtom[];
 /** Disjunctive normal form (null when too large / unknown to prove disjointness). */
 type Dnf = readonly Conjunction[] | null;
 
-function atomFromExpr(expr: Expr): ConjAtom {
-  const atomKey = exprKey(expr);
+/** Equality treats signed zeros alike, even in lists. Structural keys keep the bits for arithmetic. */
+function equalityKey(value: LiteralValue): string | number {
+  if (value.kind === 'number') return bitsToNumber(value.bits);
+  if (value.kind === 'numbers') return `ns:${value.values.map(bitsToNumber).join(',')}`;
+  return literalKey(value);
+}
+
+function atomFromExpr(expr: Expr): ConjAtom | undefined {
   if (expr.kind === 'bin' && (expr.op === 'eq' || expr.op === 'neq')) {
     const isEq = expr.op === 'eq';
     let subject: Expr | undefined;
@@ -270,17 +222,13 @@ function atomFromExpr(expr: Expr): ConjAtom {
         return {
           kind: 'bool',
           targetKey: exprKey(subject),
-          atomKey,
           boolVal: isEq ? lit.value : !lit.value,
-          expr,
         };
       }
       return {
         kind: isEq ? 'eq' : 'neq',
         targetKey: exprKey(subject),
-        atomKey,
-        litKey: literalKey(lit),
-        expr,
+        litKey: equalityKey(lit),
       };
     }
   }
@@ -290,13 +238,7 @@ function atomFromExpr(expr: Expr): ConjAtom {
       const flipped: Expr = { ...inner, op: inner.op === 'eq' ? 'neq' : 'eq' };
       return atomFromExpr(flipped);
     }
-    return {
-      kind: 'bool',
-      targetKey: exprKey(inner),
-      atomKey,
-      boolVal: false,
-      expr,
-    };
+    return { kind: 'bool', targetKey: exprKey(inner), boolVal: false };
   }
   if (
     expr.kind === 'prop' ||
@@ -307,15 +249,8 @@ function atomFromExpr(expr: Expr): ConjAtom {
     expr.kind === 'field' ||
     expr.kind === 'hasValue'
   ) {
-    return {
-      kind: 'bool',
-      targetKey: exprKey(expr),
-      atomKey,
-      boolVal: true,
-      expr,
-    };
+    return { kind: 'bool', targetKey: exprKey(expr), boolVal: true };
   }
-  return { kind: 'other', targetKey: atomKey, atomKey, expr };
 }
 
 /** Flatten top-level `and` conjunctions into ordered atomic expressions. */
@@ -348,7 +283,9 @@ function extractDnf(expr: Expr): Dnf {
     for (const a of l) for (const b of r) out.push([...a, ...b]);
     return out;
   }
-  return [[atomFromExpr(expr)]];
+  const atom = atomFromExpr(expr);
+  // An unrecognized test imposes no constraint we can use to prove disjointness.
+  return atom ? [[atom]] : [[]];
 }
 
 function conjunctionsContradict(a: Conjunction, b: Conjunction): boolean {

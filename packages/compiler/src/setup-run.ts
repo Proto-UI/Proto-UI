@@ -67,7 +67,7 @@ const usesSuper = (n: ts.Node): boolean =>
 // accessor of author source is not, so only author source refuses one.
 const ACCESSOR = 'The compiler cannot run a getter, setter or Proxy: it would run outside setup.';
 const authoredAccessor = (n: ts.Node): boolean =>
-  !isTrustedRuntimeImplementationSource(n.getSourceFile().fileName);
+  !isTrustedRuntimeImplementationSource(n.getSourceFile());
 const PRELUDE = `{ const no = function () { __pui_x('Setup cannot read the machine: its clock, randomness, locale or collector.'); };
 Math.random = Date = WeakRef = FinalizationRegistry = no.now = no.parse = no.UTC = no;
 Object.defineProperty(globalThis, 'Intl', { get: no });

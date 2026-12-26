@@ -337,7 +337,7 @@ function lowerAnatomyOrderCall(
       'anatomy',
       'partsOf',
       [env.text(fam.id), env.text(role)],
-      host.internParts(fam.id, role, expr)
+      host.internPart('parts', fam.id, role, expr)
     );
   }
   if (method === 'indexOfSelf' || method === 'idOfSelf')
@@ -422,12 +422,7 @@ function lowerPartsMethodCall(
       'anatomy',
       'at',
       [base.expr, idx.expr],
-      host.internType(`part:${dt.family}:${dt.role}`, () => ({
-        kind: 'part',
-        family: dt.family,
-        role: dt.role,
-        source: host.spanOf(expr),
-      }))
+      host.internPart('part', dt.family, dt.role, expr)
     );
   }
   if (method === 'indexOfId') {
@@ -755,8 +750,14 @@ export function lowerExpr(
       fail('producer/element-access', expr, 'Only statically indexed arrays are supported.');
     const base = lowerExpr(env, expr.expression),
       dt = lookupDataType(host.types, base.type);
-    if (dt?.kind === 'parts' && expr.name.text === 'length')
-      return capExpr(env, expr, 'anatomy', 'length', [base.expr], 'number');
+    if (expr.name.text === 'length') {
+      if (dt?.kind === 'parts')
+        return capExpr(env, expr, 'anatomy', 'length', [base.expr], 'number');
+      if (dt?.kind === 'text-list')
+        return capExpr(env, expr, 'list', 'length', [base.expr], 'number');
+      if (dt?.kind === 'number-list')
+        fail('producer/list-length', expr, 'Reading the length of a number list is unsupported.');
+    }
     if (env.isDisc(dt, expr.name.text))
       return env.typed({ kind: 'tag', value: base.expr, discriminant: expr.name.text }, 'text');
     return env.typed(

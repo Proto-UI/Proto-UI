@@ -232,6 +232,31 @@ test('source overrides bind effective bytes while stale disk and unreferenced fi
   );
 });
 
+test('a shared missing specifier retains the edge and diagnostic span of each sibling importer', (t) => {
+  const f = fixture(t);
+  const literal = "'./absent'";
+  const first = `import { label } from ${literal};`;
+  const second = `  export { label } from ${literal};`;
+  f.write(entry, first);
+  f.write(other, `\n${second}`);
+
+  const { sourceClosure, diagnostics } = f.analyze();
+  assert.equal(sourceClosure.complete, false);
+  assert.deepEqual(
+    sourceClosure.resolutions
+      .filter((edge) => edge.specifier === './absent' && edge.resolvedPath === null)
+      .map((edge) => edge.from),
+    [f.file(entry), f.file(other)]
+  );
+  assert.deepEqual(
+    diagnostics.filter((d) => d.ruleId === 'proto/source-closure').map((d) => d.location),
+    [
+      { file: f.file(entry), line: 1, column: first.indexOf(literal) + 1, length: literal.length },
+      { file: f.file(other), line: 2, column: second.indexOf(literal) + 1, length: literal.length },
+    ]
+  );
+});
+
 test('missing imported helper and missing root are reported as incomplete closures', (t) => {
   const f = fixture(t);
   const baseline = f.analyze();
