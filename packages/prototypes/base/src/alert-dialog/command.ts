@@ -70,7 +70,8 @@ export function setupAlertDialogCommand(
   });
   const command = setupOverlayCommand(def, familyDisabled);
   const accessible = asAccessible();
-  if (role === 'trigger') {
+  const isTrigger = role === 'trigger';
+  if (isTrigger) {
     const expanded = def.derive<boolean>('expanded', (read) => {
       const facts = read.get(dialog);
       return facts.kind === 'some' && facts.value.open;
@@ -90,9 +91,7 @@ export function setupAlertDialogCommand(
     if (facts.kind === 'none') return;
     const roots = run.anatomy.order.partsOf(ALERT_DIALOG_FAMILY, 'root');
     if (roots.length === 0) return;
-    roots
-      .at(0)
-      .call('requestFromCommand', reason === 'trigger.press' && !facts.value.open, reason, source);
+    roots.at(0).call('requestFromCommand', isTrigger && !facts.value.open, reason, source);
   };
   if (role === 'action') {
     const action = def.expose.event<{ reason: string }>('action');
@@ -113,7 +112,7 @@ export function setupAlertDialogCommand(
       )
     );
   } else {
-    const reason = role === 'trigger' ? 'trigger.press' : 'cancel.press';
+    const reason = isTrigger ? 'trigger.press' : 'cancel.press';
     const commit = (run: ActionContext, source: 'keyboard' | 'pointer') => {
       run.set(command.pressed, false);
       if (!run.get(command.disabled)) request(run, source, reason);
