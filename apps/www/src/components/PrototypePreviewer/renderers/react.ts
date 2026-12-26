@@ -1,3 +1,4 @@
+import { compiledInstances, compiledProps, type CompiledHost } from './compiled-framework';
 import type {
   ReactRuntime,
   createReactAdapter as CreateReactAdapter,
@@ -47,7 +48,8 @@ import {
 const reactComponentCache = new WeakMap<object, Map<string, any>>();
 
 export type ResolvedReactDemoModules = {
-  createReactAdapter: typeof CreateReactAdapter;
+  compiled: Map<string, CompiledHost>;
+  createReactAdapter?: typeof CreateReactAdapter;
   runtime: Awaited<ReturnType<typeof loadReact>>;
 };
 
@@ -67,12 +69,10 @@ export async function renderDemoReact(
 
   const { createReactAdapter, runtime } = modules;
   const { React, ReactDOM } = runtime;
-  const adapter = createReactAdapter({
-    ...React,
-    createPortal: ReactDOM.createPortal,
-  } as unknown as ReactRuntime);
+  let adapter: ReturnType<NonNullable<typeof createReactAdapter>> | undefined;
 
   const componentRefs = new Map<string, DemoInstance>();
+  const instances = compiledInstances(componentRefs, () => publicInstances?.schedule());
   const propsMap = new Map<string, Record<string, unknown>>();
   const surfaceStyles = new Map<string, DemoSurfaceStyle>();
   // DemoBoxAttrs are native string attributes, not React boolean/style props.
@@ -158,17 +158,26 @@ export async function renderDemoReact(
       );
     }
 
-    const proto = getPrototype(node.prototypeId);
-    const scopedCache = getScopedComponentCache(reactComponentCache, adapter);
-    const componentKey = `${node.prototypeId}:${node.rootTag ?? 'div'}`;
-    let Component = scopedCache.get(componentKey);
-    if (!Component) {
-      Component = adapter(proto as Prototype<PropsBaseType>, {
-        rootTag: node.rootTag,
-        createVisualSink: createPreviewMaterialSink,
-        residentMotion: { palette: createCanonicalMotionPalette },
-      });
-      scopedCache.set(componentKey, Component);
+    const compiled = modules.compiled.get(node.prototypeId);
+    let Component = compiled?.Component;
+    if (!compiled) {
+      if (!createReactAdapter) throw new Error(`Undeclared prototype ${node.prototypeId}`);
+      adapter ??= createReactAdapter({
+        ...React,
+        createPortal: ReactDOM.createPortal,
+      } as unknown as ReactRuntime);
+      const proto = getPrototype(node.prototypeId);
+      const scopedCache = getScopedComponentCache(reactComponentCache, adapter);
+      const componentKey = `${node.prototypeId}:${node.rootTag ?? 'div'}`;
+      Component = scopedCache.get(componentKey);
+      if (!Component) {
+        Component = adapter(proto as Prototype<PropsBaseType>, {
+          rootTag: node.rootTag,
+          createVisualSink: createPreviewMaterialSink,
+          residentMotion: { palette: createCanonicalMotionPalette },
+        });
+        scopedCache.set(componentKey, Component);
+      }
     }
     const kids = childNodes(node);
     // Refs are initialized with all authored props once. Reapplying node.props
@@ -178,12 +187,18 @@ export async function renderDemoReact(
     };
     if (node.ref) {
       mergedProps['data-demo-ref'] = node.ref;
-      mergedProps.ref = (instance: unknown) => {
-        if (!ownsLease(opt, lease)) return;
-        if (instance) componentRefs.set(node.ref!, instance as DemoInstance);
-        else componentRefs.delete(node.ref!);
-        publicInstances?.schedule();
-      };
+      if (compiled) {
+        mergedProps[compiled.facts.length ? 'ref' : 'previewRef'] = instances.bind(
+          node.ref,
+          compiled
+        );
+      } else
+        mergedProps.ref = (instance: unknown) => {
+          if (!ownsLease(opt, lease)) return;
+          if (instance) componentRefs.set(node.ref!, instance as DemoInstance);
+          else componentRefs.delete(node.ref!);
+          publicInstances?.schedule();
+        };
     }
     mergedProps.hostClassName = demoOwnerHostClass(mergedProps.hostClassName, owner);
     mergedProps.key = key;
@@ -193,7 +208,15 @@ export async function renderDemoReact(
     if (surfaceStyle) {
       mergedProps.surfaceStyle = normalizeReactSurfaceStyle(surfaceStyle, host.ownerDocument);
     }
-    return React.createElement(Component, mergedProps as Record<string, unknown>, ...kids);
+    const props = compiled
+      ? compiledProps(
+          compiled,
+          'react',
+          mergedProps,
+          node.ref ? () => instances.publish(node.ref!) : undefined
+        )
+      : mergedProps;
+    return React.createElement(Component, props as Record<string, unknown>, ...kids);
   }
 
   const root = (
@@ -221,6 +244,7 @@ export async function renderDemoReact(
         () => {
           propsMap.clear();
           surfaceStyles.clear();
+          instances.dispose();
           componentRefs.clear();
           renderedSlots.clear();
           for (const ref of Object.keys(refs)) delete refs[ref];
@@ -338,6 +362,7 @@ export async function renderDemoReact(
           (ref) => {
             propsMap.delete(ref);
             surfaceStyles.delete(ref);
+            instances.release(ref);
             componentRefs.delete(ref);
           }
         );

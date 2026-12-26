@@ -1,3 +1,4 @@
+import { loadCompiledHost, compiledProps } from '../renderers/compiled-framework';
 import runtimeUrls from 'virtual:proto-ui/runtime-retry-urls';
 import { retryableModule } from './retryable-module';
 import type { RuntimeAPI } from './ids';
@@ -25,7 +26,7 @@ type VueRuntimeModule = AdapterVueRuntime & {
 /**
  * Vue 运行时实现：
  * - 懒加载 Vue 依赖
- * - 使用 Proto UI 的 createVueAdapter() 适配 Prototype
+ * - 优先使用编译组件，其余原型走运行时适配器
  * - 维护宿主 app 的 mount / unmount 生命周期
  */
 export function createVueRuntime(load = loadVue): RuntimeAPI {
@@ -35,14 +36,19 @@ export function createVueRuntime(load = loadVue): RuntimeAPI {
 
     async mount(host, prototype, options) {
       const lease = claimHostMount(host);
-      const [Vue, { createVueAdapter }] = await Promise.all([
-        load(),
-        import('@proto.ui/adapter-vue'),
-      ]);
+      const Vue = await load();
+      if (!lease.isCurrent()) return;
+      const compiled = await loadCompiledHost('vue', prototype.name, Vue);
+      const adapter = compiled ? undefined : await import('@proto.ui/adapter-vue');
       if (!lease.isCurrent()) return;
 
-      const Component = createVueAdapter(Vue as unknown as AdapterVueRuntime)(prototype);
-      const app = Vue.createApp(Component, options?.props ?? {}) as VueApp;
+      const Component =
+        compiled?.Component ??
+        adapter!.createVueAdapter(Vue as unknown as AdapterVueRuntime)(prototype);
+      const app = Vue.createApp(
+        Component,
+        compiled ? compiledProps(compiled, 'vue', options?.props ?? {}) : (options?.props ?? {})
+      ) as VueApp;
       if (!lease.commit(() => app.unmount())) return;
 
       app.mount(host);

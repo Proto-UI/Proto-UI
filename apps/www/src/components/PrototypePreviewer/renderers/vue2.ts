@@ -1,3 +1,4 @@
+import { compiledInstances, compiledVue2Data, type CompiledHost } from './compiled-framework';
 import type { createVue2Adapter as CreateVue2Adapter } from '@proto.ui/adapter-vue2';
 import type { Prototype } from '@proto.ui/core';
 import { createCanonicalMotionPalette } from '../canonical-motion-palette';
@@ -47,7 +48,8 @@ import {
 const vue2ComponentCache = new WeakMap<object, Map<string, any>>();
 
 export type ResolvedVue2DemoModules = {
-  createVue2Adapter: typeof CreateVue2Adapter;
+  compiled: Map<string, CompiledHost>;
+  createVue2Adapter?: typeof CreateVue2Adapter;
   Vue: Awaited<ReturnType<typeof loadVue2>>;
   toVue2ComponentData: typeof ToVue2ComponentData;
   toVue2Runtime: typeof ToVue2Runtime;
@@ -77,9 +79,11 @@ export async function renderDemoVue2(
   let stopRefObservation: (() => void) | undefined;
 
   const { createVue2Adapter, Vue, toVue2ComponentData, toVue2Runtime } = modules;
-  const adapter = createVue2Adapter(toVue2Runtime(Vue));
+  let adapter: ReturnType<NonNullable<typeof createVue2Adapter>> | undefined;
 
   const componentRefs = new Map<string, DemoInstance>();
+  const instances = compiledInstances(componentRefs, () => publicInstances?.schedule());
+  const compiledRefs = new Map<string, CompiledHost>();
   const componentRefNames = new Set<string>();
   const surfaceStyles = new Map<string, DemoSurfaceStyle>();
   // All edits below already schedule a root render. Deep Vue observation would
@@ -129,17 +133,23 @@ export async function renderDemoVue2(
       );
     }
 
-    const proto = getPrototype(node.prototypeId);
-    const scopedCache = getScopedComponentCache(vue2ComponentCache, adapter);
-    const componentKey = `${node.prototypeId}:${node.rootTag ?? 'div'}`;
-    let Component = scopedCache.get(componentKey);
-    if (!Component) {
-      Component = adapter(proto as Prototype<PropsBaseType>, {
-        rootTag: node.rootTag,
-        createVisualSink: createPreviewMaterialSink,
-        residentMotion: { palette: createCanonicalMotionPalette },
-      });
-      scopedCache.set(componentKey, Component);
+    const compiled = modules.compiled.get(node.prototypeId);
+    let Component = compiled?.Component;
+    if (!compiled) {
+      if (!createVue2Adapter) throw new Error(`Undeclared prototype ${node.prototypeId}`);
+      adapter ??= createVue2Adapter(toVue2Runtime(Vue));
+      const proto = getPrototype(node.prototypeId);
+      const scopedCache = getScopedComponentCache(vue2ComponentCache, adapter);
+      const componentKey = `${node.prototypeId}:${node.rootTag ?? 'div'}`;
+      Component = scopedCache.get(componentKey);
+      if (!Component) {
+        Component = adapter(proto as Prototype<PropsBaseType>, {
+          rootTag: node.rootTag,
+          createVisualSink: createPreviewMaterialSink,
+          residentMotion: { palette: createCanonicalMotionPalette },
+        });
+        scopedCache.set(componentKey, Component);
+      }
     }
     const kids = childNodes(node, h);
     // Refs are initialized with all authored props once. Reapplying node.props
@@ -161,9 +171,20 @@ export async function renderDemoVue2(
     const data: ReturnType<typeof toVue2ComponentData> & {
       key: string | number | undefined;
       hook?: Record<string, (...args: any[]) => void>;
-    } = { ...toVue2ComponentData(mergedProps), key };
+    } = {
+      ...(compiled
+        ? compiledVue2Data(
+            compiled,
+            mergedProps,
+            node.ref ? () => instances.publish(node.ref!) : undefined
+          )
+        : toVue2ComponentData(mergedProps)),
+      key,
+    };
     if (node.ref) {
       data.ref = node.ref;
+      if (compiled) compiledRefs.set(node.ref, compiled);
+      else compiledRefs.delete(node.ref);
       // Preserve existing vnode hooks; Vue2 merges its component hooks with these.
       const hooks = data.hook ?? {};
       const mergedHooks = { ...hooks };
@@ -181,7 +202,10 @@ export async function renderDemoVue2(
     for (const ref of componentRefNames) {
       const value = rootVm.$refs?.[ref];
       const inst = Array.isArray(value) ? value[0] : value;
-      if (inst) componentRefs.set(ref, inst as DemoInstance);
+      const entry = compiledRefs.get(ref);
+      if (entry) {
+        instances.bind(ref, entry)(entry.facts.length ? inst?.handle : inst);
+      } else if (inst) componentRefs.set(ref, inst as DemoInstance);
       else componentRefs.delete(ref);
     }
   }
@@ -216,6 +240,7 @@ export async function renderDemoVue2(
           for (const ref of Object.keys(propsMap)) delete propsMap[ref];
           surfaceStyles.clear();
           componentRefNames.clear();
+          instances.dispose();
           componentRefs.clear();
           renderedSlots.clear();
           for (const ref of Object.keys(refs)) delete refs[ref];
@@ -309,7 +334,9 @@ export async function renderDemoVue2(
             delete propsMap[ref];
             surfaceStyles.delete(ref);
             componentRefNames.delete(ref);
+            instances.release(ref);
             componentRefs.delete(ref);
+            compiledRefs.delete(ref);
           }
         );
 

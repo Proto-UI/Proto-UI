@@ -4,6 +4,8 @@
   "version": "0.0.1",
   "scripts": {
     "generate:proto-ui-style": "node ./scripts/generate-cli-init-docs.mjs && node ../../packages/cli/bin/proto-ui.js theme shadcn --out ./src/styles/shadcn-theme.css && node ./scripts/generate-website-prototype-tokens.mjs && node ../../packages/cli/bin/proto-ui.js style --out ./src/styles/proto-ui-style.css --theme-import ./shadcn-theme.css --tokens-import ./proto-ui-tokens.generated.css",
+    "generate:framework-hosts": "node ./scripts/generate-compiled-framework-hosts.mjs",
+    "check:framework-hosts": "node ./scripts/generate-compiled-framework-hosts.mjs --check",
     "generate:compiled": "node ./scripts/generate-compiled-components.mjs",
     "check:compiled": "node ./scripts/generate-compiled-components.mjs --check",
     "generate:prototype-tokens": "corepack pnpm@10.32.1 run generate:proto-ui-style",

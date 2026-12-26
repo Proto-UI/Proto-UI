@@ -1,3 +1,4 @@
+import { loadCompiledHost, compiledProps } from '../renderers/compiled-framework';
 import runtimeUrls from 'virtual:proto-ui/runtime-retry-urls';
 import { retryableModule } from './retryable-module';
 import type { RuntimeAPI } from './ids';
@@ -42,7 +43,7 @@ type ReactRoot = {
 /**
  * React 运行时实现：
  * - 懒加载 React 依赖
- * - 使用 Proto UI 的 createReactAdapter() 适配 Prototype
+ * - 优先使用编译组件，其余原型走运行时适配器
  * - 维护宿主 root 的 mount / unmount 生命周期
  */
 export function createReactRuntime(load = loadReact): RuntimeAPI {
@@ -52,19 +53,23 @@ export function createReactRuntime(load = loadReact): RuntimeAPI {
 
     async mount(host, prototype, options) {
       const lease = claimHostMount(host);
-      const [{ React, ReactDOM }, { createReactAdapter }] = await Promise.all([
-        load(),
-        import('@proto.ui/adapter-react'),
-      ]);
+      const { React, ReactDOM } = await load();
+      if (!lease.isCurrent()) return;
+      const compiled = await loadCompiledHost('react', prototype.name, React, ReactDOM);
+      const adapter = compiled ? undefined : await import('@proto.ui/adapter-react');
       if (!lease.isCurrent()) return;
 
-      const adapter = createReactAdapter(React as any);
-      const Component = adapter(prototype);
+      const Component = compiled?.Component ?? adapter!.createReactAdapter(React as any)(prototype);
       const root = ReactDOM.createRoot(host) as ReactRoot;
       if (!lease.commit(() => root.unmount())) return;
 
       // 不使用 StrictMode，避免开发模式双重渲染。
-      root.render(React.createElement(Component, options?.props ?? {}));
+      root.render(
+        React.createElement(
+          Component,
+          compiled ? compiledProps(compiled, 'react', options?.props ?? {}) : (options?.props ?? {})
+        )
+      );
     },
 
     unmount(host) {

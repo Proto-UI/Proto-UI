@@ -1,3 +1,4 @@
+import stickyFooter from '../../content/docs/demo_components/dialog/demo-brutalist-dialog-sticky-footer.demo';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderDemo } from './demo-renderer';
 import { loadPrototypes } from './prototype-modules';
@@ -105,12 +106,18 @@ describe('one owner for migrated demo callbacks', () => {
       expect(f.refs.requestStatus!.textContent).toBe(
         family === 'base'
           ? 'Requested open (trigger); owner has not accepted it.'
-          : 'Pending request to expand (trigger). Click Accept to apply.'
+          : family === 'liquid'
+            ? 'Asked to open the invoice. Accept?'
+            : 'Pending request to expand (trigger). Click Accept to apply.'
       );
       f.refs.accept!.click();
       expect(f.props.mock.calls.filter(([ref]) => ref === 'controlled')).toHaveLength(1);
       expect(f.refs.requestStatus!.textContent).toBe(
-        family === 'base' ? 'Owner accepted: open.' : 'Invoice details are now expanded.'
+        family === 'base'
+          ? 'Owner accepted: open.'
+          : family === 'liquid'
+            ? 'The invoice is open.'
+            : 'Invoice details are now expanded.'
       );
     });
   }
@@ -225,3 +232,31 @@ describe('one owner for migrated demo callbacks', () => {
     expect((f.api.getExposes('calendar')?.month as { get(): string }).get()).toBe('2033-05');
   }, 20000);
 });
+
+for (const runtime of ['react', 'vue', 'vue2'] as const) {
+  it(`${runtime}: nested Dialog Close and Button share one physical trigger`, async () => {
+    const demo = stickyFooter as DemoSpec;
+    const ids = new Set<string>();
+    collectPrototypeIds(demo.root, ids);
+    await loadPrototypes([...ids]);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const rendered = await renderDemo({ runtime, host, demo });
+    cleanups.push(() => rendered.destroy());
+    const buttons = () =>
+      Array.from(document.querySelectorAll<HTMLElement>('button, [role=button]'));
+    await vi.waitFor(() =>
+      expect(buttons().some((el) => el.textContent === 'Sticky Footer')).toBe(true)
+    );
+    const trigger = buttons().find((el) => el.textContent === 'Sticky Footer')!;
+    trigger.click();
+    await vi.waitFor(() => expect(trigger.getAttribute('aria-expanded')).toBe('true'));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const close = buttons().filter((el) => el.textContent === 'Close');
+    expect(close).toHaveLength(1);
+    expect(close[0].parentElement!.tabIndex).toBe(-1);
+    expect(close[0].tabIndex).toBe(0);
+    close[0].click();
+    await vi.waitFor(() => expect(trigger.getAttribute('aria-expanded')).toBe('false'));
+  }, 15000);
+}

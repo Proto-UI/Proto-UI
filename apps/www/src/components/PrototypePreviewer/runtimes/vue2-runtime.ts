@@ -1,3 +1,4 @@
+import { loadCompiledHost, compiledVue2Data } from '../renderers/compiled-framework';
 import runtimeUrls from 'virtual:proto-ui/runtime-retry-urls';
 import { retryableModule } from './retryable-module';
 import type { RuntimeAPI } from './ids';
@@ -97,16 +98,22 @@ export function createVue2Runtime(load = loadVue2): RuntimeAPI {
 
     async mount(host, prototype, options) {
       const lease = claimHostMount(host);
-      const [Vue, { createVue2Adapter }] = await Promise.all([
-        load(),
-        import('@proto.ui/adapter-vue2'),
-      ]);
+      const Vue = await load();
+      if (!lease.isCurrent()) return;
+      const compiled = await loadCompiledHost('vue2', prototype.name, Vue);
+      const adapter = compiled ? undefined : await import('@proto.ui/adapter-vue2');
       if (!lease.isCurrent()) return;
 
-      const Component = createVue2Adapter(toVue2Runtime(Vue))(prototype);
+      const Component =
+        compiled?.Component ?? adapter!.createVue2Adapter(toVue2Runtime(Vue))(prototype);
       const Root = Vue.extend({
         render(h: any) {
-          return h(Component, toVue2ComponentData(options?.props ?? {}));
+          return h(
+            Component,
+            compiled
+              ? compiledVue2Data(compiled, options?.props ?? {})
+              : toVue2ComponentData(options?.props ?? {})
+          );
         },
       });
 
