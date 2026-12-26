@@ -219,3 +219,15 @@
   --site-surface-border-width: 1px;
   --docs-code-radius: 1rem;
 }
+
+/* Prototype hover/press hit envelopes add `relative`; keep a caller's explicit
+   non-static positioning authoritative on compiled site button hosts. */
+[data-site-button][class~='absolute'] {
+  position: absolute;
+}
+[data-site-button][class~='fixed'] {
+  position: fixed;
+}
+[data-site-button][class~='sticky'] {
+  position: sticky;
+}
