@@ -1,10 +1,12 @@
 import { lstat, readdir, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {
-  compileUnit,
+  emitPrepared,
   OUTPUT_EXTENSIONS,
+  prepareSource,
   type Compilation,
   type FailureKind,
+  type PreparedUnit,
   type Seen,
   type UnitDiagnostic,
 } from './compile.ts';
@@ -306,27 +308,41 @@ export class Session {
     const shared: UnitState[] = [];
     const compiled = new Map<string, Compilation>();
     const elapsed = new Map<string, number>();
-    for (const state of batch) {
-      // A shared module that was refused before, compiled again for a unit of this batch.
-      if (compiled.has(state.unit.key)) continue;
-      const kept = requested.has(state.unit.key) ? undefined : this.#refused.get(state.unit.key);
-      if (kept) {
-        compiled.set(state.unit.key, kept.result);
-        elapsed.set(state.unit.key, 0);
-        continue;
-      }
-      const started = performance.now();
-      const result = await compileUnit(this.project, state.unit, audit);
-      state.inputs = new Set(result.inputs);
-      state.dependencies = result.dependencies;
-      compiled.set(state.unit.key, result);
-      elapsed.set(state.unit.key, performance.now() - started);
-      if (!result.ok) continue;
-      for (const [module, text] of this.#share(state.unit, result)) {
-        if (!compiled.has(module.unit.key) && !inBatch.has(module)) shared.push(module);
-        compiled.set(module.unit.key, text);
-        elapsed.set(module.unit.key, 0);
-        requested.add(module.unit.key);
+    for (let index = 0; index < batch.length; ) {
+      const source = batch[index]!.unit.source;
+      const prepare = prepareSource(this.project, source, batch[index + 1]?.unit.source === source);
+      const pending: { state: UnitState; job: PreparedUnit; prepared: number }[] = [];
+      do {
+        const state = batch[index++]!;
+        const key = state.unit.key;
+        if (compiled.has(key)) continue;
+        const kept = requested.has(key) ? undefined : this.#refused.get(key);
+        if (kept) {
+          compiled.set(key, kept.result);
+          elapsed.set(key, 0);
+          continue;
+        }
+        const started = performance.now();
+        const job = prepare(state.unit);
+        state.inputs = new Set(job.inputs);
+        state.dependencies = job.dependencies;
+        pending.push({ state, job, prepared: performance.now() - started });
+      } while (batch[index]?.unit.source === source);
+
+      for (const { state, job, prepared } of pending) {
+        // A shared module may already have been produced by an earlier unit in this group.
+        if (compiled.has(state.unit.key)) continue;
+        const started = performance.now();
+        const result = await emitPrepared(this.project, state.unit, job, audit);
+        compiled.set(state.unit.key, result);
+        elapsed.set(state.unit.key, prepared + performance.now() - started);
+        if (!result.ok) continue;
+        for (const [module, text] of this.#share(state.unit, result)) {
+          if (!compiled.has(module.unit.key) && !inBatch.has(module)) shared.push(module);
+          compiled.set(module.unit.key, text);
+          elapsed.set(module.unit.key, 0);
+          requested.add(module.unit.key);
+        }
       }
     }
     batch.push(...shared);
