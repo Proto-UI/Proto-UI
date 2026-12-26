@@ -58,13 +58,13 @@ type ScopeBridgeRecord = {
 
 const scopeBridges = new WeakMap<HTMLElement, ScopeBridgeRecord>();
 
-function normalizeStyleChoice04(value: unknown): StyleScopeValue04 {
+export function normalizeStyleChoice04(value: unknown): StyleScopeValue04 {
   if (value === undefined || value === null || value === 'inherit') return 'inherit';
   if (value === 'new-york') return 'new-york-v4';
   if (typeof value === 'string' && VALID_SHADCN_STYLE_IDS.has(value)) {
     return value as StyleScopeValue04;
   }
-  return 'inherit';
+  throw new Error(`[shadcn-style-scope] Unknown style: ${String(value)}`);
 }
 
 function findAncestorBridge(el: HTMLElement): ScopeBridgeRecord | undefined {

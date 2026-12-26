@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  colorSchemeObserver,
   createDefaultWebPreferenceSource,
   PreferenceObserver,
   type WebPreferenceSource,
@@ -372,5 +373,146 @@ describe('PreferenceObserver lifecycle', () => {
 
     life3.abort();
     expect(unsubC).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('colorSchemeObserver', () => {
+  const scheme = 'preference.colorScheme';
+  it('shares media and markers with mixed observers until the last release', async () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const doc = frame.contentDocument!,
+      view = doc.defaultView!;
+    const root = doc.createElement('div'),
+      life = new AbortController();
+    const native = view.matchMedia.bind(view),
+      media: MediaQueryList[] = [];
+    vi.spyOn(view, 'matchMedia').mockImplementation((query) => {
+      const item = native(query);
+      Object.defineProperty(item, 'matches', { value: query.endsWith(': light)') });
+      vi.spyOn(item, 'removeEventListener');
+      media.push(item);
+      return item;
+    });
+    const single = colorSchemeObserver(),
+      values: string[] = [];
+    const mixed = createDefaultWebPreferenceSource(undefined, doc)!;
+    const notify = vi.fn();
+    try {
+      single.attach(root, life.signal, ([value]) => values.push(value!));
+      const off = mixed.subscribe(
+        [scheme, scheme, 'preference.controlProfile'],
+        notify,
+        life.signal
+      );
+      expect(media).toHaveLength(4);
+      doc.documentElement.dataset.theme = 'light';
+      doc.documentElement.classList.add('dark');
+      doc.documentElement.dataset.controlProfile = 'fine';
+      await vi.waitFor(() => expect(values).toEqual(['light', 'dark']));
+      expect(mixed.get(scheme)).toBe('dark');
+      expect(notify).toHaveBeenCalledOnce();
+      off();
+      off();
+      for (const item of media.slice(0, 2)) expect(item.removeEventListener).not.toHaveBeenCalled();
+      doc.documentElement.classList.remove('dark');
+      await vi.waitFor(() => expect(values).toEqual(['light', 'dark', 'light']));
+      expect(notify).toHaveBeenCalledOnce();
+      life.abort();
+      for (const item of media) expect(item.removeEventListener).toHaveBeenCalledOnce();
+    } finally {
+      life.abort();
+      vi.restoreAllMocks();
+      frame.remove();
+    }
+  });
+  it('drops queued samples and old media callbacks across release and reacquisition', async () => {
+    const root = document.createElement('div'),
+      observer = colorSchemeObserver();
+    let dark = false;
+    const invalidate: (() => void)[] = [];
+    const native = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = native(query);
+      Object.defineProperty(list, 'matches', { get: () => query.endsWith(': dark)') === dark });
+      vi.spyOn(list, 'addEventListener').mockImplementation((_name, listener) => {
+        invalidate.push(listener as () => void);
+      });
+      return list;
+    });
+    const a = new AbortController(),
+      b = new AbortController(),
+      values: string[] = [];
+    try {
+      observer.attach(root, a.signal, () => {});
+      invalidate[0]!();
+      a.abort();
+      observer.attach(root, b.signal, ([value]) => values.push(value!));
+      dark = true;
+      invalidate[0]!();
+      await Promise.resolve();
+      expect(values).toEqual(['light']);
+      invalidate[2]!();
+      await Promise.resolve();
+      expect(values).toEqual(['light', 'dark']);
+    } finally {
+      a.abort();
+      b.abort();
+      vi.restoreAllMocks();
+    }
+  });
+  it('discards superseded reads, ignores late notifications and retires reentrant leases once', () => {
+    const root = document.createElement('div'),
+      life = new AbortController(),
+      observer = colorSchemeObserver();
+    const values: string[] = [],
+      release = vi.fn(),
+      cancel = vi.fn();
+    const replacement: WebPreferenceSource = { get: () => 'dark', subscribe: vi.fn(() => release) };
+    let late!: () => void;
+    observer.attach(root, life.signal, ([v]) => values.push(v!), {
+      get() {
+        observer.update(replacement);
+        return 'light';
+      },
+      subscribe(keys, notify) {
+        expect(keys).toEqual([scheme]);
+        late = notify;
+        notify();
+        return cancel;
+      },
+    });
+    late();
+    observer.update(replacement);
+    expect(values).toEqual(['dark']);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(replacement.subscribe).toHaveBeenCalledOnce();
+    const aborted = vi.fn();
+    observer.update({
+      get: () => 'light',
+      subscribe() {
+        life.abort();
+        return aborted;
+      },
+    });
+    expect(release).toHaveBeenCalledOnce();
+    expect(aborted).toHaveBeenCalledOnce();
+    expect(values).toEqual(['dark']);
+  });
+  it('keeps the innermost binding when a disposer replaces its successor', () => {
+    const life = new AbortController(),
+      observer = colorSchemeObserver(),
+      values: string[] = [];
+    const release = vi.fn(),
+      skipped = vi.fn(() => () => {});
+    observer.attach(document.createElement('div'), life.signal, ([v]) => values.push(v!), {
+      get: () => 'light',
+      subscribe: () => () => observer.update({ get: () => 'unknown', subscribe: () => release }),
+    });
+    observer.update({ get: () => 'dark', subscribe: skipped });
+    life.abort();
+    expect(skipped).not.toHaveBeenCalled();
+    expect(release).toHaveBeenCalledOnce();
+    expect(values).toEqual(['light', 'unknown']);
   });
 });

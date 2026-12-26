@@ -114,7 +114,7 @@ export function createPassiveShellComposition(options: {
       const prototypeId = options.prototypeId(request.selection.projectionFamilyId);
       const compiled = await isCompiledLeaf(options.runtime, prototypeId);
       if (!alive) throw new Error('Passive shell composition disposed');
-      await loadPrototypes(compiled ? [] : [prototypeId]);
+      if (!compiled) await loadPrototypes([prototypeId]);
       if (!alive) throw new Error('Passive shell composition disposed');
       const automaticMaterialScene = options.automaticMaterialScene?.();
       const host = document.createElement('div');

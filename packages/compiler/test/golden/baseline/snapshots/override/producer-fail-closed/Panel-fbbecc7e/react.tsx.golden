@@ -11,9 +11,7 @@ export interface PanelHandle extends PanelProjection {
     read(): ActionDispatch<number>;
 }
 const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     function read(): ActionDispatch<number> {
         if (!$owner.active())
             return disposed;

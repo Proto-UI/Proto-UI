@@ -90,7 +90,7 @@ class ShadcnSelectViewport extends HTMLElement {
     #view: ShadcnSelectViewportView | undefined;
     #open(): ShadcnSelectViewportView {
         const $part_fam_0 = new PartParticipant<Base_selectParts, "viewport">("viewport", false);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         const context_shadcn_select_visual_04 = () => {
@@ -98,7 +98,7 @@ class ShadcnSelectViewport extends HTMLElement {
         };
         const $owner = new LiveInputs(() => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnSelectViewport.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04,
+            $ctx: $ctx,
             context_shadcn_select_visual_04: context_shadcn_select_visual_04
         }));
         $owner.read();
@@ -119,7 +119,7 @@ class ShadcnSelectViewport extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             this.#hostRoot.classes(["relative flex-1 min-h-0 overflow-hidden overflow-y-auto", $s === "new-york-v4" ? "p-1" : "p-0", $s === "new-york-v4" && context_shadcn_select_visual_04().position === "popper" ? "w-full min-w-[var(--proto-ui-anchor-width)] scroll-my-1" : ""].filter(Boolean).join(" "));
         };
         return this.#view = {

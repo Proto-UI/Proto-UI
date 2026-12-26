@@ -26,9 +26,7 @@ export interface TaskNamesHandle extends TaskNamesProjection {
     "cancel-load"(): ActionDispatch<void>;
 }
 const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [value, set_value] = useState<number>(() => 0);
     const valueRef = useRef(value);
     const [other, set_other] = useState<number>(() => 0);

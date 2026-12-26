@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, obser
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
     readonly root: {};
     readonly legend: {};
@@ -99,7 +99,7 @@ class BrutalistFieldsetLegend extends HTMLElement {
         const context_base_fieldset = () => {
             return this.#ctx0.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = retainInputs(($prev?: unknown) => ({
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "legend", ["legend", "label"]),
             context_base_fieldset: context_base_fieldset
         }));

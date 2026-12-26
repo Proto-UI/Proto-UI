@@ -190,6 +190,7 @@ export function lowerLocalModule(
       hasChildren,
       hasEvents: Boolean(click || hasElementActivate(body)),
       hasOwner: hasOwnerLease,
+      needsRetentionMarker: hasHandle || body.tasks.length > 0,
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
     });
@@ -523,7 +524,8 @@ function lowerLocalBody(input: LowerLocalBodyInput): readonly ts.Statement[] {
       ctx,
       geometryResult.followers,
       nativeControl.nativeControlVar,
-      controllers
+      controllers,
+      publishSegment
     );
     setupMaterialSurface(ctx, geometryResult.helpers);
     emitProjectionsActionsAndHandle(ctx, {

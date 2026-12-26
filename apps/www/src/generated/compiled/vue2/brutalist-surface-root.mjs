@@ -2,7 +2,7 @@
 // packages/prototypes/brutalist/src/surface/root.proto.ts
 import{LiveInputs,committed,deferAction,disposed,observeNativeAction}from"@proto.ui/compiler/support/actions";import{bindViewEpoch}from"@proto.ui/compiler/support/elements";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
-import{fallbackInputs,hasVueProp,prevProp,readFallbackBool,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";function bind(runtime,dom){
+import{hasVueProp,prevProp,readFallbackBool,readFallbackEnum,readText,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){
 const Vue=runtime,$tw=new Map([["default","rounded-base"],["none","rounded-none"],["sm","rounded-sm"],["md","rounded-md"],["lg","rou\
 nded-lg"],["xl","rounded-xl"],["full","rounded-full"]]),$tw_2=new Map([["transparent","bg-transparent text-foreground"],["outline","\
 bg-background text-foreground"],["secondary","bg-secondary-background text-foreground"],["muted","bg-muted text-foreground"],["accen\
@@ -10,38 +10,37 @@ t","bg-canary text-canary-foreground"],["solid","bg-main text-main-foreground"]]
 return Vue.extend({name:"BrutalistSurfaceRoot",props:{variant:{type:null,default:void 0},radius:{type:null,default:void 0},border:{type:null,
 default:void 0},elevation:{type:null,default:void 0},transitionState:{type:null,default:void 0},fade:{type:null,default:void 0},hovered:{
 type:null,default:void 0},focusVisible:{type:null,default:void 0},pressed:{type:null,default:void 0},current:{type:null,default:void 0},
-preferenceSource:{type:null,default:void 0}},data(){const $vm=this,$owner=new LiveInputs(fallbackInputs($prev=>({variant:readFallbackEnum(
-hasVueProp($vm.$options.propsData,"variant","variant","variant"),$vm.variant,prevProp($prev,"variant"),"outline",["transparent","out\
-line","secondary","muted","accent","solid","scrim"]),radius:readFallbackEnum(hasVueProp($vm.$options.propsData,"radius","radius","ra\
-dius"),$vm.radius,prevProp($prev,"radius"),"default",["default","none","sm","md","lg","xl","full"]),border:readFallbackEnum(hasVueProp(
-$vm.$options.propsData,"border","border","border"),$vm.border,prevProp($prev,"border"),"all",["all","bottom","none"]),elevation:readFallbackEnum(
-hasVueProp($vm.$options.propsData,"elevation","elevation","elevation"),$vm.elevation,prevProp($prev,"elevation"),"none",["none","rai\
-sed"]),transitionState:readFallbackEnum(hasVueProp($vm.$options.propsData,"transitionState","transitionState","transition-state"),$vm.
-transitionState,prevProp($prev,"transitionState"),"entered",["closed","preparing","entering","entered","leaving"]),fade:readFallbackBool(
-hasVueProp($vm.$options.propsData,"fade","fade","fade"),$vm.fade,prevProp($prev,"fade"),!1),hovered:readFallbackBool(hasVueProp($vm.
-$options.propsData,"hovered","hovered","hovered"),$vm.hovered,prevProp($prev,"hovered"),!1),focusVisible:readFallbackBool(hasVueProp(
-$vm.$options.propsData,"focusVisible","focusVisible","focus-visible"),$vm.focusVisible,prevProp($prev,"focusVisible"),!1),pressed:readFallbackBool(
-hasVueProp($vm.$options.propsData,"pressed","pressed","pressed"),$vm.pressed,prevProp($prev,"pressed"),!1),current:readFallbackBool(
-hasVueProp($vm.$options.propsData,"current","current","current"),$vm.current,prevProp($prev,"current"),!1),preferenceSource:$vm.preferenceSource})));
-$owner.read();const preference_reducedMotion=Vue.observable({value:"unknown"}),$preferences=new PreferenceObserver(["preference.redu\
-cedMotion"]);function publishPreferences(value0){if(!$owner.active())return disposed;readText(value0,"BrutalistSurfaceRoot.publishPr\
-eferences.value0");const $run=()=>(preference_reducedMotion.value=value0,committed);return deferAction?deferAction($owner,$run):$run()}
-const $viewEpoch=bindViewEpoch((_root,$signal)=>{$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences(
-$preferenceValues[0]))},$owner.read().preferenceSource)});return Object.defineProperty($vm,BrutalistSurfaceRootKey,{value:{render:h=>{
-const $renderInputs=$owner.read(),$t=[];$renderInputs.elevation==="raised"&&($renderInputs.fade||(preference_reducedMotion.value==="\
-no-preference"?$t.push("transition-all","duration-200","ease-[cubic-bezier(0.34,1.8,0.64,1)]"):$t.push("transition-none"))),$renderInputs.
-variant==="scrim"&&$t.push("bg-black/80"),$renderInputs.fade&&($t.push("surface-fade"),$renderInputs.transitionState==="closed"||$renderInputs.
-transitionState==="preparing"||$renderInputs.transitionState==="leaving"?$t.push("opacity-0"):($renderInputs.transitionState==="ente\
-ring"||$renderInputs.transitionState==="entered")&&$t.push("opacity-100"));const $m=$tw.get($renderInputs.radius);$m&&$t.push($m),$renderInputs.
-border==="all"?$t.push("border-2","border-border"):$renderInputs.border==="bottom"?$t.push("border-b-2","border-border"):$renderInputs.
-border==="none"&&$t.push("border-0");const $m_2=$tw_2.get($renderInputs.variant);return $m_2&&$t.push(...$m_2.split(" ")),$renderInputs.
-elevation==="raised"&&$t.push("shadow-[4px_4px_0_0_#000]"),$renderInputs.focusVisible&&$t.push(..."forced-colors-focus-outline ring-\
-2 ring-ring ring-offset-2 ring-offset-background".split(" ")),$renderInputs.elevation==="raised"&&($renderInputs.hovered&&$t.push(..."\
-translate-x-0.5 translate-y-0.5 shadow-[2px_2px_0_0_#000] duration-100 ease-out".split(" ")),$renderInputs.pressed&&$t.push(..."tran\
-slate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out".split(" "))),($renderInputs.variant==="outline"||$renderInputs.
-variant==="transparent")&&($renderInputs.hovered||$renderInputs.current)&&$t.push("bg-muted","text-foreground"),h("div",{class:mergeTwTokensV0(
-$t).tokens.join(" ")},[...$vm.$slots.default??[]])},created(){$vm.$watch(()=>[$vm.preferenceSource],()=>$preferences.update($vm.preferenceSource),
-{immediate:!0})},mounted(){$viewEpoch($vm.$el)},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){$viewEpoch(
-null),$owner.release()}}}),{}},render(h){return readBrutalistSurfaceRootOwner(this).render(h)},created(){readBrutalistSurfaceRootOwner(
-this).created()},mounted(){readBrutalistSurfaceRootOwner(this).mounted()},activated(){readBrutalistSurfaceRootOwner(this).activated()},
-deactivated(){readBrutalistSurfaceRootOwner(this).deactivated()},beforeDestroy(){readBrutalistSurfaceRootOwner(this).beforeDestroy()}})}export{bind as default};
+preferenceSource:{type:null,default:void 0}},data(){const $vm=this,$owner=new LiveInputs(retainInputs($prev=>({variant:readFallbackEnum(
+hasVueProp($vm.$options.propsData,"variant"),$vm.variant,prevProp($prev,"variant"),"outline",["transparent","outline","secondary","m\
+uted","accent","solid","scrim"]),radius:readFallbackEnum(hasVueProp($vm.$options.propsData,"radius"),$vm.radius,prevProp($prev,"radi\
+us"),"default",["default","none","sm","md","lg","xl","full"]),border:readFallbackEnum(hasVueProp($vm.$options.propsData,"border"),$vm.
+border,prevProp($prev,"border"),"all",["all","bottom","none"]),elevation:readFallbackEnum(hasVueProp($vm.$options.propsData,"elevati\
+on"),$vm.elevation,prevProp($prev,"elevation"),"none",["none","raised"]),transitionState:readFallbackEnum(hasVueProp($vm.$options.propsData,
+"transitionState","transition-state"),$vm.transitionState,prevProp($prev,"transitionState"),"entered",["closed","preparing","enterin\
+g","entered","leaving"]),fade:readFallbackBool(hasVueProp($vm.$options.propsData,"fade"),$vm.fade,prevProp($prev,"fade"),!1),hovered:readFallbackBool(
+hasVueProp($vm.$options.propsData,"hovered"),$vm.hovered,prevProp($prev,"hovered"),!1),focusVisible:readFallbackBool(hasVueProp($vm.
+$options.propsData,"focusVisible","focus-visible"),$vm.focusVisible,prevProp($prev,"focusVisible"),!1),pressed:readFallbackBool(hasVueProp(
+$vm.$options.propsData,"pressed"),$vm.pressed,prevProp($prev,"pressed"),!1),current:readFallbackBool(hasVueProp($vm.$options.propsData,
+"current"),$vm.current,prevProp($prev,"current"),!1),preferenceSource:$vm.preferenceSource})));$owner.read();const preference_reducedMotion=Vue.
+observable({value:"unknown"}),$preferences=new PreferenceObserver(["preference.reducedMotion"]);function publishPreferences(value0){
+if(!$owner.active())return disposed;readText(value0,"BrutalistSurfaceRoot.publishPreferences.value0");const $run=()=>(preference_reducedMotion.
+value=value0,committed);return deferAction?deferAction($owner,$run):$run()}const $viewEpoch=bindViewEpoch((_root,$signal)=>{$preferences.
+attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource)});
+return Object.defineProperty($vm,BrutalistSurfaceRootKey,{value:{render:h=>{const $renderInputs=$owner.read(),$t=[];$renderInputs.elevation===
+"raised"&&($renderInputs.fade||(preference_reducedMotion.value==="no-preference"?$t.push("transition-all","duration-200","ease-[cubi\
+c-bezier(0.34,1.8,0.64,1)]"):$t.push("transition-none"))),$renderInputs.variant==="scrim"&&$t.push("bg-black/80"),$renderInputs.fade&&
+($t.push("surface-fade"),$renderInputs.transitionState==="closed"||$renderInputs.transitionState==="preparing"||$renderInputs.transitionState===
+"leaving"?$t.push("opacity-0"):($renderInputs.transitionState==="entering"||$renderInputs.transitionState==="entered")&&$t.push("opa\
+city-100"));const $m=$tw.get($renderInputs.radius);$m&&$t.push($m),$renderInputs.border==="all"?$t.push("border-2","border-border"):
+$renderInputs.border==="bottom"?$t.push("border-b-2","border-border"):$renderInputs.border==="none"&&$t.push("border-0");const $m_2=$tw_2.
+get($renderInputs.variant);return $m_2&&$t.push(...$m_2.split(" ")),$renderInputs.elevation==="raised"&&$t.push("shadow-[4px_4px_0_0\
+_#000]"),$renderInputs.focusVisible&&$t.push(..."forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".
+split(" ")),$renderInputs.elevation==="raised"&&($renderInputs.hovered&&$t.push(..."translate-x-0.5 translate-y-0.5 shadow-[2px_2px_\
+0_0_#000] duration-100 ease-out".split(" ")),$renderInputs.pressed&&$t.push(..."translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] du\
+ration-100 ease-out".split(" "))),($renderInputs.variant==="outline"||$renderInputs.variant==="transparent")&&($renderInputs.hovered||
+$renderInputs.current)&&$t.push("bg-muted","text-foreground"),h("div",{class:mergeTwTokensV0($t).tokens.join(" ")},[...$vm.$slots.default??
+[]])},created(){$vm.$watch(()=>[$vm.preferenceSource],()=>$preferences.update($vm.preferenceSource),{immediate:!0})},mounted(){$viewEpoch(
+$vm.$el)},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){$viewEpoch(null),$owner.release()}}}),{}},
+render(h){return readBrutalistSurfaceRootOwner(this).render(h)},created(){readBrutalistSurfaceRootOwner(this).created()},mounted(){readBrutalistSurfaceRootOwner(
+this).mounted()},activated(){readBrutalistSurfaceRootOwner(this).activated()},deactivated(){readBrutalistSurfaceRootOwner(this).deactivated()},
+beforeDestroy(){readBrutalistSurfaceRootOwner(this).beforeDestroy()}})}export{bind as default};

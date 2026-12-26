@@ -2,8 +2,8 @@ import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sen
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
-import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createNativeContext, createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -21,7 +21,7 @@ interface Floating_partsParts {
 const OpenId = Symbol();
 const Open = createNativeContext<boolean, typeof OpenId>(OpenId, "open", $contextValue => readBool($contextValue, "Context \"open\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 const CaptionId = Symbol();
-const Caption = createNativeContext<string, typeof CaptionId>(CaptionId, "caption", $contextValue => readText($contextValue, "Context \"caption\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const Caption = createTextContext(CaptionId, "caption");
 export { Caption as Caption };
 const Floating_partsDomain = createContext<PartDomain<Floating_partsParts> | undefined>(undefined);
 export interface LayersProps {
@@ -93,10 +93,9 @@ function Trigger(props_2: TriggerProps) {
     useLayoutEffect(() => $part_fam_0.bind($inj_part_fam_0), [$inj_part_fam_0]);
     const label = Object.hasOwn(props_2, "label") ? readText(props_2.label, "Trigger.label") : "Open";
     const puiTriggerParent = props_2.puiTriggerParent;
-    const $owner_2 = useRetainedInputs({
+    const $owner_2 = usePublishedInputs({
         label: label,
-        puiTriggerParent: puiTriggerParent,
-        className: props_2.className
+        puiTriggerParent: puiTriggerParent
     });
     const [$triggerRoute] = useState(() => new TriggerRoute());
     function activate(): ActionDispatch<void> {
@@ -128,8 +127,7 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_3, ref) => {
     const [$part_fam_0_2] = useState(() => new PartParticipant<Floating_partsParts, "root">("root", true));
     const label_2 = Object.hasOwn(props_3, "label") ? readText(props_3.label, "Group.label") : "outer";
     const $owner_3 = useRetainedInputs({
-        label: label_2,
-        className: props_3.className
+        label: label_2
     });
     const [open_2, set_open] = useState<boolean>(() => false);
     const openRef = useRef(open_2);
@@ -239,10 +237,9 @@ function Panel(props_5: PanelProps) {
     const context_openValue = useContextSnapshot(context_open);
     const destination = Object.hasOwn(props_5, "destination") ? readText(props_5.destination, "Panel.destination") : "";
     const exitMs = Object.hasOwn(props_5, "exitMs") ? readNumber(props_5.exitMs, "Panel.exitMs") : 0;
-    const $owner_5 = useRetainedInputs({
+    const $owner_5 = usePublishedInputs({
         destination: destination,
         exitMs: exitMs,
-        className: props_5.className,
         $signal_positioned: readCallback(props_5.onPositioned, "Panel.onPositioned"),
         context_open: context_open
     });
@@ -340,11 +337,10 @@ function Dialog(props_6: DialogProps) {
     const destination_2 = Object.hasOwn(props_6, "destination") ? readText(props_6.destination, "Dialog.destination") : "";
     const exitMs_2 = Object.hasOwn(props_6, "exitMs") ? readNumber(props_6.exitMs, "Dialog.exitMs") : 0;
     const focusDismiss = Object.hasOwn(props_6, "focusDismiss") ? readBool(props_6.focusDismiss, "Dialog.focusDismiss") : false;
-    const $owner_6 = useRetainedInputs({
+    const $owner_6 = usePublishedInputs({
         destination: destination_2,
         exitMs: exitMs_2,
         focusDismiss: focusDismiss,
-        className: props_6.className,
         context_open_2: context_open_2
     });
     const [$geometry_2] = useState(() => new ViewGeometry());

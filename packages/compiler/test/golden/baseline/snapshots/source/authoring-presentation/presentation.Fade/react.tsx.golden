@@ -1,6 +1,6 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -37,11 +37,10 @@ function Fade(props: FadeProps) {
     const shown = Object.hasOwn(props, "shown") ? readBool(props.shown, "Fade.shown") : true;
     const ms = Object.hasOwn(props, "ms") ? readNumber(props.ms, "Fade.ms") : 80;
     const noise = Object.hasOwn(props, "noise") ? readNumber(props.noise, "Fade.noise") : 0;
-    const $owner = useRetainedInputs({
+    const $owner = usePublishedInputs({
         shown: shown,
         ms: ms,
         noise: noise,
-        className: props.className,
         $signal_changed: readCallback(props.onChanged, "Fade.onChanged")
     });
     const [$geometry] = useState(() => new ViewGeometry());

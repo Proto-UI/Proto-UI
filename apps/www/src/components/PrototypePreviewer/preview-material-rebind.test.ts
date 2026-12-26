@@ -2,10 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { EffectsPort } from '@proto.ui/core';
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
 import { notifyWebPortalProjection, beginWebPortalMaterialEpoch } from '@proto.ui/adapter-base';
-import {
-  createPreviewMaterialSink,
-  registerPreviewMaterialProvider,
-} from './preview-material-provider';
+import { createPreviewMaterialSink } from './preview-material-sink';
+import { registerPreviewMaterialProvider } from './preview-material-provider';
 const releases: Array<() => void> = [];
 afterEach(() => {
   for (const fn of releases.splice(0).reverse()) fn();

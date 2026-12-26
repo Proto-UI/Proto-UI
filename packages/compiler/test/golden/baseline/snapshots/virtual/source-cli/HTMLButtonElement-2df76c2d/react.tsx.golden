@@ -37,7 +37,6 @@ const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementP
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "HTMLButtonElement.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "HTMLButtonElement.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "HTMLButtonElement.disabled") : false,
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "HTMLButtonElement.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "HTMLButtonElement.styleProjection")
     }), ($before, $after) => {

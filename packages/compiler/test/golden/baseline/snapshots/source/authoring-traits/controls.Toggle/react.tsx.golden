@@ -94,7 +94,6 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         focusDisabled: focusDisabled,
         active: active_2,
         puiTriggerParent: puiTriggerParent,
-        className: props.className,
         $signal_request: readCallback(props.onRequest, "Toggle.onRequest")
     };
     const $owner = useRetainedInputs($published);

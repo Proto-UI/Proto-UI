@@ -7,7 +7,7 @@ import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeP
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_scroll_areaParts {
     readonly root: {};
@@ -95,7 +95,7 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
     #view: LiquidGlassScrollAreaThumbView | undefined;
     #open(): LiquidGlassScrollAreaThumbView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "thumb">("thumb", false);
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
             preferenceSource: this.#in_preferenceSource,
             materialProvider: this.#in_materialProvider

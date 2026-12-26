@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DemoSpec } from './demo-types';
-import type * as WcRegistry from './wc-registry';
+import type * as WcAdapter from './wc-adapter';
 const react = vi.hoisted(() => ({
   createAdapter: vi.fn(),
   load: vi.fn(),
@@ -11,8 +11,8 @@ vi.mock('@proto.ui/adapter-react', () => ({ createReactAdapter: react.createAdap
 vi.mock('./runtimes/react-runtime', () => ({ loadReact: react.load }));
 
 vi.mock('./registry', () => ({ getPrototype: () => ({}) }));
-vi.mock('./wc-registry', async (original) => {
-  const actual = await original<typeof WcRegistry>();
+vi.mock('./wc-adapter', async (original) => {
+  const actual = await original<typeof WcAdapter>();
   return { ...actual, ensurePreviewAdapterRegistered: () => 'pui-cleanup-test' };
 });
 

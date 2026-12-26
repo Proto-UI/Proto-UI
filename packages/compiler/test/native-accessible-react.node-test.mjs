@@ -295,7 +295,8 @@ test('native React accessible activation and control-label target lowering', asy
         targetReact,
         /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/
       );
-      assert.doesNotMatch(targetReact, /\bbindInputView\b|\busePublishedInputs\b/);
+      assert.doesNotMatch(targetReact, /\bbindInputView\b|\buseRetainedInputs\b/);
+      assert.equal(targetReact.match(/\busePublishedInputs\(/g)?.length, 1);
 
       assert.match(actionReact, /role: "button"/);
       assert.match(actionReact, /"aria-label": label/);

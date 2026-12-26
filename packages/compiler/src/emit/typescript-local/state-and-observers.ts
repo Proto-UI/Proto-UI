@@ -101,7 +101,7 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
       ? f.createArrowFunction(
           undefined,
           undefined,
-          host.inputAbsence === 'own-property'
+          fixed.length && host.inputAbsence === 'own-property'
             ? [param('_', f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)), prevParam!]
             : [prevParam!],
           undefined,

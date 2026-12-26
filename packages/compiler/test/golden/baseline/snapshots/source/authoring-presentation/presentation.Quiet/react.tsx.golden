@@ -1,5 +1,5 @@
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { readBool, readNumber } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -22,10 +22,9 @@ function Quiet(props: QuietProps) {
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const shown = Object.hasOwn(props, "shown") ? readBool(props.shown, "Quiet.shown") : true;
     const ms = Object.hasOwn(props, "ms") ? readNumber(props.ms, "Quiet.ms") : 80;
-    const $owner = useRetainedInputs({
+    const $owner = usePublishedInputs({
         shown: shown,
-        ms: ms,
-        className: props.className
+        ms: ms
     });
     const [$geometry] = useState(() => new ViewGeometry());
     const [$presence] = useState(() => new StructuralPresence());

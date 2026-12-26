@@ -20,7 +20,6 @@ export interface HookProbeHandle extends HookProbeProjection {
 }
 const HookProbe = forwardRef<HookProbeHandle, HookProbeProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_empty: readCallback(props.onEmpty, "HookProbe.onEmpty")
     });
     const [count, set_count] = useState<number>(() => 0);

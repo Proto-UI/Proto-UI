@@ -1,9 +1,3 @@
-import {
-  getElementAssociations,
-  getElementProps,
-  setElementAssociations,
-  setElementProps,
-} from '@proto.ui/adapter-web-component';
 import type { InstanceAssociations } from '@proto.ui/core';
 import { createDynamicCommitQueue } from '../demo-dynamic-commit-queue';
 import { createDemoPublicInstances } from '../demo-public-instances';
@@ -22,8 +16,10 @@ import type { HostMountLease } from '../runtimes/host-mount';
 import {
   applyCompiledPreviewWcProps,
   clearCompiledPreviewWcSurface,
-  ensurePreviewAdapterRegistered,
+  planPreviewWc,
+  prepareCompiledPreviewWc,
   ensurePreviewWcRegistered,
+  getPreviewAdapterWcName,
   getCompiledPreviewWcExposes,
   isCompiledPreviewWc,
   isShadcnPreviewProvider,
@@ -62,7 +58,10 @@ const compiledWcAssociations = new WeakMap<HTMLElement, InstanceAssociations | u
 const compiledWcPublicInstances = new WeakMap<HTMLElement, DemoPublicInstance>();
 const childCompositions = new WeakMap<HTMLElement, WcComposition>();
 
+type WcAdapter = typeof import('../wc-adapter');
+
 function createDemoWcElement(
+  adapter: WcAdapter | undefined,
   node: Exclude<DemoNode, { kind: 'text' }>,
   parent: HTMLElement,
   instances: HTMLElement[],
@@ -80,7 +79,10 @@ function createDemoWcElement(
       ? (node.tag ?? 'div')
       : compiled
         ? ensurePreviewWcRegistered(node.prototypeId)
-        : ensurePreviewAdapterRegistered(node.prototypeId, getPrototype(node.prototypeId));
+        : adapter!.ensurePreviewAdapterRegistered(
+            getPreviewAdapterWcName(node.prototypeId),
+            getPrototype(node.prototypeId)
+          );
   const el = parent.ownerDocument.createElement(tag);
   if (node.children?.length || (node.kind === 'box' && node.dynamicChildren)) {
     childCompositions.set(el, wcChildComposition(node, scope, compiled));
@@ -112,13 +114,14 @@ function createDemoWcElement(
     if (node.prototypeId === 'shadcn-card-root') {
       attachCardDensityBridge(el, 'shadcn-card-density-04', props);
     }
-    setElementAssociations(el, resolved ?? {});
-    setElementProps(el, { ...props, ...surface });
+    adapter!.setElementAssociations(el, resolved ?? {});
+    adapter!.setElementProps(el, { ...props, ...surface });
   }
   return el;
 }
 
-export function renderDemoNodeWc(
+function renderDemoNodeWc(
+  adapter: WcAdapter | undefined,
   node: DemoChild,
   parent: HTMLElement,
   instances: HTMLElement[],
@@ -136,7 +139,7 @@ export function renderDemoNodeWc(
     parent.appendChild(parent.ownerDocument.createTextNode(node.text));
     return;
   }
-  const el = createDemoWcElement(node, parent, instances, associations, owner);
+  const el = createDemoWcElement(adapter, node, parent, instances, associations, owner);
   if (!isCurrent()) return;
   if (node.kind === 'box') {
     // Presence can park the authored box before the first document ref scan.
@@ -147,7 +150,7 @@ export function renderDemoNodeWc(
   // Web Component adapter can project slots or reject contentless children.
   const kids = node.children ?? [];
   for (const child of kids)
-    renderDemoNodeWc(child, el, instances, associations, owner, isCurrent, slotRefs);
+    renderDemoNodeWc(adapter, child, el, instances, associations, owner, isCurrent, slotRefs);
   if (node.kind === 'proto' && isCurrent()) parent.appendChild(el);
 }
 
@@ -254,6 +257,15 @@ export async function renderDemoWc(
   lease: HostMountLease
 ): Promise<DemoRenderResult> {
   const { host, demo } = opt;
+  const material = !!findPreviewMaterialProvider(host);
+  const { ids, deferred } = planPreviewWc(demo.root, material);
+  const [adapter] = await Promise.all([
+    ids.size ? import('../wc-adapter') : undefined,
+    ...Array.from(deferred, prepareCompiledPreviewWc),
+  ] as const);
+  if (!ownsLease(opt, lease)) return abandonLease(lease);
+  // 等待动态模块时宿主可能移入或移出材质场景，按当前所有者重新选择。
+  if (material !== !!findPreviewMaterialProvider(host)) return renderDemoWc(opt, lease);
   const { associations, dynamic, owner } = prepareDemoContext(demo, {
     isCompiled: isCompiledPreviewWc,
   });
@@ -302,6 +314,7 @@ export async function renderDemoWc(
     return EMPTY_DEMO_RENDER;
 
   renderDemoNodeWc(
+    adapter,
     demo.root,
     host,
     instances,
@@ -380,7 +393,7 @@ export async function renderDemoWc(
         // Removing only outward callbacks still withdraws their raw keys, but
         // does not request a Template commit on an unpresented portal view.
         if (!compiledWcIds.has(el)) {
-          setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
+          adapter!.setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
           updateShadcnStyleScopeBridge(el, current);
         }
         return;
@@ -419,7 +432,7 @@ export async function renderDemoWc(
       // The instance's convenience setProps also requests an update; following
       // it with update would commit twice and could update a lease retired by
       // a synchronous props watcher before this ownership check.
-      setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
+      adapter!.setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
       updateShadcnStyleScopeBridge(el, current);
       updateCardDensityBridge(el, current);
       const keys = Object.keys(patch);
@@ -486,7 +499,7 @@ export async function renderDemoWc(
     const document = host.ownerDocument;
     if (typeof authored === 'string' || authored.kind === 'text')
       return { authored, node: document.createTextNode(textValue(authored)), children: [] };
-    const element = createDemoWcElement(authored, parent, instances, associations, owner);
+    const element = createDemoWcElement(adapter, authored, parent, instances, associations, owner);
     const record: WcOwnedNode = { authored, node: element, children: [] };
     for (const child of authored.children ?? []) {
       const rendered = createOwned(child, element);
@@ -597,11 +610,11 @@ export async function renderDemoWc(
           !sameNonObjectSnapshot(previousProps, props) ||
           // Public Adapter handles can change the same owner outside this API.
           // Restoring authored values after such a write still needs a render.
-          !sameNonObjectSnapshot(getElementProps(element) ?? {}, props) ||
+          !sameNonObjectSnapshot(adapter!.getElementProps(element) ?? {}, props) ||
           !sameNonObjectSnapshot(previousSurface ?? {}, surface) ||
           !sameNonObjectSnapshot(previous.associations ?? {}, next.associations ?? {}) ||
           !Object.is(
-            getElementAssociations(element).controlLabel ?? null,
+            adapter!.getElementAssociations(element).controlLabel ?? null,
             resolved?.controlLabel ?? null
           ) ||
           !sameAuthoredChildData(previous.children ?? [], next.children ?? []));
@@ -620,9 +633,9 @@ export async function renderDemoWc(
         compiledWcAssociations.set(element, resolved);
         applyCompiledPreviewWcProps(element, compiledId, props, surface, resolved);
       } else {
-        setElementAssociations(element, resolved ?? {});
+        adapter!.setElementAssociations(element, resolved ?? {});
         if (!current()) return record;
-        setElementProps(element, { ...props, ...surface });
+        adapter!.setElementProps(element, { ...props, ...surface });
         updateShadcnStyleScopeBridge(element, props);
         updateCardDensityBridge(element, props);
         // setChildren is a keyed author-value commit, not a forced render API.

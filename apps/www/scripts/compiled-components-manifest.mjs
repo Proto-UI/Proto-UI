@@ -22,24 +22,32 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
 
 export const PREVIEW_REGISTRY_FILE = 'previewer-registry.generated.ts';
 
-/** The command icons and two tree chevrons are also used by demo recipes.
- * @param {CompiledWcEntry} entry
- */
+// 默认接纳已发布的宿主。缺少同一声明图里的所有者时，整组留在 Adapter。
+/** @param {CompiledWcEntry} entry */
 export function isPreviewEntry(entry) {
-  return (
-    entry.surface === 'previewer-wc' ||
-    entry.surface === 'site-command-wc' ||
-    entry.surface === 'site-native-controls' ||
-    entry.surface === 'library-card' ||
-    entry.id === 'base-button' ||
-    entry.id === 'liquid-glass-toggle' ||
-    entry.id === 'shadcn-style-scope' ||
-    entry.id === 'shadcn-label-root' ||
-    /^(base|shadcn|brutalist|duostrap)-checkbox-(root|indicator)$/.test(entry.id) ||
-    entry.id === 'lucide-chevron-down-icon' ||
-    entry.id === 'lucide-chevron-right-icon'
-  );
+  if (entry.surface !== 'compiled-interactive-ready') return true;
+  // Select 缺 Root，ScrollArea 缺 Viewport，Switch 和 Collapsible 缺完整交互链。
+  // Fieldset 还要向 Adapter Field 传播 disabled。Tabs 只接纳联编且无光学依赖的组。
+  if (/-(select|scroll-area|switch|collapsible|fieldset)-/.test(entry.id)) return false;
+  if (entry.id.includes('-tabs-')) return false; // 在 wc-registry 中与虚拟 Content 一起注册。
+  return !entry.id.startsWith('liquid-glass-progress-'); // Track 需要光学 provider。
 }
+
+const readoutFamilies = ['base', 'brutalist', 'duostrap', 'shadcn'];
+
+const linkedReadouts = [
+  ...familyEntries(readoutFamilies, [
+    'progress/root',
+    'progress/track',
+    'progress/label',
+    'progress/indicator',
+    'progress/value',
+  ]),
+  ...familyEntries(
+    [...readoutFamilies, 'liquid-glass'],
+    ['meter/root', 'meter/track', 'meter/label', 'meter/indicator', 'meter/value']
+  ),
+];
 
 /** @param {CompiledWcEntry} entry */
 export function previewId(entry) {
@@ -104,12 +112,10 @@ export const EMIT_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
     'hover-card/root',
     'hover-card/trigger',
     'message-scroller/jump',
-    'meter/root',
     'popover/content',
     'popover/description',
     'popover/root',
     'popover/title',
-    'progress/root',
     'radio-group/indicator',
     'select/value',
     'slider/indicator',
@@ -126,14 +132,10 @@ export const EMIT_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
     'toolbar/root',
     'toolbar/separator',
   ]),
-  ...familyEntries(STYLED, ['progress/indicator']),
+  ...familyEntries(['liquid-glass'], ['progress/root', 'progress/indicator']),
   ...familyEntries(['base', 'brutalist', 'duostrap', 'liquid-glass'], ['slider/thumb']),
   ...familyEntries(['base', 'brutalist', 'duostrap'], ['slider/track']),
   ...familyEntries(['base', 'liquid-glass', 'shadcn'], ['accordion/content']),
-  ...familyEntries(
-    ['base', 'brutalist', 'duostrap', 'liquid-glass'],
-    ['input/root', 'textarea/root']
-  ),
   ...familyEntries(
     ['base', 'brutalist', 'duostrap', 'shadcn'],
     ['popover/close', 'popover/trigger']
@@ -141,7 +143,6 @@ export const EMIT_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
   ...familyEntries(['base', 'duostrap', 'liquid-glass'], ['switch/root']),
   ...familyEntries(['base', 'liquid-glass'], ['toggle-group/indicator']),
   ...familyEntries(['base'], ['drawer/footer', 'drawer/header']),
-  ...familyEntries(['liquid-glass'], ['checkbox/root']),
   prototypeEntry('shadcn/src/command/input-wrapper'),
   {
     ...prototypeEntry('base/src/native-file-input/root'),
@@ -189,6 +190,13 @@ export const ISOLATED_PREVIEW_ENTRIES = Object.freeze([
 
 /** @type {readonly CompiledWcEntry[]} */
 export const COMPILED_WC_ENTRIES = Object.freeze([
+  ...[
+    ...familyEntries(FAMILIES, ['input/root', 'textarea/root']),
+    ...familyEntries(['liquid-glass'], ['checkbox/root']),
+    ...familyEntries(FAMILIES, ['meter/root']),
+    ...familyEntries(readoutFamilies, ['progress/root']),
+    ...familyEntries(['brutalist', 'duostrap', 'shadcn'], ['progress/indicator']),
+  ].map((entry) => ({ ...entry, surface: /** @type {const} */ ('previewer-wc') })),
   ...ISOLATED_PREVIEW_ENTRIES.map((entry) => ({
     ...entry,
     surface: /** @type {const} */ ('previewer-wc'),
@@ -1405,10 +1413,8 @@ for (const entry of [
 // The Shadcn Tabs trigger still uses the legacy decoration API.
 export const LINKED_WC_ENTRIES = Object.freeze(
   [
-    ...['base', 'shadcn', 'brutalist', 'duostrap'].flatMap((family) => [
-      `${family}-checkbox-root`,
-      `${family}-checkbox-indicator`,
-    ]),
+    ...linkedReadouts.map((entry) => entry.id),
+    ...FAMILIES.flatMap((family) => [`${family}-checkbox-root`, `${family}-checkbox-indicator`]),
     ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [
       `${family}-tabs-root`,
       `${family}-tabs-list`,
@@ -1422,6 +1428,8 @@ export const LINKED_WC_ENTRIES = Object.freeze(
     'shadcn-toggle',
     'shadcn-image-root',
     'shadcn-input-shell-root',
+    'shadcn-input-root',
+    'shadcn-textarea-root',
     'shadcn-label-root',
     'shadcn-separator-root',
     ...['shadcn', 'brutalist'].flatMap((family) => [

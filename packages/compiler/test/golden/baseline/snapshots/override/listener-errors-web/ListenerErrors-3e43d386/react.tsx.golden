@@ -18,7 +18,6 @@ export interface ListenerErrorsHandle extends ListenerErrorsProjection {
 }
 const ListenerErrors = forwardRef<ListenerErrorsHandle, ListenerErrorsProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_first: readCallback(props.onFirst, "ListenerErrors.onFirst"),
         $signal_second: readCallback(props.onSecond, "ListenerErrors.onSecond")
     });

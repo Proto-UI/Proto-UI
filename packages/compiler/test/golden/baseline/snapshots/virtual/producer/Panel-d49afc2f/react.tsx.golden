@@ -16,9 +16,7 @@ export interface PanelProjection {
 export interface PanelHandle extends PanelProjection {
 }
 const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const $handle = useRef<PanelHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         get item(): Data0 {

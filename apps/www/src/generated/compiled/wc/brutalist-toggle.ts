@@ -6,7 +6,7 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type BrutalistToggleVariant = ("default" | "outline");
 type BrutalistToggleSize = ("default" | "sm" | "lg");
 interface BrutalistToggleEvents {
@@ -242,7 +242,7 @@ class BrutalistToggle extends HTMLElement {
     #view: BrutalistToggleView | undefined;
     #open(): BrutalistToggleView {
         const $host = this;
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             active: this.#in_active as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_active, "BrutalistToggle.active")),
             defaultActive: this.#in_defaultActive as unknown === undefined ? false : readBool(this.#in_defaultActive, "BrutalistToggle.defaultActive"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "BrutalistToggle.disabled"),

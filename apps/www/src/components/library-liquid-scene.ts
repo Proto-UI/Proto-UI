@@ -7,10 +7,8 @@ import {
   type MaterialPaletteSnapshot,
 } from '@proto.ui/adapter-base/web-material';
 import { THEME } from '../../../../packages/prototypes/liquid-glass/src/theme';
-import {
-  createPreviewMaterialSink,
-  registerPreviewMaterialProvider,
-} from './PrototypePreviewer/preview-material-provider';
+import { createPreviewMaterialSink } from './PrototypePreviewer/preview-material-sink';
+import { registerPreviewMaterialProvider } from './PrototypePreviewer/preview-material-provider';
 
 export const LIQUID_CARD_CANDIDATE_TAG = 'wc-library-liquid-optical-surface';
 const records = new WeakMap<HTMLElement, ReturnType<typeof createScene>>();

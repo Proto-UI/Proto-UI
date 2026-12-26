@@ -17,9 +17,7 @@ export interface StateNamesHandle extends StateNamesProjection {
     "set-right"(value_3: number): ActionDispatch<void>;
 }
 const StateNames = forwardRef<StateNamesHandle, StateNamesProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [value, set_value] = useState<number>(() => 1);
     const valueRef = useRef(value);
     const [value_2, set_value_2] = useState<number>(() => 10);

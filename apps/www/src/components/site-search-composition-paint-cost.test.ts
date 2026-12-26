@@ -176,6 +176,7 @@ function fixture(family: 'shadcn' | 'brutalist' = 'brutalist', batchedPublicatio
   const hooks: {
     props?: (ref: string, props: Record<string, unknown>) => void;
     children?: (ref: string) => void;
+    restoreRef?: string;
   } = {};
   const api: DemoRuntimeApi = {
     getPublicInstance: (ref) => owners[ref],
@@ -220,7 +221,8 @@ function fixture(family: 'shadcn' | 'brutalist' = 'brutalist', batchedPublicatio
     copy,
     isCurrent: () => live,
     onFailure: (error) => errors.push(error),
-    takeFocusRestore: () => null,
+    takeFocusRestore: () =>
+      hooks.restoreRef ? { ref: hooks.restoreRef, origin: null, epoch: focusEpoch } : null,
     focusEpoch: () => focusEpoch,
   });
   const stop = composition.demo.setup!({ api, refs, host: document.createElement('div') });
@@ -540,6 +542,34 @@ describe('Search composition repeated publications', () => {
     await settled();
     expect(f.refs.status.textContent).toBe('2 documents');
   });
+
+  it.each([false, true])(
+    'restores a late Retry after Dialog replacement unless focus moved (%s)',
+    async (moved) => {
+      const f = fixture('shadcn', true);
+      f.state.snapshot = { ...f.state.snapshot, phase: 'error', hasMore: false };
+      f.hooks.restoreRef = 'search-page-action';
+      f.delayed.add('actions');
+      const focus = vi.fn();
+      vi.mocked(f.api.call).mockImplementation((ref, method) => {
+        if (ref !== 'search-page-action' || method !== 'focusSelf') return;
+        focus();
+        f.owners[ref]!.getExposes = () => ({ focused: { get: () => true } });
+      });
+      f.open();
+      await settled();
+      expect(focus).not.toHaveBeenCalled();
+      expect(f.pending).toHaveLength(1);
+      if (moved) f.setFocusEpoch(1);
+      f.pending[0]!.resolve('committed');
+      await settled();
+      expect(focus).toHaveBeenCalledTimes(moved ? 0 : 1);
+      f.paint();
+      await settled();
+      expect(focus).toHaveBeenCalledTimes(moved ? 0 : 1);
+      expect(f.errors).toEqual([]);
+    }
+  );
 
   it('retries an unaccepted startup Retry focus when the current panel finishes entering', async () => {
     const f = fixture();

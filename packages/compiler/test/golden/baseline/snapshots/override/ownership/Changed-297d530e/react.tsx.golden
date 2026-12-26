@@ -72,7 +72,6 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
         initial: Object.hasOwn(props, "initial") ? readBool(props.initial, "Changed.initial") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Changed.disabled") : false,
         fixed: props.fixed === undefined ? omittedInput : presentInput(readBool(props.fixed, "Changed.fixed")),
-        className: props.className,
         $signal_request: readCallback(props.onRequest, "Changed.onRequest"),
         $signal_entry: readCallback(props.onEntry, "Changed.onEntry"),
         $signal_sample: readCallback(props.onSample, "Changed.onSample"),

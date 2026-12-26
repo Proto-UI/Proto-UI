@@ -5,7 +5,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAct
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readEnum, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readEnum, readFallbackBool, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type ShadcnSurfaceRootVariant = ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim");
 type ShadcnSurfaceRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
 type ShadcnSurfaceRootBorder = ("all" | "bottom" | "none");
@@ -250,7 +250,7 @@ class ShadcnSurfaceRoot extends HTMLElement {
     }
     #view: ShadcnSurfaceRootView | undefined;
     #open(): ShadcnSurfaceRootView {
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "outline", ["transparent", "outline", "secondary", "muted", "accent", "solid", "scrim"]),
             radius: readFallbackEnum(this.#has_radius, this.#in_radius, prevProp($prev, "radius"), "default", ["default", "none", "sm", "md", "lg", "xl", "full"]),
             border: readFallbackEnum(this.#has_border, this.#in_border, prevProp($prev, "border"), "all", ["all", "bottom", "none"]),

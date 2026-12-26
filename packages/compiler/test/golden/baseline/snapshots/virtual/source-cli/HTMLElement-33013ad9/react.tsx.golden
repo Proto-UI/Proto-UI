@@ -37,7 +37,6 @@ const HTMLElement_2 = forwardRef<HTMLElementHandle, HTMLElementProps>((props, re
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "HTMLElement.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "HTMLElement.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "HTMLElement.disabled") : false,
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "HTMLElement.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "HTMLElement.styleProjection")
     }), ($before, $after) => {

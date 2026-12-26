@@ -27,8 +27,7 @@ const Utf16Order = forwardRef<Utf16OrderHandle, Utf16OrderProps>((props, ref) =>
     const right = Object.hasOwn(props, "right") ? readText(props.right, "Utf16Order.right") : "a";
     const $owner = useRetainedInputs({
         left: left,
-        right: right,
-        className: props.className
+        right: right
     });
     const $handle = useRef<Utf16OrderHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({

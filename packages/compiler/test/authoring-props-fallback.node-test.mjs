@@ -1442,6 +1442,43 @@ test('@proto.ui/core/authoring Adapter bridge (React Adapter + Web Component Ada
   }
 });
 
+test('render-only fallback distinguishes explicit undefined from omission without an owner', async () => {
+  const ir = produce(
+    `
+    import { definePrototype } from "@proto.ui/core/authoring";
+    export default definePrototype({ name: "fallback-leaf", setup(def) {
+      const props = def.props.define({
+        textSize: { type: "enum", options: ["sm", "lg"], default: "sm", empty: "fallback" },
+      });
+      return view => view.el("span", {}, [view.get(props.textSize)]);
+    }});`,
+    'FallbackLeaf'
+  );
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue3', emitVue3],
+  ]) {
+    const code = emit(ir);
+    assert.doesNotMatch(code, /\$propTick|\$owner\b/);
+    const mounted = await mountCompiled(target, code, 'FallbackLeaf', { textSize: 'lg' });
+    try {
+      assert.equal(mounted.text(), 'lg', target);
+      await mounted.replaceProps({ textSize: undefined });
+      assert.equal(mounted.text(), 'lg', target);
+      await mounted.replaceProps({});
+      assert.equal(mounted.text(), 'sm', target);
+      if (target === 'vue3') {
+        await mounted.replaceProps({ 'text-size': 'lg' });
+        assert.equal(mounted.text(), 'lg', target);
+        await mounted.replaceProps({ 'text-size': null });
+        assert.equal(mounted.text(), 'lg', target);
+      }
+    } finally {
+      await mounted.dispose();
+    }
+  }
+});
+
 test('Compiled native React, Vue 3, Vue 2, and Web Components honor full C-PROPS-0009 trajectories', async () => {
   const ir = produce(FALLBACK_SOURCE, 'FallbackSubject');
 

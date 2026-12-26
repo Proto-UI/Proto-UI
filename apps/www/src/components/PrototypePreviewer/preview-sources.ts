@@ -6,7 +6,7 @@ import { previewPrototypeIds } from './wc-registry';
 /** Keep the recipe intact. Only source acquisition depends on the selected host. */
 export async function previewSources(root: DemoChild, runtime: RuntimeId) {
   const ids = previewPrototypeIds(root, runtime);
-  if (runtime === 'wc' || !ids.size) return { ids, compiledOnly: false };
+  if (runtime === 'wc' || !ids.size) return { ids, compiledOnly: !ids.size };
 
   // Grouped triggers share their Adapter owner even when a standalone product exists.
   const plan = await planCompiledHosts(runtime, [...ids], root);

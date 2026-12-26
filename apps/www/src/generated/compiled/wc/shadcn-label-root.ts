@@ -6,7 +6,7 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readEnum, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readEnum, readFallbackBool, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnLabelRootSelection = ("policy" | "auto" | "text" | "none");
 type ShadcnLabelRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
@@ -144,15 +144,15 @@ class ShadcnLabelRoot extends HTMLElement {
     }
     #view: ShadcnLabelRootView | undefined;
     #open(): ShadcnLabelRootView {
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             naming: readFallbackBool(this.#has_naming, this.#in_naming, prevProp($prev, "naming"), true),
             activation: readFallbackBool(this.#has_activation, this.#in_activation, prevProp($prev, "activation"), true),
             selection: readFallbackEnum(this.#has_selection, this.#in_selection, prevProp($prev, "selection"), "policy", ["policy", "auto", "text", "none"]),
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnLabelRoot.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         })));
         let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
@@ -211,13 +211,13 @@ class ShadcnLabelRoot extends HTMLElement {
             else if ($renderInputs.selection === "none")
                 $t.push("select-none");
             $t.push(..."flex w-fit max-w-full items-center gap-2 text-start break-words text-foreground".split(" "));
-            if (when($renderInputs.styleProfile, context_shadcn_style_scope_04()))
+            if (when($renderInputs.styleProfile, $ctx()))
                 $t.push("text-sm", "font-medium", "leading-none");
-            if (shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "lyra")
+            if (shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "lyra")
                 $t.push("text-xs", "leading-none");
-            else if (shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "mira")
+            else if (shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "mira")
                 $t.push("text-xs", "font-medium", "leading-none");
-            else if (shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "sera")
+            else if (shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "sera")
                 $t.push(..."text-xs font-semibold leading-relaxed uppercase tracking-wide".split(" "));
             this.#sync?.();
             this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));

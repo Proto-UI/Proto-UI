@@ -147,14 +147,11 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
   const reservedProps = new Map<string, ts.Expression>();
   for (const name of info.reservedProps) {
     if (name === 'className') {
-      reservedProps.set(
+      host.input({
         name,
-        host.input({
-          name,
-          type: f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
-          optional: true,
-        })
-      );
+        type: f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+        optional: true,
+      });
       continue;
     }
     if (name !== 'preferenceSource' || !Object.hasOwn(TRAIT_PROP_TYPES, name)) continue;
@@ -264,7 +261,7 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
       keyInfo = ir.keys.find((item) => item.binding.id === context.key);
     if (!key || !keyInfo)
       throw new TypeError(`Unknown Context key ${context.key} for ${context.binding.id}.`);
-    let name = names.take(`context_${context.binding.name}`);
+    let name = names.take(context.optional ? '$ctx' : `context_${context.binding.name}`);
     while (ir.props.some((p) => p.name === name)) name = names.take(name);
     const read = host.contextRead(
         key,

@@ -3,30 +3,29 @@
 import{committed,deferAction,disposed,observeNativeAction}from"@proto.ui/compiler/support/actions";import{bindViewEpoch}from"@proto.ui/compiler/support/elements";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
 import{prevProp,readCallback,readFallbackBool,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";
-function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFixedInputs}=hooks,{useRetainedHandle,
+function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs}=hooks,{useRetainedHandle,
 useRetainedInputs}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;return forwardRef((props,ref)=>{
 previewLayout(()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindViewEpoch((_root,$signal)=>{$preferences.attach(_root,
 $signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0],$preferenceValues[1],$preferenceValues[2]))},
-$owner.read().preferenceSource)}));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFixedInputs(props,(_,$prev)=>({
+$owner.read().preferenceSource)}));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs($prev=>({
 material:readFallbackEnum(Object.hasOwn(props,"material"),props.material,prevProp($prev,"material"),"auto",["auto","opaque"]),orientation:readFallbackEnum(
 Object.hasOwn(props,"orientation"),props.orientation,prevProp($prev,"orientation"),"horizontal",["horizontal","vertical"]),decorative:readFallbackBool(
-Object.hasOwn(props,"decorative"),props.decorative,prevProp($prev,"decorative"),!0),preferenceSource:props.preferenceSource,className:props.
-className})),$owner=useRetainedInputs($published),[preference_reducedTransparency,set_preference_reducedTransparency]=useState(()=>"\
-unknown"),preference_reducedTransparencyRef=useRef(preference_reducedTransparency),[preference_contrast,set_preference_contrast]=useState(
-()=>"unknown"),preference_contrastRef=useRef(preference_contrast),[preference_forcedColors,set_preference_forcedColors]=useState(()=>"\
-unknown"),preference_forcedColorsRef=useRef(preference_forcedColors),[$preferences]=useState(()=>new PreferenceObserver(["preference\
-.reducedTransparency","preference.contrast","preference.forcedColors"]));useLayoutEffect(()=>$preferences.update(props.preferenceSource),
-[props.preferenceSource]);function publishPreferences(value0,value1,value2){if(!$owner.active())return disposed;readText(value0,"Liq\
-uidGlassSeparatorRoot.publishPreferences.value0"),readText(value1,"LiquidGlassSeparatorRoot.publishPreferences.value1"),readText(value2,
-"LiquidGlassSeparatorRoot.publishPreferences.value2");const $run=()=>(set_preference_reducedTransparency(preference_reducedTransparencyRef.
-current=value0),set_preference_contrast(preference_contrastRef.current=value1),set_preference_forcedColors(preference_forcedColorsRef.
-current=value2),committed);return deferAction?deferAction($owner,$run):$run()}const $t=[];$t.push("block","shrink-0","bg-border"),$published.
-material==="auto"&&preference_reducedTransparency==="no-preference"&&preference_contrast==="no-preference"&&preference_forcedColors===
-"none"?$t.push("bg-foreground/20"):(preference_contrast==="more"||preference_forcedColors==="active")&&$t.push("bg-muted-foreground"),
-$published.orientation==="horizontal"?$t.push("h-px","w-full"):$published.orientation==="vertical"&&$t.push("w-px","self-stretch");const $handle=useRef(
-null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get orientation(){return $owner.read().orientation},get decorative(){
-return $owner.read().decorative}}),[$owner],createElement("div",{...props.previewRoot,ref:$bindView,className:[mergeTwTokensV0($t).tokens.
-join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"LiquidGlassSeparatorRoot.styleProject\
-ion")?.(Object.freeze({orientation:$published.orientation,decorative:$published.decorative})),role:($published.decorative?"":"separa\
-tor")||void 0,"aria-hidden":$published.decorative?"true":"false","aria-orientation":($published.decorative?"":$published.orientation)||
-void 0}))})}export{bind as default};
+Object.hasOwn(props,"decorative"),props.decorative,prevProp($prev,"decorative"),!0),preferenceSource:props.preferenceSource})),$owner=useRetainedInputs(
+$published),[preference_reducedTransparency,set_preference_reducedTransparency]=useState(()=>"unknown"),preference_reducedTransparencyRef=useRef(
+preference_reducedTransparency),[preference_contrast,set_preference_contrast]=useState(()=>"unknown"),preference_contrastRef=useRef(
+preference_contrast),[preference_forcedColors,set_preference_forcedColors]=useState(()=>"unknown"),preference_forcedColorsRef=useRef(
+preference_forcedColors),[$preferences]=useState(()=>new PreferenceObserver(["preference.reducedTransparency","preference.contrast",
+"preference.forcedColors"]));useLayoutEffect(()=>$preferences.update(props.preferenceSource),[props.preferenceSource]);function publishPreferences(value0,value1,value2){
+if(!$owner.active())return disposed;readText(value0,"LiquidGlassSeparatorRoot.publishPreferences.value0"),readText(value1,"LiquidGla\
+ssSeparatorRoot.publishPreferences.value1"),readText(value2,"LiquidGlassSeparatorRoot.publishPreferences.value2");const $run=()=>(set_preference_reducedTransparency(
+preference_reducedTransparencyRef.current=value0),set_preference_contrast(preference_contrastRef.current=value1),set_preference_forcedColors(
+preference_forcedColorsRef.current=value2),committed);return deferAction?deferAction($owner,$run):$run()}const $t=[];$t.push("block",
+"shrink-0","bg-border"),$published.material==="auto"&&preference_reducedTransparency==="no-preference"&&preference_contrast==="no-pr\
+eference"&&preference_forcedColors==="none"?$t.push("bg-foreground/20"):(preference_contrast==="more"||preference_forcedColors==="ac\
+tive")&&$t.push("bg-muted-foreground"),$published.orientation==="horizontal"?$t.push("h-px","w-full"):$published.orientation==="vert\
+ical"&&$t.push("w-px","self-stretch");const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze(
+{get orientation(){return $owner.read().orientation},get decorative(){return $owner.read().decorative}}),[$owner],createElement("div",
+{...props.previewRoot,ref:$bindView,className:[mergeTwTokensV0($t).tokens.join(" "),props.className].filter(Boolean).join(" "),style:readCallback(
+props.styleProjection,"LiquidGlassSeparatorRoot.styleProjection")?.(Object.freeze({orientation:$published.orientation,decorative:$published.
+decorative})),role:($published.decorative?"":"separator")||void 0,"aria-hidden":$published.decorative?"true":"false","aria-orientati\
+on":($published.decorative?"":$published.orientation)||void 0}))})}export{bind as default};
