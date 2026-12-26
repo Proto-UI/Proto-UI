@@ -139,10 +139,24 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
   if (textCtrl && textCap) {
     const customizable = Boolean(textCap.callback || textCap.meta?.reset);
     const valInput = textCap.inputs.find((inp) => inp.name === 'value');
+    const valBehavior = valInput
+      ? body.behaviors.find((behavior) => behavior.binding.id === valInput.fn)
+      : undefined;
+    const valNullable = valBehavior ? lowered.type(valBehavior.binding.type).nullable : true;
     const val = valInput ? lowered.value(valInput.fn) : undefined;
     const defVal = capInputExpr(lowered, textCap, 'defaultValue');
     const initialText: Expr =
       val && defVal ? bin('??', val, defVal) : (val ?? defVal ?? { kind: 'string', value: '' });
+    const controlled: Expr = val
+      ? valNullable
+        ? bin('!=', val, { kind: 'null' })
+        : { kind: 'bool', value: true }
+      : { kind: 'bool', value: false };
+    const ctorArgs: Arg[] = [named('text', initialText)];
+    if (customizable) {
+      ctorArgs.push(named('defaultValue', defVal ?? { kind: 'string', value: '' }));
+      ctorArgs.push(named('controlled', controlled));
+    }
     nativeInitStmts.push({
       kind: 'expr',
       expr: bin(
@@ -150,7 +164,7 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
         name(textCtrl),
         call(
           name(customizable ? host.support('ProtoTextController') : fw('TextEditingController')),
-          [named('text', initialText)]
+          ctorArgs
         )
       ),
     });
@@ -173,8 +187,6 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
         { kind: 'expr', expr: call(lowered.entry(textCap.callback), [facts]) },
       ];
       if (valInput) {
-        const valBehavior = body.behaviors.find((behavior) => behavior.binding.id === valInput.fn);
-        const valNullable = valBehavior ? lowered.type(valBehavior.binding.type).nullable : true;
         const nextText = createHostLocals(ctx).take('nextText');
         const nextValue = lowered.value(valInput.fn);
         const syncThen: Stmt[] = [
@@ -260,9 +272,13 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
         });
       }
     }
+    if (customizable && defVal) {
+      nativeUpdateStmts.push({
+        kind: 'expr',
+        expr: bin('=', member(name(textCtrl), 'defaultValue'), defVal),
+      });
+    }
     if (valInput) {
-      const valBehavior = body.behaviors.find((behavior) => behavior.binding.id === valInput.fn);
-      const valNullable = valBehavior ? lowered.type(valBehavior.binding.type).nullable : true;
       const nextText = createHostLocals(ctx).take('nextText');
       nativeUpdateStmts.push(
         { kind: 'final', name: nextText, init: lowered.value(valInput.fn) },

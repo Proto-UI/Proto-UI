@@ -219,7 +219,11 @@ class SingleState extends State<Single> {
   @override
   void initState() {
     super.initState();
-    _textCtrl = ProtoTextController(text: widget.value ?? widget.defaultValue);
+    _textCtrl = ProtoTextController(
+      text: widget.value ?? widget.defaultValue,
+      defaultValue: widget.defaultValue,
+      controlled: widget.value != null,
+    );
     _textCtrl.listen((
       String eventType,
       String eventValue,
@@ -274,6 +278,7 @@ class SingleState extends State<Single> {
   @override
   void didUpdateWidget(covariant Single oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _textCtrl.defaultValue = widget.defaultValue;
     final nextText = widget.value;
     if (nextText != null && _textCtrl.text != nextText) {
       _textCtrl.applyText(nextText);

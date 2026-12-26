@@ -166,12 +166,12 @@ List<T> protoListWithoutAll<T>(List<T> values, List<T> blocked) {
 List<String> protoPartsValues<T>(List<T> parts, String Function(T) read) =>
     parts.map(read).toList();
 
-double protoPartsIndexOfId<T>(List<T> parts, String id) =>
+double protoPartsIndexOfId<T extends Object>(List<T> parts, String id) =>
     id.isEmpty
         ? -1
         : parts.indexWhere((part) => _partIdentity(part) == id).toDouble();
 
-String protoPartId<T>(T part) => _partIdentity(part);
+String protoPartId<T extends Object>(T part) => _partIdentity(part);
 
 bool _isWholeNumber(double value) =>
     !value.isNaN && !value.isInfinite && value == value.truncateToDouble();
@@ -368,8 +368,8 @@ final class ProtoContextProvider<K, T> extends InheritedWidget {
 
 final Expando<String> _partIds = Expando<String>('proto.partId');
 int _partSerial = 0;
-String _partIdentity<T>(T part) =>
-    _partIds[part as Object] ??= 'pui-part-${++_partSerial}';
+String _partIdentity<T extends Object>(T part) =>
+    _partIds[part] ??= 'pui-part-${++_partSerial}';
 
 /// The mounted parts that hold one role under one family root.
 final class ProtoParts<T extends Object> {
@@ -1349,7 +1349,8 @@ List<String>? protoAutofillHints(String value) {
   return hints.isEmpty ? null : hints;
 }
 
-int? protoMaxLength(double value) => value < 1 ? null : value.toInt();
+int? protoMaxLength(double value) =>
+    !value.isFinite || value < 0 ? null : value.truncate();
 
 int protoLineCount(double value) => value < 1 ? 1 : value.toInt();
 
@@ -1373,15 +1374,30 @@ typedef ProtoTextEditSink = void Function(
 /// A [TextEditingController] that reports portable editing facts and separates
 /// controlled writes from user edits.
 final class ProtoTextController extends TextEditingController {
-  ProtoTextController({String? text}) : _initial = text ?? '', super(text: text);
+  ProtoTextController({
+    String? text,
+    String? defaultValue,
+    bool controlled = false,
+  }) : _defaultValue = defaultValue ?? '',
+       _controlled = controlled,
+       _ownerText = text ?? '',
+       super(text: text ?? defaultValue ?? '');
 
-  final String _initial;
+  final bool _controlled;
+  String _defaultValue;
+  String _ownerText;
+  String? _pendingText;
   ProtoTextEditSink? onEvent;
   bool _listening = false;
   bool _silent = false;
   bool _dirty = false;
   bool _emitting = false;
+  bool _disposed = false;
   TextEditingValue? _previous;
+
+  set defaultValue(String? value) {
+    _defaultValue = value ?? '';
+  }
 
   void listen(ProtoTextEditSink sink) {
     onEvent = sink;
@@ -1392,26 +1408,47 @@ final class ProtoTextController extends TextEditingController {
   }
 
   void applyText(String text) {
-    if (value.text == text) return;
-    _silent = true;
-    try {
-      this.text = text;
-    } finally {
-      _silent = false;
-      _previous = value;
+    _ownerText = text;
+    if (_composing(value)) {
+      _pendingText = value.text == text ? null : text;
+      return;
     }
+    _pendingText = null;
+    _applyOwnerText(text);
   }
 
-  void resetToInitial() {
+  bool resetValue([String? value]) {
+    final controlled = _controlled;
+    final next = controlled ? _ownerText : (value ?? _defaultValue);
+    _pendingText = null;
+    _applyOwnerText(next);
+    _dirty = false;
+    _emit('reset', next, false, null, null, _selectionOf(this.value));
+    return !controlled;
+  }
+
+  void _applyOwnerText(String text) {
+    final current = value;
+    if (current.text == text && !current.composing.isValid) return;
+    final length = text.length;
+    final selection = current.selection;
+    final base = selection.isValid
+        ? selection.baseOffset.clamp(0, length).toInt()
+        : length;
+    final extent = selection.isValid
+        ? selection.extentOffset.clamp(0, length).toInt()
+        : length;
     _silent = true;
     try {
-      text = _initial;
+      value = TextEditingValue(
+        text: text,
+        selection: TextSelection(baseOffset: base, extentOffset: extent),
+        composing: TextRange.empty,
+      );
     } finally {
       _silent = false;
       _previous = value;
-      _dirty = false;
     }
-    _emit('reset', _initial, false, null, null, _selectionOf(value));
   }
 
   void blur() {
@@ -1423,6 +1460,7 @@ final class ProtoTextController extends TextEditingController {
 
   @override
   void dispose() {
+    _disposed = true;
     if (_listening) {
       removeListener(_changed);
       _listening = false;
@@ -1543,6 +1581,15 @@ final class ProtoTextController extends TextEditingController {
       );
     } else if (!_sameSelection(previous.selection, current.selection)) {
       _emit('selectionChange', current.text, isComposing, null, null, selection);
+    }
+    if (wasComposing && !isComposing && _pendingText != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final latest = _pendingText;
+        _pendingText = null;
+        if (!_disposed && latest != null && !_composing(value)) {
+          _applyOwnerText(latest);
+        }
+      });
     }
   }
 }
