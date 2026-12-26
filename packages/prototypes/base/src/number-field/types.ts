@@ -1,4 +1,10 @@
-import type { ExposeEvent, ExposeMethod, ExposeState, State } from '@proto.ui/core';
+import type {
+  ObservedStateHandle,
+  ExposeEvent,
+  ExposeMethod,
+  ExposeState,
+  State,
+} from '@proto.ui/core';
 export type NumberFieldFormatOptions = Omit<
   Pick<
     Intl.NumberFormatOptions,
@@ -98,3 +104,9 @@ export type NumberFieldStepExposes = {
   focusVisible: ExposeState<boolean>;
 };
 export type NumberFieldLabelExposes = {};
+export type NumberFieldStepAsHookContract = {
+  state: {
+    disabled: State<boolean>;
+    focusVisible: ObservedStateHandle<boolean, NumberFieldPartProps>;
+  };
+};

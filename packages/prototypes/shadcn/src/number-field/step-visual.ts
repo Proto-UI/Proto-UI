@@ -1,7 +1,7 @@
-import { tw, type DefHandle, type State } from '@proto.ui/core';
-import { setupShadcnStyleSelection, SHADCN_STYLE_IDS } from '../style-scope';
-import { setupCollectionHover } from '../toolbar/action-visual';
-import type { ShadcnNumberFieldPartProps } from './types';
+import { tw, type Definition } from '@proto.ui/core/authoring';
+import type { NumberFieldStepHookResult } from '@proto.ui/prototypes-base/number-field/increment/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 
 /** Proto steppers borrowing the pinned Button outline/icon face; Base still owns stepping. */
 const STEP_SURFACE = {
@@ -37,102 +37,82 @@ const STEP_FOCUS = {
   rhea: 'border-ring ring-3 ring-ring/30 forced-colors-focus-outline',
   'new-york-v4': 'border-ring ring-3 ring-ring/50 forced-colors-focus-outline',
 } as const;
-export function setupNumberFieldStepVisual(
-  def: DefHandle<ShadcnNumberFieldPartProps>,
-  state: { disabled: State<boolean>; focusVisible: State<boolean> }
-) {
-  const style = setupShadcnStyleSelection(def, 'nova');
-  const hovered = setupCollectionHover(def, state.disabled);
-  const pressed = def.state.bool('stepPointerPressed', false);
-  const clearPressed = () => pressed.set(false, 'reason: step pointer press ended');
-  def.event.on('pointer.down', () => {
-    if (!state.disabled.get()) pressed.set(true, 'reason: step pointer down');
-  });
-  def.event.on('pointer.up', clearPressed);
-  def.event.on('pointer.leave', clearPressed);
-  def.event.on('pointer.cancel', clearPressed);
-  def.lifecycle.onUnmounted(clearPressed);
-  if ('watch' in state.disabled) {
-    state.disabled.watch((_run, event) => {
-      if (event.type === 'next' && event.next) clearPressed();
-    });
-  }
-  def.feedback.style.use(
-    tw(
+export function setupNumberFieldStepVisual(def: Definition, state: NumberFieldStepHookResult) {
+  const { hovered, pressed } = state;
+  const style = setupShadcnStyleSelection04(def, 'nova');
+  const colorScheme = def.meta.preference('preference.colorScheme');
+  const reducedMotion = def.meta.preference('preference.reducedMotion');
+  def.rule({
+    when: () => true,
+    style: tw(
       'inline-flex shrink-0 items-center justify-center border p-0 text-foreground font-medium outline-none select-none cursor-pointer transition-colors'
-    )
-  );
+    ),
+  });
   for (const profile of SHADCN_STYLE_IDS) {
     def.rule({
-      when: (w) => w.state(style).eq(profile),
-      intent: (i) => i.feedback.style.use(tw(STEP_SURFACE[profile])),
+      when: (read) => read.get(style) === profile,
+      style: tw(STEP_SURFACE[profile]),
     });
     def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.state(hovered).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(STEP_HOVER[profile])),
+      when: (read) => read.get(style) === profile && read.get(hovered) === true,
+      style: tw(STEP_HOVER[profile]),
     });
   }
   for (const profile of ['vega', 'nova', 'maia', 'lyra', 'mira', 'new-york-v4'] as const) {
     def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.meta('colorScheme').eq('dark')),
-      intent: (i) => i.feedback.style.use(tw('bg-input/30 border-input')),
+      when: (read) => read.get(style) === profile && read.get(colorScheme) === 'dark',
+      style: tw('bg-input/30 border-input'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.meta('colorScheme').eq('dark'),
-          w.state(hovered).eq(true)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-input/50')),
+      when: (read) =>
+        read.get(style) === profile &&
+        read.get(colorScheme) === 'dark' &&
+        read.get(hovered) === true,
+      style: tw('bg-input/50'),
     });
   }
   for (const profile of ['luma', 'sera'] as const) {
     def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.meta('colorScheme').eq('dark')),
-      intent: (i) => i.feedback.style.use(tw('bg-transparent border-input')),
+      when: (read) => read.get(style) === profile && read.get(colorScheme) === 'dark',
+      style: tw('bg-transparent border-input'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.meta('colorScheme').eq('dark'),
-          w.state(hovered).eq(true)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-input/30')),
+      when: (read) =>
+        read.get(style) === profile &&
+        read.get(colorScheme) === 'dark' &&
+        read.get(hovered) === true,
+      style: tw('bg-input/30'),
     });
   }
   def.rule({
-    when: (w) => w.all(w.state(style).eq('rhea'), w.meta('colorScheme').eq('dark')),
-    intent: (i) => i.feedback.style.use(tw('bg-input/30 border-transparent')),
+    when: (read) => read.get(style) === 'rhea' && read.get(colorScheme) === 'dark',
+    style: tw('bg-input/30 border-transparent'),
   });
   def.rule({
-    when: (w) =>
-      w.all(w.state(style).eq('rhea'), w.meta('colorScheme').eq('dark'), w.state(hovered).eq(true)),
-    intent: (i) => i.feedback.style.use(tw('bg-input/50')),
+    when: (read) =>
+      read.get(style) === 'rhea' && read.get(colorScheme) === 'dark' && read.get(hovered) === true,
+    style: tw('bg-input/50'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.state(pressed).eq(true),
-        w.not(w.state(style).eq('new-york-v4')),
-        w.not(w.meta('preference.reducedMotion').eq('reduce'))
-      ),
-    intent: (i) => i.feedback.style.use(tw('translate-y-px')),
+    when: (read) =>
+      read.get(pressed) === true &&
+      read.get(style) !== 'new-york-v4' &&
+      read.get(reducedMotion) !== 'reduce',
+    style: tw('translate-y-px'),
   });
   def.rule({
-    when: (w) => w.all(w.state(pressed).eq(true), w.state(style).eq('new-york-v4')),
-    intent: (i) => i.feedback.style.use(tw('bg-accent/80')),
+    when: (read) => read.get(pressed) === true && read.get(style) === 'new-york-v4',
+    style: tw('bg-accent/80'),
   });
   for (const profile of SHADCN_STYLE_IDS) {
     def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(STEP_FOCUS[profile])),
+      when: (read) => read.get(style) === profile && read.get(state.focusVisible) === true,
+      style: tw(STEP_FOCUS[profile]),
     });
   }
   def.rule({
-    when: (w) => w.state(state.disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50 cursor-not-allowed')),
+    when: (read) => read.get(state.disabled) === true,
+    style: tw('pointer-events-none opacity-50 cursor-not-allowed'),
   });
   return style;
 }

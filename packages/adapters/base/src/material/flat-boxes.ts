@@ -1,3 +1,4 @@
+import { RootMotion } from '@proto.ui/module-feedback/web';
 import { readPaintedGlass, type PaintedGlass } from './painted-glass';
 
 type Corner = Readonly<{ x: number; y: number }>;
@@ -403,6 +404,38 @@ export function createFlatBoxes(
     return found;
   }
 
+  // 同层玻璃被手指拉伸时，边缘可以暂时相交。两者仍各自采样原来的背景，
+  // 不把相邻控件画进另一块玻璃。以布局盒判定静置时是否分离，保留真实遮挡检查。
+  function pulledBeside(peer: Element): boolean {
+    if (
+      overGlass ||
+      peer.parentElement !== host.parentElement ||
+      !(peer instanceof win.HTMLElement) ||
+      (!RootMotion.isPulled(host) && !RootMotion.isPulled(peer)) ||
+      !readPaintedGlass(host) ||
+      !readPaintedGlass(peer) ||
+      !host.offsetParent ||
+      host.offsetParent !== peer.offsetParent ||
+      style(host).zIndex !== style(peer).zIndex ||
+      unclear([host, peer])
+    )
+      return false;
+    for (const part of [host, peer]) {
+      const css = style(part);
+      if (
+        set(css.transform) ||
+        (!RootMotion.isPulled(part) && (set(css.scale) || set(css.translate)))
+      )
+        return false;
+    }
+    return (
+      host.offsetLeft + host.offsetWidth <= peer.offsetLeft ||
+      peer.offsetLeft + peer.offsetWidth <= host.offsetLeft ||
+      host.offsetTop + host.offsetHeight <= peer.offsetTop ||
+      peer.offsetTop + peer.offsetHeight <= host.offsetTop
+    );
+  }
+
   let lower: Element | null = null;
   /** What the element paints, if it is flat or the one other glass that may lie here. */
   function paintOf(element: Element, box: DOMRect) {
@@ -449,6 +482,7 @@ export function createFlatBoxes(
       }
       // What is painted over the glass, such as a label on it, is not behind it.
       if (isOver(element)) return true;
+      if (under && pulledBeside(element)) return !hasTextIn(element, target, cuts);
       const paint = paintOf(element, raw);
       if (
         !paint ||

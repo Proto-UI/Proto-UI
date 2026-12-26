@@ -1,15 +1,24 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { setupCheckboxGroupItem } from './item-setup';
-import type {
-  CheckboxGroupItemProps,
-  CheckboxGroupItemExposes,
-  CheckboxGroupItemAsHookContract,
-} from './types';
-const setup = (def: DefHandle<CheckboxGroupItemProps, CheckboxGroupItemExposes>) =>
-  setupCheckboxGroupItem(def, false);
-export const asCheckboxGroupItem = defineAsHook<
-  CheckboxGroupItemProps,
-  CheckboxGroupItemExposes,
-  CheckboxGroupItemAsHookContract
->({ name: 'as-checkbox-group-item', setup });
-export default definePrototype({ name: 'base-checkbox-group-item', setup });
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { setupCheckboxGroupItem, type CheckboxGroupItemHookResult } from './item-setup';
+
+export const asCheckboxGroupItem: AsHook<CheckboxGroupItemHookResult> =
+  defineAsHook<CheckboxGroupItemHookResult>({
+    name: 'as-checkbox-group-item',
+    setup(def) {
+      return setupCheckboxGroupItem(def, false);
+    },
+    projectHandle(captured) {
+      return {
+        ...captured,
+        render: (renderer: { slot(): unknown }) => renderer.slot(),
+      } as unknown as CheckboxGroupItemHookResult;
+    },
+  });
+const checkboxGroupItem = definePrototype({
+  name: 'base-checkbox-group-item',
+  setup() {
+    asCheckboxGroupItem();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+export default checkboxGroupItem;
