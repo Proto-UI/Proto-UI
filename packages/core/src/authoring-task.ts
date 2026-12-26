@@ -391,7 +391,7 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
             if (settled !== undefined) queueMicrotask(() => settled(ownerEnded));
             return;
           }
-          if (policy === 'latest') settleDeferred(ownerEnded);
+          if (policy === 'latest') settleDeferred(superseded);
           deferred.push({ args, settled });
           return;
         }

@@ -204,12 +204,19 @@ export function setupHoverCardContent(
     run.set(presenceTarget, next);
   });
   def.observe(open, openChanged);
+  const reducedMotion = def.meta.preference('preference.reducedMotion');
   const duration = def.derive<number>('phaseDuration', (read) => {
     if (read.get(still)) return 0;
+    if (read.get(reducedMotion) === 'reduce') return 0;
     const raw = read.get(open) ? read.get(props.enterDuration) : read.get(props.leaveDuration);
     return durationValue(raw, read.get(open) ? defaultEnterDuration : defaultLeaveDuration);
   });
-  def.view.presence({ present: presenceTarget, mode: 'transition', duration, onSample: sample });
+  def.view.presence({
+    present: presenceTarget,
+    mode: 'transition',
+    duration,
+    onSample: sample,
+  });
   const transitionState = def.derive<TransitionState>('transitionState', (read) =>
     read.get(phase)
   );

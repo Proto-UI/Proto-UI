@@ -599,6 +599,79 @@ describe('owned task scheduler contract', () => {
     }
   );
 
+  it('reports deferred and mounted latest replacement as superseded', async () => {
+    const makeGroup = (host: TaskHost, name: string) =>
+      createTaskGroup<[string], string>(
+        host,
+        name,
+        { policy: 'latest' },
+        taskOperators.body(
+          (execution: TaskExecution) =>
+            function* (task: TaskContext, key: string): Generator<TaskYield, string, unknown> {
+              task.set(state, key);
+              const loaded = yield taskOperators.suspend(execution, task.await(load, key));
+              task.set(state, loaded as string);
+              return key;
+            }
+        ),
+        'view'
+      );
+
+    const deferred = harness();
+    const deferredView = new AbortController();
+    const deferredOutcomes = new Map<string, string>();
+    const deferredGroup = makeGroup(deferred.host, 'deferred-latest-replacement');
+    deferredGroup.start(
+      (commit) => commit(),
+      ['first'],
+      (outcome) => deferredOutcomes.set('first', outcome.status)
+    );
+    deferredGroup.start(
+      (commit) => commit(),
+      ['second'],
+      (outcome) => deferredOutcomes.set('second', outcome.status)
+    );
+    await flushMicrotasks();
+    expect([...deferredOutcomes]).toEqual([['first', 'superseded']]);
+    expect(deferred.pending.size).toBe(0);
+
+    deferredGroup.bindView(deferredView.signal);
+    await flushMicrotasks();
+    expect(deferred.pending.has('second')).toBe(true);
+    expect(deferred.pending.has('first')).toBe(false);
+    deferred.pending.get('second')!('two');
+    await flushMicrotasks();
+    expect([...deferredOutcomes]).toEqual([
+      ['first', 'superseded'],
+      ['second', 'completed'],
+    ]);
+
+    const mounted = harness();
+    const mountedView = new AbortController();
+    const mountedOutcomes = new Map<string, string>();
+    const mountedGroup = makeGroup(mounted.host, 'mounted-latest-replacement');
+    mountedGroup.bindView(mountedView.signal);
+    mountedGroup.start(
+      (commit) => commit(),
+      ['mounted-first'],
+      (outcome) => mountedOutcomes.set('mounted-first', outcome.status)
+    );
+    mountedGroup.start(
+      (commit) => commit(),
+      ['mounted-second'],
+      (outcome) => mountedOutcomes.set('mounted-second', outcome.status)
+    );
+    await flushMicrotasks();
+    expect([...mountedOutcomes]).toEqual([['mounted-first', 'superseded']]);
+    expect(mounted.pending.has('mounted-second')).toBe(true);
+    mountedView.abort();
+    await flushMicrotasks();
+    expect([...mountedOutcomes]).toEqual([
+      ['mounted-first', 'superseded'],
+      ['mounted-second', 'owner-ended'],
+    ]);
+  });
+
   it('treats invalid delay as an owned synchronous result', async () => {
     const { host, state: value, events } = harness();
     const view = new AbortController();

@@ -4,6 +4,8 @@ import type {
   ActionHandle,
   DismissReason,
   FocusScopeOptions,
+  PreferenceHandle,
+  PreferenceKey,
   PresenceSample,
   ReadContext,
   ReadHandle,
@@ -26,6 +28,7 @@ export type AuthoringLayerHost = {
   resolve<T extends string | number | boolean>(read: ReadContext, input: AuthoringLayerInput<T>): T;
   read(): ReadContext;
   sync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void;
+  preference?<K extends PreferenceKey>(key: K): PreferenceHandle<K>;
   run(): RunHandle<PropsBaseType> | undefined;
   deliver<T extends DismissReason | PresenceSample>(
     action: ActionHandle<[T], void>,

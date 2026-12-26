@@ -351,6 +351,62 @@ describe('prototypes/base: hover-card', () => {
     ]);
   });
 
+  it('completes transitions through a 0ms delay under reduced motion', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const media = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('prefers-reduced-motion: reduce'),
+          media: query,
+          onchange: null,
+          addListener() {},
+          removeListener() {},
+          addEventListener() {},
+          removeEventListener() {},
+          dispatchEvent: () => false,
+        }) as MediaQueryList
+    );
+    try {
+      const { root, content } = createHoverCard({
+        open: false,
+        openDelay: 0,
+        closeDelay: 0,
+      });
+      const events: string[] = [];
+      for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
+        content.addEventListener(name, () => events.push(name));
+      }
+      await flushViewReconciliation();
+
+      setElementProps(root, { open: true, openDelay: 0, closeDelay: 0 });
+      await flushViewReconciliation();
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      expect(events).toEqual(['beforeEnter']);
+
+      await advance(0);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      expect(content.getExposes().isPresent.get()).toBe(true);
+      expect(events).toEqual(['beforeEnter', 'afterEnter']);
+
+      setElementProps(root, { open: false, openDelay: 0, closeDelay: 0 });
+      await flushViewReconciliation();
+      expect(content.getExposes().transitionState.get()).toBe('leaving');
+      expect(content.getExposes().isPresent.get()).toBe(true);
+      expect(content.hasAttribute('data-pui-view-detached')).toBe(false);
+      expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave']);
+
+      await advance(0);
+      await afterTwoHostFrames();
+      await flushViewReconciliation();
+      expect(content.getExposes().transitionState.get()).toBe('closed');
+      expect(content.getExposes().isPresent.get()).toBe(false);
+      expect(content.hasAttribute('data-pui-view-detached')).toBe(true);
+      expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave']);
+    } finally {
+      media.mockRestore();
+    }
+  });
+
   it('closes an initially open Content closed before mount and enters again after reopen', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, content } = createHoverCard({ open: true, openDelay: 0, closeDelay: 0 });

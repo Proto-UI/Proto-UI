@@ -2183,6 +2183,7 @@ function createAuthoringOwner(
       resolve: resolveInput as never,
       read: () => readView(),
       sync: addSync,
+      preference: (key) => definition.meta.preference(key),
       run: () => runtime,
       deliver: (action, value) => observeDelivery(submit(action, value)),
     }));

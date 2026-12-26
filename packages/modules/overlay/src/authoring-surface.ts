@@ -188,6 +188,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       joinScope();
     },
     presence(options: Options<'presence'>) {
+      const reducedMotion = host.preference?.('preference.reducedMotion');
       const current = (presence = createPresence(
         options.mode === 'immediate',
         show,
@@ -199,13 +200,23 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       def.lifecycle.onMounted?.(() => current.mounted(true));
       def.lifecycle.onUnmounted(() => current.mounted(false));
       host.sync(
-        (read) => ({
-          present: Boolean(host.resolve(read, options.present)),
-          duration: options.duration === undefined ? 0 : host.resolve(read, options.duration),
-        }),
+        (read) => {
+          const reduced =
+            reducedMotion !== undefined && host.resolve(read, reducedMotion) === 'reduce';
+          return {
+            present: Boolean(host.resolve(read, options.present)),
+            duration:
+              reduced || options.duration === undefined ? 0 : host.resolve(read, options.duration),
+            deferZero: reduced,
+          };
+        },
         (next) => {
-          const { present, duration } = next as { present: boolean; duration: number };
-          current.set(present, duration);
+          const { present, duration, deferZero } = next as {
+            present: boolean;
+            duration: number;
+            deferZero: boolean;
+          };
+          current.set(present, duration, deferZero);
         }
       );
       def.lifecycle.onBeforeDispose(() => current.dispose());
@@ -245,10 +256,13 @@ function createPresence(
   let phase: Phase | undefined;
   let present = false;
   let duration = 0;
+  let deferZero = false;
   let isMounted = false;
   let timer: Pick<DelayTask, 'cancel'> | undefined;
   let applying = false;
-  let deferredSet: { next: boolean; milliseconds: number } | undefined;
+  let deferredSet:
+    | { next: boolean; milliseconds: number; deferZero: boolean }
+    | undefined;
   const cancel = () => {
     timer?.cancel();
     timer = undefined;
@@ -269,10 +283,13 @@ function createPresence(
     enterPhase(present ? 'mounting' : 'unmounting');
     if (settled) timer = whenSettled(settled, () => guard(settle));
     else if (duration > 0) timer = delay(duration, () => guard(settle));
+    else if (deferZero && Number.isFinite(duration) && duration >= 0)
+      timer = delay(0, () => guard(settle));
     else settle();
   };
-  const applySet = (next: boolean, milliseconds: number) => {
+  const applySet = (next: boolean, milliseconds: number, zeroDelay: boolean) => {
     duration = milliseconds;
+    deferZero = zeroDelay;
     if (phase !== undefined && next === present) return;
     const first = phase === undefined;
     present = next;
@@ -288,7 +305,7 @@ function createPresence(
       deferredSet = undefined;
       applying = true;
       try {
-        applySet(pending.next, pending.milliseconds);
+        applySet(pending.next, pending.milliseconds, pending.deferZero);
       } finally {
         applying = false;
       }
@@ -308,14 +325,14 @@ function createPresence(
     drainDeferredSet();
   };
   return {
-    set(next: boolean, milliseconds: number) {
+    set(next: boolean, milliseconds: number, zeroDelay = false) {
       if (applying) {
         // A phase callback can change the target synchronously. Finish settling the
         // current phase before applying the replacement so its events stay ordered.
-        deferredSet = { next, milliseconds };
+        deferredSet = { next, milliseconds, deferZero: zeroDelay };
         return;
       }
-      guard(() => applySet(next, milliseconds));
+      guard(() => applySet(next, milliseconds, zeroDelay));
     },
     mounted(next: boolean) {
       guard(() => {
