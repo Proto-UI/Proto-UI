@@ -1,12 +1,4 @@
-import {
-  AdaptToWebComponent,
-  setElementProps,
-  type WebComponentAdapterElement,
-} from '@proto.ui/adapter-web-component';
-import * as shadcn from '@proto.ui/prototypes-shadcn/tabs';
-import * as brutalist from '@proto.ui/prototypes-brutalist/tabs';
-import * as bootstrap from '@proto.ui/prototypes-duostrap/tabs';
-import * as liquid from '@proto.ui/prototypes-liquid-glass/tabs';
+import { tabElements, type SiteTabTrigger } from '../code-example-tabs';
 import {
   UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
   underlineTabsListSurfaceStyle,
@@ -19,7 +11,6 @@ import {
 } from './projection-theme';
 import type { RuntimeId } from './runtimes/ids';
 
-const families = { shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': liquid };
 const labels: Partial<Record<RuntimeId, string>> = {
   wc: 'Web Components',
   react: 'React',
@@ -29,7 +20,6 @@ const labels: Partial<Record<RuntimeId, string>> = {
 
 /** One local activation's application-owned loading transition, not a Focus owner. */
 export type RuntimeTabsFocusLease = Readonly<{ restore(): void; cancel(): void }>;
-type RuntimeTab = WebComponentAdapterElement<typeof shadcn.tabsTrigger>;
 
 /** Legacy embed chrome uses real family Tabs; projected pages instead mount the
  * same atoms in their active runtime generation through projection-composition. */
@@ -42,24 +32,7 @@ export function createRuntimeTabs(options: {
   onValueChange: (value: RuntimeId) => void;
 }) {
   const { mount, panel, family, runtimes, onValueChange } = options;
-  const definitions = families[family];
-  const entries = {
-    root: definitions.tabsRoot,
-    list: definitions.tabsList,
-    trigger: definitions.tabsTrigger,
-    content: definitions.tabsContent,
-  };
-  for (const [part, proto] of Object.entries(entries)) {
-    const tag = `pui-runtime-${family}-tabs-${part}`;
-    if (!customElements.get(tag)) {
-      customElements.define(tag, AdaptToWebComponent(proto, { register: false }));
-    }
-  }
-  const element = (part: keyof typeof entries, props: Record<string, unknown>) => {
-    const node = document.createElement(`pui-runtime-${family}-tabs-${part}`);
-    setElementProps(node, props);
-    return node;
-  };
+  const { element, update } = tabElements(mount.ownerDocument, family, 'runtime');
   let value = options.value;
   let disabled = false;
   let disposed = false;
@@ -84,7 +57,7 @@ export function createRuntimeTabs(options: {
   list.style.scrollbarWidth = 'none';
   root.append(list);
   const panels = new Map<RuntimeId, HTMLElement>();
-  const triggers = new Map<RuntimeId, RuntimeTab>();
+  const triggers = new Map<RuntimeId, SiteTabTrigger>();
   let pendingFocus: {
     lease: RuntimeTabsFocusLease;
     beforeLock(): void;
@@ -99,12 +72,21 @@ export function createRuntimeTabs(options: {
     trigger.textContent = labels[runtime] ?? runtime;
     trigger.dataset.runtimeTab = runtime;
     list.append(trigger);
-    triggers.set(runtime, trigger as RuntimeTab);
-    const content = element('content', { value: runtime, keepMounted: true });
+    triggers.set(runtime, trigger as SiteTabTrigger);
+    const content = element('content', { value: runtime, keepMounted: true, surfaceStyle: {} });
     panels.set(runtime, content);
     root.append(content);
   }
-  panels.get(value)!.append(panel);
+  function showPanel(next: RuntimeId) {
+    // Compiled Content hides its inner panel. Its host is also a flex item,
+    // so only the accepted runtime may contribute a gap below the tab list.
+    if (family !== 'shadcn') {
+      for (const [runtime, host] of panels) host.toggleAttribute('hidden', runtime !== next);
+    }
+    const target = panels.get(next)!;
+    if (!target.contains(panel)) target.append(panel);
+  }
+  showPanel(value);
   const change = (event: Event) => {
     if (event.target !== root || disabled || disposed) return;
     const next = (event as CustomEvent<{ value?: unknown }>).detail?.value;
@@ -134,8 +116,9 @@ export function createRuntimeTabs(options: {
         return active === trigger || (active !== null && trigger?.contains(active) === true);
       };
       if (disposed || disabled || root.inert || !trigger || !ownsFocus()) return null;
-      const getExposes = trigger.getExposes;
-      if (typeof getExposes !== 'function') return null;
+      const legacy = 'getExposes' in trigger;
+      const entry = legacy ? trigger.getExposes : trigger.focusSelf;
+      if (typeof entry !== 'function') return null;
       const parent = mount.parentNode;
       const tree = mount.getRootNode();
       const currentOwner = () =>
@@ -149,9 +132,10 @@ export function createRuntimeTabs(options: {
         list.contains(trigger) &&
         trigger.closest('[role="tablist"]') === list &&
         trigger.isConnected &&
-        trigger.getExposes === getExposes;
+        (legacy ? trigger.getExposes : trigger.focusSelf) === entry;
       if (!currentOwner()) return null;
-      const reason = getExposes.call(trigger).focusVisible.get() ? 'keyboard' : 'programmatic';
+      const visible = legacy ? trigger.getExposes().focusVisible.get() : trigger.focusVisible;
+      const reason = visible ? 'keyboard' : 'programmatic';
       const isFallback = () =>
         document.activeElement === null ||
         document.activeElement === document.body ||
@@ -167,7 +151,7 @@ export function createRuntimeTabs(options: {
         node = node.parentNode ?? (node instanceof ShadowRoot ? node.host : null);
       }
       const available = () => {
-        if (trigger.getExposes().disabled.get()) return false;
+        if (legacy ? trigger.getExposes().disabled.get() : trigger.disabled) return false;
         for (const node of ownershipPath) {
           if (!(node instanceof HTMLElement)) continue;
           if (node.inert || node.hidden) return false;
@@ -207,7 +191,10 @@ export function createRuntimeTabs(options: {
             isFallback();
           // Consume before calling into the public method: focus callbacks may reenter.
           cancel();
-          if (mayRestore) trigger.getExposes().focusSelf({ reason, preventScroll: true });
+          if (mayRestore) {
+            const handle = legacy ? trigger.getExposes() : trigger;
+            handle.focusSelf({ reason, preventScroll: true });
+          }
         },
       };
       pendingFocus = {
@@ -233,8 +220,8 @@ export function createRuntimeTabs(options: {
     select(next: RuntimeId) {
       if (disposed || !panels.has(next)) return;
       value = next;
-      if (!panels.get(next)!.contains(panel)) panels.get(next)!.append(panel);
-      setElementProps(root, rootProps(value));
+      showPanel(next);
+      update(root, rootProps(value));
     },
     setDisabled(next: boolean) {
       if (disposed) return;

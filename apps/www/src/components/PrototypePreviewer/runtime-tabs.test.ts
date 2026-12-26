@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRuntimeTabs } from './runtime-tabs';
 import type { ProjectionFamilyId } from './projection-families';
-import { styleContains } from '../../../../../packages/prototypes/test-utils/style';
+import { styleContains as adapterStyleContains } from '../../../../../packages/prototypes/test-utils/style';
+const styleContains = (el: HTMLElement, token: string) =>
+  el.hasAttribute('data-pui-style')
+    ? adapterStyleContains(el, token)
+    : el.classList.contains(token);
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -33,6 +37,15 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       const p = mount(family);
       await vi.waitFor(() => expect(p.shell.querySelectorAll('[role=tab]')).toHaveLength(4));
       const triggers = [...p.shell.querySelectorAll<HTMLElement>('[role=tab]')];
+      if (family !== 'shadcn') {
+        for (const node of [
+          p.tabs.root,
+          ...p.shell.querySelectorAll('[role=tablist],[role=tab],[role=tabpanel]'),
+        ]) {
+          expect(node.hasAttribute('data-pui-root')).toBe(false);
+          expect(node).not.toHaveProperty('getExposes');
+        }
+      }
       expect(p.shell.querySelector('[role=tablist]')?.getAttribute('aria-label')).toBe('Runtime');
       expect(triggers.map((t) => t.textContent)).toEqual([
         'Web Components',
@@ -92,6 +105,36 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       expect(p.shell.querySelector('[role=tablist]')).toBeNull();
       expect(p.panel.isConnected).toBe(true);
     });
+    if (family !== 'shadcn') {
+      it('keeps one roving tab stop after manual navigation and selection renders', async () => {
+        const p = mount(family);
+        const triggers = [...p.shell.querySelectorAll<HTMLElement>('[role=tab]')];
+        triggers[0]!.focus();
+        triggers[0]!.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+        );
+        await vi.waitFor(() => expect(document.activeElement).toBe(triggers[1]));
+        await new Promise<void>((resolve) => queueMicrotask(resolve));
+        expect(triggers.map((t) => t.tabIndex)).toEqual([-1, 0, -1, -1]);
+        p.tabs.select('react');
+        await vi.waitFor(() => expect(triggers[1]!.getAttribute('aria-selected')).toBe('true'));
+        expect(triggers.map((t) => t.tabIndex)).toEqual([-1, 0, -1, -1]);
+      });
+      it('leaves exactly one panel host in the flex column for every runtime', async () => {
+        const p = mount(family);
+        const hosts = Array.from(p.tabs.root.children).slice(1) as HTMLElement[];
+        expect(hosts).toHaveLength(4);
+        for (const [index, runtime] of (['wc', 'react', 'vue', 'vue2'] as const).entries()) {
+          p.tabs.select(runtime);
+          await vi.waitFor(() =>
+            expect(hosts.map((h) => h.hasAttribute('hidden'))).toEqual(
+              hosts.map((_, i) => i !== index)
+            )
+          );
+          expect(hosts[index]!.contains(p.panel)).toBe(true);
+        }
+      });
+    }
     it('has manual arrow/Home/End keyboard selection, skips locked activations and isolates nested value changes', async () => {
       const p = mount(family);
       await vi.waitFor(() => expect(p.shell.querySelectorAll('[role=tab]')).toHaveLength(4));
