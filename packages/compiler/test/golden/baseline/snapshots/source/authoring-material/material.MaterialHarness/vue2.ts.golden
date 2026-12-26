@@ -102,9 +102,15 @@ const GlassButton = Vue.extend({
     },
     data() {
         const $vm_2 = this;
-        let $rendered: [
+        let $rendered: readonly [
             string,
-            ...readonly unknown[]
+            boolean,
+            boolean,
+            boolean,
+            boolean,
+            boolean,
+            boolean,
+            ...Parameters<typeof $material.update>
         ];
         const $owner_2 = new LiveInputs(() => ({
             material: $vm_2.material as unknown === undefined ? "auto" : readEnum($vm_2.material, ["auto", "opaque"], "GlassButton.material"),
@@ -134,10 +140,7 @@ const GlassButton = Vue.extend({
         const $preferences = new PreferenceObserver(["preference.reducedMotion", "preference.reducedTransparency", "preference.contrast", "preference.forcedColors"]);
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
-        const $commitView = () => {
-            $material.commitStyle($rendered[0]);
-            $geometry.commitRender($rendered);
-        };
+        const $materialInputs = { current: [] as readonly unknown[] };
         function emitMotion(): ActionDispatch<void> {
             return dispatchAction($owner_2, () => {
                 const operand = preference_reducedMotion.value;
@@ -203,6 +206,12 @@ const GlassButton = Vue.extend({
                 return;
             });
         }
+        const $commitView = () => {
+            $materialInputs.current = $rendered;
+            $material.update($rendered[7], $rendered[8]);
+            $material.commitStyle($rendered[0]);
+            $geometry.commitRender($rendered);
+        };
         const $viewEpoch = bindViewEpoch((_root_2, $signal_2) => {
             $preferences.attach(_root_2, $signal_2, $preferenceValues => {
                 observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2], $preferenceValues[3]));
@@ -216,26 +225,25 @@ const GlassButton = Vue.extend({
                     }] });
             $geometry.attach(_root_2, $signal_2, undefined);
             const $inputs_2 = $owner_2.read();
-            $geometry.publishInputs($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "prominent", $inputs_2.material === "auto" && $inputs_2.variant === "clear", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.preferenceSource, $inputs_2.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root_2, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
-                const $inputs_2 = $owner_2.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed.value) {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed.value) {
+                if ($materialInputs.current[2]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "prominent") {
+                if ($materialInputs.current[3]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
                 }
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "clear") {
+                if ($materialInputs.current[4]) {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "conflict") {
+                if ($materialInputs.current[5]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "conflict") {
+                if ($materialInputs.current[6]) {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
                 return $candidates;
@@ -247,11 +255,7 @@ const GlassButton = Vue.extend({
             value: {
                 render: (h_2: CreateElement): VNode => {
                     const $renderInputs_2 = $owner_2.read();
-                    void ($renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed.value);
-                    void ($renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value);
-                    void $vm_2.preferenceSource;
-                    void $vm_2.materialProvider;
-                    $rendered = [["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular bg-background text-foreground" : $renderInputs_2.variant === "prominent" ? "surface-prominent bg-primary text-white" : $renderInputs_2.variant === "clear" ? "surface-clear bg-clear text-foreground" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $vm_2.preferenceSource, $vm_2.materialProvider];
+                    $rendered = [["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular bg-secondary text-secondary-foreground" : $renderInputs_2.variant === "prominent" ? "surface-prominent bg-primary text-primary-foreground" : $renderInputs_2.variant === "clear" ? "surface-clear bg-secondary text-secondary-foreground" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.preferenceSource, $renderInputs_2.materialProvider];
                     $geometry.land();
                     return h_2("button", {
                         class: $rendered[0],
@@ -283,9 +287,7 @@ const GlassButton = Vue.extend({
                     $vm_2.$watch(() => [$vm_2.preferenceSource], () => $preferences.update($vm_2.preferenceSource), {
                         immediate: true
                     });
-                    $vm_2.$watch(() => [$vm_2.preferenceSource, $vm_2.materialProvider], () => {
-                        $material.update($vm_2.preferenceSource, $vm_2.materialProvider);
-                    }, {
+                    $vm_2.$watch(() => [$vm_2.preferenceSource, $vm_2.materialProvider], () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], $materialInputs.current[2], $materialInputs.current[3], $materialInputs.current[4], $materialInputs.current[5], $materialInputs.current[6], $vm_2.preferenceSource, $vm_2.materialProvider), {
                         immediate: true
                     });
                 },
@@ -365,9 +367,11 @@ const PressMaterialButton = Vue.extend({
     },
     data() {
         const $vm_3 = this;
-        let $rendered_2: [
+        let $rendered_2: readonly [
             string,
-            ...readonly unknown[]
+            boolean,
+            boolean,
+            ...Parameters<typeof $material_2.update>
         ];
         const $owner_3 = new LiveInputs(() => ({
             preferenceSource: $vm_3.preferenceSource,
@@ -378,10 +382,7 @@ const PressMaterialButton = Vue.extend({
         });
         const $geometry_2 = new ViewGeometry();
         const $material_2 = new MaterialSurface();
-        const $commitView_2 = () => {
-            $material_2.commitStyle($rendered_2[0]);
-            $geometry_2.commitRender($rendered_2);
-        };
+        const $materialInputs_2 = { current: [] as readonly unknown[] };
         function pressStart_2(): ActionDispatch<void> {
             if (!$owner_3.active())
                 return disposed;
@@ -404,6 +405,12 @@ const PressMaterialButton = Vue.extend({
                 return deferAction($owner_3, $run);
             return $run();
         }
+        const $commitView_2 = () => {
+            $materialInputs_2.current = $rendered_2;
+            $material_2.update($rendered_2[3], $rendered_2[4]);
+            $material_2.commitStyle($rendered_2[0]);
+            $geometry_2.commitRender($rendered_2);
+        };
         const $viewEpoch_2 = bindViewEpoch((_root_3, $signal_3) => {
             bindPress(_root_3, $signal_3, { start: [() => {
                         observeNativeAction(pressStart_2());
@@ -414,13 +421,13 @@ const PressMaterialButton = Vue.extend({
                     }] });
             $geometry_2.attach(_root_3, $signal_3, undefined);
             const $inputs_3 = $owner_3.read();
-            $geometry_2.publishInputs(!pressed_2.value, pressed_2.value, $inputs_3.preferenceSource, $inputs_3.materialProvider);
+            $geometry_2.publishInputs(...$materialInputs_2.current);
             $material_2.attach($geometry_2, _root_3, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (!pressed_2.value) {
+                if ($materialInputs_2.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
-                if (pressed_2.value) {
+                if ($materialInputs_2.current[2]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -429,10 +436,7 @@ const PressMaterialButton = Vue.extend({
         Object.defineProperty($vm_3, PressMaterialButtonKey, {
             value: {
                 render: (h_3: CreateElement): VNode => {
-                    void !pressed_2.value;
-                    void $vm_3.preferenceSource;
-                    void $vm_3.materialProvider;
-                    $rendered_2 = ["press-root bg-background text-foreground", !pressed_2.value, pressed_2.value, $vm_3.preferenceSource, $vm_3.materialProvider];
+                    $rendered_2 = ["press-root bg-secondary text-secondary-foreground", !pressed_2.value, pressed_2.value, $vm_3.preferenceSource, $vm_3.materialProvider];
                     $geometry_2.land();
                     return h_3("button", {
                         class: $rendered_2[0],
@@ -442,9 +446,7 @@ const PressMaterialButton = Vue.extend({
                     }, ["Press"]);
                 },
                 created() {
-                    $vm_3.$watch(() => [$vm_3.preferenceSource, $vm_3.materialProvider], () => {
-                        $material_2.update($vm_3.preferenceSource, $vm_3.materialProvider);
-                    }, {
+                    $vm_3.$watch(() => [$vm_3.preferenceSource, $vm_3.materialProvider], () => $geometry_2.publishInputs($materialInputs_2.current[0], $materialInputs_2.current[1], $materialInputs_2.current[2], $vm_3.preferenceSource, $vm_3.materialProvider), {
                         immediate: true
                     });
                 },
@@ -523,9 +525,10 @@ const BlurPanel = Vue.extend({
     },
     data() {
         const $vm_4 = this;
-        let $rendered_3: [
+        let $rendered_3: readonly [
             string,
-            ...readonly unknown[]
+            boolean,
+            ...Parameters<typeof $material_3.update>
         ];
         const $owner_4 = new LiveInputs(() => ({
             mode: $vm_4.mode as unknown === undefined ? "auto" : readEnum($vm_4.mode, ["auto", "opaque"], "BlurPanel.mode"),
@@ -535,10 +538,7 @@ const BlurPanel = Vue.extend({
         $owner_4.read();
         const $geometry_3 = new ViewGeometry();
         const $material_3 = new MaterialSurface();
-        const $commitView_3 = () => {
-            $material_3.commitStyle($rendered_3[0]);
-            $geometry_3.commitRender($rendered_3);
-        };
+        const $materialInputs_3 = { current: [] as readonly unknown[] };
         function recordBlur(value: Data4): ActionDispatch<void> {
             if (!$owner_4.active())
                 return disposed;
@@ -550,14 +550,19 @@ const BlurPanel = Vue.extend({
                 });
             });
         }
+        const $commitView_3 = () => {
+            $materialInputs_3.current = $rendered_3;
+            $material_3.update($rendered_3[2], $rendered_3[3]);
+            $material_3.commitStyle($rendered_3[0]);
+            $geometry_3.commitRender($rendered_3);
+        };
         const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
             $geometry_3.attach(_root_4, $signal_4, undefined);
             const $inputs_4 = $owner_4.read();
-            $geometry_3.publishInputs($inputs_4.mode === "auto", $inputs_4.preferenceSource, $inputs_4.materialProvider);
+            $geometry_3.publishInputs(...$materialInputs_3.current);
             $material_3.attach($geometry_3, _root_4, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs_4 = $owner_4.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs_4.mode === "auto") {
+                if ($materialInputs_3.current[1]) {
                     $candidates.push({ intent: "adaptive-blur", tone: "light" });
                 }
                 return $candidates;
@@ -569,18 +574,14 @@ const BlurPanel = Vue.extend({
             value: {
                 render: (h_4: CreateElement): VNode => {
                     const $renderInputs_4 = $owner_4.read();
-                    void $vm_4.preferenceSource;
-                    void $vm_4.materialProvider;
-                    $rendered_3 = ["blur-panel bg-muted text-muted-foreground", $renderInputs_4.mode === "auto", $vm_4.preferenceSource, $vm_4.materialProvider];
+                    $rendered_3 = ["blur-panel bg-card text-card-foreground", $renderInputs_4.mode === "auto", $renderInputs_4.preferenceSource, $renderInputs_4.materialProvider];
                     $geometry_3.land();
                     return h_4("div", {
                         class: $rendered_3[0]
                     }, ["Blur"]);
                 },
                 created() {
-                    $vm_4.$watch(() => [$vm_4.preferenceSource, $vm_4.materialProvider], () => {
-                        $material_3.update($vm_4.preferenceSource, $vm_4.materialProvider);
-                    }, {
+                    $vm_4.$watch(() => [$vm_4.preferenceSource, $vm_4.materialProvider], () => $geometry_3.publishInputs($materialInputs_3.current[0], $materialInputs_3.current[1], $vm_4.preferenceSource, $vm_4.materialProvider), {
                         immediate: true
                     });
                 },
@@ -655,9 +656,10 @@ const SceneSurface = Vue.extend({
     },
     data() {
         const $vm_5 = this;
-        let $rendered_4: [
+        let $rendered_4: readonly [
             string,
-            ...readonly unknown[]
+            boolean,
+            ...Parameters<typeof $material_4.update>
         ];
         const $owner_5 = new LiveInputs(() => ({
             preferenceSource: $vm_5.preferenceSource,
@@ -665,10 +667,7 @@ const SceneSurface = Vue.extend({
         }));
         const $geometry_4 = new ViewGeometry();
         const $material_4 = new MaterialSurface();
-        const $commitView_4 = () => {
-            $material_4.commitStyle($rendered_4[0]);
-            $geometry_4.commitRender($rendered_4);
-        };
+        const $materialInputs_4 = { current: [] as readonly unknown[] };
         function recordScene(value: Data4): ActionDispatch<void> {
             if (!$owner_5.active())
                 return disposed;
@@ -680,13 +679,19 @@ const SceneSurface = Vue.extend({
                 });
             });
         }
+        const $commitView_4 = () => {
+            $materialInputs_4.current = $rendered_4;
+            $material_4.update($rendered_4[2], $rendered_4[3]);
+            $material_4.commitStyle($rendered_4[0]);
+            $geometry_4.commitRender($rendered_4);
+        };
         const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
             $geometry_4.attach(_root_5, $signal_5, undefined);
             const $inputs_5 = $owner_5.read();
-            $geometry_4.publishInputs(true, $inputs_5.preferenceSource, $inputs_5.materialProvider);
+            $geometry_4.publishInputs(...$materialInputs_4.current);
             $material_4.attach($geometry_4, _root_5, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (true) {
+                if ($materialInputs_4.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -697,18 +702,14 @@ const SceneSurface = Vue.extend({
         Object.defineProperty($vm_5, SceneSurfaceKey, {
             value: {
                 render: (h_5: CreateElement): VNode => {
-                    void $vm_5.preferenceSource;
-                    void $vm_5.materialProvider;
-                    $rendered_4 = ["surface-regular bg-background text-foreground", true, $vm_5.preferenceSource, $vm_5.materialProvider];
+                    $rendered_4 = ["surface-regular bg-secondary text-secondary-foreground", true, $vm_5.preferenceSource, $vm_5.materialProvider];
                     $geometry_4.land();
                     return h_5("section", {
                         class: $rendered_4[0]
                     }, ["Scene"]);
                 },
                 created() {
-                    $vm_5.$watch(() => [$vm_5.preferenceSource, $vm_5.materialProvider], () => {
-                        $material_4.update($vm_5.preferenceSource, $vm_5.materialProvider);
-                    }, {
+                    $vm_5.$watch(() => [$vm_5.preferenceSource, $vm_5.materialProvider], () => $geometry_4.publishInputs($materialInputs_4.current[0], $materialInputs_4.current[1], $vm_5.preferenceSource, $vm_5.materialProvider), {
                         immediate: true
                     });
                 },
@@ -783,9 +784,10 @@ const GlassInput = Vue.extend({
     },
     data() {
         const $vm_6 = this;
-        let $rendered_5: [
+        let $rendered_5: readonly [
             string,
-            ...readonly unknown[]
+            boolean,
+            ...Parameters<typeof $material_5.update>
         ];
         const $owner_6 = new LiveInputs(() => ({
             preferenceSource: $vm_6.preferenceSource,
@@ -794,7 +796,10 @@ const GlassInput = Vue.extend({
         const $nativeControl = createTextControl(true);
         const $geometry_5 = new ViewGeometry();
         const $material_5 = new MaterialSurface();
+        const $materialInputs_5 = { current: [] as readonly unknown[] };
         const $commitView_5 = () => {
+            $materialInputs_5.current = $rendered_5;
+            $material_5.update($rendered_5[2], $rendered_5[3]);
             $material_5.commitStyle($rendered_5[0]);
             $geometry_5.commitRender($rendered_5);
         };
@@ -802,10 +807,10 @@ const GlassInput = Vue.extend({
             $nativeControl.attach(_root_6, $signal_6);
             $geometry_5.attach(_root_6, $signal_6, undefined);
             const $inputs_6 = $owner_6.read();
-            $geometry_5.publishInputs(true, $inputs_6.preferenceSource, $inputs_6.materialProvider);
+            $geometry_5.publishInputs(...$materialInputs_5.current);
             $material_5.attach($geometry_5, _root_6, $signal_6, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (true) {
+                if ($materialInputs_5.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -814,9 +819,7 @@ const GlassInput = Vue.extend({
         Object.defineProperty($vm_6, GlassInputKey, {
             value: {
                 render: (h_6: CreateElement): VNode => {
-                    void $vm_6.preferenceSource;
-                    void $vm_6.materialProvider;
-                    $rendered_5 = ["glass-native bg-background text-foreground", true, $vm_6.preferenceSource, $vm_6.materialProvider];
+                    $rendered_5 = ["glass-native bg-secondary text-secondary-foreground", true, $vm_6.preferenceSource, $vm_6.materialProvider];
                     $geometry_5.land();
                     return h_6("input", {
                         class: $rendered_5[0]
@@ -828,9 +831,7 @@ const GlassInput = Vue.extend({
                     }, {
                         immediate: true
                     });
-                    $vm_6.$watch(() => [$vm_6.preferenceSource, $vm_6.materialProvider], () => {
-                        $material_5.update($vm_6.preferenceSource, $vm_6.materialProvider);
-                    }, {
+                    $vm_6.$watch(() => [$vm_6.preferenceSource, $vm_6.materialProvider], () => $geometry_5.publishInputs($materialInputs_5.current[0], $materialInputs_5.current[1], $vm_6.preferenceSource, $vm_6.materialProvider), {
                         immediate: true
                     });
                 },
@@ -905,9 +906,10 @@ const GlassTextarea = Vue.extend({
     },
     data() {
         const $vm_7 = this;
-        let $rendered_6: [
+        let $rendered_6: readonly [
             string,
-            ...readonly unknown[]
+            boolean,
+            ...Parameters<typeof $material_6.update>
         ];
         const $owner_7 = new LiveInputs(() => ({
             preferenceSource: $vm_7.preferenceSource,
@@ -916,7 +918,10 @@ const GlassTextarea = Vue.extend({
         const $nativeControl_2 = createTextControl(true);
         const $geometry_6 = new ViewGeometry();
         const $material_6 = new MaterialSurface();
+        const $materialInputs_6 = { current: [] as readonly unknown[] };
         const $commitView_6 = () => {
+            $materialInputs_6.current = $rendered_6;
+            $material_6.update($rendered_6[2], $rendered_6[3]);
             $material_6.commitStyle($rendered_6[0]);
             $geometry_6.commitRender($rendered_6);
         };
@@ -924,10 +929,10 @@ const GlassTextarea = Vue.extend({
             $nativeControl_2.attach(_root_7, $signal_7);
             $geometry_6.attach(_root_7, $signal_7, undefined);
             const $inputs_7 = $owner_7.read();
-            $geometry_6.publishInputs(true, $inputs_7.preferenceSource, $inputs_7.materialProvider);
+            $geometry_6.publishInputs(...$materialInputs_6.current);
             $material_6.attach($geometry_6, _root_7, $signal_7, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (true) {
+                if ($materialInputs_6.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -936,9 +941,7 @@ const GlassTextarea = Vue.extend({
         Object.defineProperty($vm_7, GlassTextareaKey, {
             value: {
                 render: (h_7: CreateElement): VNode => {
-                    void $vm_7.preferenceSource;
-                    void $vm_7.materialProvider;
-                    $rendered_6 = ["glass-native bg-background text-foreground", true, $vm_7.preferenceSource, $vm_7.materialProvider];
+                    $rendered_6 = ["glass-native bg-secondary text-secondary-foreground", true, $vm_7.preferenceSource, $vm_7.materialProvider];
                     $geometry_6.land();
                     return h_7("textarea", {
                         class: $rendered_6[0]
@@ -950,9 +953,7 @@ const GlassTextarea = Vue.extend({
                     }, {
                         immediate: true
                     });
-                    $vm_7.$watch(() => [$vm_7.preferenceSource, $vm_7.materialProvider], () => {
-                        $material_6.update($vm_7.preferenceSource, $vm_7.materialProvider);
-                    }, {
+                    $vm_7.$watch(() => [$vm_7.preferenceSource, $vm_7.materialProvider], () => $geometry_6.publishInputs($materialInputs_6.current[0], $materialInputs_6.current[1], $vm_7.preferenceSource, $vm_7.materialProvider), {
                         immediate: true
                     });
                 },

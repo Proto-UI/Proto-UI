@@ -69,6 +69,35 @@ export function createTestPreferences(
   };
 }
 
+const colors = {
+  secondary: '#dce6f0',
+  'secondary-foreground': '#0a141e',
+  primary: '#1e78dc',
+  'primary-foreground': '#ffffff',
+  card: '#f5f5f5',
+  'card-foreground': '#0f172a',
+} as const;
+const paletteListeners = new Set<() => void>();
+let theme: { revision: number; scheme?: 'light' | 'dark'; colors: typeof colors } = {
+  revision: 0,
+  scheme: 'light',
+  colors,
+};
+const palette = {
+  current: () => theme,
+  subscribe(invalidate: () => void) {
+    paletteListeners.add(invalidate);
+    return () => paletteListeners.delete(invalidate);
+  },
+  setScheme(scheme?: 'light' | 'dark') {
+    if (theme.scheme === scheme) return;
+    const revision = theme.revision + 1;
+    theme = scheme ? { revision, colors, scheme } : { revision, colors };
+    for (const invalidate of [...paletteListeners]) invalidate();
+  },
+  listenerCount: () => paletteListeners.size,
+};
+
 export interface TestProviderController extends MaterialHostProvider {
   readonly committed: MaterialRealizationFrame[];
   released: number;
@@ -86,21 +115,7 @@ export function createTestProvider(
   const subs = new Set<() => void>();
   const committed: MaterialRealizationFrame[] = [];
   const provider: TestProviderController = {
-    palette: {
-      current: () => ({
-        revision: 1,
-        scheme: 'light',
-        colors: {
-          background: 'rgb(220, 230, 240)',
-          foreground: 'rgb(10, 20, 30)',
-          primary: 'rgb(30, 120, 220)',
-          muted: 'rgb(245, 245, 245)',
-          'muted-foreground': 'rgb(15, 23, 42)',
-          clear: 'rgba(255, 255, 255, 0.5)',
-        },
-      }),
-      subscribe: () => () => {},
-    },
+    palette,
     get facts() {
       return facts;
     },
@@ -247,8 +262,11 @@ declare global {
       blurSamples: MaterialSample[];
       sceneSamples: MaterialSample[];
       motionEvents: string[];
+      palette: typeof palette;
       prefSource: TestPreferenceController;
+      replacementPreferences: TestPreferenceController;
       glassProvider: TestProviderController;
+      replacementProvider: TestProviderController;
       pressProvider: TestProviderController;
       compositorProvider: TestProviderController;
       sceneProvider: TestProviderController;
@@ -271,9 +289,12 @@ export function install(render: (inputs: Inputs) => unknown, dispose: () => void
     blurSamples,
     sceneSamples,
     motionEvents,
+    palette,
     prefSource,
+    replacementPreferences: createTestPreferences(),
     glassProvider,
-  pressProvider,
+    replacementProvider: createTestProvider(glassProvider.facts),
+    pressProvider,
     compositorProvider,
     sceneProvider,
     nativeProvider,

@@ -181,14 +181,13 @@ implementations:
       - T-HOST-PROTOTYPE-PROJECTION-SCOPE-0001-CASE-EXHAUSTIVE-TEARDOWN
     exercises:
       - D-HOST-PROTOTYPE-PROJECTION-SCOPE-0001
-  - id: www-fixed-family-projection-client-unit
+  - id: www-homepage-projection-client-unit
     kind: module-test
     status: passing
-    path: apps/www/src/components/PrototypePreviewer/projected-previewer-client.test.ts
+    path: apps/www/src/components/Homepage/homepage-runtime-client.test.ts
     required: true
     consumesCases:
       - T-HOST-PROTOTYPE-PROJECTION-SCOPE-0001-CASE-INITIAL-FAILURE-SURFACE
-      - T-HOST-PROTOTYPE-PROJECTION-SCOPE-0001-CASE-TEARDOWN-AWAIT
       - T-HOST-PROTOTYPE-PROJECTION-SCOPE-0001-CASE-ORTHOGONAL-ATOMIC-SWITCH
       - T-HOST-PROTOTYPE-PROJECTION-SCOPE-0001-CASE-STALE-CLEANUP
     exercises:
@@ -298,8 +297,8 @@ sources:
   - path: apps/www/src/components/PrototypePreviewer/HomeDemoPreviewer.astro
   - path: apps/www/src/components/PrototypePreviewer/PrototypePreviewer.astro
   - path: apps/www/src/components/PrototypePreviewer/previewer-client.ts
-  - path: apps/www/src/components/PrototypePreviewer/projected-previewer-client.ts
-  - path: apps/www/src/components/PrototypePreviewer/projected-previewer-client.test.ts
+  - path: apps/www/src/components/Homepage/homepage-runtime-client.ts
+  - path: apps/www/src/components/Homepage/homepage-runtime-client.test.ts
   - path: apps/www/src/components/PrototypePreviewer/demo-renderer.ts
   - path: apps/www/src/components/PrototypePreviewer/demo-renderer.test.ts
   - path: apps/www/src/components/PrototypePreviewer/demo-types.ts

@@ -121,10 +121,9 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
         };
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
+        const $materialInputs = { current: [] as readonly unknown[] };
         const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_2 = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_2 = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_2 = $syncDeps_2();
         $syncEffect_2();
         const $sync_2 = () => {
@@ -168,11 +167,10 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.material === "auto", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs.material === "auto") {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -206,12 +204,15 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            const $rendered: [
+            const $rendered: readonly [
                 string,
-                ...readonly unknown[]
-            ] = [[...$merged.values()].join(" "), $renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
+                boolean,
+                ...Parameters<typeof $material.update>
+            ] = [[...$merged.values()].join(" "), $renderInputs.material === "auto", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
             this.#hostRoot.classes($rendered[0]);
+            $materialInputs.current = $rendered;
+            $material.update($rendered[2], $rendered[3]);
             $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };

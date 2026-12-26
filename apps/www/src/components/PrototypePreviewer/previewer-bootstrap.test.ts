@@ -291,7 +291,14 @@ describe('RuntimeBox lazy bootstrap lifetime', () => {
     deliver(visible, true);
     await flush();
     expect(initPreviewer).toHaveBeenCalledTimes(1);
-    expect(initPreviewer).toHaveBeenCalledWith(expect.objectContaining({ root: visible }));
+    expect(initPreviewer).toHaveBeenCalledWith({
+      root: visible,
+      prototypeId: '',
+      demoId: 'demo-shadcn-button',
+      initialRuntime: 'wc',
+      demoProps: {},
+      runtimeList: ['wc', 'react', 'vue', 'vue2'],
+    });
   });
 
   it('ignores records from the released observer when Astro observes the same root again', async () => {

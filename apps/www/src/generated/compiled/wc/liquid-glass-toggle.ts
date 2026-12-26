@@ -63,8 +63,6 @@ function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data2): 
 function held(disabled_3: boolean, pressed_2: boolean): boolean {
     return pressed_2 && !disabled_3;
 }
-const $tokens = ["inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "font-sans", "font-normal", "whitespace-nowrap", "select-none", "cursor-pointer", "bg-secondary", "text-secondary-foreground", "px-3.5", "py-1.5", "gap-1.5", "text-[0.8125rem]", "leading-[1rem]", "px-5", "py-3.5", "gap-2", "text-[1.0625rem]", "leading-[1.375rem]", "px-3", "py-1", "gap-1", "rounded-[6px]", "px-2.5", "py-[3px]", "rounded-[5px]", "text-[0.6875rem]", "leading-[0.875rem]", "text-[0.9375rem]", "leading-[1.25rem]", "bg-fill", "text-foreground", "border", "border-muted-foreground", "border-2", "bg-primary", "text-primary-foreground", "bg-primary-strong", "text-strong-foreground", "outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "cursor-default", "shadow-none", "bg-disabled-fill", "text-disabled-fill-foreground", "text-disabled-foreground"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 13, 14, 15, 16, 17, 13, 14, 15, 5, 13, 14, 5, 16, 17, 16, 17, 11, 12, 18, 19, 18, 11, 12, 11, 12, 20, 21, 22, 23, 24, 25, 26, 10, 27, 11, 12, 12];
 export interface LiquidGlassToggleProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -76,6 +74,8 @@ export interface LiquidGlassToggleProjection {
 export interface LiquidGlassToggleHandle extends LiquidGlassToggleProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "font-sans", "font-normal", "whitespace-nowrap", "select-none", "cursor-pointer", "bg-secondary", "text-secondary-foreground", "px-3.5", "py-1.5", "gap-1.5", "text-[0.8125rem]", "leading-[1rem]", "px-5", "py-3.5", "gap-2", "text-[1.0625rem]", "leading-[1.375rem]", "px-3", "py-1", "gap-1", "rounded-[6px]", "px-2.5", "py-[3px]", "rounded-[5px]", "text-[0.6875rem]", "leading-[0.875rem]", "text-[0.9375rem]", "leading-[1.25rem]", "bg-fill", "text-foreground", "border", "border-muted-foreground", "border-2", "bg-primary", "text-primary-foreground", "bg-primary-strong", "text-strong-foreground", "outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "cursor-default", "shadow-none", "bg-disabled-fill", "text-disabled-fill-foreground", "text-disabled-foreground"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 13, 14, 15, 16, 17, 13, 14, 15, 5, 13, 14, 5, 16, 17, 16, 17, 11, 12, 18, 19, 18, 11, 12, 11, 12, 20, 21, 22, 23, 24, 25, 26, 10, 27, 11, 12, 12];
 type LiquidGlassToggleView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -345,10 +345,9 @@ class LiquidGlassToggle extends HTMLElement {
         }
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
+        const $materialInputs = { current: [] as readonly unknown[] };
         const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_2 = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_2 = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], $materialInputs.current[2], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_2 = $syncDeps_2();
         $syncEffect_2();
         const $sync_2 = () => {
@@ -606,14 +605,13 @@ class LiquidGlassToggle extends HTMLElement {
             $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.material === "auto" && !active, $inputs.material === "auto" && active && !disabled, $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs.material === "auto" && !active) {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
-                if ($inputs.material === "auto" && active && !disabled) {
+                if ($materialInputs.current[2]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
                 }
                 return $candidates;
@@ -689,10 +687,12 @@ class LiquidGlassToggle extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            const $rendered: [
+            const $rendered: readonly [
                 string,
-                ...readonly unknown[]
-            ] = [[...$merged.values()].join(" "), $renderInputs.material === "auto" && !active, $renderInputs.material === "auto" && active && !disabled, this.#in_preferenceSource, this.#in_materialProvider];
+                boolean,
+                boolean,
+                ...Parameters<typeof $material.update>
+            ] = [[...$merged.values()].join(" "), $renderInputs.material === "auto" && !active, $renderInputs.material === "auto" && active && !disabled, $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
             this.#hostRoot.classes($rendered[0]);
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassToggle.styleProjection")?.(Object.freeze({
@@ -708,9 +708,11 @@ class LiquidGlassToggle extends HTMLElement {
             this.#hostRoot.attribute("aria-pressed", active ? "true" : "false");
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
+            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            $materialInputs.current = $rendered;
+            $material.update($rendered[3], $rendered[4]);
             $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
-            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
         };
         return this.#view = {
             root: this,

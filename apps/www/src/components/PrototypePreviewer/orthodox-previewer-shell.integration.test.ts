@@ -1,7 +1,32 @@
 import { SHADCN_THEME_CSS } from '../../../../../packages/cli/src/legacy/type';
 import { renderPrefixedThemeCss } from '../../../../../packages/cli/src/services/proto-style-css';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { initProjectedPreviewer } from './projected-previewer-client';
+import { initPreviewer } from './previewer-client';
+import { previewerFixture, currentRuntime } from './previewer-test-fixture';
+import type { DemoSetupContext } from './demo-types';
+
+const cleanup = vi.hoisted(() => vi.fn());
+vi.mock('./demo-modules', async (original) => {
+  const registry = await original<typeof import('./demo-modules')>();
+  return {
+    ...registry,
+    async loadDemo(id: string) {
+      const demo = await registry.loadDemo(id);
+      if (id !== 'demo-liquid-glass-text') return demo;
+      return {
+        ...demo,
+        setup(context: DemoSetupContext) {
+          const release = demo.setup?.(context);
+          return () => {
+            release?.();
+            cleanup();
+          };
+        },
+      };
+    },
+  };
+});
+
 // Exercise the real adapters with the repository's installed framework versions.
 // Only the CDN loader is replaced; hosted-browser coverage exercises the website URLs.
 vi.mock('./runtimes/react-runtime', async () => {
@@ -41,10 +66,9 @@ afterEach(async () => {
 });
 for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
-    it(`${family}/${runtime}: real projected caller commits independent content and matching ready public shell`, async () => {
-      const root = document.createElement('section');
+    it(`${family}/${runtime}: toolbarless demo commits independent content and matching ready public shell`, async () => {
+      const root = previewerFixture(family, false);
       root.dataset.previewerId = `real-${family}-${runtime}`;
-      root.innerHTML = '<div class="host"></div>';
       // HappyDOM does not inherit custom properties through this fixture tree.
       // Supply the actual website-generated root declarations to the theme input.
       for (const match of renderPrefixedThemeCss(SHADCN_THEME_CSS)
@@ -55,19 +79,19 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       }
       document.body.append(root);
       roots.push(root);
-      initProjectedPreviewer({
+      const mounted = new Promise<void>((resolve) => {
+        root.addEventListener('previewer:mounted', () => resolve(), { once: true });
+      });
+      initPreviewer({
         root,
         initialRuntime: runtime,
         runtimeList: ['wc', 'react', 'vue', 'vue2'],
-        projectionFamilyId: family,
-        componentId: 'button',
-        toolbar: false,
+        demoProps: {},
+        demoId: `demo-${family}-button`,
       });
-      await vi.waitFor(() =>
-        expect(root.dataset.projectionState, root.textContent ?? '').toBe('ready')
-      );
-      const scope = root.querySelector('[data-projection-scope]')!;
-      expect(scope.getAttribute('data-projection-runtime')).toBe(runtime);
+      await mounted;
+      expect(currentRuntime(root), root.textContent ?? '').toBe(runtime);
+      expect(root.querySelector('[data-runtime-tabs-mount], [role=tab]')).toBeNull();
       const shell = root.querySelector<HTMLElement>('.pui-runtime-preview-surface')!;
       expect(shell).not.toBeNull();
       expect(shell.dataset.projectionRuntime).toBe(runtime);
@@ -81,8 +105,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
     });
 
 for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
-  it(`${runtime}: generic caller publishes runtime-ready only after its real shell exists`, async () => {
-    const { initPreviewer } = await import('./previewer-client');
+  it(`${runtime}: prototype caller publishes runtime-ready only after its real shell exists`, async () => {
     const root = document.createElement('section');
     root.dataset.previewerId = `generic-${runtime}`;
     root.innerHTML = '<select></select><div class="host"></div>';
@@ -119,9 +142,8 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
 for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
     it(`${family}/${runtime}: Runtime Tabs activate the next real generation exactly once`, async () => {
-      const root = document.createElement('section');
+      const root = previewerFixture(family);
       root.dataset.previewerId = `tabs-${family}-${runtime}`;
-      root.innerHTML = '<div class="host"></div>';
       for (const match of renderPrefixedThemeCss(SHADCN_THEME_CSS)
         .split('}')[0]!
         .matchAll(/(--pui-[\w-]+):\s*([^;]+);/g)) {
@@ -131,20 +153,15 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       document.body.append(root);
       roots.push(root);
       const publications: string[] = [];
-      root.addEventListener('runtime:changed', () =>
-        publications.push(root.dataset.projectionRuntime!)
-      );
-      initProjectedPreviewer({
+      root.addEventListener('runtime:changed', () => publications.push(currentRuntime(root)!));
+      initPreviewer({
         root,
         initialRuntime: runtime,
         runtimeList: ['wc', 'react', 'vue', 'vue2'],
-        projectionFamilyId: family,
-        componentId: 'button',
-        toolbar: true,
+        demoProps: {},
+        demoId: `demo-${family}-button`,
       });
-      await vi.waitFor(() =>
-        expect(root.dataset.projectionState, root.textContent ?? '').toBe('ready')
-      );
+      await vi.waitFor(() => expect(currentRuntime(root), root.textContent ?? '').toBe(runtime));
       const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')];
       expect(tabs.map((tab) => tab.textContent)).toEqual([
         'Web Components',
@@ -167,10 +184,13 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       const next = runtime === 'react' ? 'vue' : 'react';
       const nextTab = tabs.find((tab) => tab.textContent === (next === 'vue' ? 'Vue' : 'React'))!;
       nextTab.click();
-      await vi.waitFor(() => expect(root.dataset.projectionRuntime).toBe(next));
-      await vi.waitFor(() => expect(root.dataset.projectionState).toBe('ready'));
+      await vi.waitFor(() => expect(currentRuntime(root)).toBe(next));
+      await vi.waitFor(() => expect(currentRuntime(root)).not.toBeNull());
       expect(publications).toEqual([runtime, next]);
-      expect(root.querySelectorAll('[data-projection-scope]')).toHaveLength(1);
+      expect(
+        root.querySelector('[data-projection-scope], [data-projection-generation-state]')
+      ).toBeNull();
+      expect(root.querySelector('[role=tab][aria-selected=true]')).toBe(nextTab);
       expect(root.querySelectorAll('[role=tab][aria-selected=true]')).toHaveLength(1);
       expect(root.querySelector('[role=tab][aria-selected=true]')?.textContent).toBe(
         next === 'vue' ? 'Vue' : 'React'
@@ -178,17 +198,16 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       expect(
         root.querySelector('.pui-runtime-preview-surface')?.getAttribute('data-projection-runtime')
       ).toBe(next);
-      // An old control cannot request another mount after its generation disposed.
+      await (root as any).__previewer__.destroy();
+      // Retained controls lose their listener on disposal.
       tabs.find((tab) => tab.textContent === 'Vue 2')!.click();
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(publications).toEqual([runtime, next]);
-      await (root as any).__previewer__.destroy();
       expect(root.querySelectorAll('[role=tab]')).toHaveLength(0);
     });
 
 for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
-  it(`${runtime}: legacy Runtime Tabs keep a single real demo host across teardown and switch`, async () => {
-    const { initPreviewer } = await import('./previewer-client');
+  it(`${runtime}: Runtime Tabs keep a single real demo host across teardown and switch`, async () => {
     const root = document.createElement('section');
     root.dataset.previewerId = `generic-tabs-${runtime}`;
     root.innerHTML =
@@ -203,7 +222,7 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
     roots.push(root);
     const publications: string[] = [];
     root.addEventListener('runtime:changed', (event) =>
-      publications.push((event as CustomEvent<{ runtime: string }>).detail.runtime)
+      publications.push((event as CustomEvent<{ id: string }>).detail.id)
     );
     initPreviewer({
       root,
@@ -219,6 +238,7 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
     )!;
     tab.click();
     await vi.waitFor(() => expect((root as any).__previewer__.getCurrentRuntime()).toBe(next));
+    expect(publications).toEqual([runtime, next]);
     expect(root.querySelectorAll('.host')).toHaveLength(1);
     expect(root.querySelectorAll('.pui-runtime-preview-surface')).toHaveLength(1);
     expect(root.querySelector('[role=tab][aria-selected=true]')).toBe(tab);
@@ -232,9 +252,8 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
 
 for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
   it(`${runtime}: manual Runtime Tabs navigate without remount and restore the new selected tab after Enter and Space`, async () => {
-    const root = document.createElement('section');
+    const root = previewerFixture('shadcn');
     root.dataset.previewerId = `keyboard-tabs-${runtime}`;
-    root.innerHTML = '<div class="host"></div>';
     for (const match of renderPrefixedThemeCss(SHADCN_THEME_CSS)
       .split('}')[0]!
       .matchAll(/(--pui-[\w-]+):\s*([^;]+);/g)) {
@@ -245,15 +264,14 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     roots.push(root);
     const changed = vi.fn();
     root.addEventListener('runtime:changed', changed);
-    initProjectedPreviewer({
+    initPreviewer({
       root,
       initialRuntime: runtime,
       runtimeList: ['wc', 'react', 'vue', 'vue2'],
-      projectionFamilyId: 'shadcn',
-      componentId: 'button',
-      toolbar: true,
+      demoProps: {},
+      demoId: 'demo-shadcn-button',
     });
-    await vi.waitFor(() => expect(root.dataset.projectionState).toBe('ready'));
+    await vi.waitFor(() => expect(currentRuntime(root)).not.toBeNull());
     const key = (target: HTMLElement, key: string) =>
       target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     let tabs = [...root.querySelectorAll<HTMLElement>('[role=tab]')];
@@ -269,17 +287,17 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     const next = runtime === 'react' ? 'vue' : 'react';
     if (next === 'vue') key(tabs[1]!, 'ArrowRight');
     await vi.waitFor(() => expect(document.activeElement).toBe(tabs[next === 'vue' ? 2 : 1]));
-    expect(root.dataset.projectionRuntime).toBe(runtime);
+    expect(currentRuntime(root)).toBe(runtime);
     expect(changed).toHaveBeenCalledTimes(1);
-    const retired = document.activeElement as HTMLElement;
-    key(retired, 'Enter');
-    await vi.waitFor(() => expect(root.dataset.projectionRuntime).toBe(next));
+    const activated = document.activeElement as HTMLElement;
+    key(activated, 'Enter');
+    await vi.waitFor(() => expect(currentRuntime(root)).toBe(next));
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(root.querySelector('[role=tab][aria-selected=true]'))
     );
     expect(changed).toHaveBeenCalledTimes(2);
-    retired.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
-    retired.click();
+    activated.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    activated.click();
     expect(changed).toHaveBeenCalledTimes(2);
     tabs = [...root.querySelectorAll<HTMLElement>('[role=tab]')];
     key(document.activeElement as HTMLElement, 'Home');
@@ -288,16 +306,15 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     tabs[0]!.dispatchEvent(
       new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true })
     );
-    await vi.waitFor(() => expect(root.dataset.projectionRuntime).toBe('wc'));
+    await vi.waitFor(() => expect(currentRuntime(root)).toBe('wc'));
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(root.querySelector('[role=tab][aria-selected=true]'))
     );
     expect(changed).toHaveBeenCalledTimes(3);
   });
   it(`${runtime}: newer external focus survives pending and superseded generations, old callbacks and destroy`, async () => {
-    const root = document.createElement('section');
+    const root = previewerFixture('shadcn');
     root.dataset.previewerId = `focus-guards-${runtime}`;
-    root.innerHTML = '<div class="host"></div>';
     for (const match of renderPrefixedThemeCss(SHADCN_THEME_CSS)
       .split('}')[0]!
       .matchAll(/(--pui-[\w-]+):\s*([^;]+);/g)) {
@@ -308,15 +325,14 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     outside.textContent = 'Outside';
     document.body.append(root, outside);
     roots.push(root);
-    initProjectedPreviewer({
+    initPreviewer({
       root,
       initialRuntime: runtime,
       runtimeList: ['wc', 'react', 'vue', 'vue2'],
-      projectionFamilyId: 'shadcn',
-      componentId: 'button',
-      toolbar: true,
+      demoProps: {},
+      demoId: 'demo-shadcn-button',
     });
-    await vi.waitFor(() => expect(root.dataset.projectionState).toBe('ready'));
+    await vi.waitFor(() => expect(currentRuntime(root)).not.toBeNull());
     const target = [...root.querySelectorAll<HTMLElement>('[role=tab]')].find(
       (t) => t.textContent === (runtime === 'react' ? 'Vue' : 'React')
     )!;
@@ -326,19 +342,18 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     );
     outside.focus();
     await vi.waitFor(() =>
-      expect(root.dataset.projectionRuntime).toBe(runtime === 'react' ? 'vue' : 'react')
+      expect(currentRuntime(root)).toBe(runtime === 'react' ? 'vue' : 'react')
     );
-    await vi.waitFor(() => expect(root.dataset.projectionState).toBe('ready'));
+    await vi.waitFor(() => expect(currentRuntime(root)).not.toBeNull());
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     expect(document.activeElement).toBe(outside);
     const pending = (root as any).__previewer__.switchRuntime('vue');
     const latest = (root as any).__previewer__.switchRuntime('vue2');
     await Promise.all([pending, latest]);
-    expect(root.dataset.projectionRuntime).toBe('vue2');
+    expect(currentRuntime(root)).toBe('vue2');
     expect(document.activeElement).toBe(outside);
-    target.click();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(root.dataset.projectionRuntime).toBe('vue2');
+    expect(target.isConnected).toBe(true);
+    expect(currentRuntime(root)).toBe('vue2');
     expect(document.activeElement).toBe(outside);
     const finalTab = [...root.querySelectorAll<HTMLElement>('[role=tab]')].find(
       (t) => t.textContent === 'React'
@@ -352,3 +367,83 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     expect(document.activeElement).toBe(outside);
   });
 }
+
+it('keeps the Text tab strip and updates the highlighted source through repeated framework switches', async () => {
+  const root = previewerFixture('liquid-glass');
+  root.dataset.previewerId = 'text-roundtrip';
+  const runtimes = ['wc', 'react', 'vue', 'vue2'] as const;
+  const code = {
+    wc: '<proto-ui-text>',
+    react: 'import { Text } from "./react"',
+    vue: '<script setup>',
+    vue2: 'Vue.component("Text")',
+  };
+  root.dataset.codeMap = JSON.stringify(code);
+  root.dataset.codeHighlights = JSON.stringify(
+    Object.fromEntries(
+      runtimes.map((id) => [id, `<pre><code>${code[id].replaceAll('<', '&lt;')}</code></pre>`])
+    )
+  );
+  root.insertAdjacentHTML(
+    'beforeend',
+    '<figure data-code-shell><div data-code-inner><div data-code-content></div><button data-code-toggle hidden></button></div></figure>'
+  );
+  document.body.append(root);
+  roots.push(root);
+  const shell = root.querySelector<HTMLElement>('[data-code-shell]')!;
+  const host = root.querySelector<HTMLElement>('.host')!;
+  const mount = root.querySelector<HTMLElement>('[data-runtime-tabs-mount]')!;
+  expect(host.contains(mount)).toBe(false);
+  expect(root.hasAttribute('data-projection-mode')).toBe(false);
+  const changed = vi.fn();
+  root.addEventListener('runtime:changed', changed);
+  initPreviewer({
+    root,
+    demoId: 'demo-liquid-glass-text',
+    initialRuntime: 'wc',
+    runtimeList: [...runtimes],
+    demoProps: {},
+  });
+  const check = async (id: (typeof runtimes)[number]) => {
+    await vi.waitFor(() => expect(currentRuntime(root), host.textContent ?? '').toBe(id), {
+      timeout: 8000,
+    });
+    expect(host.textContent).toContain('Spatial Clarity on Content Canvas');
+    expect(
+      host.querySelector(
+        '[role=tab], [data-previewer-startup-tabs], .proto-previewer__runtime-fallback'
+      )
+    ).toBeNull();
+    expect(
+      root.querySelector('[data-projection-generation-state], [data-projection-scope]')
+    ).toBeNull();
+    const selected = mount.querySelector<HTMLElement>('[aria-selected=true][role=tab]')!;
+    expect(selected.dataset.runtimeTab).toBe(id);
+    expect(selected.classList.contains('border-primary')).toBe(true);
+    expect(selected.classList.contains('border-b-2')).toBe(true);
+    expect(host.closest('[role=tabpanel]')?.id).toBe(selected.getAttribute('aria-controls'));
+    expect(shell.querySelector('code')?.textContent).toBe(code[id]);
+    expect(shell.dataset.codeExpanded).toBe('false');
+    expect(shell.querySelector('[data-code-toggle]')?.hasAttribute('hidden')).toBe(false);
+  };
+  await check('wc');
+  const list = mount.querySelector('pui-runtime-liquid-glass-tabs-list[role=tablist]')!;
+  expect(list.classList.contains('gap-6')).toBe(true);
+  for (let round = 0; round < 3; round++) {
+    for (const id of ['react', 'vue', 'vue2', 'wc'] as const) {
+      shell.dataset.codeExpanded = 'true';
+      list.querySelector<HTMLElement>(`[data-runtime-tab=${id}]`)!.click();
+      await check(id);
+      expect(mount.querySelector('[role=tablist]')).toBe(list);
+    }
+  }
+  expect(changed).toHaveBeenCalledTimes(13);
+  expect(cleanup).toHaveBeenCalledTimes(12);
+  const api = (root as any).__previewer__;
+  const destroy = api.destroy();
+  expect(api.destroy()).toBe(destroy);
+  await destroy;
+  expect(cleanup).toHaveBeenCalledTimes(13);
+  expect(host.childElementCount).toBe(0);
+  expect(list.isConnected).toBe(false);
+}, 30000);

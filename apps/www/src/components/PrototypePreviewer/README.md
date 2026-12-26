@@ -5,7 +5,7 @@ Interactive documentation previewer that renders Proto UI prototypes across all 
 ## Files
 
 - `PrototypePreviewer.astro`: SSR shell and code panel wrapper embedded in MDX pages.
-- `previewer-client.ts` & `projected-previewer-client.ts`: Client-side runtime switcher, generation leases, and theme/family projection handling.
+- `previewer-client.ts` and `runtime-tabs.ts` mount one family tab strip per preview and switch the demo and highlighted source together.
 - `demo-renderer.ts` & `runtimes/{wc,react,vue,vue2}-runtime.ts`: Adapter-specific demo mounting, outward `onXxx` event binding, and portal theme propagation (`runtime-preview-surface.ts` themes every popup and mask; a demo writes nothing for it).
 - `prototype-modules.ts` & `prototype-loaders/{base,shadcn,brutalist,duostrap,liquid-glass}.ts`: Lazy module loaders for demo and prototype definitions.
 
@@ -15,7 +15,7 @@ Interactive documentation previewer that renders Proto UI prototypes across all 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 
 <PrototypePreviewer
-  prototypeId="demo-shadcn-button"
+  demoId="demo-shadcn-button"
   initialRuntime="wc"
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />

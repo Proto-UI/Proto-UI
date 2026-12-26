@@ -167,10 +167,7 @@ it('turns a Spinner, and rests it for a reader who asks for less motion', async 
       'brutalist/components/spinner',
       'wc',
       async (page, host) => {
-        await host
-          .locator('[data-projection-prototype="brutalist-spinner-root"]')
-          .first()
-          .waitFor();
+        await host.locator('wc-brutalist-spinner-root').first().waitFor();
         running = await host.evaluate(
           (node) =>
             node

@@ -43,8 +43,6 @@ function sameData0(a: Data0, b: Data0): boolean {
 type letGoView = {
     "st_held:35": boolean;
 };
-const $tokens = ["absolute", "left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]", "top-[calc(50%_-_12px)]", "block", "box-border", "h-6", "w-[37px]", "rounded-full", "border", "border-transparent", "bg-white", "text-black", "pointer-events-none", "transition-[left]", "duration-350", "ease-[cubic-bezier(0.2,0.15,0.12,1)]", "left-auto", "right-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]", "transition-[right]", "transition-none", "bg-strong-foreground"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 1, 16, 13, 13, 10];
 export interface LiquidGlassSwitchThumbProjection {
     readonly checked: boolean;
     readonly percentage: number;
@@ -53,6 +51,8 @@ export interface LiquidGlassSwitchThumbProjection {
 export interface LiquidGlassSwitchThumbHandle extends LiquidGlassSwitchThumbProjection {
     isChecked(): ActionDispatch<boolean>;
 }
+const $tokens = ["absolute", "left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]", "top-[calc(50%_-_12px)]", "block", "box-border", "h-6", "w-[37px]", "rounded-full", "border", "border-transparent", "bg-white", "text-black", "pointer-events-none", "transition-[left]", "duration-350", "ease-[cubic-bezier(0.2,0.15,0.12,1)]", "left-auto", "right-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]", "transition-[right]", "transition-none", "bg-strong-foreground"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 1, 16, 13, 13, 10];
 type LiquidGlassSwitchThumbView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -242,10 +242,9 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         })), true);
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
+        const $materialInputs = { current: [] as readonly unknown[] };
         const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_2 = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_2 = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], $materialInputs.current[2], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_2 = $syncDeps_2();
         $syncEffect_2();
         const $sync_2 = () => {
@@ -363,14 +362,13 @@ class LiquidGlassSwitchThumb extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { checked: () => checked, percentage: () => percentage, dragging: () => dragging });
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(held && $inputs.material === "auto" && preference_reducedMotion === "no-preference", held && $inputs.material === "auto" && preference_reducedMotion !== "no-preference", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (held && $inputs.material === "auto" && preference_reducedMotion === "no-preference") {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "lens", fade: { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } }, minify: { x: 0.88, y: 0.77, rest: 0.6329113924050632 } });
                 }
-                if (held && $inputs.material === "auto" && preference_reducedMotion !== "no-preference") {
+                if ($materialInputs.current[2]) {
                     $candidates.push({ intent: "liquid-glass", variant: "lens", fade: { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } } });
                 }
                 return $candidates;
@@ -405,10 +403,12 @@ class LiquidGlassSwitchThumb extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            const $rendered: [
+            const $rendered: readonly [
                 string,
-                ...readonly unknown[]
-            ] = [[...$merged.values()].join(" "), held && $renderInputs.material === "auto" && preference_reducedMotion === "no-preference", held && $renderInputs.material === "auto" && preference_reducedMotion !== "no-preference", this.#in_preferenceSource, this.#in_materialProvider];
+                boolean,
+                boolean,
+                ...Parameters<typeof $material.update>
+            ] = [[...$merged.values()].join(" "), held && $renderInputs.material === "auto" && preference_reducedMotion === "no-preference", held && $renderInputs.material === "auto" && preference_reducedMotion !== "no-preference", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
             this.#hostRoot.classes($rendered[0]);
             this.#hostRoot.styles({
@@ -419,9 +419,11 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 })),
                 "--pui-percentage": String(percentage)
             });
+            $motion.sync(held && preference_reducedMotion === "no-preference" ? 1.58 : 1, held ? 0.25 : 0.5, held ? 0.58 : 0.69);
+            $materialInputs.current = $rendered;
+            $material.update($rendered[3], $rendered[4]);
             $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
-            $motion.sync(held && preference_reducedMotion === "no-preference" ? 1.58 : 1, held ? 0.25 : 0.5, held ? 0.58 : 0.69);
         };
         return this.#view = {
             root: this,

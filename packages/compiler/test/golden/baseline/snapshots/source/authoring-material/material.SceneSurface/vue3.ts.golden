@@ -49,9 +49,10 @@ const SceneSurface = defineComponent({
         sample: (_v: Data4) => true
     },
     setup(props, { emit: $emit }) {
-        let $rendered: [
+        let $rendered: readonly [
             string,
-            ...readonly unknown[]
+            boolean,
+            ...Parameters<typeof $material.update>
         ];
         const $owner = new LiveInputs(() => ({
             preferenceSource: props.preferenceSource,
@@ -59,15 +60,10 @@ const SceneSurface = defineComponent({
         }));
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
-        watch(() => [props.preferenceSource, props.materialProvider], () => {
-            $material.update(props.preferenceSource, props.materialProvider);
-        }, {
+        const $materialInputs = { current: [] as readonly unknown[] };
+        watch(() => [props.preferenceSource, props.materialProvider], () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], props.preferenceSource, props.materialProvider), {
             immediate: true
         });
-        const $commitView = () => {
-            $material.commitStyle($rendered[0]);
-            $geometry.commitRender($rendered);
-        };
         function recordScene(value: Data4): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -79,13 +75,19 @@ const SceneSurface = defineComponent({
                 });
             });
         }
+        const $commitView = () => {
+            $materialInputs.current = $rendered;
+            $material.update($rendered[2], $rendered[3]);
+            $material.commitStyle($rendered[0]);
+            $geometry.commitRender($rendered);
+        };
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(true, $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (true) {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -113,9 +115,7 @@ const SceneSurface = defineComponent({
             $owner.release();
         });
         return () => {
-            void props.preferenceSource;
-            void props.materialProvider;
-            $rendered = ["surface-regular bg-background text-foreground", true, props.preferenceSource, props.materialProvider];
+            $rendered = ["surface-regular bg-secondary text-secondary-foreground", true, props.preferenceSource, props.materialProvider];
             $geometry.land();
             return h("section", {
                 ref: $bindView,

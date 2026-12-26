@@ -45,11 +45,10 @@ function BlurPanel(props: BlurPanelProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $geometry.attach(_root, $signal, undefined);
         const $inputs = $owner.read();
-        $geometry.publishInputs($inputs.mode === "auto", $inputs.preferenceSource, $inputs.materialProvider);
+        $geometry.publishInputs(...$materialInputs.current);
         $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-            const $inputs = $owner.read();
             const $candidates: MaterialCandidate[] = [];
-            if ($inputs.mode === "auto") {
+            if ($materialInputs.current[1]) {
                 $candidates.push({ intent: "adaptive-blur", tone: "light" });
             }
             return $candidates;
@@ -67,20 +66,8 @@ function BlurPanel(props: BlurPanelProps) {
     });
     const [$geometry] = useState(() => new ViewGeometry());
     const [$material] = useState(() => new MaterialSurface());
-    useLayoutEffect(() => {
-        $material.update(props.preferenceSource, props.materialProvider);
-    }, [props.preferenceSource, props.materialProvider]);
-    const $rendered: [
-        string,
-        ...readonly unknown[]
-    ] = ["blur-panel bg-muted text-muted-foreground", mode === "auto", props.preferenceSource, props.materialProvider];
-    useInsertionEffect(() => {
-        $geometry.land();
-    });
-    useLayoutEffect(() => {
-        $material.commitStyle($rendered[0]);
-        $geometry.commitRender($rendered);
-    });
+    const [$materialInputs] = useState(() => ({ current: [] as readonly unknown[] }));
+    useLayoutEffect(() => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], props.preferenceSource, props.materialProvider), [props.preferenceSource, props.materialProvider]);
     function recordBlur(value: Data4): ActionDispatch<void> {
         if (!$owner.active())
             return disposed;
@@ -92,6 +79,20 @@ function BlurPanel(props: BlurPanelProps) {
             });
         });
     }
+    const $rendered: readonly [
+        string,
+        boolean,
+        ...Parameters<typeof $material.update>
+    ] = ["blur-panel bg-card text-card-foreground", mode === "auto", props.preferenceSource, props.materialProvider];
+    useInsertionEffect(() => {
+        $geometry.land();
+    });
+    useLayoutEffect(() => {
+        $materialInputs.current = $rendered;
+        $material.update($rendered[2], $rendered[3]);
+        $material.commitStyle($rendered[0]);
+        $geometry.commitRender($rendered);
+    });
     return createElement("div", {
         ref: $bindView,
         className: [$rendered[0], props.className].filter(Boolean).join(" ")

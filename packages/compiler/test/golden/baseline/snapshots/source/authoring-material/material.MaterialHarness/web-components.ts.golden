@@ -266,10 +266,9 @@ class GlassButton extends HTMLElement {
         };
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
+        const $materialInputs = { current: [] as readonly unknown[] };
         const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_2 = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_2 = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], $materialInputs.current[2], $materialInputs.current[3], $materialInputs.current[4], $materialInputs.current[5], $materialInputs.current[6], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_2 = $syncDeps_2();
         $syncEffect_2();
         const $sync_2 = () => {
@@ -369,26 +368,25 @@ class GlassButton extends HTMLElement {
                     }] });
             $geometry.attach(_root_9, $signal_2, undefined);
             const $inputs_2 = $owner_2.read();
-            $geometry.publishInputs($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed, $inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed, $inputs_2.material === "auto" && $inputs_2.variant === "prominent", $inputs_2.material === "auto" && $inputs_2.variant === "clear", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.preferenceSource, $inputs_2.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root_9, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
-                const $inputs_2 = $owner_2.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed) {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed) {
+                if ($materialInputs.current[2]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "prominent") {
+                if ($materialInputs.current[3]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
                 }
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "clear") {
+                if ($materialInputs.current[4]) {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "conflict") {
+                if ($materialInputs.current[5]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
-                if ($inputs_2.material === "auto" && $inputs_2.variant === "conflict") {
+                if ($materialInputs.current[6]) {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
                 return $candidates;
@@ -415,10 +413,16 @@ class GlassButton extends HTMLElement {
         const $render_2 = () => {
             $renderInputs_2 = $owner_2.read();
             this.#sync?.();
-            const $rendered: [
+            const $rendered: readonly [
                 string,
-                ...readonly unknown[]
-            ] = [["glass-root", preference_reducedMotion === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular bg-background text-foreground" : $renderInputs_2.variant === "prominent" ? "surface-prominent bg-primary text-white" : $renderInputs_2.variant === "clear" ? "surface-clear bg-clear text-foreground" : "", pressed && preference_reducedMotion === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", this.#in_preferenceSource, this.#in_materialProvider];
+                boolean,
+                boolean,
+                boolean,
+                boolean,
+                boolean,
+                boolean,
+                ...Parameters<typeof $material.update>
+            ] = [["glass-root", preference_reducedMotion === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular bg-secondary text-secondary-foreground" : $renderInputs_2.variant === "prominent" ? "surface-prominent bg-primary text-primary-foreground" : $renderInputs_2.variant === "clear" ? "surface-clear bg-secondary text-secondary-foreground" : "", pressed && preference_reducedMotion === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.preferenceSource, $renderInputs_2.materialProvider];
             $geometry.land();
             _root_2.className = $rendered[0];
             if ($styleKeys.length)
@@ -431,6 +435,8 @@ class GlassButton extends HTMLElement {
             $styleKeys = $style ? Object.keys($style) : [];
             Object.assign(_root_2.style, $style);
             text.data = preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass";
+            $materialInputs.current = $rendered;
+            $material.update($rendered[7], $rendered[8]);
             $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
@@ -569,10 +575,9 @@ class PressMaterialButton extends HTMLElement {
         let pressed_2: boolean = false;
         const $geometry_2 = new ViewGeometry();
         const $material_2 = new MaterialSurface();
+        const $materialInputs_2 = { current: [] as readonly unknown[] };
         const $syncDeps_3 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_3 = () => {
-            $material_2.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_3 = () => $geometry_2.publishInputs($materialInputs_2.current[0], $materialInputs_2.current[1], $materialInputs_2.current[2], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_3 = $syncDeps_3();
         $syncEffect_3();
         const $sync_3 = () => {
@@ -617,13 +622,13 @@ class PressMaterialButton extends HTMLElement {
                     }] });
             $geometry_2.attach(_root_10, $signal_3, undefined);
             const $inputs_3 = $owner_3.read();
-            $geometry_2.publishInputs(!pressed_2, pressed_2, $inputs_3.preferenceSource, $inputs_3.materialProvider);
+            $geometry_2.publishInputs(...$materialInputs_2.current);
             $material_2.attach($geometry_2, _root_10, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (!pressed_2) {
+                if ($materialInputs_2.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
-                if (pressed_2) {
+                if ($materialInputs_2.current[2]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -645,13 +650,17 @@ class PressMaterialButton extends HTMLElement {
         };
         this.#invalidate = $invalidate_3;
         const $render_3 = () => {
-            const $rendered_2: [
+            const $rendered_2: readonly [
                 string,
-                ...readonly unknown[]
-            ] = ["press-root bg-background text-foreground", !pressed_2, pressed_2, this.#in_preferenceSource, this.#in_materialProvider];
+                boolean,
+                boolean,
+                ...Parameters<typeof $material_2.update>
+            ] = ["press-root bg-secondary text-secondary-foreground", !pressed_2, pressed_2, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_2.land();
             _root_3.className = $rendered_2[0];
             text_2.data = "Press";
+            $materialInputs_2.current = $rendered_2;
+            $material_2.update($rendered_2[3], $rendered_2[4]);
             $material_2.commitStyle($rendered_2[0]);
             $geometry_2.commitRender($rendered_2);
         };
@@ -781,10 +790,9 @@ class BlurPanel extends HTMLElement {
         $owner_4.read();
         const $geometry_3 = new ViewGeometry();
         const $material_3 = new MaterialSurface();
+        const $materialInputs_3 = { current: [] as readonly unknown[] };
         const $syncDeps_4 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_4 = () => {
-            $material_3.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_4 = () => $geometry_3.publishInputs($materialInputs_3.current[0], $materialInputs_3.current[1], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_4 = $syncDeps_4();
         $syncEffect_4();
         const $sync_4 = () => {
@@ -812,11 +820,10 @@ class BlurPanel extends HTMLElement {
         const $bindView_3 = bindViewEpoch((_root_11, $signal_4) => {
             $geometry_3.attach(_root_11, $signal_4, undefined);
             const $inputs_4 = $owner_4.read();
-            $geometry_3.publishInputs($inputs_4.mode === "auto", $inputs_4.preferenceSource, $inputs_4.materialProvider);
+            $geometry_3.publishInputs(...$materialInputs_3.current);
             $material_3.attach($geometry_3, _root_11, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs_4 = $owner_4.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs_4.mode === "auto") {
+                if ($materialInputs_3.current[1]) {
                     $candidates.push({ intent: "adaptive-blur", tone: "light" });
                 }
                 return $candidates;
@@ -841,13 +848,16 @@ class BlurPanel extends HTMLElement {
         const $render_4 = () => {
             $renderInputs_4 = $owner_4.read();
             this.#sync?.();
-            const $rendered_3: [
+            const $rendered_3: readonly [
                 string,
-                ...readonly unknown[]
-            ] = ["blur-panel bg-muted text-muted-foreground", $renderInputs_4.mode === "auto", this.#in_preferenceSource, this.#in_materialProvider];
+                boolean,
+                ...Parameters<typeof $material_3.update>
+            ] = ["blur-panel bg-card text-card-foreground", $renderInputs_4.mode === "auto", $renderInputs_4.preferenceSource, $renderInputs_4.materialProvider];
             $geometry_3.land();
             _root_4.className = $rendered_3[0];
             text_3.data = "Blur";
+            $materialInputs_3.current = $rendered_3;
+            $material_3.update($rendered_3[2], $rendered_3[3]);
             $material_3.commitStyle($rendered_3[0]);
             $geometry_3.commitRender($rendered_3);
         };
@@ -963,10 +973,9 @@ class SceneSurface extends HTMLElement {
         }));
         const $geometry_4 = new ViewGeometry();
         const $material_4 = new MaterialSurface();
+        const $materialInputs_4 = { current: [] as readonly unknown[] };
         const $syncDeps_5 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_5 = () => {
-            $material_4.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_5 = () => $geometry_4.publishInputs($materialInputs_4.current[0], $materialInputs_4.current[1], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_5 = $syncDeps_5();
         $syncEffect_5();
         const $sync_5 = () => {
@@ -991,10 +1000,10 @@ class SceneSurface extends HTMLElement {
         const $bindView_4 = bindViewEpoch((_root_12, $signal_5) => {
             $geometry_4.attach(_root_12, $signal_5, undefined);
             const $inputs_5 = $owner_5.read();
-            $geometry_4.publishInputs(true, $inputs_5.preferenceSource, $inputs_5.materialProvider);
+            $geometry_4.publishInputs(...$materialInputs_4.current);
             $material_4.attach($geometry_4, _root_12, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (true) {
+                if ($materialInputs_4.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -1017,13 +1026,16 @@ class SceneSurface extends HTMLElement {
         };
         this.#invalidate = $invalidate_5;
         const $render_5 = () => {
-            const $rendered_4: [
+            const $rendered_4: readonly [
                 string,
-                ...readonly unknown[]
-            ] = ["surface-regular bg-background text-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
+                boolean,
+                ...Parameters<typeof $material_4.update>
+            ] = ["surface-regular bg-secondary text-secondary-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_4.land();
             _root_5.className = $rendered_4[0];
             text_4.data = "Scene";
+            $materialInputs_4.current = $rendered_4;
+            $material_4.update($rendered_4[2], $rendered_4[3]);
             $material_4.commitStyle($rendered_4[0]);
             $geometry_4.commitRender($rendered_4);
         };
@@ -1142,10 +1154,9 @@ class GlassInput extends HTMLElement {
         })();
         const $geometry_5 = new ViewGeometry();
         const $material_5 = new MaterialSurface();
+        const $materialInputs_5 = { current: [] as readonly unknown[] };
         const $syncDeps_6 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_6 = () => {
-            $material_5.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_6 = () => $geometry_5.publishInputs($materialInputs_5.current[0], $materialInputs_5.current[1], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_6 = $syncDeps_6();
         $syncEffect_6();
         const $sync_6 = () => {
@@ -1160,10 +1171,10 @@ class GlassInput extends HTMLElement {
             $nativeControl.attach(_root_13, $signal_6);
             $geometry_5.attach(_root_13, $signal_6, undefined);
             const $inputs_6 = $owner_6.read();
-            $geometry_5.publishInputs(true, $inputs_6.preferenceSource, $inputs_6.materialProvider);
+            $geometry_5.publishInputs(...$materialInputs_5.current);
             $material_5.attach($geometry_5, _root_13, $signal_6, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (true) {
+                if ($materialInputs_5.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -1183,12 +1194,15 @@ class GlassInput extends HTMLElement {
         };
         this.#invalidate = $invalidate_6;
         const $render_6 = () => {
-            const $rendered_5: [
+            const $rendered_5: readonly [
                 string,
-                ...readonly unknown[]
-            ] = ["glass-native bg-background text-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
+                boolean,
+                ...Parameters<typeof $material_5.update>
+            ] = ["glass-native bg-secondary text-secondary-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_5.land();
             _root_6.className = $rendered_5[0];
+            $materialInputs_5.current = $rendered_5;
+            $material_5.update($rendered_5[2], $rendered_5[3]);
             $material_5.commitStyle($rendered_5[0]);
             $geometry_5.commitRender($rendered_5);
         };
@@ -1307,10 +1321,9 @@ class GlassTextarea extends HTMLElement {
         })();
         const $geometry_6 = new ViewGeometry();
         const $material_6 = new MaterialSurface();
+        const $materialInputs_6 = { current: [] as readonly unknown[] };
         const $syncDeps_7 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_7 = () => {
-            $material_6.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_7 = () => $geometry_6.publishInputs($materialInputs_6.current[0], $materialInputs_6.current[1], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_7 = $syncDeps_7();
         $syncEffect_7();
         const $sync_7 = () => {
@@ -1325,10 +1338,10 @@ class GlassTextarea extends HTMLElement {
             $nativeControl_2.attach(_root_14, $signal_7);
             $geometry_6.attach(_root_14, $signal_7, undefined);
             const $inputs_7 = $owner_7.read();
-            $geometry_6.publishInputs(true, $inputs_7.preferenceSource, $inputs_7.materialProvider);
+            $geometry_6.publishInputs(...$materialInputs_6.current);
             $material_6.attach($geometry_6, _root_14, $signal_7, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (true) {
+                if ($materialInputs_6.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -1348,12 +1361,15 @@ class GlassTextarea extends HTMLElement {
         };
         this.#invalidate = $invalidate_7;
         const $render_7 = () => {
-            const $rendered_6: [
+            const $rendered_6: readonly [
                 string,
-                ...readonly unknown[]
-            ] = ["glass-native bg-background text-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
+                boolean,
+                ...Parameters<typeof $material_6.update>
+            ] = ["glass-native bg-secondary text-secondary-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_6.land();
             _root_7.className = $rendered_6[0];
+            $materialInputs_6.current = $rendered_6;
+            $material_6.update($rendered_6[2], $rendered_6[3]);
             $material_6.commitStyle($rendered_6[0]);
             $geometry_6.commitRender($rendered_6);
         };

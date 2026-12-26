@@ -14,7 +14,6 @@ import {
 import { tsBlock as block, tsVariable as variable } from '../typescript-flow.ts';
 import { lowerReadValue } from '../typescript-input.ts';
 import type { FollowerHelpers, GeometryFollowersResult } from './capabilities-geometry.ts';
-import { lowerStyleRuleClassName } from './a11y-and-style.ts';
 import { readBehavior } from './expressions.ts';
 import {
   arrow,
@@ -284,8 +283,6 @@ export function setupOverlayAndComposite(
 
 export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHelpers): void {
   const {
-    ir,
-    info,
     host,
     names,
     imports,
@@ -296,7 +293,6 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
     materialProviderRaw,
     current,
     rendered,
-    accepted,
     body,
     viewGroups,
     root,
@@ -305,63 +301,46 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
   if (!material) return;
   const owner = ctx.publicOwner!.expression;
   const readOwner = () => call(member(owner, 'read'));
-  const snapshot = accepted;
 
-  const geometry = id(names.take('$geometry'));
-  const materialSurface = id(names.take('$material'));
+  const viewCommit = helpers.viewCommitFor(material);
+  const geometry = helpers.viewGeometry();
+  const materialSurface = helpers.controller('$material', 'material', 'MaterialSurface');
+  const committed = id(names.take('$materialInputs'));
+  const inputs = member(committed, 'current');
   body.push(
     host.stable(
-      geometry.text,
-      f.createNewExpression(
-        id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-        undefined,
-        []
-      )
-    ),
-    host.stable(
-      materialSurface.text,
-      f.createNewExpression(
-        id(imports.add('@proto.ui/compiler/support/material', 'MaterialSurface')),
-        undefined,
-        []
-      )
+      committed.text,
+      f.createObjectLiteralExpression([
+        property('current', f.createAsExpression(f.createArrayLiteralExpression(), unknownList())),
+      ])
     )
   );
-  const readSyncPref = () =>
-    published ? member(published, 'preferenceSource') : preferenceSourceRaw!;
-  const readSyncProvider = () =>
-    published ? member(published, 'materialProvider') : materialProviderRaw!;
+  const sources = (record?: ts.Expression) =>
+    record
+      ? [member(record, 'preferenceSource'), member(record, 'materialProvider')]
+      : [preferenceSourceRaw!, materialProviderRaw!];
+  const liveSources = sources(published);
+  const renderedSources = sources(
+    published ?? (ctx.liveHostInputs ? id(ctx.renderInputs) : undefined)
+  );
+  const guards = materialRules.map((_, index) =>
+    f.createElementAccessExpression(inputs, index + 1)
+  );
+  const sourceIndex = guards.length + 1;
+  // A source change may reach a watcher before the host draws the new rules. Mark the
+  // previous geometry stale now and switch subscriptions only when its replacement lands.
   body.push(
     ...host.sync(
-      [readSyncPref(), readSyncProvider()],
+      liveSources,
       arrow(
-        block([
-          exprStmt(call(member(materialSurface, 'update'), [readSyncPref(), readSyncProvider()])),
+        call(member(geometry, 'publishInputs'), [
+          f.createElementAccessExpression(inputs, 0),
+          ...guards,
+          ...liveSources,
         ])
       )
     )
   );
-  const style = ir.view.kind === 'element' ? ir.view.style : undefined;
-  const rules = ir.capabilities.filter((cap) => cap.kind === 'style-rule');
-  // 同一份作者样式用于渲染和材质校验，调用方追加的 class 不参与所有权判定。
-  const authored =
-    style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : f.createStringLiteral('');
-  if (!host.render) body.push(...ctx.renderPreamble.splice(0));
-  const materialVals = (
-    environment: Environment,
-    pref: () => ts.Expression,
-    provider: () => ts.Expression
-  ): ts.Expression[] => {
-    const vals: ts.Expression[] = [];
-    for (const rule of materialRules) {
-      const when = capInputFn(rule, 'when');
-      if (when) vals.push(readBehavior(ctx, when, environment));
-    }
-    vals.push(pref(), provider());
-    return vals;
-  };
-  const readLivePref = () => member(id(current), 'preferenceSource');
-  const readLiveProvider = () => member(id(current), 'materialProvider');
   const candidateType = f.createArrayTypeNode(
     f.createTypeReferenceNode(
       imports.add(
@@ -374,57 +353,72 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
   );
   const candidateScope = names.scope();
   const candidates = id(candidateScope.take('$candidates'));
-  const ruleReadsInputs = materialRules.some((rule) => {
-    const when = capInputFn(rule, 'when');
-    return Boolean(when && info.behaviors.get(when)!.readsInputs);
-  });
+  // Provider notifications can arrive between renders. Read only the guards that landed
+  // with the current style, even if an input or field has already changed again.
   const readCandidates = arrow(
     block([
-      ...(ruleReadsInputs ? [variable(current, readOwner())] : []),
       variable(candidates.text, f.createArrayLiteralExpression(), candidateType),
-      ...materialRules.map((rule) =>
+      ...materialRules.map((rule, index) =>
         f.createIfStatement(
-          readBehavior(ctx, capInputFn(rule, 'when')!, snapshot),
+          guards[index]!,
           block([exprStmt(call(member(candidates, 'push'), [plainNode(rule.meta!.candidate)]))])
         )
       ),
       f.createReturnStatement(candidates),
     ])
   );
-  const render = id(names.take('$rendered'));
-  const renderedStyle = f.createElementAccessExpression(render, 0);
-  if (style || rules.length) ctx.materialClassName = renderedStyle;
-  body.push(
-    ...host.viewCommit!.commit(
-      [exprStmt(call(member(geometry, 'land')))],
-      [
-        exprStmt(call(member(materialSurface, 'commitStyle'), [renderedStyle])),
-        exprStmt(call(member(geometry, 'commitRender'), [render])),
-      ],
-      {
-        name: render.text,
-        type: f.createTupleTypeNode([
-          f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
-          f.createRestTypeNode(unknownList()),
-        ]),
-        render: () =>
-          f.createArrayLiteralExpression([
-            authored,
-            ...materialVals(rendered, readSyncPref, readSyncProvider),
-          ]),
-      }
-    )
-  );
+  ctx.materialClassName = (authored) => {
+    const render = id(names.take('$rendered'));
+    const style = f.createElementAccessExpression(render, 0);
+    // The merged expression can depend on locals declared by the style plan. Hosts with a
+    // separate render scope already capture revisions after that scope's preamble.
+    const setup = host.render ? body : ctx.renderPreamble;
+    setup.push(
+      ...viewCommit.commit(
+        [exprStmt(call(member(geometry, 'land')))],
+        [
+          exprStmt(f.createAssignment(inputs, render)),
+          exprStmt(
+            call(member(materialSurface, 'update'), [
+              f.createElementAccessExpression(render, sourceIndex),
+              f.createElementAccessExpression(render, sourceIndex + 1),
+            ])
+          ),
+          exprStmt(call(member(materialSurface, 'commitStyle'), [style])),
+          exprStmt(call(member(geometry, 'commitRender'), [render])),
+        ],
+        {
+          name: render.text,
+          type: f.createTypeOperatorNode(
+            ts.SyntaxKind.ReadonlyKeyword,
+            f.createTupleTypeNode([
+              f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+              ...materialRules.map(() => f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword)),
+              f.createRestTypeNode(
+                f.createTypeReferenceNode('Parameters', [
+                  f.createTypeQueryNode(f.createQualifiedName(materialSurface, 'update')),
+                ])
+              ),
+            ])
+          ),
+          render: () =>
+            f.createArrayLiteralExpression([
+              authored ?? f.createStringLiteral(''),
+              ...materialRules.map((rule) =>
+                readBehavior(ctx, capInputFn(rule, 'when')!, rendered)
+              ),
+              ...renderedSources,
+            ]),
+        }
+      )
+    );
+    return authored && style;
+  };
   const materialReport = helpers.reporter(material.callback);
   viewGroups.push(
     exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
     variable(current, readOwner()),
-    exprStmt(
-      call(
-        member(geometry, 'publishInputs'),
-        materialVals(snapshot, readLivePref, readLiveProvider)
-      )
-    ),
+    exprStmt(call(member(geometry, 'publishInputs'), [f.createSpreadElement(inputs)])),
     exprStmt(
       call(member(materialSurface, 'attach'), [
         geometry,
@@ -433,8 +427,7 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
         plainNode(portableMaterialSlot(material.meta?.material)),
         readCandidates,
         materialReport,
-        readLivePref(),
-        readLiveProvider(),
+        ...sources(id(current)),
       ])
     )
   );

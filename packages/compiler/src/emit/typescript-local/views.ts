@@ -48,7 +48,9 @@ function declareInputRecords(ctx: LowerBodyContext): RenderInputs | undefined {
   if (joined || reads(ctx.live))
     ctx.body.splice(initialRead.at, 0, variable(initial, initialRead.read));
   else if (readsMatter) ctx.body.splice(initialRead.at, 0, exprStmt(initialRead.read));
-  const named = (fixed.length > 0 && ir.projections.length > 0) || reads(ctx.rendered);
+  // A material revision also reads the source pair from the accepted input record.
+  const named =
+    !!ctx.material || (fixed.length > 0 && ir.projections.length > 0) || reads(ctx.rendered);
   if (!named && !readsMatter) return undefined;
   const read = call(member(publicOwner.expression, 'read'));
   return named ? { name: ctx.renderInputs, read } : { read };
@@ -221,9 +223,9 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     const rules =
       node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
     const style = node.kind === 'svg' ? undefined : node.style;
+    const authored = style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : undefined;
     const className =
-      (node === ir.view && ctx.materialClassName) ||
-      (style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : undefined);
+      node === ir.view && ctx.materialClassName ? ctx.materialClassName(authored) : authored;
     if (node === ir.view && host.rootClassName)
       attributes.push(['className', host.rootClassName(className)]);
     else if (className) attributes.push(['className', className]);
@@ -453,9 +455,7 @@ export function assembleComponentModule(
     fixed,
     providerReads,
     inputs,
-    material,
-    preferenceSourceRaw,
-    materialProviderRaw,
+    materialRules,
     current,
     rendered,
     claims,
@@ -506,13 +506,19 @@ export function assembleComponentModule(
       }
     }
   }
-  // A reactive host renders only for what its render reads, and commits the view after a render.
-  const followedReads = host.reactiveInputSync
-    ? [
-        ...info.undrawnInputs.map((fn) => readBehavior(ctx, fn, rendered)),
-        ...(material ? [preferenceSourceRaw, materialProviderRaw] : []),
-      ].flatMap((value) => (value ? [exprStmt(f.createVoidExpression(value))] : []))
-    : [];
+  // The material revision already reads its sources and every guard in the render,
+  // including on a root with no authored class. Only follow the remaining inputs.
+  const followedReads: ts.Statement[] = [];
+  if (host.reactiveInputSync) {
+    const captured =
+      materialRules.length && info.undrawnInputs.length
+        ? new Set(materialRules.map((rule) => capInputFn(rule, 'when')!))
+        : undefined;
+    for (const fn of info.undrawnInputs) {
+      if (captured?.has(fn)) continue;
+      followedReads.push(exprStmt(f.createVoidExpression(readBehavior(ctx, fn, rendered))));
+    }
+  }
   const renderSetup = [
     ...(captureInRender ? inputs : []),
     ...followedReads,
