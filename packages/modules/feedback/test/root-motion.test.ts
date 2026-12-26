@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { advanceSpring } from '@proto.ui/core';
-import { MaterialSurface } from '../src/web';
-import { setGlassFill } from '../src/web/touch-light';
+import { MaterialSurface, type MaterialSample } from '../src/web';
+import { setGlassFill, showTouchLight } from '../src/web/touch-light';
 import { RootMotion } from '../src/web/root-motion';
 
 const RELEASE = { response: 0.37, damping: 0.34 };
@@ -48,70 +48,6 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-});
-
-it('preserves host paint and declaration priority when a material provider clears its styles', () => {
-  const root = document.body.appendChild(document.createElement('div'));
-  root.style.cssText =
-    'color: rgb(0, 0, 0); background-color: rgb(255, 255, 255); border-radius: 6px';
-  const lifetime = new AbortController();
-  const surface = new MaterialSurface();
-  const bounds = new DOMRect(0, 0, 80, 40);
-  surface.attach(
-    {
-      current: () => ({ root, generation: 1, revision: 1, bounds, measurable: true }),
-      listen: () => {},
-    },
-    root,
-    lifetime.signal,
-    {
-      version: 2,
-      source: { kind: 'in-app-backdrop' },
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      fallback: { fill: 'style', foreground: 'style' },
-    },
-    () => [{ intent: 'liquid-glass' }],
-    undefined,
-    {
-      get: (key) => (key === 'preference.forcedColors' ? 'none' : 'no-preference'),
-      subscribe: () => () => {},
-    },
-    {
-      facts: {
-        backend: 'self-optical',
-        profile: 'glass',
-        ready: true,
-        sourceKind: 'in-app-backdrop',
-        staticSupported: true,
-        pressDeformationSupported: false,
-        variants: ['regular'],
-        tones: [],
-        maxSurfacePixels: 1_048_576,
-      },
-      sourceFacts: () => ({
-        kind: 'in-app-backdrop',
-        current: true,
-        sameScope: true,
-        excludesOwnOutput: true,
-      }),
-      commit() {
-        root.style.setProperty('background-image', 'url("/material.png")');
-      },
-      release() {
-        root.style.removeProperty('background-image');
-        root.style.removeProperty('background-color');
-      },
-    }
-  );
-  const image = root.style.backgroundImage;
-  expect(image).toContain('/material.png');
-  root.style.setProperty('background-image', image, 'important');
-  root.style.setProperty('background-color', 'rgb(45, 67, 89)', 'important');
-  lifetime.abort();
-  expect(root.style.backgroundImage).toBe(image);
-  expect(root.style.backgroundColor).toBe('rgb(45, 67, 89)');
-  expect(root.style.getPropertyPriority('background-image')).toBe('important');
-  expect(root.style.getPropertyPriority('background-color')).toBe('important');
 });
 
 describe('root motion', () => {
@@ -299,6 +235,252 @@ describe('the answer to a pointer', () => {
   const run = (ms: number) => {
     for (let past = 0; past < ms; past += 16) frame(16);
   };
+
+  const materialTouch = (
+    onSourceRead?: (target: HTMLElement) => void,
+    dispose?: (source: string) => void
+  ) => {
+    reduced = true; // The fixture reports a light scheme and suppresses the spring.
+    const { root, send, hold, lifetime } = touch();
+    const style = document.body.appendChild(document.createElement('style'));
+    style.textContent = `
+      .bg-background { background-color: rgb(255, 255, 255); border-radius: 8px }
+      .text-foreground { color: rgb(0, 0, 0) }
+      .external { color: rgb(255, 0, 0) }`;
+    root.className = 'bg-background text-foreground';
+    // happy-dom rejects nested color-mix. Use the first frame's translucent black
+    // for the light, leaving the cascade and declaration priorities intact.
+    const set = root.style.setProperty.bind(root.style);
+    vi.spyOn(root.style, 'setProperty').mockImplementation((name, value, priority) => {
+      if (name === 'color' && value?.startsWith('color-mix(')) value = 'rgba(0, 0, 0, 0.75)';
+      set(name, value, priority);
+    });
+    const surface = new MaterialSurface();
+    const samples: MaterialSample[] = [];
+    const foregrounds: (readonly number[])[] = [];
+    let invalidate!: () => void;
+    const bounds = new DOMRect(0, 0, 80, 50);
+    surface.attach(
+      {
+        current: () => ({ root, generation: 1, revision: 1, bounds, measurable: true }),
+        listen: () => {},
+      },
+      root,
+      lifetime.signal,
+      {
+        version: 2,
+        source: { kind: 'in-app-backdrop' },
+        shape: { kind: 'rounded-rect', geometry: 'style' },
+        fallback: { fill: 'style', foreground: 'style' },
+      },
+      () => [{ intent: 'liquid-glass' }],
+      (sample) => samples.push(sample),
+      {
+        get: (key) => {
+          if (key === 'preference.forcedColors') return 'none';
+          if (key === 'preference.reducedMotion') return 'reduce';
+          return 'no-preference';
+        },
+        subscribe: () => () => dispose?.('preferences'),
+      },
+      {
+        subscribe: () => () => dispose?.('provider'),
+        facts: {
+          backend: 'self-optical',
+          profile: 'glass',
+          ready: true,
+          sourceKind: 'in-app-backdrop',
+          staticSupported: true,
+          pressDeformationSupported: false,
+          variants: ['regular'],
+          tones: [],
+          maxSurfacePixels: 1_048_576,
+        },
+        palette: {
+          current: () => ({
+            revision: 1,
+            scheme: 'light',
+            colors: { background: '#fff', foreground: '#000' },
+          }),
+          subscribe: (notify) => {
+            invalidate = notify;
+            return () => dispose?.('palette');
+          },
+        },
+        sourceFacts: (_, target) => {
+          onSourceRead?.(target);
+          return {
+            kind: 'in-app-backdrop',
+            current: true,
+            sameScope: true,
+            excludesOwnOutput: true,
+          };
+        },
+        commit: ({ fallback }) => {
+          foregrounds.push(fallback.foreground);
+          root.style.setProperty('background-image', 'url("/material.png")');
+        },
+        release: () => {
+          root.style.removeProperty('background-image');
+          root.style.removeProperty('background-color');
+        },
+      }
+    );
+    surface.commitStyle(root.className);
+    return { root, style, surface, send, hold, lifetime, invalidate, samples, foregrounds };
+  };
+
+  const settle = async () => {
+    await Promise.resolve();
+    // Vitest installs the happy-dom controller on this suite's window.
+    const browser = window as typeof window & { happyDOM: { waitUntilComplete(): Promise<void> } };
+    await browser.happyDOM.waitUntilComplete();
+  };
+
+  it('preserves host paint and declaration priority when a material provider clears its styles', () => {
+    const { root, lifetime, invalidate } = materialTouch();
+    invalidate();
+    const image = root.style.backgroundImage;
+    expect(image).toContain('/material.png');
+    root.style.setProperty('background-image', image, 'important');
+    root.style.setProperty('background-color', 'rgb(45, 67, 89)', 'important');
+    lifetime.abort();
+    expect(root.style.backgroundImage).toBe(image);
+    expect(root.style.backgroundColor).toBe('rgb(45, 67, 89)');
+    expect(root.style.getPropertyPriority('background-image')).toBe('important');
+    expect(root.style.getPropertyPriority('background-color')).toBe('important');
+  });
+
+  it('replaces every subscription and releases paint before reporting a disposer failure', () => {
+    const released: string[] = [];
+    const { surface, root, lifetime, invalidate } = materialTouch(undefined, (source) => {
+      released.push(source);
+      throw new Error(source);
+    });
+    invalidate();
+    expect(root.style.backgroundImage).toContain('/material.png');
+    expect(() =>
+      surface.update({
+        get: () => 'unknown',
+        subscribe: () => () => released.push('replacement'),
+      })
+    ).toThrow('preferences');
+    expect(released).toEqual(['preferences', 'provider', 'palette']);
+    expect(root.style.backgroundImage).toBe('');
+    expect(root.style.backgroundColor).toBe('');
+    lifetime.abort();
+    expect(released).toEqual(['preferences', 'provider', 'palette', 'replacement']);
+  });
+
+  it('follows a connected move into nested shadows and releases paint on removal', async () => {
+    const { root, style, lifetime, invalidate } = materialTouch();
+    invalidate();
+    const host = document.body.appendChild(document.createElement('div'));
+    const outer = host.attachShadow({ mode: 'open' });
+    const inner = outer.appendChild(document.createElement('div'));
+    inner.attachShadow({ mode: 'open' }).append(style, root);
+    await settle();
+    expect(root.style.backgroundImage).toContain('/material.png');
+    inner.remove();
+    await settle();
+    expect(root.style.backgroundImage).toBe('');
+    outer.append(inner);
+    await settle();
+    expect(root.style.backgroundImage).toContain('/material.png');
+    lifetime.abort();
+    inner.remove();
+    outer.append(inner);
+    await settle();
+    expect(root.style.backgroundImage).toBe('');
+  });
+
+  it('adopts a sheet from the new document when a shadow host moves', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    const root = shadow.appendChild(document.createElement('div'));
+    showTouchLight(root, 'red');
+    const original = shadow.adoptedStyleSheets[0];
+    expect(original).toBeDefined();
+    const iframe = document.createElement('iframe');
+    iframe.srcdoc = '<body></body>';
+    const other = document.body.appendChild(iframe).contentDocument!;
+    other.body.appendChild(other.adoptNode(host));
+    // happy-dom updates only the node passed to adoptNode, leaving shadow descendants behind.
+    shadow.appendChild(other.adoptNode(root));
+    expect(root.ownerDocument).toBe(other);
+    shadow.adoptedStyleSheets = [];
+    showTouchLight(root, 'blue');
+    expect(shadow.adoptedStyleSheets).toHaveLength(1);
+    expect(shadow.adoptedStyleSheets[0]).not.toBe(original);
+    expect(root.style.getPropertyValue('--proto-ui-touch-light')).toBe('blue');
+  });
+
+  it('keeps host paint reclaimed while sourceFacts reads a suspended surface', () => {
+    let reclaim = false;
+    const observed: string[] = [];
+    const { root, lifetime, invalidate, samples, foregrounds } = materialTouch((target) => {
+      if (!reclaim) return;
+      observed.push(target.style.backgroundImage);
+      target.style.setProperty('background-image', 'url("/host.png")', 'important');
+    });
+    invalidate();
+    expect(root.style.backgroundImage).toContain('/material.png');
+    reclaim = true;
+    invalidate();
+    expect(observed).toEqual(['', expect.stringContaining('/host.png')]);
+    expect(foregrounds).toHaveLength(1);
+    expect(samples.at(-1)?.diagnostics).toContain('unresolved-owned-opaque-fallback');
+    lifetime.abort();
+    expect(root.style.backgroundImage).toContain('/host.png');
+    expect(root.style.getPropertyPriority('background-image')).toBe('important');
+  });
+
+  it('rechecks the foreground beneath a touch light and preserves host paint on release', async () => {
+    const { root, send, hold, lifetime, invalidate, samples, foregrounds } = materialTouch();
+    send(root, 'pointerdown', 40);
+    hold(true);
+    frame(0);
+    const mix = root.style.color;
+    expect(mix).toContain('0.75');
+    invalidate();
+    expect(samples.at(-1)?.decision).toBe('eligible');
+    expect(foregrounds).toEqual([[0, 0, 0, 1]]);
+    expect(root.style.color).toBe(mix);
+    // Change the cascade before the light's mutation observer can refresh its cached label.
+    root.classList.add('external');
+    invalidate();
+    expect(samples.at(-1)?.diagnostics).toContain('unresolved-owned-opaque-fallback');
+    expect(root.style.color).toBe(mix);
+    root.classList.remove('external');
+    send(window, 'pointerup', 40);
+    hold(false);
+    frame(16);
+    await settle();
+    expect(samples.at(-1)?.decision).toBe('eligible');
+    const committed = foregrounds.length;
+    await settle();
+    expect(foregrounds).toHaveLength(committed);
+    root.style.setProperty('background-image', 'url("/host.png")', 'important');
+    await settle();
+    expect(samples.at(-1)?.diagnostics).toContain('unresolved-owned-opaque-fallback');
+    expect(root.style.backgroundImage).toContain('/host.png');
+    expect(root.style.getPropertyPriority('background-image')).toBe('important');
+    root.style.removeProperty('background-image');
+    await settle();
+    expect(samples.at(-1)?.decision).toBe('eligible');
+    root.remove();
+    await settle();
+    expect(root.style.backgroundImage).toBe('');
+    document.body.appendChild(root);
+    await settle();
+    expect(samples.at(-1)?.decision).toBe('eligible');
+    root.style.setProperty('color', mix, 'important');
+    await settle();
+    expect(samples.at(-1)?.diagnostics).toContain('unresolved-owned-opaque-fallback');
+    lifetime.abort();
+    expect(root.style.color).toBe(mix);
+    expect(root.style.getPropertyPriority('color')).toBe('important');
+  });
 
   it('re-reads inherited ink and the optical fill during a hold and its fade, then stops watching', async () => {
     const { root, send, hold, lifetime } = touch();
