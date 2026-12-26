@@ -1,5 +1,5 @@
-import { tw, type DefHandle, type State } from '@proto.ui/core';
-import type { FormActionProps } from '@proto.ui/prototypes-base/form';
+import { tw, type Definition } from '@proto.ui/core/authoring';
+import type { FormActionHookResult } from '@proto.ui/prototypes-base/form/submit/proto';
 import {
   duostrapButtonRestFill,
   duostrapButtonInteractiveFill,
@@ -18,19 +18,12 @@ export type DuostrapFormActionVariant =
   | 'warning'
   | 'inverse';
 
-export interface DuostrapFormActionProps extends FormActionProps {
+export interface DuostrapFormActionProps {
+  disabled?: boolean;
   variant?: DuostrapFormActionVariant;
 }
 
-type FormActionVisualFacts = {
-  disabled: State<boolean>;
-  focusVisible: State<boolean>;
-  hovered: State<boolean>;
-  pressed: State<boolean>;
-  focused?: State<boolean>;
-};
-
-const DUOSTRAP_ACTION_VARIANTS: readonly DuostrapFormActionVariant[] = [
+const DUOSTRAP_ACTION_VARIANTS = [
   'default',
   'primary',
   'danger',
@@ -38,7 +31,7 @@ const DUOSTRAP_ACTION_VARIANTS: readonly DuostrapFormActionVariant[] = [
   'info',
   'warning',
   'inverse',
-];
+] as const satisfies readonly DuostrapFormActionVariant[];
 
 const DEFAULT_TEXT_BORDER =
   'text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]';
@@ -47,85 +40,71 @@ const COLORED_TEXT_BORDER =
 
 /** Paint only: Base Form remains the sole action owner. The rules stay in the
  * owning Form directory so source collection sees the borrowed action states. */
-export function setupFormActionVisual<Exposes>(
-  def: DefHandle<DuostrapFormActionProps, Exposes>,
-  state: FormActionVisualFacts,
+export function setupFormActionVisual04(
+  def: Definition,
+  state: FormActionHookResult,
   defaultVariant: DuostrapFormActionVariant = 'default'
 ): void {
-  def.props.define({
+  const props = def.props.define({
     variant: {
       type: 'enum',
-      options: ['default', 'primary', 'danger', 'success', 'info', 'warning', 'inverse'],
+      options: [...DUOSTRAP_ACTION_VARIANTS],
+      default: defaultVariant,
       empty: 'fallback',
     },
   });
-  def.props.setDefaults({ variant: defaultVariant });
 
-  def.feedback.style.use(
-    tw(
+  def.rule({
+    when: () => true,
+    style: tw(
       'inline-flex shrink-0 items-center justify-center rounded-[4px] border px-[12px] py-[4px] font-sans text-[14px] font-normal leading-[20px] text-center align-middle whitespace-nowrap select-none cursor-pointer'
-    )
-  );
-  def.feedback.style.use(tw(duostrapButtonRaised));
+    ),
+  });
+  def.rule({ when: () => true, style: tw(duostrapButtonRaised) });
 
-  const focused = state.focused ?? state.focusVisible;
+  const focused = state.focused;
   for (const variant of DUOSTRAP_ACTION_VARIANTS) {
     def.rule({
-      when: (w) => w.prop('variant').eq(variant),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            variant === 'default' ? DEFAULT_TEXT_BORDER : COLORED_TEXT_BORDER,
-            duostrapButtonRestFill[variant]
-          )
-        ),
+      when: (read) => read.get(props.variant) === variant,
+      style: tw(variant === 'default' ? DEFAULT_TEXT_BORDER : COLORED_TEXT_BORDER),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('variant').eq(variant),
-          w.state(state.disabled).eq(false),
-          w.any(w.state(state.hovered).eq(true), w.state(focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill[variant])),
+      when: (read) => read.get(props.variant) === variant && read.get(state.disabled) === false,
+      style: tw(duostrapButtonRestFill[variant]),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('variant').eq(variant),
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(true)
-        ),
-      intent: (i) =>
-        i.feedback.style.use(tw(duostrapButtonFlatFill[variant], duostrapButtonPressed)),
+      when: (read) =>
+        read.get(props.variant) === variant &&
+        read.get(state.disabled) === false &&
+        (read.get(state.hovered) === true || read.get(focused) === true),
+      style: tw(duostrapButtonInteractiveFill[variant]),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('variant').eq(variant),
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(true),
-          w.any(w.state(state.hovered).eq(true), w.state(focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill[variant])),
+      when: (read) =>
+        read.get(props.variant) === variant &&
+        read.get(state.disabled) === false &&
+        read.get(state.pressed) === true,
+      style: tw(duostrapButtonFlatFill[variant], duostrapButtonPressed),
     });
     def.rule({
-      when: (w) => w.all(w.prop('variant').eq(variant), w.state(state.disabled).eq(true)),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(duostrapButtonFlatFill[variant], 'opacity-65 cursor-default shadow-none')
-        ),
+      when: (read) =>
+        read.get(props.variant) === variant &&
+        read.get(state.disabled) === false &&
+        read.get(state.pressed) === true &&
+        (read.get(state.hovered) === true || read.get(focused) === true),
+      style: tw(duostrapButtonPressedFill[variant]),
+    });
+    def.rule({
+      when: (read) => read.get(props.variant) === variant && read.get(state.disabled) === true,
+      style: tw(duostrapButtonFlatFill[variant], 'opacity-65 cursor-default shadow-none'),
     });
   }
 
   def.rule({
-    when: (w) => w.state(state.focusVisible).eq(true),
-    intent: (i) =>
-      i.feedback.style.use(
-        tw(
-          'outline-none ring-2 ring-ring ring-offset-2 ring-offset-background forced-colors-focus-outline'
-        )
-      ),
+    when: (read) => read.get(state.focusVisible) === true,
+    style: tw(
+      'outline-none ring-2 ring-ring ring-offset-2 ring-offset-background forced-colors-focus-outline'
+    ),
   });
   // Source background-position .1s linear motion is not supplied by a timer or
   // a generic transition-all token; its neutral projection remains separate.

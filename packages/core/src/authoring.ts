@@ -3025,6 +3025,7 @@ function createAuthoringOwner(
       }
     });
     def.lifecycle.onMounted?.((run) => {
+      if (consumed.size) syncConsumed(run);
       if (tasks.size) {
         epoch?.abort();
         epoch = new AbortController();

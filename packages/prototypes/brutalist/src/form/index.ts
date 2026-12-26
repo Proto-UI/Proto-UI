@@ -1,5 +1,14 @@
+import type { Prototype } from '@proto.ui/core';
+import type { FormActionExposes, FormActionProps } from '@proto.ui/prototypes-base/form';
+import formResetProto from './reset.proto';
+import formSubmitProto from './submit.proto';
+
 export { default as formRoot } from './root.proto';
 export { default as formField } from './field.proto';
-export { default as formSubmit } from './submit.proto';
+export const formSubmit: Prototype<FormActionProps, FormActionExposes> =
+  formSubmitProto as Prototype<FormActionProps, FormActionExposes>;
 export type * from '@proto.ui/prototypes-base/form';
-export { default as formReset } from './reset.proto';
+export const formReset: Prototype<FormActionProps, FormActionExposes> = formResetProto as Prototype<
+  FormActionProps,
+  FormActionExposes
+>;

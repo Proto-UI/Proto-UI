@@ -353,6 +353,16 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base FieldDescription and asFieldDescription used by closed-world compiler consumers; the component family is documented at ./field (P-BASE-FIELD).',
         },
+        './form/reset/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base FormReset and asFormReset used by closed-world compiler consumers; the component family is documented at ./form (P-BASE-FORM).',
+        },
+        './form/submit/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base FormSubmit and asFormSubmit used by closed-world compiler consumers; the component family is documented at ./form (P-BASE-FORM).',
+        },
         './radio-group/indicator/proto': {
           kind: 'non-component',
           reason:

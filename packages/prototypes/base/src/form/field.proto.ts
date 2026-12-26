@@ -2,7 +2,8 @@ import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@
 import { asFieldRoot } from '../field/root.proto';
 import { FIELD_CONTEXT, FIELD_FAMILY, copyFieldValue } from '../field/shared';
 import type { FieldControlSnapshot } from '../field/shared';
-import { FORM_FAMILY, FORM_CONTEXT, formMethod } from './shared';
+import { FORM_FAMILY, FORM_CONTEXT } from './shared';
+import { formMethod } from './method';
 import type { FormFieldProps, FormFieldExposes, FormFieldAsHookContract } from './types';
 function setup(def: DefHandle<FormFieldProps, FormFieldExposes>) {
   const inherited = asFieldRoot();

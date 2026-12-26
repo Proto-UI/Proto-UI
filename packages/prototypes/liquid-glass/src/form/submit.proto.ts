@@ -1,18 +1,14 @@
-import { definePrototype } from '@proto.ui/core';
-import { asFormSubmit, type FormActionExposes } from '@proto.ui/prototypes-base/form';
-import { setupContentActionVisual } from '../content-action';
-import { FORM_ACTION_VARIANTS, type LiquidGlassFormActionProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asFormSubmit } from '@proto.ui/prototypes-base/form/submit/proto';
+import { FORM_ACTION_VARIANTS, setupContentActionVisual04 } from '../content-action';
 
-export default definePrototype<LiquidGlassFormActionProps, FormActionExposes>({
+const formSubmit = definePrototype({
   name: 'liquid-glass-form-submit',
-  modules: asFormSubmit.modules,
   setup(def) {
     const inherited = asFormSubmit();
-    def.props.define({
-      variant: { type: 'enum', options: [...FORM_ACTION_VARIANTS], empty: 'fallback' },
-    });
-    def.props.setDefaults({ variant: 'prominent' });
-    setupContentActionVisual(def, inherited.stateHandles!, FORM_ACTION_VARIANTS);
-    return inherited.render;
+    setupContentActionVisual04(def, inherited, FORM_ACTION_VARIANTS, 'prominent');
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default formSubmit;

@@ -294,6 +294,8 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/dropdown/group`,
         `${library}/fieldset/root`,
+        `${library}/form/reset`,
+        `${library}/form/submit`,
       ]),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
       'liquid-glass/accordion/item',
@@ -522,7 +524,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 433;
+const partCount = 443;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
@@ -536,11 +538,16 @@ const withUnresolvedNames = [
   'base/src/accordion/shared.ts',
   'base/src/behaviors/disclosure-content.ts',
   'base/src/collapsible/shared.ts',
+  'base/src/field/types.ts',
   'base/src/fieldset/index.ts',
+  'base/src/form/shared.ts',
   'base/src/label/index.ts',
   'base/src/surface/index.ts',
   'base/src/text/index.ts',
   'base/src/transition/types.ts',
+  'duostrap/src/form/action-visual.ts',
+  'liquid-glass/src/content-action.ts',
+  'shadcn/src/form/action-visual.ts',
   'shadcn/src/style-scope/context.ts',
 ];
 
