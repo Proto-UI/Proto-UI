@@ -4,19 +4,27 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'min-w-0 w-full flex flex-wrap items-center justify-center gap-2',
+    className: 'min-w-0 w-full min-h-[300px] flex flex-col items-center justify-start pt-2',
     children: [
       {
-        kind: 'proto',
-        prototypeId: 'liquid-glass-button',
-        ref: 'openBtn',
-        children: ['Show Persistent Toast'],
-      },
-      {
-        kind: 'proto',
-        prototypeId: 'liquid-glass-button',
-        ref: 'closeBtn',
-        children: ['Close'],
+        kind: 'box',
+        className: 'flex flex-wrap items-center justify-center gap-2',
+        children: [
+          {
+            kind: 'proto',
+            prototypeId: 'liquid-glass-button',
+            ref: 'openBtn',
+            props: { size: 'lg', variant: 'destructive' },
+            children: ['Show Persistent Toast'],
+          },
+          {
+            kind: 'proto',
+            prototypeId: 'liquid-glass-button',
+            ref: 'closeBtn',
+            props: { size: 'lg' },
+            children: ['Close'],
+          },
+        ],
       },
       {
         kind: 'proto',
@@ -24,6 +32,14 @@ export default {
         ref: 'viewport',
         props: {
           a11yLabel: 'Persistent notifications',
+        },
+        surfaceStyle: {
+          position: 'absolute',
+          top: 'auto',
+          bottom: '16px',
+          left: '0px',
+          right: '0px',
+          marginInline: 'auto',
         },
         children: [
           {

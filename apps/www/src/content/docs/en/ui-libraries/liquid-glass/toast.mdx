@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Toast renders a borderless Apple-style floating `liquid-glass` notification deck (`26px` corners on iOS, `18px` on macOS fine pointers) with concentric capsule controls. While collapsed, only the front card claims live glass so glass never stacks on glass; hovering or expanding separates the cards with `12px` gaps and restores live glass on every visible notification.
+Liquid Glass Toast renders a borderless Apple-style floating `liquid-glass` notification deck (`26px` corners on iOS, `18px` on macOS fine pointers) with borderless translucent capsule controls and directional spring entrance/exit motion. Every visible notification card—front and stacked behind cards alike—retains live borderless glass, expanding smoothly to `12px` gaps on hover or `Viewport.setExpanded(true)`.
 
 ## Preview
 
@@ -45,8 +45,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Toast usage example"
 />
 
-- **Parts & glass discipline**: `Root`, `Viewport`, `Title`, `Description`, `Action`, `Close`. Glass banners are borderless—hairline borders appear only when glass is absent (`material="opaque"`, Reduce Transparency, Increase Contrast, or collapsed behind cards). While collapsed, only the front card claims `liquid-glass` to prevent glass-on-glass stacking; once expanded with `12px` gap separation, every visible open card switches to live glass while inner capsule controls stay solid.
-- **Stacking & swipe**: Repeated notifications collapse into a `12px` stepped deck with front-height clamping and expand smoothly to measured cumulative offsets on hover or `Viewport.setExpanded(true)`. Dragging along `swipeDirection` follows the pointer live without transition lag.
+- **Parts & glass discipline**: `Root`, `Viewport`, `Title`, `Description`, `Action`, `Close`. Glass banners are completely borderless on both front and stacked behind cards—hairline borders appear only when glass is absent (`material="opaque"`, Reduce Transparency, Increase Contrast, or Forced Colors). Every visible open card claims `liquid-glass` while collapsed behind cards hide their inner content cleanly; inner `Action` and `Close` controls render as borderless translucent capsules with press feedback.
+- **Motion, stacking & swipe**: Notifications launch from the natural viewport edge (`bottom-*` upward, `top-*` downward) on a spring curve (`380ms` enter / `260ms` leave) and honor `prefers-reduced-motion`. Repeated notifications collapse into a `12px` stepped deck with front-height clamping and expand smoothly to measured cumulative offsets on hover or `Viewport.setExpanded(true)`. Dragging along `swipeDirection` follows the pointer live without transition lag.
 - **Opaque opt-out**: Set `material="opaque"` to withdraw the glass candidate while preserving high-contrast separation between the toast banner and its inner controls.
 - **Timing and pause**: `Root` stays open for `5000ms` by default; pass `duration={0}` to disable auto-dismiss. Hovering the toast or focusing `Action` / `Close` pauses the remaining timer. In controlled mode, timeout emits one close request until you update `open`.
 - **Dismissal and shortcuts**: `Close`, focused `Escape`, and `Action` request dismissal while leaving action side effects to your application. `Viewport` provides the `F8` focus shortcut. Multi-toast queueing stays in your application.
@@ -99,9 +99,9 @@ Use controlled `open` with `duration={0}` for urgent notifications that remain v
     { name: 'prominence', type: "'regular' | 'prominent' | 'destructive'", default: "'regular'" },
     { name: 'dismissible', type: 'boolean', default: 'true' },
     { name: 'hideOverflow', type: 'boolean', default: 'false' },
-    { name: 'appear', type: 'boolean', default: 'false' },
-    { name: 'enterDuration', type: 'number', default: '0' },
-    { name: 'leaveDuration', type: 'number', default: '0' },
+    { name: 'appear', type: 'boolean', default: 'true' },
+    { name: 'enterDuration', type: 'number', default: '380' },
+    { name: 'leaveDuration', type: 'number', default: '260' },
     { name: 'interrupt', type: "'reverse' | 'wait' | 'immediate'", default: "'reverse'" },
   ]}
 />

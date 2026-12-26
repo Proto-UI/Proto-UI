@@ -36,7 +36,7 @@ function renderGlassToastIcon(
     height: '16',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 2,
+    strokeWidth: 1.7,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': 'true' as const,
@@ -102,7 +102,9 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
   setup(def) {
     const behavior = asToastRoot();
     const state = behavior.stateHandles!;
-    const transitionState = behavior.getAsHookHandle!('asTransition')!.transitionState;
+    const transition = behavior.getAsHookHandle!('asTransition')!;
+    transition.configure({ appear: true, enterDuration: 380, leaveDuration: 260 });
+    const transitionState = transition.transitionState;
     def.props.define({
       material: { type: 'enum', empty: 'fallback', options: ['auto', 'opaque'] },
       prominence: {
@@ -136,8 +138,11 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
       intent: (i) => i.feedback.style.use(tw('rounded-[18px] px-3.5 py-3', TYPE_FINE_BODY)),
     });
     def.rule({
-      when: (w) =>
-        w.any(w.meta('preference.reducedMotion').eq('reduce'), w.state(state.swiping).eq(true)),
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('transition-none animate-none')),
+    });
+    def.rule({
+      when: (w) => w.state(state.swiping).eq(true),
       intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
     def.rule({
@@ -156,17 +161,16 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
         ),
       intent: (i) => i.feedback.style.use(tw('shadow-2xl')),
     });
-    // Without live glass (opaque opt-out, increased contrast, forced colors, or
-    // collapsed behind cards that withhold glass to avoid glass-on-glass), give
-    // the card a crisp hairline edge so stacked contours stay legible.
+    // Glass draws its own optical rim. Hairline borders appear ONLY when glass
+    // is absent (opaque opt-out, increased contrast, forced colors, or reduced
+    // transparency)—never on stacked behind cards in live glass mode.
     def.rule({
       when: (w) =>
         w.any(
           w.prop('material').eq('opaque'),
           w.meta('preference.contrast').eq('more'),
           w.meta('preference.forcedColors').eq('active'),
-          w.meta('preference.reducedTransparency').eq('reduce'),
-          w.all(w.state(state.expanded).eq(false), w.state(state.stackIndex).gte(1))
+          w.meta('preference.reducedTransparency').eq('reduce')
         ),
       intent: (i) => i.feedback.style.use(tw(EDGE)),
     });
@@ -212,9 +216,8 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
       source: { kind: 'in-app-backdrop' },
       fallback: { fill: 'style', foreground: 'style' },
     });
-    // Avoid glass-on-glass refusal when cards overlap in collapsed stack mode:
-    // only the front card claims liquid-glass while collapsed; once expanded
-    // with physical gap separation, every visible open card shows live glass.
+    // Every visible open notification card (front and stacked behind cards alike,
+    // collapsed or expanded) claims live liquid-glass; overflow cards withdraw it.
     def.rule({
       when: (w) =>
         w.all(
@@ -222,8 +225,7 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
           w.state(state.limited).eq(false),
           w.prop('material').eq('auto'),
           w.not(w.meta('preference.reducedTransparency').eq('reduce')),
-          w.not(w.meta('preference.forcedColors').eq('active')),
-          w.any(w.not(w.state(state.stackIndex).gte(1)), w.state(state.expanded).eq(true))
+          w.not(w.meta('preference.forcedColors').eq('active'))
         ),
       intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
     });
@@ -259,14 +261,35 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
           )
         ),
     });
+    // Natural edge-anchored spring entrance: bottom viewports launch upward from
+    // below; top viewports drop downward from above (never a plain static fade).
     def.rule({
       when: (w) =>
         w.all(
           w.state(state.open).eq(true),
           w.state(transitionState).eq('entering'),
-          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+          w.not(w.meta('preference.reducedMotion').eq('reduce')),
+          w.any(
+            w.state(state.position).eq('bottom-left'),
+            w.state(state.position).eq('bottom-center'),
+            w.state(state.position).eq('bottom-right')
+          )
         ),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 duration-300')),
+      intent: (i) => i.feedback.style.use(tw('animate-in-from-bottom duration-380')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(state.open).eq(true),
+          w.state(transitionState).eq('entering'),
+          w.not(w.meta('preference.reducedMotion').eq('reduce')),
+          w.any(
+            w.state(state.position).eq('top-left'),
+            w.state(state.position).eq('top-center'),
+            w.state(state.position).eq('top-right')
+          )
+        ),
+      intent: (i) => i.feedback.style.use(tw('animate-in-from-top duration-380')),
     });
     def.rule({
       when: (w) =>
@@ -463,29 +486,76 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
       intent: (i) => i.feedback.style.use(tw('z-0 pointer-events-none')),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.open).eq(false), w.state(transitionState).eq('leaving')),
-      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
+      when: (w) =>
+        w.all(
+          w.state(state.open).eq(false),
+          w.state(transitionState).eq('leaving'),
+          w.not(w.meta('preference.reducedMotion').eq('reduce')),
+          w.any(
+            w.state(state.position).eq('bottom-left'),
+            w.state(state.position).eq('bottom-center'),
+            w.state(state.position).eq('bottom-right')
+          )
+        ),
+      intent: (i) => i.feedback.style.use(tw('animate-out-to-bottom duration-300')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(state.open).eq(false),
+          w.state(transitionState).eq('leaving'),
+          w.not(w.meta('preference.reducedMotion').eq('reduce')),
+          w.any(
+            w.state(state.position).eq('top-left'),
+            w.state(state.position).eq('top-center'),
+            w.state(state.position).eq('top-right')
+          )
+        ),
+      intent: (i) => i.feedback.style.use(tw('animate-out-to-top duration-300')),
     });
 
     let renderTask: DelayTask | null = null;
+    let collapsedBehind = false;
     const clearRenderTask = () => {
       renderTask?.cancel();
       renderTask = null;
     };
-    state.type.watch((run, event) => {
-      if (event.type !== 'next') return;
+    const scheduleRender = (run: RunHandle<ToastRootProps>) => {
       renderTask?.cancel();
       renderTask = delay(0, () => {
         renderTask = null;
         run.update();
       });
+    };
+    const syncContentVisibility = (run: RunHandle<ToastRootProps>) => {
+      const next = !state.expanded.get() && state.stackIndex.get() >= 1;
+      if (next === collapsedBehind) return;
+      collapsedBehind = next;
+      scheduleRender(run);
+    };
+    state.type.watch((run, event) => {
+      if (event.type !== 'next') return;
+      scheduleRender(run);
     });
+    state.expanded.watch((run, event) => {
+      if (event.type === 'next') syncContentVisibility(run);
+    });
+    state.stackIndex.watch((run, event) => {
+      if (event.type === 'next') syncContentVisibility(run);
+    });
+    def.lifecycle.onCreated((run) => {
+      collapsedBehind = !state.expanded.get() && state.stackIndex.get() >= 1;
+    });
+    def.lifecycle.onMounted(syncContentVisibility);
     def.lifecycle.onBeforeDispose(clearRenderTask);
     def.lifecycle.onUnmounted(clearRenderTask);
     return (r) => {
       const icon = renderGlassToastIcon(r, state.type.get());
-      if (!icon) return r.el('div', { style: tw('grid gap-1.5 min-w-0 flex-1') }, r.slot());
-      return [icon, r.el('div', { style: tw('grid gap-1.5 min-w-0 flex-1') }, r.slot())];
+      const wrapperStyle = collapsedBehind
+        ? tw('flex items-start gap-3 min-w-0 flex-1 opacity-0 pointer-events-none transition-none')
+        : tw('flex items-start gap-3 min-w-0 flex-1 opacity-100 transition-opacity duration-200');
+      const body = r.el('div', { style: tw('grid gap-1.5 min-w-0 flex-1') }, r.slot());
+      return r.el('div', { style: wrapperStyle }, icon ? [icon, body] : body);
     };
   },
 });

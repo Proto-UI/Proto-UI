@@ -164,6 +164,49 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
   if (
     rules.some((rule) => {
       const utility = splitVariants(rule.token).at(-1);
+      return (
+        utility === 'animate-in-from-bottom' ||
+        utility === 'animate-in-from-top' ||
+        utility === 'animate-out-to-bottom' ||
+        utility === 'animate-out-to-top'
+      );
+    })
+  ) {
+    lines.push(
+      '  @keyframes pui-enter-from-bottom {',
+      '    from {',
+      '      opacity: 0;',
+      '      transform: translate(0, 44px) scale(0.92);',
+      '    }',
+      '  }',
+      '',
+      '  @keyframes pui-enter-from-top {',
+      '    from {',
+      '      opacity: 0;',
+      '      transform: translate(0, -44px) scale(0.92);',
+      '    }',
+      '  }',
+      '',
+      '  @keyframes pui-exit-to-bottom {',
+      '    to {',
+      '      opacity: 0;',
+      '      transform: translate(calc(var(--pui-swipe-offset, 0) * 1px), 36px) scale(0.94);',
+      '    }',
+      '  }',
+      '',
+      '  @keyframes pui-exit-to-top {',
+      '    to {',
+      '      opacity: 0;',
+      '      transform: translate(calc(var(--pui-swipe-offset, 0) * 1px), -36px) scale(0.94);',
+      '    }',
+      '  }',
+      ''
+    );
+  }
+
+  if (
+    rules.some((rule) => {
+      const utility = splitVariants(rule.token).at(-1);
       return utility === 'animate-spin';
     })
   ) {

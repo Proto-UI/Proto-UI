@@ -1542,6 +1542,25 @@ describe('proto style css renderer', () => {
     expect(css).toContain('--pui-translate-y: -0.5rem;');
     expect(css).not.toContain('Unsupported Proto UI style tokens');
   });
+  it('renders directional spring entrance and exit utilities with 2D transforms', () => {
+    const css = renderProtoStyleTokenCss([
+      'animate-in-from-bottom',
+      'animate-in-from-top',
+      'animate-out-to-bottom',
+      'animate-out-to-top',
+    ]);
+    expect(css).toContain('@keyframes pui-enter-from-bottom');
+    expect(css).toContain('@keyframes pui-enter-from-top');
+    expect(css).toContain('@keyframes pui-exit-to-bottom');
+    expect(css).toContain('@keyframes pui-exit-to-top');
+    expect(css).toContain('animation-name: pui-enter-from-bottom;');
+    expect(css).toContain('animation-timing-function: cubic-bezier(0.2, 0.1, 0.25, 1.09);');
+    expect(css).toContain('transform: translate(0, 44px) scale(0.92);');
+    expect(css).toContain('transform: translate(0, -44px) scale(0.92);');
+    expect(css).not.toContain('translate3d');
+    expect(css).not.toContain('Unsupported Proto UI style tokens');
+  });
+
   it('renders the Duostrap field inset and alignment without losing current shared tokens', () => {
     const css = renderProtoStyleTokenCss([
       'justify-start',

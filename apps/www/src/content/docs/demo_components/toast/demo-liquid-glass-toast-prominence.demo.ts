@@ -43,20 +43,37 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'min-w-0 w-full flex flex-wrap items-center justify-center gap-2',
+    className: 'min-w-0 w-full min-h-[360px] flex flex-col items-center justify-start pt-2',
     children: [
-      ...TIERS.map((item) => ({
-        kind: 'proto' as const,
-        prototypeId: 'liquid-glass-button',
-        ref: `btn-${item.key}`,
-        children: [item.label],
-      })),
+      {
+        kind: 'box',
+        className: 'flex flex-wrap items-center justify-center gap-2',
+        children: TIERS.map((item) => ({
+          kind: 'proto' as const,
+          prototypeId: 'liquid-glass-button',
+          ref: `btn-${item.key}`,
+          props: {
+            size: 'lg',
+            variant: item.prominence,
+            material: item.material,
+          },
+          children: [item.label],
+        })),
+      },
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-toast-viewport',
         ref: 'viewport',
         props: {
           a11yLabel: 'Liquid Glass notifications',
+        },
+        surfaceStyle: {
+          position: 'absolute',
+          top: 'auto',
+          bottom: '16px',
+          left: '0px',
+          right: '0px',
+          marginInline: 'auto',
         },
         children: TIERS.map((item) => ({
           kind: 'proto' as const,

@@ -557,7 +557,7 @@ it('Toast withdraws its sole surface candidate on timeout and retains Base pause
   }
 });
 
-it('Liquid Glass Toast keeps glass foreground-only while collapsed, restores glass on all visible cards when expanded, and keeps borderless glass with hairline fallback edges', async () => {
+it('Liquid Glass Toast keeps borderless live glass on both front and collapsed behind cards, uses directional spring motion, and renders borderless translucent inner capsules', async () => {
   const h = runtimeHarness();
   try {
     const viewport = h.create(toast.toastViewport, { visibleToasts: 3, duration: 0 });
@@ -573,28 +573,48 @@ it('Liquid Glass Toast keeps glass foreground-only while collapsed, restores gla
     const second = roots[2]!;
     const front = roots[3]!;
 
-    // Collapsed stack: only front card claims liquid-glass (no glass-on-glass);
-    // behind visible cards get hairline edge + 12px peel/scale/opacity falloff.
+    // Entering first toast uses directional spring entrance from the bottom edge
+    // rather than a static fade-in.
+    expect(front.tokens()).toContain('animate-in-from-bottom');
+    expect(front.tokens()).not.toContain('fade-in-0');
+
+    // Collapsed stack: every visible card (front AND behind) claims live
+    // liquid-glass with ZERO gray/hairline border; behind cards peel 12px with
+    // scale/opacity depth cues while overflow cards remain withdrawn.
     expect(front.exposes.stackIndex.get()).toBe(0);
     expect(front.material().candidates).toEqual([candidate]);
     expect(front.tokens()).toContain('rounded-[26px]');
     expect(front.tokens()).not.toContain('border');
+    expect(front.tokens()).not.toContain('border-muted-foreground');
     expectOpaqueFallback(front);
 
     expect(second.exposes.stackIndex.get()).toBe(1);
-    expect(second.material().candidates).toEqual([]);
+    expect(second.material().candidates).toEqual([candidate]);
+    expect(second.tokens()).not.toContain('border');
+    expect(second.tokens()).not.toContain('border-muted-foreground');
     expect(second.tokens()).toEqual(
       expect.arrayContaining([
-        'border',
-        'border-muted-foreground',
         'scale-[calc(1_-_var(--pui-stack-index)*0.06)]',
         'opacity-[calc(1_-_var(--pui-stack-index)*0.15)]',
         'translate-y-[calc(var(--pui-stack-index)*-12px)]',
       ])
     );
+    for (const theme of ['light', 'dark'] as const) {
+      const style = resolveMaterialStyle(second.frame().style.tokens, THEME[theme], 4.5);
+      expect(style.provenance).toBe('post-patch-complete');
+      expect(style.competingPaint).toEqual([]);
+      expect(style.fill?.[3]).toBe(1);
+    }
 
     expect(third.exposes.stackIndex.get()).toBe(2);
-    expect(third.material().candidates).toEqual([]);
+    expect(third.material().candidates).toEqual([candidate]);
+    expect(third.tokens()).not.toContain('border');
+    for (const theme of ['light', 'dark'] as const) {
+      const style = resolveMaterialStyle(third.frame().style.tokens, THEME[theme], 4.5);
+      expect(style.provenance).toBe('post-patch-complete');
+      expect(style.competingPaint).toEqual([]);
+      expect(style.fill?.[3]).toBe(1);
+    }
 
     expect(overflow.exposes.limited.get()).toBe(true);
     expect(overflow.material().candidates).toEqual([]);
@@ -602,8 +622,8 @@ it('Liquid Glass Toast keeps glass foreground-only while collapsed, restores gla
       expect.arrayContaining(['opacity-0', 'invisible', 'pointer-events-none'])
     );
 
-    // Expanding separates cards by 12px gap so every visible card claims live glass
-    // and drops the collapsed hairline border; overflow still stays withdrawn.
+    // Expanding separates cards by 12px gap while keeping borderless glass on
+    // every visible card; overflow still stays withdrawn.
     viewport.set({ visibleToasts: 3, duration: 0, expand: true });
     expect(viewport.exposes.expanded.get()).toBe(true);
     for (const visible of [front, second, third]) {
@@ -613,6 +633,36 @@ it('Liquid Glass Toast keeps glass foreground-only while collapsed, restores gla
     }
     expect(second.tokens()).toContain('translate-y-[calc(var(--pui-stack-offset)*-1px)]');
     expect(overflow.material().candidates).toEqual([]);
+
+    // Top-positioned viewport switches directional entrance/exit to top edge.
+    viewport.set({ visibleToasts: 3, duration: 0, position: 'top-center' });
+    const topCard = h.create(toast.toastRoot, { defaultOpen: true, duration: 0 }, viewport.target);
+    await topCard.session.mount();
+    expect(topCard.tokens()).toContain('animate-in-from-top');
+    topCard.set({ open: false, duration: 0 });
+    expect(topCard.tokens()).toContain('animate-out-to-top');
+
+    // Inner Close and Action controls are borderless translucent capsules with
+    // press feedback (no border-border / bg-muted).
+    const action = h.create(toast.toastAction, {}, front.target);
+    const close = h.create(toast.toastClose, {}, front.target);
+    await action.session.mount();
+    await close.session.mount();
+    expect(close.tokens()).toContain('bg-fill');
+    expect(close.tokens()).not.toContain('border');
+    expect(close.tokens()).not.toContain('border-border');
+    expect(close.tokens()).not.toContain('bg-muted');
+    close.input('pointer.down');
+    expect(close.tokens()).toContain('bg-fill-pressed');
+    close.input('pointer.up');
+    expect(close.tokens()).not.toContain('bg-fill-pressed');
+
+    expect(action.tokens()).toContain('bg-primary/80');
+    expect(action.tokens()).not.toContain('border');
+    action.input('pointer.down');
+    expect(action.tokens()).toContain('bg-primary/60');
+    action.input('pointer.up');
+    expect(action.tokens()).not.toContain('bg-primary/60');
 
     // Opaque opt-out withdraws glass and restores the hairline contour.
     front.set({ defaultOpen: true, duration: 0, material: 'opaque' });

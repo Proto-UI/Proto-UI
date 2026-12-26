@@ -75,12 +75,13 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'min-w-0 w-full flex items-center justify-center',
+    className: 'min-w-0 w-full min-h-[380px] flex flex-col items-center justify-start pt-2',
     children: [
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-button',
         ref: 'trigger',
+        props: { size: 'lg' },
         children: ['Show Toast'],
       },
       {
@@ -88,6 +89,14 @@ export default {
         prototypeId: 'liquid-glass-toast-viewport',
         ref: 'viewport',
         props: { a11yLabel: 'Notifications', position: 'bottom-right' },
+        surfaceStyle: {
+          position: 'absolute',
+          top: 'auto',
+          bottom: '16px',
+          left: '0px',
+          right: '0px',
+          marginInline: 'auto',
+        },
         children: [
           {
             kind: 'box',
@@ -141,6 +150,8 @@ export default {
         });
     };
 
+    const pruneTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
     api.setProps('trigger', {
       onClick: () => {
         if (!alive) return;
@@ -149,8 +160,13 @@ export default {
         messages.set(ref, {
           child: notification(index),
           onOpenChange: ({ open }) => {
-            if (!alive || open || !messages.delete(ref)) return;
-            publish();
+            if (!alive || open || !messages.has(ref) || pruneTimers.has(ref)) return;
+            const timer = setTimeout(() => {
+              pruneTimers.delete(ref);
+              if (!alive || !messages.delete(ref)) return;
+              publish();
+            }, 300);
+            pruneTimers.set(ref, timer);
           },
         });
         publish();
@@ -158,6 +174,8 @@ export default {
     });
     return () => {
       alive = false;
+      for (const timer of pruneTimers.values()) clearTimeout(timer);
+      pruneTimers.clear();
       messages.clear();
     };
   },
