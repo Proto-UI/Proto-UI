@@ -40,7 +40,7 @@ export function readRenderValue(
   });
 }
 
-export function readRenderOption(
+function readRenderOption(
   ctx: ViewLoweringContext,
   n: string,
   v: StaticVal,

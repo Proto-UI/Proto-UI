@@ -25,7 +25,7 @@ import {
   readRenderValue,
 } from './options.ts';
 
-export function lowerGeometryItems(
+function lowerGeometryItems(
   ctx: ViewLoweringContext,
   value: StaticVal,
   env: StaticEnv
@@ -39,7 +39,7 @@ export function lowerGeometryItems(
   fail('producer/svg', nodeOf(value), 'Expected view.svg.*.');
 }
 
-export function lowerInlineShape(
+function lowerInlineShape(
   ctx: ViewLoweringContext,
   expr: ts.Expression,
   rEnv: StaticEnv,
@@ -127,7 +127,7 @@ export function lowerInlineShape(
   return {};
 }
 
-export function lowerSvgTag(
+function lowerSvgTag(
   ctx: ViewLoweringContext,
   rawTag: string,
   expr: ts.CallExpression,
@@ -158,7 +158,7 @@ export function lowerSvgTag(
   };
 }
 
-export function lowerChildView(
+function lowerChildView(
   ctx: ViewLoweringContext,
   expr: ts.CallExpression,
   rEnv: StaticEnv
@@ -213,7 +213,7 @@ export function lowerChildView(
   return node;
 }
 
-export function lowerElView(
+function lowerElView(
   ctx: ViewLoweringContext,
   expr: ts.CallExpression,
   rEnv: StaticEnv
@@ -334,11 +334,7 @@ function lowerChildNode(
   );
 }
 
-export function lowerView(
-  ctx: ViewLoweringContext,
-  raw: ts.Expression,
-  rEnv: StaticEnv
-): IR.ViewNode {
+function lowerView(ctx: ViewLoweringContext, raw: ts.Expression, rEnv: StaticEnv): IR.ViewNode {
   const { host } = ctx;
   const expr = unwrap(raw);
   if (ts.isIdentifier(expr)) {
