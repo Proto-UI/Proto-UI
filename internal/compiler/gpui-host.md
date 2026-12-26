@@ -70,7 +70,15 @@ A root takes the name of its `labelledBy` parts and the description of its `desc
 
 A part names nothing in a frame that reuses its cached view, because GPUI leaves that view out of the accessibility tree. The same holds for a part in deferred content, which is drawn after its root. The root then keeps its own name.
 
-GPUI diagnoses any other relation, a target that is not a part, and a relation on a component that is not the root of the family.
+除下述文本控件的 ID 引用外，GPUI 对其他关系、非部件目标，以及由非家族根部件发起的部件关系报告诊断。
+
+## Text controls
+
+`def.native.textControl` 让单行和多行控件共用一个 GPUI 编辑器和焦点句柄。编辑器按 UTF-16 偏移报告选区，在输入法组合期间保留候选文本，失焦时提交变更。`resetValue(None)` 将非受控控件恢复到最新默认值。受控控件继续显示所有者的值。[原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/text_control/mod.rs)
+
+应用通过 `App::set_global` 注册 `proto_ui_gpui_support::text_control::TextInputHost`。`resolve_text` 在当前窗口解析 `labelledBy` 和 `describedBy` 的各个 ID，未解析到标签时保留控件自己的名称。`configure` 接收聚焦编辑器的名称、自动填充、输入模式、列数和换行提示。
+
+未注册平台服务时，编辑器仍可用，外部 ID 和系统自动填充需要应用提供对应服务。多行控件在可用宽度内折行，`hard` 提交时的换行由消费表单处理。
 
 ## Types with one text value
 

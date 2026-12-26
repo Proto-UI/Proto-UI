@@ -88,7 +88,14 @@ const capInput = (cap: CapabilityUse | undefined, name: string) =>
 
 /** The root's own focus handle decides whether it is a tab stop, so nothing else may. */
 export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean =>
-  root && Boolean(caps.focusDisabled || caps.focusPublish || caps.focusHeld || caps.rovingMember);
+  root &&
+  Boolean(
+    caps.focusDisabled ||
+    caps.focusPublish ||
+    caps.focusHeld ||
+    caps.rovingMember ||
+    caps.textControl
+  );
 
 /** The preferences GPUI can tell. Every other one keeps its initial `unknown`. */
 const gpuiPreferences: ReadonlyMap<string, Expr> = new Map([
@@ -331,6 +338,28 @@ interface GpuiCapabilities {
   readonly rovingMember:
     | { readonly selected: string | undefined; readonly active: string | undefined }
     | undefined;
+  readonly textControl:
+    | {
+        readonly multiline: boolean;
+        readonly value: string | undefined;
+        readonly defaultValue: string | undefined;
+        readonly disabled: string | undefined;
+        readonly readOnly: string | undefined;
+        readonly placeholder: string | undefined;
+        readonly required: string | undefined;
+        readonly autoComplete: string | undefined;
+        readonly inputMode: string | undefined;
+        readonly minLength: string | undefined;
+        readonly cols: string | undefined;
+        readonly wrap: string | undefined;
+        readonly maxLength: string | undefined;
+        readonly name: string | undefined;
+        readonly enterKeyHint: string | undefined;
+        readonly rows: string | undefined;
+        readonly callback: string | undefined;
+        readonly resetCommand: string | undefined;
+      }
+    | undefined;
 }
 
 /** Whether a click on the root runs an action. */
@@ -358,6 +387,7 @@ export function resolveGpuiCapabilities(
   const geometry = capabilityOf(body.capabilities, 'geometry');
   const geometryRevision = capInput(geometry, 'revision');
   const axis = capabilityOf(body.capabilities, 'axis');
+  const textControlCap = capabilityOf(body.capabilities, 'text-control');
   const styleRules = body.capabilities.flatMap((cap) => {
     if (cap.kind !== 'style-rule') return [];
     const when = capInput(cap, 'when');
@@ -385,10 +415,11 @@ export function resolveGpuiCapabilities(
   const rootDisabled =
     (body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
-  const focusDisabled = focusHeld ? rootDisabled : capInput(focus, 'disabled');
+  const textDisabled = capInput(textControlCap, 'disabled');
+  const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? textDisabled);
   const hidden = capInput(accessible, 'hidden');
   return {
-    focus: focusHeld || info.realizations.has('focus'),
+    focus: focusHeld || Boolean(textControlCap) || info.realizations.has('focus'),
     focusHeld,
     focusDisabled,
     focusPublish: focus?.meta?.publish,
@@ -427,7 +458,9 @@ export function resolveGpuiCapabilities(
     accessibleValueText: capInput(accessible, 'valueText'),
     treeHidden: capInput(accessible, 'treeHidden'),
     hidden,
-    focusBlocks: [focusDisabled, hidden].filter((fn) => fn !== undefined),
+    focusBlocks: [
+      ...new Set([focusDisabled, textDisabled, hidden].filter((fn) => fn !== undefined)),
+    ],
     styleRules,
     percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
     material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
@@ -485,7 +518,110 @@ export function resolveGpuiCapabilities(
       : undefined,
     rovingMember:
       focusSelected || focusActive ? { selected: focusSelected, active: focusActive } : undefined,
+    textControl: textControlCap
+      ? {
+          multiline: textControlCap.mode === 'multiline',
+          value: capInput(textControlCap, 'value'),
+          defaultValue: capInput(textControlCap, 'defaultValue'),
+          disabled: textDisabled,
+          readOnly: capInput(textControlCap, 'readOnly'),
+          placeholder: capInput(textControlCap, 'placeholder'),
+          required: capInput(textControlCap, 'required'),
+          autoComplete: capInput(textControlCap, 'autoComplete'),
+          inputMode: capInput(textControlCap, 'inputMode'),
+          minLength: capInput(textControlCap, 'minLength'),
+          cols: capInput(textControlCap, 'cols'),
+          wrap: capInput(textControlCap, 'wrap'),
+          maxLength: capInput(textControlCap, 'maxLength'),
+          name: capInput(textControlCap, 'name'),
+          enterKeyHint: capInput(textControlCap, 'enterKeyHint'),
+          rows: capInput(textControlCap, 'rows'),
+          callback: textControlCap.callback,
+          resetCommand: textControlCap.meta?.reset,
+        }
+      : undefined,
   };
+}
+
+export function gpuiTextControlConfigExpr(
+  b: RustBody,
+  caps: GpuiCapabilities,
+  at: 'self' | 'new'
+): Expr {
+  const tc = caps.textControl!;
+  const ownedText = (fnId: string | undefined): Expr =>
+    fnId ? b.x.own(b.value(fnId, at), 'text') : rCall('String::new');
+  const ids = (key: string): Expr => {
+    const readers: Expr[] = [];
+    for (const relation of caps.accessible?.meta?.relations ?? []) {
+      if (relation.key !== key) continue;
+      if (relation.mode !== 'append') readers.length = 0;
+      const { target } = relation;
+      if (typeof target === 'string') readers.push(rCall('String::from', [rStr(target)]));
+      else if ('fn' in target) readers.push(ownedText(target.fn));
+    }
+    return readers.length
+      ? rMethod({ kind: 'array', items: readers }, 'join', [rStr(' ')])
+      : rCall('String::new');
+  };
+  const size = (fn: string | undefined, normalize: string): Expr =>
+    fn ? rCall(`p::text_control::${normalize}`, [b.value(fn, at).e]) : rPath('None');
+  const valueExpr = (): Expr => {
+    if (!tc.value) return rPath('None');
+    const val = b.value(tc.value, at);
+    return b.types.data(val.t)?.kind === 'presence'
+      ? b.x.own(val, val.t)
+      : rCall('Some', [b.x.own(val, 'text')]);
+  };
+  return {
+    kind: 'struct',
+    path: path('p::text_control::ProtoTextConfig'),
+    fields: [
+      { name: 'multiline', value: rBool(tc.multiline) },
+      { name: 'value', value: valueExpr() },
+      { name: 'default_value', value: ownedText(tc.defaultValue) },
+      { name: 'disabled', value: tc.disabled ? b.value(tc.disabled, at).e : rBool(false) },
+      { name: 'read_only', value: tc.readOnly ? b.value(tc.readOnly, at).e : rBool(false) },
+      { name: 'placeholder', value: ownedText(tc.placeholder) },
+      { name: 'required', value: tc.required ? b.value(tc.required, at).e : rBool(false) },
+      { name: 'min_length', value: size(tc.minLength, 'normalize_max_length') },
+      { name: 'max_length', value: size(tc.maxLength, 'normalize_max_length') },
+      { name: 'labelled_by', value: ids('labelledBy') },
+      { name: 'described_by', value: ids('describedBy') },
+      {
+        name: 'hints',
+        value: {
+          kind: 'struct',
+          path: path('p::text_control::TextInputHints'),
+          fields: [
+            { name: 'name', value: ownedText(tc.name) },
+            { name: 'auto_complete', value: ownedText(tc.autoComplete) },
+            { name: 'input_mode', value: ownedText(tc.inputMode) },
+            { name: 'wrap', value: ownedText(tc.wrap) },
+            { name: 'cols', value: size(tc.cols, 'normalize_rows') },
+          ],
+        },
+      },
+      { name: 'enter_key_hint', value: ownedText(tc.enterKeyHint) },
+      { name: 'rows', value: size(tc.rows, 'normalize_rows') },
+    ],
+  };
+}
+
+export function gpuiTextControlInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  if (!caps.textControl) return [];
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('text_control'),
+      init: rCall('p::text_control::ProtoTextControl::new', [
+        gpuiTextControlConfigExpr(b, caps, 'new'),
+        rMethod(gpuiCx, 'weak_entity'),
+        caps.textControl.callback ? rCall('Some', [rPath('Self::__pui_text_edit')]) : rPath('None'),
+        gpuiCx,
+      ]),
+    },
+  ];
 }
 
 export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'self' | 'new'): Expr {
@@ -672,6 +808,9 @@ export function gpuiEntityStorage(
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
       : []),
     ...(caps.axis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
+    ...(caps.textControl
+      ? [{ name: 'text_control', type: rType('p::text_control::ProtoTextControl') }]
+      : []),
     ...(caps.styled
       ? [
           {
@@ -711,6 +850,7 @@ export function gpuiEntityStorage(
     ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
     ...(caps.axis ? [{ name: 'view_axis' }] : []),
+    ...(caps.textControl ? [{ name: 'text_control' }] : []),
     ...(caps.styled
       ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
       : []),
@@ -747,6 +887,11 @@ export const gpuiElementRole = (
   presses: readonly EventConnection[],
   caps: GpuiCapabilities
 ) => {
+  if (root && el.tag === 'native-control' && caps.textControl) {
+    const authored = caps.accessible?.meta?.role;
+    if (!authored || (authored === 'textbox' && caps.textControl.multiline))
+      return caps.textControl.multiline ? 'MultilineTextInput' : 'TextInput';
+  }
   const role = gpuiRole(el, root ? caps.accessible : undefined, presses);
   // An association names or presents its root, so that root needs a role like any accessible fact.
   if (!root || !caps.controlLabel || caps.accessible?.meta?.role || (role && role !== 'Group'))
@@ -846,7 +991,9 @@ export function gpuiDisabledFn(
   root: boolean,
   caps: GpuiCapabilities
 ): string | undefined {
-  return el.disabled ?? (root ? caps.accessibleDisabled : undefined);
+  return (
+    el.disabled ?? (root ? (caps.accessibleDisabled ?? caps.textControl?.disabled) : undefined)
+  );
 }
 
 /** A token that names what moves. Names such as `transition-present` mark a state instead. */
@@ -1689,6 +1836,13 @@ export function wrapGpuiElement(
   present: (available: Expr) => Expr = (available) => available
 ): Expr {
   let announced: Expr = root && caps.material ? glassElement(b, caps.material) : node;
+  if (root && caps.textControl)
+    announced = rCall('p::text_control::text_control_a11y', [
+      announced,
+      rBorrow(rField(rPath('self'), 'text_control')),
+      rPath('window'),
+      gpuiCx,
+    ]);
   if (root && caps.accessibleBusy)
     announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
   if (root && caps.accessibleReadOnly)

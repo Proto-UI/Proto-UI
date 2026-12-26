@@ -222,7 +222,13 @@ test('the native targets compile a form control or refuse it as not lowered', ()
     'flutter compiles this part without its accessible describedBy. Flutter Semantics has no describedBy relation.',
     'flutter compiles this part without its accessible labelledBy. Flutter Semantics has no labelledBy relation.',
   ]);
-  for (const name of ['single', 'multiline']) refuses(emitGpui, name);
+  const gpuiMultiline = emitGpui(irs.multiline);
+  assert.match(gpuiMultiline, /ProtoTextControl::new/);
+  assert.match(gpuiMultiline, /pub fn resetValue/);
+  assert.match(gpuiMultiline, /min_length:/);
+  assert.match(gpuiMultiline, /cols:/);
+  assert.match(gpuiMultiline, /wrap:/);
+  refuses(emitGpui, 'single');
   assert.ok(emitFlutter(irs.list));
   // No key reaches a part that takes no focus. The modifiers are those held at the press.
   const press = emitFlutter(irs.press);

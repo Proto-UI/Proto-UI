@@ -31,6 +31,7 @@ import {
   gpuiGeometryInitStmts,
   gpuiHostFields,
   gpuiReportFailure as report,
+  gpuiTextControlInitStmts,
 } from '../gpui-bindings.ts';
 import { controlLabelField, focusTarget } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';
@@ -73,6 +74,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
     cleanup,
     hasGeometry,
     hasAxis,
+    hasTextControl,
     hasFallback,
     facade,
     sites,
@@ -261,6 +263,9 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
           ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
           : []),
         ...(hasAxis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
+        ...(hasTextControl
+          ? [{ name: 'text_control', type: rType('p::text_control::ProtoTextControl') }]
+          : []),
         { name: 'scope', type: rType('ContextScope') },
         { name: 'retired', type: rType('bool') },
         ...b.contexts.map((k) => ({
@@ -489,6 +494,63 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
                 ),
               ]
             : []),
+          ...(caps.textControl?.resetCommand
+            ? [
+                pubFn(
+                  rustName(caps.textControl.resetCommand),
+                  [selfRef(true), param('value', rType('Option', [rType('String')]))],
+                  rType('bool'),
+                  {
+                    stmts: [
+                      ...(scoped
+                        ? [
+                            stmt({
+                              kind: 'if',
+                              cond: inactive(owner),
+                              then: { stmts: [returnStmt({ kind: 'bool', value: false })] },
+                            }),
+                          ]
+                        : []),
+                      {
+                        kind: 'let',
+                        pat: {
+                          kind: 'tuple',
+                          items: [
+                            rIdent('accepted'),
+                            caps.textControl.callback ? rIdent('facts') : { kind: 'wild' },
+                          ],
+                        },
+                        init: rMethod(rField(owner, 'text_control'), 'reset_value', [
+                          rMethod(rPath('value'), 'as_deref'),
+                          ctxField,
+                        ]),
+                      },
+                      ...(caps.textControl.callback
+                        ? [
+                            stmt({
+                              kind: 'if',
+                              cond: {
+                                kind: 'let',
+                                pat: somePat(rIdent('facts')),
+                                expr: rPath('facts'),
+                              },
+                              then: {
+                                stmts: [
+                                  stmt(
+                                    rMethod(owner, '__pui_text_edit', [ctxField, rPath('facts')])
+                                  ),
+                                ],
+                              },
+                            }),
+                          ]
+                        : []),
+                      stmt(rMethod(ctxField, 'notify')),
+                    ],
+                    tail: rPath('accepted'),
+                  }
+                ),
+              ]
+            : []),
         ],
       }
     );
@@ -534,6 +596,7 @@ export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[
         ...b.observerInits(),
         ...gpuiGeometryInitStmts(b, caps),
         ...gpuiAxisInitStmts(b, caps),
+        ...gpuiTextControlInitStmts(b, caps),
       ],
       tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
     }),

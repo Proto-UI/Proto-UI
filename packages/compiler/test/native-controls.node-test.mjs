@@ -342,6 +342,8 @@ test('TypeScript 校验错误声明并验证 GPUI 原生控制诊断与任务/�
         assert.match(rust, /observer_value_/);
         assert.match(rust, /OwnedTaskGroup/);
         assert.match(rust, /UNIX_EPOCH/);
+      } else if (nc(unit).kind === 'text-control') {
+        assert.match(emitGpui(unit), /ProtoTextControl::new/);
       } else {
         assert.throws(
           () => emitGpui(unit),

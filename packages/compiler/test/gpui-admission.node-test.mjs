@@ -194,6 +194,32 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(badAxisRecordRejected.entered, false);
   assert.equal(badAxisRecordRejected.error.code, 'host-lowering');
   assert.match(badAxisRecordRejected.error.message, /AxisSample record/);
+
+  const singleText = JSON.parse(
+    baseline.get('source/authoring-native-controls/controls.Single/ir.json.golden')
+  );
+  const singleTextAdmitted = rejected(singleText);
+  assert.equal(singleTextAdmitted.entered, true);
+  assert.match(singleTextAdmitted.error.message, /GPUI printer entered/);
+
+  const badTextArity = structuredClone(singleText);
+  const textCap = badTextArity.capabilities.find((c) => c.kind === 'text-control');
+  const editBehavior = badTextArity.behaviors.find((b) => b.binding.id === textCap.callback);
+  editBehavior.params.push({ ...editBehavior.params[0], id: 'p_1_extra', name: 'extra' });
+  const badTextArityRejected = rejected(badTextArity);
+  assert.equal(badTextArityRejected.entered, false);
+  assert.equal(badTextArityRejected.error.code, 'host-lowering');
+  assert.match(badTextArityRejected.error.message, /text-control callback accepts at most one/);
+
+  const badTextRecord = structuredClone(singleText);
+  const badTextCap = badTextRecord.capabilities.find((c) => c.kind === 'text-control');
+  const badEditBehavior = badTextRecord.behaviors.find((b) => b.binding.id === badTextCap.callback);
+  const recordIdx = Number(badEditBehavior.params[0].type.slice(5));
+  badTextRecord.types[recordIdx].fields.pop();
+  const badTextRecordRejected = rejected(badTextRecord);
+  assert.equal(badTextRecordRejected.entered, false);
+  assert.equal(badTextRecordRejected.error.code, 'host-lowering');
+  assert.match(badTextRecordRejected.error.message, /TextEditFacts record/);
 });
 
 test('content leaves at once on GPUI: an exit transition or a composed component is refused', () => {

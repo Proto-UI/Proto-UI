@@ -24,6 +24,7 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'anatomy',
   'material',
   'material-rule',
+  'text-control',
 ]);
 
 /** Expression capability operations with a native GPUI Rust binding. */
@@ -131,6 +132,64 @@ export function isGpuiAxisSampleRecord(types: readonly DataType[], type: ValueTy
       (field) =>
         Object.hasOwn(AXIS_SAMPLE_FIELDS, field.name) &&
         field.type === AXIS_SAMPLE_FIELDS[field.name]
+    )
+  );
+}
+
+function isGpuiOptionOf(
+  types: readonly DataType[],
+  type: ValueType,
+  checkSome: (inner: ValueType) => boolean
+): boolean {
+  const tagged = lookupDataType(types, type);
+  if (tagged?.kind !== 'tagged' || tagged.cases.length !== 2) return false;
+  const none = tagged.cases.find((arm) => arm.tag === 'none');
+  const some = tagged.cases.find((arm) => arm.tag === 'some');
+  if (!none || !some) return false;
+  const nonePayload = lookupDataType(types, none.payload);
+  const somePayload = lookupDataType(types, some.payload);
+  if (!nonePayload || nonePayload.kind !== 'record' || nonePayload.fields.length !== 0)
+    return false;
+  if (!somePayload || somePayload.kind !== 'record' || somePayload.fields.length !== 1)
+    return false;
+  return checkSome(somePayload.fields[0]!.type);
+}
+
+const TEXT_SELECTION_FIELDS: Readonly<Record<string, ValueType>> = {
+  start: 'number',
+  end: 'number',
+  direction: 'text',
+};
+const TEXT_SELECTION_FIELD_COUNT = Object.keys(TEXT_SELECTION_FIELDS).length;
+
+function isGpuiTextSelectionRecord(types: readonly DataType[], type: ValueType): boolean {
+  const payload = lookupDataType(types, type);
+  return (
+    payload?.kind === 'record' &&
+    payload.fields.length === TEXT_SELECTION_FIELD_COUNT &&
+    new Set(payload.fields.map((field) => field.name)).size === TEXT_SELECTION_FIELD_COUNT &&
+    payload.fields.every(
+      (field) =>
+        Object.hasOwn(TEXT_SELECTION_FIELDS, field.name) &&
+        field.type === TEXT_SELECTION_FIELDS[field.name]
+    )
+  );
+}
+
+/** Whether `type` resolves to an exact TextEditFacts record accepted by GPUI text-control callbacks. */
+export function isGpuiTextEditFactsRecord(types: readonly DataType[], type: ValueType): boolean {
+  const payload = lookupDataType(types, type);
+  if (payload?.kind !== 'record' || payload.fields.length !== 6) return false;
+  const byName = new Map(payload.fields.map((field) => [field.name, field.type]));
+  if (byName.size !== 6) return false;
+  return (
+    byName.get('type') === 'text' &&
+    byName.get('value') === 'text' &&
+    byName.get('composing') === 'bool' &&
+    isGpuiOptionOf(types, byName.get('data')!, (inner) => inner === 'text') &&
+    isGpuiOptionOf(types, byName.get('inputType')!, (inner) => inner === 'text') &&
+    isGpuiOptionOf(types, byName.get('selection')!, (inner) =>
+      isGpuiTextSelectionRecord(types, inner)
     )
   );
 }

@@ -199,13 +199,15 @@ export function isValidRustPath(path: string): boolean {
   return start < segs.length && segs.slice(start).every(isRustPathIdent);
 }
 
-/** Whether a component has an actions facade: public actions, or a public focus command. */
+/** Whether a component has an actions facade: public actions, a public focus command, or text reset. */
 export const hasGpuiActions = (body: ComponentBody): boolean => {
   const focus = capabilityOf(body.capabilities, 'focus');
+  const textControl = capabilityOf(body.capabilities, 'text-control');
   return (
     body.actions.length > 0 ||
     focus?.meta?.command !== undefined ||
-    focus?.meta?.blurCommand !== undefined
+    focus?.meta?.blurCommand !== undefined ||
+    textControl?.meta?.reset !== undefined
   );
 };
 

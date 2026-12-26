@@ -19,6 +19,7 @@ mod press;
 pub mod roving;
 mod source;
 pub mod svg;
+pub mod text_control;
 mod transition;
 pub mod view_axis;
 pub mod view_epoch;

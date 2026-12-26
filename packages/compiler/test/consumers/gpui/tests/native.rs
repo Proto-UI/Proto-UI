@@ -38,6 +38,7 @@ mod svg_geometry;
 mod sync_retirement;
 mod tabs_source;
 mod task_policy_source;
+mod text_control;
 mod utf16_order;
 mod view_axis;
 mod view_geometry;

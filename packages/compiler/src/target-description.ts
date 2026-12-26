@@ -154,7 +154,28 @@ const gpui = {
   },
   motion: omitted('The size does not change.'),
   hitParticipation: missing('There is no declarative hit participation binding.'),
-  'text-control': missing('There is no native editor binding.'),
+  'text-control': {
+    ...native,
+    inputs: [
+      'value',
+      'defaultValue',
+      'disabled',
+      'readOnly',
+      'placeholder',
+      'required',
+      'autoComplete',
+      'minLength',
+      'maxLength',
+      'name',
+      'inputMode',
+      'enterKeyHint',
+      'rows',
+      'cols',
+      'wrap',
+    ],
+    metadata: ['reset'],
+    callback: 'declared',
+  },
   'image-view': missing('There is no owned image request binding.'),
   'file-picker': missing('There is no native file selection binding.'),
   focus: {
@@ -209,7 +230,7 @@ const gpui = {
   anatomy: translated('Register a part only when its module looks up the role.'),
   'style-rule': {
     ...translated('Resolve the authored tokens against the element style.'),
-    roots: ['element'],
+    roots: ['element', 'native-control'],
   },
   'material-rule': translated('Choose the one glass whose condition holds in this frame.'),
 } as const satisfies TargetCapabilities;
@@ -345,10 +366,12 @@ const flutter = {
   },
 } as const satisfies TargetCapabilities;
 
-export type ReservedHostProp = Extract<
-  (typeof web | typeof webWithRenderer | typeof gpui | typeof flutter)[CapabilityKind],
-  { readonly reservedProps: readonly string[] }
->['reservedProps'][number] | 'className';
+export type ReservedHostProp =
+  | Extract<
+      (typeof web | typeof webWithRenderer | typeof gpui | typeof flutter)[CapabilityKind],
+      { readonly reservedProps: readonly string[] }
+    >['reservedProps'][number]
+  | 'className';
 export type RootHostProp = ReservedHostProp | 'className';
 export type CapabilityImplementation = Implementation &
   CapabilityTargetBinding &

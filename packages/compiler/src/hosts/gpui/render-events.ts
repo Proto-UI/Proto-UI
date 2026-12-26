@@ -22,10 +22,22 @@ import {
   gpuiClosure as closure,
   gpuiReportFailure as report,
   gpuiRootPresses,
+  gpuiTextControlConfigExpr,
 } from '../gpui-bindings.ts';
 import { controlLabelMethods } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';
-import { cx, cxType, fn, param, selfPath, selfRef, stmt } from './rust-ast-helpers.ts';
+import {
+  cx,
+  cxType,
+  fn,
+  nonePat,
+  notify,
+  param,
+  selfPath,
+  selfRef,
+  somePat,
+  stmt,
+} from './rust-ast-helpers.ts';
 
 export function pointerButtons(event: string, global = false): Expr {
   return global
@@ -345,6 +357,192 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         { stmts: sampleStmts }
       )
     );
+  }
+  if (caps.textControl) {
+    const tc = caps.textControl;
+    methods.push(
+      fn('__pui_sync_text_control', [selfRef(), param('cx', cxType)], undefined, {
+        stmts: [
+          stmt(
+            rMethod(rField(selfPath, 'text_control'), 'sync', [
+              gpuiTextControlConfigExpr(b, caps, 'self'),
+              cx,
+            ])
+          ),
+        ],
+      })
+    );
+    const events = rPath('events');
+    const editor = rField(selfPath, 'text_control');
+    const deliver: Stmt[] = tc.callback
+      ? [
+          { kind: 'let', pat: rIdent('snapshot'), init: rMethod(editor, 'begin_edit_callback') },
+          stmt({
+            kind: 'for',
+            pat: rIdent('facts'),
+            iter: events,
+            body: { stmts: [stmt(rMethod(selfPath, '__pui_text_edit', [cx, rPath('facts')]))] },
+          }),
+          stmt(rMethod(editor, 'end_edit_callback', [rPath('snapshot')])),
+        ]
+      : [];
+    methods.push(
+      fn(
+        '__pui_text_events',
+        [
+          selfRef(true),
+          param('events', rType('Vec', [rType('p::text_control::ProtoTextEditFacts')])),
+          param('cx', cxType),
+        ],
+        undefined,
+        {
+          stmts: [
+            stmt({
+              kind: 'if',
+              cond: { kind: 'unary', op: '!', expr: rMethod(events, 'is_empty') },
+              then: {
+                stmts: [
+                  ...deliver,
+                  stmt(rMethod(editor, 'schedule_controlled_restore', [cx])),
+                  notify,
+                ],
+              },
+            }),
+          ],
+        }
+      ),
+      fn('__pui_text_blur', [selfRef(true), param('cx', cxType)], undefined, {
+        stmts: [
+          ...(scoped ? [retiredGuard()] : []),
+          { kind: 'let', pat: rIdent('events'), init: rMethod(editor, 'handle_blur', [cx]) },
+          stmt(rMethod(selfPath, '__pui_text_events', [events, cx])),
+        ],
+      })
+    );
+
+    if (tc.callback) {
+      const cbFn = body.behaviors.find((f) => f.binding.id === tc.callback)!;
+      const editStmts: Stmt[] = [...(scoped ? [retiredGuard()] : [])];
+      let args: Expr[] = [];
+      if (cbFn.params.length === 1) {
+        const paramType = cbFn.params[0]!.type;
+        const index = b.types.index(paramType);
+        const record = b.types.record(paramType);
+        const members = b.types.members[index]!;
+        const buildOption = (
+          optType: ValueType,
+          source: Expr,
+          buildInner: (v: Expr, innerType: ValueType) => Expr
+        ): Expr => {
+          const optIdx = b.types.index(optType);
+          const optName = b.types.names[optIdx]!;
+          const tagged = b.types.data(optType);
+          if (!tagged || tagged.kind !== 'tagged') {
+            throw new Error('GPUI text-edit option field is not a tagged enum');
+          }
+          const noneCaseIdx = tagged.cases.findIndex((c) => c.tag === 'none');
+          const someCaseIdx = tagged.cases.findIndex((c) => c.tag === 'some');
+          const nonePayloadIdx = b.types.index(tagged.cases[noneCaseIdx]!.payload);
+          const somePayloadType = tagged.cases[someCaseIdx]!.payload;
+          const somePayloadIdx = b.types.index(somePayloadType);
+          const someRecord = b.types.record(somePayloadType);
+          const someMember = b.types.members[somePayloadIdx]![0]!;
+          const someFieldType = someRecord.fields[0]!.type;
+          return {
+            kind: 'match',
+            on: source,
+            arms: [
+              {
+                pat: somePat(rIdent('v')),
+                body: rCall(`${optName}::Case${someCaseIdx}`, [
+                  {
+                    kind: 'struct',
+                    path: path(b.types.names[somePayloadIdx]!),
+                    fields: [{ name: someMember, value: buildInner(rPath('v'), someFieldType) }],
+                  },
+                ]),
+              },
+              {
+                pat: nonePat,
+                body: rCall(`${optName}::Case${noneCaseIdx}`, [
+                  { kind: 'struct', path: path(b.types.names[nonePayloadIdx]!), fields: [] },
+                ]),
+              },
+            ],
+          };
+        };
+        const buildSelection = (selExpr: Expr, selType: ValueType): Expr => {
+          const selIdx = b.types.index(selType);
+          const selRec = b.types.record(selType);
+          const selMembers = b.types.members[selIdx]!;
+          return {
+            kind: 'struct',
+            path: path(b.types.names[selIdx]!),
+            fields: selRec.fields.map((field, j) => ({
+              name: selMembers[j]!,
+              value:
+                field.name === 'direction'
+                  ? rCall('String::from', [rField(selExpr, 'direction')])
+                  : rField(selExpr, field.name),
+            })),
+          };
+        };
+        editStmts.push({
+          kind: 'let',
+          pat: rIdent('facts'),
+          init: {
+            kind: 'struct',
+            path: path(b.types.names[index]!),
+            fields: record.fields.map((field, j) => {
+              const member = members[j]!;
+              if (field.name === 'type')
+                return {
+                  name: member,
+                  value: rCall('String::from', [rField(rPath('facts'), 'kind')]),
+                };
+              if (field.name === 'value')
+                return { name: member, value: rField(rPath('facts'), 'value') };
+              if (field.name === 'composing')
+                return { name: member, value: rField(rPath('facts'), 'composing') };
+              if (field.name === 'data')
+                return {
+                  name: member,
+                  value: buildOption(field.type, rField(rPath('facts'), 'data'), (v) => v),
+                };
+              if (field.name === 'inputType')
+                return {
+                  name: member,
+                  value: buildOption(field.type, rField(rPath('facts'), 'input_type'), (v) => v),
+                };
+              if (field.name === 'selection')
+                return {
+                  name: member,
+                  value: buildOption(
+                    field.type,
+                    rField(rPath('facts'), 'selection'),
+                    buildSelection
+                  ),
+                };
+              throw new Error(`GPUI text-edit facts has unknown field "${field.name}"`);
+            }),
+          },
+        });
+        args = [rPath('facts')];
+      }
+      editStmts.push(dispatchEntry(ctx, tc.callback, args, selfPath));
+      methods.push(
+        fn(
+          '__pui_text_edit',
+          [
+            selfRef(true),
+            param('cx', cxType),
+            param('facts', rType('p::text_control::ProtoTextEditFacts')),
+          ],
+          undefined,
+          { stmts: editStmts }
+        )
+      );
+    }
   }
   methods.push(...anatomy.methods);
   if (caps.focusPublish)

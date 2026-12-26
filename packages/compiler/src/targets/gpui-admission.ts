@@ -30,6 +30,7 @@ import {
   GPUI_ROVING_CAP_OPS,
   isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
+  isGpuiTextEditFactsRecord,
 } from './gpui-capabilities.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import { textChoices } from '../semantic/text-choices.ts';
@@ -62,6 +63,7 @@ export const isActivationSurface = (
   connections?: readonly EventConnection[]
 ) =>
   view.kind === 'element' &&
+  view.tag !== 'native-control' &&
   Boolean(
     view.tag === 'button' ||
     view.activate ||
@@ -319,6 +321,12 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       );
     for (const { key, target } of accessible?.meta?.relations ?? []) {
       const family = typeof target === 'object' && 'kind' in target ? target.family : undefined;
+      if (
+        family === undefined &&
+        GPUI_RELATIONS.has(key) &&
+        capabilityOf(body.capabilities, 'text-control')
+      )
+        continue;
       const reason = !GPUI_RELATIONS.has(key)
         ? `AccessKit tells assistive technology nothing about a ${key} relation.`
         : family === undefined
@@ -442,6 +450,33 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         }
       }
     }
+    const textControl = capabilityOf(body.capabilities, 'text-control');
+    if (textControl?.callback) {
+      const cb = body.behaviors.find((fn) => fn.binding.id === textControl.callback);
+      if (cb) {
+        if (cb.params.length > 1)
+          reject(
+            'host-lowering',
+            textControl.source,
+            'GPUI: text-control callback accepts at most one TextEditFacts parameter.',
+            [body.id, textControl.callback]
+          );
+        if (cb.params.length === 1 && !isGpuiTextEditFactsRecord(unit.ir.types, cb.params[0]!.type))
+          reject(
+            'host-lowering',
+            textControl.source,
+            'GPUI: text-control callback parameter must be a TextEditFacts record.',
+            [body.id, textControl.callback]
+          );
+        if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
+          reject(
+            'host-lowering',
+            textControl.source,
+            'GPUI: serialized text-control callback must return unit.',
+            [body.id, textControl.callback]
+          );
+      }
+    }
     // The view owns its composed children, so they would keep their state while they are absent.
     const presence = capabilityOf(body.capabilities, 'presence');
     const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');
@@ -474,7 +509,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject('host-lowering', node.source, 'GPUI: conditional text children are not supported.', [
           body.id,
         ]);
-      if (node.kind === 'element' && node.tag === 'native-control')
+      if (node.kind === 'element' && node.tag === 'native-control' && !textControl)
         reject(
           'host-lowering',
           node.source,
@@ -595,6 +630,8 @@ function admitNames(unit: LoweredUnit): void {
     const focus = capabilityOf(body.capabilities, 'focus');
     if (focus?.meta?.command) publicIdent(focus.meta.command, body.id, focus.source);
     if (focus?.meta?.blurCommand) publicIdent(focus.meta.blurCommand, body.id, focus.source);
+    const textControl = capabilityOf(body.capabilities, 'text-control');
+    if (textControl?.meta?.reset) publicIdent(textControl.meta.reset, body.id, textControl.source);
     for (const s of body.signals) publicIdent(s.name, s.id, s.source);
   }
   for (const key of ir.keys)

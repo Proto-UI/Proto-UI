@@ -1,0 +1,228 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct StateEditorProps {}
+
+    impl StateEditorProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for StateEditorProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct StateEditorProjection {
+        initial: String,
+    }
+
+    impl StateEditorProjection {
+        pub fn initial(&self) -> &str {
+            self.initial.as_str()
+        }
+    }
+
+    pub struct StateEditor {
+        props: StateEditorProps,
+        style_projection: Option<Box<dyn Fn(&StateEditorProjection, &mut Sty)>>,
+        field_0: String,
+        focus_handle: g::FocusHandle,
+        text_control: p::text_control::ProtoTextControl,
+    }
+
+    pub struct StateEditorActions<'a, 'app> {
+        owner: &'a mut StateEditor,
+        cx: &'a mut Cx<'app, StateEditor>,
+    }
+
+    impl StateEditorActions<'_, '_> {
+        pub fn changeInitial(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                true,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_action_3(__pui_c, arg_0),
+                |_, _| {},
+            )
+        }
+    }
+
+    impl StateEditor {
+        pub fn new(props: StateEditorProps, cx: &mut Cx<Self>) -> Self {
+            let field_0 = String::from("ready");
+            let text_control = p::text_control::ProtoTextControl::new(
+                p::text_control::ProtoTextConfig {
+                    multiline: false,
+                    value: None,
+                    default_value: String::from(field_0.as_str()),
+                    disabled: false,
+                    read_only: false,
+                    placeholder: String::new(),
+                    required: false,
+                    min_length: None,
+                    max_length: None,
+                    labelled_by: String::new(),
+                    described_by: String::new(),
+                    hints: p::text_control::TextInputHints {
+                        name: String::new(),
+                        auto_complete: String::new(),
+                        input_mode: String::new(),
+                        wrap: String::new(),
+                        cols: None,
+                    },
+                    enter_key_hint: String::new(),
+                    rows: None,
+                },
+                cx.weak_entity(),
+                None,
+                cx,
+            );
+            Self {
+                props,
+                style_projection: None,
+                field_0,
+                focus_handle: cx.focus_handle().tab_stop(true),
+                text_control,
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&StateEditorProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> StateEditorProjection {
+            StateEditorProjection {
+                initial: String::from(self.field_0.as_str()),
+            }
+        }
+
+        pub fn set_props(&mut self, props: StateEditorProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.props = props;
+            ActionOutcome::Committed
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> StateEditorActions<'a, 'app> {
+            StateEditorActions { owner: self, cx }
+        }
+
+        fn __pui_action_3(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            let __prev_0 = self.field_0.clone();
+            self.field_0 = arg_0;
+            if __prev_0 != self.field_0 {
+                self.__pui_sync_text_control(cx);
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_sync_text_control(&self, cx: &mut Cx<Self>) {
+            self.text_control.sync(
+                p::text_control::ProtoTextConfig {
+                    multiline: false,
+                    value: None,
+                    default_value: String::from(self.field_0.as_str()),
+                    disabled: false,
+                    read_only: false,
+                    placeholder: String::new(),
+                    required: false,
+                    min_length: None,
+                    max_length: None,
+                    labelled_by: String::new(),
+                    described_by: String::new(),
+                    hints: p::text_control::TextInputHints {
+                        name: String::new(),
+                        auto_complete: String::new(),
+                        input_mode: String::new(),
+                        wrap: String::new(),
+                        cols: None,
+                    },
+                    enter_key_hint: String::new(),
+                    rows: None,
+                },
+                cx,
+            );
+        }
+
+        fn __pui_text_events(
+            &mut self,
+            events: Vec<p::text_control::ProtoTextEditFacts>,
+            cx: &mut Cx<Self>,
+        ) {
+            if !events.is_empty() {
+                self.text_control.schedule_controlled_restore(cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_text_blur(&mut self, cx: &mut Cx<Self>) {
+            let events = self.text_control.handle_blur(cx);
+            self.__pui_text_events(events, cx);
+        }
+    }
+
+    impl g::Render for StateEditor {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.__pui_sync_text_control(cx);
+            self.text_control
+                .watch_blur(&self.focus_handle, window, cx, Self::__pui_text_blur);
+            let mut node = g::div()
+                .id(("StateEditor", cx.entity_id()))
+                .role(g::Role::TextInput);
+            node = node.track_focus(&self.focus_handle);
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.on_mouse_down(
+                g::MouseButton::Left,
+                cx.listener(|view, ev: &g::MouseDownEvent, window, cx| {
+                    let events =
+                        view.text_control
+                            .handle_mouse_down(ev, &view.focus_handle, window, cx);
+                    view.__pui_text_events(events, cx);
+                }),
+            );
+            node = node.on_key_down(cx.listener(|view, ev: &g::KeyDownEvent, window, cx| {
+                let events = view.text_control.handle_key_down(ev, window, cx);
+                view.__pui_text_events(events, cx);
+            }));
+            node = node.child(self.text_control.element(&self.focus_handle));
+            p::text_control::text_control_a11y(node, &self.text_control, window, cx)
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

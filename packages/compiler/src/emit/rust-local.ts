@@ -41,6 +41,7 @@ import {
   GPUI_ROVING_CAP_OPS,
   isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
+  isGpuiTextEditFactsRecord,
 } from '../targets/gpui-capabilities.ts';
 import type { Receiver, RustAction, RustEntry, RustTaskInfo } from './rust-local/types.ts';
 import { createBodyStorageContext } from './rust-local/storage.ts';
@@ -72,6 +73,13 @@ function supportsRustAxisCallback(ir: ComponentIR, fn: Behavior | undefined): bo
   return isGpuiAxisSampleRecord(ir.types, fn.params[0]!.type);
 }
 
+function supportsRustTextControlCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
+  if (!fn) return false;
+  if (fn.params.length === 0) return true;
+  if (fn.params.length !== 1) return false;
+  return isGpuiTextEditFactsRecord(ir.types, fn.params[0]!.type);
+}
+
 function supportsRustCapability(
   ir: ComponentIR,
   body: ComponentBody,
@@ -95,6 +103,11 @@ function supportsRustCapability(
   if (c.kind === 'axis')
     return (
       supportsRustAxisCallback(ir, fn) &&
+      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
+    );
+  if (c.kind === 'text-control')
+    return (
+      supportsRustTextControlCallback(ir, fn) &&
       !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
     );
   return false;
@@ -345,7 +358,13 @@ export interface RustHost {
   readonly storage: RustStorageBinding;
   /** Statements that publish a repaint after a commit; `publishes`: some provided context
    * value reads storage and is published with it. */
-  repaint(scoped: boolean, publishes: boolean, geometry?: boolean, axis?: boolean): Stmt | Stmt[];
+  repaint(
+    scoped: boolean,
+    publishes: boolean,
+    geometry?: boolean,
+    axis?: boolean,
+    textControl?: boolean
+  ): Stmt | Stmt[];
   /** Statements opening and closing one delivered publication of a serialized body. */
   delivery(): [open: Stmt[], close: Stmt[]];
   /** Delivery of a committed signal value. */

@@ -1,0 +1,527 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    pub type SingleData0 = Option<String>;
+
+    fn __pui_changed_0(l: &SingleData0, r: &SingleData0) -> bool {
+        match (l, r) {
+            (Some(a), Some(b)) => a != b,
+            (None, None) => false,
+            _ => true,
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct SingleData1 {}
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct SingleData2 {
+        pub value: String,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum SingleData3 {
+        Case0(SingleData1),
+        Case1(SingleData2),
+    }
+
+    impl SingleData3 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "none",
+                Self::Case1(_) => "some",
+            }
+        }
+
+        pub fn none() -> Self {
+            Self::Case0(SingleData1 {})
+        }
+
+        pub fn as_none(&self) -> Option<&SingleData1> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn some(a0: String) -> Self {
+            Self::Case1(SingleData2 { value: a0 })
+        }
+
+        pub fn as_some(&self) -> Option<&SingleData2> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct SingleData4 {
+        pub direction: String,
+        pub end: f64,
+        pub start: f64,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct SingleData5 {
+        pub value: SingleData4,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum SingleData6 {
+        Case0(SingleData1),
+        Case1(SingleData5),
+    }
+
+    impl SingleData6 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "none",
+                Self::Case1(_) => "some",
+            }
+        }
+
+        pub fn none() -> Self {
+            Self::Case0(SingleData1 {})
+        }
+
+        pub fn as_none(&self) -> Option<&SingleData1> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn some(a0: SingleData4) -> Self {
+            Self::Case1(SingleData5 { value: a0 })
+        }
+
+        pub fn as_some(&self) -> Option<&SingleData5> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct SingleData7 {
+        pub composing: bool,
+        pub data: SingleData3,
+        pub inputType: SingleData3,
+        pub selection: SingleData6,
+        pub r#type: String,
+        pub value: String,
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct SingleProps {
+        pub value: SingleData0,
+        pub defaultValue: String,
+        pub disabled: bool,
+        pub readOnly: bool,
+        pub placeholder: String,
+        pub maxLength: f64,
+        pub fieldName: String,
+    }
+
+    impl SingleProps {
+        pub fn new() -> Self {
+            Self {
+                value: None,
+                defaultValue: String::from("initial"),
+                disabled: false,
+                readOnly: false,
+                placeholder: String::from(""),
+                maxLength: 64.0,
+                fieldName: String::from(""),
+            }
+        }
+    }
+
+    impl Default for SingleProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct SingleProjection {}
+
+    impl SingleProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum SingleSignal {
+        edited(SingleData7),
+    }
+
+    impl g::EventEmitter<SingleSignal> for Single {}
+
+    pub struct Single {
+        props: SingleProps,
+        style_projection: Option<Box<dyn Fn(&SingleProjection, &mut Sty)>>,
+        field_0: bool,
+        field_1: bool,
+        field_2: String,
+        publication: p::PublicationQueue<SingleCommand>,
+        focus_handle: g::FocusHandle,
+        focus_events: p::FocusEvents,
+        text_control: p::text_control::ProtoTextControl,
+    }
+
+    pub struct SingleActions<'a, 'app> {
+        owner: &'a mut Single,
+        cx: &'a mut Cx<'app, Single>,
+    }
+
+    impl SingleActions<'_, '_> {
+        pub fn rename(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(SingleCommand::Action2(arg_0), __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn focusSelf(&mut self, window: &mut g::Window) {
+            let view = &*self.owner;
+            if view.props.disabled {
+                return;
+            }
+            if view.props.disabled {
+                return;
+            }
+            let cx = &mut *self.cx;
+            window.focus(&view.focus_handle, cx);
+        }
+    }
+
+    enum SingleCommand {
+        Props(SingleProps),
+        Action2(String),
+        Action14(bool, bool),
+        Action3(SingleData7),
+    }
+
+    impl Single {
+        pub fn new(props: SingleProps, cx: &mut Cx<Self>) -> Self {
+            let field_0 = false;
+            let field_1 = false;
+            let field_2 = String::from("");
+            let text_control = p::text_control::ProtoTextControl::new(
+                p::text_control::ProtoTextConfig {
+                    multiline: false,
+                    value: (&props.value).clone(),
+                    default_value: String::from(props.defaultValue.as_str()),
+                    disabled: props.disabled,
+                    read_only: props.readOnly,
+                    placeholder: String::from(props.placeholder.as_str()),
+                    required: false,
+                    min_length: None,
+                    max_length: p::text_control::normalize_max_length(props.maxLength),
+                    labelled_by: String::new(),
+                    described_by: String::new(),
+                    hints: p::text_control::TextInputHints {
+                        name: Self::__pui_fn_1(props.fieldName.as_str(), field_2.as_str()),
+                        auto_complete: String::new(),
+                        input_mode: String::new(),
+                        wrap: String::new(),
+                        cols: None,
+                    },
+                    enter_key_hint: String::new(),
+                    rows: None,
+                },
+                cx.weak_entity(),
+                Some(Self::__pui_text_edit),
+                cx,
+            );
+            Self {
+                props,
+                style_projection: None,
+                field_0,
+                field_1,
+                field_2,
+                publication: p::PublicationQueue::new(),
+                focus_handle: cx.focus_handle().tab_stop(true),
+                focus_events: p::FocusEvents::default(),
+                text_control,
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&SingleProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> SingleProjection {
+            SingleProjection {}
+        }
+
+        pub fn set_props(&mut self, props: SingleProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(SingleCommand::Props(props), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> SingleActions<'a, 'app> {
+            SingleActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: SingleCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: SingleCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                SingleCommand::Props(props) => {
+                    let changed = __pui_changed_0(&self.props.value, &props.value)
+                        || self.props.defaultValue != props.defaultValue
+                        || self.props.disabled != props.disabled
+                        || self.props.readOnly != props.readOnly
+                        || self.props.placeholder != props.placeholder
+                        || p::diff_f64(self.props.maxLength, props.maxLength)
+                        || self.props.fieldName != props.fieldName;
+                    self.props = props;
+                    if changed {
+                        p::begin_delivery(cx);
+                        self.__pui_sync_text_control(cx);
+                        cx.notify();
+                        self.publication.mark(cx, true, Self::__pui_resume);
+                    }
+                    ActionOutcome::Committed
+                }
+                SingleCommand::Action2(arg_0) => self.__pui_action_2(cx, arg_0),
+                SingleCommand::Action14(arg_0, arg_1) => self.__pui_action_14(cx, arg_0, arg_1),
+                SingleCommand::Action3(arg_0) => self.__pui_action_3(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_2(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            let __prev_2 = self.field_2.clone();
+            self.field_2 = arg_0;
+            if __prev_2 != self.field_2 {
+                p::begin_delivery(cx);
+                self.__pui_sync_text_control(cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_14(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: bool,
+            arg_1: bool,
+        ) -> ActionOutcome {
+            self.field_0 = arg_0;
+            self.field_1 = arg_1;
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_3(&mut self, cx: &mut Cx<Self>, arg_0: SingleData7) -> ActionOutcome {
+            let local_1: SingleData7 = arg_0;
+            p::begin_delivery(cx);
+            cx.emit(SingleSignal::edited(local_1));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_sync_text_control(&self, cx: &mut Cx<Self>) {
+            self.text_control.sync(
+                p::text_control::ProtoTextConfig {
+                    multiline: false,
+                    value: (&self.props.value).clone(),
+                    default_value: String::from(self.props.defaultValue.as_str()),
+                    disabled: self.props.disabled,
+                    read_only: self.props.readOnly,
+                    placeholder: String::from(self.props.placeholder.as_str()),
+                    required: false,
+                    min_length: None,
+                    max_length: p::text_control::normalize_max_length(self.props.maxLength),
+                    labelled_by: String::new(),
+                    described_by: String::new(),
+                    hints: p::text_control::TextInputHints {
+                        name: Self::__pui_fn_1(
+                            self.props.fieldName.as_str(),
+                            self.field_2.as_str(),
+                        ),
+                        auto_complete: String::new(),
+                        input_mode: String::new(),
+                        wrap: String::new(),
+                        cols: None,
+                    },
+                    enter_key_hint: String::new(),
+                    rows: None,
+                },
+                cx,
+            );
+        }
+
+        fn __pui_text_events(
+            &mut self,
+            events: Vec<p::text_control::ProtoTextEditFacts>,
+            cx: &mut Cx<Self>,
+        ) {
+            if !events.is_empty() {
+                let snapshot = self.text_control.begin_edit_callback();
+                for facts in events {
+                    self.__pui_text_edit(cx, facts);
+                }
+                self.text_control.end_edit_callback(snapshot);
+                self.text_control.schedule_controlled_restore(cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_text_blur(&mut self, cx: &mut Cx<Self>) {
+            let events = self.text_control.handle_blur(cx);
+            self.__pui_text_events(events, cx);
+        }
+
+        fn __pui_text_edit(
+            &mut self,
+            cx: &mut Cx<Self>,
+            facts: p::text_control::ProtoTextEditFacts,
+        ) {
+            let facts = SingleData7 {
+                composing: facts.composing,
+                data: match facts.data {
+                    Some(v) => SingleData3::Case1(SingleData2 { value: v }),
+                    None => SingleData3::Case0(SingleData1 {}),
+                },
+                inputType: match facts.input_type {
+                    Some(v) => SingleData3::Case1(SingleData2 { value: v }),
+                    None => SingleData3::Case0(SingleData1 {}),
+                },
+                selection: match facts.selection {
+                    Some(v) => SingleData6::Case1(SingleData5 {
+                        value: SingleData4 {
+                            direction: String::from(v.direction),
+                            end: v.end,
+                            start: v.start,
+                        },
+                    }),
+                    None => SingleData6::Case0(SingleData1 {}),
+                },
+                r#type: String::from(facts.kind),
+                value: facts.value,
+            };
+            p::dispatch_action(
+                true,
+                self,
+                cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(SingleCommand::Action3(facts), __pui_c)
+                },
+                |_, _| {},
+            );
+        }
+
+        fn __pui_focus_changed(&mut self, focused: bool, visible: bool, cx: &mut Cx<Self>) {
+            p::dispatch_action(
+                true,
+                self,
+                cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(SingleCommand::Action14(focused, visible), __pui_c)
+                },
+                |_, _| {},
+            );
+        }
+
+        fn __pui_fn_1(p6: &str, f2: &str) -> String {
+            [p6, f2].concat()
+        }
+    }
+
+    impl g::Render for Single {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.__pui_sync_text_control(cx);
+            self.text_control
+                .watch_blur(&self.focus_handle, window, cx, Self::__pui_text_blur);
+            if self.props.disabled && self.focus_handle.is_focused(window) {
+                window.blur(cx);
+            }
+            if self.props.disabled && self.focus_handle.is_focused(window) {
+                window.blur(cx);
+            }
+            self.focus_events
+                .watch(&self.focus_handle, window, cx, Self::__pui_focus_changed);
+            let mut node = g::div()
+                .id(("Single", cx.entity_id()))
+                .role(g::Role::TextInput);
+            if !self.props.disabled {
+                node = node.track_focus(&self.focus_handle);
+            }
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            let disabled = self.props.disabled;
+            node = node.on_mouse_down(
+                g::MouseButton::Left,
+                cx.listener(|view, ev: &g::MouseDownEvent, window, cx| {
+                    let events =
+                        view.text_control
+                            .handle_mouse_down(ev, &view.focus_handle, window, cx);
+                    view.__pui_text_events(events, cx);
+                }),
+            );
+            node = node.on_key_down(cx.listener(|view, ev: &g::KeyDownEvent, window, cx| {
+                let events = view.text_control.handle_key_down(ev, window, cx);
+                view.__pui_text_events(events, cx);
+            }));
+            node = node.child(self.text_control.element(&self.focus_handle));
+            p::accessible_disabled(
+                p::text_control::text_control_a11y(node, &self.text_control, window, cx),
+                disabled,
+            )
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

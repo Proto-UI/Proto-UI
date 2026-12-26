@@ -1,0 +1,1999 @@
+//! Native GPUI plain-text editing support for Proto UI `text-control` components.
+//! Implements GPUI `EntityInputHandler` (IME composition, UTF-16 selection, keyboard
+//! editing, clipboard, blur commit, controlled value authority with composition deferral,
+//! `maxLength`, `readOnly`/`disabled` gating, `resetValue`, and AccessKit text properties).
+use gpui::{accesskit as ak, *};
+use std::{cell::RefCell, ops::Range, panic::Location, rc::Rc};
+
+/// Normalized UTF-16 selection facts reported in `TextEditFacts.selection`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProtoTextSelection {
+    pub start: f64,
+    pub end: f64,
+    pub direction: &'static str,
+}
+
+/// Normalized portable editing facts emitted to a component's `onEdit` action.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProtoTextEditFacts {
+    pub kind: &'static str,
+    pub value: String,
+    pub composing: bool,
+    pub data: Option<String>,
+    pub input_type: Option<String>,
+    pub selection: Option<ProtoTextSelection>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TextInputHints {
+    pub name: String,
+    pub auto_complete: String,
+    pub input_mode: String,
+    pub cols: Option<usize>,
+    pub wrap: String,
+}
+
+/// 应用按当前窗口解析宿主 ID，并为聚焦的编辑器提供平台键盘和自动填充提示。
+pub struct TextInputHost {
+    pub resolve_text: fn(&Window, &App, &str) -> Option<String>,
+    pub configure: fn(&Window, &App, &FocusHandle, &TextInputHints),
+}
+impl Global for TextInputHost {}
+
+/// Reactive configuration synchronized from the owning component's props and state.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ProtoTextConfig {
+    pub multiline: bool,
+    pub value: Option<String>,
+    pub default_value: String,
+    pub disabled: bool,
+    pub read_only: bool,
+    pub placeholder: String,
+    pub required: bool,
+    pub max_length: Option<usize>,
+    pub hints: TextInputHints,
+    pub min_length: Option<usize>,
+    pub labelled_by: String,
+    pub described_by: String,
+    pub enter_key_hint: String,
+    pub rows: Option<usize>,
+}
+
+/// Normalize `maxLength`: preserve `0`, drop negative or non-finite values.
+pub fn normalize_max_length(value: f64) -> Option<usize> {
+    if !value.is_finite() || value < 0.0 {
+        None
+    } else {
+        Some(value.trunc() as usize)
+    }
+}
+
+/// Normalize multiline `rows`: drop non-finite or values `< 1`.
+pub fn normalize_rows(value: f64) -> Option<usize> {
+    if !value.is_finite() || value < 1.0 {
+        None
+    } else {
+        Some(value.trunc() as usize)
+    }
+}
+
+/// Canonicalize CR/LF line endings to LF; strip LF in single-line mode (`C-TEXT-CONTROL-0001-I`).
+pub fn canonicalize_text(text: &str, multiline: bool) -> String {
+    let lf = text.replace("\r\n", "\n").replace('\r', "\n");
+    if multiline {
+        lf
+    } else {
+        lf.replace('\n', "")
+    }
+}
+
+fn utf16_len(text: &str) -> usize {
+    text.encode_utf16().count()
+}
+
+fn snap_char_boundary(text: &str, offset: usize) -> usize {
+    let mut idx = offset.min(text.len());
+    while idx > 0 && !text.is_char_boundary(idx) {
+        idx -= 1;
+    }
+    idx
+}
+
+fn offset_to_utf16(text: &str, byte_offset: usize) -> usize {
+    let idx = snap_char_boundary(text, byte_offset);
+    utf16_len(&text[..idx])
+}
+
+fn offset_from_utf16(text: &str, utf16_offset: usize) -> usize {
+    let mut u16_pos = 0;
+    for (byte_idx, ch) in text.char_indices() {
+        if u16_pos >= utf16_offset {
+            return byte_idx;
+        }
+        u16_pos += ch.len_utf16();
+    }
+    text.len()
+}
+
+fn range_to_utf16(text: &str, range: &Range<usize>) -> Range<usize> {
+    offset_to_utf16(text, range.start)..offset_to_utf16(text, range.end)
+}
+
+fn range_from_utf16(text: &str, range: &Range<usize>) -> Range<usize> {
+    let start = offset_from_utf16(text, range.start);
+    let end = offset_from_utf16(text, range.end);
+    if start <= end {
+        start..end
+    } else {
+        end..start
+    }
+}
+
+fn prev_char_boundary(text: &str, byte_offset: usize) -> usize {
+    let idx = snap_char_boundary(text, byte_offset);
+    if idx == 0 {
+        return 0;
+    }
+    text[..idx]
+        .char_indices()
+        .next_back()
+        .map_or(0, |(pos, _)| pos)
+}
+
+fn next_char_boundary(text: &str, byte_offset: usize) -> usize {
+    let idx = snap_char_boundary(text, byte_offset);
+    if idx >= text.len() {
+        return text.len();
+    }
+    text[idx..]
+        .chars()
+        .next()
+        .map_or(text.len(), |ch| idx + ch.len_utf8())
+}
+
+fn truncate_to_utf16_budget(insert: &str, budget_utf16: usize) -> &str {
+    if budget_utf16 == 0 {
+        return "";
+    }
+    let mut used = 0;
+    for (byte_idx, ch) in insert.char_indices() {
+        let len = ch.len_utf16();
+        if used + len > budget_utf16 {
+            return &insert[..byte_idx];
+        }
+        used += len;
+    }
+    insert
+}
+
+fn map_enter_key_hint(hint: &str) -> TextInputAction {
+    match hint {
+        "enter" => TextInputAction::Enter,
+        "done" => TextInputAction::Done,
+        "go" => TextInputAction::Go,
+        "next" => TextInputAction::Next,
+        "previous" => TextInputAction::Previous,
+        "search" => TextInputAction::Search,
+        "send" => TextInputAction::Send,
+        _ => TextInputAction::Unspecified,
+    }
+}
+
+fn input_type_for_diff(removed: &str, inserted: &str) -> &'static str {
+    if inserted.is_empty() && removed.is_empty() {
+        "insertText"
+    } else if inserted.is_empty() {
+        "deleteContentBackward"
+    } else if removed.is_empty() {
+        "insertText"
+    } else {
+        "insertReplacementText"
+    }
+}
+
+type EditCallback = Rc<dyn Fn(ProtoTextEditFacts, &mut App)>;
+type NotifyCallback = Rc<dyn Fn(&mut App)>;
+
+struct LaidOutLine {
+    byte_range: Range<usize>,
+    shaped: ShapedLine,
+}
+
+struct Inner {
+    controlled: bool,
+    multiline: bool,
+    text: String,
+    owner_text: String,
+    default_value: String,
+    pending_text: Option<String>,
+    disabled: bool,
+    read_only: bool,
+    placeholder: String,
+    required: bool,
+    max_length: Option<usize>,
+    hints: TextInputHints,
+    min_length: Option<usize>,
+    labelled_by: String,
+    described_by: String,
+    enter_key_hint: String,
+    rows: Option<usize>,
+    selected_range: Range<usize>,
+    selection_reversed: bool,
+    marked_range: Option<Range<usize>>,
+    dirty: bool,
+    disposed: bool,
+    lease_epoch: u64,
+    edit_generation: u64,
+    in_edit_callback: bool,
+    callback_owner_text: Option<String>,
+    on_edit: Option<EditCallback>,
+    owner_notify: Option<NotifyCallback>,
+    blur_sub: Option<(AnyWindowHandle, Subscription)>,
+    last_lines: Vec<LaidOutLine>,
+    last_line_height: Pixels,
+    last_bounds: Option<Bounds<Pixels>>,
+    scroll: Point<Pixels>,
+}
+
+impl Inner {
+    fn write_accessibility(&self, node: &mut ak::Node) {
+        if !self.disabled
+            && !self.read_only
+            && ((self.required && self.text.is_empty())
+                || (!self.text.is_empty()
+                    && self.min_length.is_some_and(|n| utf16_len(&self.text) < n)))
+        {
+            node.set_invalid(ak::Invalid::True);
+        }
+        node.set_value(self.text.clone());
+        if !self.placeholder.is_empty() {
+            node.set_placeholder(self.placeholder.clone());
+        }
+        if self.disabled {
+            node.set_disabled();
+        }
+        if self.read_only {
+            node.set_read_only();
+        }
+        if self.required {
+            node.set_required();
+        }
+    }
+
+    fn new(config: ProtoTextConfig) -> Self {
+        let multiline = config.multiline;
+        let controlled = config.value.is_some();
+        let default_value = canonicalize_text(&config.default_value, multiline);
+        let owner_text = config
+            .value
+            .as_deref()
+            .map(|v| canonicalize_text(v, multiline))
+            .unwrap_or_default();
+        let text = if controlled {
+            owner_text.clone()
+        } else {
+            default_value.clone()
+        };
+        let end = text.len();
+        Self {
+            controlled,
+            multiline,
+            text,
+            owner_text,
+            default_value,
+            pending_text: None,
+            disabled: config.disabled,
+            read_only: config.read_only,
+            placeholder: config.placeholder,
+            required: config.required,
+            max_length: config.max_length,
+            hints: config.hints,
+            min_length: config.min_length,
+            labelled_by: config.labelled_by,
+            described_by: config.described_by,
+            enter_key_hint: config.enter_key_hint,
+            rows: config.rows,
+            selected_range: end..end,
+            selection_reversed: false,
+            marked_range: None,
+            dirty: false,
+            disposed: false,
+            lease_epoch: 1,
+            edit_generation: 1,
+            in_edit_callback: false,
+            callback_owner_text: None,
+            on_edit: None,
+            owner_notify: None,
+            blur_sub: None,
+            last_lines: Vec::new(),
+            last_line_height: px(20.0),
+            last_bounds: None,
+            scroll: Point::default(),
+        }
+    }
+
+    fn is_composing(&self) -> bool {
+        self.marked_range.is_some()
+    }
+
+    fn caret_offset(&self) -> usize {
+        if self.selection_reversed {
+            self.selected_range.start
+        } else {
+            self.selected_range.end
+        }
+    }
+
+    fn anchor_offset(&self) -> usize {
+        if self.selection_reversed {
+            self.selected_range.end
+        } else {
+            self.selected_range.start
+        }
+    }
+
+    fn set_selection_offsets(&mut self, anchor: usize, head: usize) -> bool {
+        let anchor = snap_char_boundary(&self.text, anchor.min(self.text.len()));
+        let head = snap_char_boundary(&self.text, head.min(self.text.len()));
+        let (next_range, next_reversed) = if head < anchor {
+            (head..anchor, true)
+        } else {
+            (anchor..head, false)
+        };
+        if next_range == self.selected_range && next_reversed == self.selection_reversed {
+            return false;
+        }
+        self.selected_range = next_range;
+        self.selection_reversed = next_reversed;
+        true
+    }
+
+    fn selection_facts(&self) -> ProtoTextSelection {
+        let u16 = range_to_utf16(&self.text, &self.selected_range);
+        let direction = if u16.start == u16.end {
+            "none"
+        } else if self.selection_reversed {
+            "backward"
+        } else {
+            "forward"
+        };
+        ProtoTextSelection {
+            start: u16.start as f64,
+            end: u16.end as f64,
+            direction,
+        }
+    }
+
+    fn make_facts(
+        &self,
+        kind: &'static str,
+        data: Option<String>,
+        input_type: Option<String>,
+    ) -> ProtoTextEditFacts {
+        ProtoTextEditFacts {
+            kind,
+            value: self.text.clone(),
+            composing: self.is_composing(),
+            data,
+            input_type,
+            selection: Some(self.selection_facts()),
+        }
+    }
+
+    fn apply_owner_text_now(&mut self, next: String) -> bool {
+        if self.text == next && self.marked_range.is_none() {
+            return false;
+        }
+        let selection = range_to_utf16(&self.text, &self.selected_range);
+        self.selected_range = range_from_utf16(&next, &selection);
+        self.selection_reversed &= !self.selected_range.is_empty();
+        self.text = next;
+        self.marked_range = None;
+        true
+    }
+
+    fn line_start_end(&self, byte_offset: usize) -> (usize, usize) {
+        let offset = snap_char_boundary(&self.text, byte_offset);
+        let start = self.text[..offset].rfind('\n').map_or(0, |idx| idx + 1);
+        let end = self.text[offset..]
+            .find('\n')
+            .map_or(self.text.len(), |idx| offset + idx);
+        (start, end)
+    }
+
+    fn move_vertical(&self, byte_offset: usize, down: bool) -> usize {
+        let offset = snap_char_boundary(&self.text, byte_offset);
+        let (line_start, line_end) = self.line_start_end(offset);
+        let col_u16 = utf16_len(&self.text[line_start..offset]);
+        if down {
+            if line_end >= self.text.len() {
+                return self.text.len();
+            }
+            let next_start = line_end + 1;
+            let next_end = self.text[next_start..]
+                .find('\n')
+                .map_or(self.text.len(), |idx| next_start + idx);
+            next_start + offset_from_utf16(&self.text[next_start..next_end], col_u16)
+        } else {
+            if line_start == 0 {
+                return 0;
+            }
+            let prev_end = line_start - 1;
+            let prev_start = self.text[..prev_end].rfind('\n').map_or(0, |idx| idx + 1);
+            prev_start + offset_from_utf16(&self.text[prev_start..prev_end], col_u16)
+        }
+    }
+
+    fn apply_user_replacement(
+        &mut self,
+        replace_range: Range<usize>,
+        raw_insert: &str,
+        explicit_input_type: Option<&'static str>,
+        enforce_max_length: bool,
+    ) -> Vec<ProtoTextEditFacts> {
+        let start = snap_char_boundary(&self.text, replace_range.start.min(self.text.len()));
+        let end = snap_char_boundary(&self.text, replace_range.end.min(self.text.len()));
+        let range = if start <= end { start..end } else { end..start };
+
+        let canonical_insert = canonicalize_text(raw_insert, self.multiline);
+        let insert_slice = if enforce_max_length {
+            if let Some(limit) = self.max_length {
+                let kept_u16 =
+                    utf16_len(&self.text[..range.start]) + utf16_len(&self.text[range.end..]);
+                let budget = limit.saturating_sub(kept_u16);
+                truncate_to_utf16_budget(&canonical_insert, budget)
+            } else {
+                canonical_insert.as_str()
+            }
+        } else {
+            canonical_insert.as_str()
+        };
+
+        let was_composing = self.marked_range.take().is_some();
+        let removed = self.text[range.clone()].to_owned();
+        let before = self.text.clone();
+        self.text.replace_range(range.clone(), insert_slice);
+        let new_caret = range.start + insert_slice.len();
+        let prev_sel = self.selected_range.clone();
+        let prev_rev = self.selection_reversed;
+        self.selected_range = new_caret..new_caret;
+        self.selection_reversed = false;
+
+        let text_changed = self.text != before;
+        let sel_changed = self.selected_range != prev_sel || self.selection_reversed != prev_rev;
+        let mut events = Vec::new();
+        let data = (!insert_slice.is_empty()).then(|| insert_slice.to_owned());
+
+        if was_composing {
+            self.edit_generation += 1;
+            events.push(self.make_facts(
+                "compositionEnd",
+                data.clone(),
+                Some("insertCompositionText".into()),
+            ));
+        }
+        if text_changed {
+            self.dirty = true;
+            if !was_composing {
+                self.edit_generation += 1;
+            }
+            let input_type =
+                explicit_input_type.unwrap_or_else(|| input_type_for_diff(&removed, insert_slice));
+            events.push(self.make_facts("input", data, Some(input_type.into())));
+        } else if !was_composing && sel_changed {
+            events.push(self.make_facts("selectionChange", None, None));
+        }
+        events
+    }
+
+    fn apply_marked_replacement(
+        &mut self,
+        range_utf16: Option<Range<usize>>,
+        new_text: &str,
+        new_selected_range_utf16: Option<Range<usize>>,
+    ) -> Vec<ProtoTextEditFacts> {
+        let range = match range_utf16 {
+            Some(r) => range_from_utf16(&self.text, &r),
+            None => self
+                .marked_range
+                .clone()
+                .unwrap_or_else(|| self.selected_range.clone()),
+        };
+        let start = snap_char_boundary(&self.text, range.start.min(self.text.len()));
+        let end = snap_char_boundary(&self.text, range.end.min(self.text.len()));
+        let range = if start <= end { start..end } else { end..start };
+
+        let was_composing = self.marked_range.is_some();
+        let canonical = canonicalize_text(new_text, self.multiline);
+        let before = self.text.clone();
+        self.text.replace_range(range.clone(), &canonical);
+
+        let inserted_end = range.start + canonical.len();
+        self.marked_range = if canonical.is_empty() {
+            None
+        } else {
+            Some(range.start..inserted_end)
+        };
+
+        if let Some(rel_u16) = new_selected_range_utf16 {
+            let rel = range_from_utf16(&canonical, &rel_u16);
+            self.selected_range = (range.start + rel.start)..(range.start + rel.end);
+            self.selection_reversed = false;
+        } else {
+            self.selected_range = inserted_end..inserted_end;
+            self.selection_reversed = false;
+        }
+
+        let is_composing = self.marked_range.is_some();
+        let text_changed = self.text != before;
+        let data = (!canonical.is_empty()).then_some(canonical);
+        let mut events = Vec::new();
+        self.edit_generation += 1;
+
+        if !was_composing && is_composing {
+            events.push(self.make_facts(
+                "compositionStart",
+                data.clone(),
+                Some("insertCompositionText".into()),
+            ));
+        } else if was_composing && is_composing {
+            events.push(self.make_facts(
+                "compositionUpdate",
+                data.clone(),
+                Some("insertCompositionText".into()),
+            ));
+        } else if was_composing && !is_composing {
+            events.push(self.make_facts(
+                "compositionEnd",
+                data.clone(),
+                Some("insertCompositionText".into()),
+            ));
+        }
+
+        if text_changed {
+            self.dirty = true;
+            let input_type = if is_composing {
+                "insertCompositionText"
+            } else if was_composing {
+                "deleteCompositionText"
+            } else {
+                "insertText"
+            };
+            events.push(self.make_facts("input", data, Some(input_type.into())));
+        }
+        events
+    }
+
+    fn point_to_byte_offset(&self, point: Point<Pixels>) -> usize {
+        let Some(bounds) = self.last_bounds else {
+            return self.text.len();
+        };
+        if self.last_lines.is_empty() {
+            return self.text.len();
+        }
+        let line_height = self.last_line_height.max(px(1.0));
+        let rel_y = (point.y - bounds.origin.y).max(px(0.0));
+        let line_idx = ((rel_y / line_height).floor() as usize).min(self.last_lines.len() - 1);
+        let line = &self.last_lines[line_idx];
+        let rel_x = (point.x - bounds.origin.x).max(px(0.0));
+        let local_idx = line.shaped.closest_index_for_x(rel_x);
+        snap_char_boundary(
+            &self.text,
+            (line.byte_range.start + local_idx).min(line.byte_range.end),
+        )
+    }
+
+    fn bounds_for_byte_range(
+        &self,
+        range: Range<usize>,
+        element_bounds: Bounds<Pixels>,
+    ) -> Bounds<Pixels> {
+        let line_height = self.last_line_height.max(px(1.0));
+        let element_bounds = self.last_bounds.unwrap_or(element_bounds);
+        for (line_idx, line) in self.last_lines.iter().enumerate().rev() {
+            if range.start >= line.byte_range.start && range.start <= line.byte_range.end {
+                let start_local = range.start - line.byte_range.start;
+                let end_local = range.end.min(line.byte_range.end) - line.byte_range.start;
+                let start_x = line.shaped.x_for_index(start_local);
+                let end_x = line.shaped.x_for_index(end_local);
+                let y = element_bounds.origin.y + line_height * (line_idx as f32);
+                return Bounds::from_corners(
+                    point(element_bounds.origin.x + start_x, y),
+                    point(
+                        element_bounds.origin.x + end_x.max(start_x + px(1.0)),
+                        y + line_height,
+                    ),
+                );
+            }
+        }
+        Bounds::new(element_bounds.origin, size(px(1.0), line_height))
+    }
+}
+
+/// GPUI entity that implements [`EntityInputHandler`] for native IME and text services.
+pub struct ProtoTextState {
+    inner: Rc<RefCell<Inner>>,
+}
+
+impl ProtoTextState {
+    fn dispatch_events(&self, events: Vec<ProtoTextEditFacts>, cx: &mut Context<Self>) {
+        if events.is_empty() {
+            return;
+        }
+        let (on_edit, owner_text_snapshot, should_restore_after) = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed {
+                return;
+            }
+            let cb = inner.on_edit.clone();
+            let snapshot = inner.owner_text.clone();
+            let restore = inner.controlled && !inner.is_composing();
+            if cb.is_some() {
+                inner.in_edit_callback = true;
+                inner.callback_owner_text = Some(snapshot.clone());
+            }
+            (cb, snapshot, restore)
+        };
+        if let Some(cb) = on_edit {
+            for event in events {
+                let still_live = !self.inner.borrow().disposed;
+                if !still_live {
+                    break;
+                }
+                cb(event, cx);
+            }
+            let mut inner = self.inner.borrow_mut();
+            if inner.callback_owner_text.as_deref() == Some(owner_text_snapshot.as_str()) {
+                inner.callback_owner_text = None;
+            }
+            inner.in_edit_callback = false;
+        }
+        cx.notify();
+        if let Some(notify) = self.inner.borrow().owner_notify.clone() {
+            notify(cx);
+        }
+        if should_restore_after {
+            schedule_restore_for(&self.inner, cx);
+        }
+    }
+}
+
+fn schedule_restore_for(inner_rc: &Rc<RefCell<Inner>>, cx: &mut App) {
+    let (should_schedule, epoch, generation) = {
+        let inner = inner_rc.borrow();
+        if inner.disposed || !inner.controlled || inner.is_composing() {
+            (false, 0, 0)
+        } else {
+            (true, inner.lease_epoch, inner.edit_generation)
+        }
+    };
+    if !should_schedule {
+        return;
+    }
+    let inner_rc = inner_rc.clone();
+    cx.defer(move |app| {
+        let notify = {
+            let mut inner = inner_rc.borrow_mut();
+            if inner.disposed
+                || inner.lease_epoch != epoch
+                || inner.edit_generation != generation
+                || !inner.controlled
+                || inner.is_composing()
+            {
+                return;
+            }
+            let target = inner
+                .pending_text
+                .take()
+                .unwrap_or_else(|| inner.owner_text.clone());
+            if !inner.apply_owner_text_now(target) {
+                return;
+            }
+            inner.owner_notify.clone()
+        };
+        if let Some(notify) = notify {
+            notify(app);
+        }
+    });
+}
+
+impl EntityInputHandler for ProtoTextState {
+    fn text_for_range(
+        &mut self,
+        range_utf16: Range<usize>,
+        adjusted_range: &mut Option<Range<usize>>,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<String> {
+        let inner = self.inner.borrow();
+        let range = range_from_utf16(&inner.text, &range_utf16);
+        adjusted_range.replace(range_to_utf16(&inner.text, &range));
+        Some(inner.text[range].to_owned())
+    }
+
+    fn selected_text_range(
+        &mut self,
+        ignore_disabled_input: bool,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<UTF16Selection> {
+        let inner = self.inner.borrow();
+        if !ignore_disabled_input && inner.disabled {
+            return None;
+        }
+        Some(UTF16Selection {
+            range: range_to_utf16(&inner.text, &inner.selected_range),
+            reversed: inner.selection_reversed,
+        })
+    }
+
+    fn marked_text_range(
+        &self,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<Range<usize>> {
+        let inner = self.inner.borrow();
+        inner
+            .marked_range
+            .as_ref()
+            .map(|r| range_to_utf16(&inner.text, r))
+    }
+
+    fn unmark_text(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        let events = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed || inner.disabled || inner.read_only {
+                return;
+            }
+            if inner.marked_range.take().is_none() {
+                return;
+            }
+            inner.edit_generation += 1;
+            vec![inner.make_facts("compositionEnd", None, Some("insertCompositionText".into()))]
+        };
+        self.dispatch_events(events, cx);
+    }
+
+    fn paste(&mut self, item: ClipboardItem, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(text) = item.text() else {
+            return;
+        };
+        let events = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed || inner.disabled || inner.read_only {
+                return;
+            }
+            let range = inner
+                .marked_range
+                .clone()
+                .unwrap_or_else(|| inner.selected_range.clone());
+            inner.apply_user_replacement(range, &text, Some("insertFromPaste"), true)
+        };
+        let _ = window;
+        self.dispatch_events(events, cx);
+    }
+
+    fn replace_text_in_range(
+        &mut self,
+        range_utf16: Option<Range<usize>>,
+        text: &str,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let events = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed || inner.disabled || inner.read_only {
+                return;
+            }
+            let range = match range_utf16 {
+                Some(r) => range_from_utf16(&inner.text, &r),
+                None => inner
+                    .marked_range
+                    .clone()
+                    .unwrap_or_else(|| inner.selected_range.clone()),
+            };
+            inner.apply_user_replacement(range, text, None, true)
+        };
+        self.dispatch_events(events, cx);
+    }
+
+    fn replace_and_mark_text_in_range(
+        &mut self,
+        range_utf16: Option<Range<usize>>,
+        new_text: &str,
+        new_selected_range: Option<Range<usize>>,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let events = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed || inner.disabled || inner.read_only {
+                return;
+            }
+            inner.apply_marked_replacement(range_utf16, new_text, new_selected_range)
+        };
+        self.dispatch_events(events, cx);
+    }
+
+    fn bounds_for_range(
+        &mut self,
+        range_utf16: Range<usize>,
+        element_bounds: Bounds<Pixels>,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<Bounds<Pixels>> {
+        let inner = self.inner.borrow();
+        let range = range_from_utf16(&inner.text, &range_utf16);
+        Some(inner.bounds_for_byte_range(range, element_bounds))
+    }
+
+    fn character_index_for_point(
+        &mut self,
+        point: Point<Pixels>,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<usize> {
+        let inner = self.inner.borrow();
+        let byte_idx = inner.point_to_byte_offset(point);
+        Some(offset_to_utf16(&inner.text, byte_idx))
+    }
+
+    fn set_selected_text_range(
+        &mut self,
+        range_utf16: Range<usize>,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let events = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed || inner.disabled {
+                return;
+            }
+            let range = range_from_utf16(&inner.text, &range_utf16);
+            if !inner.set_selection_offsets(range.start, range.end) {
+                return;
+            }
+            vec![inner.make_facts("selectionChange", None, None)]
+        };
+        self.dispatch_events(events, cx);
+    }
+
+    fn text_length_utf16(
+        &mut self,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<usize> {
+        Some(utf16_len(&self.inner.borrow().text))
+    }
+
+    fn accepts_text_input(&self, _window: &mut Window, _cx: &mut Context<Self>) -> bool {
+        let inner = self.inner.borrow();
+        !inner.disposed && !inner.disabled && !inner.read_only
+    }
+
+    fn text_input_configuration(
+        &mut self,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> TextInputConfiguration {
+        let inner = self.inner.borrow();
+        let mut config = TextInputConfiguration {
+            input_action: map_enter_key_hint(&inner.enter_key_hint),
+            ..Default::default()
+        };
+        if matches!(
+            inner.hints.input_mode.as_str(),
+            "email" | "url" | "tel" | "numeric" | "decimal"
+        ) || inner.hints.auto_complete == "off"
+        {
+            config.autocorrect = false;
+            config.suggestions = false;
+            config.autocapitalize = Autocapitalize::None;
+        }
+        config
+    }
+}
+
+/// Owned handle held by a compiled GPUI component for its `text-control` capability.
+pub struct ProtoTextControl {
+    entity: Entity<ProtoTextState>,
+    inner: Rc<RefCell<Inner>>,
+}
+
+impl ProtoTextControl {
+    pub fn new<T: 'static>(
+        config: ProtoTextConfig,
+        owner: WeakEntity<T>,
+        on_edit: Option<fn(&mut T, &mut Context<T>, ProtoTextEditFacts)>,
+        cx: &mut Context<T>,
+    ) -> Self {
+        let inner = Rc::new(RefCell::new(Inner::new(config)));
+        {
+            let mut state = inner.borrow_mut();
+            let weak_notify = owner.clone();
+            state.owner_notify = Some(Rc::new(move |app: &mut App| {
+                if let Some(entity) = weak_notify.upgrade() {
+                    app.notify(entity.entity_id());
+                }
+            }));
+            if let Some(callback) = on_edit {
+                state.on_edit = Some(Rc::new(move |facts, app: &mut App| {
+                    if let Some(entity) = owner.upgrade() {
+                        entity.update(app, |view, cx| callback(view, cx, facts));
+                    }
+                }));
+            }
+        }
+        let state_inner = inner.clone();
+        let entity = cx.new(|_| ProtoTextState { inner: state_inner });
+        Self { entity, inner }
+    }
+
+    /// Synchronize reactive configuration from the owning component's props/state.
+    /// Always updates `owner_text` so accepted IME candidates are never reverted.
+    pub fn sync(&self, config: ProtoTextConfig, cx: &mut App) {
+        let changed = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed {
+                return;
+            }
+            let mut changed = false;
+            inner.multiline = config.multiline;
+            inner.default_value = canonicalize_text(&config.default_value, config.multiline);
+            if inner.disabled != config.disabled {
+                inner.disabled = config.disabled;
+                changed = true;
+            }
+            if inner.read_only != config.read_only {
+                inner.read_only = config.read_only;
+                changed = true;
+            }
+            if inner.placeholder != config.placeholder {
+                inner.placeholder = config.placeholder;
+                changed = true;
+            }
+            if inner.required != config.required {
+                inner.required = config.required;
+                changed = true;
+            }
+            inner.max_length = config.max_length;
+            inner.hints = config.hints;
+            inner.min_length = config.min_length;
+            inner.labelled_by = config.labelled_by;
+            inner.described_by = config.described_by;
+            inner.enter_key_hint = config.enter_key_hint;
+            inner.rows = config.rows;
+
+            if (inner.disabled || inner.read_only) && inner.marked_range.is_some() {
+                inner.marked_range = None;
+                inner.pending_text = None;
+                changed = true;
+            }
+
+            // C-TEXT-CONTROL-0001-D 在挂载时确定值的归属，后续 patch 不切换模式。
+            if inner.controlled {
+                if let Some(value) = config.value {
+                    inner.owner_text = canonicalize_text(&value, config.multiline);
+                }
+                let next_owner = inner.owner_text.clone();
+                let defer_unchanged = inner.in_edit_callback
+                    && inner.callback_owner_text.as_deref() == Some(next_owner.as_str());
+                if !defer_unchanged {
+                    inner.callback_owner_text = None;
+                }
+                if inner.is_composing() || defer_unchanged {
+                    inner.pending_text = (inner.text != next_owner).then_some(next_owner);
+                } else {
+                    inner.pending_text = None;
+                    changed |= inner.apply_owner_text_now(next_owner);
+                }
+            }
+            changed
+        };
+        if changed {
+            cx.notify(self.entity.entity_id());
+        }
+    }
+
+    /// Execute `resetValue(value?)` per `C-TEXT-CONTROL-0001-RESET`.
+    /// Returns `(accepted, reset_facts)` so the caller can dispatch `onEdit` without double-borrowing.
+    pub fn reset_value(
+        &self,
+        value: Option<&str>,
+        cx: &mut App,
+    ) -> (bool, Option<ProtoTextEditFacts>) {
+        let result = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed {
+                return (false, None);
+            }
+            // Retire previous composition, pending restoration, and old callbacks.
+            inner.lease_epoch += 1;
+            inner.edit_generation += 1;
+            inner.marked_range = None;
+            inner.pending_text = None;
+            inner.dirty = false;
+            inner.callback_owner_text = None;
+
+            let controlled = inner.controlled;
+            let next = if controlled {
+                inner.owner_text.clone()
+            } else {
+                match value {
+                    Some(v) => canonicalize_text(v, inner.multiline),
+                    None => inner.default_value.clone(),
+                }
+            };
+            inner.text = next;
+            let end = inner.text.len();
+            inner.selected_range = end..end;
+            inner.selection_reversed = false;
+            let facts = inner.make_facts("reset", None, None);
+            (!controlled, Some(facts))
+        };
+        cx.notify(self.entity.entity_id());
+        result
+    }
+
+    /// Register a window blur watcher so losing focus commits a dirty `change` event.
+    pub fn watch_blur<T: 'static>(
+        &self,
+        handle: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<T>,
+        on_blur: fn(&mut T, &mut Context<T>),
+    ) {
+        let shown_in = window.window_handle();
+        if let Some(host) = cx
+            .try_global::<TextInputHost>()
+            .filter(|_| handle.is_focused(window))
+        {
+            let inner = self.inner.borrow();
+            if !inner.disabled && !inner.read_only {
+                (host.configure)(window, cx, handle, &inner.hints);
+            }
+        }
+        if self
+            .inner
+            .borrow()
+            .blur_sub
+            .as_ref()
+            .is_some_and(|(win, _)| *win == shown_in)
+        {
+            return;
+        }
+        let sub = cx.on_blur(handle, window, move |_, window, cx| {
+            cx.defer_in(window, move |view, _window, cx| on_blur(view, cx));
+        });
+        self.inner.borrow_mut().blur_sub = Some((shown_in, sub));
+    }
+
+    /// Produce blur events (`compositionEnd` if composing, `change` if dirty).
+    pub fn handle_blur(&self, cx: &mut App) -> Vec<ProtoTextEditFacts> {
+        let events = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed {
+                return Vec::new();
+            }
+            let mut events = Vec::new();
+            if inner.marked_range.take().is_some() {
+                inner.edit_generation += 1;
+                events.push(inner.make_facts(
+                    "compositionEnd",
+                    None,
+                    Some("insertCompositionText".into()),
+                ));
+            }
+            if inner.dirty {
+                inner.dirty = false;
+                events.push(inner.make_facts("change", None, None));
+            }
+            events
+        };
+        if !events.is_empty() {
+            cx.notify(self.entity.entity_id());
+        }
+        events
+    }
+
+    /// Handle pointer press on the editor surface: focus and place caret.
+    pub fn handle_mouse_down(
+        &self,
+        ev: &MouseDownEvent,
+        focus_handle: &FocusHandle,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<ProtoTextEditFacts> {
+        let fact = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed || inner.disabled {
+                return Vec::new();
+            }
+            window.focus(focus_handle, cx);
+            if !inner.read_only && inner.hints.input_mode != "none" {
+                window.request_virtual_keyboard();
+            }
+            let offset = inner.point_to_byte_offset(ev.position);
+            let anchor = if ev.modifiers.shift {
+                inner.anchor_offset()
+            } else {
+                offset
+            };
+            if inner.set_selection_offsets(anchor, offset) {
+                Some(inner.make_facts("selectionChange", None, None))
+            } else {
+                None
+            }
+        };
+        if fact.is_some() {
+            cx.notify(self.entity.entity_id());
+        }
+        fact.into_iter().collect()
+    }
+
+    /// Handle editing, navigation, and clipboard keystrokes.
+    /// Printable text input flows through GPUI's `EntityInputHandler::replace_text_in_range`.
+    pub fn handle_key_down(
+        &self,
+        ev: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<ProtoTextEditFacts> {
+        if window.default_prevented() {
+            return Vec::new();
+        }
+        let mods = &ev.keystroke.modifiers;
+        let cmd = mods.platform || mods.control;
+        let shift = mods.shift;
+        let key = ev.keystroke.key.as_str();
+
+        let (events, handled) = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed || inner.disabled {
+                return Vec::new();
+            }
+            match key {
+                "a" if cmd && !mods.alt => {
+                    let end = inner.text.len();
+                    let changed = inner.set_selection_offsets(0, end);
+                    let events = if changed {
+                        vec![inner.make_facts("selectionChange", None, None)]
+                    } else {
+                        Vec::new()
+                    };
+                    (events, true)
+                }
+                "c" if cmd && !mods.alt => {
+                    if inner.selected_range.start < inner.selected_range.end {
+                        let copied = inner.text[inner.selected_range.clone()].to_owned();
+                        cx.write_to_clipboard(ClipboardItem::new_string(copied));
+                    }
+                    (Vec::new(), true)
+                }
+                "x" if cmd && !mods.alt => {
+                    if inner.read_only {
+                        (Vec::new(), true)
+                    } else if inner.selected_range.start < inner.selected_range.end {
+                        let copied = inner.text[inner.selected_range.clone()].to_owned();
+                        cx.write_to_clipboard(ClipboardItem::new_string(copied));
+                        let range = inner.selected_range.clone();
+                        let events =
+                            inner.apply_user_replacement(range, "", Some("deleteByCut"), false);
+                        (events, true)
+                    } else {
+                        (Vec::new(), true)
+                    }
+                }
+                "v" if cmd && !mods.alt => {
+                    if inner.read_only {
+                        (Vec::new(), true)
+                    } else if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text())
+                    {
+                        let range = inner
+                            .marked_range
+                            .clone()
+                            .unwrap_or_else(|| inner.selected_range.clone());
+                        let events = inner.apply_user_replacement(
+                            range,
+                            &text,
+                            Some("insertFromPaste"),
+                            true,
+                        );
+                        (events, true)
+                    } else {
+                        (Vec::new(), true)
+                    }
+                }
+                "backspace" if !cmd => {
+                    if inner.read_only {
+                        (Vec::new(), true)
+                    } else {
+                        let range = if let Some(marked) = inner.marked_range.clone() {
+                            marked
+                        } else if inner.selected_range.start < inner.selected_range.end {
+                            inner.selected_range.clone()
+                        } else {
+                            let prev = prev_char_boundary(&inner.text, inner.selected_range.start);
+                            prev..inner.selected_range.start
+                        };
+                        let events = if range.start < range.end {
+                            inner.apply_user_replacement(
+                                range,
+                                "",
+                                Some("deleteContentBackward"),
+                                false,
+                            )
+                        } else {
+                            Vec::new()
+                        };
+                        (events, true)
+                    }
+                }
+                "delete" if !cmd => {
+                    if inner.read_only {
+                        (Vec::new(), true)
+                    } else {
+                        let range = if let Some(marked) = inner.marked_range.clone() {
+                            marked
+                        } else if inner.selected_range.start < inner.selected_range.end {
+                            inner.selected_range.clone()
+                        } else {
+                            let next = next_char_boundary(&inner.text, inner.selected_range.end);
+                            inner.selected_range.end..next
+                        };
+                        let events = if range.start < range.end {
+                            inner.apply_user_replacement(
+                                range,
+                                "",
+                                Some("deleteContentForward"),
+                                false,
+                            )
+                        } else {
+                            Vec::new()
+                        };
+                        (events, true)
+                    }
+                }
+                "enter" if !cmd => {
+                    if inner.multiline && !inner.read_only {
+                        let range = inner
+                            .marked_range
+                            .clone()
+                            .unwrap_or_else(|| inner.selected_range.clone());
+                        let events = inner.apply_user_replacement(
+                            range,
+                            "\n",
+                            Some("insertLineBreak"),
+                            true,
+                        );
+                        (events, true)
+                    } else {
+                        (Vec::new(), false)
+                    }
+                }
+                "left" if !cmd => {
+                    let next = if !shift && inner.selected_range.start < inner.selected_range.end {
+                        inner.selected_range.start
+                    } else {
+                        prev_char_boundary(&inner.text, inner.caret_offset())
+                    };
+                    let anchor = if shift { inner.anchor_offset() } else { next };
+                    let changed = inner.set_selection_offsets(anchor, next);
+                    let events = if changed {
+                        vec![inner.make_facts("selectionChange", None, None)]
+                    } else {
+                        Vec::new()
+                    };
+                    (events, true)
+                }
+                "right" if !cmd => {
+                    let next = if !shift && inner.selected_range.start < inner.selected_range.end {
+                        inner.selected_range.end
+                    } else {
+                        next_char_boundary(&inner.text, inner.caret_offset())
+                    };
+                    let anchor = if shift { inner.anchor_offset() } else { next };
+                    let changed = inner.set_selection_offsets(anchor, next);
+                    let events = if changed {
+                        vec![inner.make_facts("selectionChange", None, None)]
+                    } else {
+                        Vec::new()
+                    };
+                    (events, true)
+                }
+                "home" if !cmd => {
+                    let target = if inner.multiline {
+                        inner.line_start_end(inner.caret_offset()).0
+                    } else {
+                        0
+                    };
+                    let anchor = if shift { inner.anchor_offset() } else { target };
+                    let changed = inner.set_selection_offsets(anchor, target);
+                    let events = if changed {
+                        vec![inner.make_facts("selectionChange", None, None)]
+                    } else {
+                        Vec::new()
+                    };
+                    (events, true)
+                }
+                "end" if !cmd => {
+                    let target = if inner.multiline {
+                        inner.line_start_end(inner.caret_offset()).1
+                    } else {
+                        inner.text.len()
+                    };
+                    let anchor = if shift { inner.anchor_offset() } else { target };
+                    let changed = inner.set_selection_offsets(anchor, target);
+                    let events = if changed {
+                        vec![inner.make_facts("selectionChange", None, None)]
+                    } else {
+                        Vec::new()
+                    };
+                    (events, true)
+                }
+                "up" if !cmd && inner.multiline => {
+                    let target = inner.move_vertical(inner.caret_offset(), false);
+                    let anchor = if shift { inner.anchor_offset() } else { target };
+                    let changed = inner.set_selection_offsets(anchor, target);
+                    let events = if changed {
+                        vec![inner.make_facts("selectionChange", None, None)]
+                    } else {
+                        Vec::new()
+                    };
+                    (events, true)
+                }
+                "down" if !cmd && inner.multiline => {
+                    let target = inner.move_vertical(inner.caret_offset(), true);
+                    let anchor = if shift { inner.anchor_offset() } else { target };
+                    let changed = inner.set_selection_offsets(anchor, target);
+                    let events = if changed {
+                        vec![inner.make_facts("selectionChange", None, None)]
+                    } else {
+                        Vec::new()
+                    };
+                    (events, true)
+                }
+                _ => (Vec::new(), false),
+            }
+        };
+
+        if handled {
+            cx.stop_propagation();
+            if !events.is_empty() {
+                cx.notify(self.entity.entity_id());
+            }
+        }
+        events
+    }
+
+    /// Schedule controlled owner-value restoration after an edit callback boundary.
+    pub fn schedule_controlled_restore(&self, cx: &mut App) {
+        schedule_restore_for(&self.inner, cx);
+    }
+
+    /// Mark the edit callback boundary active around direct owner dispatch (`handle_key_down`, etc.).
+    pub fn begin_edit_callback(&self) -> Option<String> {
+        let mut inner = self.inner.borrow_mut();
+        if inner.disposed {
+            return None;
+        }
+        let snapshot = inner.owner_text.clone();
+        inner.in_edit_callback = true;
+        inner.callback_owner_text = Some(snapshot.clone());
+        Some(snapshot)
+    }
+
+    pub fn end_edit_callback(&self, snapshot: Option<String>) {
+        let mut inner = self.inner.borrow_mut();
+        if inner.callback_owner_text == snapshot {
+            inner.callback_owner_text = None;
+        }
+        inner.in_edit_callback = false;
+    }
+
+    /// Current text value (useful for AccessKit and native inspection).
+    pub fn text(&self) -> String {
+        self.inner.borrow().text.clone()
+    }
+
+    /// Current `Entity<ProtoTextState>` for native GPUI `InputHandler` testing and inspection.
+    pub fn entity(&self) -> &Entity<ProtoTextState> {
+        &self.entity
+    }
+
+    /// Produce the inner GPUI element that lays out, paints text/placeholder/caret/selection,
+    /// and binds `Window::handle_input`.
+    pub fn element(&self, focus_handle: &FocusHandle) -> impl IntoElement {
+        ProtoTextElement {
+            entity: self.entity.clone(),
+            inner: self.inner.clone(),
+            focus_handle: focus_handle.clone(),
+        }
+    }
+
+    /// Retire this text control lease and drop callbacks so stale events cannot write to it.
+    pub fn dispose(&self) {
+        let mut inner = self.inner.borrow_mut();
+        if inner.disposed {
+            return;
+        }
+        inner.disposed = true;
+        inner.lease_epoch += 1;
+        inner.edit_generation += 1;
+        inner.marked_range = None;
+        inner.pending_text = None;
+        inner.on_edit = None;
+        inner.owner_notify = None;
+        inner.blur_sub = None;
+    }
+}
+
+impl Drop for ProtoTextControl {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
+
+/// Wraps the styled root element to publish `text-control` AccessKit properties (`value`,
+/// `placeholder`, `disabled`, `read_only`, `required`) onto the single root accessibility node.
+pub fn text_control_a11y<E: Element>(
+    el: E,
+    control: &ProtoTextControl,
+    window: &Window,
+    cx: &App,
+) -> impl Element + use<E> {
+    let inner = control.inner.clone();
+    let resolve = |ids: &str| {
+        let host = cx.try_global::<TextInputHost>()?;
+        let text = ids
+            .split_ascii_whitespace()
+            .filter_map(|id| (host.resolve_text)(window, cx, id))
+            .collect::<Vec<_>>()
+            .join(" ");
+        (!text.is_empty()).then_some(text)
+    };
+    let label = resolve(&inner.borrow().labelled_by);
+    let description = resolve(&inner.borrow().described_by);
+    TextControlA11y {
+        el,
+        inner,
+        label,
+        description,
+    }
+}
+
+struct TextControlA11y<E> {
+    label: Option<String>,
+    description: Option<String>,
+    el: E,
+    inner: Rc<RefCell<Inner>>,
+}
+
+impl<E: Element> Element for TextControlA11y<E> {
+    type RequestLayoutState = E::RequestLayoutState;
+    type PrepaintState = E::PrepaintState;
+
+    fn id(&self) -> Option<ElementId> {
+        self.el.id()
+    }
+
+    fn source_location(&self) -> Option<&'static Location<'static>> {
+        self.el.source_location()
+    }
+
+    fn a11y_role(&self) -> Option<ak::Role> {
+        self.el.a11y_role()
+    }
+
+    fn write_a11y_info(&self, node: &mut ak::Node) {
+        self.el.write_a11y_info(node);
+        let inner = self.inner.borrow();
+        inner.write_accessibility(node);
+        if let Some(label) = &self.label {
+            node.set_label(label.clone());
+        }
+        if let Some(description) = &self.description {
+            node.set_description(description.clone());
+        }
+    }
+
+    fn a11y_synthetic_children(
+        &mut self,
+        prepaint: &mut Self::PrepaintState,
+        builder: &mut A11ySubtreeBuilder,
+    ) {
+        self.el.a11y_synthetic_children(prepaint, builder);
+    }
+
+    fn request_layout(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        self.el.request_layout(id, inspector, window, cx)
+    }
+
+    fn prepaint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        layout: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self::PrepaintState {
+        self.el.prepaint(id, inspector, bounds, layout, window, cx)
+    }
+
+    fn paint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        layout: &mut Self::RequestLayoutState,
+        prepaint: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.el
+            .paint(id, inspector, bounds, layout, prepaint, window, cx);
+    }
+}
+
+struct ProtoTextElement {
+    entity: Entity<ProtoTextState>,
+    inner: Rc<RefCell<Inner>>,
+    focus_handle: FocusHandle,
+}
+
+struct TextPrepaintState {
+    scroll: Point<Pixels>,
+    lines: Vec<(Range<usize>, ShapedLine)>,
+    line_height: Pixels,
+    is_placeholder: bool,
+    selected_range: Range<usize>,
+    marked_range: Option<Range<usize>>,
+    caret_offset: usize,
+    focused: bool,
+    disabled: bool,
+    text_color: Hsla,
+}
+
+impl Element for ProtoTextElement {
+    type RequestLayoutState = ();
+    type PrepaintState = TextPrepaintState;
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        let inner = self.inner.borrow();
+        let line_height = window.line_height();
+        let line_count = if inner.multiline {
+            inner.rows.unwrap_or(2).max(1)
+        } else {
+            1
+        };
+        let mut style = Style::default();
+        style.size.width = if let Some(cols) = inner.hints.cols {
+            (window.text_style().font_size.to_pixels(window.rem_size()) * (cols as f32 * 0.5))
+                .into()
+        } else {
+            relative(1.0).into()
+        };
+        style.min_size.height = (line_height * (line_count as f32)).into();
+        (window.request_layout(style, [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _layout: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        _cx: &mut App,
+    ) -> Self::PrepaintState {
+        let style = window.text_style();
+        let font_size = style.font_size.to_pixels(window.rem_size());
+        let line_height = window.line_height();
+        let focused = self.focus_handle.is_focused(window);
+
+        let (
+            display_text,
+            is_placeholder,
+            multiline,
+            selected_range,
+            marked_range,
+            caret_offset,
+            disabled,
+        ) = {
+            let inner = self.inner.borrow();
+            let is_placeholder = inner.text.is_empty() && !inner.placeholder.is_empty();
+            let display = if is_placeholder {
+                inner.placeholder.clone()
+            } else {
+                inner.text.clone()
+            };
+            (
+                display,
+                is_placeholder,
+                inner.multiline,
+                inner.selected_range.clone(),
+                inner.marked_range.clone(),
+                inner.caret_offset(),
+                inner.disabled,
+            )
+        };
+
+        let text_color = if is_placeholder {
+            Hsla {
+                a: style.color.a * 0.55,
+                ..style.color
+            }
+        } else {
+            style.color
+        };
+
+        let mut lines = Vec::new();
+        let mut offset = 0usize;
+        let segments: Vec<&str> = if multiline {
+            display_text.split('\n').collect()
+        } else {
+            vec![display_text.as_str()]
+        };
+        for (idx, seg) in segments.iter().enumerate() {
+            let line_start = offset;
+            let line_end = line_start + seg.len();
+            let runs = if seg.is_empty() {
+                Vec::new()
+            } else if !is_placeholder {
+                let mut line_runs = Vec::new();
+                if let Some(marked) = &marked_range {
+                    let m_start = marked.start.clamp(line_start, line_end) - line_start;
+                    let m_end = marked.end.clamp(line_start, line_end) - line_start;
+                    if m_start > 0 {
+                        line_runs.push(TextRun {
+                            len: m_start,
+                            font: style.font(),
+                            color: text_color,
+                            background_color: None,
+                            underline: None,
+                            strikethrough: None,
+                        });
+                    }
+                    if m_end > m_start {
+                        line_runs.push(TextRun {
+                            len: m_end - m_start,
+                            font: style.font(),
+                            color: text_color,
+                            background_color: None,
+                            underline: Some(UnderlineStyle {
+                                thickness: px(1.0),
+                                color: Some(text_color),
+                                wavy: false,
+                            }),
+                            strikethrough: None,
+                        });
+                    }
+                    if m_end < seg.len() {
+                        line_runs.push(TextRun {
+                            len: seg.len() - m_end,
+                            font: style.font(),
+                            color: text_color,
+                            background_color: None,
+                            underline: None,
+                            strikethrough: None,
+                        });
+                    }
+                } else {
+                    line_runs.push(TextRun {
+                        len: seg.len(),
+                        font: style.font(),
+                        color: text_color,
+                        background_color: None,
+                        underline: None,
+                        strikethrough: None,
+                    });
+                }
+                line_runs
+            } else {
+                vec![TextRun {
+                    len: seg.len(),
+                    font: style.font(),
+                    color: text_color,
+                    background_color: None,
+                    underline: None,
+                    strikethrough: None,
+                }]
+            };
+            let shaped = window.text_system().shape_line(
+                SharedString::from((*seg).to_owned()),
+                font_size,
+                &runs,
+                None,
+            );
+            if multiline && bounds.size.width > px(0.) && shaped.width() > bounds.size.width {
+                let mut wrapper = window.text_system().line_wrapper(style.font(), font_size);
+                let mut cursor = shaped.cursor();
+                let mut start = line_start;
+                for boundary in wrapper.wrap_line(
+                    &[LineFragment::text(seg)],
+                    bounds.size.width,
+                    IndentAdjustment::default(),
+                ) {
+                    let end = line_start + boundary.ix;
+                    if end > start && end < line_end {
+                        lines.push((start..end, cursor.take_until(boundary.ix)));
+                        start = end;
+                    }
+                }
+                lines.push((start..line_end, cursor.take_until(seg.len())));
+            } else {
+                lines.push((line_start..line_end, shaped));
+            }
+            offset = line_end + if idx + 1 < segments.len() { 1 } else { 0 };
+        }
+
+        {
+            let mut inner = self.inner.borrow_mut();
+            inner.last_line_height = line_height;
+            if let Some((row, (range, line))) = lines
+                .iter()
+                .enumerate()
+                .rev()
+                .find(|(_, (range, _))| range.start <= caret_offset)
+            {
+                let x = line.x_for_index(caret_offset.min(range.end) - range.start);
+                let y = line_height * row as f32;
+                let width = (bounds.size.width - px(2.)).max(px(0.));
+                let height = (bounds.size.height - line_height).max(px(0.));
+                inner.scroll.x = if multiline {
+                    px(0.)
+                } else {
+                    inner
+                        .scroll
+                        .x
+                        .clamp((x - width).max(px(0.)), x)
+                        .min((line.width() - width).max(px(0.)))
+                };
+                inner.scroll.y = inner
+                    .scroll
+                    .y
+                    .clamp((y - height).max(px(0.)), y)
+                    .min((line_height * lines.len() as f32 - bounds.size.height).max(px(0.)));
+            }
+            inner.last_bounds = Some(Bounds::new(bounds.origin - inner.scroll, bounds.size));
+            inner.last_lines = if is_placeholder {
+                Vec::new()
+            } else {
+                lines
+                    .iter()
+                    .map(|(range, shaped)| LaidOutLine {
+                        byte_range: range.clone(),
+                        shaped: shaped.clone(),
+                    })
+                    .collect()
+            };
+        }
+
+        TextPrepaintState {
+            scroll: self.inner.borrow().scroll,
+            lines,
+            line_height,
+            is_placeholder,
+            selected_range,
+            marked_range,
+            caret_offset,
+            focused,
+            disabled,
+            text_color,
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _layout: &mut Self::RequestLayoutState,
+        prepaint: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        window.handle_input(
+            &self.focus_handle,
+            ElementInputHandler::new(bounds, self.entity.clone()),
+            cx,
+        );
+
+        let line_height = prepaint.line_height;
+        let selection_color = Hsla {
+            h: 0.58,
+            s: 0.75,
+            l: 0.55,
+            a: 0.28,
+        };
+
+        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+            let bounds = Bounds::new(bounds.origin - prepaint.scroll, bounds.size);
+            for (idx, (line_range, shaped)) in prepaint.lines.iter().enumerate() {
+                let line_y = bounds.origin.y + line_height * (idx as f32);
+                if prepaint.focused
+                    && !prepaint.is_placeholder
+                    && prepaint.selected_range.start < prepaint.selected_range.end
+                {
+                    let sel_start = prepaint
+                        .selected_range
+                        .start
+                        .clamp(line_range.start, line_range.end);
+                    let sel_end = prepaint
+                        .selected_range
+                        .end
+                        .clamp(line_range.start, line_range.end);
+                    if sel_end > sel_start {
+                        let x0 = shaped.x_for_index(sel_start - line_range.start);
+                        let x1 = shaped.x_for_index(sel_end - line_range.start);
+                        window.paint_quad(fill(
+                            Bounds::from_corners(
+                                point(bounds.origin.x + x0, line_y),
+                                point(bounds.origin.x + x1, line_y + line_height),
+                            ),
+                            selection_color,
+                        ));
+                    }
+                }
+                let _ = shaped.paint(
+                    point(bounds.origin.x, line_y),
+                    line_height,
+                    TextAlign::Left,
+                    None,
+                    window,
+                    cx,
+                );
+                if prepaint.focused
+                    && !prepaint.disabled
+                    && prepaint.marked_range.is_none()
+                    && prepaint.selected_range.start == prepaint.selected_range.end
+                {
+                    let caret_on_line = if prepaint.is_placeholder {
+                        idx == 0
+                    } else {
+                        prepaint.caret_offset >= line_range.start
+                            && prepaint.caret_offset <= line_range.end
+                            && !prepaint
+                                .lines
+                                .get(idx + 1)
+                                .is_some_and(|(next, _)| next.start == prepaint.caret_offset)
+                    };
+                    if caret_on_line {
+                        let caret_x = if prepaint.is_placeholder {
+                            px(0.0)
+                        } else {
+                            shaped.x_for_index(prepaint.caret_offset - line_range.start)
+                        };
+                        window.paint_quad(fill(
+                            Bounds::new(
+                                point(bounds.origin.x + caret_x, line_y),
+                                size(px(1.5), line_height),
+                            ),
+                            prepaint.text_color,
+                        ));
+                    }
+                }
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        canonicalize_text, normalize_max_length, offset_from_utf16, truncate_to_utf16_budget,
+        utf16_len, Inner, ProtoTextConfig,
+    };
+
+    #[test]
+    fn accesskit_reports_editor_flags_and_minimum_length() {
+        use super::ak;
+        let mut state = Inner::new(ProtoTextConfig {
+            required: true,
+            read_only: true,
+            min_length: Some(3),
+            default_value: "😀".into(),
+            ..Default::default()
+        });
+        let node = |state: &Inner| {
+            let mut node = ak::Node::new(ak::Role::TextInput);
+            state.write_accessibility(&mut node);
+            node
+        };
+        assert!(node(&state).is_read_only());
+        assert!(node(&state).is_required());
+        state.disabled = true;
+        assert!(node(&state).is_disabled());
+        state.disabled = false;
+        state.read_only = false;
+        assert_eq!(node(&state).invalid(), Some(ak::Invalid::True));
+        state.text.push('a');
+        assert_eq!(node(&state).invalid(), None);
+    }
+
+    #[test]
+    fn canonicalizes_line_endings_and_max_length() {
+        assert_eq!(canonicalize_text("a\r\nb\rc\n", false), "abc");
+        assert_eq!(canonicalize_text("a\r\nb\rc\n", true), "a\nb\nc\n");
+        assert_eq!(normalize_max_length(0.0), Some(0));
+        assert_eq!(normalize_max_length(5.9), Some(5));
+        assert_eq!(normalize_max_length(-1.0), None);
+        assert_eq!(normalize_max_length(f64::NAN), None);
+        assert_eq!(normalize_max_length(f64::INFINITY), None);
+    }
+
+    #[test]
+    fn owner_replacement_preserves_utf16_selection_and_direction() {
+        let mut state = Inner::new(ProtoTextConfig {
+            value: Some("abcd".into()),
+            ..Default::default()
+        });
+        state.set_selection_offsets(3, 1);
+        state.apply_owner_text_now("你😀b".into());
+        assert_eq!(state.selected_range, 3..7);
+        assert_eq!(state.selection_facts().direction, "backward");
+        state.apply_owner_text_now("你".into());
+        assert_eq!(state.selected_range, 3..3);
+        assert_eq!(state.selection_facts().direction, "none");
+    }
+
+    #[test]
+    fn utf16_offsets_handle_surrogate_pairs_and_budget() {
+        let sample = "a😀b";
+        assert_eq!(utf16_len(sample), 4);
+        assert_eq!(offset_from_utf16(sample, 0), 0);
+        assert_eq!(offset_from_utf16(sample, 1), 1);
+        assert_eq!(offset_from_utf16(sample, 3), 5);
+        assert_eq!(offset_from_utf16(sample, 4), 6);
+        assert_eq!(truncate_to_utf16_budget("a😀b", 2), "a");
+        assert_eq!(truncate_to_utf16_budget("a😀b", 3), "a😀");
+        assert_eq!(truncate_to_utf16_budget("a😀b", 0), "");
+    }
+
+    #[test]
+    fn inner_enforces_max_length_and_composition_deferral() {
+        let mut inner = Inner::new(ProtoTextConfig {
+            multiline: false,
+            value: Some("a".into()),
+            max_length: Some(3),
+            ..Default::default()
+        });
+        assert!(inner.controlled);
+        // Start composition: "a" -> "a你"
+        let start_events = inner.apply_marked_replacement(None, "你", None);
+        assert_eq!(start_events.len(), 2);
+        assert_eq!(start_events[0].kind, "compositionStart");
+        assert_eq!(start_events[1].kind, "input");
+        assert!(inner.is_composing());
+        assert_eq!(inner.text, "a你");
+
+        // Commit composition: "a你" -> "a你好" (length 3 fits max_length=3)
+        let commit_events = inner.apply_user_replacement(1..4, "你好世界", None, true);
+        assert_eq!(commit_events.len(), 2);
+        assert_eq!(commit_events[0].kind, "compositionEnd");
+        assert_eq!(commit_events[1].kind, "input");
+        assert_eq!(inner.text, "a你好");
+        assert!(!inner.is_composing());
+    }
+}

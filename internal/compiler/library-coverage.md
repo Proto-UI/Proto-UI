@@ -101,7 +101,7 @@ GPUI registers a part only if a module looks up its role, and keeps the parts in
 
 The same definitions run in Chromium through React, Vue 3, Vue 2 and Web Components. The timer tests exercise pause, resume, replacement and unmount. [Author fixture](../../packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt) · [Chromium consumers](../../packages/compiler/test/native-controls-hosts.node-test.mjs)
 
-GPUI implements clock sampling and owned delays in its native task path; editor, image and picker capabilities still produce located `host-lowering` diagnostics. The Flutter probe also runs instance-owned delay and cancellation cases. [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs) · [Flutter task consumer](../../packages/compiler/test/flutter-segments.node-test.mjs)
+GPUI 原生支持[文本编辑器](gpui-host.md#text-controls)、时钟采样和任务延迟。图片和文件选择仍会产生带源码位置的 `host-lowering` 诊断。 The Flutter probe also runs instance-owned delay and cancellation cases. [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs) · [Flutter task consumer](../../packages/compiler/test/flutter-segments.node-test.mjs)
 
 ## Geometry and presentation
 
