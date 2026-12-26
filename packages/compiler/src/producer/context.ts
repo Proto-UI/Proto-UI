@@ -408,7 +408,6 @@ export interface ProducerHost {
   readonly checker: ts.TypeChecker;
   readonly rootDir: string;
   readonly entryFile: ts.SourceFile;
-  readonly authExports: Map<ts.Symbol, string>;
   readonly types: IR.DataType[];
   readonly typeKeys: Map<string, IR.DataRef>;
   readonly keys: IR.ContextKeyIR[];
