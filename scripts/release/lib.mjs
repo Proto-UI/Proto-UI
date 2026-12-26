@@ -399,9 +399,16 @@ function preparePackage(pkg, options, npmCacheDir) {
   cpSync(localDistDir, distDir, { recursive: true });
   const buildResult = { status: 0 };
   const buildErrors = [];
-  const manifest = createPublishManifest(pkg, { version, access, packageVersions });
+  const notices = getThirdPartyNoticeFiles(pkg);
+  const sources = writeProtoSourceFiles(pkg, stageDir);
+  const manifest = preparePublishManifest(
+    pkg,
+    { version, access, packageVersions },
+    notices,
+    sources
+  );
   writeFileSync(join(stageDir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  writeSupportingFiles(pkg, stageDir);
+  writePackageDocuments(pkg, stageDir, notices);
 
   if (buildResult.status === 0) {
     const missingExportTargets = flattenExportTargets(manifest.exports).filter((target) => {
@@ -572,6 +579,10 @@ function dryRunPreparedPackage(pkg, stageDir, npmCacheDir, options) {
 }
 
 export function createPublishManifest(pkg, options) {
+  return preparePublishManifest(pkg, options, getThirdPartyNoticeFiles(pkg), protoSourceFiles(pkg));
+}
+
+function preparePublishManifest(pkg, options, notices, sources) {
   const { version, access, packageVersions = new Map() } = options;
   const manifest = JSON.parse(JSON.stringify(pkg.manifest));
 
@@ -581,13 +592,7 @@ export function createPublishManifest(pkg, options) {
 
   manifest.version = version ?? manifest.version;
   manifest.license ??= readRootLicenseId();
-  const files = [
-    'dist',
-    'README.md',
-    'LICENSE',
-    ...getThirdPartyNoticeFiles(pkg),
-    ...protoSourceFiles(pkg),
-  ];
+  const files = ['dist', 'README.md', 'LICENSE', ...notices, ...sources];
   if (manifest.bin && !files.includes('bin')) files.push('bin');
   manifest.files = files;
   manifest.publishConfig = {
@@ -689,6 +694,10 @@ function sanitizePackageName(name) {
 
 export function writeSupportingFiles(pkg, stageDir) {
   writeProtoSourceFiles(pkg, stageDir);
+  writePackageDocuments(pkg, stageDir, getThirdPartyNoticeFiles(pkg));
+}
+
+function writePackageDocuments(pkg, stageDir, notices) {
   if (pkg.localReadme) {
     copyFileSync(pkg.localReadme, join(stageDir, 'README.md'));
   } else if (existsSync(ROOT_README)) {
@@ -702,7 +711,7 @@ export function writeSupportingFiles(pkg, stageDir) {
     copyFileSync(ROOT_LICENSE, join(stageDir, 'LICENSE'));
   }
 
-  for (const noticeFile of getThirdPartyNoticeFiles(pkg)) {
+  for (const noticeFile of notices) {
     copyFileSync(join(pkg.dir, noticeFile), join(stageDir, noticeFile));
   }
 }
