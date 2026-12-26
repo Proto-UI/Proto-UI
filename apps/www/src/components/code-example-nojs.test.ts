@@ -41,3 +41,20 @@ it('renders source expanded before hydration and localizes the disclosure name',
   expect(source).toContain("expandLabel = isChinese ? '展开代码' : 'View code'");
   expect(source).toContain('aria-label={expandLabel}');
 });
+
+it('centers the code toggle without competing with Button hover translation', () => {
+  const source = readFileSync('apps/www/src/components/PrototypePreviewer/CodePanel.astro', 'utf8');
+  const toggle = source.match(/<Button\b[^>]*\bdata-code-toggle\b[^>]*>/)?.[0];
+  const classes = toggle?.match(/class="([^"]+)"/)?.[1].split(/\s+/);
+  expect(classes).toEqual(expect.arrayContaining(['absolute', 'inset-0', 'm-auto', 'w-fit']));
+  expect(classes).not.toContain('bottom-1/2');
+  expect(classes).not.toContain('-translate-x-1/2');
+});
+
+it('preserves explicit site Button positioning when a hit envelope adds relative', () => {
+  const source = readFileSync('apps/www/src/styles/site-library-family.css', 'utf8');
+  const css = source.replace(/\s+/g, ' ');
+  for (const position of ['absolute', 'fixed', 'sticky']) {
+    expect(css).toContain(`[data-site-button][class~='${position}'] { position: ${position}; }`);
+  }
+});
