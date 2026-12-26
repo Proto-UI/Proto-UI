@@ -87,6 +87,17 @@ it('AlertDialogContent swells and glows as one body when holding the panel or it
 
   point(action, 'pointerup', { clientX: 200, clientY: 200 });
   await vi.waitFor(() => expect(Number(size())).toBeLessThan(1.001));
+
+  // Window blur cancels an active press (press.cancel) on both panel and buttons.
+  point(content, 'pointerdown', { clientX: 160, clientY: 160 });
+  await vi.waitFor(() => expect(Number(size())).toBeGreaterThan(1.013));
+  window.dispatchEvent(new Event('blur'));
+  await vi.waitFor(() => expect(Number(size())).toBeLessThan(1.001));
+
+  point(action, 'pointerdown', { clientX: 200, clientY: 200 });
+  await vi.waitFor(() => expect(Number(size())).toBeGreaterThan(1.013));
+  window.dispatchEvent(new Event('blur'));
+  await vi.waitFor(() => expect(Number(size())).toBeLessThan(1.001));
 });
 
 it('DialogContent swells and glows when holding DialogClose and respects reduced motion', async () => {

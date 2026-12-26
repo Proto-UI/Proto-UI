@@ -54,4 +54,10 @@ it('holding the sheet grabber handle also swells the sheet without lighting it',
   expect(sheet.hasAttribute('data-touch-light')).toBe(false);
   point(handle, 'pointerup');
   await vi.waitFor(() => expect(Number(size())).toBeLessThan(1.001));
+
+  // Window blur cancels an active grabber press via press.cancel.
+  point(handle, 'pointerdown');
+  await vi.waitFor(() => expect(Number(size())).toBeGreaterThan(1.008));
+  window.dispatchEvent(new Event('blur'));
+  await vi.waitFor(() => expect(Number(size())).toBeLessThan(1.001));
 });

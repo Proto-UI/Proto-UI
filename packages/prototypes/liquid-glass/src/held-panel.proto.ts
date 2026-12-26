@@ -62,6 +62,7 @@ export const asHeldDialog: AsHook<object> = defineAsHook<object>({
     def.event.on('pointer.up', release);
     def.event.on('pointer.leave', release);
     def.event.on('pointer.cancel', release);
+    def.event.on('press.cancel', release);
     def.lifecycle.onUnmounted(release);
     def.view.motion({
       scale: def.derive('dialogScale', (read) =>
@@ -102,6 +103,7 @@ export const asHeldDialogPart: AsHook<object> = defineAsHook<object>({
     def.event.on('pointer.down', tellHold);
     def.event.on('pointer.up', tellRelease);
     def.event.on('pointer.cancel', tellRelease);
+    def.event.on('press.cancel', tellRelease);
     return {};
   },
 });
@@ -131,6 +133,7 @@ export const asHeldSheet: AsHook<object> = defineAsHook<object>({
     def.event.on('pointer.up', letGo);
     def.event.on('pointer.leave', letGo);
     def.event.on('pointer.cancel', letGo);
+    def.event.on('press.cancel', letGo);
     def.lifecycle.onUnmounted(letGo);
     def.view.motion({
       scale: def.derive('sheetScale', (read) =>
@@ -160,6 +163,7 @@ export const asHeldSheetPart: AsHook<object> = defineAsHook<object>({
     def.event.on('pointer.up', tellRelease);
     def.event.on('pointer.leave', tellRelease);
     def.event.on('pointer.cancel', tellRelease);
+    def.event.on('press.cancel', tellRelease);
     return {};
   },
 });
