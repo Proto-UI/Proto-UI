@@ -10,7 +10,7 @@ import {
   type ReservedHostProp,
   type TargetDescription,
 } from './target-description.ts';
-import { lowerDomains } from './domains.ts';
+import { lowerDomains, materializeBodyDeclarations } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
   capabilityActionIds,
@@ -1018,10 +1018,11 @@ const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, CachedAnalysis>>
  * as unexpressed gives a warning.
  */
 function dropUnusedFacts(
-  ir: ComponentIR,
+  authored: ComponentIR,
   { name: target, realizations }: TargetDescription,
   warnings: ComponentIRDiagnostic[]
 ): ComponentIR {
+  const ir = materializeBodyDeclarations(authored);
   let changed = false;
   const trim = <T extends ComponentBody>(body: T): T => {
     const warn = (fact: string, reason: string, source: SourceSpan) => {
@@ -1099,9 +1100,12 @@ function dropUnusedFacts(
       if (roleReason) warn(`accessible ${roleName} role`, roleReason, cap.source);
       if (inputs.length === cap.inputs.length && kept.length === relations.length && !roleReason)
         return cap;
-      const { relations: _, ...meta } = cap.meta ?? {};
-      if (roleReason) delete meta.role;
-      return { ...cap, inputs, meta: kept.length ? { ...meta, relations: kept } : meta };
+      const meta: NonNullable<typeof cap.meta> = {};
+      if (roleName !== undefined && !roleReason) meta.role = roleName;
+      if (cap.meta?.nameFromContent !== undefined) meta.nameFromContent = cap.meta.nameFromContent;
+      if (cap.meta?.parts !== undefined) meta.parts = cap.meta.parts;
+      if (kept.length) meta.relations = kept;
+      return { ...cap, inputs, meta };
     });
     if (
       capabilities.length === body.capabilities.length &&
