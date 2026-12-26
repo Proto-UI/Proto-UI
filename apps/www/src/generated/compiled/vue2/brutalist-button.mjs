@@ -3,7 +3,7 @@
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";
-import{hasVueProp,prevProp,readBool,readCallback,readFallbackBool,readFallbackEnum,readText,retainInputs}from"@proto.ui/compiler/support/values";
+import{prevProp,readBool,readCallback,readFallbackBool,readFallbackEnum,readText,retainInputs,vue2Inputs}from"@proto.ui/compiler/support/values";
 function bind(runtime,dom){const Vue=runtime;function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.
 key===" "}const $tw=new Map([["main",[59,27]],["mint",[60,25]],["lavender",[61,23]],["coral",[62,21]],["sky",[63,18]]]),$tokens=["se\
 lect-none","group/brutalist-button","inline-flex","shrink-0","items-center","justify-center","gap-2","font-sans","font-medium","roun\
@@ -18,88 +18,89 @@ e-translate-1","translate-x-1","translate-y-1","shadow-[0_0_0_0_#000]","outline-
 set-background","pointer-events-none","opacity-50"],$groups=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,13,14,15,16,17,12,16,17,16,17,16,17,16,
 17,16,17,16,17,18,19,20,21,18,22,23,24,18,25,26,27,28,29,30,31,32,24,25,18,24,25,26,27,24,25,18,16,16,16,16,16,12,33,34,12,14,15,35,
 36,33,34,12,37,38,39,40,41,42,43],BrutalistButtonKey=Symbol(),readBrutalistButtonOwner=vm=>vm[BrutalistButtonKey];return Vue.extend(
-{name:"BrutalistButton",props:{disabled:{type:null,default:!1},variant:{type:null,default:void 0},color:{type:null,default:void 0},size:{
-type:null,default:void 0},wrap:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},preferenceSource:{type:null,default:void 0},
-styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},data(){const $vm=this,$readInputs=retainInputs(
-$prev=>({disabled:$vm.disabled===void 0?!1:readBool($vm.disabled,"BrutalistButton.disabled"),variant:readFallbackEnum(hasVueProp($vm.
-$options.propsData,"variant"),$vm.variant,prevProp($prev,"variant"),"solid",["solid","surface","destructive","noShadow"]),color:readFallbackEnum(
-hasVueProp($vm.$options.propsData,"color"),$vm.color,prevProp($prev,"color"),"main",["main","mint","lavender","coral","sky"]),size:readFallbackEnum(
-hasVueProp($vm.$options.propsData,"size"),$vm.size,prevProp($prev,"size"),"default",["default","xs","sm","lg","icon","icon-xs","icon\
--sm","icon-lg"]),wrap:readFallbackBool(hasVueProp($vm.$options.propsData,"wrap"),$vm.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:$vm.
-puiTriggerParent,preferenceSource:$vm.preferenceSource})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,
-focusVisible=!1,preference_reducedMotion=Vue.observable({value:"unknown"}),disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=Vue.
-observable({value:Object.freeze({"st_focused:10":focused,"st_focusVisible:11":focusVisible})}),stateCell_2=Vue.observable({value:Object.
-freeze({"st_disabled:3":disabled,"st_hovered:7":hovered,"st_pressed:15":pressed})}),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget(),
-$preferences=new PreferenceObserver(["preference.reducedMotion"]);function clearTransientInteraction($dispatch=dispatchAction){return $dispatch(
+{name:"BrutalistButton",props:{disabled:{type:null,default:!1},variant:null,color:null,size:null,wrap:null,puiTriggerParent:{type:null,
+default:void 0},preferenceSource:{type:null,default:void 0},styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,
+default:void 0}},data(){const $vm=this,$frame=vue2Inputs(Vue,$vm,"disabled","variant","color","size","wrap","puiTriggerParent","pref\
+erenceSource","styleProjection","instanceAssociations"),$readInputs=retainInputs($prev=>({disabled:$frame.value.disabled===void 0?!1:
+readBool($frame.value.disabled,"BrutalistButton.disabled"),variant:readFallbackEnum($frame.has("variant"),$frame.value.variant,prevProp(
+$prev,"variant"),"solid",["solid","surface","destructive","noShadow"]),color:readFallbackEnum($frame.has("color"),$frame.value.color,
+prevProp($prev,"color"),"main",["main","mint","lavender","coral","sky"]),size:readFallbackEnum($frame.has("size"),$frame.value.size,
+prevProp($prev,"size"),"default",["default","xs","sm","lg","icon","icon-xs","icon-sm","icon-lg"]),wrap:readFallbackBool($frame.has("\
+wrap"),$frame.value.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:$frame.value.puiTriggerParent,preferenceSource:$frame.value.preferenceSource})),
+$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,focusVisible=!1,preference_reducedMotion=Vue.observable({
+value:"unknown"}),disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=Vue.observable({value:Object.freeze({"st_focused:\
+10":focused,"st_focusVisible:11":focusVisible})}),stateCell_2=Vue.observable({value:Object.freeze({"st_disabled:3":disabled,"st_hove\
+red:7":hovered,"st_pressed:15":pressed})}),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget(),$preferences=new PreferenceObserver(
+["preference.reducedMotion"]);function clearTransientInteraction($dispatch=dispatchAction){return $dispatch($owner,()=>{let hovered_2=stateCell_2.
+value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_di\
+sabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function syncDisabled(){return dispatchAction(
+$owner,$inputs=>{let disabled_3=stateCell_2.value["st_disabled:3"],hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.
+value["st_pressed:15"];const nextDisabled=$inputs.disabled;disabled_3=nextDisabled,nextDisabled&&(hovered_2=!1,pressed_2=!1),stateCell_2.
+value=Object.freeze({"st_disabled:3":disabled_3,"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function activate(){return dispatchAction(
+$owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"],pendingEffect;if(!stateCell_2.value["st_disabled:3"])return pressed_2=!1,
+pendingEffect=[],stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":stateCell_2.value["\
+st_hovered:7"],"st_pressed:15":pressed_2}),sendSignals($owner,pendingEffect===void 0?void 0:()=>{$vm.$emit("click")})})}function preventSpace(){
+return dispatchAction($owner,()=>{})}function pointerEnter(){return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_h\
+overed:7"];stateCell_2.value["st_disabled:3"]||(hovered_2=!0),stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st\
+_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":stateCell_2.value["st_pressed:15"]})})}function pointerLeave(){return dispatchAction(
 $owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.
-value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function syncDisabled(){
-return dispatchAction($owner,$inputs=>{let disabled_3=stateCell_2.value["st_disabled:3"],hovered_2=stateCell_2.value["st_hovered:7"],
-pressed_2=stateCell_2.value["st_pressed:15"];const nextDisabled=$inputs.disabled;disabled_3=nextDisabled,nextDisabled&&(hovered_2=!1,
-pressed_2=!1),stateCell_2.value=Object.freeze({"st_disabled:3":disabled_3,"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function activate(){
-return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"],pendingEffect;if(!stateCell_2.value["st_disabled:\
-3"])return pressed_2=!1,pendingEffect=[],stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hov\
-ered:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2}),sendSignals($owner,pendingEffect===void 0?void 0:()=>{$vm.$emit(
-"click")})})}function preventSpace(){return dispatchAction($owner,()=>{})}function pointerEnter(){return dispatchAction($owner,()=>{
-let hovered_2=stateCell_2.value["st_hovered:7"];stateCell_2.value["st_disabled:3"]||(hovered_2=!0),stateCell_2.value=Object.freeze({
-"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":stateCell_2.value["st_pressed:15"]})})}function pointerLeave(){
+value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function pointerCancel(){
 return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=
 !1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pre\
-ssed:15":pressed_2})})}function pointerCancel(){return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.
-value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],
-"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function pointerDown(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.
-value["st_pressed:15"];stateCell_2.value["st_disabled:3"]||(pressed_2=!0),stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.
-value["st_disabled:3"],"st_hovered:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2})})}function pointerUp(){return dispatchAction(
-$owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.
-value["st_disabled:3"],"st_hovered:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2})})}function publishFocus(value0,value1){
-return $owner.active()?(readBool(value0,"BrutalistButton.publishFocus.value0"),readBool(value1,"BrutalistButton.publishFocus.value1"),
-dispatchAction($owner,()=>{let focused_2=stateCell.value["st_focused:10"],focusVisible_2=stateCell.value["st_focusVisible:11"];focused_2=
-value0,focusVisible_2=value1,stateCell.value=Object.freeze({"st_focused:10":focused_2,"st_focusVisible:11":focusVisible_2})})):disposed}
-function publishPreferences(value0){return $owner.active()?(readText(value0,"BrutalistButton.publishPreferences.value0"),dispatchAction(
-$owner,()=>{let preference_reducedMotion_2=preference_reducedMotion.value;preference_reducedMotion_2=value0,preference_reducedMotion.
-value=preference_reducedMotion_2})):disposed}const $labelParticipant=createLabelParticipant(),$viewEpoch=bindViewEpoch((_root,$signal)=>{
-$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>{const $inputs=$owner.
-read();return!(stateCell_2.value["st_disabled:3"]||$inputs.disabled)},$triggerRoute),$preferences.attach(_root,$signal,$preferenceValues=>{
-observeNativeAction(publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource),_root.ownerDocument.defaultView?.addEventListener(
-"keydown",sample=>{const snap=stateCell_2.value["st_disabled:3"],snap_2=stateCell.value["st_focused:10"],facts=keyFacts(sample);if(!$signal.
-aborted){if(preventDefault(snap_2,snap,facts)&&sample.cancelable){if($signal.aborted)return;sample.preventDefault()}$signal.aborted||
-observeNativeAction(preventSpace())}},{signal:$signal}),_root.addEventListener("pointerenter",()=>{observeNativeAction(pointerEnter())},
-{signal:$signal}),_root.addEventListener("pointerleave",()=>{observeNativeAction(pointerLeave())},{signal:$signal}),_root.addEventListener(
-"pointercancel",()=>{observeNativeAction(pointerCancel())},{signal:$signal}),_root.addEventListener("pointerdown",()=>{observeNativeAction(
-pointerDown())},{signal:$signal}),_root.addEventListener("pointerup",()=>{observeNativeAction(pointerUp())},{signal:$signal}),$triggerRoute.
-attach(_root,$signal,$owner.read().puiTriggerParent,!0,{commit:[()=>{observeNativeAction(activate())}],cancel:[()=>{observeNativeAction(
-clearTransientInteraction())}]},()=>!stateCell_2.value["st_disabled:3"]),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},
-(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st_disabled:3"]||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":
-"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.value["st_disabled:3"]||observeNativeAction(activate())))},$triggerRoute)},
-()=>observeCallback(clearTransientInteraction(dispatchViewCleanup)));return Object.defineProperty($vm,BrutalistButtonKey,{value:{render:h=>{
-const $renderInputs=$owner.read(),$t=[];if($t.push(0,1,2,3,4,5,6,7,8,9,10,11,12),preference_reducedMotion.value==="no-preference"?$t.
-push(14,15,16):$t.push(13),$renderInputs.color==="main"?$renderInputs.variant==="solid"?$t.push(9,10,11,12,7,8,26,27):$renderInputs.
-variant==="noShadow"&&$t.push(26,27,19):$renderInputs.color==="mint"?$renderInputs.variant==="solid"?$t.push(9,10,11,12,7,8,24,25):$renderInputs.
-variant==="noShadow"&&$t.push(24,25,19):$renderInputs.color==="lavender"?$renderInputs.variant==="solid"?$t.push(9,10,11,12,7,8,22,23):
-$renderInputs.variant==="noShadow"&&$t.push(22,23,19):$renderInputs.color==="coral"?$renderInputs.variant==="solid"?$t.push(9,10,11,
-12,7,8,20,21):$renderInputs.variant==="noShadow"&&$t.push(20,21,19):$renderInputs.color==="sky"&&($renderInputs.variant==="solid"?$t.
-push(9,10,11,12,7,8,17,18):$renderInputs.variant==="noShadow"&&$t.push(17,18,19)),$renderInputs.variant==="surface"?$t.push(9,10,11,
-12,7,8,30,31):$renderInputs.variant==="destructive"&&$t.push(9,10,11,12,7,8,28,29),$renderInputs.size==="default"?$renderInputs.wrap?
-$t.push(56,40,57,42,43,44,45,46,47,48):$t.push(58,57,43,34):$renderInputs.size==="xs"?$renderInputs.wrap?$t.push(52,40,53,54,55,44,45,
-46,47,48):$t.push(36,53,55,34):$renderInputs.size==="sm"?$renderInputs.wrap?$t.push(49,40,50,42,43,44,45,46,47,48):$t.push(51,50,43,
-34):$renderInputs.size==="lg"?$renderInputs.wrap?$t.push(39,40,41,42,43,44,45,46,47,48):$t.push(32,41,43,34):$renderInputs.size==="i\
-con"?$t.push(38,34):$renderInputs.size==="icon-xs"?$t.push(36,37,34):$renderInputs.size==="icon-sm"?$t.push(35,34):$renderInputs.size===
-"icon-lg"&&$t.push(32,33,34),stateCell_2.value["st_hovered:7"]&&$renderInputs.variant!=="noShadow")$t.push(65,66,67,68,69,70,71);else if($renderInputs.
-variant==="noShadow"){if(stateCell_2.value["st_hovered:7"]||stateCell_2.value["st_pressed:15"]){const $m=$tw.get($renderInputs.color);
-$m&&$t.push(...$m)}stateCell_2.value["st_pressed:15"]&&$t.push(64)}stateCell_2.value["st_pressed:15"]&&$renderInputs.variant!=="noSh\
-adow"&&$t.push(72,73,74,68,69,70,71),stateCell.value["st_focusVisible:11"]&&$t.push(75,76,77,78,79),stateCell_2.value["st_disabled:3"]&&
-$t.push(80,81);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{class:[...$merged.values()].
-join(" "),style:readCallback($vm.styleProjection,"BrutalistButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.value["st_\
-disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_foc\
-usVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),attrs:{tabindex:String($renderInputs.disabled?-1:0),role:"button","aria\
--disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"}},[...$vm.$slots.default??[]])},handle:Object.
-freeze({get disabled(){return $owner.read(),stateCell_2.value["st_disabled:3"]},get hovered(){return $owner.read(),stateCell_2.value["\
-st_hovered:7"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.read(),stateCell.
-value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:15"]},focusSelf(options){$focusTarget.
-focusSelf(options)}}),created(){$vm.$watch(()=>[$vm.preferenceSource],()=>$preferences.update($vm.preferenceSource),{immediate:!0}),
-$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{$before.disabled!==$after.disabled&&observeCallback(
-syncDisabled())}))),$vm.$watch(()=>[$vm.instanceAssociations,$vm.instanceAssociations?.controlLabel],()=>$labelParticipant.update($vm.
-instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el),observeNativeAction(syncDisabled())},activated(){$viewEpoch($vm.
-$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.release()}}}}),{}},render(h){return readBrutalistButtonOwner(
-this).render(h)},computed:{handle(){return readBrutalistButtonOwner(this).handle}},created(){readBrutalistButtonOwner(this).created()},
-mounted(){readBrutalistButtonOwner(this).mounted()},activated(){readBrutalistButtonOwner(this).activated()},deactivated(){readBrutalistButtonOwner(
-this).deactivated()},beforeDestroy(){readBrutalistButtonOwner(this).beforeDestroy()}})}export{bind as default};
+ssed:15":pressed_2})})}function pointerDown(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];stateCell_2.
+value["st_disabled:3"]||(pressed_2=!0),stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hover\
+ed:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2})})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.
+value["st_pressed:15"];pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:\
+7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2})})}function publishFocus(value0,value1){return $owner.active()?(readBool(
+value0,"BrutalistButton.publishFocus.value0"),readBool(value1,"BrutalistButton.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.
+value["st_focused:10"],focusVisible_2=stateCell.value["st_focusVisible:11"];focused_2=value0,focusVisible_2=value1,stateCell.value=Object.
+freeze({"st_focused:10":focused_2,"st_focusVisible:11":focusVisible_2})})):disposed}function publishPreferences(value0){return $owner.
+active()?(readText(value0,"BrutalistButton.publishPreferences.value0"),dispatchAction($owner,()=>{let preference_reducedMotion_2=preference_reducedMotion.
+value;preference_reducedMotion_2=value0,preference_reducedMotion.value=preference_reducedMotion_2})):disposed}const $labelParticipant=createLabelParticipant(),
+$viewEpoch=bindViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,
+visible)),()=>{const $inputs=$owner.read();return!(stateCell_2.value["st_disabled:3"]||$inputs.disabled)},$triggerRoute),$preferences.
+attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource),
+_root.ownerDocument.defaultView?.addEventListener("keydown",sample=>{const snap=stateCell_2.value["st_disabled:3"],snap_2=stateCell.
+value["st_focused:10"],facts=keyFacts(sample);if(!$signal.aborted){if(preventDefault(snap_2,snap,facts)&&sample.cancelable){if($signal.
+aborted)return;sample.preventDefault()}$signal.aborted||observeNativeAction(preventSpace())}},{signal:$signal}),_root.addEventListener(
+"pointerenter",()=>{observeNativeAction(pointerEnter())},{signal:$signal}),_root.addEventListener("pointerleave",()=>{observeNativeAction(
+pointerLeave())},{signal:$signal}),_root.addEventListener("pointercancel",()=>{observeNativeAction(pointerCancel())},{signal:$signal}),
+_root.addEventListener("pointerdown",()=>{observeNativeAction(pointerDown())},{signal:$signal}),_root.addEventListener("pointerup",()=>{
+observeNativeAction(pointerUp())},{signal:$signal}),$triggerRoute.attach(_root,$signal,$owner.read().puiTriggerParent,!0,{commit:[()=>{
+observeNativeAction(activate())}],cancel:[()=>{observeNativeAction(clearTransientInteraction())}]},()=>!stateCell_2.value["st_disabl\
+ed:3"]),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st\
+_disabled:3"]||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.
+value["st_disabled:3"]||observeNativeAction(activate())))},$triggerRoute)},()=>observeCallback(clearTransientInteraction(dispatchViewCleanup)));
+return Object.defineProperty($vm,BrutalistButtonKey,{value:{render:h=>{const $renderInputs=$owner.read(),$t=[];if($t.push(0,1,2,3,4,
+5,6,7,8,9,10,11,12),preference_reducedMotion.value==="no-preference"?$t.push(14,15,16):$t.push(13),$renderInputs.color==="main"?$renderInputs.
+variant==="solid"?$t.push(9,10,11,12,7,8,26,27):$renderInputs.variant==="noShadow"&&$t.push(26,27,19):$renderInputs.color==="mint"?$renderInputs.
+variant==="solid"?$t.push(9,10,11,12,7,8,24,25):$renderInputs.variant==="noShadow"&&$t.push(24,25,19):$renderInputs.color==="lavende\
+r"?$renderInputs.variant==="solid"?$t.push(9,10,11,12,7,8,22,23):$renderInputs.variant==="noShadow"&&$t.push(22,23,19):$renderInputs.
+color==="coral"?$renderInputs.variant==="solid"?$t.push(9,10,11,12,7,8,20,21):$renderInputs.variant==="noShadow"&&$t.push(20,21,19):
+$renderInputs.color==="sky"&&($renderInputs.variant==="solid"?$t.push(9,10,11,12,7,8,17,18):$renderInputs.variant==="noShadow"&&$t.push(
+17,18,19)),$renderInputs.variant==="surface"?$t.push(9,10,11,12,7,8,30,31):$renderInputs.variant==="destructive"&&$t.push(9,10,11,12,
+7,8,28,29),$renderInputs.size==="default"?$renderInputs.wrap?$t.push(56,40,57,42,43,44,45,46,47,48):$t.push(58,57,43,34):$renderInputs.
+size==="xs"?$renderInputs.wrap?$t.push(52,40,53,54,55,44,45,46,47,48):$t.push(36,53,55,34):$renderInputs.size==="sm"?$renderInputs.wrap?
+$t.push(49,40,50,42,43,44,45,46,47,48):$t.push(51,50,43,34):$renderInputs.size==="lg"?$renderInputs.wrap?$t.push(39,40,41,42,43,44,45,
+46,47,48):$t.push(32,41,43,34):$renderInputs.size==="icon"?$t.push(38,34):$renderInputs.size==="icon-xs"?$t.push(36,37,34):$renderInputs.
+size==="icon-sm"?$t.push(35,34):$renderInputs.size==="icon-lg"&&$t.push(32,33,34),stateCell_2.value["st_hovered:7"]&&$renderInputs.variant!==
+"noShadow")$t.push(65,66,67,68,69,70,71);else if($renderInputs.variant==="noShadow"){if(stateCell_2.value["st_hovered:7"]||stateCell_2.
+value["st_pressed:15"]){const $m=$tw.get($renderInputs.color);$m&&$t.push(...$m)}stateCell_2.value["st_pressed:15"]&&$t.push(64)}stateCell_2.
+value["st_pressed:15"]&&$renderInputs.variant!=="noShadow"&&$t.push(72,73,74,68,69,70,71),stateCell.value["st_focusVisible:11"]&&$t.
+push(75,76,77,78,79),stateCell_2.value["st_disabled:3"]&&$t.push(80,81);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],
+$tokens[$i]);return h("div",{class:[...$merged.values()].join(" "),style:readCallback($frame.value.styleProjection,"BrutalistButton.\
+styleProjection")?.(Object.freeze({disabled:stateCell_2.value["st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.
+value["st_focused:10"],focusVisible:stateCell.value["st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),attrs:{tabindex:String(
+$renderInputs.disabled?-1:0),role:"button","aria-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"\
+activate"}},[...$vm.$slots.default??[]])},handle:Object.freeze({get disabled(){return $owner.read(),stateCell_2.value["st_disabled:3"]},
+get hovered(){return $owner.read(),stateCell_2.value["st_hovered:7"]},get focused(){return $owner.read(),stateCell.value["st_focused\
+:10"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.
+value["st_pressed:15"]},focusSelf(options){$focusTarget.focusSelf(options)}}),created(){$vm.$watch(()=>[$frame.value.preferenceSource],
+()=>$preferences.update($frame.value.preferenceSource),{immediate:!0}),$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction(
+$owner,()=>{$before.disabled!==$after.disabled&&observeCallback(syncDisabled())}))),$vm.$watch(()=>[$frame.value.instanceAssociations,
+$frame.value.instanceAssociations?.controlLabel],()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0})},mounted(){
+$viewEpoch($vm.$el),observeNativeAction(syncDisabled())},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){
+try{$viewEpoch(null)}finally{$owner.release()}}}}),{}},render(h){return readBrutalistButtonOwner(this).render(h)},computed:{handle(){
+return readBrutalistButtonOwner(this).handle}},created(){readBrutalistButtonOwner(this).created()},mounted(){readBrutalistButtonOwner(
+this).mounted()},activated(){readBrutalistButtonOwner(this).activated()},deactivated(){readBrutalistButtonOwner(this).deactivated()},
+beforeDestroy(){readBrutalistButtonOwner(this).beforeDestroy()}})}export{bind as default};

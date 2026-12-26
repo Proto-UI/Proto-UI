@@ -3,40 +3,36 @@
 import{LiveInputs,committed,deferAction,dispatchAction,disposed,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{bindViewEpoch}from"@proto.ui/compiler/support/elements";import{createImageView}from"@proto.ui/compiler/support/native-controls";
 import{colorSchemeObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
-import{hasVueProp,prevProp,readCallback,readFallbackEnum,readFallbackText,readText,retainInputs}from"@proto.ui/compiler/support/values";
+import{prevProp,readCallback,readFallbackEnum,readFallbackText,readText,retainInputs,vue2Inputs}from"@proto.ui/compiler/support/values";
 function bind(runtime,dom){const Vue=runtime;function decorative(a11yMode_2){return a11yMode_2==="decorative"}function source(source_3,a11yMode_2,alternativeText_2){
 const requested=source_3,isDecorative=decorative(a11yMode_2),hasAlt=alternativeText_2!=="";return requested!==""&&(isDecorative?!hasAlt:
 hasAlt)?requested:""}const BrutalistImageRootKey=Symbol(),readBrutalistImageRootOwner=vm=>vm[BrutalistImageRootKey];return Vue.extend(
-{name:"BrutalistImageRoot",props:{source:{type:null,default:void 0},a11yMode:{type:null,default:void 0},alternativeText:{type:null,default:void 0},
-fit:{type:null,default:void 0},preferenceSource:{type:null,default:void 0},styleProjection:{type:null,default:void 0}},data(){const $vm=this,
-$readProps=()=>Object.freeze({source:$vm.source,a11yMode:$vm.a11yMode,alternativeText:$vm.alternativeText,fit:$vm.fit,preferenceSource:$vm.
-preferenceSource,styleProjection:$vm.styleProjection}),publishedProps=Vue.observable({value:$readProps()}),$owner=new LiveInputs(retainInputs(
-$prev=>({source:readFallbackText(hasVueProp($vm.$options.propsData,"source"),publishedProps.value.source,prevProp($prev,"source"),""),
-a11yMode:readFallbackEnum(hasVueProp($vm.$options.propsData,"a11yMode","a11y-mode"),publishedProps.value.a11yMode,prevProp($prev,"a1\
-1yMode"),"informative",["informative","decorative"]),alternativeText:readFallbackText(hasVueProp($vm.$options.propsData,"alternative\
-Text","alternative-text"),publishedProps.value.alternativeText,prevProp($prev,"alternativeText"),""),fit:readFallbackEnum(hasVueProp(
-$vm.$options.propsData,"fit"),publishedProps.value.fit,prevProp($prev,"fit"),"contain",["contain","cover","fill"]),preferenceSource:publishedProps.
-value.preferenceSource})));$owner.read();const preference_colorScheme=Vue.observable({value:"unknown"}),loadingStatus=Vue.observable(
-{value:"idle"}),$preferences=colorSchemeObserver(),$nativeControl=createImageView();function handleStatus(status){return $owner.active()?
-(readText(status,"BrutalistImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatus.value,pendingEffect;
-const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=status,pendingEffect=[Object.freeze({source:source(
-$inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],loadingStatus.value=loadingStatus_2,sendSignals($owner,
-pendingEffect===void 0?void 0:()=>{$vm.$emit("loading-status-change",pendingEffect[0])})})):disposed}function publishPreferences(value0){
+{name:"BrutalistImageRoot",props:{source:null,a11yMode:null,alternativeText:null,fit:null,preferenceSource:{type:null,default:void 0},
+styleProjection:{type:null,default:void 0}},data(){const $vm=this,$frame=vue2Inputs(Vue,$vm,"source","a11yMode","alternativeText","f\
+it","preferenceSource","styleProjection"),$owner=new LiveInputs(retainInputs($prev=>({source:readFallbackText($frame.has("source"),$frame.
+value.source,prevProp($prev,"source"),""),a11yMode:readFallbackEnum($frame.has("a11yMode"),$frame.value.a11yMode,prevProp($prev,"a11\
+yMode"),"informative",["informative","decorative"]),alternativeText:readFallbackText($frame.has("alternativeText"),$frame.value.alternativeText,
+prevProp($prev,"alternativeText"),""),fit:readFallbackEnum($frame.has("fit"),$frame.value.fit,prevProp($prev,"fit"),"contain",["cont\
+ain","cover","fill"]),preferenceSource:$frame.value.preferenceSource})));$owner.read();const preference_colorScheme=Vue.observable({
+value:"unknown"}),loadingStatus=Vue.observable({value:"idle"}),$preferences=colorSchemeObserver(),$nativeControl=createImageView();function handleStatus(status){
+return $owner.active()?(readText(status,"BrutalistImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatus.
+value,pendingEffect;const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=status,pendingEffect=[Object.
+freeze({source:source($inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],loadingStatus.value=loadingStatus_2,
+sendSignals($owner,pendingEffect===void 0?void 0:()=>{$vm.$emit("loading-status-change",pendingEffect[0])})})):disposed}function publishPreferences(value0){
 if(!$owner.active())return disposed;readText(value0,"BrutalistImageRoot.publishPreferences.value0");const $run=()=>(preference_colorScheme.
 value=value0,committed);return deferAction?deferAction($owner,$run):$run()}const $viewEpoch=bindViewEpoch((_root,$signal)=>{$preferences.
 attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource),
 $nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(handleStatus($facts))})});return Object.defineProperty($vm,BrutalistImageRootKey,
 {value:{render:h=>{const $renderInputs=$owner.read();return h("img",{class:mergeTwTokensV0(["block","max-w-full","h-auto","rounded-b\
 ase","border-2","border-black","shadow-[4px_4px_0_0_#000]",...preference_colorScheme.value==="dark"?["border-foreground","shadow-[4p\
-x_4px_0_0_var(--pui-foreground)]"]:[]]).tokens.join(" "),style:readCallback(publishedProps.value.styleProjection,"BrutalistImageRoot\
-.styleProjection")?.(Object.freeze({source:source($renderInputs.source,$renderInputs.a11yMode,$renderInputs.alternativeText),loadingStatus:loadingStatus.
+x_4px_0_0_var(--pui-foreground)]"]:[]]).tokens.join(" "),style:readCallback($frame.value.styleProjection,"BrutalistImageRoot.stylePr\
+ojection")?.(Object.freeze({source:source($renderInputs.source,$renderInputs.a11yMode,$renderInputs.alternativeText),loadingStatus:loadingStatus.
 value,fit:$renderInputs.fit}))},[])},handle:Object.freeze({get source(){const $inputs=$owner.read();return source($inputs.source,$inputs.
 a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatus.value},get fit(){return $owner.read().fit}}),
-created(){$vm.$watch($readProps,$next=>{publishedProps.value=$next}),$vm.$watch(()=>[publishedProps.value.preferenceSource],()=>$preferences.
-update(publishedProps.value.preferenceSource),{immediate:!0}),$vm.$watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.
-update({src:$inputs.source,alt:$inputs.alternativeText,decorative:decorative($inputs.a11yMode),fit:$inputs.fit})},{immediate:!0})},mounted(){
-$viewEpoch($vm.$el)},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){$viewEpoch(null),$owner.release()}}}),
-{}},render(h){return readBrutalistImageRootOwner(this).render(h)},computed:{handle(){return readBrutalistImageRootOwner(this).handle}},
-created(){readBrutalistImageRootOwner(this).created()},mounted(){readBrutalistImageRootOwner(this).mounted()},activated(){readBrutalistImageRootOwner(
-this).activated()},deactivated(){readBrutalistImageRootOwner(this).deactivated()},beforeDestroy(){readBrutalistImageRootOwner(this).
-beforeDestroy()}})}export{bind as default};
+created(){$vm.$watch(()=>[$frame.value.preferenceSource],()=>$preferences.update($frame.value.preferenceSource),{immediate:!0}),$vm.
+$watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.update({src:$inputs.source,alt:$inputs.alternativeText,decorative:decorative(
+$inputs.a11yMode),fit:$inputs.fit})},{immediate:!0})},mounted(){$viewEpoch($vm.$el)},activated(){$viewEpoch($vm.$el)},deactivated(){
+$viewEpoch(null)},beforeDestroy(){$viewEpoch(null),$owner.release()}}}),{}},render(h){return readBrutalistImageRootOwner(this).render(
+h)},computed:{handle(){return readBrutalistImageRootOwner(this).handle}},created(){readBrutalistImageRootOwner(this).created()},mounted(){
+readBrutalistImageRootOwner(this).mounted()},activated(){readBrutalistImageRootOwner(this).activated()},deactivated(){readBrutalistImageRootOwner(
+this).deactivated()},beforeDestroy(){readBrutalistImageRootOwner(this).beforeDestroy()}})}export{bind as default};
