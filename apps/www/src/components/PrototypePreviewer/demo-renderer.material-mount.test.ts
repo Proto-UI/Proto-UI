@@ -20,7 +20,9 @@ vi.mock('./runtimes/vue2-runtime', async (original) => {
   return { ...actual, loadVue2: async () => require('vue') };
 });
 const cleanups: Array<() => void | Promise<void>> = [];
-beforeAll(() => loadPrototypes(['liquid-glass-button', 'liquid-glass-toggle']));
+beforeAll(() =>
+  loadPrototypes(['liquid-glass-button', 'liquid-glass-toggle', 'liquid-glass-input-root'])
+);
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
   document.body.replaceChildren();
@@ -133,7 +135,7 @@ it.each([true, false])(
   }
 );
 
-it.each(['liquid-glass-button', 'liquid-glass-toggle'])(
+it.each(['liquid-glass-button', 'liquid-glass-toggle', 'liquid-glass-input-root'])(
   '%s 只为可切换或自动材质保留场景宿主',
   async (prototypeId) => {
     const scene = scope();
@@ -152,6 +154,14 @@ it.each(['liquid-glass-button', 'liquid-glass-toggle'])(
     cleanups.push(result.destroy);
     expect(scene.host.querySelectorAll(`wc-${prototypeId}`)).toHaveLength(1);
     expect(scene.host.querySelectorAll(`wc-adapter-${prototypeId}`)).toHaveLength(2);
+    if (prototypeId === 'liquid-glass-input-root') {
+      await vi.waitFor(() => expect(scene.allocations).toHaveLength(2));
+      const editors = scene.host.querySelectorAll(
+        `wc-adapter-${prototypeId} > input[part="control"]`
+      );
+      expect(editors).toHaveLength(2);
+      scene.allocations.forEach(({ host }, index) => expect(host).toBe(editors[index]));
+    }
     await vi.waitFor(() =>
       expect(
         scene.allocations.some((a) => a.frames.some((frame) => frame.material.slot?.version === 2))
@@ -159,6 +169,30 @@ it.each(['liquid-glass-button', 'liquid-glass-toggle'])(
     );
   }
 );
+
+it.each(['react', 'vue', 'vue2'] as const)('%s 把输入框材质提交到实际编辑器', async (runtime) => {
+  const scene = scope();
+  const result = await renderDemo({
+    runtime,
+    host: scene.host,
+    demo: {
+      type: 'demo',
+      root: {
+        kind: 'proto',
+        prototypeId: 'liquid-glass-input-root',
+        props: { defaultValue: 'Ada' },
+      },
+    },
+  });
+  cleanups.push(result.destroy);
+  await vi.waitFor(() => expect(scene.allocations).toHaveLength(1));
+  const editor = scene.host.querySelector('input');
+  expect(editor?.value).toBe('Ada');
+  expect(scene.allocations[0]!.host).toBe(editor);
+  expect(scene.allocations[0]!.frames.at(-1)?.material.candidates).toEqual([
+    { intent: 'liquid-glass', variant: 'regular' },
+  ]);
+});
 
 describe('Vue2 formal Previewer material mount ancestry', () => {
   it.each([false, true])(

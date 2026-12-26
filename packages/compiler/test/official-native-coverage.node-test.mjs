@@ -217,6 +217,8 @@ const targets = {
       'liquid-glass/button/button motion',
       'liquid-glass/combobox/trigger motion',
       'liquid-glass/dropdown/trigger motion',
+      'liquid-glass/form/reset motion',
+      'liquid-glass/form/submit motion',
       'liquid-glass/popover/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/slider/thumb motion',
@@ -288,6 +290,8 @@ const targets = {
       'liquid-glass/button/button motion',
       'liquid-glass/combobox/trigger motion',
       'liquid-glass/dropdown/trigger motion',
+      'liquid-glass/form/reset motion',
+      'liquid-glass/form/submit motion',
       'liquid-glass/popover/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/slider/thumb motion',
@@ -787,6 +791,17 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       if (compiles) {
         assert.deepEqual([...modules.keys()].sort(), compiles.toSorted());
         assert.deepEqual(warned.sort(), (warns ?? []).toSorted());
+        const input = modules.get('liquid-glass/input/root');
+        if (target === 'flutter') {
+          assert.match(
+            input,
+            /return ProtoGlass\([\s\S]*?child: TextField\(\s*controller: _textCtrl/
+          );
+          assert.match(input, /puiGlassMatches\.length != 1/);
+        } else {
+          assert.match(input, /text_control_a11y\(\s*p::glass::glass\(/);
+          assert.match(input, /self\.text_control\.element\(&self\.focus_handle\)/);
+        }
         for (const [code, ids] of Object.entries(rejects ?? {}))
           for (const id of ids) assert.ok((rejected[code] ?? []).includes(id), `${id}: ${code}`);
         return;

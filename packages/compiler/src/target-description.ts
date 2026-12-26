@@ -148,7 +148,7 @@ const gpui = {
   presence: { ...native, inputs: ['present'], modes: ['immediate'], callback: 'none' },
   material: {
     ...translated('Paint measured glass from the background that the application states.'),
-    roots: ['element'],
+    roots: ['element', 'native-control'],
     metadata: ['material'],
     callback: 'none',
   },
@@ -264,7 +264,7 @@ const flutter = {
   },
   material: {
     ...translated('Paint measured glass over the in-app backdrop through ProtoGlass.'),
-    roots: ['element'],
+    roots: ['element', 'native-control'],
     metadata: ['material'],
     callback: 'none',
   },

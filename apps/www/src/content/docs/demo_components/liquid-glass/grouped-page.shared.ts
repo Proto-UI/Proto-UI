@@ -25,3 +25,13 @@ export function groupCard(children: DemoChild[], layout = 'grid gap-4 p-4'): Dem
     children,
   };
 }
+
+/** 编辑器直接从插画取样，分组只提供一层可降级的底色。 */
+export function editorGroup(children: DemoChild[]): DemoNode {
+  return {
+    kind: 'box',
+    className:
+      'mx-auto grid w-full max-w-md min-w-0 grid-cols-1 gap-4 rounded-[26px] bg-white/65 p-4 text-foreground dark:bg-[#1c1c1e]/65 contrast-more:bg-white dark:contrast-more:bg-[#1c1c1e] [@media(prefers-reduced-transparency:reduce)]:bg-white dark:[@media(prefers-reduced-transparency:reduce)]:bg-[#1c1c1e]',
+    children,
+  };
+}

@@ -940,10 +940,13 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     click(reset);
     await flush();
     expect(root.getExposes().getValues()).toEqual({ quantity: 2, code: '12' });
-    expectNeutral(root, numberRoot, otpRoot, numberControl, otpControl, reset);
+    expectNeutral(root, numberRoot, otpRoot, numberControl, otpControl);
+    expect(latest(reset).material.candidates).toEqual([
+      { intent: 'liquid-glass', variant: 'regular' },
+    ]);
   });
 
-  it('keeps one flat Field editor whose fill marks the disabled state', async () => {
+  it('keeps one Field editor whose fill marks the disabled state', async () => {
     const root = make(field.fieldRoot, { disabled: true });
     const control = make(field.fieldControl);
     const label = make(field.fieldLabel);
@@ -956,7 +959,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(control.hasAttribute('data-disabled')).toBe(true);
     expect(control.querySelectorAll('input,textarea')).toHaveLength(1);
     expect(latest(control).style.tokens).toEqual(
-      expect.arrayContaining(['bg-field-disabled', 'text-foreground'])
+      expect.arrayContaining(['bg-muted', 'text-muted-foreground', 'cursor-not-allowed'])
     );
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
     setElementProps(root, {});
@@ -964,11 +967,18 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(control.querySelector('input')).toBe(editor);
     expect(editor.disabled).toBe(false);
     expect(latest(control).style.tokens).toEqual(
-      expect.arrayContaining(['bg-field', 'text-foreground'])
+      expect.arrayContaining(['bg-secondary', 'text-foreground'])
     );
     expect(control.hasAttribute('data-disabled')).toBe(false);
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
-    expectNeutral(root, label, control);
+    expectNeutral(root, label);
+    expect(latest(control).material.candidates).toEqual([
+      { intent: 'liquid-glass', variant: 'regular' },
+    ]);
+    setElementProps(control, { material: 'opaque' });
+    await flush();
+    expect(control.querySelector('input')).toBe(editor);
+    expect(latest(control).material.candidates).toEqual([]);
   });
 
   it('draws a Field as a row only inside Fieldset Rows', async () => {
@@ -984,7 +994,10 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     document.body.append(rows, outside.root);
     await flush();
     expect(latest(inside.root).style.tokens).toContain('min-h-[52px]');
-    expect(latest(inside.control).style.tokens).toContain('bg-transparent');
+    expect(latest(inside.control).style.tokens).toEqual(
+      expect.arrayContaining(['h-9', 'rounded-full', 'text-right'])
+    );
+    expect(latest(inside.control).material.candidates).toHaveLength(1);
     expect(latest(outside.root).style.tokens).not.toContain('min-h-[52px]');
     expect(latest(outside.control).style.tokens).not.toContain('bg-transparent');
   });
@@ -1036,7 +1049,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     document.body.append(rowsA, rowsB, outside);
     await flush();
     expect(latest(inside.root).style.tokens).toContain('min-h-[52px]');
-    expect(latest(inside.control).style.tokens).toContain('bg-transparent');
+    expect(latest(inside.control).style.tokens).toContain('h-9');
 
     // DOM reparent outside Rows, then drive a prop update for onUpdated to resync.
     outside.append(inside.root);
@@ -1046,8 +1059,8 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(latest(inside.root).style.tokens).not.toContain('min-h-[52px]');
     expect(latest(inside.root).style.tokens).not.toContain('gap-0');
     expect(latest(inside.root).style.tokens).toContain('gap-3');
-    expect(latest(inside.control).style.tokens).toContain('bg-field');
-    expect(latest(inside.control).style.tokens).not.toContain('bg-transparent');
+    expect(latest(inside.control).style.tokens).toContain('h-12');
+    expect(latest(inside.control).style.tokens).not.toContain('h-9');
 
     // Reparent into another Rows card (same context value) and update again.
     rowsB.append(inside.root);
@@ -1057,8 +1070,8 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(latest(inside.root).style.tokens).toContain('min-h-[52px]');
     expect(latest(inside.root).style.tokens).toContain('gap-0');
     expect(latest(inside.root).style.tokens).not.toContain('gap-2');
-    expect(latest(inside.control).style.tokens).toContain('bg-transparent');
-    expect(latest(inside.control).style.tokens).not.toContain('bg-field');
+    expect(latest(inside.control).style.tokens).toContain('h-9');
+    expect(latest(inside.control).style.tokens).not.toContain('h-12');
 
     outside.append(inside.root);
     setElementProps(inside.root, { orientation: 'vertical' });
@@ -1067,8 +1080,8 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(latest(inside.root).style.tokens).not.toContain('min-h-[52px]');
     expect(latest(inside.root).style.tokens).not.toContain('gap-0');
     expect(latest(inside.root).style.tokens).toContain('gap-2');
-    expect(latest(inside.control).style.tokens).toContain('bg-field');
-    expect(latest(inside.control).style.tokens).not.toContain('bg-transparent');
+    expect(latest(inside.control).style.tokens).toContain('h-12');
+    expect(latest(inside.control).style.tokens).not.toContain('h-9');
   });
 
   it('emits only gap-0 for Field and Form Field rows without gap-2 or gap-3 conflicts', async () => {

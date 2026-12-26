@@ -5,12 +5,15 @@ import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, d
 import { createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type LiquidGlassInputRootInputMode = ("" | "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search");
 type LiquidGlassInputRootEnterKeyHint = ("" | "enter" | "done" | "go" | "next" | "previous" | "search" | "send");
+type LiquidGlassInputRootMaterial = ("auto" | "opaque");
 interface LiquidGlassInputRootEvents {
     readonly valueChange: globalThis.CustomEvent<Data4>;
     readonly change: globalThis.CustomEvent<Data2>;
@@ -137,7 +140,7 @@ type LiquidGlassInputRootView = {
 class LiquidGlassInputRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "required", "name", "autoComplete", "minLength", "maxLength", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "required", "name", "autoComplete", "minLength", "maxLength", "labelledBy", "describedBy", "material", "preferenceSource", "materialProvider", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -268,12 +271,31 @@ class LiquidGlassInputRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
+    #in_material: LiquidGlassInputRootMaterial | undefined;
+    #has_material = false;
+    get material(): LiquidGlassInputRootMaterial | undefined {
+        return this.#in_material;
+    }
+    set material(value: LiquidGlassInputRootMaterial | undefined) {
+        this.#has_material = true;
+        this.#in_material = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
     #in_preferenceSource: WebPreferenceSource | undefined;
     get preferenceSource(): WebPreferenceSource | undefined {
         return this.#in_preferenceSource;
     }
     set preferenceSource(value: WebPreferenceSource | undefined) {
         this.#in_preferenceSource = value;
+        this.#invalidate?.();
+    }
+    #in_materialProvider: MaterialHostProvider | undefined;
+    get materialProvider(): MaterialHostProvider | undefined {
+        return this.#in_materialProvider;
+    }
+    set materialProvider(value: MaterialHostProvider | undefined) {
+        this.#in_materialProvider = value;
         this.#invalidate?.();
     }
     #in_styleProjection: ((projection: LiquidGlassInputRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -308,7 +330,9 @@ class LiquidGlassInputRoot extends HTMLElement {
         ariaLabel: string | undefined;
         labelledBy: string | undefined;
         describedBy: string | undefined;
+        material: LiquidGlassInputRootMaterial | undefined;
         preferenceSource: WebPreferenceSource | undefined;
+        materialProvider: MaterialHostProvider | undefined;
         styleProjection: ((projection: LiquidGlassInputRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
@@ -443,10 +467,24 @@ class LiquidGlassInputRoot extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
+        if (Object.hasOwn($nextProps, "material"))
+            this.material = $nextProps["material"] as LiquidGlassInputRootMaterial | undefined;
+        else if (this.#has_material) {
+            this.#has_material = false;
+            this.#in_material = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
         if (Object.hasOwn($nextProps, "preferenceSource"))
             this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
         else if (this.#in_preferenceSource !== undefined) {
             this.#in_preferenceSource = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "materialProvider"))
+            this.materialProvider = $nextProps["materialProvider"] as MaterialHostProvider | undefined;
+        else if (this.#in_materialProvider !== undefined) {
+            this.#in_materialProvider = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "styleProjection"))
@@ -483,7 +521,9 @@ class LiquidGlassInputRoot extends HTMLElement {
             ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
             labelledBy: readFallbackText(this.#has_labelledBy, this.#in_labelledBy, prevProp($prev, "labelledBy"), ""),
             describedBy: readFallbackText(this.#has_describedBy, this.#in_describedBy, prevProp($prev, "describedBy"), ""),
-            preferenceSource: this.#in_preferenceSource
+            material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
+            preferenceSource: this.#in_preferenceSource,
+            materialProvider: this.#in_materialProvider
         }));
         const $owner = new LiveInputs($readInputs);
         let $renderInputs = $owner.read();
@@ -491,13 +531,15 @@ class LiquidGlassInputRoot extends HTMLElement {
         let focused: boolean = false;
         let focusVisible: boolean = false;
         let preference_contrast: string = "unknown";
+        let preference_forcedColors: string = "unknown";
+        let preference_reducedTransparency: string = "unknown";
         const __authoring_controlledMode: boolean = init___authoring_controlledMode($initialInputs.value);
         let value: string = init_value($initialInputs.value, $initialInputs.defaultValue);
         let disabled: boolean = $initialInputs.disabled;
         let readOnly: boolean = $initialInputs.readOnly;
         let composing: boolean = false;
         const $focusTarget = createFocusTarget();
-        const $preferences = new PreferenceObserver(["preference.contrast"]);
+        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors", "preference.reducedTransparency"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -545,6 +587,20 @@ class LiquidGlassInputRoot extends HTMLElement {
             const $inputs = $owner.read();
             $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: disabled, readOnly: readOnly, placeholder: $inputs.placeholder, required: $inputs.required, name: $inputs.name, autoComplete: $inputs.autoComplete, minLength: $inputs.minLength, maxLength: $inputs.maxLength, inputMode: $inputs.inputMode, enterKeyHint: $inputs.enterKeyHint });
         }
+        const $geometry = new ViewGeometry();
+        const $material = new MaterialSurface();
+        const $materialInputs = { current: [] as readonly unknown[] };
+        const $syncDeps_3 = () => [this.#in_preferenceSource, this.#in_materialProvider];
+        const $syncEffect_3 = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], this.#in_preferenceSource, this.#in_materialProvider);
+        let $prevDeps_3 = $syncDeps_3();
+        $syncEffect_3();
+        const $sync_3 = () => {
+            const $nextDeps_3 = $syncDeps_3();
+            if (Object.is($prevDeps_3[0], $nextDeps_3[0]) && Object.is($prevDeps_3[1], $nextDeps_3[1]))
+                return;
+            $prevDeps_3 = $nextDeps_3;
+            $syncEffect_3();
+        };
         function onEdit(facts: Data9): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -665,33 +721,31 @@ class LiquidGlassInputRoot extends HTMLElement {
                 return;
             });
         }
-        function publishPreferences(value0: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string, value2: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassInputRoot.publishPreferences.value0");
+            readText(value1, "LiquidGlassInputRoot.publishPreferences.value1");
+            readText(value2, "LiquidGlassInputRoot.publishPreferences.value2");
             return dispatchAction($owner, () => {
                 let preference_contrast_2: string = preference_contrast;
+                let preference_forcedColors_2: string = preference_forcedColors;
+                let preference_reducedTransparency_2: string = preference_reducedTransparency;
                 preference_contrast_2 = value0;
+                preference_forcedColors_2 = value1;
+                preference_reducedTransparency_2 = value2;
                 if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
+                    $invalidate();
+                if (!Object.is(preference_forcedColors, preference_forcedColors = preference_forcedColors_2))
+                    $invalidate();
+                if (!Object.is(preference_reducedTransparency, preference_reducedTransparency = preference_reducedTransparency_2))
                     $invalidate();
                 return;
             });
         }
         const $partRelations = createAccessiblePartRelations();
-        const $syncDeps_3 = () => [$renderInputs.labelledBy, $renderInputs.describedBy];
-        const $syncEffect_3 = () => $partRelations.sync(void 0, [{ kind: "id", attribute: "aria-labelledby", targetId: $renderInputs.labelledBy, mode: "append" }, { kind: "id", attribute: "aria-describedby", targetId: $renderInputs.describedBy, mode: "append" }]);
-        let $prevDeps_3 = $syncDeps_3();
-        $syncEffect_3();
-        const $sync_3 = () => {
-            const $nextDeps_3 = $syncDeps_3();
-            if (Object.is($prevDeps_3[0], $nextDeps_3[0]) && Object.is($prevDeps_3[1], $nextDeps_3[1]))
-                return;
-            $prevDeps_3 = $nextDeps_3;
-            $syncEffect_3();
-        };
-        const $labelParticipant = createLabelParticipant();
-        const $syncDeps_4 = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
-        const $syncEffect_4 = () => $labelParticipant.update(this.#in_instanceAssociations);
+        const $syncDeps_4 = () => [$renderInputs.labelledBy, $renderInputs.describedBy];
+        const $syncEffect_4 = () => $partRelations.sync(void 0, [{ kind: "id", attribute: "aria-labelledby", targetId: $renderInputs.labelledBy, mode: "append" }, { kind: "id", attribute: "aria-describedby", targetId: $renderInputs.describedBy, mode: "append" }]);
         let $prevDeps_4 = $syncDeps_4();
         $syncEffect_4();
         const $sync_4 = () => {
@@ -701,24 +755,47 @@ class LiquidGlassInputRoot extends HTMLElement {
             $prevDeps_4 = $nextDeps_4;
             $syncEffect_4();
         };
+        const $labelParticipant = createLabelParticipant();
+        const $syncDeps_5 = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
+        const $syncEffect_5 = () => $labelParticipant.update(this.#in_instanceAssociations);
+        let $prevDeps_5 = $syncDeps_5();
+        $syncEffect_5();
+        const $sync_5 = () => {
+            const $nextDeps_5 = $syncDeps_5();
+            if (Object.is($prevDeps_5[0], $nextDeps_5[0]) && Object.is($prevDeps_5[1], $nextDeps_5[1]))
+                return;
+            $prevDeps_5 = $nextDeps_5;
+            $syncEffect_5();
+        };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
             $sync_2();
             $sync_3();
             $sync_4();
+            $sync_5();
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 return !(disabled || disabled);
             });
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2]));
             }, $owner.read().preferenceSource);
             $nativeControl.attach(_root_2, $signal, $facts => {
                 observeNativeAction(onEdit($facts));
             });
             $partRelations.attach(undefined, _root_2, $signal);
+            $geometry.attach(_root_2, $signal, undefined);
+            const $inputs = $owner.read();
+            $geometry.publishInputs(...$materialInputs.current);
+            $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $candidates: MaterialCandidate[] = [];
+                if ($materialInputs.current[1]) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                return $candidates;
+            }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
             $labelParticipant.attach(_root_2, $signal, { naming: false, activation: false }, (cur, src) => {
                 if (!cur() || !$owner.active())
                     return;
@@ -736,6 +813,7 @@ class LiquidGlassInputRoot extends HTMLElement {
         }, () => observeCallback(retireComposition(dispatchViewCleanup)));
         let $created = false;
         const _root = this.ownerDocument.createElement("input");
+        let $styleKeys: string[] = [];
         _root.setAttribute("role", "textbox");
         let $stale = false;
         const $invalidate = () => {
@@ -752,16 +830,25 @@ class LiquidGlassInputRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0(["block", "h-12", "w-full", "min-w-0", "rounded-[24px]", "border", "border-transparent", "bg-field", "px-[14px]", "py-3", "text-[1.0625rem]", "leading-[1.375rem]", "text-foreground", "placeholder:text-placeholder", "outline-none", ...(preference_contrast === "more" ? ["border", "border-muted-foreground"] : []), ...(focusVisible ? ["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring"] : []), ...(disabled ? ["bg-field-disabled", "cursor-not-allowed"] : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassInputRoot.styleProjection")?.(Object.freeze({
+            const $rendered: readonly [
+                string,
+                boolean,
+                ...Parameters<typeof $material.update>
+            ] = [mergeTwTokensV0(["block", "h-12", "w-full", "min-w-0", "rounded-[24px]", "border", "border-transparent", "bg-secondary", "px-[14px]", "py-3", "text-[1.0625rem]", "leading-[1.375rem]", "text-foreground", "placeholder:text-placeholder", "outline-none", ...(preference_contrast === "more" ? ["border", "border-muted-foreground"] : []), ...(focusVisible ? ["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring"] : []), ...(disabled ? ["bg-muted", "text-muted-foreground", "cursor-not-allowed"] : [])]).tokens.join(" "), $renderInputs.material === "auto" && !disabled && preference_contrast !== "more" && preference_forcedColors !== "active" && preference_reducedTransparency !== "reduce", $renderInputs.preferenceSource, $renderInputs.materialProvider];
+            $geometry.land();
+            _root.className = $rendered[0];
+            if ($styleKeys.length)
+                Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
+            const $style = readCallback(this.#in_styleProjection, "LiquidGlassInputRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 disabled: disabled,
                 readOnly: readOnly,
                 composing: composing,
                 focused: focused,
                 focusVisible: focusVisible
-            })));
+            }));
+            $styleKeys = $style ? Object.keys($style) : [];
+            Object.assign(_root.style, $style);
             _root.setAttribute("tabindex", String(disabled ? -1 : 0));
             const $aria = $renderInputs.ariaLabel || undefined;
             if ($aria === undefined)
@@ -770,6 +857,10 @@ class LiquidGlassInputRoot extends HTMLElement {
                 _root.setAttribute("aria-label", String($aria));
             _root.setAttribute("aria-disabled", disabled ? "true" : "false");
             _root.setAttribute("aria-readonly", readOnly ? "true" : "false");
+            $materialInputs.current = $rendered;
+            $material.update($rendered[2], $rendered[3]);
+            $material.commitStyle($rendered[0]);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,
@@ -862,6 +953,7 @@ class LiquidGlassInputRoot extends HTMLElement {
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
+            view!.render();
             view!.mount(true);
             return;
         }
@@ -869,8 +961,8 @@ class LiquidGlassInputRoot extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
-        view.render();
         view.bind(view.root);
+        view.render();
         view.mount(false);
     }
     disconnectedCallback(): void {

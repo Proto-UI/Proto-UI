@@ -1,10 +1,6 @@
 import { TYPE_BODY } from './type-scale';
 
 /**
- * Paint of the content layer. Apple keeps Liquid Glass for the controls that float
- * above the content, so fields, groups and rows have none.
- */
-/**
  * A text field on its own is the field of an iOS 26 alert: a grey capsule 48px high without an
  * outline, text 15px from the edge. The clear border keeps the text still when a rule draws one.
  */
@@ -16,6 +12,7 @@ export const FIELD_INVALID = 'border border-destructive';
 export const FIELD_INVALID_FOCUS =
   'border border-destructive outline-none forced-colors-focus-outline ring-2 ring-destructive';
 /** The fill of a disabled field is paler. Its text stays readable. */
+export const EDITOR_DISABLED = 'bg-muted text-muted-foreground cursor-not-allowed';
 export const FIELD_DISABLED = 'bg-field-disabled cursor-not-allowed';
 /** A group of rows or controls: a card on the grouped page background. */
 export const GROUP =

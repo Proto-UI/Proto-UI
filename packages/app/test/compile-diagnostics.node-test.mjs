@@ -38,6 +38,44 @@ function createProject(t, manifest, sources, externalSources = {}) {
   return { root, external: (file) => path.join(directory, file) };
 }
 
+test('one source keeps sibling exports, failed selections and target outputs separate', async (t) => {
+  const { root } = createProject(
+    t,
+    `{ target: 'react', components: [
+    { source: 'src/parts.proto.ts', export: 'First' },
+    { source: 'src/parts.proto.ts', export: 'Missing' },
+    { source: 'src/parts.proto.ts', export: 'Second' },
+    { source: 'src/parts.proto.ts', export: 'First', target: 'web-components', name: 'FirstElement' }
+  ] }`,
+    {
+      'src/parts.proto.ts': `import { definePrototype } from '@proto.ui/core/authoring';
+      export const First = definePrototype({ name: 'first-part', setup: () => v => v.el('span', {}, ['alpha text']) });
+      export const Second = definePrototype({ name: 'second-part', setup: () => v => v.el('span', {}, ['beta text']) });`,
+    }
+  );
+  const project = await loadProject(root);
+  const checked = await check(project);
+  const byName = Object.fromEntries(checked.units.map((unit) => [unit.name, unit]));
+  assert.equal(checked.ok, false);
+  assert.match(byName.Missing.diagnostics[0].message, /Missing/);
+  for (const name of ['First', 'Second', 'FirstElement']) {
+    assert.equal(byName[name].status, 'missing', JSON.stringify(byName[name].diagnostics));
+  }
+  const batch = await compileModule.compileUnits(project, project.units);
+  for (const [i, unit] of project.units.entries()) {
+    const solo = await compileUnit(project, unit);
+    const result = batch.results[i];
+    if (unit.exportName === 'Missing') {
+      assert.equal(result.ok, false);
+      assert.deepEqual(result.diagnostics, solo.diagnostics);
+    } else {
+      assert.ok(result.ok && solo.ok);
+      assert.equal(result.text, solo.text);
+      assert.match(result.text, unit.exportName === 'Second' ? /beta text/ : /alpha text/);
+    }
+  }
+});
+
 test('compile locates a target diagnostic in a uniquely named helper outside the project root', async (t) => {
   const { root, external } = createProject(
     t,

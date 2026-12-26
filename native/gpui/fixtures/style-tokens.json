@@ -465,9 +465,6 @@
     "bg-destructive/65": {
       "background-color": "color-mix(in oklab, var(--pui-destructive) 65%, transparent)"
     },
-    "bg-destructive/80": {
-      "background-color": "color-mix(in oklab, var(--pui-destructive) 80%, transparent)"
-    },
     "bg-destructive/90": {
       "background-color": "color-mix(in oklab, var(--pui-destructive) 90%, transparent)"
     },
@@ -632,6 +629,9 @@
     },
     "bg-secondary-background": {
       "background-color": "var(--pui-secondary-background)"
+    },
+    "bg-secondary/65": {
+      "background-color": "color-mix(in oklab, var(--pui-secondary) 65%, transparent)"
     },
     "bg-secondary/80": {
       "background-color": "color-mix(in oklab, var(--pui-secondary) 80%, transparent)"
@@ -4382,7 +4382,6 @@
     "bg-destructive/30",
     "bg-destructive/60",
     "bg-destructive/65",
-    "bg-destructive/80",
     "bg-destructive/90",
     "bg-dim",
     "bg-disabled-fill",
@@ -4438,6 +4437,7 @@
     "bg-ring",
     "bg-secondary",
     "bg-secondary-background",
+    "bg-secondary/65",
     "bg-secondary/80",
     "bg-segmented",
     "bg-segmented-selected",

@@ -462,23 +462,35 @@ describe('Liquid command interaction recipe over four Base owners', () => {
   );
 
   it.each(formActions)(
-    '$name draws flat content and requests exactly one Base-owned action',
+    '$name lights the glass and requests exactly one Base-owned action',
     async (command) => {
-      const f = await fixture(command);
+      const f = await fixture(
+        command,
+        {},
+        {},
+        { 'preference.reducedMotion': 'no-preference', 'preference.contrast': 'no-preference' }
+      );
       const event = command.name === 'Submit' ? 'submit' : 'reset';
       try {
         const rest = f.control.tokens();
+        const glass = { intent: 'liquid-glass', variant: 'regular' };
+        expect(f.control.frame().material.candidates).toEqual([
+          command.name === 'Submit' ? { ...glass, tint: 'style-fill' } : glass,
+        ]);
         f.control.input('pointer.enter');
         expect(f.control.tokens()).toEqual(rest);
         f.control.input('pointer.down');
-        expect(f.control.tokens()).not.toEqual(rest);
+        expect(f.control.tokens()).toEqual(rest);
+        expect(f.control.motions.at(-1)).toMatchObject({ grow: 16, light: 1, pull: 1 });
         f.control.input('pointer.up');
         expect(f.control.tokens()).toEqual(rest);
+        expect(f.control.motions.at(-1)).toMatchObject({ grow: 0, light: 0, pull: 0 });
         expect(f.root!.events).toEqual([]);
         f.control.input('press.commit');
         expect(f.root!.events.filter((entry) => entry.key === event)).toHaveLength(1);
         f.root!.set({ disabled: true });
         expect(f.control.state().disabled.get()).toBe(true);
+        expect(f.control.frame().material.candidates).toEqual([]);
         f.control.input('press.commit');
         expect(f.root!.events.filter((entry) => entry.key === event)).toHaveLength(1);
         f.root!.set({});
@@ -489,8 +501,24 @@ describe('Liquid command interaction recipe over four Base owners', () => {
         f.control.set({});
         f.control.input('press.commit');
         expect(f.root!.events.filter((entry) => entry.key === event)).toHaveLength(2);
-        for (const frame of f.control.frames)
-          expect(frame.material).toEqual({ slot: null, candidates: [] });
+        f.preference('preference.reducedMotion', 'reduce');
+        f.control.input('pointer.down');
+        expect(f.control.motions.at(-1)).toMatchObject({ grow: 0 });
+        expect(f.control.tokens()).not.toEqual(rest);
+        f.control.input('pointer.up');
+        f.control.set({ material: 'opaque' });
+        expect(f.control.frame().material.candidates).toEqual([]);
+        f.control.set({});
+        for (const [key, value, normal] of [
+          ['preference.reducedTransparency', 'reduce', 'no-preference'],
+          ['preference.forcedColors', 'active', 'none'],
+          ['preference.contrast', 'more', 'no-preference'],
+        ] as const) {
+          f.preference(key, value);
+          expect(f.control.frame().material.candidates).toEqual([]);
+          f.preference(key, normal);
+          expect(f.control.frame().material.candidates).toHaveLength(1);
+        }
       } finally {
         await f.dispose();
       }

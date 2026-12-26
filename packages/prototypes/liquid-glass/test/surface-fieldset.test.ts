@@ -199,7 +199,7 @@ describe('Liquid Fieldset ordinary content preserves its inherited policy and re
     expectNoMaterial(outer, inner);
   });
 
-  it('propagates local-or-ancestor disabled into the real Field editor without material or value ownership', async () => {
+  it('propagates local-or-ancestor disabled into the real Field editor without taking over the value', async () => {
     const outer = new Fieldset();
     const inner = new Fieldset();
     const legend = new Legend();
@@ -221,7 +221,8 @@ describe('Liquid Fieldset ordinary content preserves its inherited policy and re
     for (const part of [outer, inner, legend, description])
       expect(part.getExposes().disabled.get()).toBe(true);
     expect(editor.disabled).toBe(true);
-    expectNoMaterial(outer, inner, legend, description, control);
+    expectNoMaterial(outer, inner, legend, description);
+    expect(latest(control).material).toEqual({ slot, candidates: [] });
 
     setElementProps(inner, { disabled: true });
     setElementProps(outer, {});
@@ -237,7 +238,8 @@ describe('Liquid Fieldset ordinary content preserves its inherited policy and re
     expect(control.getExposes().value.get()).toBe('Retained value');
     expect(editor.value).toBe('Retained value');
     expect(control.querySelector('input')).toBe(editor);
-    expectNoMaterial(outer, inner, legend, description, control);
+    expectNoMaterial(outer, inner, legend, description);
+    expect(latest(control).material).toEqual({ slot, candidates: [glass] });
     expect(outer.getExposes()).not.toHaveProperty('value');
     expect(outer.getExposes()).not.toHaveProperty('requestSubmit');
   });

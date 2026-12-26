@@ -188,6 +188,7 @@ type f3formSurface = Assert<
   >
 >;
 type LiquidActionProps = {
+  material?: 'auto' | 'opaque';
   disabled?: boolean;
   variant?: 'regular' | 'prominent' | 'destructive';
 };

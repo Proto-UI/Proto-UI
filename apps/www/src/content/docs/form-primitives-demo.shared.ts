@@ -1,5 +1,4 @@
 import type { DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
-import { groupedPage } from './demo_components/liquid-glass/grouped-page.shared';
 
 type DemoProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 
@@ -38,13 +37,29 @@ export function createFormPrimitivesDemo(
         }
       : {}),
   });
-  // A control of more than one line keeps its distance from the lines of the row.
-  const tall = (control: DemoProtoNode): DemoNode =>
-    family === 'liquid-glass' ? { kind: 'box', className: 'py-3.5', children: [control] } : control;
+  const glassForm = family === 'liquid-glass' && component === 'form';
+  const inRow = (control: DemoProtoNode): DemoNode => {
+    if (!glassForm) return control;
+    if (control.prototypeId === 'liquid-glass-slider-root') {
+      return {
+        ...control,
+        surfaceStyle: {
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr) 3ch',
+          textAlign: 'right',
+        },
+      };
+    }
+    // 错误提示另占一行时，给首行输入框的焦点环留出空间。
+    if (control.prototypeId === 'liquid-glass-field-control') {
+      return { kind: 'box', className: 'min-w-0 py-1.5', children: [control] };
+    }
+    return { kind: 'box', className: 'w-20 justify-self-end py-3', children: [control] };
+  };
   /** Apple puts the rows of a form in one card and its buttons below. */
   const rows = (children: DemoNode[]): DemoNode[] =>
     family === 'liquid-glass'
-      ? [atom('fieldset', 'root', {}, [atom('fieldset', 'rows', {}, children)])]
+      ? [atom('fieldset', 'root', {}, [atom('fieldset', 'rows', { translucent: true }, children)])]
       : children;
   const field = (name: string, label: string, placeholder: string, form = false) =>
     atom(
@@ -53,7 +68,7 @@ export function createFormPrimitivesDemo(
       form ? { name, required: true } : { required: true },
       [
         atom('field', 'label', {}, [label]),
-        atom('field', 'control', { placeholder }),
+        inRow(atom('field', 'control', { placeholder })),
         atom('field', 'error'),
       ]
     );
@@ -104,18 +119,21 @@ export function createFormPrimitivesDemo(
                     'number-field',
                     'root',
                     { defaultValue: 2 },
-                    // Apple's stepper is one capsule after the field.
-                    (family === 'liquid-glass'
-                      ? ['control', 'decrement', 'increment']
-                      : ['decrement', 'control', 'increment']
-                    ).map((part) =>
-                      atom(
-                        'number-field',
-                        part,
-                        {},
-                        part === 'control' ? [] : [part === 'decrement' ? '−' : '+']
-                      )
-                    )
+                    glassForm
+                      ? [
+                          {
+                            kind: 'box',
+                            className: 'min-w-0 flex-1 pe-2',
+                            children: [atom('number-field', 'control')],
+                          },
+                          atom('number-field', 'decrement', {}, ['−']),
+                          atom('number-field', 'increment', {}, ['+']),
+                        ]
+                      : [
+                          atom('number-field', 'decrement', {}, ['−']),
+                          atom('number-field', 'control'),
+                          atom('number-field', 'increment', {}, ['+']),
+                        ]
                   ),
                 ]),
                 atom('form', 'field', { name: 'code' }, [
@@ -124,7 +142,7 @@ export function createFormPrimitivesDemo(
                 ]),
                 atom('form', 'field', { name: 'level' }, [
                   atom('field', 'label', {}, ['Alert threshold']),
-                  tall(
+                  inRow(
                     atom('slider', 'root', { defaultValue: 25 }, [
                       atom('slider', 'track', {}, [
                         atom('slider', 'indicator'),
@@ -136,7 +154,7 @@ export function createFormPrimitivesDemo(
                 ]),
                 atom('form', 'field', { name: 'channels' }, [
                   atom('field', 'label', {}, ['Notification channels']),
-                  tall(
+                  inRow(
                     atom('checkbox-group', 'root', { defaultValue: ['email'] }, [
                       atom('checkbox-group', 'item', { value: 'email' }, ['Email']),
                       atom('checkbox-group', 'item', { value: 'sms' }, ['SMS']),
@@ -146,8 +164,9 @@ export function createFormPrimitivesDemo(
               ]),
               {
                 kind: 'box',
-                className:
-                  family === 'duostrap'
+                className: glassForm
+                  ? 'flex flex-wrap items-center justify-end gap-4 pt-1'
+                  : family === 'duostrap'
                     ? 'flex flex-wrap items-center gap-2 border-t border-border pt-3 mt-2'
                     : 'flex flex-wrap items-center gap-2 pt-1',
                 children: [
@@ -165,7 +184,7 @@ export function createFormPrimitivesDemo(
     kind: 'box',
     className:
       component === 'form' && family === 'liquid-glass'
-        ? 'grid w-full max-w-md min-w-0 gap-4'
+        ? 'mx-auto grid w-full max-w-md min-w-0 grid-cols-1 gap-4'
         : component === 'form'
           ? 'grid w-full max-w-md min-w-0 gap-4 p-4'
           : 'grid w-full min-w-0 gap-4 p-4',
@@ -174,7 +193,9 @@ export function createFormPrimitivesDemo(
       {
         kind: 'box',
         ref: 'status',
-        className: 'text-xs text-muted-foreground',
+        className: glassForm
+          ? 'text-sm text-foreground break-words'
+          : 'text-xs text-muted-foreground',
         children: [
           component === 'form'
             ? 'Fill in the required fields and submit to inspect the serialized payload.'
@@ -186,8 +207,7 @@ export function createFormPrimitivesDemo(
 
   return {
     type: 'demo',
-    root:
-      component === 'form' && family === 'liquid-glass' ? groupedPage([formContent]) : formContent,
+    root: formContent,
     setup({ api, refs }) {
       if (component !== 'form') return;
       api.setProps('form', {

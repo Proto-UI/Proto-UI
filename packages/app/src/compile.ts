@@ -22,6 +22,7 @@ import {
   loadTargetDeclarationEmitter,
   targetDeclarationModule,
   targetErrorDescriptor,
+  type TargetEmitOptions,
 } from '@proto.ui/compiler/target-dispatch';
 import type { ProtoTarget } from './config.ts';
 import type { Project, Unit } from './project.ts';
@@ -284,111 +285,158 @@ function fallbackPaths(project: Project, unit: Unit): Paths {
   return { inputs: [unit.source], dependencies: new Map(dependencies.map((file) => [file, {}])) };
 }
 
-/** Compile one unit in memory. Nothing is written here. */
-export async function compileUnit(
+type Snapshot = { program: Program; observations?: Paths };
+type Load = Snapshot | { error: unknown };
+
+function loadProgram(project: Project, rootNames: readonly string[]): Load {
+  try {
+    return {
+      program: createProtoProgram({
+        rootNames,
+        currentDirectory: project.root,
+        project: project.tsconfig,
+      }),
+    };
+  } catch (error) {
+    return { error };
+  }
+}
+
+/** The frontend supplies one immutable closure per Program. Keep its observations private:
+ * the session adds output obstructions to each unit's map after preparation. */
+function unitPaths(snapshot: Snapshot, closure: ProtoSourceClosure): Paths {
+  snapshot.observations ??= closurePaths(closure, snapshot.program);
+  const { inputs, dependencies } = snapshot.observations;
+  return { inputs: inputs.slice(), dependencies: new Map(dependencies) };
+}
+
+function produce(program: Program, unit: Unit): ComponentProduction {
+  return produceComponentIR(program, {
+    fileName: unit.source,
+    exportName: unit.exportName,
+    publicName: unit.name,
+  });
+}
+
+function auditNames(component: Component, audit: boolean): string[] | undefined {
+  if (!audit || !component.externs.length) return undefined;
+  const names = new Set<string>();
+  for (const { extern } of validateComponent(component))
+    if (!extern.intrinsic) names.add(extern.name);
+  return [...names].sort();
+}
+
+function unavailable(
+  result: Extract<ComponentProduction, { status: 'unavailable' }>,
+  paths: Paths
+): Failed {
+  const diagnostics = result.diagnostics.map(fromFrontend);
+  if (!diagnostics.length) {
+    diagnostics.push({
+      code: 'PUI_COMPILER_MISSING',
+      category: 'compiler-missing',
+      severity: categorySeverity('compiler-missing'),
+      message: `The source closure is incomplete. ${result.sourceClosure.missing.map((item) => item.reason).join(' ')}`,
+    });
+  }
+  const kinds = new Set(diagnostics.map((item) => categoryToFailureKind(item.category)));
+  const failure: FailureKind = kinds.has('configuration')
+    ? 'configuration'
+    : kinds.has('compile')
+      ? 'compile'
+      : 'unavailable';
+  return { ...paths, ok: false, failure, diagnostics };
+}
+
+type Produced = Extract<ComponentProduction, { status: 'produced' }>;
+type Ready = Paths &
+  Pick<Produced, 'component' | 'declarations'> & {
+    ok: true;
+    program: Program;
+  };
+type Failed = Extract<Compilation, { ok: false }>;
+export type PreparedUnit = Ready | Failed;
+
+function prepare(snapshot: Snapshot, result: Produced, shared: boolean): Ready {
+  const paths = shared
+    ? unitPaths(snapshot, result.sourceClosure)
+    : closurePaths(result.sourceClosure, snapshot.program);
+  return {
+    ...paths,
+    ok: true,
+    program: snapshot.program,
+    component: result.component,
+    declarations: result.declarations,
+  };
+}
+
+/** Limit Program reuse to one source group. Watch installs the paths before any asynchronous emission. */
+export function prepareSource(project: Project, source: string, siblings: boolean) {
+  let load: Load | undefined;
+  return (unit: Unit): PreparedUnit => {
+    load ??= loadProgram(project, [source]);
+    if ('error' in load) return thrownFailure(project, unit, undefined, undefined, load.error);
+    const { program } = load;
+    try {
+      const result = produce(program, unit);
+      if (result.status === 'unavailable')
+        return unavailable(result, closurePaths(result.sourceClosure, program));
+      return prepare(load, result, siblings);
+    } catch (error) {
+      return thrownFailure(project, unit, program, undefined, error);
+    }
+  };
+}
+
+export async function emitPrepared(
   project: Project,
   unit: Unit,
-  audit = false
+  prepared: PreparedUnit,
+  audit: boolean,
+  sharing?: Pick<TargetEmitOptions, 'shared' | 'sharedFunctions'>
 ): Promise<Compilation> {
-  let paths = fallbackPaths(project, unit);
-  let program: ReturnType<typeof createProtoProgram> | undefined;
+  if (!prepared.ok) return prepared;
+
+  const { program, component, declarations, inputs, dependencies } = prepared;
   try {
-    program = createProtoProgram({
-      rootNames: [unit.source],
-      currentDirectory: project.root,
-      project: project.tsconfig,
-    });
-    const result = produceComponentIR(program, {
-      fileName: unit.source,
-      exportName: unit.exportName,
-      publicName: unit.name,
-    });
-    paths = closurePaths(result.sourceClosure, program);
-    if (result.status === 'unavailable') {
-      const diagnostics = result.diagnostics.map(fromFrontend);
-      if (!diagnostics.length) {
-        diagnostics.push({
-          code: 'PUI_COMPILER_MISSING',
-          category: 'compiler-missing',
-          severity: categorySeverity('compiler-missing'),
-          message: `The source closure is incomplete. ${result.sourceClosure.missing.map((item) => item.reason).join(' ')}`,
-        });
-      }
-      const kinds = new Set(diagnostics.map((item) => categoryToFailureKind(item.category)));
-      const failure: FailureKind = kinds.has('configuration')
-        ? 'configuration'
-        : kinds.has('compile')
-          ? 'compile'
-          : 'unavailable';
-      return { ...paths, ok: false, failure, diagnostics };
+    let modules: SharedModule[] | undefined;
+    if (!sharing) {
+      const standalone = await sharedModules(project, unit.target, component, declarations);
+      const shared = new Map<string, string>();
+      for (const [id, module] of standalone) shared.set(id, module.specifier);
+      modules = [...standalone.values()];
+      sharing = { shared };
     }
-    const component = result.component;
-    const shared = await sharedModules(project, unit.target, component, result.declarations);
     const warnings: UnitDiagnostic[] = [];
     const text = await emitTargetComponent(unit.target, component, {
       bindings: project.bindings,
       minimumReact: project.minimumReact,
       trustedHostTypes: unit.trustedHostTypes,
       onWarning: (warning) => warnings.push(fromTarget(project, unit.target, program, warning)),
-      shared: new Map([...shared].map(([id, { specifier }]) => [id, specifier])),
+      ...sharing,
     });
-    const boundExterns =
-      audit && component.externs.length
-        ? [
-            ...new Set(
-              validateComponent(component)
-                .filter(({ extern }) => !extern.intrinsic)
-                .map(({ extern }) => extern.name)
-            ),
-          ].sort()
-        : undefined;
-    return {
-      ...paths,
-      ok: true,
+    const output = {
+      inputs,
+      dependencies,
+      ok: true as const,
       name: component.name,
       text,
-      boundExterns,
+      boundExterns: auditNames(component, audit),
       warnings,
-      shared: [...shared.values()],
     };
+    return modules ? { ...output, shared: modules } : output;
   } catch (error) {
-    if (error instanceof ProtoProjectError) {
-      return {
-        // The configurations that were read, wherever `extends` led, decide when the
-        // project is whole again.
-        ...closurePaths({
-          rootNames: [unit.source],
-          files: [],
-          resolutionFiles: error.resolutionFiles,
-          resolutionProbes: error.resolutionProbes,
-        }),
-        ok: false,
-        failure: 'configuration',
-        diagnostics: [
-          {
-            code: 'project',
-            category: 'configuration',
-            severity: categorySeverity('configuration'),
-            message: error.message,
-          },
-        ],
-      };
-    }
-    if (error instanceof ComponentIRDiagnostic) {
-      return {
-        ...paths,
-        ok: false,
-        failure: categoryToFailureKind(error.category),
-        diagnostics: [fromTarget(project, unit.target, program, error)],
-      };
-    }
-    return {
-      ...paths,
-      ok: false,
-      failure: 'compile',
-      diagnostics: [targetErrorDescriptor(unit.target, error)],
-    };
+    return thrownFailure(project, unit, program, { inputs, dependencies }, error);
   }
+}
+
+/** Compile one unit in memory. Nothing is written here. */
+export async function compileUnit(
+  project: Project,
+  unit: Unit,
+  audit = false
+): Promise<Compilation> {
+  return emitPrepared(project, unit, prepareSource(project, unit.source, false)(unit), audit);
 }
 
 /** Shared modules produced by a batch compile, returned once beside the unit outputs. */
@@ -409,12 +457,13 @@ export interface BatchCompilation {
 function thrownFailure(
   project: Project,
   unit: Unit,
-  program: ReturnType<typeof createProtoProgram> | undefined,
-  paths: Pick<Compilation, 'inputs' | 'dependencies'>,
+  program: Program | undefined,
+  paths: Paths | undefined,
   error: unknown
-): Compilation {
+): Failed {
   if (error instanceof ProtoProjectError) {
     return {
+      // The configurations read along `extends` decide when this project is whole again.
       ...closurePaths({
         rootNames: [unit.source],
         files: [],
@@ -433,6 +482,7 @@ function thrownFailure(
       ],
     };
   }
+  paths ??= fallbackPaths(project, unit);
   if (error instanceof ComponentIRDiagnostic) {
     return {
       ...paths,
@@ -463,123 +513,63 @@ export async function compileUnits(
   const sharedFiles = new Map<string, BatchSharedModule>();
   const byTarget = new Map<ProtoTarget, number[]>();
   units.forEach((unit, index) => {
-    const list = byTarget.get(unit.target) ?? [];
+    let list = byTarget.get(unit.target);
+    if (!list) byTarget.set(unit.target, (list = []));
     list.push(index);
-    byTarget.set(unit.target, list);
   });
 
   for (const [target, indices] of byTarget) {
-    if (indices.length < 2) {
-      for (const index of indices)
-        results[index] = await compileUnit(project, units[index]!, audit);
+    if (indices.length === 1) {
+      const index = indices[0]!;
+      results[index] = await compileUnit(project, units[index]!, audit);
       continue;
     }
-    let program: ReturnType<typeof createProtoProgram> | undefined;
-    try {
-      program = createProtoProgram({
-        rootNames: indices.map((index) => units[index]!.source),
-        currentDirectory: project.root,
-        project: project.tsconfig,
-      });
-    } catch (error) {
+    const roots = [...new Set(indices.map((index) => units[index]!.source))];
+    const snapshot = loadProgram(project, roots);
+    if ('error' in snapshot) {
       for (const index of indices) {
         const unit = units[index]!;
-        results[index] = thrownFailure(
-          project,
-          unit,
-          undefined,
-          fallbackPaths(project, unit),
-          error
-        );
+        results[index] = thrownFailure(project, unit, undefined, undefined, snapshot.error);
       }
       continue;
     }
+    const { program } = snapshot;
 
-    const produced: {
-      index: number;
-      unit: Unit;
-      component: Extract<ComponentProduction, { status: 'produced' }>['component'];
-      declarations: ReadonlyMap<string, { fileName: string; name: string }>;
-      paths: Pick<Compilation, 'inputs' | 'dependencies'>;
-    }[] = [];
+    const isolated: number[] = [];
+    const produced: (Ready & { index: number })[] = [];
     for (const index of indices) {
       const unit = units[index]!;
-      let paths = fallbackPaths(project, unit);
       try {
-        const result = produceComponentIR(program, {
-          fileName: unit.source,
-          exportName: unit.exportName,
-          publicName: unit.name,
-        });
-        paths = closurePaths(result.sourceClosure, program);
+        const result = produce(program, unit);
         if (result.status === 'unavailable') {
-          // A sibling's source error marks the shared Program unavailable; retry this unit alone.
-          results[index] = await compileUnit(project, unit, audit);
+          // Only another root can make this unit fail because of a sibling's source error.
+          if (roots.length === 1)
+            results[index] = unavailable(result, unitPaths(snapshot, result.sourceClosure));
+          else isolated.push(index);
           continue;
         }
-        produced.push({
-          index,
-          unit,
-          component: result.component,
-          declarations: result.declarations,
-          paths,
-        });
+        produced.push({ index, ...prepare(snapshot, result, true) });
       } catch (error) {
-        results[index] = thrownFailure(project, unit, program, paths, error);
+        results[index] = thrownFailure(project, unit, program, undefined, error);
       }
     }
+    // Finish using the shared checker before an isolated retry can await target loading.
+    for (const index of isolated) results[index] = await compileUnit(project, units[index]!, audit);
     if (!produced.length) continue;
 
-    const sharing = await planMultiPartSharing(
-      produced.map((entry) => ({
-        component: entry.component,
-        declarations: entry.declarations,
-      })),
-      target
-    );
+    const sharing = await planMultiPartSharing(produced, target);
     for (const mod of sharing.modules) {
-      if (!sharedFiles.has(mod.fileName))
-        sharedFiles.set(mod.fileName, {
-          fileName: mod.fileName,
-          name: mod.name,
-          specifier: mod.specifier,
-          text: mod.text,
-        });
+      if (!sharedFiles.has(mod.fileName)) sharedFiles.set(mod.fileName, mod);
     }
 
     for (const [k, entry] of produced.entries()) {
-      const unit = entry.unit;
-      try {
-        const warnings: UnitDiagnostic[] = [];
-        const text = await emitTargetComponent(unit.target, entry.component, {
-          bindings: project.bindings,
-          minimumReact: project.minimumReact,
-          trustedHostTypes: unit.trustedHostTypes,
-          onWarning: (warning) => warnings.push(fromTarget(project, unit.target, program, warning)),
-          shared: sharing.parts[k]!.shared,
-          sharedFunctions: sharing.parts[k]!.sharedFunctions,
-        });
-        const boundExterns =
-          audit && entry.component.externs.length
-            ? [
-                ...new Set(
-                  validateComponent(entry.component)
-                    .filter(({ extern }) => !extern.intrinsic)
-                    .map(({ extern }) => extern.name)
-                ),
-              ].sort()
-            : undefined;
-        results[entry.index] = {
-          ...entry.paths,
-          ok: true,
-          name: entry.component.name,
-          text,
-          boundExterns,
-          warnings,
-        };
-      } catch (error) {
-        results[entry.index] = thrownFailure(project, unit, program, entry.paths, error);
-      }
+      results[entry.index] = await emitPrepared(
+        project,
+        units[entry.index]!,
+        entry,
+        audit,
+        sharing.parts[k]!
+      );
     }
   }
 
