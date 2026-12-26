@@ -172,8 +172,8 @@ function bindDocument(
   type Ticket = { look: string; colors: string; key: string; image: HTMLImageElement };
   let painted: Ticket | null = null;
   let pending: Ticket | null = null;
-  /** The other glass that this one refracts. */
-  let under: Element | null = null;
+  /** The other glasses that this one refracts. */
+  let under: readonly Element[] = [];
   /** How much of the style fill lies over the glass. */
   let cover: SpringState = { position: 0, velocity: 0 };
   let fading: { to: 0 | 1; spring: Spring; since: number; frame: number } | null = null;
@@ -343,12 +343,13 @@ function bindDocument(
       host,
       source,
       ({ width, height }) => glassReach(width, height, variant, view),
-      // The lens is there only while a hand holds it. Glass that stays never lies over other glass.
-      variant === 'lens',
+      // A held lens may lie over one glass anywhere below; z-layered deck siblings
+      // (e.g. stacked notification banners) may composite strictly lower sibling glass cards.
+      variant === 'lens' ? true : { siblings: 4 },
       source?.scope ?? options.source.scope
     );
     const rect = place.valid ? place.target : shown;
-    under = place.valid ? place.glass : null;
+    under = place.valid ? place.glasses : [];
     const newest =
       !!source && Number.isSafeInteger(source.revision) && source.revision >= revisions.source;
     if (newest) revisions.source = source.revision;
@@ -725,7 +726,7 @@ function bindDocument(
         () => options.source.current()?.scope ?? options.source.scope ?? null
       )
     );
-    disposers.push(watchPaintedGlass((changed) => changed === under && refresh()));
+    disposers.push(watchPaintedGlass((changed) => under.includes(changed) && refresh()));
     disposers.push(options.source.subscribe(() => refresh()));
     disposers.push(options.palette.subscribe(() => refresh()));
     disposers.push(preferences.subscribe(() => refresh()));

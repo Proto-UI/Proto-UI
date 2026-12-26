@@ -77,7 +77,8 @@
 [data-previewer-startup-shell] > .proto-previewer__skeleton {
   z-index: 1;
 }
+/* Suppress interaction without visibility:hidden inheriting into Prototype
+   roots and blocking portal destination admission before activation. */
 [data-previewer-startup-pending] {
-  visibility: hidden;
   pointer-events: none;
 }

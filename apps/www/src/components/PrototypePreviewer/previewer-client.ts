@@ -64,11 +64,16 @@ export function initPreviewer(options: PreviewerOptions) {
   const startupStatus = host.querySelector<HTMLElement>('.proto-previewer__skeleton');
   const startupShell = host.parentElement;
   const hostWasInert = host.inert;
+  const hostPriorOpacity = host.style.getPropertyValue('opacity');
+  const hostPriorOpacityPriority = host.style.getPropertyPriority('opacity');
   let startupPending = Boolean(startupStatus && startupShell);
   if (startupStatus && startupShell) {
     startupShell.insertBefore(startupStatus, host);
     startupShell.setAttribute('data-previewer-startup-shell', '');
     host.setAttribute('data-previewer-startup-pending', '');
+    // Match projection-materializer: opacity suppresses paint without inheriting
+    // visibility:hidden into Prototype roots or portal destination checks.
+    host.style.setProperty('opacity', '0', 'important');
     host.inert = true;
   }
   const finishStartup = () => {
@@ -77,6 +82,9 @@ export function initPreviewer(options: PreviewerOptions) {
     startupStatus!.remove();
     startupShell?.removeAttribute('data-previewer-startup-shell');
     host.removeAttribute('data-previewer-startup-pending');
+    if (hostPriorOpacity)
+      host.style.setProperty('opacity', hostPriorOpacity, hostPriorOpacityPriority);
+    else host.style.removeProperty('opacity');
     host.inert = hostWasInert;
   };
   const selectRoot = root.querySelector<SiteSelectRoot>(

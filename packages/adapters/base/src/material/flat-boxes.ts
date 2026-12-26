@@ -277,6 +277,8 @@ const matches = (element: Element, state: string) => {
 const isGlass = ({ dataset }: HTMLElement) =>
   dataset?.materialQuality === 'self-optical' || !!dataset?.materialIntent;
 
+export type OverGlassPolicy = boolean | Readonly<{ ancestor?: boolean; siblings?: number }>;
+
 /**
  * Collects the flat boxes between a root and the glass. The root is the scene, or a box that covers
  * the glass and is added as its first ancestor.
@@ -288,8 +290,10 @@ export function createFlatBoxes(
   scaleOf: (css: CSSStyleDeclaration) => Scale | null,
   /** The picture of the scene, which hides what is painted before it. */
   scene: Element | null,
-  /** Whether one other glass may lie under this one. */
-  overGlass: boolean
+  /** Whether other glass may lie under this one: boolean (`true` = at most one glass anywhere
+   * below, e.g. lens), or `{ siblings: N }` for up to N strictly lower-z-index sibling cards in
+   * the same container (e.g. a collapsed notification deck). */
+  overGlass: OverGlassPolicy
 ) {
   const win = host.ownerDocument.defaultView!;
   const styles = new Map<Element, CSSStyleDeclaration>();
@@ -408,7 +412,7 @@ export function createFlatBoxes(
   // 不把相邻控件画进另一块玻璃。以布局盒判定静置时是否分离，保留真实遮挡检查。
   function pulledBeside(peer: Element): boolean {
     if (
-      overGlass ||
+      overGlass === true ||
       peer.parentElement !== host.parentElement ||
       !(peer instanceof win.HTMLElement) ||
       (!RootMotion.isPulled(host) && !RootMotion.isPulled(peer)) ||
@@ -436,18 +440,55 @@ export function createFlatBoxes(
     );
   }
 
-  let lower: Element | null = null;
-  /** What the element paints, if it is flat or the one other glass that may lie here. */
-  function paintOf(element: Element, box: DOMRect) {
+  const allowAncestorGlass =
+    overGlass === true || (typeof overGlass === 'object' && !!overGlass.ancestor);
+  const maxSiblingGlass =
+    overGlass === true
+      ? 1
+      : typeof overGlass === 'object'
+        ? Math.max(0, overGlass.siblings ?? 0)
+        : 0;
+  const zOf = (element: Element): number | null => {
+    const css = style(element);
+    const moved = set(css.position, 'static');
+    const item = /flex|grid/.test(
+      element.parentElement ? style(element.parentElement).display : ''
+    );
+    if (!(moved || item) || !set(css.zIndex, 'auto')) return null;
+    const n = Number(css.zIndex);
+    return Number.isFinite(n) ? n : null;
+  };
+  const hostZ = zOf(host);
+  const lowers: Element[] = [];
+  /** What the element paints, if it is flat or an admitted lower glass. */
+  function paintOf(element: Element, box: DOMRect, fromAncestor: boolean) {
     const factor = scale(element);
     if (!factor) return null;
     if (!isGlass(element as HTMLElement)) return flatPaint(style(element), box, factor);
-    if (!overGlass || (lower && lower !== element)) return null;
+    if (fromAncestor) {
+      if (!allowAncestorGlass) return null;
+      if (overGlass === true && lowers.length > 0 && !lowers.includes(element)) return null;
+    } else if (overGlass === true) {
+      if (lowers.length > 0 && !lowers.includes(element)) return null;
+    } else if (typeof overGlass === 'object' && maxSiblingGlass > 0) {
+      // Only strictly lower z-layered siblings in the same container (e.g. a stacked deck).
+      const elZ = zOf(element);
+      if (
+        element.parentElement !== host.parentElement ||
+        hostZ === null ||
+        elZ === null ||
+        elZ >= hostZ
+      )
+        return null;
+      if (!lowers.includes(element) && lowers.length >= maxSiblingGlass) return null;
+    } else {
+      return null;
+    }
     // Glass that fell back to its opaque fill is a flat box.
     const glass = readPaintedGlass(element);
     const shows = (element as HTMLElement).dataset.materialQuality === 'self-optical';
     const paint = shows && !glass ? null : flatPaint(style(element), box, factor, glass);
-    if (paint) lower = element;
+    if (paint && !lowers.includes(element)) lowers.push(element);
     return paint;
   }
 
@@ -455,7 +496,7 @@ export function createFlatBoxes(
   return {
     /** Adds an ancestor of the glass. Says no when it paints more than flat colours. */
     addAncestor(element: Element, target: Area): boolean {
-      const paint = paintOf(element, element.getBoundingClientRect());
+      const paint = paintOf(element, element.getBoundingClientRect(), true);
       if (!paint || hasTextIn(element, target)) return false;
       if (paint.length) {
         const cuts = clips(element);
@@ -483,7 +524,7 @@ export function createFlatBoxes(
       // What is painted over the glass, such as a label on it, is not behind it.
       if (isOver(element)) return true;
       if (under && pulledBeside(element)) return !hasTextIn(element, target, cuts);
-      const paint = paintOf(element, raw);
+      const paint = paintOf(element, raw, false);
       if (
         !paint ||
         REPLACED.test(element.localName) ||
@@ -503,8 +544,10 @@ export function createFlatBoxes(
       found.push({ element, boxes: paint.map((item) => ({ ...item, opacity, clips: cuts })) });
       return true;
     },
-    /** The glass among the boxes. */
-    glass: () => lower,
+    /** The first glass among the boxes (or null). */
+    glass: () => lowers[0] ?? null,
+    /** All lower glasses among the boxes. */
+    glasses: (): readonly Element[] => lowers,
     /** All boxes, in the order in which the browser paints them. */
     list: (): FlatBox[] =>
       found

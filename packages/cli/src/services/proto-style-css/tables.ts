@@ -519,10 +519,34 @@ export function createStaticUtilities({
       'animation-timing-function: ease;',
       'animation-fill-mode: both;',
     ],
+    'animate-in-from-bottom': [
+      'animation-name: pui-enter-from-bottom;',
+      'animation-duration: var(--pui-animation-duration, 380ms);',
+      'animation-timing-function: cubic-bezier(0.2, 0.1, 0.25, 1.09);',
+      'animation-fill-mode: both;',
+    ],
+    'animate-in-from-top': [
+      'animation-name: pui-enter-from-top;',
+      'animation-duration: var(--pui-animation-duration, 380ms);',
+      'animation-timing-function: cubic-bezier(0.2, 0.1, 0.25, 1.09);',
+      'animation-fill-mode: both;',
+    ],
     'animate-out': [
       'animation-name: pui-exit;',
       'animation-duration: var(--pui-animation-duration, 150ms);',
       'animation-timing-function: ease;',
+      'animation-fill-mode: both;',
+    ],
+    'animate-out-to-bottom': [
+      'animation-name: pui-exit-to-bottom;',
+      'animation-duration: var(--pui-animation-duration, 260ms);',
+      'animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);',
+      'animation-fill-mode: both;',
+    ],
+    'animate-out-to-top': [
+      'animation-name: pui-exit-to-top;',
+      'animation-duration: var(--pui-animation-duration, 260ms);',
+      'animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);',
       'animation-fill-mode: both;',
     ],
     'animate-spin': [

@@ -1,5 +1,11 @@
 import { runAllSteps } from '../host/synchronous-steps';
-import { alphaOf, createFlatBoxes, overlaps, signFlatBoxes } from './flat-boxes';
+import {
+  alphaOf,
+  createFlatBoxes,
+  overlaps,
+  signFlatBoxes,
+  type OverGlassPolicy,
+} from './flat-boxes';
 import { readBorderOutline, rectangleInsideBorder } from './border-outline';
 import { TOUCH_LIGHT_MARK } from '@proto.ui/module-feedback/web';
 /** A bounded source is the visible application canvas itself. No DOM capture,
@@ -278,7 +284,7 @@ export function inspectCanvasBackdrop(
   host: HTMLElement,
   frame: CanvasBackdropFrame | null,
   reach: number | ((target: DOMRect) => number) = 0,
-  overGlass = false,
+  overGlass: OverGlassPolicy = false,
   scope = frame?.scope
 ) {
   const fail = (reason: string) => ({ valid: false as const, reason });
@@ -388,8 +394,10 @@ export function inspectCanvasBackdrop(
     limit,
     area,
     boxes,
-    /** The glass under this one, whose picture is among the boxes. */
+    /** The first glass under this one, whose picture is among the boxes. */
     glass: flat.glass(),
+    /** All lower glasses under this one, whose pictures are among the boxes. */
+    glasses: flat.glasses(),
     /** Same boxes at the same place of the scene, wherever the page is scrolled to. */
     signature: signFlatBoxes(boxes, limit),
     bounds: [

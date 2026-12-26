@@ -13,7 +13,7 @@ criteria:
       en: Invoke asToast* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-TOAST-VISUAL
     text:
-      en: 'Root/Viewport/Title/Description/Action/Close preserve announcement, timing, action and dismissal owners; the transient surface withdraws its sole candidate on timeout. Root follows Apple notification deck geometry (borderless 26px corners on iOS / 18px corners on macOS `fine` controlProfile, hairline edge only without live glass, 12px collapsed peel and expanded gap). To prevent glass-on-glass stacking, only the front card (`stackIndex < 1`) claims `liquid-glass` while collapsed; once expanded with physical gap separation, every visible open card claims `liquid-glass` while overflow cards withdraw it. Exact functional material clauses remain provisional and governed by the shared V2 material contract.'
+      en: 'Root/Viewport/Title/Description/Action/Close preserve announcement, timing, action and dismissal owners; the transient surface withdraws its sole candidate on timeout. Root follows Apple notification deck geometry (borderless 26px corners on iOS / 18px corners on macOS `fine` controlProfile, hairline edge only without live glass—never on collapsed behind cards—12px collapsed peel and expanded gap, and edge-anchored directional spring enter/leave motion). Every visible open card (front and stacked behind cards alike, collapsed or expanded) claims `liquid-glass` while overflow cards withdraw it; inner Action/Close capsules are borderless translucent controls with press brightening. Exact functional material clauses remain provisional and governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-TOAST-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -40,7 +40,7 @@ sources:
 revisions:
   - version: 0.4.0-alpha.0
     change: refined
-    summary: Align Liquid Glass Toast with Apple notification deck stacking (unified transform stack, 12px peel/gap, iOS 26px / macOS fine 18px borderless glass, front-only glass when collapsed to prevent glass-on-glass, all-visible glass when expanded).
+    summary: Align Liquid Glass Toast with Apple notification deck stacking (unified transform stack, 12px peel/gap, iOS 26px / macOS fine 18px borderless glass on all visible front and stacked behind cards, borderless translucent inner capsules, directional edge-anchored spring enter/leave motion).
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Toast projection cataloged as a draft family projection over the implemented source slice.
