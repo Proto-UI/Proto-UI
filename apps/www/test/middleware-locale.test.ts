@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BaseButton } from '../src/generated/compiled/wc/base-button';
 import {
   detectLocale,
   isAssetPath,
@@ -182,6 +183,13 @@ describe('index.astro root locale redirect script', () => {
 describe('WikiTerm.astro inline behavior and CSS contract', () => {
   const source = readFileSync('apps/www/src/components/WikiTerm.astro', 'utf8');
   const script = extractInlineScript('apps/www/src/components/WikiTerm.astro');
+  const registration = source.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  if (!registration) throw new Error('Missing WikiTerm client script');
+  const register = new Function('BaseButton', registration.replace(/^\s*import\s+[^;]+;/m, ''));
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   function mountWikiTerm() {
     document.body.innerHTML = `
@@ -194,14 +202,13 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
       >
         <a class="wiki-term__trigger" href="/en/wiki/anatomy/" aria-expanded="false">Anatomy</a>
         <span class="wiki-term__card" role="note" id="wiki-term-anatomy-card">
-          <button class="wiki-term__action wiki-term__copy" type="button" data-copy-text="Anatomy summary">Copy card</button>
+          <pui-wiki-copy-button class="wiki-term__action wiki-term__copy" data-copy-text="Anatomy summary">Copy card</pui-wiki-copy-button>
         </span>
       </span>
     `;
     const root = document.querySelector<HTMLElement>('[data-wiki-term]')!;
     const trigger = root.querySelector<HTMLAnchorElement>('.wiki-term__trigger')!;
     const card = root.querySelector<HTMLElement>('.wiki-term__card')!;
-    const copy = root.querySelector<HTMLButtonElement>('.wiki-term__copy')!;
 
     const origDescriptor = Object.getOwnPropertyDescriptor(Document.prototype, 'currentScript');
     Object.defineProperty(document, 'currentScript', {
@@ -215,20 +222,25 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
       else delete (document as unknown as Record<string, unknown>).currentScript;
     }
 
+    register(BaseButton);
+    const copy = root.querySelector<BaseButton>('.wiki-term__copy')!;
     return { root, trigger, card, copy };
   }
 
   it('restores original copy label after repeated rapid clicks', async () => {
     vi.useFakeTimers();
     const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    });
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
 
-    const { copy } = mountWikiTerm();
+    const { trigger, copy } = mountWikiTerm();
+    trigger.click();
+    expect(copy).toBeInstanceOf(BaseButton);
+    expect(copy.getAttribute('role')).toBe('button');
+    expect(copy.textContent).toBe('Copy card');
     copy.click();
     await Promise.resolve();
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(writeText).toHaveBeenCalledWith('Anatomy summary');
     expect(copy.textContent).toBe('Copied');
 
     vi.advanceTimersByTime(600);
@@ -243,6 +255,32 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
     vi.advanceTimersByTime(600);
     expect(copy.textContent).toBe('Copy card');
     expect(writeText).toHaveBeenCalledTimes(2);
+  });
+
+  it('respects disabled state, copies once on Enter and retires late feedback on removal', async () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const writeText = vi.fn(() => promise);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const { root, trigger, copy } = mountWikiTerm();
+    trigger.click();
+    copy.disabled = true;
+    await Promise.resolve();
+    expect(copy.getAttribute('aria-disabled')).toBe('true');
+    expect(copy.tabIndex).toBe(-1);
+    copy.click();
+    expect(writeText).not.toHaveBeenCalled();
+
+    copy.disabled = false;
+    await Promise.resolve();
+    expect(copy.tabIndex).toBe(0);
+    copy.focus();
+    copy.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    copy.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    expect(writeText).toHaveBeenCalledOnce();
+    root.remove();
+    resolve();
+    await promise;
+    expect(copy.textContent).toBe('Copy card');
   });
 
   it('marks hovered/focused card dismissed on Escape, restores focus to trigger, and toggles inert/aria-hidden', () => {

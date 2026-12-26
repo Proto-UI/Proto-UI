@@ -40,13 +40,12 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
     <span class="wiki-term__title">{termLabel}</span>
     {termSummary && <span class="wiki-term__summary">{termSummary}</span>}
     <span class="wiki-term__actions">
-      <button
+      <pui-wiki-copy-button
         class="wiki-term__action wiki-term__copy"
-        type="button"
         data-copy-text={`${termLabel}\n\n${termSummary}`.trim()}
       >
         {locale === 'zh-cn' ? '复制卡片' : 'Copy card'}
-      </button>
+      </pui-wiki-copy-button>
       <a class="wiki-term__action wiki-term__link" href={termHref}>
         {locale === 'zh-cn' ? '前往词条' : 'Open entry'}
       </a>
@@ -182,14 +181,18 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
       }
     });
 
-    if (copy instanceof HTMLButtonElement) {
+    // This per-term script can run before the bundled custom element upgrades.
+    if (copy instanceof HTMLElement) {
       const defaultCopyLabel = copy.textContent || '';
       let copyResetTimer = 0;
-      copy.addEventListener('click', async () => {
+      copy.addEventListener('click', async (event) => {
+        if (!(event instanceof CustomEvent) || event.target !== copy) return;
+        if (!copy.isConnected || copy.disabled) return;
         const text = copy.dataset.copyText || '';
         if (!text) return;
         try {
           await navigator.clipboard.writeText(text);
+          if (!copy.isConnected || copy.disabled) return;
           if (copyResetTimer) window.clearTimeout(copyResetTimer);
           copy.textContent = root.dataset.copySuccess || defaultCopyLabel;
           copyResetTimer = window.setTimeout(() => {
@@ -200,6 +203,13 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
       });
     }
   })();
+</script>
+
+<script>
+  import { BaseButton } from '../generated/compiled/wc/base-button';
+
+  const buttonTag = 'pui-wiki-copy-button';
+  if (!customElements.get(buttonTag)) customElements.define(buttonTag, class extends BaseButton {});
 </script>
 
 <style>
