@@ -288,32 +288,48 @@ function sameSegmentFunctions(
   return same;
 }
 
-export function findPersistentCapture(
-  checker: ts.TypeChecker,
-  list: ts.VariableDeclarationList,
-  scope: ts.Node
-) {
-  const symbols = new Set<ts.Symbol>();
-  list.declarations.forEach((decl) => collectBindSyms(checker, decl.name, symbols));
-  if (symbols.size === 0) return undefined;
+interface Capture {
+  write: ts.Node;
+  target: ts.Identifier;
+  order: number;
+}
+
+function indexCapturedWrites(checker: ts.TypeChecker, scope: ts.Node) {
   const same = sameSegmentFunctions(checker, scope);
-  let found: { write: ts.Node; target: ts.Identifier } | undefined;
+  const writes = new Map<ts.Symbol, Capture>();
   const walk = (node: ts.Node) => {
-    if (found) return;
     for (const target of writtenTargets(node)) {
-      if (
-        ts.isIdentifier(target) &&
-        symbols.has(targetSymbol(checker, target)!) &&
-        !same.has(enclosingFunction(node))
-      ) {
-        found = { write: node, target };
-        return;
-      }
+      if (!ts.isIdentifier(target) || same.has(enclosingFunction(node))) continue;
+      const symbol = targetSymbol(checker, target);
+      if (symbol && !writes.has(symbol))
+        writes.set(symbol, { write: node, target, order: writes.size });
     }
     ts.forEachChild(node, walk);
   };
   walk(scope);
-  return found;
+  return writes;
+}
+
+/** Index each scope once per checker. A destructuring list reports its first write in
+ * traversal order, even when its bindings were declared in a different order. */
+export function createCaptureLookup(checker: ts.TypeChecker) {
+  const scopes = new WeakMap<ts.Node, Map<ts.Symbol, Capture>>();
+  return (list: ts.VariableDeclarationList, scope: ts.Node) => {
+    const symbols = new Set<ts.Symbol>();
+    list.declarations.forEach((decl) => collectBindSyms(checker, decl.name, symbols));
+    if (symbols.size === 0) return undefined;
+    let writes = scopes.get(scope);
+    if (!writes) {
+      writes = indexCapturedWrites(checker, scope);
+      scopes.set(scope, writes);
+    }
+    let first: Capture | undefined;
+    for (const symbol of symbols) {
+      const capture = writes.get(symbol);
+      if (capture && (!first || capture.order < first.order)) first = capture;
+    }
+    return first;
+  };
 }
 
 function describeClosure(fn?: ts.Node): string {
