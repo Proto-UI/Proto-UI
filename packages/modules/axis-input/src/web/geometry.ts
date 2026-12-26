@@ -11,12 +11,12 @@ export type AxisGeometry = {
    */
   basisSpan?: number;
   basisDeltaSpan?: number;
+  /** 分别测量各面板边缘时，坐标舍入引入的总跨度误差上界。 */
+  basisDeltaError?: number;
 };
-// Summing independently transformed part extents may differ by a few floating
-// point ULPs after redistribution. Ignore only arithmetic noise, not CSS-pixel
-// or subpixel changes to the accepted contact basis.
-export const sameExtent = (a: number, b: number) =>
-  Math.abs(a - b) <= Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b)) * 16;
+// 除了读数本身的误差，只允许求和时的双精度舍入差。
+export const sameExtent = (a: number, b: number, measurementError = 0) =>
+  Math.abs(a - b) <= measurementError + Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b)) * 16;
 
 /** The one axis to measure and which way it counts. */
 export type AxisGeometryConfig = {
@@ -134,6 +134,7 @@ export function axisGeometry(
     travelExtent = untransformedHandle;
   }
   let deltaSpan = span;
+  let deltaError = 0;
   if (deltaBasis) {
     if (!deltaBasis.length || !axisAligned(target)) return null;
     deltaSpan = 0;
@@ -144,6 +145,14 @@ export function axisGeometry(
       const extent = horizontal ? rect.width : rect.height;
       if (!Number.isFinite(extent) || extent < 0) return null;
       deltaSpan += extent;
+      // 缩放后 Blink 先把视口两端坐标分别舍入到 float32，再求宽高。
+      // 每个端点最多损失半个 ULP。只对这种精度的读数累计误差，
+      // 保留原始位移分母，避免把重分配时的舍入差当成外部尺寸变化。
+      const start = horizontal ? rect.left : rect.top;
+      const end = start + extent;
+      if (Math.fround(start) === start && Math.fround(end) === end) {
+        deltaError += (Math.abs(start) + Math.abs(end)) * 2 ** -24;
+      }
     }
     if (!Number.isFinite(deltaSpan) || deltaSpan <= 0) return null;
   }
@@ -169,9 +178,18 @@ export function axisGeometry(
     const targetScale = rectSpan / targetExtent;
     if (!Number.isFinite(targetScale) || targetScale <= 0) return null;
     basisDeltaSpan = deltaSpan / targetScale;
+    deltaError /= targetScale;
     if (!Number.isFinite(basisDeltaSpan) || basisDeltaSpan <= 0) return null;
   }
-  return { origin, span, deltaSpan, sign: reverse ? -1 : 1, basisSpan, basisDeltaSpan };
+  return {
+    origin,
+    span,
+    deltaSpan,
+    sign: reverse ? -1 : 1,
+    basisSpan,
+    basisDeltaSpan,
+    basisDeltaError: deltaError,
+  };
 }
 
 /** Whether a contact that moved this far follows the axis, crosses it, or is still undecided. */

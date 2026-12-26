@@ -79,7 +79,6 @@ export function createResizableDemo(family: ResizableFamily | string): DemoSpec 
     prototypeId: `${family}-resizable-root`,
     props: {
       defaultSizes: [25, 75],
-      constraints: [{ min: 20 }, { min: 25 }],
       orientation: 'vertical',
       ...(supportsNestedVariant(family) ? { variant: 'nested' } : {}),
     },
@@ -95,7 +94,6 @@ export function createResizableDemo(family: ResizableFamily | string): DemoSpec 
     prototypeId: `${family}-resizable-root`,
     props: {
       defaultSizes: [50, 50],
-      constraints: [{ min: 20, max: 75, collapsible: true }, { min: 25 }],
     },
     className: outerFrameClass(family, 'h-56 w-full max-w-md'),
     children: [
@@ -118,7 +116,6 @@ export function createResizableVerticalDemo(family: ResizableFamily | string): D
     props: {
       orientation: 'vertical',
       defaultSizes: [25, 75],
-      constraints: [{ min: 20 }, { min: 25 }],
     },
     className: outerFrameClass(family, 'h-56 w-full max-w-md'),
     children: [
@@ -138,16 +135,7 @@ export function createResizableHandleDemo(family: ResizableFamily | string): Dem
   const withGripGroup: DemoNode = {
     kind: 'proto',
     prototypeId: `${family}-resizable-root`,
-    props:
-      family === 'liquid-glass'
-        ? {
-            defaultSizes: [25, 50, 25],
-            constraints: [{ min: 15 }, { min: 30 }, { min: 15 }],
-          }
-        : {
-            defaultSizes: [25, 75],
-            constraints: [{ min: 15 }, { min: 30 }],
-          },
+    props: { defaultSizes: family === 'liquid-glass' ? [25, 50, 25] : [25, 75] },
     className: outerFrameClass(family, 'h-40 w-full max-w-md'),
     children:
       family === 'liquid-glass'
@@ -169,7 +157,6 @@ export function createResizableHandleDemo(family: ResizableFamily | string): Dem
     prototypeId: `${family}-resizable-root`,
     props: {
       defaultSizes: [50, 50],
-      constraints: [{ min: 20 }, { min: 20 }],
     },
     className: outerFrameClass(family, 'h-32 w-full max-w-md'),
     children: [
@@ -198,7 +185,6 @@ export function createResizableRtlDemo(family: ResizableFamily | string): DemoSp
       orientation: 'vertical',
       direction: 'rtl',
       defaultSizes: [25, 75],
-      constraints: [{ min: 20 }, { min: 25 }],
       ...(supportsNestedVariant(family) ? { variant: 'nested' } : {}),
     },
     className: 'h-full w-full min-h-0',
@@ -215,7 +201,6 @@ export function createResizableRtlDemo(family: ResizableFamily | string): DemoSp
       orientation: 'horizontal',
       direction: 'rtl',
       defaultSizes: [50, 50],
-      constraints: [{ min: 20 }, { min: 20 }],
     },
     className: outerFrameClass(family, 'h-56 w-full max-w-md'),
     children: [

@@ -393,6 +393,7 @@ function setupHandle(def: DefHandle<ResizableHandleProps, ResizableHandleExposes
     min = def.state.numberRange('min', 10, { min: 0, max: 100 }),
     max = def.state.numberRange('max', 90, { min: 0, max: 100 }),
     orientation = def.state.string('orientation', 'vertical'),
+    dragging = def.state.bool('dragging', false),
     disabled = def.state.bool('disabled', false);
   const a = asAccessible();
   a.role('separator');
@@ -429,11 +430,15 @@ function setupHandle(def: DefHandle<ResizableHandleProps, ResizableHandleExposes
       c.readOnly,
       c.valid,
     ]);
+  const finishContact = (cancel: boolean) => {
+    const active = contact;
+    contact = null;
+    dragging.set(false, '结束分隔条拖拽');
+    if (cancel) active?.cancel?.();
+  };
   input.on((run, sample) => {
     if (sample.phase === 'cancel') {
-      const active = contact;
-      contact = null;
-      active?.cancel?.();
+      finishContact(true);
       return;
     }
     const c = run.context.read(RESIZABLE_CONTEXT),
@@ -449,11 +454,12 @@ function setupHandle(def: DefHandle<ResizableHandleProps, ResizableHandleExposes
             cancel: typeof cancel === 'function' ? () => cancel() : null,
           }
         : null;
+      dragging.set(!!contact, '开始分隔条拖拽');
       return;
     }
     const active = contact;
     if (!active || active.key !== key) return;
-    if (sample.phase === 'end') contact = null;
+    if (sample.phase === 'end') finishContact(false);
     callOwner(
       run,
       RESIZABLE_FAMILY,
@@ -469,9 +475,7 @@ function setupHandle(def: DefHandle<ResizableHandleProps, ResizableHandleExposes
     const bounds = resizableBoundaryBounds(c.sizes, c.constraints, index);
     const blocked = c.disabled || !c.valid || !bounds;
     if (contact && contact.key !== contactKey(c, index)) {
-      const active = contact;
-      contact = null;
-      active.cancel?.();
+      finishContact(true);
     }
     value.set(c.sizes[index] ?? 0, 'resize handle value');
     min.set(bounds?.[0] ?? 0, 'resize minimum');
@@ -494,11 +498,7 @@ function setupHandle(def: DefHandle<ResizableHandleProps, ResizableHandleExposes
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
   def.props.watchAll(sync);
-  def.lifecycle.onUnmounted(() => {
-    const active = contact;
-    contact = null;
-    active?.cancel?.();
-  });
+  def.lifecycle.onUnmounted(() => finishContact(true));
   def.event.on('key.down', (run, e) => {
     const c = run.context.read(RESIZABLE_CONTEXT),
       index = run.props.get().index ?? 0;

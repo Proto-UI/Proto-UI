@@ -112,8 +112,8 @@ ${wrapHtmlBackdrop(
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const root = document.querySelector('#${f.id}-resizable-hero');
   const nestedRoot = document.querySelector('#${f.id}-resizable-nested');
-  setElementProps(root, { defaultSizes: [50, 50], constraints: [{ min: 20, max: 75, collapsible: true }, { min: 25 }]${spJs} });
-  setElementProps(nestedRoot, { orientation: 'vertical', defaultSizes: [25, 75], constraints: [{ min: 20 }, { min: 25 }]${nestedJs}${spJs} });
+  setElementProps(root, { defaultSizes: [50, 50]${spJs} });
+  setElementProps(nestedRoot, { orientation: 'vertical', defaultSizes: [25, 75]${nestedJs}${spJs} });
   root.querySelectorAll(':scope > ${pTag}').forEach((panel, index) => setElementProps(panel, { index${spJs} }));
   setElementProps(root.querySelector(':scope > ${hTag}'), { index: 0, withHandle: true${spJs} });
   nestedRoot.querySelectorAll(':scope > ${pTag}').forEach((panel, index) => setElementProps(panel, { index${spJs} }));
@@ -132,7 +132,7 @@ ${wrapHtmlBackdrop(
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const root = document.querySelector('#${f.id}-resizable-vertical');
-  setElementProps(root, { orientation: 'vertical', defaultSizes: [25, 75], constraints: [{ min: 20 }, { min: 25 }]${spJs} });
+  setElementProps(root, { orientation: 'vertical', defaultSizes: [25, 75]${spJs} });
   root.querySelectorAll('${pTag}').forEach((panel, index) => setElementProps(panel, { index${spJs} }));
   setElementProps(root.querySelector('${hTag}'), { index: 0${spJs} });
 </script>
@@ -160,11 +160,11 @@ ${wrapHtmlBackdrop(
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const withGrip = document.querySelector('#${f.id}-resizable-with-handle');
-  setElementProps(withGrip, { defaultSizes: ${f.id === 'liquid-glass' ? '[25, 50, 25]' : '[25, 75]'}, constraints: ${f.id === 'liquid-glass' ? '[{ min: 15 }, { min: 30 }, { min: 15 }]' : '[{ min: 15 }, { min: 30 }]'}${spJs} });
+  setElementProps(withGrip, { defaultSizes: ${f.id === 'liquid-glass' ? '[25, 50, 25]' : '[25, 75]'}${spJs} });
   withGrip.querySelectorAll('${pTag}').forEach((panel, index) => setElementProps(panel, { index${spJs} }));
   withGrip.querySelectorAll('${hTag}').forEach((handle, index) => setElementProps(handle, { index, withHandle: true${f.id === 'liquid-glass' ? ", prominence: index === 1 ? 'prominent' : 'regular'" : ''}${spJs} }));
   const hairline = document.querySelector('#${f.id}-resizable-hairline');
-  setElementProps(hairline, { defaultSizes: [50, 50], constraints: [{ min: 20 }, { min: 20 }]${spJs} });
+  setElementProps(hairline, { defaultSizes: [50, 50]${spJs} });
   hairline.querySelectorAll('${pTag}').forEach((panel, index) => setElementProps(panel, { index${spJs} }));
   setElementProps(hairline.querySelector('${hTag}'), { index: 0, withHandle: false${spJs} });
 </script>
@@ -188,8 +188,8 @@ ${wrapHtmlBackdrop(
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const root = document.querySelector('#${f.id}-resizable-rtl');
   const nestedRoot = document.querySelector('#${f.id}-resizable-rtl-nested');
-  setElementProps(root, { direction: 'rtl', defaultSizes: [50, 50], constraints: [{ min: 20 }, { min: 20 }]${spJs} });
-  setElementProps(nestedRoot, { orientation: 'vertical', direction: 'rtl', defaultSizes: [25, 75], constraints: [{ min: 20 }, { min: 25 }]${nestedJs}${spJs} });
+  setElementProps(root, { direction: 'rtl', defaultSizes: [50, 50]${spJs} });
+  setElementProps(nestedRoot, { orientation: 'vertical', direction: 'rtl', defaultSizes: [25, 75]${nestedJs}${spJs} });
   root.querySelectorAll(':scope > ${pTag}').forEach((panel, index) => setElementProps(panel, { index${spJs} }));
   setElementProps(root.querySelector(':scope > ${hTag}'), { index: 0, withHandle: true${spJs} });
   nestedRoot.querySelectorAll(':scope > ${pTag}').forEach((panel, index) => setElementProps(panel, { index${spJs} }));
@@ -231,7 +231,6 @@ export function ResizableDemo() {
       f,
       `<${R}${sp}
       defaultSizes={[50, 50]}
-      constraints={[{ min: 20, max: 75, collapsible: true }, { min: 25 }]}
       className="${f.outerClass}"
     >
       <${P}${sp} index={0}>
@@ -244,7 +243,6 @@ export function ResizableDemo() {
         <${R}${sp}${nested}
           orientation="vertical"
           defaultSizes={[25, 75]}
-          constraints={[{ min: 20 }, { min: 25 }]}
           className="h-full w-full min-h-0"
         >
           <${P}${sp} index={0}>
@@ -275,7 +273,6 @@ export function ResizableVerticalDemo() {
       `<${R}${sp}
       orientation="vertical"
       defaultSizes={[25, 75]}
-      constraints={[{ min: 20 }, { min: 25 }]}
       className="${f.outerClass}"
     >
       <${P}${sp} index={0}>
@@ -304,7 +301,6 @@ export function ResizableHandleDemo() {
       `<div className="flex w-full max-w-md flex-col gap-4">
       <${R}${sp}
         defaultSizes={${f.id === 'liquid-glass' ? '[25, 50, 25]' : '[25, 75]'}}
-        constraints={${f.id === 'liquid-glass' ? '[{ min: 15 }, { min: 30 }, { min: 15 }]' : '[{ min: 15 }, { min: 30 }]'}}
         className="${f.outerClass.replace('h-56', 'h-40')}"
       >
         <${P}${sp} index={0}>
@@ -325,7 +321,6 @@ export function ResizableHandleDemo() {
       </${R}>
       <${R}${sp}
         defaultSizes={[50, 50]}
-        constraints={[{ min: 20 }, { min: 20 }]}
         className="${f.outerClass.replace('h-56', 'h-32')}"
       >
         <${P}${sp} index={0}>
@@ -355,7 +350,6 @@ export function ResizableRtlDemo() {
       `<${R}${sp}
       direction="rtl"
       defaultSizes={[50, 50]}
-      constraints={[{ min: 20 }, { min: 20 }]}
       className="${f.outerClass}"
     >
       <${P}${sp} index={0}>
@@ -369,7 +363,6 @@ export function ResizableRtlDemo() {
           orientation="vertical"
           direction="rtl"
           defaultSizes={[25, 75]}
-          constraints={[{ min: 20 }, { min: 25 }]}
           className="h-full w-full min-h-0"
         >
           <${P}${sp} index={0}>
@@ -433,11 +426,11 @@ export function ResizableCollapsibleDemo() {
 
   const vueTemplateHero = wrapHtmlBackdrop(
     f,
-    `<${R}${sp} :defaultSizes="[50, 50]" :constraints="[{ min: 20, max: 75, collapsible: true }, { min: 25 }]" class="${f.outerClass}">
+    `<${R}${sp} :defaultSizes="[50, 50]" class="${f.outerClass}">
     <${P}${sp} :index="0"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">One</span></div></${P}>
     <${H}${sp} :index="0" :withHandle="true" />
     <${P}${sp} :index="1">
-      <${R}${sp}${nested} orientation="vertical" :defaultSizes="[25, 75]" :constraints="[{ min: 20 }, { min: 25 }]" class="h-full w-full min-h-0">
+      <${R}${sp}${nested} orientation="vertical" :defaultSizes="[25, 75]" class="h-full w-full min-h-0">
         <${P}${sp} :index="0"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Two</span></div></${P}>
         <${H}${sp} :index="0" :withHandle="true" />
         <${P}${sp} :index="1"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Three</span></div></${P}>
@@ -448,7 +441,7 @@ export function ResizableCollapsibleDemo() {
 
   const vueTemplateVertical = wrapHtmlBackdrop(
     f,
-    `<${R}${sp} orientation="vertical" :defaultSizes="[25, 75]" :constraints="[{ min: 20 }, { min: 25 }]" class="${f.outerClass}">
+    `<${R}${sp} orientation="vertical" :defaultSizes="[25, 75]" class="${f.outerClass}">
     <${P}${sp} :index="0"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Header</span></div></${P}>
     <${H}${sp} :index="0" />
     <${P}${sp} :index="1"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Content</span></div></${P}>
@@ -458,7 +451,7 @@ export function ResizableCollapsibleDemo() {
   const vueTemplateHandle = wrapHtmlBackdrop(
     f,
     `<div class="flex w-full max-w-md flex-col gap-4">
-    <${R}${sp} :defaultSizes="${f.id === 'liquid-glass' ? '[25, 50, 25]' : '[25, 75]'}" :constraints="${f.id === 'liquid-glass' ? '[{ min: 15 }, { min: 30 }, { min: 15 }]' : '[{ min: 15 }, { min: 30 }]'}" class="${f.outerClass.replace('h-56', 'h-40')}">
+    <${R}${sp} :defaultSizes="${f.id === 'liquid-glass' ? '[25, 50, 25]' : '[25, 75]'}" class="${f.outerClass.replace('h-56', 'h-40')}">
       <${P}${sp} :index="0"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Sidebar</span></div></${P}>
       <${H}${sp} :index="0" :withHandle="true"${f.id === 'liquid-glass' ? ' prominence="regular"' : ''} />
       <${P}${sp} :index="1"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Content</span></div></${P}>${
@@ -467,7 +460,7 @@ export function ResizableCollapsibleDemo() {
           : ''
       }
     </${R}>
-    <${R}${sp} :defaultSizes="[50, 50]" :constraints="[{ min: 20 }, { min: 20 }]" class="${f.outerClass.replace('h-56', 'h-32')}">
+    <${R}${sp} :defaultSizes="[50, 50]" class="${f.outerClass.replace('h-56', 'h-32')}">
       <${P}${sp} :index="0"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Left</span></div></${P}>
       <${H}${sp} :index="0" />
       <${P}${sp} :index="1"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Right</span></div></${P}>
@@ -477,11 +470,11 @@ export function ResizableCollapsibleDemo() {
 
   const vueTemplateRtl = wrapHtmlBackdrop(
     f,
-    `<${R}${sp} direction="rtl" :defaultSizes="[50, 50]" :constraints="[{ min: 20 }, { min: 20 }]" class="${f.outerClass}">
+    `<${R}${sp} direction="rtl" :defaultSizes="[50, 50]" class="${f.outerClass}">
     <${P}${sp} :index="0"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">واحد</span></div></${P}>
     <${H}${sp} :index="0" :withHandle="true" />
     <${P}${sp} :index="1">
-      <${R}${sp}${nested} orientation="vertical" direction="rtl" :defaultSizes="[25, 75]" :constraints="[{ min: 20 }, { min: 25 }]" class="h-full w-full min-h-0">
+      <${R}${sp}${nested} orientation="vertical" direction="rtl" :defaultSizes="[25, 75]" class="h-full w-full min-h-0">
         <${P}${sp} :index="0"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">اثنان</span></div></${P}>
         <${H}${sp} :index="0" :withHandle="true" />
         <${P}${sp} :index="1"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">ثلاثة</span></div></${P}>
