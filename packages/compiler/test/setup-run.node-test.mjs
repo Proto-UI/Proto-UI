@@ -136,6 +136,26 @@ test('setup refuses runtime machine reads instead of sampling branches', () => {
   }
 });
 
+test('an erased external import still rejects authored accessors in its dependency', () => {
+  const dep = fileURLToPath(new URL('./fixtures/erased-accessor.ts', import.meta.url));
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    sourceOverrides: {
+      [fileName]: `
+        import { definePrototype } from '@proto.ui/core/authoring';
+        import type Types = require('./erased-accessor');
+        export default definePrototype({ name: 'erased', setup(def) {
+          def.expose.event<Types.Payload>('notify');
+          return view => view.el('div');
+        } });`,
+      [dep]: 'export type Payload = string; export const hidden = { get value() { return 1; } };',
+    },
+  });
+  const result = produceComponentIR(program, { fileName, publicName: 'Erased' });
+  assert.equal(result.status, 'unavailable');
+  assert.match(result.diagnostics[0].message, /cannot run a getter/);
+});
+
 test('each compilation gets fresh module state while imports within one run share it', () => {
   const dep = fileURLToPath(new URL('./fixtures/setup-counter.ts', import.meta.url));
   const entrySource = `

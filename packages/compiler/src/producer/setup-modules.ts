@@ -1,4 +1,4 @@
-/** Static dependencies and source emission for the setup sandbox. */
+/** Static module references and TypeScript emission for the setup sandbox. */
 import ts from 'typescript';
 import type { ProgramRecord } from '../frontend/types.ts';
 
@@ -11,18 +11,67 @@ export function containsAccessor(node: ts.Node): boolean {
   );
 }
 
-export function collectSpecifiers(sf: ts.SourceFile): Map<string, ts.StringLiteral> {
-  const specifiers = new Map<string, ts.StringLiteral>();
+function typeOnly(
+  statement: ts.ImportDeclaration | ts.ExportDeclaration | ts.ImportEqualsDeclaration
+): boolean {
+  if (ts.isImportEqualsDeclaration(statement)) return statement.isTypeOnly;
+  const importing = ts.isImportDeclaration(statement);
+  if (importing ? statement.importClause?.isTypeOnly : statement.isTypeOnly) return true;
+  if (importing && statement.importClause?.name) return false;
+  const bindings = importing ? statement.importClause?.namedBindings : statement.exportClause;
+  return (
+    !!bindings &&
+    (ts.isNamedImports(bindings) || ts.isNamedExports(bindings)) &&
+    bindings.elements.length > 0 &&
+    bindings.elements.every((item) => item.isTypeOnly)
+  );
+}
+
+export interface SetupBindings {
+  readonly specifiers: Map<string, ts.StringLiteral>;
+  aliases?: Map<ts.StringLiteral, string>;
+}
+
+function literalTexts(sf: ts.SourceFile): Set<string> {
+  const reserved = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (ts.isStringLiteralLike(node)) reserved.add(node.text);
+    else ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return reserved;
+}
+
+// Every site participates in the accessor walk. A type-only site can carry a different
+// resolution-mode for the same text, so it cannot supply a surviving CommonJS require.
+export function moduleSites(sf: ts.SourceFile, bindings?: SetupBindings): ts.StringLiteral[] {
+  const sites: ts.StringLiteral[] = [];
+  let reserved: Set<string> | undefined;
+  let next = 0;
   for (const statement of sf.statements) {
-    if (
-      (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
-      statement.moduleSpecifier &&
-      ts.isStringLiteral(statement.moduleSpecifier) &&
-      !specifiers.has(statement.moduleSpecifier.text)
-    )
-      specifiers.set(statement.moduleSpecifier.text, statement.moduleSpecifier);
+    let ms: ts.Expression | undefined;
+    if (ts.isImportEqualsDeclaration(statement)) {
+      if (!ts.isExternalModuleReference(statement.moduleReference)) continue;
+      ms = statement.moduleReference.expression;
+    } else if (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) {
+      ms = statement.moduleSpecifier;
+    } else continue;
+    if (!ms || !ts.isStringLiteral(ms)) continue;
+    sites.push(ms);
+    if (!bindings || typeOnly(statement)) continue;
+    // CommonJS prints both import forms as require(text). Keep distinct checked sites
+    // even when TypeScript later elides one of them or resolves them in different modes.
+    let key = ms.text;
+    if (bindings.specifiers.has(key)) {
+      reserved ??= literalTexts(sf);
+      do {
+        key = `#setup:${next++}`;
+      } while (reserved.has(key));
+      (bindings.aliases ??= new Map()).set(ms, key);
+    }
+    bindings.specifiers.set(key, ms);
   }
-  return specifiers;
+  return sites;
 }
 
 export function transpileSetupModule(

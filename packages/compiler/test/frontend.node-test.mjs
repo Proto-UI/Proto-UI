@@ -941,6 +941,45 @@ test('NodeNext resolves each import/require use and retains its mode even for th
   assert.deepEqual(shared.map((item) => item.resolutionMode).sort(), ['import', 'require']);
 });
 
+test('setup uses the checked import and require branches of one package', (t) => {
+  const project = fixture(t, {
+    'entry.mts': `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      import type { Label } from 'chooser' with { 'resolution-mode': 'require' };
+      import { label } from 'chooser';
+      import required = require('chooser');
+      const fromImport: Label = label;
+      const fromRequire: Label = required.label;
+      export default definePrototype({ name: 'entry', setup(def) {
+        def.expose.event<string>(fromImport);
+        def.expose.event<string>(fromRequire);
+        return view => view.el('div');
+      } });`,
+    'node_modules/chooser/package.json': JSON.stringify({
+      name: 'chooser',
+      exports: { import: './import.mts', require: './require.cts' },
+    }),
+    'node_modules/chooser/import.mts': "export const label = 'imported';",
+    'node_modules/chooser/require.cts':
+      "export type Label = string; export const label = 'required';",
+  });
+  const fileName = project.file('entry.mts');
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    currentDirectory: project.directory,
+    compilerOptions: {
+      module: ts.ModuleKind.NodeNext,
+      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    },
+  });
+  const result = produceComponentIR(program, { fileName, publicName: 'Chooser' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.deepEqual(
+    result.component.signals.map((signal) => signal.name),
+    ['imported', 'required']
+  );
+});
+
 test('analysis never imports or executes a top-level author module', (t) => {
   const key = '__proto_author_execution_probe__';
   delete globalThis[key];
