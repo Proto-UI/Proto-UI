@@ -470,6 +470,12 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
+            let __pui_roving_config = p::RovingConfig {
+                navigation: String::from("arrow"),
+                orientation: self.field_0.as_str().to_string(),
+                entry: String::from("active"),
+                loop_enabled: self.field_1,
+            };
             let mut node = g::div().id(("RovingActiveList", cx.entity_id()));
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
@@ -484,13 +490,8 @@ mod __pui_generated {
             if self.retired {
                 node.into_any_element()
             } else {
-                p::roving_root(node, self.roving_group.clone(), p::RovingConfig {
-                    navigation: String::from("arrow"),
-                    orientation: self.field_0.as_str().to_string(),
-                    entry: String::from("active"),
-                    loop_enabled: self.field_1,
-                })
-                .into_any_element()
+                p::roving_root(node, self.roving_group.clone(), __pui_roving_config)
+                    .into_any_element()
             }
         }
     }

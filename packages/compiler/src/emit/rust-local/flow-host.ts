@@ -93,12 +93,14 @@ export function createBodyFlowContext(input: BodyStorageContext & BodyObserverCo
       });
       const hasGeometry = body.capabilities.some((c) => c.kind === 'geometry');
       const hasAxis = body.capabilities.some((c) => c.kind === 'axis');
+      const hasTextControl = body.capabilities.some((c) => c.kind === 'text-control');
       const repaintStmts = (): Stmt[] => {
         const value = host.repaint(
           scoped,
           body.provides.some((p) => reads(p.fn).length > 0),
           hasGeometry,
-          hasAxis
+          hasAxis,
+          hasTextControl
         );
         return Array.isArray(value) ? value : [value];
       };

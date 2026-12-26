@@ -88,6 +88,10 @@ const gpui = [
     `${library}/slider/indicator`,
     `${library}/slider/value`,
   ]),
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
+    `${library}/input/root`,
+    `${library}/textarea/root`,
+  ]),
   // These paint their exposed percentage as a pure width fraction on the root.
   ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/meter/indicator`,

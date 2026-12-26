@@ -1188,6 +1188,22 @@ test('external Rust consumer renders and interacts with generated views in headl
       'RovingNoArrowList',
       'RovingTabList',
     ].map((name) => [name.replace(/(?!^)[A-Z]/g, '_$&').toLowerCase(), roving(name)]),
+    [
+      'text_single',
+      authoredSource(
+        new URL('./fixtures/authoring-native-controls/controls.proto.ts.txt', import.meta.url),
+        'Single',
+        'Single'
+      ).component,
+    ],
+    [
+      'text_multi',
+      authoredSource(
+        new URL('./fixtures/authoring-native-controls/controls.proto.ts.txt', import.meta.url),
+        'Multi',
+        'Multi'
+      ).component,
+    ],
   ];
   const svgStatic = svgGeometryConsumerProbe(false);
   const svgDynamic = svgGeometryConsumerProbe(true);
@@ -1364,6 +1380,13 @@ test('external Rust consumer renders and interacts with generated views in headl
     const rust = emitGpui(program, bindings ? { bindings } : undefined);
     writeFileSync(join(crate, 'src', `${module}.rs`), rust, { flag: 'wx' });
   }
+  for (const [module, partId] of [
+    ['official_input', 'base/input/root'],
+    ['official_textarea', 'base/textarea/root'],
+  ]) {
+    const rust = emitGpui(officialPart(partId).component);
+    writeFileSync(join(crate, 'src', `${module}.rs`), rust, { flag: 'wx' });
+  }
   for (const [module, fixture] of [
     ['handwritten_empty', './benchmarks/handwritten-gpui-empty.rs.in'],
     ['handwritten_toggle', './benchmarks/handwritten-gpui-toggle.rs.in'],
@@ -1379,6 +1402,13 @@ test('external Rust consumer renders and interacts with generated views in headl
   }
   // The other scoped corpus programs print natively and compile.
   const scoped = [];
+  for (const library of ['brutalist', 'duostrap', 'liquid-glass']) {
+    for (const control of ['input', 'textarea']) {
+      const part = officialPart(`${library}/${control}/root`);
+      assert.equal(part.status, 'produced', JSON.stringify(part.diagnostics));
+      scoped.push(`pub mod m${scoped.length} {\n${emitGpui(part.component)}\n}\n`);
+    }
+  }
   for (const id of [
     'override/producer-fail-closed/Panel-60e95c14',
     'override/react-value-readers/Readers-93fecc60',
@@ -1390,6 +1420,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     'override/producer-context-read-order/default-f1b56837',
     'source/authoring-created/created.SynchronousCreated',
     'source/authoring-flutter-boundaries/boundaries.CleanupOwner',
+    'source/authoring-flutter-boundaries/boundaries.StateEditor',
     'virtual/authored-action-retirement-web-components/Created-48c36649',
     'virtual/producer/Panel-0dd2bb6a',
     'virtual/react-ast/Lifecycle-9709b1af',
@@ -1592,6 +1623,14 @@ test('external Rust consumer renders and interacts with generated views in headl
       'unmounted_members_leave_the_navigation_order',
       'entry_policies_can_observe_a_focus_traversal_with_one_stop',
     ].map((name) => new RegExp(`^test roving_focus::${name} \\.\\.\\. ok\\r?$`, 'm')),
+    ...[
+      'uncontrolled_input_edits_blur_change_and_reset_value',
+      'controlled_input_restores_rejected_edits_and_accepts_owner_updates',
+      'read_only_disabled_and_max_length_gating',
+      'multiline_textarea_preserves_newlines_and_reports_multiline_role',
+      'authoring_native_controls_single_and_multi_report_text_edit_facts',
+      'controlled_ime_composition_defers_and_never_reverts_accepted_candidates',
+    ].map((name) => new RegExp(`^test text_control::${name} \\.\\.\\. ok\\r?$`, 'm')),
   ]) {
     assert.match(result.stdout, passedCase);
   }

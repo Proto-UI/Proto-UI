@@ -167,6 +167,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   // A handle that stops being focusable also gives up the focus it has.
   const hostStmts: Stmt[] = [
     ...gpuiPreferenceStmts(caps, (fnId, args, owner) => dispatchEntry(ctx, fnId, args, owner)),
+    ...(caps.textControl
+      ? [
+          stmt(rMethod(selfPath, '__pui_sync_text_control', [cx])),
+          stmt(
+            rMethod(rField(selfPath, 'text_control'), 'watch_blur', [
+              rBorrow(rField(selfPath, 'focus_handle')),
+              rPath('window'),
+              cx,
+              rPath('Self::__pui_text_blur'),
+            ])
+          ),
+        ]
+      : []),
     ...(caps.focus ? caps.focusBlocks : []).map((block) =>
       stmt({
         kind: 'if',
@@ -334,7 +347,16 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     };
     const children: GpuiChildDraw[] = geometryView
       ? [{ multi: false, expr: svgElement(ctx, geometryView), text: undefined }]
-      : el.children.map(buildChild);
+      : root && el.tag === 'native-control' && caps.textControl
+        ? [
+            {
+              multi: false,
+              expr: rMethod(rField(selfPath, 'text_control'), 'element', [
+                rBorrow(rField(selfPath, 'focus_handle')),
+              ]),
+            },
+          ]
+        : el.children.map(buildChild);
     const ownText = labels.slice(named);
     const label = namedByContent ? ownText : [];
     if (!inButton) labels.length = named;
@@ -502,6 +524,50 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             })
           );
       } else lines.push(...inputs);
+    }
+    if (root && el.tag === 'native-control' && caps.textControl) {
+      const view = rPath('view');
+      for (const mouse of [true, false]) {
+        const args = [
+          rPath('ev'),
+          ...(mouse ? [rBorrow(rField(view, 'focus_handle'))] : []),
+          rPath('window'),
+          cx,
+        ];
+        const body: Stmt[] = [];
+        if (scoped)
+          body.push(stmt({ kind: 'if', cond: inactive(view), then: { stmts: [returnStmt()] } }));
+        const method = mouse ? 'mouse_down' : 'key_down';
+        body.push(
+          {
+            kind: 'let',
+            pat: rIdent('events'),
+            init: rMethod(rField(view, 'text_control'), `handle_${method}`, args),
+          },
+          stmt(rMethod(view, '__pui_text_events', [rPath('events'), cx]))
+        );
+        const listener: Expr = {
+          kind: 'closure',
+          params: [
+            { pat: rIdent('view') },
+            {
+              pat: rIdent('ev'),
+              type: { kind: 'ref', to: rType(mouse ? 'g::MouseDownEvent' : 'g::KeyDownEvent') },
+            },
+            { pat: rIdent('window') },
+            { pat: rIdent('cx') },
+          ],
+          body: { kind: 'block', block: { stmts: body } },
+        };
+        lines.push(
+          setNode(
+            rMethod(node, `on_${method}`, [
+              ...(mouse ? [rPath('g::MouseButton::Left')] : []),
+              rMethod(cx, 'listener', [listener]),
+            ])
+          )
+        );
+      }
     }
     if (root && caps.roving) {
       const listener: Expr = {
@@ -818,7 +884,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       wrapped = rCall('p::roving_root', [
         wrapped,
         rMethod(rField(selfPath, 'roving_group'), 'clone'),
-        gpuiRovingConfigExpr(b, caps, 'self'),
+        rPath('__pui_roving_config'),
       ]);
     }
     return wrapped;
@@ -863,6 +929,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...anatomy.drawn,
             ...renderGeometryStmts,
             ...renderAxisStmts,
+            ...(caps.roving
+              ? [
+                  {
+                    kind: 'let' as const,
+                    pat: rIdent('__pui_roving_config'),
+                    init: gpuiRovingConfigExpr(b, caps, 'self'),
+                  },
+                ]
+              : []),
             ...texts,
             ...(holdsText
               ? [

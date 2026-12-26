@@ -21,6 +21,7 @@ import {
   gpuiGeometryInitStmts,
   gpuiHostFields,
   gpuiReportFailure as report,
+  gpuiTextControlInitStmts,
 } from '../gpui-bindings.ts';
 import { controlLabelInit } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';
@@ -62,6 +63,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     cleanup,
     hasGeometry,
     hasAxis,
+    hasTextControl,
     sites,
     captures,
     caps,
@@ -83,7 +85,13 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
   } = ctx;
 
   const obsRel =
-    sites.length > 0 || mod.unitStyled || b.tasks.length > 0 || cleanup || hasGeometry || hasAxis;
+    sites.length > 0 ||
+    mod.unitStyled ||
+    b.tasks.length > 0 ||
+    cleanup ||
+    hasGeometry ||
+    hasAxis ||
+    hasTextControl;
 
   const preflight = (span: SourceSpan | undefined): Stmt[] => [
     ...b.requirements.map((req) =>
@@ -148,6 +156,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     ...(queued ? [stmt(rMethod(rField(selfPath, 'publication'), 'retire', [app]))] : []),
     ...(hasGeometry ? [stmt(rMethod(rField(selfPath, 'view_geometry'), 'dispose'))] : []),
     ...(hasAxis ? [stmt(rMethod(rField(selfPath, 'view_axis'), 'dispose'))] : []),
+    ...(hasTextControl ? [stmt(rMethod(rField(selfPath, 'text_control'), 'dispose'))] : []),
     ...b.tasks.map((t) =>
       stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [app]))
     ),
@@ -218,6 +227,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
           ...b.observerInits(),
           ...gpuiGeometryInitStmts(b, caps),
           ...gpuiAxisInitStmts(b, caps),
+          ...gpuiTextControlInitStmts(b, caps),
           ...b.provides.map(
             (pr): Stmt => ({
               kind: 'let',
@@ -270,6 +280,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
                 ...(caps.controlLabel ? [controlLabelInit] : []),
                 ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
                 ...(hasAxis ? [{ name: 'view_axis' }] : []),
+                ...(hasTextControl ? [{ name: 'text_control' }] : []),
                 { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
                 { name: 'retired', value: rBool(false) },
                 ...b.contexts.map((k) => ({ name: `context_${k}` })),
@@ -515,6 +526,9 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
               assign(rField(selfPath, 'ending'), rBool(true)),
               ...(hasGeometry ? [stmt(rMethod(rField(selfPath, 'view_geometry'), 'dispose'))] : []),
               ...(hasAxis ? [stmt(rMethod(rField(selfPath, 'view_axis'), 'dispose'))] : []),
+              ...(hasTextControl
+                ? [stmt(rMethod(rField(selfPath, 'text_control'), 'dispose'))]
+                : []),
               ...b.tasks.map((t) =>
                 stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [cx]))
               ),
