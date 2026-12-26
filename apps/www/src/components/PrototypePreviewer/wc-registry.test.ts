@@ -1,0 +1,249 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { getPrototype } from './registry';
+import rowDemo from '../../content/docs/demo-base-selectable-row.demo';
+import {
+  PREVIEW_LAYOUT_ENTRIES,
+  COMPILED_WC_ENTRIES,
+  IR_ONLY_PROTOTYPE_ENTRIES,
+  EMIT_ONLY_PROTOTYPE_ENTRIES,
+  isPreviewEntry,
+  previewId,
+} from '../../../scripts/compiled-components-manifest.mjs';
+import { compiledPreviewWc } from '../../generated/compiled/wc/previewer-registry.generated';
+import { getPreviewWcName } from './wc-name';
+import {
+  getCompiledPreviewWcExposes,
+  applyCompiledPreviewWcProps,
+  ensurePreviewWcRegistered,
+  getCompiledPreviewWcCtor,
+  isCompiledPreviewWc,
+  isShadcnPreviewProvider,
+} from './wc-registry';
+import { loadPrototype } from './prototype-modules';
+import { renderDemo } from './demo-renderer';
+import type { DemoRuntimeApi, DemoSpec } from './demo-types';
+
+afterEach(() => document.body.replaceChildren());
+
+describe('generated Previewer WC registry', () => {
+  it('admits only preview-safe tags and IR inputs and keeps site definitions independent', () => {
+    const ids = COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId);
+    expect(Object.keys(compiledPreviewWc).sort()).toEqual(ids.sort());
+    const guarded = [...IR_ONLY_PROTOTYPE_ENTRIES, ...EMIT_ONLY_PROTOTYPE_ENTRIES];
+    const catalog = [...COMPILED_WC_ENTRIES, ...guarded];
+    expect(new Set(catalog.map((entry) => entry.source)).size).toBe(catalog.length);
+    expect(new Set(catalog.map((entry) => entry.id)).size).toBe(catalog.length);
+    for (const [id, { tagName, ctor, propKeys }] of Object.entries(compiledPreviewWc)) {
+      expect(tagName).toBe(getPreviewWcName(isShadcnPreviewProvider(id) ? `compiled-${id}` : id));
+      expect(tagName.startsWith('wc-site-')).toBe(false);
+      expect(getCompiledPreviewWcCtor(id)).toBe(ctor);
+      expect(new Set<string>(propKeys).size).toBe(propKeys.length);
+      for (const key of propKeys) {
+        expect(
+          Object.getOwnPropertyDescriptor(ctor.prototype, key)?.set,
+          `${id}.${key}`
+        ).toBeTypeOf('function');
+      }
+    }
+    for (const { id } of guarded) expect(isCompiledPreviewWc(id), id).toBe(false);
+    for (const id of [
+      'liquid-glass-fieldset-rows',
+      'liquid-glass-surface-root',
+      'base-select-group',
+      'base-progress-track',
+      'base-tabs-trigger',
+    ]) {
+      expect(isCompiledPreviewWc(id), id).toBe(false);
+      expect(getCompiledPreviewWcCtor(id)).toBeUndefined();
+    }
+  });
+
+  it('forwards and clears the authored Liquid Glass separator material', async () => {
+    const id = 'liquid-glass-separator-root';
+    const host = document.createElement(ensurePreviewWcRegistered(id));
+    applyCompiledPreviewWcProps(
+      host,
+      id,
+      { material: 'opaque', decorative: false, orientation: 'vertical' },
+      {}
+    );
+    document.body.append(host);
+    await Promise.resolve();
+    expect(host).toHaveProperty('material', 'opaque');
+    expect(host.classList.contains('bg-foreground/20')).toBe(false);
+    expect(host.getAttribute('role')).toBe('separator');
+    expect(host.getAttribute('aria-orientation')).toBe('vertical');
+    applyCompiledPreviewWcProps(host, id, { decorative: true }, {});
+    await Promise.resolve();
+    expect(host).toHaveProperty('material', undefined);
+    expect(host.getAttribute('aria-hidden')).toBe('true');
+    expect(host.hasAttribute('aria-orientation')).toBe(false);
+  });
+
+  it('follows linked style scope changes and releases an explicit override', async () => {
+    await loadPrototype('shadcn-style-scope');
+    const host = document.createElement('div');
+    document.body.append(host);
+    let api!: DemoRuntimeApi;
+    const view = await renderDemo({
+      runtime: 'wc',
+      host,
+      demo: {
+        type: 'demo',
+        root: {
+          kind: 'proto',
+          prototypeId: 'shadcn-style-scope',
+          ref: 'scope',
+          props: { styleProfile: 'lyra' },
+          children: [
+            {
+              kind: 'proto',
+              prototypeId: 'shadcn-dialog-header',
+              ref: 'header',
+              children: ['Title'],
+            },
+          ],
+        },
+        setup(ctx) {
+          api = ctx.api;
+        },
+      },
+    });
+    try {
+      const header = host.querySelector<HTMLElement>('wc-shadcn-dialog-header')!;
+      expect(header.textContent).toBe('Title');
+      expect(header.classList.contains('gap-1')).toBe(true);
+      api.setProps('scope', { styleProfile: 'vega' });
+      await Promise.resolve();
+      expect(header.classList.contains('gap-2')).toBe(true);
+      api.setProps('header', { styleProfile: 'rhea' });
+      await Promise.resolve();
+      expect(header.classList.contains('gap-1.5')).toBe(true);
+      api.removeProps!('header', ['styleProfile']);
+      await Promise.resolve();
+      expect(header.classList.contains('gap-2')).toBe(true);
+    } finally {
+      await view.destroy();
+    }
+  });
+
+  it.each(PREVIEW_LAYOUT_ENTRIES.map((entry) => entry.id))(
+    'matches the adapter slot, style rules and accessibility for %s',
+    async (id) => {
+      await loadPrototype(id);
+      const adapterTag = `test-adapter-${id}`;
+      const adapter = AdaptToWebComponent(getPrototype(id), {
+        register: false,
+        registerAs: adapterTag,
+      });
+      customElements.define(adapterTag, adapter);
+      const ref = document.createElement(adapterTag);
+      const live = document.createElement(ensurePreviewWcRegistered(id));
+      expect(live).toBeInstanceOf(getCompiledPreviewWcCtor(id)!);
+      const child = document.createElement('span');
+      child.textContent = 'Example';
+      live.append(child);
+      ref.append(child.cloneNode(true));
+      const patch = async (props: Record<string, unknown>) => {
+        setElementProps(ref, props);
+        applyCompiledPreviewWcProps(live, id, props, {});
+        if (!live.isConnected) document.body.append(ref, live);
+        for (let i = 0; i < 6; i++) await Promise.resolve();
+        expect(live.contains(child)).toBe(true);
+        expect(live.textContent).toBe(ref.textContent);
+        // The adapter publishes authored classes via data-pui-style, the compiler via class.
+        const tokens = (ref.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+        expect([...live.classList].sort()).toEqual([...ref.classList, ...tokens].sort());
+        for (const attr of [
+          'aria-hidden',
+          'role',
+          'aria-disabled',
+          'aria-labelledby',
+          'aria-describedby',
+        ]) {
+          expect(live.getAttribute(attr), attr).toBe(ref.getAttribute(attr));
+        }
+      };
+      await patch({});
+      if (id.startsWith('shadcn-')) {
+        await patch({ styleProfile: 'lyra' });
+        await patch({});
+      }
+      applyCompiledPreviewWcProps(
+        live,
+        id,
+        {},
+        { surfaceClassName: 'test-layout', surfaceStyle: { '--test-color': 'red' } }
+      );
+      expect(live.classList.contains('test-layout')).toBe(true);
+      expect(live.style.getPropertyValue('--test-color')).toBe('red');
+      await patch({});
+      expect(live.style.getPropertyValue('--test-color')).toBe('');
+    }
+  );
+  it('runs controlled selection, disabled state and activation in the actual selectable row demo', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const view = await renderDemo({ host, runtime: 'wc', demo: rowDemo as DemoSpec });
+    try {
+      const ref = (name: string) => host.querySelector<HTMLElement>(`[data-demo-ref="${name}"]`)!;
+      const assets = ref('assets');
+      expect(assets).toBeInstanceOf(getCompiledPreviewWcCtor('base-selectable-row')!);
+      expect(assets.getAttribute('role')).toBe('row');
+      expect(assets.querySelectorAll('[role="gridcell"]')).toHaveLength(2);
+      const exposes = getCompiledPreviewWcExposes(assets, 'base-selectable-row')!;
+      expect(exposes.focusSelf).toBeTypeOf('function');
+      (exposes.focusSelf as () => void)();
+      expect(document.activeElement).toBe(assets);
+      assets.click();
+      await Promise.resolve();
+      expect(ref('status').textContent).toBe('Selected: Assets');
+      expect(assets.getAttribute('aria-selected')).toBe('true');
+      expect(ref('notes').getAttribute('aria-selected')).toBe('false');
+      ref('locked').click();
+      await Promise.resolve();
+      expect(ref('status').textContent).toBe('Selected: Assets');
+      assets.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await Promise.resolve();
+      expect(ref('status').textContent).toContain('Open requested: Assets');
+    } finally {
+      await view.destroy();
+    }
+  });
+  it('retains the native image, accessible text and surface overrides for Brutalist Card media', async () => {
+    const id = 'brutalist-image-root';
+    const host = document.createElement(ensurePreviewWcRegistered(id));
+    const props = {
+      source: '/images/base-image/landscape.svg',
+      a11yMode: 'informative',
+      alternativeText: 'Mountain ridge',
+      fit: 'cover',
+    };
+    applyCompiledPreviewWcProps(host, id, props, {
+      surfaceStyle: { display: 'block', height: '180px' },
+    });
+    document.body.append(host);
+    await Promise.resolve();
+    const img = host.querySelector('img')!;
+    expect(img.alt).toBe('Mountain ridge');
+    expect(img.getAttribute('src')).toBe(props.source);
+    expect(img.style.objectFit).toBe('cover');
+    expect(img.classList.contains('border-black')).toBe(true);
+    expect(host.style.display).toBe('block');
+    applyCompiledPreviewWcProps(
+      host,
+      id,
+      { ...props, fit: 'contain', alternativeText: 'Valley' },
+      {}
+    );
+    await Promise.resolve();
+    expect(host.querySelector('img')).toBe(img);
+    expect(img.alt).toBe('Valley');
+    expect(img.style.objectFit).toBe('contain');
+    expect(host.style.display).toBe('inline-block');
+    expect(host.style.height).toBe('');
+    const exposed = getCompiledPreviewWcExposes(host, id)!;
+    expect((exposed.fit as { get(): string }).get()).toBe('contain');
+  });
+});

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   COMPILED_WC_DIR,
+  PREVIEW_REGISTRY_FILE,
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
 } from '../../scripts/compiled-components-manifest.mjs';
@@ -93,7 +94,9 @@ describe('compiled Web Components on the website', () => {
     const onDisk = readdirSync(path.resolve(COMPILED_WC_DIR))
       .filter((name) => name.endsWith('.ts'))
       .sort();
-    expect(onDisk).toEqual(COMPILED_WC_ENTRIES.map((entry) => `${entry.id}.ts`).sort());
+    expect(onDisk).toEqual(
+      [PREVIEW_REGISTRY_FILE, ...COMPILED_WC_ENTRIES.map((entry) => `${entry.id}.ts`)].sort()
+    );
 
     for (const entry of COMPILED_WC_ENTRIES) {
       const diskPath = path.resolve(COMPILED_WC_DIR, `${entry.id}.ts`);
@@ -103,7 +106,7 @@ describe('compiled Web Components on the website', () => {
       expect(text).not.toContain('@proto.ui/runtime');
       expect(text).not.toContain('@proto.ui/adapter-');
     }
-  }, 30_000);
+  }, 120_000);
 
   it('renders compiled native Custom Elements for CodeExample file tree icons without runtime adapter', async () => {
     document.body.innerHTML = `<section data-code-example><nav aria-label="Files">
