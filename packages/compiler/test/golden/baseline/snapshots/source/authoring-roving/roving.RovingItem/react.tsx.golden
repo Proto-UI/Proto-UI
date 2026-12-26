@@ -45,8 +45,7 @@ const RovingItem = forwardRef<RovingItemHandle, RovingItemProps>((props, ref) =>
         label: label,
         disabled: disabled,
         selected: selected,
-        active: active,
-        className: props.className
+        active: active
     });
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);

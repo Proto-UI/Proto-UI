@@ -37,7 +37,6 @@ const document = forwardRef<documentHandle, documentProps>((props, ref) => {
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "document.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "document.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "document.disabled") : false,
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "document.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "document.styleProjection")
     }), ($before, $after) => {

@@ -15,8 +15,7 @@ export interface PanelHandle extends PanelProjection {
 const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     const flag = Object.hasOwn(props, "flag") ? readBool(props.flag, "Panel.flag") : false;
     const $owner = useRetainedInputs({
-        flag: flag,
-        className: props.className
+        flag: flag
     });
     const [out, set_out] = useState<number>(() => 0);
     const outRef = useRef(out);

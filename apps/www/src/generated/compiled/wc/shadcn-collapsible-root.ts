@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
         readonly open: () => boolean;
@@ -218,15 +218,15 @@ class ShadcnCollapsibleRoot extends HTMLElement {
     #open(): ShadcnCollapsibleRootView {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "root">("root", true);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             open: this.#in_open as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_open, "ShadcnCollapsibleRoot.open")),
             defaultOpen: this.#in_defaultOpen as unknown === undefined ? false : readBool(this.#in_defaultOpen, "ShadcnCollapsibleRoot.defaultOpen"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "ShadcnCollapsibleRoot.disabled"),
             styleProfile: readFallbackEnum(this.#has_styleProfile, this.#in_styleProfile, prevProp($prev, "styleProfile"), "inherit", ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"]),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         const $owner = new LiveInputs($readInputs);
         const $initialInputs = $readInputs();
@@ -423,7 +423,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
         }
         this.#provide1 = () => {
             const $inputs = $owner.read();
-            return shadcnStyleScope($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
+            return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx());
         };
         this.#provide0 = () => {
             const $inputs = $owner.read();

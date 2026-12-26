@@ -101,8 +101,7 @@ const EqualsParity = forwardRef<EqualsParityHandle, EqualsParityProps>((props, r
         rightText: rightText,
         optA: optA,
         optB: optB,
-        ok: ok,
-        className: props.className
+        ok: ok
     });
     const $handle = useRef<EqualsParityHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({

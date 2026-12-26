@@ -53,12 +53,8 @@ const tryFallback = <T, F extends T | undefined>(
 export const prevProp = (prev: unknown, key: string): unknown =>
   prev !== null && typeof prev === 'object' ? (prev as Record<string, unknown>)[key] : undefined;
 
-export const hasVueProp = (raw: unknown, name: string, camel: string, kebab: string): boolean =>
-  raw !== null &&
-  typeof raw === 'object' &&
-  (Object.hasOwn(raw, camel) ||
-    (kebab !== camel && Object.hasOwn(raw, kebab)) ||
-    (name !== camel && name !== kebab && Object.hasOwn(raw, name)));
+export const hasVueProp = (raw: unknown, ...keys: string[]): boolean =>
+  raw !== null && typeof raw === 'object' && keys.some((key) => Object.hasOwn(raw, key));
 
 export const readFallbackBool = <F extends boolean | undefined>(
   present: boolean,
@@ -66,7 +62,13 @@ export const readFallbackBool = <F extends boolean | undefined>(
   prev: unknown,
   fallback: F
 ): boolean | F =>
-  tryFallback(present, raw, prev, fallback, (v) => (typeof v === 'boolean' ? v : FALLBACK_INVALID));
+  !present
+    ? fallback
+    : typeof raw === 'boolean'
+      ? raw
+      : prev === undefined
+        ? fallback
+        : (prev as boolean);
 
 export const readFallbackText = <F extends string | undefined>(
   present: boolean,
@@ -83,9 +85,13 @@ export const readFallbackEnum = <const K extends string, F extends K | undefined
   fallback: F,
   opts: readonly K[]
 ): K | F =>
-  tryFallback(present, raw, prev, fallback, (v) =>
-    isScalarText(v) && opts.includes(v as K) ? (v as K) : FALLBACK_INVALID
-  );
+  !present
+    ? fallback
+    : isScalarText(raw) && opts.includes(raw as K)
+      ? (raw as K)
+      : prev === undefined
+        ? fallback
+        : (prev as K);
 
 export const readFallbackNumber = <F extends number | undefined>(
   present: boolean,
@@ -331,6 +337,11 @@ export function acceptedInputs<I>(
     ok = { i: next };
     return next;
   };
+}
+
+export function retainInputs<I>(read: (prev?: I) => I): () => I {
+  let accepted: I | undefined;
+  return () => (accepted = read(accepted));
 }
 
 export function fallbackInputs<I>(

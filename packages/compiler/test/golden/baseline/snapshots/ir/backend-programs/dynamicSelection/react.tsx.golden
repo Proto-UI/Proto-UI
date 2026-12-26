@@ -37,7 +37,6 @@ const DynamicSelection = forwardRef<DynamicSelectionHandle, DynamicSelectionProp
     const selection = props.selection === undefined ? omittedInput : presentInput(readText(props.selection, "DynamicSelection.selection"));
     const $published = {
         selection: selection,
-        className: props.className,
         $signal_request: readCallback(props.onRequest, "DynamicSelection.onRequest")
     };
     const $owner = useRetainedInputs($published);

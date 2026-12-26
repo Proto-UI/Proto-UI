@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
 import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readBool, readCallback, readEnum, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
         readonly value: () => string;
@@ -217,18 +217,18 @@ class BrutalistTabsList extends HTMLElement {
     #view: BrutalistTabsListView | undefined;
     #open(): BrutalistTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
-        const context_base_tabs = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = retainInputs(($prev?: unknown) => ({
             appearance: readFallbackEnum(this.#has_appearance, this.#in_appearance, prevProp($prev, "appearance"), "default", ["default", "underline"]),
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "default", ["default", "line"]),
             orientation: this.#in_orientation as unknown === undefined ? "horizontal" : readEnum(this.#in_orientation, ["horizontal", "vertical"], "BrutalistTabsList.orientation"),
             loop: this.#in_loop as unknown === undefined ? false : readBool(this.#in_loop, "BrutalistTabsList.loop"),
             a11yLabel: this.#in_a11yLabel as unknown === undefined ? "" : readText(this.#in_a11yLabel, "BrutalistTabsList.a11yLabel"),
-            context_base_tabs: context_base_tabs
+            $ctx: $ctx
         }));
-        const $readInputs = () => ({ ...$accepted(), context_base_tabsValue: context_base_tabs() });
+        const $readInputs = () => ({ ...$accepted(), $ctxValue: $ctx() });
         const $owner = new LiveInputs($accepted);
         const $initialInputs = $accepted();
         let orientation: string = $initialInputs.orientation;
@@ -247,10 +247,10 @@ class BrutalistTabsList extends HTMLElement {
             $lastInputs = $after_2;
             return () => {
                 (($after, $before) => observeCallback(dispatchAction($owner, () => {
-                    const previous = $before.context_base_tabsValue;
+                    const previous = $before.$ctxValue;
                     const previous_2 = $before.orientation;
                     const previous_3 = $before.a11yLabel;
-                    const changed = !sameData3(previous, $after.context_base_tabsValue);
+                    const changed = !sameData3(previous, $after.$ctxValue);
                     const changed_2 = !(previous_2 === $after.orientation);
                     const changed_3 = !(previous_3 === $after.a11yLabel);
                     if (changed || changed_2 || changed_3)
@@ -268,7 +268,7 @@ class BrutalistTabsList extends HTMLElement {
             return dispatchAction($owner, $inputs => {
                 let orientation_3: string = orientation;
                 let a11yLabel_3: string = a11yLabel;
-                const consumed = $inputs.context_base_tabs();
+                const consumed = $inputs.$ctx();
                 const nextOrientation = consumed.kind === "some" ? consumed.value.orientation : $inputs.orientation;
                 orientation_3 = nextOrientation;
                 a11yLabel_3 = $inputs.a11yLabel;

@@ -41,7 +41,7 @@ export function emitActions(
   properties: ts.ObjectLiteralElementLike[]
 ): void {
   for (const fn of ctx.functions.values()) {
-    if (fn.phase !== 'action') continue;
+    if (fn.phase !== 'action' || ctx.inlinePublisher === fn.binding.id) continue;
     emitActionFunction(ctx, options, fn, handleMembers, properties);
   }
 }

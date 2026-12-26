@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readEnum, readFallbackBool } from "@proto.ui/compiler/support/values";
+import { prevProp, readEnum, readFallbackBool, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const CARD_DENSITY_04 = createElementContext<string>("shadcn-card-density-04");
 type ShadcnCardHeaderStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
@@ -96,13 +96,13 @@ class ShadcnCardHeader extends HTMLElement {
             this.#rerender?.();
             return;
         }
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const context_shadcn_card_density_04 = () => {
+        const $ctx_2 = () => {
             return this.#ctx1.read();
         };
-        const $admitInputs = fallbackInputs(($prev?: unknown) => ({
+        const $admitInputs = retainInputs(($prev?: unknown) => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnCardHeader.styleProfile"),
             divider: readFallbackBool(this.#has_divider, this.#in_divider, prevProp($prev, "divider"), false)
         }));
@@ -120,8 +120,8 @@ class ShadcnCardHeader extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $admitInputs();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
-            const $s_2 = cardPartDensity(context_shadcn_card_density_04());
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
+            const $s_2 = cardPartDensity($ctx_2());
             this.#hostRoot.classes([$s === "new-york-v4" ? "px-6" : $s === "rhea" ? $s_2 === "default" ? "px-5" : $s_2 === "sm" ? "px-4" : "" : $s === "luma" ? $s_2 === "default" ? "px-6" : $s_2 === "sm" ? "px-4" : "" : "", "grid auto-rows-min grid-rows-[auto_auto] items-start", $s === "rhea" ? "rounded-t-[min(var(--pui-radius-4xl),24px)] gap-1.5" : $s === "luma" ? "rounded-t-[var(--pui-radius-4xl)] gap-1.5" : $s === "new-york-v4" ? "gap-2" : "", $renderInputs.divider ? ["border-b border-border", $s === "new-york-v4" ? "pb-6" : $s === "rhea" ? $s_2 === "default" ? "pb-5" : $s_2 === "sm" ? "pb-4" : "" : $s === "luma" ? $s_2 === "default" ? "pb-6" : $s_2 === "sm" ? "pb-4" : "" : ""].filter(Boolean).join(" ") : ""].filter(Boolean).join(" "));
         };
         this.#rerender = () => {

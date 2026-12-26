@@ -1,7 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { missingInput, ownMember, readBool, readCallback, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -133,7 +133,6 @@ const Exact = forwardRef<ExactHandle, ExactProps>((props_2, ref) => {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner_2 = useRetainedInputs({
-        className: props_2.className,
         $signal_sampled: readCallback(props_2.onSampled, "Exact.onSampled")
     });
     const [revision, set_revision] = useState<number>(() => 0);
@@ -201,7 +200,6 @@ const Later = forwardRef<LaterHandle, LaterProps>((props_3, ref_2) => {
     }));
     useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
     const $owner_3 = useRetainedInputs({
-        className: props_3.className,
         $signal_sampled_2: readCallback(props_3.onSampled, "Later.onSampled")
     });
     const [revision_2, set_revision_2] = useState<number>(() => 0);
@@ -270,10 +268,9 @@ function Axis(props_4: AxisProps) {
     useInsertionEffect(() => () => $bindView_3(null), [$bindView_3]);
     const reverse = Object.hasOwn(props_4, "reverse") ? readBool(props_4.reverse, "Axis.reverse") : false;
     const disabled = Object.hasOwn(props_4, "disabled") ? readBool(props_4.disabled, "Axis.disabled") : false;
-    const $owner_4 = useRetainedInputs({
+    const $owner_4 = usePublishedInputs({
         reverse: reverse,
         disabled: disabled,
-        className: props_4.className,
         $signal_dragged: readCallback(props_4.onDragged, "Axis.onDragged")
     });
     const [$geometry_3] = useState(() => new ViewGeometry());
@@ -332,11 +329,10 @@ function Rows(props_5: RowsProps) {
     const items_2 = Object.hasOwn(props_5, "items") ? readTextList(props_5.items, "Rows.items") : missingInput("Rows.items");
     const extent = Object.hasOwn(props_5, "extent") ? readNumber(props_5.extent, "Rows.extent") : 20;
     const position = Object.hasOwn(props_5, "position") ? readNumber(props_5.position, "Rows.position") : 0;
-    const $owner_5 = useRetainedInputs({
+    const $owner_5 = usePublishedInputs({
         items: items_2,
         extent: extent,
         position: position,
-        className: props_5.className,
         $signal_windowed: readCallback(props_5.onWindowed, "Rows.onWindowed"),
         $signal_scrolled: readCallback(props_5.onScrolled, "Rows.onScrolled")
     });
@@ -397,9 +393,7 @@ function Anchored(props_6: AnchoredProps) {
         }, undefined);
     }));
     useInsertionEffect(() => () => $bindView_5(null), [$bindView_5]);
-    useRetainedInputs({
-        className: props_6.className
-    });
+    usePublishedInputs(undefined);
     const [$geometry_5] = useState(() => new ViewGeometry());
     const $rendered_3: readonly unknown[] = [true];
     useInsertionEffect(() => {
@@ -430,11 +424,10 @@ function Fade(props_7: FadeProps) {
     const shown = Object.hasOwn(props_7, "shown") ? readBool(props_7.shown, "Fade.shown") : true;
     const ms = Object.hasOwn(props_7, "ms") ? readNumber(props_7.ms, "Fade.ms") : 80;
     const noise = Object.hasOwn(props_7, "noise") ? readNumber(props_7.noise, "Fade.noise") : 0;
-    const $owner_7 = useRetainedInputs({
+    const $owner_7 = usePublishedInputs({
         shown: shown,
         ms: ms,
         noise: noise,
-        className: props_7.className,
         $signal_changed: readCallback(props_7.onChanged, "Fade.onChanged")
     });
     const [$geometry_6] = useState(() => new ViewGeometry());
@@ -477,10 +470,9 @@ function Quiet(props_8: QuietProps) {
     useInsertionEffect(() => () => $bindView_7(null), [$bindView_7]);
     const shown_2 = Object.hasOwn(props_8, "shown") ? readBool(props_8.shown, "Quiet.shown") : true;
     const ms_2 = Object.hasOwn(props_8, "ms") ? readNumber(props_8.ms, "Quiet.ms") : 80;
-    const $owner_8 = useRetainedInputs({
+    const $owner_8 = usePublishedInputs({
         shown: shown_2,
-        ms: ms_2,
-        className: props_8.className
+        ms: ms_2
     });
     const [$geometry_7] = useState(() => new ViewGeometry());
     const [$presence_2] = useState(() => new StructuralPresence());

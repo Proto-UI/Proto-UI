@@ -20,9 +20,7 @@ export interface ProbeHandle extends ProbeProjection {
     begin(): ActionDispatch<void>;
 }
 const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [value, set_value] = useState<string>(() => "initial");
     const valueRef = useRef(value);
     function work($view: workView, $task: TaskControl<workView, void>): TaskExit<workView, void> {

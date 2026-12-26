@@ -1,7 +1,7 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
@@ -41,10 +41,9 @@ function Axis(props: AxisProps) {
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const reverse = Object.hasOwn(props, "reverse") ? readBool(props.reverse, "Axis.reverse") : false;
     const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Axis.disabled") : false;
-    const $owner = useRetainedInputs({
+    const $owner = usePublishedInputs({
         reverse: reverse,
         disabled: disabled,
-        className: props.className,
         $signal_dragged: readCallback(props.onDragged, "Axis.onDragged")
     });
     const [$geometry] = useState(() => new ViewGeometry());

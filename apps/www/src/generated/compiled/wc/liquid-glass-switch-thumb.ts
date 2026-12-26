@@ -10,7 +10,7 @@ import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, own
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { checkConstrainedNumber, fallbackInputs, prevProp, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, prevProp, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_switchParts {
     readonly root: {
@@ -160,7 +160,7 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         const context_base_switch = () => {
             return this.#ctx0.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = retainInputs(($prev?: unknown) => ({
             material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
             preferenceSource: this.#in_preferenceSource,
             materialProvider: this.#in_materialProvider,

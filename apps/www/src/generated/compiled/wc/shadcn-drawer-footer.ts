@@ -63,12 +63,12 @@ class ShadcnDrawerFooter extends HTMLElement {
     #view: ShadcnDrawerFooterView | undefined;
     #open(): ShadcnDrawerFooterView {
         const $part_fam_0 = new PartParticipant<Base_drawerParts, "footer">("footer", false);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         const $owner = new LiveInputs(() => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnDrawerFooter.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         $owner.read();
         const $bindView = bindViewEpoch((_root_2, $signal) => {

@@ -96,13 +96,13 @@ class ShadcnScrollAreaThumb extends HTMLElement {
     #view: ShadcnScrollAreaThumbView | undefined;
     #open(): ShadcnScrollAreaThumbView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "thumb">("thumb", false);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         const $owner = new LiveInputs(() => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnScrollAreaThumb.styleProfile"),
             preferenceSource: this.#in_preferenceSource,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         let $renderInputs = $owner.read();
         $owner.read();
@@ -156,7 +156,7 @@ class ShadcnScrollAreaThumb extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             this.#sync?.();
             this.#hostRoot.classes(["relative h-full w-full bg-border", preference_forcedColors === "active" ? "box-border border border-current" : "", $s === "lyra" || $s === "sera" ? "rounded-none" : "rounded-full"].filter(Boolean).join(" "));
         };

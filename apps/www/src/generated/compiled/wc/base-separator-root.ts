@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readFallbackBool, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 type BaseSeparatorRootOrientation = ("horizontal" | "vertical");
 export interface BaseSeparatorRootProjection {
     readonly orientation: string;
@@ -81,7 +81,7 @@ class BaseSeparatorRoot extends HTMLElement {
     }
     #view: BaseSeparatorRootView | undefined;
     #open(): BaseSeparatorRootView {
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "horizontal", ["horizontal", "vertical"]),
             decorative: readFallbackBool(this.#has_decorative, this.#in_decorative, prevProp($prev, "decorative"), true)
         })));

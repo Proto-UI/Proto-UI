@@ -1,8 +1,8 @@
 import { type ActionDispatch, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
-import { createNativeContext, useContextSnapshot, useInputPublication, useRequiredContext } from "@proto.ui/compiler/support/react";
-import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createTextContext, useContextSnapshot, useInputPublication, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -21,7 +21,7 @@ interface SelectorParts {
     readonly indicator: {};
 }
 const selectionId = Symbol();
-const selection = createNativeContext<string, typeof selectionId>(selectionId, "current choice", $contextValue => readText($contextValue, "Context \"current choice\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const selection = createTextContext(selectionId, "current choice");
 const SelectorDomain = createContext<PartDomain<SelectorParts> | undefined>(undefined);
 export interface SelectorProps {
     readonly className?: string;
@@ -85,8 +85,7 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_2, ref) => {
     const [$part_fam_0] = useState(() => new PartParticipant<SelectorParts, "root">("root", true));
     const wrap = Object.hasOwn(props_2, "wrap") ? readBool(props_2.wrap, "Group.wrap") : true;
     const $owner_2 = useRetainedInputs({
-        wrap: wrap,
-        className: props_2.className
+        wrap: wrap
     });
     const [active, set_active] = useState<string>(() => "");
     const activeRef = useRef(active);
@@ -249,7 +248,6 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
     const $owner_3 = useRetainedInputs({
         label: label,
         disabled: disabled,
-        className: props_3.className,
         context_current_choice: context_current_choice
     });
     const [focused, set_focused] = useState<boolean>(() => false);
@@ -375,8 +373,7 @@ function Indicator(props_4: IndicatorProps) {
     useLayoutEffect(() => $part_fam_0_3.bind($inj_part_fam_0_2), [$inj_part_fam_0_2]);
     const context_current_choice_2 = useRequiredContext(selection, "Indicator.current choice");
     const context_current_choice_2Value = useContextSnapshot(context_current_choice_2);
-    useRetainedInputs({
-        className: props_4.className,
+    usePublishedInputs({
         context_current_choice_2: context_current_choice_2
     });
     return createElement("span", {

@@ -2,36 +2,36 @@
 // packages/prototypes/brutalist/src/image/root.proto.ts
 import{committed,deferAction,dispatchAction,disposed,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";import{
 bindViewEpoch}from"@proto.ui/compiler/support/elements";import{createImageView}from"@proto.ui/compiler/support/native-controls";import{
-PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{
+colorSchemeObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{
 prevProp,readCallback,readFallbackEnum,readFallbackText,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";
-function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFixedInputs}=hooks,{useRetainedHandle,
+function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs}=hooks,{useRetainedHandle,
 useRetainedInputs}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;function decorative(a11yMode_2){
 return a11yMode_2==="decorative"}function source(source_3,a11yMode_2,alternativeText_2){const requested=source_3,isDecorative=decorative(
 a11yMode_2),hasAlt=alternativeText_2!=="";return requested!==""&&(isDecorative?!hasAlt:hasAlt)?requested:""}return forwardRef((props,ref)=>{
 previewLayout(()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindViewEpoch((_root,$signal)=>{$preferences.attach(_root,
 $signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource),$nativeControl.
 attach(_root,$signal,$facts=>{observeNativeAction(handleStatus($facts))})}));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);
-const $published=useFixedInputs(props,(_,$prev)=>({source:readFallbackText(Object.hasOwn(props,"source"),props.source,prevProp($prev,
-"source"),""),a11yMode:readFallbackEnum(Object.hasOwn(props,"a11yMode"),props.a11yMode,prevProp($prev,"a11yMode"),"informative",["in\
-formative","decorative"]),alternativeText:readFallbackText(Object.hasOwn(props,"alternativeText"),props.alternativeText,prevProp($prev,
-"alternativeText"),""),fit:readFallbackEnum(Object.hasOwn(props,"fit"),props.fit,prevProp($prev,"fit"),"contain",["contain","cover",
-"fill"]),preferenceSource:props.preferenceSource,className:props.className,$signal_loadingStatusChange:readCallback(props.onLoadingStatusChange,
-"BrutalistImageRoot.onLoadingStatusChange")})),$owner=useRetainedInputs($published),[preference_colorScheme,set_preference_colorScheme]=useState(
-()=>"unknown"),preference_colorSchemeRef=useRef(preference_colorScheme),[loadingStatus,set_loadingStatus]=useState(()=>"idle"),loadingStatusRef=useRef(
-loadingStatus),[$preferences]=useState(()=>new PreferenceObserver(["preference.colorScheme"]));useLayoutEffect(()=>$preferences.update(
-props.preferenceSource),[props.preferenceSource]);const[$nativeControl]=useState(()=>createImageView());useLayoutEffect(()=>{$nativeControl.
-update({src:$published.source,alt:$published.alternativeText,decorative:decorative($published.a11yMode),fit:$published.fit})},[$published.
-source,$published.alternativeText,decorative($published.a11yMode),$published.fit]);function handleStatus(status){return $owner.active()?
-(readText(status,"BrutalistImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatusRef.current,
-pendingEffect;const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=status,pendingEffect=[Object.freeze(
-{source:source($inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],set_loadingStatus(loadingStatusRef.
-current=loadingStatus_2),sendSignals($owner,pendingEffect===void 0?void 0:$inputs2=>{$inputs2.$signal_loadingStatusChange?.(pendingEffect[0])})})):
-disposed}function publishPreferences(value0){if(!$owner.active())return disposed;readText(value0,"BrutalistImageRoot.publishPreferen\
-ces.value0");const $run=()=>(set_preference_colorScheme(preference_colorSchemeRef.current=value0),committed);return deferAction?deferAction(
-$owner,$run):$run()}const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get source(){
-const $inputs=$owner.read();return source($inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.
-read(),loadingStatusRef.current},get fit(){return $owner.read().fit}}),[$owner],createElement("img",{...props.previewRoot,ref:$bindView,
-className:[mergeTwTokensV0(["block","max-w-full","h-auto","rounded-base","border-2","border-black","shadow-[4px_4px_0_0_#000]",...preference_colorScheme===
-"dark"?["border-foreground","shadow-[4px_4px_0_0_var(--pui-foreground)]"]:[]]).tokens.join(" "),props.className].filter(Boolean).join(
-" "),style:readCallback(props.styleProjection,"BrutalistImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,
-$published.a11yMode,$published.alternativeText),loadingStatus,fit:$published.fit}))}))})}export{bind as default};
+const $published=useFallbackInputs($prev=>({source:readFallbackText(Object.hasOwn(props,"source"),props.source,prevProp($prev,"sourc\
+e"),""),a11yMode:readFallbackEnum(Object.hasOwn(props,"a11yMode"),props.a11yMode,prevProp($prev,"a11yMode"),"informative",["informat\
+ive","decorative"]),alternativeText:readFallbackText(Object.hasOwn(props,"alternativeText"),props.alternativeText,prevProp($prev,"al\
+ternativeText"),""),fit:readFallbackEnum(Object.hasOwn(props,"fit"),props.fit,prevProp($prev,"fit"),"contain",["contain","cover","fi\
+ll"]),preferenceSource:props.preferenceSource,$signal_loadingStatusChange:readCallback(props.onLoadingStatusChange,"BrutalistImageRo\
+ot.onLoadingStatusChange")})),$owner=useRetainedInputs($published),[preference_colorScheme,set_preference_colorScheme]=useState(()=>"\
+unknown"),preference_colorSchemeRef=useRef(preference_colorScheme),[loadingStatus,set_loadingStatus]=useState(()=>"idle"),loadingStatusRef=useRef(
+loadingStatus),[$preferences]=useState(()=>colorSchemeObserver());useLayoutEffect(()=>$preferences.update(props.preferenceSource),[props.
+preferenceSource]);const[$nativeControl]=useState(()=>createImageView());useLayoutEffect(()=>{$nativeControl.update({src:$published.
+source,alt:$published.alternativeText,decorative:decorative($published.a11yMode),fit:$published.fit})},[$published.source,$published.
+alternativeText,decorative($published.a11yMode),$published.fit]);function handleStatus(status){return $owner.active()?(readText(status,
+"BrutalistImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatusRef.current,pendingEffect;
+const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=status,pendingEffect=[Object.freeze({source:source(
+$inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],set_loadingStatus(loadingStatusRef.current=loadingStatus_2),
+sendSignals($owner,pendingEffect===void 0?void 0:$inputs2=>{$inputs2.$signal_loadingStatusChange?.(pendingEffect[0])})})):disposed}function publishPreferences(value0){
+if(!$owner.active())return disposed;readText(value0,"BrutalistImageRoot.publishPreferences.value0");const $run=()=>(set_preference_colorScheme(
+preference_colorSchemeRef.current=value0),committed);return deferAction?deferAction($owner,$run):$run()}const $handle=useRef(null);return useRetainedHandle(
+$owner,ref,()=>$handle.current??=Object.freeze({get source(){const $inputs=$owner.read();return source($inputs.source,$inputs.a11yMode,
+$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatusRef.current},get fit(){return $owner.read().fit}}),[
+$owner],createElement("img",{...props.previewRoot,ref:$bindView,className:[mergeTwTokensV0(["block","max-w-full","h-auto","rounded-b\
+ase","border-2","border-black","shadow-[4px_4px_0_0_#000]",...preference_colorScheme==="dark"?["border-foreground","shadow-[4px_4px_\
+0_0_var(--pui-foreground)]"]:[]]).tokens.join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,
+"BrutalistImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),
+loadingStatus,fit:$published.fit}))}))})}export{bind as default};

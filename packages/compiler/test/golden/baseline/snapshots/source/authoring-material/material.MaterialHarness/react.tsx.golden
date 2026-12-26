@@ -3,7 +3,7 @@ import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
@@ -138,7 +138,6 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props_2, re
         material: material,
         variant: variant,
         preferenceSource: props_2.preferenceSource,
-        className: props_2.className,
         materialProvider: props_2.materialProvider,
         $signal_motion: readCallback(props_2.onMotion, "GlassButton.onMotion"),
         $signal_sample: readCallback(props_2.onSample, "GlassButton.onSample")
@@ -284,9 +283,8 @@ function PressMaterialButton(props_3: PressMaterialButtonProps) {
         }, undefined, $inputs_3.preferenceSource, $inputs_3.materialProvider);
     }));
     useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
-    const $owner_3 = useRetainedInputs({
+    const $owner_3 = usePublishedInputs({
         preferenceSource: props_3.preferenceSource,
-        className: props_3.className,
         materialProvider: props_3.materialProvider
     });
     const [pressed_2, set_pressed_2] = useState<boolean>(() => false);
@@ -350,10 +348,9 @@ function BlurPanel(props_4: BlurPanelProps) {
     }));
     useInsertionEffect(() => () => $bindView_3(null), [$bindView_3]);
     const mode = Object.hasOwn(props_4, "mode") ? readEnum(props_4.mode, ["auto", "opaque"], "BlurPanel.mode") : "auto";
-    const $owner_4 = useRetainedInputs({
+    const $owner_4 = usePublishedInputs({
         mode: mode,
         preferenceSource: props_4.preferenceSource,
-        className: props_4.className,
         materialProvider: props_4.materialProvider,
         $signal_sample_2: readCallback(props_4.onSample, "BlurPanel.onSample")
     });
@@ -402,9 +399,8 @@ function SceneSurface(props_5: SceneSurfaceProps) {
         }, $inputs_5.preferenceSource, $inputs_5.materialProvider);
     }));
     useInsertionEffect(() => () => $bindView_4(null), [$bindView_4]);
-    const $owner_5 = useRetainedInputs({
+    const $owner_5 = usePublishedInputs({
         preferenceSource: props_5.preferenceSource,
-        className: props_5.className,
         materialProvider: props_5.materialProvider,
         $signal_sample_3: readCallback(props_5.onSample, "SceneSurface.onSample")
     });
@@ -452,9 +448,8 @@ function GlassInput(props_6: GlassInputProps) {
         }, undefined, $inputs_6.preferenceSource, $inputs_6.materialProvider);
     }));
     useInsertionEffect(() => () => $bindView_5(null), [$bindView_5]);
-    const $owner_6 = useRetainedInputs({
+    const $owner_6 = usePublishedInputs({
         preferenceSource: props_6.preferenceSource,
-        className: props_6.className,
         materialProvider: props_6.materialProvider
     });
     const [$nativeControl] = useState(() => createTextControl(true));
@@ -494,9 +489,8 @@ function GlassTextarea(props_7: GlassTextareaProps) {
         }, undefined, $inputs_7.preferenceSource, $inputs_7.materialProvider);
     }));
     useInsertionEffect(() => () => $bindView_6(null), [$bindView_6]);
-    const $owner_7 = useRetainedInputs({
+    const $owner_7 = usePublishedInputs({
         preferenceSource: props_7.preferenceSource,
-        className: props_7.className,
         materialProvider: props_7.materialProvider
     });
     const [$nativeControl_2] = useState(() => createTextControl(true));

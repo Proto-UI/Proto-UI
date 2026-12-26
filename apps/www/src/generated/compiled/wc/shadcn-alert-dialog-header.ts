@@ -5,7 +5,7 @@ import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readEnum, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readEnum, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_alert_dialogParts {
     readonly root: {};
     readonly trigger: {};
@@ -102,13 +102,13 @@ class ShadcnAlertDialogHeader extends HTMLElement {
     #view: ShadcnAlertDialogHeaderView | undefined;
     #open(): ShadcnAlertDialogHeaderView {
         const $part_fam_0 = new PartParticipant<Base_alert_dialogParts, "header">("header", false);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             align: readFallbackEnum(this.#has_align, this.#in_align, prevProp($prev, "align"), "start", ["start", "center"]),
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnAlertDialogHeader.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         })));
         $owner.read();
         const $bindView = bindViewEpoch((_root_2, $signal) => {
@@ -128,7 +128,7 @@ class ShadcnAlertDialogHeader extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             this.#hostRoot.classes(["grid min-w-0", $s === "vega" || $s === "nova" || $s === "maia" || $s === "lyra" || $s === "luma" || $s === "rhea" ? "grid-rows-[auto_1fr] gap-1.5" : $s === "mira" ? "grid-rows-[auto_1fr] gap-1" : $s === "sera" ? "grid-rows-[auto_1fr] gap-2" : $s === "new-york-v4" ? "gap-1.5 text-left wrap-anywhere" : "", $s !== "new-york-v4" ? $renderInputs.align === "start" ? "text-start" : $renderInputs.align === "center" ? "place-items-center text-center" : "" : ""].filter(Boolean).join(" "));
         };
         return this.#view = {

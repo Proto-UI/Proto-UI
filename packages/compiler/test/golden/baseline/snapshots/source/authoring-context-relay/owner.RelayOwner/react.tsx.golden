@@ -1,13 +1,13 @@
 import { type ActionDispatch, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
 const LEVELId = Symbol();
-const LEVEL = createNativeContext<string, typeof LEVELId>(LEVELId, "level", $contextValue => readText($contextValue, "Context \"level\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const LEVEL = createTextContext(LEVELId, "level");
 export { LEVEL as LEVEL };
 const LABELId = Symbol();
-const LABEL = createNativeContext<string, typeof LABELId>(LABELId, "label", $contextValue => readText($contextValue, "Context \"label\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const LABEL = createTextContext(LABELId, "label");
 export { LABEL as LABEL };
 export interface RelayOwnerProps {
     readonly className?: string;
@@ -25,9 +25,7 @@ export interface RelayOwnerHandle extends RelayOwnerProjection {
     select(next: string): ActionDispatch<void>;
 }
 const RelayOwner = forwardRef<RelayOwnerHandle, RelayOwnerProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [value, set_value] = useState<string>(() => "first");
     const valueRef = useRef(value);
     function select(next: string): ActionDispatch<void> {

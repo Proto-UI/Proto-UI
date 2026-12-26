@@ -20,12 +20,12 @@ current),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,s
 ($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(
 activate())))},$triggerRoute)},()=>observeCallback(clearTransientInteraction(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(
 null),[$bindView]);const disabled_2=Object.hasOwn(props,"disabled")?readBool(props.disabled,"BaseButton.disabled"):!1,puiTriggerParent=props.
-puiTriggerParent,$owner=useRetainedInputs({disabled:disabled_2,puiTriggerParent,className:props.className,$signal_click:readCallback(
-props.onClick,"BaseButton.onClick")}),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(
-()=>!1),focusVisibleRef=useRef(focusVisible),[disabled,set_disabled]=useState(()=>disabled_2),disabledRef=useRef(disabled),[hovered,
-set_hovered]=useState(()=>!1),hoveredRef=useRef(hovered),[pressed,set_pressed]=useState(()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(
-()=>new TriggerRoute),[$focusTarget]=useState(()=>createFocusTarget());useInputPublication({disabled:disabled_2},($before,$after)=>observeCallback(
-dispatchAction($owner,()=>{$before.disabled!==$after.disabled&&observeCallback(syncDisabled())})),[disabled_2]);function clearTransientInteraction($dispatch=dispatchAction){
+puiTriggerParent,$owner=useRetainedInputs({disabled:disabled_2,puiTriggerParent,$signal_click:readCallback(props.onClick,"BaseButton\
+.onClick")}),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(
+focusVisible),[disabled,set_disabled]=useState(()=>disabled_2),disabledRef=useRef(disabled),[hovered,set_hovered]=useState(()=>!1),hoveredRef=useRef(
+hovered),[pressed,set_pressed]=useState(()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(
+()=>createFocusTarget());useInputPublication({disabled:disabled_2},($before,$after)=>observeCallback(dispatchAction($owner,()=>{$before.
+disabled!==$after.disabled&&observeCallback(syncDisabled())})),[disabled_2]);function clearTransientInteraction($dispatch=dispatchAction){
 return $dispatch($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.
 current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=disabledRef.
 current,hovered_2=hoveredRef.current,pressed_2=pressedRef.current;const nextDisabled=$inputs.disabled;disabled_3=nextDisabled,nextDisabled&&

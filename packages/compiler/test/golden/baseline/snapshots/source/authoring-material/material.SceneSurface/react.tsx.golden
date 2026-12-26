@@ -2,7 +2,7 @@ import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sen
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
@@ -56,9 +56,8 @@ function SceneSurface(props: SceneSurfaceProps) {
         }, $inputs.preferenceSource, $inputs.materialProvider);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const $owner = useRetainedInputs({
+    const $owner = usePublishedInputs({
         preferenceSource: props.preferenceSource,
-        className: props.className,
         materialProvider: props.materialProvider,
         $signal_sample: readCallback(props.onSample, "SceneSurface.onSample")
     });

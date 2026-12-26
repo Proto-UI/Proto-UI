@@ -195,7 +195,7 @@ test('a view-only preference domain publishes through a native owner on the Web 
   assert.equal(localModuleBlocker(unit), undefined);
   const react = emitReact(ir);
   assert.match(react, /PreferenceObserver/);
-  assert.match(react, /useRetainedInputs/);
+  assert.match(react, /usePublishedInputs/);
   assert.match(react, /set_preference_contrast\(preference_contrastRef\.current = value0\)/);
   assert.match(react, /readonly className\?: string;/);
   assert.match(
