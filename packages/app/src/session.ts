@@ -99,6 +99,8 @@ async function spelling(directory: string, file: string): Promise<string | undef
 /** The units of one project, what each was compiled from, and the record of what was written. */
 export class Session {
   readonly project: Project;
+  /** Physical inputs behind logical paths in the latest output safety scan. */
+  readonly aliases = new Map<string, string>();
   readonly #units = new Map<string, UnitState>();
   readonly #record: Map<string, RecordEntry>;
   /** Units that compiled and were refused their output file. Every later batch plans each
@@ -239,10 +241,19 @@ export class Session {
   /** Every file a unit was compiled from, by its path and by its real path. */
   async #sources(): Promise<Map<string, Unit>> {
     const sources = new Map<string, Unit>();
+    const resolved = new Map<string, string>();
+    this.aliases.clear();
     for (const { unit, inputs } of this.#units.values()) {
       for (const input of inputs) {
+        let canonical = resolved.get(input);
+        if (canonical === undefined) {
+          const physical = await real(input);
+          if (physical !== input) this.aliases.set(input, physical);
+          canonical = fold(physical);
+          resolved.set(input, canonical);
+        }
         sources.set(fold(input), unit);
-        sources.set(fold(await real(input)), unit);
+        sources.set(canonical, unit);
       }
     }
     return sources;
