@@ -198,6 +198,18 @@
       "import": "./dist/tooltip/content.proto.js",
       "default": "./dist/tooltip/content.proto.js"
     },
+    "./tooltip/group/proto": {
+      "proto": "./src/tooltip/group.proto.ts",
+      "types": "./dist/tooltip/group.proto.d.ts",
+      "import": "./dist/tooltip/group.proto.js",
+      "default": "./dist/tooltip/group.proto.js"
+    },
+    "./tooltip/root/proto": {
+      "proto": "./src/tooltip/root.proto.ts",
+      "types": "./dist/tooltip/root.proto.d.ts",
+      "import": "./dist/tooltip/root.proto.js",
+      "default": "./dist/tooltip/root.proto.js"
+    },
     "./tooltip/trigger/proto": {
       "proto": "./src/tooltip/trigger.proto.ts",
       "types": "./dist/tooltip/trigger.proto.d.ts",

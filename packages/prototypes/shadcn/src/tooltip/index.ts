@@ -1,9 +1,22 @@
 import type { Prototype } from '@proto.ui/core';
-import type { ShadcnTooltipContentExposes, ShadcnTooltipContentProps } from './types';
+import type {
+  ShadcnTooltipGroupExposes,
+  ShadcnTooltipGroupProps,
+  ShadcnTooltipRootExposes,
+  ShadcnTooltipRootProps,
+  ShadcnTooltipContentExposes,
+  ShadcnTooltipContentProps,
+} from './types';
+import tooltipGroupProto from './group.proto';
+import tooltipRootProto from './root.proto';
 import tooltipContentProto from './content.proto';
 
-export { default as ShadcnTooltipGroup, default as shadcnTooltipGroup } from './group.proto';
-export { default as ShadcnTooltipRoot, default as shadcnTooltipRoot } from './root.proto';
+export const ShadcnTooltipGroup: Prototype<ShadcnTooltipGroupProps, ShadcnTooltipGroupExposes> =
+  tooltipGroupProto as Prototype<ShadcnTooltipGroupProps, ShadcnTooltipGroupExposes>;
+export const shadcnTooltipGroup = ShadcnTooltipGroup;
+export const ShadcnTooltipRoot: Prototype<ShadcnTooltipRootProps, ShadcnTooltipRootExposes> =
+  tooltipRootProto as Prototype<ShadcnTooltipRootProps, ShadcnTooltipRootExposes>;
+export const shadcnTooltipRoot = ShadcnTooltipRoot;
 export { default as ShadcnTooltipTrigger, default as shadcnTooltipTrigger } from './trigger.proto';
 export const ShadcnTooltipContent: Prototype<
   ShadcnTooltipContentProps,

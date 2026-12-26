@@ -24,7 +24,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 it('composes Button activation and Tooltip description on one focus target', async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const root = new Root(),
     button = new TooltipButton(),
     content = new Content();

@@ -230,7 +230,7 @@ describe('prototypes/base: tooltip + button no-DOM native host mounting', () => 
     expect(typeof document).toBe('undefined');
     expect(typeof HTMLElement).toBe('undefined');
 
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const tree = createNativeTree();
     trees.push(tree);
 

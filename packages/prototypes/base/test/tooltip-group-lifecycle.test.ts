@@ -135,7 +135,7 @@ function harness() {
 }
 
 async function fixture() {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const h = harness();
   const group = h.make(groupProto, null, { openDelay: 100, closeDelay: 0, skipDelay: 50 });
   await group.session.mount();
@@ -157,7 +157,7 @@ describe('Tooltip Group runtime lifetime ownership', () => {
         f.first.exposes.openTooltip();
         expect(f.group.exposes.snapshot().activeTooltipId).toBe(f.first.exposes.snapshot().rootId);
         await f.first.session[operation]();
-        expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+        expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
         await vi.advanceTimersByTimeAsync(50);
         expect(f.group.exposes.snapshot().warm).toBe(false);
         f.second.exposes.hover(true);
@@ -206,7 +206,7 @@ describe('Tooltip Group runtime lifetime ownership', () => {
       expect(f.second.exposes.open.get()).toBe(true);
       f.second.exposes.close();
       await vi.advanceTimersByTimeAsync(50);
-      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
     } finally {
       await f.dispose();
     }
@@ -218,7 +218,7 @@ describe('Tooltip Group runtime lifetime ownership', () => {
       f.first.exposes.openTooltip();
       let handled = false;
       f.group.exposes.observe((value: any) => {
-        if (!handled && value.activeTooltipId === null) {
+        if (!handled && value.activeTooltipId === '') {
           handled = true;
           f.second.exposes.openTooltip();
         }
@@ -243,7 +243,7 @@ describe('Tooltip Group runtime lifetime ownership', () => {
       await f.first.session.unmount();
       await vi.advanceTimersByTimeAsync(100);
       expect(f.first.exposes.open.get()).toBe(false);
-      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
       expect(f.first.events).toEqual([]);
       await f.first.session.mount();
       await vi.advanceTimersByTimeAsync(100);
@@ -266,7 +266,7 @@ describe('Tooltip Group runtime lifetime ownership', () => {
       f.first.exposes.openTooltip();
       expect(controlled.exposes.open.get()).toBe(true);
       await f.first.session.unmount();
-      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
       expect(controlled.exposes.open.get()).toBe(true);
       expect(
         controlled.events.some((event) => event.name === 'openChange' && !event.payload.open)
@@ -291,11 +291,11 @@ describe('Tooltip Group runtime lifetime ownership', () => {
       await f.first.session.unmount();
       f.reparent(f.first.token, otherGroup.token);
       await f.first.session.mount();
-      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
       expect(otherGroup.exposes.snapshot()).toMatchObject({ activeTooltipId: id, warm: true });
       expect(f.first.exposes.snapshot().openDelay).toBe(200);
       await f.first.session.unmount();
-      expect(otherGroup.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+      expect(otherGroup.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
     } finally {
       await f.dispose();
     }
@@ -316,9 +316,9 @@ describe('Tooltip Group runtime lifetime ownership', () => {
         });
         expect(() => f.first.exposes.openTooltip()).not.toThrow();
         expect(handled).toBe(true);
-        expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+        expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
         await vi.advanceTimersByTimeAsync(100);
-        expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+        expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
         expect(eventsAtRetirement).toBe(1);
         expect(f.first.events).toHaveLength(eventsAtRetirement);
       } finally {
@@ -340,7 +340,7 @@ describe('Tooltip Group runtime lifetime ownership', () => {
         });
         expect(() => f.first.exposes.openTooltip()).not.toThrow();
         expect(handled).toBe(true);
-        expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+        expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
         expect(f.first.events).toEqual([]);
       } finally {
         await f.dispose();
@@ -354,7 +354,7 @@ describe('Tooltip Group runtime lifetime ownership', () => {
       f.first.exposes.openTooltip();
       f.first.exposes.close();
       const cooling = f.group.exposes.snapshot();
-      expect(cooling).toMatchObject({ activeTooltipId: null, warm: true });
+      expect(cooling).toMatchObject({ activeTooltipId: '', warm: true });
       await f.first.session.unmount();
       expect(f.group.exposes.snapshot()).toEqual(cooling);
       await vi.advanceTimersByTimeAsync(49);
@@ -378,7 +378,7 @@ describe('Tooltip Group runtime lifetime ownership', () => {
           warm: true,
         });
         await initial.session.unmount();
-        expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+        expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
         expect(initial.exposes.open.get()).toBe(true);
         expect(initial.events).toEqual([]);
       } finally {
@@ -413,11 +413,11 @@ describe('Tooltip Group runtime lifetime ownership', () => {
     try {
       f.first.exposes.openTooltip();
       f.first.exposes.close();
-      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: true });
+      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: true });
       await vi.advanceTimersByTimeAsync(25);
 
       await f.group.session.unmount();
-      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: '', warm: false });
 
       await f.group.session.mount();
       await vi.advanceTimersByTimeAsync(50);

@@ -175,7 +175,7 @@ describe('prototypes/shadcn: tooltip', () => {
   });
 
   it('derives hover, focus-visible, and press paint without adding activation ownership', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger } = appendTooltip(document.body, { openDelay: 0, closeDelay: 0 });
     await flush();
 
@@ -219,7 +219,7 @@ describe('prototypes/shadcn: tooltip', () => {
   });
 
   it('keeps Base 700/100/300ms defaults, warm sibling handoff, and disposal safety', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const group = new TooltipGroupElement();
     const first = appendTooltip(group);
     const second = appendTooltip(group);
@@ -269,7 +269,7 @@ describe('prototypes/shadcn: tooltip', () => {
   });
 
   it('publishes describedBy only while same-domain Content exists and keeps Content supplementary', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = new TooltipRootElement();
     const trigger = new TooltipTriggerElement();
     setElementProps(root, { openDelay: 0, closeDelay: 0 } as any);
