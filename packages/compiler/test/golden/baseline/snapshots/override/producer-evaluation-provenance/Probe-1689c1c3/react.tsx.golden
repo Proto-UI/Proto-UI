@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ProbeProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: ProbeProjection) => CSSProperties;
     readonly ref?: Ref<ProbeHandle>;
 }
@@ -18,8 +19,10 @@ export interface ProbeProjection {
 export interface ProbeHandle extends ProbeProjection {
     exercise(): ActionDispatch<number>;
 }
-const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [count] = useState<number>(() => 0);
     function exercise(): ActionDispatch<number> {
         return dispatchAction($owner, (): ActionResult<number> => {
@@ -36,7 +39,8 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
         },
         exercise: exercise
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "Probe.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "Probe.styleProjection")?.(Object.freeze({
             count: count
         }))
     }));

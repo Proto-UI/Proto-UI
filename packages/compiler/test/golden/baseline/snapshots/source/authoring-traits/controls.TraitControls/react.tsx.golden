@@ -7,12 +7,14 @@ import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwToken
 import { omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface TraitControlsProps {
+    readonly className?: string;
 }
 export interface ToggleProps {
     readonly disabled?: boolean;
     readonly focusDisabled?: boolean;
     readonly active?: boolean;
     readonly puiTriggerParent?: TriggerRoute;
+    readonly className?: string;
     readonly onRequest?: (value: boolean) => void;
     readonly styleProjection?: (projection: ToggleProjection) => CSSProperties;
     readonly instanceAssociations?: InstanceAssociations;
@@ -22,11 +24,13 @@ export interface ButtonProps {
     readonly disabled?: boolean;
     readonly focusDisabled?: boolean;
     readonly puiTriggerParent?: TriggerRoute;
+    readonly className?: string;
     readonly styleProjection?: (projection: ButtonProjection) => CSSProperties;
     readonly instanceAssociations?: InstanceAssociations;
     readonly ref?: Ref<ButtonHandle>;
 }
 export interface LabelProps {
+    readonly className?: string;
     readonly instanceAssociations?: InstanceAssociations;
 }
 type Data0 = {
@@ -35,8 +39,10 @@ type Data0 = {
     readonly kind: "present";
     readonly value: boolean;
 };
-function TraitControls(_props: TraitControlsProps) {
-    return createElement("section", null, createElement(Button, { key: "button" }), createElement(Label, { key: "label" }));
+function TraitControls(props: TraitControlsProps) {
+    return createElement("section", {
+        className: props.className
+    }, createElement(Button, { key: "button" }), createElement(Label, { key: "label" }));
 }
 export { TraitControls };
 function initialize_active(active_3: Data0): boolean {
@@ -59,7 +65,7 @@ export interface ToggleProjection {
 export interface ToggleHandle extends ToggleProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
-const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
+const Toggle = forwardRef<ToggleHandle, ToggleProps>((props_2, ref) => {
     const [$bindView] = useState(() => bindReattachableViewEpoch((_root_2, $signal_2) => {
         $focusTarget.attach(_root_2, $signal_2, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
             const $inputs_2 = $owner_2.read();
@@ -101,16 +107,17 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         }, $triggerRoute);
     }, () => observeCallback(clear(dispatchViewCleanup))));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Toggle.disabled") : false;
-    const focusDisabled = Object.hasOwn(props, "focusDisabled") ? readBool(props.focusDisabled, "Toggle.focusDisabled") : false;
-    const active_2 = props.active === undefined ? omittedInput : presentInput(readBool(props.active, "Toggle.active"));
-    const puiTriggerParent = props.puiTriggerParent;
+    const disabled = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Toggle.disabled") : false;
+    const focusDisabled = Object.hasOwn(props_2, "focusDisabled") ? readBool(props_2.focusDisabled, "Toggle.focusDisabled") : false;
+    const active_2 = props_2.active === undefined ? omittedInput : presentInput(readBool(props_2.active, "Toggle.active"));
+    const puiTriggerParent = props_2.puiTriggerParent;
     const $published = {
         disabled: disabled,
         focusDisabled: focusDisabled,
         active: active_2,
         puiTriggerParent: puiTriggerParent,
-        $signal_request: readCallback(props.onRequest, "Toggle.onRequest")
+        className: props_2.className,
+        $signal_request: readCallback(props_2.onRequest, "Toggle.onRequest")
     };
     const $owner_2 = useRetainedInputs($published);
     const [focused, set_focused] = useState<boolean>(() => false);
@@ -193,7 +200,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         });
     }
     const [$labelParticipant] = useState(() => createLabelParticipant());
-    useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
+    useLayoutEffect(() => $labelParticipant.update(props_2.instanceAssociations), [props_2.instanceAssociations, props_2.instanceAssociations?.controlLabel]);
     const $handle = useRef<ToggleHandle | null>(null);
     return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
         get focused(): boolean {
@@ -222,8 +229,8 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
     }), [$owner_2], createElement("button", {
         ref: $bindView.view,
         type: "button",
-        className: mergeTwTokensV0(["bg-gray-500", "base", ...(focused ? ["bg-blue-500", "focused"] : []), ...(focusVisible ? ["bg-green-500", "visible"] : []), ...(active ? ["bg-red-500", "active"] : [])]).tokens.join(" "),
-        style: readCallback(props.styleProjection, "Toggle.styleProjection")?.(Object.freeze({
+        className: [mergeTwTokensV0(["bg-gray-500", "base", ...(focused ? ["bg-blue-500", "focused"] : []), ...(focusVisible ? ["bg-green-500", "visible"] : []), ...(active ? ["bg-red-500", "active"] : [])]).tokens.join(" "), props_2.className].filter(Boolean).join(" "),
+        style: readCallback(props_2.styleProjection, "Toggle.styleProjection")?.(Object.freeze({
             focused: focused,
             focusVisible: focusVisible,
             ended: ended,
@@ -247,7 +254,7 @@ export interface ButtonProjection {
 export interface ButtonHandle extends ButtonProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
-const Button = forwardRef<ButtonHandle, ButtonProps>((props_2, ref_2) => {
+const Button = forwardRef<ButtonHandle, ButtonProps>((props_3, ref_2) => {
     const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
         $focusTarget_2.attach(_root_3, $signal_3, (focused_3, visible) => observeNativeAction(publishFocus_2(focused_3, visible)), () => {
             const $inputs_3 = $owner_3.read();
@@ -277,13 +284,14 @@ const Button = forwardRef<ButtonHandle, ButtonProps>((props_2, ref_2) => {
         }, $triggerRoute_2);
     }));
     useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
-    const disabled_2 = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Button.disabled") : false;
-    const focusDisabled_2 = Object.hasOwn(props_2, "focusDisabled") ? readBool(props_2.focusDisabled, "Button.focusDisabled") : false;
-    const puiTriggerParent_2 = props_2.puiTriggerParent;
+    const disabled_2 = Object.hasOwn(props_3, "disabled") ? readBool(props_3.disabled, "Button.disabled") : false;
+    const focusDisabled_2 = Object.hasOwn(props_3, "focusDisabled") ? readBool(props_3.focusDisabled, "Button.focusDisabled") : false;
+    const puiTriggerParent_2 = props_3.puiTriggerParent;
     const $owner_3 = useRetainedInputs({
         disabled: disabled_2,
         focusDisabled: focusDisabled_2,
-        puiTriggerParent: puiTriggerParent_2
+        puiTriggerParent: puiTriggerParent_2,
+        className: props_3.className
     });
     const [focused_2, set_focused_2] = useState<boolean>(() => false);
     const focusedRef_2 = useRef(focused_2);
@@ -314,7 +322,7 @@ const Button = forwardRef<ButtonHandle, ButtonProps>((props_2, ref_2) => {
         });
     }
     const [$labelParticipant_2] = useState(() => createLabelParticipant());
-    useLayoutEffect(() => $labelParticipant_2.update(props_2.instanceAssociations), [props_2.instanceAssociations, props_2.instanceAssociations?.controlLabel]);
+    useLayoutEffect(() => $labelParticipant_2.update(props_3.instanceAssociations), [props_3.instanceAssociations, props_3.instanceAssociations?.controlLabel]);
     const $handle_2 = useRef<ButtonHandle | null>(null);
     return useRetainedHandle($owner_3, ref_2, () => $handle_2.current ??= Object.freeze({
         get focused(): boolean {
@@ -334,8 +342,8 @@ const Button = forwardRef<ButtonHandle, ButtonProps>((props_2, ref_2) => {
         }
     }), [$owner_3], createElement("div", {
         ref: $bindView_2,
-        className: ["anchor", focused_2 ? "bg-blue-500 focused" : ""].filter(Boolean).join(" "),
-        style: readCallback(props_2.styleProjection, "Button.styleProjection")?.(Object.freeze({
+        className: [["anchor", focused_2 ? "bg-blue-500 focused" : ""].filter(Boolean).join(" "), props_3.className].filter(Boolean).join(" "),
+        style: readCallback(props_3.styleProjection, "Button.styleProjection")?.(Object.freeze({
             focused: focused_2,
             focusVisible: focusVisible_2,
             activationCount: count
@@ -343,15 +351,16 @@ const Button = forwardRef<ButtonHandle, ButtonProps>((props_2, ref_2) => {
     }, createElement(Toggle, { key: "surface", disabled: disabled_2, puiTriggerParent: $triggerRoute_2 })));
 });
 export { Button };
-function Label(props_3: LabelProps) {
+function Label(props_4: LabelProps) {
     const [$bindView_3] = useState(() => bindViewEpoch((_root_4, $signal_4) => {
         $labelParticipant_3.attach(_root_4, $signal_4, { naming: true, activation: true });
     }));
     useInsertionEffect(() => () => $bindView_3(null), [$bindView_3]);
     const [$labelParticipant_3] = useState(() => createLabelParticipant());
-    useLayoutEffect(() => $labelParticipant_3.update(props_3.instanceAssociations), [props_3.instanceAssociations, props_3.instanceAssociations?.controlLabel]);
+    useLayoutEffect(() => $labelParticipant_3.update(props_4.instanceAssociations), [props_4.instanceAssociations, props_4.instanceAssociations?.controlLabel]);
     return createElement("span", {
-        ref: $bindView_3
+        ref: $bindView_3,
+        className: props_4.className
     }, "Enable alerts");
 }
 export { Label };

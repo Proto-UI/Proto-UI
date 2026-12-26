@@ -23,29 +23,30 @@ const targets = {
 // Web Components entries for #2901's generated setProps withdrawal path, and finally re-measured
 // for the Wave 0D synthesized host callback rename (`appearance` -> `styleProjection`, +5 bytes
 // per emitted occurrence), and the React Toggle for undefined read as an omitted input (+1 gzip byte).
+// React entries were re-measured for host root className forwarding (root host prop).
 // Generated source is the artifact consumers receive before bundling;
 // minified retained bundle budgets remain in segment-size.node-test.mjs.
 const budgets = {
   Badge: {
-    react: { bytes: 2559, gzipBytes: 743, brotliBytes: 659 },
+    react: { bytes: 2559, gzipBytes: 760, brotliBytes: 675 },
     vue3: { bytes: 3206, gzipBytes: 882, brotliBytes: 768 },
     vue2: { bytes: 4529, gzipBytes: 1133, brotliBytes: 986 },
     'web-components': { bytes: 6520, gzipBytes: 1466, brotliBytes: 1291 },
   },
   LatchedVersion: {
-    react: { bytes: 2242, gzipBytes: 828, brotliBytes: 708 },
+    react: { bytes: 2350, gzipBytes: 856, brotliBytes: 735 },
     vue3: { bytes: 2468, gzipBytes: 840, brotliBytes: 725 },
     vue2: { bytes: 3358, gzipBytes: 1041, brotliBytes: 889 },
     'web-components': { bytes: 5630, gzipBytes: 1447, brotliBytes: 1272 },
   },
   LocalCounter: {
-    react: { bytes: 2012, gzipBytes: 724, brotliBytes: 634 },
+    react: { bytes: 2120, gzipBytes: 755, brotliBytes: 670 },
     vue3: { bytes: 1961, gzipBytes: 673, brotliBytes: 573 },
     vue2: { bytes: 2990, gzipBytes: 878, brotliBytes: 747 },
     'web-components': { bytes: 5346, gzipBytes: 1341, brotliBytes: 1171 },
   },
   Toggle: {
-    react: { bytes: 4425, gzipBytes: 1286, brotliBytes: 1130 },
+    react: { bytes: 4430, gzipBytes: 1315, brotliBytes: 1150 },
     vue3: { bytes: 5296, gzipBytes: 1385, brotliBytes: 1195 },
     vue2: { bytes: 7119, gzipBytes: 1646, brotliBytes: 1433 },
     'web-components': { bytes: 11351, gzipBytes: 2309, brotliBytes: 2019 },

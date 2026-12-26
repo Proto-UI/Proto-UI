@@ -7,6 +7,7 @@ export interface OrdinaryToggleProps {
     readonly active?: boolean;
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onActiveChange?: (value: Data1) => void;
     readonly styleProjection?: (projection: OrdinaryToggleProjection) => CSSProperties;
     readonly ref?: Ref<OrdinaryToggleHandle>;
@@ -36,6 +37,7 @@ const OrdinaryToggle = forwardRef<OrdinaryToggleHandle, OrdinaryToggleProps>((pr
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "OrdinaryToggle.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "OrdinaryToggle.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "OrdinaryToggle.disabled") : false,
+        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "OrdinaryToggle.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "OrdinaryToggle.styleProjection")
     }), ($before, $after) => {
@@ -78,7 +80,7 @@ const OrdinaryToggle = forwardRef<OrdinaryToggleHandle, OrdinaryToggleProps>((pr
         activate: activate
     }), [$owner], createElement("button", {
         type: "button",
-        className: "authoring-toggle",
+        className: ["authoring-toggle", props.className].filter(Boolean).join(" "),
         style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled

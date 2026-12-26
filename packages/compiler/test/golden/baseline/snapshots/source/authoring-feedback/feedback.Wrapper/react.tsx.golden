@@ -4,6 +4,7 @@ import { readText } from "@proto.ui/compiler/support/values";
 import { type ReactNode, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface WrapperProps {
     readonly label?: string;
+    readonly className?: string;
     readonly ref?: Ref<WrapperHandle>;
     readonly children?: ReactNode;
 }
@@ -15,7 +16,8 @@ export interface WrapperHandle extends WrapperProjection {
 const Wrapper = forwardRef<WrapperHandle, WrapperProps>((props, ref) => {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "Wrapper.label") : "before";
     const $owner = useRetainedInputs({
-        label: label
+        label: label,
+        className: props.className
     });
     const [active, set_active] = useState<boolean>(() => false);
     const activeRef = useRef(active);
@@ -34,7 +36,7 @@ const Wrapper = forwardRef<WrapperHandle, WrapperProps>((props, ref) => {
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         toggle: toggle
     }), [$owner], createElement("section", {
-        className: active ? "active" : ""
+        className: [active ? "active" : "", props.className].filter(Boolean).join(" ")
     }, label, createElement("div", null, props.children), "after"));
 });
 export { Wrapper };

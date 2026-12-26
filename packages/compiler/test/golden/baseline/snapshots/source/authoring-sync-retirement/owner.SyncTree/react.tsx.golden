@@ -12,21 +12,26 @@ export { BRANCH_CHOICE as BRANCH_CHOICE };
 export interface SyncTreeProps {
     readonly first?: string;
     readonly second?: string;
+    readonly className?: string;
 }
 export interface SyncLeafProps {
     readonly id?: string;
+    readonly className?: string;
     readonly styleProjection?: (projection: SyncLeafProjection) => CSSProperties;
     readonly ref?: Ref<SyncLeafHandle>;
 }
 export interface SyncBranchProps {
     readonly id?: string;
+    readonly className?: string;
     readonly styleProjection?: (projection: SyncBranchProjection) => CSSProperties;
     readonly ref?: Ref<SyncBranchHandle>;
 }
 function SyncTree(props: SyncTreeProps) {
     const first = Object.hasOwn(props, "first") ? readText(props.first, "SyncTree.first") : "A";
     const second = Object.hasOwn(props, "second") ? readText(props.second, "SyncTree.second") : "B";
-    return createElement("div", null, createElement(SyncBranch, { key: first, id: first }), createElement(SyncBranch, { key: second, id: second }));
+    return createElement("div", {
+        className: props.className
+    }, createElement(SyncBranch, { key: first, id: first }), createElement(SyncBranch, { key: second, id: second }));
 }
 export { SyncTree };
 export interface SyncLeafProjection {
@@ -44,6 +49,7 @@ const SyncLeaf = forwardRef<SyncLeafHandle, SyncLeafProps>((props_2, ref) => {
     const id = Object.hasOwn(props_2, "id") ? readText(props_2.id, "SyncLeaf.id") : "";
     const $owner_2 = useRetainedInputs({
         id: id,
+        className: props_2.className,
         context_tone: context_tone,
         context_branch_choice: context_branch_choice
     });
@@ -62,7 +68,7 @@ const SyncLeaf = forwardRef<SyncLeafHandle, SyncLeafProps>((props_2, ref) => {
             return $inputs_2.context_branch_choice.getSnapshot();
         }
     }), [$owner_2], createElement("span", {
-        className: "sync-leaf",
+        className: ["sync-leaf", props_2.className].filter(Boolean).join(" "),
         style: readCallback(props_2.styleProjection, "SyncLeaf.styleProjection")?.(Object.freeze({
             id: id,
             tone: context_toneValue,
@@ -85,6 +91,7 @@ const SyncBranch = forwardRef<SyncBranchHandle, SyncBranchProps>((props_3, ref_2
     const id_2 = Object.hasOwn(props_3, "id") ? readText(props_3.id, "SyncBranch.id") : "";
     const $owner_3 = useRetainedInputs({
         id: id_2,
+        className: props_3.className,
         context_tone_2: context_tone_2
     });
     const [choice, set_choice] = useState<string>(() => id_2);
@@ -117,6 +124,7 @@ const SyncBranch = forwardRef<SyncBranchHandle, SyncBranchProps>((props_3, ref_2
     }), [$owner_3], createElement(BRANCH_CHOICE.Provider, {
         value: contextValue
     }, createElement("div", {
+        className: props_3.className,
         style: readCallback(props_3.styleProjection, "SyncBranch.styleProjection")?.(Object.freeze({
             id: id_2,
             tone: context_tone_2Value,

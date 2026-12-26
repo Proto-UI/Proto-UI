@@ -13,6 +13,7 @@ export interface SingleProps {
     readonly placeholder?: string;
     readonly maxLength?: number;
     readonly fieldName?: string;
+    readonly className?: string;
     readonly onEdited?: (value: Data7) => void;
     readonly ref?: Ref<SingleHandle>;
 }
@@ -95,6 +96,7 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
         placeholder: placeholder,
         maxLength: maxLength,
         fieldName: fieldName,
+        className: props.className,
         $signal_edited: readCallback(props.onEdited, "Single.onEdited")
     });
     const [focused, set_focused] = useState<boolean>(() => false);
@@ -158,6 +160,7 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
         }
     }), [$owner], createElement("input", {
         ref: $bindView,
+        className: props.className,
         tabIndex: disabled ? -1 : 0
     }));
 });

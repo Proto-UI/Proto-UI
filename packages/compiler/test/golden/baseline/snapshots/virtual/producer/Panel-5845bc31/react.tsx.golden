@@ -14,8 +14,9 @@ const countId = Symbol();
 const count = createNativeContext<number, typeof countId>(countId, "provider parts count", $contextValue => readNumber($contextValue, "Context \"provider parts count\""), ($contextLeft, $contextRight) => Object.is($contextLeft, $contextRight));
 const ProviderPartsDomain = createContext<PartDomain<ProviderPartsParts> | undefined>(undefined);
 export interface PanelProps {
+    readonly className?: string;
 }
-function Panel(_props: PanelProps) {
+function Panel(props: PanelProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $part_fam_0.attach(_root, $signal, {});
     }));
@@ -24,6 +25,7 @@ function Panel(_props: PanelProps) {
     const context_provider_parts_count = useRequiredContext(count, "Panel.provider parts count");
     const context_provider_parts_countValue = useContextSnapshot(context_provider_parts_count);
     const $owner = useRetainedInputs({
+        className: props.className,
         context_provider_parts_count: context_provider_parts_count
     });
     function readCount(): ActionDispatch<number> {
@@ -38,7 +40,8 @@ function Panel(_props: PanelProps) {
     return createElement(ProviderPartsDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("div", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }));
 }
 export { Panel };

@@ -2,10 +2,13 @@ import { readText } from "@proto.ui/compiler/support/values";
 import { createElement, useState } from "react";
 export interface HostLabelProps {
     readonly label?: string;
+    readonly className?: string;
 }
 function HostLabel(props: HostLabelProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "HostLabel.label") : "";
     const [on] = useState<boolean>(() => false);
-    return createElement("span", null, label, on ? "On" : "Off");
+    return createElement("span", {
+        className: props.className
+    }, label, on ? "On" : "Off");
 }
 export { HostLabel };

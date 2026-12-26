@@ -135,6 +135,10 @@ export function selectBodyCapabilities(
     const binding = description.realizations.window;
     if (binding.role !== 'unsupported') reserve(binding);
   }
+  if (body.view.kind === 'element' || body.view.kind === 'svg') {
+    for (const name of description.rootProps ?? [])
+      if (!reservedProps.includes(name)) reservedProps.push(name);
+  }
   return { realizations, reservedProps, needsCapabilityRecord };
 }
 

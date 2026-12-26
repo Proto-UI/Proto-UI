@@ -3,11 +3,13 @@ import { createElement } from "react";
 export interface AsyncRegionProps {
     readonly label?: string;
     readonly loading?: boolean;
+    readonly className?: string;
 }
 function AsyncRegion(props: AsyncRegionProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "AsyncRegion.label") : "Results";
     const loading = Object.hasOwn(props, "loading") ? readBool(props.loading, "AsyncRegion.loading") : false;
     return createElement("div", {
+        className: props.className,
         role: "region",
         "aria-label": label || undefined,
         "aria-busy": loading ? "true" : "false"

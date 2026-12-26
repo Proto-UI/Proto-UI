@@ -174,8 +174,8 @@ export function createReactChildBindings(
 
 export function createReactElementBinding(
   env: ReactHostEnv
-): Pick<LocalHost, 'textareaDefaultValue' | 'element'> {
-  const { react, h } = env;
+): Pick<LocalHost, 'textareaDefaultValue' | 'element' | 'rootClassName'> {
+  const { react, h, props } = env;
   return {
     textareaDefaultValue: true,
     element(tag, _svg, attributes, children) {
@@ -218,6 +218,19 @@ export function createReactElementBinding(
           : f.createNull(),
         ...children,
       ]);
+    },
+    rootClassName(styleClassName) {
+      const forwarded = member(id(props), 'className');
+      if (!styleClassName) return forwarded;
+      return call(
+        member(
+          call(member(f.createArrayLiteralExpression([styleClassName, forwarded]), 'filter'), [
+            id('Boolean'),
+          ]),
+          'join'
+        ),
+        [f.createStringLiteral(' ')]
+      );
     },
   };
 }

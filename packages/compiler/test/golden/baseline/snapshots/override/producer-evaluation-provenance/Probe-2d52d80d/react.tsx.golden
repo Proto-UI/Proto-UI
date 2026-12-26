@@ -12,6 +12,7 @@ interface Focus_evaluationParts {
 }
 const Focus_evaluationDomain = createContext<PartDomain<Focus_evaluationParts> | undefined>(undefined);
 export interface ProbeProps {
+    readonly className?: string;
     readonly ref?: Ref<ProbeHandle>;
 }
 export interface ProbeProjection {
@@ -20,14 +21,16 @@ export interface ProbeHandle extends ProbeProjection {
     exercise(): ActionDispatch<number>;
     focusSelf(options?: FocusRequestOptions): void;
 }
-const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
+const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
         $part_fam_0.attach(_root, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options) });
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<Focus_evaluationParts, "root">("root", true));
-    const $owner = useRetainedInputs(undefined);
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);
     const [focusVisible, set_focusVisible] = useState<boolean>(() => false);
@@ -66,7 +69,8 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
         value: $part_fam_0.domain
     }, createElement("button", {
         ref: $bindView,
-        type: "button"
+        type: "button",
+        className: props.className
     })));
 });
 export { Probe };

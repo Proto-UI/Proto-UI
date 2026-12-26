@@ -2,6 +2,7 @@ import { readText } from "@proto.ui/compiler/support/values";
 import { createElement, useState } from "react";
 export interface PanelProps {
     readonly value?: string;
+    readonly className?: string;
 }
 function decorate(text: string): string {
     return text + " \uD83D\uDE42";
@@ -9,6 +10,8 @@ function decorate(text: string): string {
 function Panel(props: PanelProps) {
     const value = Object.hasOwn(props, "value") ? readText(props.value, "Panel.value") : "";
     const [count] = useState<number>(() => 0);
-    return createElement("span", null, decorate(value));
+    return createElement("span", {
+        className: props.className
+    }, decorate(value));
 }
 export { Panel };

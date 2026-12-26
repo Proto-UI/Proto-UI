@@ -7,17 +7,21 @@ const SPANId = Symbol();
 const SPAN = createNativeContext<string, typeof SPANId>(SPANId, "span", $contextValue => readText($contextValue, "Context \"span\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { SPAN as SPAN };
 export interface NoteOwnerProps {
+    readonly className?: string;
     readonly ref?: Ref<NoteOwnerHandle>;
 }
 export interface NoteReaderProps {
+    readonly className?: string;
 }
 export interface NoteOwnerProjection {
 }
 export interface NoteOwnerHandle extends NoteOwnerProjection {
     move(next: string): ActionDispatch<void>;
 }
-const NoteOwner = forwardRef<NoteOwnerHandle, NoteOwnerProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const NoteOwner = forwardRef<NoteOwnerHandle, NoteOwnerProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [from, set_from] = useState<string>(() => "a");
     const fromRef = useRef(from);
     const [to, set_to] = useState<string>(() => "a");
@@ -38,13 +42,16 @@ const NoteOwner = forwardRef<NoteOwnerHandle, NoteOwnerProps>((_props, ref) => {
         move: move
     }), [$owner], createElement(SPAN.Provider, {
         value: contextValue
-    }, createElement("div", null, createElement(NoteReader, { key: "reader" }))));
+    }, createElement("div", {
+        className: props.className
+    }, createElement(NoteReader, { key: "reader" }))));
 });
 export { NoteOwner };
-function NoteReader(_props_2: NoteReaderProps) {
+function NoteReader(props_2: NoteReaderProps) {
     const context_span = useRequiredContext(SPAN, "NoteReader.span");
     const context_spanValue = useContextSnapshot(context_span);
     const $owner_2 = useRetainedInputs({
+        className: props_2.className,
         context_span: context_span
     });
     const [noted, set_noted] = useState<string>(() => context_spanValue);
@@ -64,6 +71,7 @@ function NoteReader(_props_2: NoteReaderProps) {
     }
     return createElement("button", {
         type: "button",
+        className: props_2.className,
         onClick: () => {
             if (!$owner_2.active())
                 return;

@@ -1,7 +1,10 @@
 import { createElement } from "react";
 export interface PProps {
+    readonly className?: string;
 }
-function P(_props: PProps) {
-    return createElement("i", null, "ok");
+function P(props: PProps) {
+    return createElement("i", {
+        className: props.className
+    }, "ok");
 }
 export { P };

@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ReturnedValuesProps {
+    readonly className?: string;
     readonly onChanged?: (value: number) => void;
     readonly styleProjection?: (projection: ReturnedValuesProjection) => CSSProperties;
     readonly ref?: Ref<ReturnedValuesHandle>;
@@ -21,9 +22,10 @@ export interface ReturnedValuesHandle extends ReturnedValuesProjection {
     echo(value: string): ActionDispatch<string>;
     idle(): ActionDispatch<void>;
 }
-const ReturnedValues = forwardRef<ReturnedValuesHandle, ReturnedValuesProps>((_props, ref) => {
+const ReturnedValues = forwardRef<ReturnedValuesHandle, ReturnedValuesProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_changed: readCallback(_props.onChanged, "ReturnedValues.onChanged")
+        className: props.className,
+        $signal_changed: readCallback(props.onChanged, "ReturnedValues.onChanged")
     });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
@@ -105,7 +107,8 @@ const ReturnedValues = forwardRef<ReturnedValuesHandle, ReturnedValuesProps>((_p
         echo: echo,
         idle: idle
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "ReturnedValues.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "ReturnedValues.styleProjection")?.(Object.freeze({
             current: count
         }))
     }, "ready"));

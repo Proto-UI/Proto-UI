@@ -10,6 +10,7 @@ export interface GlassButtonProps {
     readonly material?: "auto" | "opaque";
     readonly variant?: "regular" | "prominent" | "conflict" | "clear";
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
     readonly materialProvider?: MaterialHostProvider;
     readonly onMotion?: (value: string) => void;
     readonly onSample?: (value: Data4) => void;
@@ -99,6 +100,7 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
         material: material,
         variant: variant,
         preferenceSource: props.preferenceSource,
+        className: props.className,
         materialProvider: props.materialProvider,
         $signal_motion: readCallback(props.onMotion, "GlassButton.onMotion"),
         $signal_sample: readCallback(props.onSample, "GlassButton.onSample")
@@ -211,7 +213,7 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
     }), [$owner], createElement("button", {
         ref: $bindView,
         type: "button",
-        className: ["glass-root", preference_reducedMotion === "reduce" ? "reduced-motion" : "", variant === "regular" || variant === "conflict" ? "surface-regular" : variant === "prominent" ? "surface-prominent" : variant === "clear" ? "surface-clear" : "", pressed && preference_reducedMotion === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "),
+        className: [["glass-root", preference_reducedMotion === "reduce" ? "reduced-motion" : "", variant === "regular" || variant === "conflict" ? "surface-regular" : variant === "prominent" ? "surface-prominent" : variant === "clear" ? "surface-clear" : "", pressed && preference_reducedMotion === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
             reducedMotion: preference_reducedMotion,
             pressed: pressed,

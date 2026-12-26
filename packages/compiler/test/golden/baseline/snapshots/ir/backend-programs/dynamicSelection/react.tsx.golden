@@ -5,6 +5,7 @@ import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/co
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface DynamicSelectionProps {
     readonly selection?: string;
+    readonly className?: string;
     readonly onRequest?: (value: string) => void;
     readonly styleProjection?: (projection: DynamicSelectionProjection) => CSSProperties;
     readonly ref?: Ref<DynamicSelectionHandle>;
@@ -36,6 +37,7 @@ const DynamicSelection = forwardRef<DynamicSelectionHandle, DynamicSelectionProp
     const selection = props.selection === undefined ? omittedInput : presentInput(readText(props.selection, "DynamicSelection.selection"));
     const $published = {
         selection: selection,
+        className: props.className,
         $signal_request: readCallback(props.onRequest, "DynamicSelection.onRequest")
     };
     const $owner = useRetainedInputs($published);
@@ -73,6 +75,7 @@ const DynamicSelection = forwardRef<DynamicSelectionHandle, DynamicSelectionProp
         choose: choose,
         discard: discard
     }), [$owner], createElement("span", {
+        className: props.className,
         style: readCallback(props.styleProjection, "DynamicSelection.styleProjection")?.(Object.freeze({
             current: accepted
         }))

@@ -8,6 +8,7 @@ interface FParts {
 }
 const FDomain = createContext<PartDomain<FParts> | undefined>(undefined);
 export interface PanelProps {
+    readonly className?: string;
 }
 function depth(n: number): number {
     if (n <= 0) {
@@ -19,18 +20,21 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function Panel(_props: PanelProps) {
+function Panel(props: PanelProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $part_fam_0.attach(_root, $signal, {});
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<FParts, "root">("root", true));
-    useRetainedInputs(undefined);
+    useRetainedInputs({
+        className: props.className
+    });
     const [a] = useState<number>(() => 1);
     return createElement(FDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("i", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }, depthOf(3) > 2 ? "deep" : "shallow"));
 }
 export { Panel };

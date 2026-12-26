@@ -10,6 +10,7 @@ export interface RowsProps {
     readonly items: Data0;
     readonly extent?: number;
     readonly position?: number;
+    readonly className?: string;
     readonly onWindowed?: (value: Data1) => void;
     readonly onScrolled?: (value: Data2) => void;
 }
@@ -71,6 +72,7 @@ function Rows(props: RowsProps) {
         items: items,
         extent: extent,
         position: position,
+        className: props.className,
         $signal_windowed: readCallback(props.onWindowed, "Rows.onWindowed"),
         $signal_scrolled: readCallback(props.onScrolled, "Rows.onScrolled")
     });
@@ -109,7 +111,8 @@ function Rows(props: RowsProps) {
     });
     const $windowRequest = $window.request;
     return createElement("section", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }, createElement("div", {
         style: $window.trackStyle
     }, $windowRequest ? $windowRequest.keys.map(($k, $i) => createElement("div", {

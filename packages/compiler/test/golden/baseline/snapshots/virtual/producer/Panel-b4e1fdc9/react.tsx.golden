@@ -1,7 +1,10 @@
 import { createElement } from "react";
 export interface PanelProps {
+    readonly className?: string;
 }
-function Panel(_props: PanelProps) {
-    return createElement("span", null, "visible");
+function Panel(props: PanelProps) {
+    return createElement("span", {
+        className: props.className
+    }, "visible");
 }
 export { Panel };

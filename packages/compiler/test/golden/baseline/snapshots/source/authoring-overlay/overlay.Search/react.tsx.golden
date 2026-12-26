@@ -3,6 +3,7 @@ import { createElement } from "react";
 export interface SearchProps {
     readonly item?: string;
     readonly query?: string;
+    readonly className?: string;
 }
 function matches(item_2: string, query_2: string): boolean {
     return item_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
@@ -11,7 +12,7 @@ function Search(props: SearchProps) {
     const item = Object.hasOwn(props, "item") ? readText(props.item, "Search.item") : "";
     const query = Object.hasOwn(props, "query") ? readText(props.query, "Search.query") : "";
     return createElement("span", {
-        className: matches(item, query) ? "match" : ""
+        className: [matches(item, query) ? "match" : "", props.className].filter(Boolean).join(" ")
     }, matches(item, query) ? item : "");
 }
 export { Search };

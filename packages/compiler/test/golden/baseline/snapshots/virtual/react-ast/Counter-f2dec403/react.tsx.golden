@@ -1,5 +1,6 @@
 import { createElement, useRef, useState } from "react";
 export interface CounterProps {
+    readonly className?: string;
 }
 function add(value: number, increment_2: number): number {
     return value + increment_2;
@@ -17,10 +18,10 @@ function label(value: number): string {
     }
     return "four";
 }
-function Counter(_props: CounterProps) {
+function Counter(props: CounterProps) {
     const [seed] = useState<number>(() => 2);
-    const [_props_2, set__props] = useState<number>(() => init__props(seed));
-    const _propsRef = useRef(_props_2);
+    const [_props, set__props] = useState<number>(() => init__props(seed));
+    const _propsRef = useRef(_props);
     const [reached, set_reached] = useState<boolean>(() => false);
     const reachedRef = useRef(reached);
     function increment(): void {
@@ -37,9 +38,10 @@ function Counter(_props: CounterProps) {
     }
     return createElement("button", {
         type: "button",
+        className: props.className,
         onClick: () => {
             increment();
         }
-    }, label(_props_2), reached ? ":yes" : ":no");
+    }, label(_props), reached ? ":yes" : ":no");
 }
 export { Counter };

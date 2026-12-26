@@ -5,6 +5,7 @@ import { ownMember, readCallback, readObject, readText } from "@proto.ui/compile
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface CreatedProps {
     readonly seed?: string;
+    readonly className?: string;
     readonly onReady?: (value: Data0) => void;
     readonly styleProjection?: (projection: CreatedProjection) => CSSProperties;
     readonly ref?: Ref<CreatedHandle>;
@@ -29,6 +30,7 @@ const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
     const seed = Object.hasOwn(props, "seed") ? readText(props.seed, "Created.seed") : "unconfigured";
     const $owner = useRetainedInputs({
         seed: seed,
+        className: props.className,
         $signal_ready: readCallback(props.onReady, "Created.onReady")
     });
     const [phase, set_phase] = useState<string>(() => seed);
@@ -81,6 +83,7 @@ const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
         },
         rename: rename
     }), [$owner], createElement("div", {
+        className: props.className,
         style: readCallback(props.styleProjection, "Created.styleProjection")?.(Object.freeze({
             phase: phase
         }))

@@ -4,6 +4,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from 
 export interface DeliveryBadgeProps {
     readonly connected: boolean;
     readonly caption: string;
+    readonly className?: string;
     readonly styleProjection?: (projection: DeliveryBadgeProjection) => CSSProperties;
     readonly ref?: Ref<DeliveryBadgeHandle>;
 }
@@ -28,7 +29,8 @@ const DeliveryBadge = forwardRef<DeliveryBadgeHandle, DeliveryBadgeProps>((props
     const caption = Object.hasOwn(props, "caption") ? readText(props.caption, "DeliveryBadge.caption") : missingInput("DeliveryBadge.caption");
     const $owner = useRetainedInputs({
         connected: connected,
-        caption: caption
+        caption: caption,
+        className: props.className
     });
     const $handle = useRef<DeliveryBadgeHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
@@ -37,6 +39,7 @@ const DeliveryBadge = forwardRef<DeliveryBadgeHandle, DeliveryBadgeProps>((props
             return $inputs.connected;
         }
     }), [$owner], createElement("span", {
+        className: props.className,
         style: readCallback(props.styleProjection, "DeliveryBadge.styleProjection")?.(Object.freeze({
             available: connected
         }))

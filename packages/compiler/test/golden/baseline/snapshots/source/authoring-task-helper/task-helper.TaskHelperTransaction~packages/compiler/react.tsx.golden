@@ -5,6 +5,7 @@ import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface TaskHelperTransactionProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: TaskHelperTransactionProjection) => CSSProperties;
     readonly ref?: Ref<TaskHelperTransactionHandle>;
 }
@@ -19,8 +20,10 @@ export interface TaskHelperTransactionProjection {
 export interface TaskHelperTransactionHandle extends TaskHelperTransactionProjection {
     submit(first: string, last: string, early: boolean): ActionDispatch<void>;
 }
-const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelperTransactionProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelperTransactionProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [message, set_message] = useState<string>(() => "waiting");
     const messageRef = useRef(message);
     const [observed, set_observed] = useState<string>(() => "unread");
@@ -89,7 +92,8 @@ const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelper
         },
         submit: submit
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "TaskHelperTransaction.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "TaskHelperTransaction.styleProjection")?.(Object.freeze({
             message: message,
             observed: observed
         }))

@@ -10,19 +10,24 @@ const LABELId = Symbol();
 const LABEL = createNativeContext<string, typeof LABELId>(LABELId, "label", $contextValue => readText($contextValue, "Context \"label\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { LABEL as LABEL };
 export interface RelayOwnerProps {
+    readonly className?: string;
     readonly ref?: Ref<RelayOwnerHandle>;
 }
 export interface LabelReaderProps {
+    readonly className?: string;
 }
 export interface LevelRelayProps {
+    readonly className?: string;
 }
 export interface RelayOwnerProjection {
 }
 export interface RelayOwnerHandle extends RelayOwnerProjection {
     select(next: string): ActionDispatch<void>;
 }
-const RelayOwner = forwardRef<RelayOwnerHandle, RelayOwnerProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const RelayOwner = forwardRef<RelayOwnerHandle, RelayOwnerProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [value, set_value] = useState<string>(() => "first");
     const valueRef = useRef(value);
     function select(next: string): ActionDispatch<void> {
@@ -40,21 +45,27 @@ const RelayOwner = forwardRef<RelayOwnerHandle, RelayOwnerProps>((_props, ref) =
         select: select
     }), [$owner], createElement(LEVEL.Provider, {
         value: contextValue
-    }, createElement("div", null, createElement(LevelRelay, { key: "stable" }))));
+    }, createElement("div", {
+        className: props.className
+    }, createElement(LevelRelay, { key: "stable" }))));
 });
 export { RelayOwner };
-function LabelReader(_props_2: LabelReaderProps) {
+function LabelReader(props_2: LabelReaderProps) {
     const context_label = useRequiredContext(LABEL, "LabelReader.label");
     const context_labelValue = useContextSnapshot(context_label);
-    return createElement("span", null, context_labelValue);
+    return createElement("span", {
+        className: props_2.className
+    }, context_labelValue);
 }
 export { LabelReader };
-function LevelRelay(_props_3: LevelRelayProps) {
+function LevelRelay(props_3: LevelRelayProps) {
     const context_level = useRequiredContext(LEVEL, "LevelRelay.level");
     const context_levelValue = useContextSnapshot(context_level);
     const contextValue_2 = useProvidedContext(LABEL, "[" + context_levelValue + "]", () => "[" + context_level.getSnapshot() + "]");
     return createElement(LABEL.Provider, {
         value: contextValue_2
-    }, createElement("div", null, createElement(LabelReader, { key: "stable" })));
+    }, createElement("div", {
+        className: props_3.className
+    }, createElement(LabelReader, { key: "stable" })));
 }
 export { LevelRelay };

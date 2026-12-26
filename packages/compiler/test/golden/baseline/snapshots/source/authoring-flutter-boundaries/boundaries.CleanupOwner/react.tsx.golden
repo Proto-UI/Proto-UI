@@ -4,6 +4,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface CleanupOwnerProps {
+    readonly className?: string;
     readonly onNotice?: (value: string) => void;
     readonly styleProjection?: (projection: CleanupOwnerProjection) => CSSProperties;
     readonly ref?: Ref<CleanupOwnerHandle>;
@@ -14,11 +15,12 @@ export interface CleanupOwnerProjection {
 export interface CleanupOwnerHandle extends CleanupOwnerProjection {
     increment(): ActionDispatch<void>;
 }
-const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((_props, ref) => {
+const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((props, ref) => {
     const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeNativeActions(cleanupFirst(dispatchViewCleanup), cleanupSecond(dispatchViewCleanup))));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        $signal_notice: readCallback(_props.onNotice, "CleanupOwner.onNotice")
+        className: props.className,
+        $signal_notice: readCallback(props.onNotice, "CleanupOwner.onNotice")
     });
     const [value, set_value] = useState<number>(() => 0);
     const valueRef = useRef(value);
@@ -51,7 +53,8 @@ const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((_props, 
         increment: increment
     }), [$owner], createElement("span", {
         ref: $bindView.view,
-        style: readCallback(_props.styleProjection, "CleanupOwner.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "CleanupOwner.styleProjection")?.(Object.freeze({
             value: value
         }))
     }, "cleanup"));

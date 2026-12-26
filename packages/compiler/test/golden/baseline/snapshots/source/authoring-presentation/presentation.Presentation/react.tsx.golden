@@ -10,18 +10,22 @@ import { type ReactNode, type Ref, createElement, forwardRef, useInsertionEffect
 export interface PresentationProps {
     readonly renderItem: (key: string) => ReactNode;
     readonly items: Data0;
+    readonly className?: string;
 }
 export interface ExactProps {
+    readonly className?: string;
     readonly onSampled?: (value: Data1) => void;
     readonly ref?: Ref<ExactHandle>;
 }
 export interface LaterProps {
+    readonly className?: string;
     readonly onSampled?: (value: Data1) => void;
     readonly ref?: Ref<LaterHandle>;
 }
 export interface AxisProps {
     readonly reverse?: boolean;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onDragged?: (value: Data2) => void;
 }
 export interface RowsProps {
@@ -29,22 +33,26 @@ export interface RowsProps {
     readonly items: Data0;
     readonly extent?: number;
     readonly position?: number;
+    readonly className?: string;
     readonly onWindowed?: (value: Data3) => void;
     readonly onScrolled?: (value: Data4) => void;
 }
 export interface AnchoredProps {
+    readonly className?: string;
     readonly children?: ReactNode;
 }
 export interface FadeProps {
     readonly shown?: boolean;
     readonly ms?: number;
     readonly noise?: number;
+    readonly className?: string;
     readonly onChanged?: (value: Data5) => void;
     readonly children?: ReactNode;
 }
 export interface QuietProps {
     readonly shown?: boolean;
     readonly ms?: number;
+    readonly className?: string;
 }
 type Data0 = readonly string[];
 type Data1 = {
@@ -106,7 +114,9 @@ function readData5($v: unknown, $o: string): Data5 {
 }
 function Presentation(props: PresentationProps) {
     const items = Object.hasOwn(props, "items") ? readTextList(props.items, "Presentation.items") : missingInput("Presentation.items");
-    return createElement("div", null, createElement(Exact, { key: "e" }), createElement(Later, { key: "l" }), createElement(Axis, { key: "a" }), createElement(Rows, { key: "r", items: items, renderItem: props.renderItem }), createElement(Anchored, { key: "s" }), createElement(Fade, { key: "f" }), createElement(Quiet, { key: "q" }));
+    return createElement("div", {
+        className: props.className
+    }, createElement(Exact, { key: "e" }), createElement(Later, { key: "l" }), createElement(Axis, { key: "a" }), createElement(Rows, { key: "r", items: items, renderItem: props.renderItem }), createElement(Anchored, { key: "s" }), createElement(Fade, { key: "f" }), createElement(Quiet, { key: "q" }));
 }
 export { Presentation };
 export interface ExactProjection {
@@ -114,7 +124,7 @@ export interface ExactProjection {
 export interface ExactHandle extends ExactProjection {
     advance(): ActionDispatch<void>;
 }
-const Exact = forwardRef<ExactHandle, ExactProps>((_props, ref) => {
+const Exact = forwardRef<ExactHandle, ExactProps>((props_2, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
         $geometry.attach(_root_2, $signal_2, $sample => {
             observeNativeAction(measure($sample));
@@ -123,7 +133,8 @@ const Exact = forwardRef<ExactHandle, ExactProps>((_props, ref) => {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner_2 = useRetainedInputs({
-        $signal_sampled: readCallback(_props.onSampled, "Exact.onSampled")
+        className: props_2.className,
+        $signal_sampled: readCallback(props_2.onSampled, "Exact.onSampled")
     });
     const [revision, set_revision] = useState<number>(() => 0);
     const revisionRef = useRef(revision);
@@ -171,7 +182,8 @@ const Exact = forwardRef<ExactHandle, ExactProps>((_props, ref) => {
     return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
         advance: advance
     }), [$owner_2], createElement("section", {
-        ref: $bindView
+        ref: $bindView,
+        className: props_2.className
     }, revision === 1 ? "one" : "other"));
 });
 export { Exact };
@@ -180,7 +192,7 @@ export interface LaterProjection {
 export interface LaterHandle extends LaterProjection {
     advance(): ActionDispatch<void>;
 }
-const Later = forwardRef<LaterHandle, LaterProps>((_props_2, ref_2) => {
+const Later = forwardRef<LaterHandle, LaterProps>((props_3, ref_2) => {
     const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
         $geometry_2.attach(_root_3, $signal_3, $sample => {
             observeNativeAction(measure_2($sample));
@@ -189,7 +201,8 @@ const Later = forwardRef<LaterHandle, LaterProps>((_props_2, ref_2) => {
     }));
     useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
     const $owner_3 = useRetainedInputs({
-        $signal_sampled_2: readCallback(_props_2.onSampled, "Later.onSampled")
+        className: props_3.className,
+        $signal_sampled_2: readCallback(props_3.onSampled, "Later.onSampled")
     });
     const [revision_2, set_revision_2] = useState<number>(() => 0);
     const revisionRef_2 = useRef(revision_2);
@@ -237,11 +250,12 @@ const Later = forwardRef<LaterHandle, LaterProps>((_props_2, ref_2) => {
     return useRetainedHandle($owner_3, ref_2, () => $handle_2.current ??= Object.freeze({
         advance: advance_2
     }), [$owner_3], createElement("section", {
-        ref: $bindView_2
+        ref: $bindView_2,
+        className: props_3.className
     }, revision_2 === 1 ? "one" : "other"));
 });
 export { Later };
-function Axis(props_2: AxisProps) {
+function Axis(props_4: AxisProps) {
     const [$bindView_3] = useState(() => bindViewEpoch((_root_4, $signal_4) => {
         $geometry_3.attach(_root_4, $signal_4, undefined);
         const $inputs_4 = $owner_4.read();
@@ -254,12 +268,13 @@ function Axis(props_2: AxisProps) {
         });
     }));
     useInsertionEffect(() => () => $bindView_3(null), [$bindView_3]);
-    const reverse = Object.hasOwn(props_2, "reverse") ? readBool(props_2.reverse, "Axis.reverse") : false;
-    const disabled = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Axis.disabled") : false;
+    const reverse = Object.hasOwn(props_4, "reverse") ? readBool(props_4.reverse, "Axis.reverse") : false;
+    const disabled = Object.hasOwn(props_4, "disabled") ? readBool(props_4.disabled, "Axis.disabled") : false;
     const $owner_4 = useRetainedInputs({
         reverse: reverse,
         disabled: disabled,
-        $signal_dragged: readCallback(props_2.onDragged, "Axis.onDragged")
+        className: props_4.className,
+        $signal_dragged: readCallback(props_4.onDragged, "Axis.onDragged")
     });
     const [$geometry_3] = useState(() => new ViewGeometry());
     function drag(s: Data2): ActionDispatch<void> {
@@ -281,11 +296,12 @@ function Axis(props_2: AxisProps) {
         $geometry_3.commitRender($rendered);
     });
     return createElement("section", {
-        ref: $bindView_3
+        ref: $bindView_3,
+        className: props_4.className
     });
 }
 export { Axis };
-function Rows(props_3: RowsProps) {
+function Rows(props_5: RowsProps) {
     const [$bindView_4] = useState(() => bindViewEpoch((_root_5, $signal_5) => {
         $geometry_4.attach(_root_5, $signal_5, undefined);
         const $inputs_5 = $owner_5.read();
@@ -313,15 +329,16 @@ function Rows(props_3: RowsProps) {
         });
     }));
     useInsertionEffect(() => () => $bindView_4(null), [$bindView_4]);
-    const items_2 = Object.hasOwn(props_3, "items") ? readTextList(props_3.items, "Rows.items") : missingInput("Rows.items");
-    const extent = Object.hasOwn(props_3, "extent") ? readNumber(props_3.extent, "Rows.extent") : 20;
-    const position = Object.hasOwn(props_3, "position") ? readNumber(props_3.position, "Rows.position") : 0;
+    const items_2 = Object.hasOwn(props_5, "items") ? readTextList(props_5.items, "Rows.items") : missingInput("Rows.items");
+    const extent = Object.hasOwn(props_5, "extent") ? readNumber(props_5.extent, "Rows.extent") : 20;
+    const position = Object.hasOwn(props_5, "position") ? readNumber(props_5.position, "Rows.position") : 0;
     const $owner_5 = useRetainedInputs({
         items: items_2,
         extent: extent,
         position: position,
-        $signal_windowed: readCallback(props_3.onWindowed, "Rows.onWindowed"),
-        $signal_scrolled: readCallback(props_3.onScrolled, "Rows.onScrolled")
+        className: props_5.className,
+        $signal_windowed: readCallback(props_5.onWindowed, "Rows.onWindowed"),
+        $signal_scrolled: readCallback(props_5.onScrolled, "Rows.onScrolled")
     });
     const [$geometry_4] = useState(() => new ViewGeometry());
     const [$window] = useState(() => new WindowCoordinator());
@@ -354,21 +371,22 @@ function Rows(props_3: RowsProps) {
     });
     useLayoutEffect(() => {
         $geometry_4.commitRender($rendered_2);
-        $window.commitDOM($windowRequest, Boolean(props_3.renderItem));
+        $window.commitDOM($windowRequest, Boolean(props_5.renderItem));
     });
     const $windowRequest = $window.request;
     return createElement("section", {
-        ref: $bindView_4
+        ref: $bindView_4,
+        className: props_5.className
     }, createElement("div", {
         style: $window.trackStyle
     }, $windowRequest ? $windowRequest.keys.map(($k, $i) => createElement("div", {
         key: $k,
         "data-window-key": $k,
         style: $window.rowStyle($windowRequest.start + $i)
-    }, props_3.renderItem?.($k))) : []));
+    }, props_5.renderItem?.($k))) : []));
 }
 export { Rows };
-function Anchored(props_4: AnchoredProps) {
+function Anchored(props_6: AnchoredProps) {
     const [$bindView_5] = useState(() => bindViewEpoch((_root_6, $signal_6) => {
         $geometry_5.attach(_root_6, $signal_6, undefined);
         $geometry_5.publishInputs(true);
@@ -379,7 +397,9 @@ function Anchored(props_4: AnchoredProps) {
         }, undefined);
     }));
     useInsertionEffect(() => () => $bindView_5(null), [$bindView_5]);
-    useRetainedInputs(undefined);
+    useRetainedInputs({
+        className: props_6.className
+    });
     const [$geometry_5] = useState(() => new ViewGeometry());
     const $rendered_3: readonly unknown[] = [true];
     useInsertionEffect(() => {
@@ -389,11 +409,12 @@ function Anchored(props_4: AnchoredProps) {
         $geometry_5.commitRender($rendered_3);
     });
     return createElement("section", {
-        ref: $bindView_5
-    }, props_4.children);
+        ref: $bindView_5,
+        className: props_6.className
+    }, props_6.children);
 }
 export { Anchored };
-function Fade(props_5: FadeProps) {
+function Fade(props_7: FadeProps) {
     const [$bindView_6] = useState(() => bindViewEpoch((_root_7, $signal_7) => {
         $geometry_6.attach(_root_7, $signal_7, undefined);
         const $inputs_7 = $owner_7.read();
@@ -406,14 +427,15 @@ function Fade(props_5: FadeProps) {
         });
     }));
     useInsertionEffect(() => () => $bindView_6(null), [$bindView_6]);
-    const shown = Object.hasOwn(props_5, "shown") ? readBool(props_5.shown, "Fade.shown") : true;
-    const ms = Object.hasOwn(props_5, "ms") ? readNumber(props_5.ms, "Fade.ms") : 80;
-    const noise = Object.hasOwn(props_5, "noise") ? readNumber(props_5.noise, "Fade.noise") : 0;
+    const shown = Object.hasOwn(props_7, "shown") ? readBool(props_7.shown, "Fade.shown") : true;
+    const ms = Object.hasOwn(props_7, "ms") ? readNumber(props_7.ms, "Fade.ms") : 80;
+    const noise = Object.hasOwn(props_7, "noise") ? readNumber(props_7.noise, "Fade.noise") : 0;
     const $owner_7 = useRetainedInputs({
         shown: shown,
         ms: ms,
         noise: noise,
-        $signal_changed: readCallback(props_5.onChanged, "Fade.onChanged")
+        className: props_7.className,
+        $signal_changed: readCallback(props_7.onChanged, "Fade.onChanged")
     });
     const [$geometry_6] = useState(() => new ViewGeometry());
     const [$presence] = useState(() => new StructuralPresence());
@@ -437,11 +459,12 @@ function Fade(props_5: FadeProps) {
         $geometry_6.commit($revision_3);
     });
     return createElement("section", {
-        ref: $bindView_6
-    }, ...($presence.keepsContent(shown) ? [createElement("span", null, props_5.children)] : []));
+        ref: $bindView_6,
+        className: props_7.className
+    }, ...($presence.keepsContent(shown) ? [createElement("span", null, props_7.children)] : []));
 }
 export { Fade };
-function Quiet(props_6: QuietProps) {
+function Quiet(props_8: QuietProps) {
     const [$bindView_7] = useState(() => bindViewEpoch((_root_8, $signal_8) => {
         $geometry_7.attach(_root_8, $signal_8, undefined);
         const $inputs_8 = $owner_8.read();
@@ -452,11 +475,12 @@ function Quiet(props_6: QuietProps) {
         }, $refresh_3, undefined);
     }));
     useInsertionEffect(() => () => $bindView_7(null), [$bindView_7]);
-    const shown_2 = Object.hasOwn(props_6, "shown") ? readBool(props_6.shown, "Quiet.shown") : true;
-    const ms_2 = Object.hasOwn(props_6, "ms") ? readNumber(props_6.ms, "Quiet.ms") : 80;
+    const shown_2 = Object.hasOwn(props_8, "shown") ? readBool(props_8.shown, "Quiet.shown") : true;
+    const ms_2 = Object.hasOwn(props_8, "ms") ? readNumber(props_8.ms, "Quiet.ms") : 80;
     const $owner_8 = useRetainedInputs({
         shown: shown_2,
-        ms: ms_2
+        ms: ms_2,
+        className: props_8.className
     });
     const [$geometry_7] = useState(() => new ViewGeometry());
     const [$presence_2] = useState(() => new StructuralPresence());
@@ -469,7 +493,8 @@ function Quiet(props_6: QuietProps) {
         $geometry_7.commitRender($rendered_4);
     });
     return createElement("section", {
-        ref: $bindView_7
+        ref: $bindView_7,
+        className: props_8.className
     }, ...($presence_2.keepsContent(shown_2) ? [createElement("i", null)] : []));
 }
 export { Quiet };

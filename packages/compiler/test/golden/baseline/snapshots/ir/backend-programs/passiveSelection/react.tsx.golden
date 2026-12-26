@@ -4,6 +4,7 @@ import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/co
 import { createElement } from "react";
 export interface PassiveSelectionProps {
     readonly selection?: string;
+    readonly className?: string;
     readonly onRequest?: (value: string) => void;
 }
 type Data0 = {
@@ -26,10 +27,13 @@ function PassiveSelection(props: PassiveSelectionProps) {
     const selection = props.selection === undefined ? omittedInput : presentInput(readText(props.selection, "PassiveSelection.selection"));
     const $published = {
         selection: selection,
+        className: props.className,
         $signal_request: readCallback(props.onRequest, "PassiveSelection.onRequest")
     };
     useRetainedInputs($published);
     const [acceptedCell, accepted] = useInputState($published, () => initialize_accepted(selection), ($before, $after, $local) => $after.selection.kind === "present" && ($before.selection.kind === "omitted" || !($before.selection.value === $after.selection.value)) ? $after.selection.value : $local);
-    return createElement("span", null, accepted);
+    return createElement("span", {
+        className: props.className
+    }, accepted);
 }
 export { PassiveSelection };

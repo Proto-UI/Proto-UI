@@ -182,9 +182,10 @@ test('a view-only preference domain publishes through a native owner on the Web 
   assert.match(react, /PreferenceObserver/);
   assert.match(react, /useRetainedInputs/);
   assert.match(react, /set_preference_contrast\(preference_contrastRef\.current = value0\)/);
+  assert.match(react, /readonly className\?: string;/);
   assert.match(
     react,
-    /return createElement\("section", \{\s+ref: \$bindView\s+\}, preference_contrast\);/
+    /return createElement\("section", \{\s+ref: \$bindView,\s+className: props\.className\s+\}, preference_contrast\);/
   );
   assert.doesNotMatch(react, /\bbindInputView\b/);
   for (const [target, emit] of [

@@ -7,6 +7,7 @@ const TONEId = Symbol();
 const TONE = createNativeContext<Data0, typeof TONEId>(TONEId, "tone", $contextValue => readEnum($contextValue, ["warm"], "Context \"tone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { TONE as TONE };
 export interface TonePickerProps {
+    readonly className?: string;
     readonly onPicked?: (value: Data0) => void;
     readonly styleProjection?: (projection: TonePickerProjection) => CSSProperties;
     readonly ref?: Ref<TonePickerHandle>;
@@ -37,6 +38,7 @@ export interface TonePickerHandle extends TonePickerProjection {
 }
 const TonePicker = forwardRef<TonePickerHandle, TonePickerProps>((props, ref) => {
     const $owner = useRetainedInputs({
+        className: props.className,
         $signal_picked: readCallback(props.onPicked, "TonePicker.onPicked")
     });
     const [tone, set_tone] = useState<Data0>(() => "warm");
@@ -93,6 +95,7 @@ const TonePicker = forwardRef<TonePickerHandle, TonePickerProps>((props, ref) =>
     }), [$owner], createElement(TONE.Provider, {
         value: contextValue
     }, createElement("div", {
+        className: props.className,
         style: readCallback(props.styleProjection, "TonePicker.styleProjection")?.(Object.freeze({
             tone: tone,
             paint: paint,

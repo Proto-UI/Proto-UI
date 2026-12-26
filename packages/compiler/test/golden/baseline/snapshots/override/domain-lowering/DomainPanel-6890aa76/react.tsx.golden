@@ -7,6 +7,7 @@ import { readBool, readCallback, readText } from "@proto.ui/compiler/support/val
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface DomainPanelProps {
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
     readonly styleProjection?: (projection: DomainPanelProjection) => CSSProperties;
     readonly ref?: Ref<DomainPanelHandle>;
 }
@@ -29,7 +30,8 @@ const DomainPanel = forwardRef<DomainPanelHandle, DomainPanelProps>((props, ref)
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        preferenceSource: props.preferenceSource
+        preferenceSource: props.preferenceSource,
+        className: props.className
     });
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);
@@ -99,6 +101,7 @@ const DomainPanel = forwardRef<DomainPanelHandle, DomainPanelProps>((props, ref)
         }
     }), [$owner], createElement("div", {
         ref: $bindView,
+        className: props.className,
         style: readCallback(props.styleProjection, "DomainPanel.styleProjection")?.(Object.freeze({
             focused: focused,
             focusVisible: focusVisible,

@@ -9,6 +9,7 @@ const PAIR_ZONEId = Symbol();
 const PAIR_ZONE = createNativeContext<string, typeof PAIR_ZONEId>(PAIR_ZONEId, "pair-zone", $contextValue => readText($contextValue, "Context \"pair-zone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { PAIR_ZONE as PAIR_ZONE };
 export interface PairReaderProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: PairReaderProjection) => CSSProperties;
     readonly ref?: Ref<PairReaderHandle>;
 }
@@ -22,10 +23,11 @@ export interface PairReaderProjection {
 export interface PairReaderHandle extends PairReaderProjection {
     begin(firstId: string, secondId: string): ActionDispatch<void>;
 }
-const PairReader = forwardRef<PairReaderHandle, PairReaderProps>((_props, ref) => {
+const PairReader = forwardRef<PairReaderHandle, PairReaderProps>((props, ref) => {
     const context_pair_zone = useRequiredContext(PAIR_ZONE, "PairReader.pair-zone");
     const context_pair_zoneValue = useContextSnapshot(context_pair_zone);
     const $owner = useRetainedInputs({
+        className: props.className,
         context_pair_zone: context_pair_zone
     });
     const [stage, set_stage] = useState<string>(() => "idle");
@@ -75,7 +77,8 @@ const PairReader = forwardRef<PairReaderHandle, PairReaderProps>((_props, ref) =
         },
         begin: begin
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "PairReader.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "PairReader.styleProjection")?.(Object.freeze({
             stage: stage
         }))
     }, stage), true);

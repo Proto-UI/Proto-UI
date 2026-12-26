@@ -301,6 +301,11 @@
       "reason": "Focused PR guard for GPUI F2 def.view.axis lowering: horizontal/vertical/both modes, directional activation, cancel-on-extent-change, rtl/epoch inputs, scoped disposal, rustfmt hygiene, and fail-closed diagnostics for unsupported regions and callbacks."
     },
     {
+      "file": "packages/compiler/test/react-classname.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for React root className forwarding: authored and plain roots merge consumer classes without leaking them to children, and an authored className prop cannot shadow the host prop."
+    },
+    {
       "file": "packages/compiler/test/golden-snapshot.node-test.mjs",
       "required": true,
       "reason": "Half a minute. Output that changes without its stored copy reached main several times."

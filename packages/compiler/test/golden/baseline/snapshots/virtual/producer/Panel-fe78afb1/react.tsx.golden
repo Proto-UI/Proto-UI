@@ -2,6 +2,7 @@ import { readText } from "@proto.ui/compiler/support/values";
 import { createElement, useState } from "react";
 export interface PanelProps {
     readonly pick?: string;
+    readonly className?: string;
 }
 type Data2 = {
     readonly kind: "none";
@@ -47,6 +48,8 @@ function Panel(props: PanelProps) {
     const pick = Object.hasOwn(props, "pick") ? readText(props.pick, "Panel.pick") : "";
     const [selected] = useState<Data2>(() => init_selected(pick));
     const [empty] = useState<Data2>(() => init_empty());
-    return createElement("span", null, describe(selected, empty));
+    return createElement("span", {
+        className: props.className
+    }, describe(selected, empty));
 }
 export { Panel };

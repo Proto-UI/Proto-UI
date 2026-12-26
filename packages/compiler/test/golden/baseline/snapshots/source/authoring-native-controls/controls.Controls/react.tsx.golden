@@ -7,6 +7,7 @@ import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface ControlsProps {
+    readonly className?: string;
 }
 export interface SingleProps {
     readonly value?: string;
@@ -16,6 +17,7 @@ export interface SingleProps {
     readonly placeholder?: string;
     readonly maxLength?: number;
     readonly fieldName?: string;
+    readonly className?: string;
     readonly onEdited?: (value: Data7) => void;
     readonly ref?: Ref<SingleHandle>;
 }
@@ -27,6 +29,7 @@ export interface MultiProps {
     readonly placeholder?: string;
     readonly maxLength?: number;
     readonly fieldName?: string;
+    readonly className?: string;
     readonly onEdited?: (value: Data7) => void;
     readonly ref?: Ref<MultiHandle>;
 }
@@ -35,16 +38,19 @@ export interface PictureProps {
     readonly description?: string;
     readonly decorative?: boolean;
     readonly fit?: "contain" | "cover" | "fill";
+    readonly className?: string;
     readonly onStatus?: (value: string) => void;
 }
 export interface PickerProps {
     readonly accept?: string;
     readonly multiple?: boolean;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onSelected?: (value: Data9) => void;
     readonly ref?: Ref<PickerHandle>;
 }
 export interface CountdownProps {
+    readonly className?: string;
     readonly onElapsed?: (value: number) => void;
     readonly styleProjection?: (projection: CountdownProjection) => CSSProperties;
     readonly ref?: Ref<CountdownHandle>;
@@ -105,8 +111,10 @@ type Data9 = {
 function readData9($v: unknown, $o: string): Data9 {
     return (o => Object.freeze({ count: readNumber(ownMember(o, "count", $o), $o + ".count"), names: readTextList(ownMember(o, "names", $o), $o + ".names"), totalBytes: readNumber(ownMember(o, "totalBytes", $o), $o + ".totalBytes") }))(readObject($v, $o));
 }
-function Controls(_props: ControlsProps) {
-    return createElement("div", null, createElement(Single, { key: "single" }), createElement(Multi, { key: "multi" }), createElement(Picture, { key: "picture" }), createElement(Picker, { key: "picker" }), createElement(Countdown, { key: "countdown" }));
+function Controls(props: ControlsProps) {
+    return createElement("div", {
+        className: props.className
+    }, createElement(Single, { key: "single" }), createElement(Multi, { key: "multi" }), createElement(Picture, { key: "picture" }), createElement(Picker, { key: "picker" }), createElement(Countdown, { key: "countdown" }));
 }
 export { Controls };
 export interface SingleProjection {
@@ -115,7 +123,7 @@ export interface SingleHandle extends SingleProjection {
     rename(next: string): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
-const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
+const Single = forwardRef<SingleHandle, SingleProps>((props_2, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
         $focusTarget.attach(_root_2, $signal_2, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
             const $inputs_2 = $owner_2.read();
@@ -126,13 +134,13 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
         });
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const value = props.value === undefined ? omittedInput : presentInput(readText(props.value, "Single.value"));
-    const defaultValue = Object.hasOwn(props, "defaultValue") ? readText(props.defaultValue, "Single.defaultValue") : "initial";
-    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Single.disabled") : false;
-    const readOnly = Object.hasOwn(props, "readOnly") ? readBool(props.readOnly, "Single.readOnly") : false;
-    const placeholder = Object.hasOwn(props, "placeholder") ? readText(props.placeholder, "Single.placeholder") : "";
-    const maxLength = Object.hasOwn(props, "maxLength") ? readNumber(props.maxLength, "Single.maxLength") : 64;
-    const fieldName = Object.hasOwn(props, "fieldName") ? readText(props.fieldName, "Single.fieldName") : "";
+    const value = props_2.value === undefined ? omittedInput : presentInput(readText(props_2.value, "Single.value"));
+    const defaultValue = Object.hasOwn(props_2, "defaultValue") ? readText(props_2.defaultValue, "Single.defaultValue") : "initial";
+    const disabled = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Single.disabled") : false;
+    const readOnly = Object.hasOwn(props_2, "readOnly") ? readBool(props_2.readOnly, "Single.readOnly") : false;
+    const placeholder = Object.hasOwn(props_2, "placeholder") ? readText(props_2.placeholder, "Single.placeholder") : "";
+    const maxLength = Object.hasOwn(props_2, "maxLength") ? readNumber(props_2.maxLength, "Single.maxLength") : 64;
+    const fieldName = Object.hasOwn(props_2, "fieldName") ? readText(props_2.fieldName, "Single.fieldName") : "";
     const $owner_2 = useRetainedInputs({
         value: value,
         defaultValue: defaultValue,
@@ -141,7 +149,8 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
         placeholder: placeholder,
         maxLength: maxLength,
         fieldName: fieldName,
-        $signal_edited: readCallback(props.onEdited, "Single.onEdited")
+        className: props_2.className,
+        $signal_edited: readCallback(props_2.onEdited, "Single.onEdited")
     });
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);
@@ -204,6 +213,7 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
         }
     }), [$owner_2], createElement("input", {
         ref: $bindView,
+        className: props_2.className,
         tabIndex: disabled ? -1 : 0
     }));
 });
@@ -214,7 +224,7 @@ export interface MultiHandle extends MultiProjection {
     rename(next: string): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
-const Multi = forwardRef<MultiHandle, MultiProps>((props_2, ref_2) => {
+const Multi = forwardRef<MultiHandle, MultiProps>((props_3, ref_2) => {
     const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
         $focusTarget_2.attach(_root_3, $signal_3, (focused_3, visible) => observeNativeAction(publishFocus_2(focused_3, visible)), () => {
             const $inputs_3 = $owner_3.read();
@@ -225,13 +235,13 @@ const Multi = forwardRef<MultiHandle, MultiProps>((props_2, ref_2) => {
         });
     }));
     useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
-    const value_2 = props_2.value === undefined ? omittedInput : presentInput(readText(props_2.value, "Multi.value"));
-    const defaultValue_2 = Object.hasOwn(props_2, "defaultValue") ? readText(props_2.defaultValue, "Multi.defaultValue") : "initial";
-    const disabled_2 = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Multi.disabled") : false;
-    const readOnly_2 = Object.hasOwn(props_2, "readOnly") ? readBool(props_2.readOnly, "Multi.readOnly") : false;
-    const placeholder_2 = Object.hasOwn(props_2, "placeholder") ? readText(props_2.placeholder, "Multi.placeholder") : "";
-    const maxLength_2 = Object.hasOwn(props_2, "maxLength") ? readNumber(props_2.maxLength, "Multi.maxLength") : 64;
-    const fieldName_2 = Object.hasOwn(props_2, "fieldName") ? readText(props_2.fieldName, "Multi.fieldName") : "";
+    const value_2 = props_3.value === undefined ? omittedInput : presentInput(readText(props_3.value, "Multi.value"));
+    const defaultValue_2 = Object.hasOwn(props_3, "defaultValue") ? readText(props_3.defaultValue, "Multi.defaultValue") : "initial";
+    const disabled_2 = Object.hasOwn(props_3, "disabled") ? readBool(props_3.disabled, "Multi.disabled") : false;
+    const readOnly_2 = Object.hasOwn(props_3, "readOnly") ? readBool(props_3.readOnly, "Multi.readOnly") : false;
+    const placeholder_2 = Object.hasOwn(props_3, "placeholder") ? readText(props_3.placeholder, "Multi.placeholder") : "";
+    const maxLength_2 = Object.hasOwn(props_3, "maxLength") ? readNumber(props_3.maxLength, "Multi.maxLength") : 64;
+    const fieldName_2 = Object.hasOwn(props_3, "fieldName") ? readText(props_3.fieldName, "Multi.fieldName") : "";
     const $owner_3 = useRetainedInputs({
         value: value_2,
         defaultValue: defaultValue_2,
@@ -240,7 +250,8 @@ const Multi = forwardRef<MultiHandle, MultiProps>((props_2, ref_2) => {
         placeholder: placeholder_2,
         maxLength: maxLength_2,
         fieldName: fieldName_2,
-        $signal_edited_2: readCallback(props_2.onEdited, "Multi.onEdited")
+        className: props_3.className,
+        $signal_edited_2: readCallback(props_3.onEdited, "Multi.onEdited")
     });
     const [focused_2, set_focused_2] = useState<boolean>(() => false);
     const focusedRef_2 = useRef(focused_2);
@@ -304,27 +315,29 @@ const Multi = forwardRef<MultiHandle, MultiProps>((props_2, ref_2) => {
     }), [$owner_3], createElement("textarea", {
         ref: $bindView_2,
         defaultValue: defaultValue_2,
+        className: props_3.className,
         tabIndex: disabled_2 ? -1 : 0
     }));
 });
 export { Multi };
-function Picture(props_3: PictureProps) {
+function Picture(props_4: PictureProps) {
     const [$bindView_3] = useState(() => bindViewEpoch((_root_4, $signal_4) => {
         $nativeControl_3.attach(_root_4, $signal_4, $facts => {
             observeNativeAction(observe($facts));
         });
     }));
     useInsertionEffect(() => () => $bindView_3(null), [$bindView_3]);
-    const uri = Object.hasOwn(props_3, "uri") ? readText(props_3.uri, "Picture.uri") : "";
-    const description = Object.hasOwn(props_3, "description") ? readText(props_3.description, "Picture.description") : "";
-    const decorative = Object.hasOwn(props_3, "decorative") ? readBool(props_3.decorative, "Picture.decorative") : false;
-    const fit = Object.hasOwn(props_3, "fit") ? readEnum(props_3.fit, ["contain", "cover", "fill"], "Picture.fit") : "contain";
+    const uri = Object.hasOwn(props_4, "uri") ? readText(props_4.uri, "Picture.uri") : "";
+    const description = Object.hasOwn(props_4, "description") ? readText(props_4.description, "Picture.description") : "";
+    const decorative = Object.hasOwn(props_4, "decorative") ? readBool(props_4.decorative, "Picture.decorative") : false;
+    const fit = Object.hasOwn(props_4, "fit") ? readEnum(props_4.fit, ["contain", "cover", "fill"], "Picture.fit") : "contain";
     const $owner_4 = useRetainedInputs({
         uri: uri,
         description: description,
         decorative: decorative,
         fit: fit,
-        $signal_status: readCallback(props_3.onStatus, "Picture.onStatus")
+        className: props_4.className,
+        $signal_status: readCallback(props_4.onStatus, "Picture.onStatus")
     });
     const [$nativeControl_3] = useState(() => createImageView());
     useLayoutEffect(() => {
@@ -342,7 +355,8 @@ function Picture(props_3: PictureProps) {
         });
     }
     return createElement("img", {
-        ref: $bindView_3
+        ref: $bindView_3,
+        className: props_4.className
     });
 }
 export { Picture };
@@ -351,21 +365,22 @@ export interface PickerProjection {
 export interface PickerHandle extends PickerProjection {
     resetSelection(): void;
 }
-const Picker = forwardRef<PickerHandle, PickerProps>((props_4, ref_3) => {
+const Picker = forwardRef<PickerHandle, PickerProps>((props_5, ref_3) => {
     const [$bindView_4] = useState(() => bindViewEpoch((_root_5, $signal_5) => {
         $nativeControl_4.attach(_root_5, $signal_5, $facts => {
             observeNativeAction(observe_2($facts));
         });
     }));
     useInsertionEffect(() => () => $bindView_4(null), [$bindView_4]);
-    const accept = Object.hasOwn(props_4, "accept") ? readText(props_4.accept, "Picker.accept") : "";
-    const multiple = Object.hasOwn(props_4, "multiple") ? readBool(props_4.multiple, "Picker.multiple") : false;
-    const disabled_3 = Object.hasOwn(props_4, "disabled") ? readBool(props_4.disabled, "Picker.disabled") : false;
+    const accept = Object.hasOwn(props_5, "accept") ? readText(props_5.accept, "Picker.accept") : "";
+    const multiple = Object.hasOwn(props_5, "multiple") ? readBool(props_5.multiple, "Picker.multiple") : false;
+    const disabled_3 = Object.hasOwn(props_5, "disabled") ? readBool(props_5.disabled, "Picker.disabled") : false;
     const $owner_5 = useRetainedInputs({
         accept: accept,
         multiple: multiple,
         disabled: disabled_3,
-        $signal_selected: readCallback(props_4.onSelected, "Picker.onSelected")
+        className: props_5.className,
+        $signal_selected: readCallback(props_5.onSelected, "Picker.onSelected")
     });
     const [$nativeControl_4] = useState(() => createFilePicker(true));
     useLayoutEffect(() => {
@@ -391,7 +406,8 @@ const Picker = forwardRef<PickerHandle, PickerProps>((props_4, ref_3) => {
         }
     }), [$owner_5], createElement("input", {
         ref: $bindView_4,
-        type: "file"
+        type: "file",
+        className: props_5.className
     }));
 });
 export { Picker };
@@ -412,9 +428,10 @@ export interface CountdownHandle extends CountdownProjection {
     resume(): ActionDispatch<void>;
     stop(): ActionDispatch<void>;
 }
-const Countdown = forwardRef<CountdownHandle, CountdownProps>((_props_2, ref_4) => {
+const Countdown = forwardRef<CountdownHandle, CountdownProps>((props_6, ref_4) => {
     const $owner_6 = useRetainedInputs({
-        $signal_elapsed: readCallback(_props_2.onElapsed, "Countdown.onElapsed")
+        className: props_6.className,
+        $signal_elapsed: readCallback(props_6.onElapsed, "Countdown.onElapsed")
     });
     const [remaining, set_remaining] = useState<number>(() => 0);
     const remainingRef = useRef(remaining);
@@ -536,7 +553,8 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>((_props_2, ref_4) 
         resume: resume,
         stop: stop
     }), [$owner_6], createElement("span", {
-        style: readCallback(_props_2.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
+        className: props_6.className,
+        style: readCallback(props_6.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
             remaining: remaining,
             fired: fired,
             status: status

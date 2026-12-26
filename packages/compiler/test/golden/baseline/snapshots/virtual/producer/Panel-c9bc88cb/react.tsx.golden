@@ -1,5 +1,6 @@
 import { createElement } from "react";
 export interface PanelProps {
+    readonly className?: string;
 }
 function label(): string {
     const r = Object.freeze({ other: 2, value: 3 });
@@ -10,7 +11,9 @@ function label(): string {
     }
     return "missing";
 }
-function Panel(_props: PanelProps) {
-    return createElement("div", null, label());
+function Panel(props: PanelProps) {
+    return createElement("div", {
+        className: props.className
+    }, label());
 }
 export { Panel };

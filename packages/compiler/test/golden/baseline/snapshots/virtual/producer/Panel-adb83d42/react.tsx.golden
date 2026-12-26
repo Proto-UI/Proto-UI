@@ -7,6 +7,7 @@ import { readBool, readText } from "@proto.ui/compiler/support/values";
 import { createElement, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface PanelProps {
     readonly a?: string;
+    readonly className?: string;
     readonly instanceAssociations?: InstanceAssociations;
 }
 function Panel(props: PanelProps) {
@@ -17,7 +18,8 @@ function Panel(props: PanelProps) {
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const a = Object.hasOwn(props, "a") ? readText(props.a, "Panel.a") : "x";
     const $owner = useRetainedInputs({
-        a: a
+        a: a,
+        className: props.className
     });
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);
@@ -43,6 +45,7 @@ function Panel(props: PanelProps) {
     useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
     return createElement("div", {
         ref: $bindView,
+        className: props.className,
         tabIndex: 0
     }, n === 0 ? "own" : "n");
 }

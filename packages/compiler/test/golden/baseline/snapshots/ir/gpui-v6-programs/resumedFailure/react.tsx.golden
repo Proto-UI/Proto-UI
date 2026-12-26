@@ -9,6 +9,7 @@ const documentKeyId = Symbol();
 const documentKey = createNativeContext<string, typeof documentKeyId>(documentKeyId, "expected document", $contextValue => readText($contextValue, "Context \"expected document\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { documentKey as EXPECTED_DOCUMENT };
 export interface FailureReaderProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: FailureReaderProjection) => CSSProperties;
     readonly ref?: Ref<FailureReaderHandle>;
 }
@@ -28,10 +29,11 @@ export interface FailureReaderHandle extends FailureReaderProjection {
     cancelAndFail(): ActionDispatch<void>;
     startAndFail(requestedId: string): ActionDispatch<void>;
 }
-const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>((_props, ref) => {
+const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>((props, ref) => {
     const context_expected = useRequiredContext(documentKey, "FailureReader.expected");
     const context_expectedValue = useContextSnapshot(context_expected);
     const $owner = useRetainedInputs({
+        className: props.className,
         context_expected: context_expected
     });
     const [stage, set_stage] = useState<string>(() => "idle");
@@ -113,7 +115,8 @@ const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>((_prop
         cancelAndFail: cancelAndFail,
         startAndFail: startAndFail
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "FailureReader.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "FailureReader.styleProjection")?.(Object.freeze({
             stage: stage,
             accepted: accepted,
             expected: context_expectedValue

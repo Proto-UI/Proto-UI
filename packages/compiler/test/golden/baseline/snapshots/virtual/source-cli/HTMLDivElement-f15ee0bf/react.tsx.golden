@@ -5,6 +5,7 @@ import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface HTMLDivElementProps {
     readonly seed?: string;
+    readonly className?: string;
     readonly onReady?: (value: Data0) => void;
     readonly styleProjection?: (projection: HTMLDivElementProjection) => CSSProperties;
     readonly ref?: Ref<HTMLDivElementHandle>;
@@ -22,6 +23,7 @@ const HTMLDivElement = forwardRef<HTMLDivElementHandle, HTMLDivElementProps>((pr
     const seed = Object.hasOwn(props, "seed") ? readText(props.seed, "HTMLDivElement.seed") : "unconfigured";
     const $owner = useRetainedInputs({
         seed: seed,
+        className: props.className,
         $signal_ready: readCallback(props.onReady, "HTMLDivElement.onReady")
     });
     const [phase, set_phase] = useState<string>(() => seed);
@@ -61,6 +63,7 @@ const HTMLDivElement = forwardRef<HTMLDivElementHandle, HTMLDivElementProps>((pr
             return phaseRef.current;
         }
     }), [$owner], createElement("div", {
+        className: props.className,
         style: readCallback(props.styleProjection, "HTMLDivElement.styleProjection")?.(Object.freeze({
             phase: phase
         }))

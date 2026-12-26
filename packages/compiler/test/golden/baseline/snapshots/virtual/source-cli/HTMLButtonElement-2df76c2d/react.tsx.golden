@@ -7,6 +7,7 @@ export interface HTMLButtonElementProps {
     readonly active?: boolean;
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onActiveChange?: (value: Data1) => void;
     readonly styleProjection?: (projection: HTMLButtonElementProjection) => CSSProperties;
     readonly ref?: Ref<HTMLButtonElementHandle>;
@@ -36,6 +37,7 @@ const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementP
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "HTMLButtonElement.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "HTMLButtonElement.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "HTMLButtonElement.disabled") : false,
+        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "HTMLButtonElement.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "HTMLButtonElement.styleProjection")
     }), ($before, $after) => {
@@ -78,7 +80,7 @@ const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementP
         activate: activate
     }), [$owner], createElement("button", {
         type: "button",
-        className: "authoring-toggle",
+        className: ["authoring-toggle", props.className].filter(Boolean).join(" "),
         style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled

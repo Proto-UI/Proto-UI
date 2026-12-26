@@ -7,6 +7,7 @@ import { createElement, useInsertionEffect, useLayoutEffect, useReducer, useStat
 export interface QuietProps {
     readonly shown?: boolean;
     readonly ms?: number;
+    readonly className?: string;
 }
 function Quiet(props: QuietProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
@@ -23,7 +24,8 @@ function Quiet(props: QuietProps) {
     const ms = Object.hasOwn(props, "ms") ? readNumber(props.ms, "Quiet.ms") : 80;
     const $owner = useRetainedInputs({
         shown: shown,
-        ms: ms
+        ms: ms,
+        className: props.className
     });
     const [$geometry] = useState(() => new ViewGeometry());
     const [$presence] = useState(() => new StructuralPresence());
@@ -36,7 +38,8 @@ function Quiet(props: QuietProps) {
         $geometry.commitRender($rendered);
     });
     return createElement("section", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }, ...($presence.keepsContent(shown) ? [createElement("i", null)] : []));
 }
 export { Quiet };

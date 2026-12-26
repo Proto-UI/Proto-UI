@@ -12,6 +12,7 @@ export interface CompositeProbeProps {
     readonly optA?: string;
     readonly optB?: string;
     readonly ok?: boolean;
+    readonly className?: string;
     readonly onChanged?: (value: Data12) => void;
     readonly styleProjection?: (projection: CompositeProbeProjection) => CSSProperties;
     readonly ref?: Ref<CompositeProbeHandle>;
@@ -171,6 +172,7 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((pr
         optA: props.optA === undefined ? omittedInput : presentInput(readText(props.optA, "CompositeProbe.optA")),
         optB: props.optB === undefined ? omittedInput : presentInput(readText(props.optB, "CompositeProbe.optB")),
         ok: Object.hasOwn(props, "ok") ? readBool(props.ok, "CompositeProbe.ok") : true,
+        className: props.className,
         $signal_changed: readCallback(props.onChanged, "CompositeProbe.onChanged"),
         styleProjection: readCallback(props.styleProjection, "CompositeProbe.styleProjection")
     }), ($before, $after) => {
@@ -246,6 +248,7 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((pr
         },
         apply: apply
     }), [$owner], createElement("span", {
+        className: props.className,
         style: $published.styleProjection?.(Object.freeze({
             summary: summary($published.leftNum, $published.leftText, current, lastOutcome),
             banner: banner($published.leftNum, $published.leftText, current, lastOutcome),

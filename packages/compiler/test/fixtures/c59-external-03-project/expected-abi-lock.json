@@ -270,6 +270,11 @@
                     "optional": true
                   },
                   {
+                    "name": "className",
+                    "type": "string",
+                    "optional": true
+                  },
+                  {
                     "name": "defaultActive",
                     "type": "boolean",
                     "optional": true,
@@ -357,6 +362,11 @@
                   {
                     "name": "children",
                     "type": "ReactNode",
+                    "optional": true
+                  },
+                  {
+                    "name": "className",
+                    "type": "string",
                     "optional": true
                   },
                   {
@@ -458,6 +468,11 @@
                 "kind": "react-forward-ref",
                 "props": [
                   {
+                    "name": "className",
+                    "type": "string",
+                    "optional": true
+                  },
+                  {
                     "name": "ref",
                     "type": "Ref<ExternalThemeBadgeHandle>",
                     "optional": true
@@ -488,6 +503,11 @@
                 "name": "ExternalThemePanel",
                 "kind": "function",
                 "props": [
+                  {
+                    "name": "className",
+                    "type": "string",
+                    "optional": true
+                  },
                   {
                     "name": "tone",
                     "type": "\"neutral\" | \"accent\"",
@@ -525,6 +545,11 @@
                 "name": "ExternalThemeBadge",
                 "kind": "react-forward-ref",
                 "props": [
+                  {
+                    "name": "className",
+                    "type": "string",
+                    "optional": true
+                  },
                   {
                     "name": "ref",
                     "type": "Ref<ExternalThemeBadgeHandle>",
@@ -1196,7 +1221,7 @@
       "web-components": "028c1ba1303de8a331aa291f4bf6ae6d2e0cfe6aa1c1dd0c963a82ae3d8d2ae6"
     },
     "perTarget": {
-      "react": "4c04dadd99e1ef80b327669103ec208624ee097b53031615197caf38a5d85cc5",
+      "react": "9ba3032fb17b07ec1bfef4d28152931f807ad9f28feb559b2fbf5744ef77a0bd",
       "vue3": "b6b3dc68162151430aa2f9744565f81712bfbfa4a1969a8887a5ed599d882fce",
       "vue2": "9d8a061de60ffa6080102e2a0ed633e3c9a3e6cbff3c8bd4d715334182695c07",
       "web-components": "cff44390fc4020eff37449f7e8c268b3113468e4f968d365867ea08ec35bdae0"
@@ -1204,33 +1229,33 @@
     "components": {
       "ExternalCounter": {
         "ir": "e2910b9e8344a2991f6e168b6eaf081ff5b7d5a5453f2b5cf7ec65ee42b73c54",
-        "react": "4a280659c8d3c9c5394aa68d7b84726654431de917a2f3b88935d3571c639670",
+        "react": "9bbaf552a4b836f8524c9dfaf6ac7b04f30a7c05cdc0974758503e5bfd4a0111",
         "vue3": "9bd0c66f010f45e4152924d4082c31e23708428a6237251fd248d5de699e13e3",
         "vue2": "44ee2e7b7b66e05a3adc2f02730f1c9a05099130cbffab2ef11a9c1cf9364936",
         "web-components": "014df0ef79094f314b11106c3dbbcc0313d76af1ef95d462961c40f5a72ffa26"
       },
       "ExternalThemeBadge": {
         "ir": "6298c43daba9ebd183688683522db68690c503e6ab1378b945b37fe8964f27d3",
-        "react": "e48849b4cfc92e44ed67c4be8ef40b559dcfaa68d322837e80f4c643bcffdd43",
+        "react": "cebe12da40a9cc0f891e1c29e9dfdc01904c249d045da3449d1618888741fdce",
         "vue3": "a84af8d012fca315342abbdb521e753dda4c77aa83a4b139f0440c46156a1b9b",
         "vue2": "a4d11250e9bfdb249a305f0add7aa905c58806c6be413c3e3d811bba167f867e",
         "web-components": "3a23e261eda10eedf673ef15d930c16ef20982390da719a078d18cb78a07404f"
       },
       "ExternalThemePanel": {
         "ir": "139cf0aba2f1c29a194058fedfdcb4ef4b2bc46d12ed838bc22a580985692b77",
-        "react": "13b617857c12018bd1715f4b59150dbcb40e1db7a0dd2daa80c99bedd74dd17c",
+        "react": "f2b029fb9b7c65755f6af2b983a208d524584298f9394e83e7a774e02c7337ac",
         "vue3": "12773eb8ca15f64d86b3cd7229dfae8fc86079d9de140857df2b93b8606fa157",
         "vue2": "d22674f9b3d1999031dddc4a694993f2d80baf468c1dcbb6df76f19284c65c92",
         "web-components": "3f8b4ff1393fab220af9a231e6d2ca01bb2fc84021fd172f0c9387b52a096d1a"
       },
       "ExternalToggle": {
         "ir": "34db531283d55ed3022c3ae34d40483f1f9b5f3acd721ec375cf1ef1ccc858cc",
-        "react": "8afd6400d16a097c39cb0be6d4a26eeeaeba60f0ce1eee38c04074e17de16bd9",
+        "react": "588a9d144cecf220701ddc0c7724e744ab189048d94eac0dd9f6ebd182107f7c",
         "vue3": "261db491ed33b5942eed0cedba35d0e4e6c51fdc622f3ee74d2ebfcb2722625b",
         "vue2": "d78f47fb27c7172492502ff7945823f52e80fae0172acbd4d12438ed5b8df376",
         "web-components": "e82e27e5c112b93dcb76a92abc03afc213709b77819478895f23d9c24fcdbb0b"
       }
     },
-    "overall": "5e8b3ddb9ce1719e0b9f3eba7c9340c8dcf1700ddd0161a3e33653da22ced957"
+    "overall": "048f453f068ff4c4588b00192e71d777f66de33475dc9945b8e5cc7f9cd4c08c"
   }
 }

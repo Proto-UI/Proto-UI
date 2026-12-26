@@ -15,6 +15,7 @@ export interface ParityProps {
     readonly nan_record_false: boolean;
     readonly nan_list_false: boolean;
     readonly null_proto_true: boolean;
+    readonly className?: string;
 }
 function Parity(props: ParityProps) {
     const zero_true = Object.hasOwn(props, "zero_true") ? readBool(props.zero_true, "Parity.zero_true") : missingInput("Parity.zero_true");
@@ -31,6 +32,8 @@ function Parity(props: ParityProps) {
     const nan_record_false = Object.hasOwn(props, "nan_record_false") ? readBool(props.nan_record_false, "Parity.nan_record_false") : missingInput("Parity.nan_record_false");
     const nan_list_false = Object.hasOwn(props, "nan_list_false") ? readBool(props.nan_list_false, "Parity.nan_list_false") : missingInput("Parity.nan_list_false");
     const null_proto_true = Object.hasOwn(props, "null_proto_true") ? readBool(props.null_proto_true, "Parity.null_proto_true") : missingInput("Parity.null_proto_true");
-    return createElement("div", null);
+    return createElement("div", {
+        className: props.className
+    });
 }
 export { Parity };

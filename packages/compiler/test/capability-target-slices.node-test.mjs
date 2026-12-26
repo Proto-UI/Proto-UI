@@ -313,7 +313,11 @@ test('authored viewport options reserve the renderer only on hosts with a render
     assert.match(facts.realizations.get('window').reason, /keyed range/);
     assert.deepEqual(
       facts.reservedProps,
-      target === 'react' || target === 'web-components' ? ['renderItem'] : []
+      target === 'react'
+        ? ['renderItem', 'className']
+        : target === 'web-components'
+          ? ['renderItem']
+          : []
     );
   }
   const scroll = ir.capabilities.find((cap) => cap.kind === 'scroll');

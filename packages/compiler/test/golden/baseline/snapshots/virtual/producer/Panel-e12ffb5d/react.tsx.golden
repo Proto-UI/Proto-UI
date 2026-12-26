@@ -3,6 +3,7 @@ import { createElement, useState } from "react";
 export interface PanelProps {
     readonly a?: string;
     readonly b?: string;
+    readonly className?: string;
 }
 type Data0 = {
     readonly left: string;
@@ -28,6 +29,8 @@ function Panel(props: PanelProps) {
     const b = Object.hasOwn(props, "b") ? readText(props.b, "Panel.b") : "x";
     const [first] = useState<Data0>(() => init_first(a));
     const [second] = useState<Data0>(() => init_second(b));
-    return createElement("span", null, describe(equalData0(first, second)));
+    return createElement("span", {
+        className: props.className
+    }, describe(equalData0(first, second)));
 }
 export { Panel };

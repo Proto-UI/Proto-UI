@@ -7,6 +7,7 @@ export interface documentProps {
     readonly active?: boolean;
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onActiveChange?: (value: Data1) => void;
     readonly styleProjection?: (projection: documentProjection) => CSSProperties;
     readonly ref?: Ref<documentHandle>;
@@ -36,6 +37,7 @@ const document = forwardRef<documentHandle, documentProps>((props, ref) => {
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "document.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "document.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "document.disabled") : false,
+        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "document.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "document.styleProjection")
     }), ($before, $after) => {
@@ -78,7 +80,7 @@ const document = forwardRef<documentHandle, documentProps>((props, ref) => {
         activate: activate
     }), [$owner], createElement("button", {
         type: "button",
-        className: "authoring-toggle",
+        className: ["authoring-toggle", props.className].filter(Boolean).join(" "),
         style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled

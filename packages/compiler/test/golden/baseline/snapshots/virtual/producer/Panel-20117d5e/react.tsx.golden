@@ -6,6 +6,7 @@ import { readText } from "@proto.ui/compiler/support/values";
 import { createElement, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface PanelProps {
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
 }
 function depth(n: number): number {
     if (n <= 0) {
@@ -25,7 +26,8 @@ function Panel(props: PanelProps) {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        preferenceSource: props.preferenceSource
+        preferenceSource: props.preferenceSource,
+        className: props.className
     });
     const [preference_contrast, set_preference_contrast] = useState<string>(() => "unknown");
     const preference_contrastRef = useRef(preference_contrast);
@@ -45,7 +47,8 @@ function Panel(props: PanelProps) {
         return $run();
     }
     return createElement("i", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }, depthOf(3) > 2 ? "deep" : "shallow");
 }
 export { Panel };

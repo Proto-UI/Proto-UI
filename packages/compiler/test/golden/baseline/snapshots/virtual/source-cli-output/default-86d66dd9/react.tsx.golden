@@ -4,6 +4,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from 
 export interface EntryProps {
     readonly label?: string;
     readonly tone?: string;
+    readonly className?: string;
     readonly styleProjection?: (projection: EntryProjection) => CSSProperties;
     readonly ref?: Ref<EntryHandle>;
 }
@@ -33,7 +34,8 @@ const Entry = forwardRef<EntryHandle, EntryProps>((props, ref) => {
     const tone = Object.hasOwn(props, "tone") ? readText(props.tone, "Entry.tone") : "offline";
     const $owner = useRetainedInputs({
         label: label,
-        tone: tone
+        tone: tone,
+        className: props.className
     });
     const $handle = useRef<EntryHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
@@ -46,7 +48,7 @@ const Entry = forwardRef<EntryHandle, EntryProps>((props, ref) => {
             return $inputs.tone;
         }
     }), [$owner], createElement("span", {
-        className: badgeStyle(tone).join(" "),
+        className: [badgeStyle(tone).join(" "), props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "Entry.styleProjection")?.(Object.freeze({
             label: label,
             tone: tone

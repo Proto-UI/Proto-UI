@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface PanelProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
     readonly ref?: Ref<PanelHandle>;
 }
@@ -12,8 +13,10 @@ export interface PanelProjection {
 export interface PanelHandle extends PanelProjection {
     change(next: number): ActionDispatch<void>;
 }
-const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [value, set_value] = useState<number>(() => -1);
     const valueRef = useRef(value);
     function change(next: number): ActionDispatch<void> {
@@ -36,7 +39,8 @@ const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
         },
         change: change
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             value: value
         }))
     }, "visible"));

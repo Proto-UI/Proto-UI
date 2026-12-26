@@ -2,12 +2,15 @@ import { readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface ProfileLabelProps {
     readonly label?: string;
+    readonly className?: string;
 }
 function caption(label_2: string): string {
     return "preferred " + label_2;
 }
 function ProfileLabel(props: ProfileLabelProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "ProfileLabel.label") : "default";
-    return createElement("span", null, caption(label));
+    return createElement("span", {
+        className: props.className
+    }, caption(label));
 }
 export { ProfileLabel };

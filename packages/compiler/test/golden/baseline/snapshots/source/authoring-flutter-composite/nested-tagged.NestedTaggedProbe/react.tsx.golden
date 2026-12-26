@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface NestedTaggedProbeProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: NestedTaggedProbeProjection) => CSSProperties;
     readonly ref?: Ref<NestedTaggedProbeHandle>;
 }
@@ -50,8 +51,10 @@ export interface NestedTaggedProbeProjection {
 export interface NestedTaggedProbeHandle extends NestedTaggedProbeProjection {
     apply(next: Data2): ActionDispatch<void>;
 }
-const NestedTaggedProbe = forwardRef<NestedTaggedProbeHandle, NestedTaggedProbeProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const NestedTaggedProbe = forwardRef<NestedTaggedProbeHandle, NestedTaggedProbeProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [outcome, set_outcome] = useState<Data2>(() => init_outcome());
     const outcomeRef = useRef(outcome);
     function apply(next: Data2): ActionDispatch<void> {
@@ -86,7 +89,8 @@ const NestedTaggedProbe = forwardRef<NestedTaggedProbeHandle, NestedTaggedProbeP
         },
         apply: apply
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "NestedTaggedProbe.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "NestedTaggedProbe.styleProjection")?.(Object.freeze({
             value: value(outcome),
             error: error(outcome),
             aliasedValue: aliasedValue(outcome),

@@ -12,9 +12,11 @@ export { ITEM_ZONE as ITEM_ZONE };
 export interface KeyedTaskOwnerProps {
     readonly first?: string;
     readonly second?: string;
+    readonly className?: string;
 }
 export interface KeyedTaskItemProps {
     readonly id?: string;
+    readonly className?: string;
     readonly styleProjection?: (projection: KeyedTaskItemProjection) => CSSProperties;
     readonly ref?: Ref<KeyedTaskItemHandle>;
 }
@@ -22,7 +24,9 @@ export type LoadItemResult = string;
 function KeyedTaskOwner(props: KeyedTaskOwnerProps) {
     const first = Object.hasOwn(props, "first") ? readText(props.first, "KeyedTaskOwner.first") : "A";
     const second = Object.hasOwn(props, "second") ? readText(props.second, "KeyedTaskOwner.second") : "B";
-    return createElement("div", null, createElement(KeyedTaskItem, { key: first, id: first }), createElement(KeyedTaskItem, { key: second, id: second }));
+    return createElement("div", {
+        className: props.className
+    }, createElement(KeyedTaskItem, { key: first, id: first }), createElement(KeyedTaskItem, { key: second, id: second }));
 }
 export { KeyedTaskOwner };
 type loadView = {
@@ -42,6 +46,7 @@ const KeyedTaskItem = forwardRef<KeyedTaskItemHandle, KeyedTaskItemProps>((props
     const id = Object.hasOwn(props_2, "id") ? readText(props_2.id, "KeyedTaskItem.id") : "";
     const $owner_2 = useRetainedInputs({
         id: id,
+        className: props_2.className,
         context_keyed_item_zone: context_keyed_item_zone
     });
     const [initialZone] = useState<string>(() => context_keyed_item_zoneValue);
@@ -92,7 +97,7 @@ const KeyedTaskItem = forwardRef<KeyedTaskItemHandle, KeyedTaskItemProps>((props
             return answerRef.current;
         }
     }), [$owner_2], createElement("span", {
-        className: "keyed-task-item",
+        className: ["keyed-task-item", props_2.className].filter(Boolean).join(" "),
         style: readCallback(props_2.styleProjection, "KeyedTaskItem.styleProjection")?.(Object.freeze({
             initialZone: initialZone,
             answer: answer

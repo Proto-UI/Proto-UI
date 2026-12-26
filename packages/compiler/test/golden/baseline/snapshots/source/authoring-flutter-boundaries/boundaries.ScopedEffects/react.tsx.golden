@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ScopedEffectsProps {
+    readonly className?: string;
     readonly onNotice?: (value: number) => void;
     readonly onObserved?: (value: number) => void;
     readonly styleProjection?: (projection: ScopedEffectsProjection) => CSSProperties;
@@ -14,10 +15,11 @@ export interface ScopedEffectsProjection {
 export interface ScopedEffectsHandle extends ScopedEffectsProjection {
     run(amount: number, early: boolean, extra: boolean): ActionDispatch<number>;
 }
-const ScopedEffects = forwardRef<ScopedEffectsHandle, ScopedEffectsProps>((_props, ref) => {
+const ScopedEffects = forwardRef<ScopedEffectsHandle, ScopedEffectsProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_notice: readCallback(_props.onNotice, "ScopedEffects.onNotice"),
-        $signal_observed: readCallback(_props.onObserved, "ScopedEffects.onObserved")
+        className: props.className,
+        $signal_notice: readCallback(props.onNotice, "ScopedEffects.onNotice"),
+        $signal_observed: readCallback(props.onObserved, "ScopedEffects.onObserved")
     });
     const [value, set_value] = useState<number>(() => 0);
     const valueRef = useRef(value);
@@ -93,7 +95,8 @@ const ScopedEffects = forwardRef<ScopedEffectsHandle, ScopedEffectsProps>((_prop
         },
         run: run
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "ScopedEffects.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "ScopedEffects.styleProjection")?.(Object.freeze({
             value: value
         }))
     }, "effects"));

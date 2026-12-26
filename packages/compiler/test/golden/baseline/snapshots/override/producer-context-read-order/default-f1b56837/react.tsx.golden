@@ -5,6 +5,7 @@ import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface InputProps {
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly styleProjection?: (projection: InputProjection) => CSSProperties;
     readonly ref?: Ref<InputHandle>;
 }
@@ -25,7 +26,8 @@ const Input = forwardRef<InputHandle, InputProps>((props, ref) => {
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Input.disabled") : false;
     const $owner = useRetainedInputs({
-        disabled: disabled
+        disabled: disabled,
+        className: props.className
     });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
@@ -49,6 +51,7 @@ const Input = forwardRef<InputHandle, InputProps>((props, ref) => {
     }), [$owner], createElement("button", {
         ref: $bindView,
         type: "button",
+        className: props.className,
         style: readCallback(props.styleProjection, "Input.styleProjection")?.(Object.freeze({
             count: count
         })),

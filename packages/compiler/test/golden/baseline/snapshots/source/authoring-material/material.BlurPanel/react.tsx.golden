@@ -9,6 +9,7 @@ import { createElement, useInsertionEffect, useLayoutEffect, useState } from "re
 export interface BlurPanelProps {
     readonly mode?: "auto" | "opaque";
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
     readonly materialProvider?: MaterialHostProvider;
     readonly onSample?: (value: Data4) => void;
 }
@@ -61,6 +62,7 @@ function BlurPanel(props: BlurPanelProps) {
     const $owner = useRetainedInputs({
         mode: mode,
         preferenceSource: props.preferenceSource,
+        className: props.className,
         materialProvider: props.materialProvider,
         $signal_sample: readCallback(props.onSample, "BlurPanel.onSample")
     });
@@ -89,7 +91,7 @@ function BlurPanel(props: BlurPanelProps) {
     }
     return createElement("div", {
         ref: $bindView,
-        className: "blur-panel"
+        className: ["blur-panel", props.className].filter(Boolean).join(" ")
     }, "Blur");
 }
 export { BlurPanel };

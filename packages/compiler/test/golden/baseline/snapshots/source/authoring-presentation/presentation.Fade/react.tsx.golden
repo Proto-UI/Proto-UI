@@ -9,6 +9,7 @@ export interface FadeProps {
     readonly shown?: boolean;
     readonly ms?: number;
     readonly noise?: number;
+    readonly className?: string;
     readonly onChanged?: (value: Data0) => void;
     readonly children?: ReactNode;
 }
@@ -40,6 +41,7 @@ function Fade(props: FadeProps) {
         shown: shown,
         ms: ms,
         noise: noise,
+        className: props.className,
         $signal_changed: readCallback(props.onChanged, "Fade.onChanged")
     });
     const [$geometry] = useState(() => new ViewGeometry());
@@ -64,7 +66,8 @@ function Fade(props: FadeProps) {
         $geometry.commit($revision);
     });
     return createElement("section", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }, ...($presence.keepsContent(shown) ? [createElement("span", null, props.children)] : []));
 }
 export { Fade };

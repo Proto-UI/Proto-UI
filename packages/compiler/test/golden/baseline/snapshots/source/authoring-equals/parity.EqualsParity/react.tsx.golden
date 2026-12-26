@@ -9,6 +9,7 @@ export interface EqualsParityProps {
     readonly optA?: string;
     readonly optB?: string;
     readonly ok?: boolean;
+    readonly className?: string;
     readonly styleProjection?: (projection: EqualsParityProjection) => CSSProperties;
     readonly ref?: Ref<EqualsParityHandle>;
 }
@@ -100,7 +101,8 @@ const EqualsParity = forwardRef<EqualsParityHandle, EqualsParityProps>((props, r
         rightText: rightText,
         optA: optA,
         optB: optB,
-        ok: ok
+        ok: ok,
+        className: props.className
     });
     const $handle = useRef<EqualsParityHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
@@ -121,6 +123,7 @@ const EqualsParity = forwardRef<EqualsParityHandle, EqualsParityProps>((props, r
             return branded($inputs.leftText, $inputs.rightText);
         }
     }), [$owner], createElement("span", {
+        className: props.className,
         style: readCallback(props.styleProjection, "EqualsParity.styleProjection")?.(Object.freeze({
             records: records(leftNum, rightNum, leftText, rightText),
             presence: presence(optA, optB),

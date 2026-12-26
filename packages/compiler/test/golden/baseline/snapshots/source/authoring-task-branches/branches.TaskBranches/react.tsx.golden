@@ -4,6 +4,7 @@ import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface TaskBranchesProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: TaskBranchesProjection) => CSSProperties;
     readonly ref?: Ref<TaskBranchesHandle>;
 }
@@ -23,8 +24,10 @@ export interface TaskBranchesProjection {
 export interface TaskBranchesHandle extends TaskBranchesProjection {
     go(d: number): ActionDispatch<void>;
 }
-const TaskBranches = forwardRef<TaskBranchesHandle, TaskBranchesProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const TaskBranches = forwardRef<TaskBranchesHandle, TaskBranchesProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [status, set_status] = useState<string>(() => "idle");
     const statusRef = useRef(status);
     const [fired, set_fired] = useState<number>(() => 0);
@@ -159,7 +162,8 @@ const TaskBranches = forwardRef<TaskBranchesHandle, TaskBranchesProps>((_props, 
         },
         go: go
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "TaskBranches.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "TaskBranches.styleProjection")?.(Object.freeze({
             status: status
         }))
     }, status), true);

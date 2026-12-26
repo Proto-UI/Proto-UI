@@ -5,6 +5,7 @@ export interface FixedProps {
     readonly strokeWidth?: number;
     readonly stroke?: string;
     readonly fill?: string;
+    readonly className?: string;
 }
 function Fixed(props: FixedProps) {
     const size = Object.hasOwn(props, "size") ? readNumber(props.size, "Fixed.size") : 24;
@@ -12,7 +13,8 @@ function Fixed(props: FixedProps) {
     const stroke = Object.hasOwn(props, "stroke") ? readText(props.stroke, "Fixed.stroke") : "currentColor";
     const fill = Object.hasOwn(props, "fill") ? readText(props.fill, "Fixed.fill") : "none";
     return createElement("svg", {
-        viewBox: "0 0 24 24"
+        viewBox: "0 0 24 24",
+        className: props.className
     }, createElement("path", {
         d: "M1 2L9 10"
     }));

@@ -2,6 +2,7 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface PanelProps {
+    readonly className?: string;
     readonly instanceAssociations?: InstanceAssociations;
 }
 function Panel(props: PanelProps) {
@@ -12,7 +13,8 @@ function Panel(props: PanelProps) {
     const [$labelParticipant] = useState(() => createLabelParticipant());
     useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
     return createElement("div", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     });
 }
 export { Panel };

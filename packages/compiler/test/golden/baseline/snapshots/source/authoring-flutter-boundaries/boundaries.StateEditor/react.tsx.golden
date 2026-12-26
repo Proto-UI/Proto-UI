@@ -5,6 +5,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface StateEditorProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: StateEditorProjection) => CSSProperties;
     readonly ref?: Ref<StateEditorHandle>;
 }
@@ -14,12 +15,14 @@ export interface StateEditorProjection {
 export interface StateEditorHandle extends StateEditorProjection {
     changeInitial(next: string): ActionDispatch<void>;
 }
-const StateEditor = forwardRef<StateEditorHandle, StateEditorProps>((_props, ref) => {
+const StateEditor = forwardRef<StateEditorHandle, StateEditorProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $nativeControl.attach(_root, $signal);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const $owner = useRetainedInputs(undefined);
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [initial, set_initial] = useState<string>(() => "ready");
     const initialRef = useRef(initial);
     const [$nativeControl] = useState(() => createTextControl(true));
@@ -51,7 +54,8 @@ const StateEditor = forwardRef<StateEditorHandle, StateEditorProps>((_props, ref
         changeInitial: changeInitial
     }), [$owner], createElement("input", {
         ref: $bindView,
-        style: readCallback(_props.styleProjection, "StateEditor.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "StateEditor.styleProjection")?.(Object.freeze({
             initial: initial
         }))
     }));

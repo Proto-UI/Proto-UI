@@ -11,6 +11,7 @@ const ELIGIBLEId = Symbol();
 const ELIGIBLE = createNativeContext<boolean, typeof ELIGIBLEId>(ELIGIBLEId, "eligible", $contextValue => readBool($contextValue, "Context \"eligible\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { ELIGIBLE as ELIGIBLE };
 export interface NativeInputsProps {
+    readonly className?: string;
     readonly onPoint?: (value: Data0) => void;
     readonly onKeys?: (value: Data1) => void;
     readonly onEntry?: (value: string) => void;
@@ -48,7 +49,7 @@ export interface NativeInputsHandle extends NativeInputsProjection {
     sample(): ActionDispatch<void>;
     sampleOnce(): ActionDispatch<void>;
 }
-const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>((_props, ref) => {
+const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         _root.ownerDocument.defaultView?.addEventListener("keydown", sample_2 => {
             const snap = eligibleRef.current;
@@ -133,9 +134,10 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>((_props, 
     const context_sample = useRequiredContext(SAMPLE, "NativeInputs.sample");
     const context_sampleValue = useContextSnapshot(context_sample);
     const $owner = useRetainedInputs({
-        $signal_point: readCallback(_props.onPoint, "NativeInputs.onPoint"),
-        $signal_keys: readCallback(_props.onKeys, "NativeInputs.onKeys"),
-        $signal_entry: readCallback(_props.onEntry, "NativeInputs.onEntry"),
+        className: props.className,
+        $signal_point: readCallback(props.onPoint, "NativeInputs.onPoint"),
+        $signal_keys: readCallback(props.onKeys, "NativeInputs.onKeys"),
+        $signal_entry: readCallback(props.onEntry, "NativeInputs.onEntry"),
         context_sample: context_sample
     });
     const [eligible, set_eligible] = useState<boolean>(() => true);
@@ -275,7 +277,8 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>((_props, 
     }, createElement("button", {
         ref: $bindView,
         type: "button",
-        style: readCallback(_props.styleProjection, "NativeInputs.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "NativeInputs.styleProjection")?.(Object.freeze({
             eligible: eligible
         }))
     }, "Input")));

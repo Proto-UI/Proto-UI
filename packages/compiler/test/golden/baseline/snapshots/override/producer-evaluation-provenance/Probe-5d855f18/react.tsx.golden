@@ -5,6 +5,7 @@ import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ProbeProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: ProbeProjection) => CSSProperties;
     readonly ref?: Ref<ProbeHandle>;
 }
@@ -18,8 +19,10 @@ export interface ProbeProjection {
 export interface ProbeHandle extends ProbeProjection {
     begin(): ActionDispatch<void>;
 }
-const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [value, set_value] = useState<string>(() => "initial");
     const valueRef = useRef(value);
     function work($view: workView, $task: TaskControl<workView, void>): TaskExit<workView, void> {
@@ -56,7 +59,8 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
         },
         begin: begin
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "Probe.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "Probe.styleProjection")?.(Object.freeze({
             value: value
         }))
     }, value), true);

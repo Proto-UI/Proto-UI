@@ -16,21 +16,26 @@ interface RowsParts {
 }
 const RowsDomain = createContext<PartDomain<RowsParts> | undefined>(undefined);
 export interface RowsProps {
+    readonly className?: string;
 }
 export interface ListProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: ListProjection) => CSSProperties;
     readonly ref?: Ref<ListHandle>;
     readonly children?: ReactNode;
 }
 export interface RowProps {
     readonly label?: string;
+    readonly className?: string;
     readonly onRelabel?: (value: string) => void;
     readonly styleProjection?: (projection: RowProjection) => CSSProperties;
     readonly ref?: Ref<RowHandle>;
 }
 type Data0 = readonly (() => RowsParts["row"])[];
-function Rows(_props: RowsProps) {
-    return createElement("div", null, createElement(List, { key: "list" }), createElement(Row, { key: "row" }));
+function Rows(props: RowsProps) {
+    return createElement("div", {
+        className: props.className
+    }, createElement(List, { key: "list" }), createElement(Row, { key: "row" }));
 }
 export { Rows };
 export interface ListProjection {
@@ -44,13 +49,15 @@ export interface ListHandle extends ListProjection {
     survey(label: string): ActionDispatch<void>;
     pick(index: number): ActionDispatch<void>;
 }
-const List = forwardRef<ListHandle, ListProps>((props, ref) => {
+const List = forwardRef<ListHandle, ListProps>((props_2, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
         $part_fam_0.attach(_root_2, $signal_2, {}, $d => [$d.subscribe("row", $p => observeNativeAction(sub_row($p)))]);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<RowsParts, "root">("root", true));
-    const $owner_2 = useRetainedInputs(undefined);
+    const $owner_2 = useRetainedInputs({
+        className: props_2.className
+    });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
     const [first, set_first] = useState<string>(() => "");
@@ -139,14 +146,15 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
         value: $part_fam_0.domain
     }, createElement("div", {
         ref: $bindView,
-        style: readCallback(props.styleProjection, "List.styleProjection")?.(Object.freeze({
+        className: props_2.className,
+        style: readCallback(props_2.styleProjection, "List.styleProjection")?.(Object.freeze({
             count: count,
             first: first,
             place: place,
             changes: changes,
             last: last
         }))
-    }, props.children)));
+    }, props_2.children)));
 });
 export { List };
 export interface RowProjection {
@@ -159,7 +167,7 @@ export interface RowHandle extends RowProjection {
     disable(): ActionDispatch<void>;
     locate(): ActionDispatch<void>;
 }
-const Row = forwardRef<RowHandle, RowProps>((props_2, ref_2) => {
+const Row = forwardRef<RowHandle, RowProps>((props_3, ref_2) => {
     const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
         $part_fam_0_2.attach(_root_3, $signal_3, { label: () => {
                 const $inputs_3 = $owner_3.read();
@@ -170,10 +178,11 @@ const Row = forwardRef<RowHandle, RowProps>((props_2, ref_2) => {
     const [$part_fam_0_2] = useState(() => new PartParticipant<RowsParts, "row">("row", false));
     const $inj_part_fam_0 = useContext(RowsDomain);
     useLayoutEffect(() => $part_fam_0_2.bind($inj_part_fam_0), [$inj_part_fam_0]);
-    const label = Object.hasOwn(props_2, "label") ? readText(props_2.label, "Row.label") : "";
+    const label = Object.hasOwn(props_3, "label") ? readText(props_3.label, "Row.label") : "";
     const $owner_3 = useRetainedInputs({
         label: label,
-        $signal_relabel: readCallback(props_2.onRelabel, "Row.onRelabel")
+        className: props_3.className,
+        $signal_relabel: readCallback(props_3.onRelabel, "Row.onRelabel")
     });
     const [disabled, set_disabled] = useState<boolean>(() => false);
     const disabledRef = useRef(disabled);
@@ -250,7 +259,8 @@ const Row = forwardRef<RowHandle, RowProps>((props_2, ref_2) => {
         locate: locate
     }), [$owner_3], createElement("span", {
         ref: $bindView_2,
-        style: readCallback(props_2.styleProjection, "Row.styleProjection")?.(Object.freeze({
+        className: props_3.className,
+        style: readCallback(props_3.styleProjection, "Row.styleProjection")?.(Object.freeze({
             noticed: noticed,
             label: label,
             disabled: disabled,

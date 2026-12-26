@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface HookProbeProps {
+    readonly className?: string;
     readonly onEmpty?: (value: void) => void;
     readonly styleProjection?: (projection: HookProbeProjection) => CSSProperties;
     readonly ref?: Ref<HookProbeHandle>;
@@ -17,9 +18,10 @@ export interface HookProbeProjection {
 export interface HookProbeHandle extends HookProbeProjection {
     increment(): ActionDispatch<number>;
 }
-const HookProbe = forwardRef<HookProbeHandle, HookProbeProps>((_props, ref) => {
+const HookProbe = forwardRef<HookProbeHandle, HookProbeProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_empty: readCallback(_props.onEmpty, "HookProbe.onEmpty")
+        className: props.className,
+        $signal_empty: readCallback(props.onEmpty, "HookProbe.onEmpty")
     });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
@@ -59,7 +61,8 @@ const HookProbe = forwardRef<HookProbeHandle, HookProbeProps>((_props, ref) => {
         },
         increment: increment
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "HookProbe.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "HookProbe.styleProjection")?.(Object.freeze({
             current: count,
             direct: count,
             aliased: count,

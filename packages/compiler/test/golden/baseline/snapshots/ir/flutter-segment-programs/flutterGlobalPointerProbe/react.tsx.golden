@@ -4,6 +4,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface FlutterGlobalPointerProbeProps {
+    readonly className?: string;
     readonly onSeen?: (value: string) => void;
     readonly styleProjection?: (projection: FlutterGlobalPointerProbeProjection) => CSSProperties;
     readonly ref?: Ref<FlutterGlobalPointerProbeHandle>;
@@ -20,7 +21,7 @@ export interface FlutterGlobalPointerProbeProjection {
 }
 export interface FlutterGlobalPointerProbeHandle extends FlutterGlobalPointerProbeProjection {
 }
-const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, FlutterGlobalPointerProbeProps>((_props, ref) => {
+const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, FlutterGlobalPointerProbeProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         _root.ownerDocument.defaultView?.addEventListener("pointerdown", sample => {
             const facts = pointerFacts(sample);
@@ -49,7 +50,8 @@ const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, Fl
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        $signal_seen: readCallback(_props.onSeen, "FlutterGlobalPointerProbe.onSeen")
+        className: props.className,
+        $signal_seen: readCallback(props.onSeen, "FlutterGlobalPointerProbe.onSeen")
     });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
@@ -117,7 +119,8 @@ const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, Fl
         }
     }), [$owner], createElement("div", {
         ref: $bindView,
-        style: readCallback(_props.styleProjection, "FlutterGlobalPointerProbe.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "FlutterGlobalPointerProbe.styleProjection")?.(Object.freeze({
             count: count
         }))
     }));

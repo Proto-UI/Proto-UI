@@ -5,6 +5,7 @@ import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface TaskNamesProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: TaskNamesProjection) => CSSProperties;
     readonly ref?: Ref<TaskNamesHandle>;
 }
@@ -24,8 +25,10 @@ export interface TaskNamesHandle extends TaskNamesProjection {
     "begin-other"(request: string): ActionDispatch<void>;
     "cancel-load"(): ActionDispatch<void>;
 }
-const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [value, set_value] = useState<number>(() => 0);
     const valueRef = useRef(value);
     const [other, set_other] = useState<number>(() => 0);
@@ -110,7 +113,8 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
         "begin-other": begin_other,
         "cancel-load": cancel_load
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "TaskNames.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "TaskNames.styleProjection")?.(Object.freeze({
             current: value,
             other: other
         }))

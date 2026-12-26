@@ -7,6 +7,7 @@ export interface ControlledSwitchProps {
     readonly active?: boolean;
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onActiveChange?: (value: boolean) => void;
     readonly styleProjection?: (projection: ControlledSwitchProjection) => CSSProperties;
     readonly ref?: Ref<ControlledSwitchHandle>;
@@ -33,6 +34,7 @@ const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProp
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "ControlledSwitch.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "ControlledSwitch.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "ControlledSwitch.disabled") : false,
+        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "ControlledSwitch.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "ControlledSwitch.styleProjection")
     }), ($before, $after) => {
@@ -75,7 +77,7 @@ const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProp
         activate: activate
     }), [$owner], createElement("button", {
         type: "button",
-        className: "controlled-switch",
+        className: ["controlled-switch", props.className].filter(Boolean).join(" "),
         style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled

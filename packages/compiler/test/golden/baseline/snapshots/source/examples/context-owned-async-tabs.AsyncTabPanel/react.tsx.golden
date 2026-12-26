@@ -10,6 +10,7 @@ const TAB_SELECTIONId = Symbol();
 const TAB_SELECTION = createNativeContext<Data0, typeof TAB_SELECTIONId>(TAB_SELECTIONId, "authoring-tab-selection", $contextValue => readData0($contextValue, "Context \"authoring-tab-selection\""), ($contextLeft, $contextRight) => sameData0($contextLeft, $contextRight));
 export { TAB_SELECTION as TAB_SELECTION };
 export interface AsyncTabPanelProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: AsyncTabPanelProjection) => CSSProperties;
     readonly ref?: Ref<AsyncTabPanelHandle>;
 }
@@ -106,10 +107,11 @@ export interface AsyncTabPanelHandle extends AsyncTabPanelProjection {
     reload(): ActionDispatch<void>;
     cancel(): ActionDispatch<void>;
 }
-const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_props, ref) => {
+const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((props, ref) => {
     const context_authoring_tab_selection = useRequiredContext(TAB_SELECTION, "AsyncTabPanel.authoring-tab-selection");
     const context_authoring_tab_selectionValue = useContextSnapshot(context_authoring_tab_selection);
     const $owner = useRetainedInputs({
+        className: props.className,
         context_authoring_tab_selection: context_authoring_tab_selection
     });
     const [panel, set_panel] = useState<Data8>(() => init_panel());
@@ -187,8 +189,8 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
         reload: reload,
         cancel: cancel
     }), [$owner], createElement("section", {
-        className: "authoring-tab-panel",
-        style: readCallback(_props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
+        className: ["authoring-tab-panel", props.className].filter(Boolean).join(" "),
+        style: readCallback(props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
             panel: panel,
             label: label(panel)
         }))

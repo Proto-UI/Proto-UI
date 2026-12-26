@@ -4,6 +4,7 @@ import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface NativeControlTargetProps {
+    readonly className?: string;
     readonly instanceAssociations?: InstanceAssociations;
 }
 function NativeControlTarget(props: NativeControlTargetProps) {
@@ -15,7 +16,9 @@ function NativeControlTarget(props: NativeControlTargetProps) {
         });
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const $owner = useRetainedInputs(undefined);
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     function activate(): ActionDispatch<void> {
         if (!$owner.active())
             return disposed;
@@ -29,7 +32,8 @@ function NativeControlTarget(props: NativeControlTargetProps) {
     const [$labelParticipant] = useState(() => createLabelParticipant());
     useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
     return createElement("div", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }, "Target");
 }
 export { NativeControlTarget };

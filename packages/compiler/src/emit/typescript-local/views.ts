@@ -202,6 +202,8 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
           readBehavior(ctx, attr.fn),
         ])
       );
+      if (node === ir.view && host.rootClassName)
+        attributes.push(['className', host.rootClassName(undefined)]);
       if (node === ir.view) attributes.push(...lowerStyleVariables(ctx));
     } else {
       if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
@@ -220,9 +222,13 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       // Rules contribute to the root in authored order; a withdrawn rule restores earlier tokens.
       const rules =
         node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
-      if (node.style || rules.length) {
-        attributes.push(['className', lowerStyleRuleClassName(ctx, node.style, rules)]);
-      }
+      const className =
+        node.style || rules.length
+          ? lowerStyleRuleClassName(ctx, node.style, rules)
+          : undefined;
+      if (node === ir.view && host.rootClassName)
+        attributes.push(['className', host.rootClassName(className)]);
+      else if (className) attributes.push(['className', className]);
       if (node === ir.view && publicAppearance)
         attributes.push([
           'style',

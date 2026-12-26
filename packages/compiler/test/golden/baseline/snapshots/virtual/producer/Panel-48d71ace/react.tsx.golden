@@ -5,6 +5,7 @@ import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface PanelProps {
+    readonly className?: string;
     readonly onEarly?: (value: void) => void;
     readonly "on "?: (value: void) => void;
     readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
@@ -18,14 +19,15 @@ export interface PanelHandle extends PanelProjection {
     bumped(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
-const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
+const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        $signal_early: readCallback(_props.onEarly, "Panel.onEarly"),
-        $signal__: readCallback(_props["on "], "Panel.on ")
+        className: props.className,
+        $signal_early: readCallback(props.onEarly, "Panel.onEarly"),
+        $signal__: readCallback(props["on "], "Panel.on ")
     });
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);
@@ -76,7 +78,8 @@ const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
         }
     }), [$owner], createElement("span", {
         ref: $bindView,
-        style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             count: count,
             left: left
         })),

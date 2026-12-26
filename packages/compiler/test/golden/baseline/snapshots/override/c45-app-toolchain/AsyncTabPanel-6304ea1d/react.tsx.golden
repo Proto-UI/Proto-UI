@@ -10,6 +10,7 @@ const WORKSPACE_CTXId = Symbol();
 const WORKSPACE_CTX = createNativeContext<Data0, typeof WORKSPACE_CTXId>(WORKSPACE_CTXId, "c45-workspace-context", $contextValue => readData0($contextValue, "Context \"c45-workspace-context\""), ($contextLeft, $contextRight) => sameData0($contextLeft, $contextRight));
 export { WORKSPACE_CTX as WORKSPACE_CTX };
 export interface AsyncTabPanelProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: AsyncTabPanelProjection) => CSSProperties;
     readonly ref?: Ref<AsyncTabPanelHandle>;
 }
@@ -108,10 +109,11 @@ export interface AsyncTabPanelHandle extends AsyncTabPanelProjection {
     reload(): ActionDispatch<void>;
     cancel(): ActionDispatch<void>;
 }
-const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_props, ref) => {
+const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((props, ref) => {
     const context_c45_workspace_context = useRequiredContext(WORKSPACE_CTX, "AsyncTabPanel.c45-workspace-context");
     const context_c45_workspace_contextValue = useContextSnapshot(context_c45_workspace_context);
     const $owner = useRetainedInputs({
+        className: props.className,
         context_c45_workspace_context: context_c45_workspace_context
     });
     const [panel, set_panel] = useState<Data7>(() => init_panel());
@@ -189,7 +191,8 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
         reload: reload,
         cancel: cancel
     }), [$owner], createElement("section", {
-        style: readCallback(_props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
             panel: panel,
             label: label(panel)
         }))

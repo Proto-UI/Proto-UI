@@ -3,14 +3,17 @@ import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface PanelProps {
+    readonly className?: string;
 }
-function Panel(_props: PanelProps) {
+function Panel(props: PanelProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $geometry.attach(_root, $signal, undefined);
         $geometry.publishInputs(1, 2);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    useRetainedInputs(undefined);
+    useRetainedInputs({
+        className: props.className
+    });
     const [$geometry] = useState(() => new ViewGeometry());
     const $rendered: readonly unknown[] = [1, 2];
     useInsertionEffect(() => {
@@ -20,7 +23,8 @@ function Panel(_props: PanelProps) {
         $geometry.commitRender($rendered);
     });
     return createElement("div", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     });
 }
 export { Panel };

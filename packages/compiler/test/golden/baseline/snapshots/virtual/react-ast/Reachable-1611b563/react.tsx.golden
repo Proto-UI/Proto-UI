@@ -1,5 +1,6 @@
 import { createElement, useState } from "react";
 export interface ReachableProps {
+    readonly className?: string;
 }
 function label(value: boolean): string {
     if (value) {
@@ -9,8 +10,10 @@ function label(value: boolean): string {
         return "other";
     }
 }
-function Reachable(_props: ReachableProps) {
+function Reachable(props: ReachableProps) {
     const [flag] = useState<boolean>(() => true);
-    return createElement("span", null, label(flag));
+    return createElement("span", {
+        className: props.className
+    }, label(flag));
 }
 export { Reachable };

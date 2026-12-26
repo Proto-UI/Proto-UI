@@ -3,6 +3,7 @@ import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { createElement, useRef, useState } from "react";
 export interface PanelProps {
+    readonly className?: string;
 }
 function depth(n: number): number {
     if (n <= 0) {
@@ -14,8 +15,10 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function Panel(_props: PanelProps) {
-    const $owner = useRetainedInputs(undefined);
+function Panel(props: PanelProps) {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [a, set_a] = useState<number>(() => 1);
     const aRef = useRef(a);
     function inc(): ActionDispatch<void> {
@@ -33,6 +36,8 @@ function Panel(_props: PanelProps) {
         observeNativeAction(inc());
         observeNativeAction(inc());
     });
-    return createElement("i", null, depthOf(3) > 2 ? "deep" : "shallow");
+    return createElement("i", {
+        className: props.className
+    }, depthOf(3) > 2 ? "deep" : "shallow");
 }
 export { Panel };

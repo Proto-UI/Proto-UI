@@ -5,6 +5,7 @@ import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface PressableProps {
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onLeft?: (value: Data0) => void;
     readonly styleProjection?: (projection: PressableProjection) => CSSProperties;
     readonly ref?: Ref<PressableHandle>;
@@ -66,6 +67,7 @@ const Pressable = forwardRef<PressableHandle, PressableProps>((props, ref) => {
     const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Pressable.disabled") : false;
     const $owner = useRetainedInputs({
         disabled: disabled,
+        className: props.className,
         $signal_left: readCallback(props.onLeft, "Pressable.onLeft")
     });
     const [hovered, set_hovered] = useState<boolean>(() => false);
@@ -203,7 +205,7 @@ const Pressable = forwardRef<PressableHandle, PressableProps>((props, ref) => {
     }), [$owner], createElement("button", {
         ref: $bindView,
         type: "button",
-        className: "pressable",
+        className: ["pressable", props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "Pressable.styleProjection")?.(Object.freeze({
             hovered: hovered,
             pressed: pressed,

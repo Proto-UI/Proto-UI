@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ActionArityProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: ActionArityProjection) => CSSProperties;
     readonly ref?: Ref<ActionArityHandle>;
 }
@@ -33,8 +34,10 @@ export interface ActionArityHandle extends ActionArityProjection {
     act2(input0: Data0, input1: Data1): ActionDispatch<void>;
     act3(input0: Data0, input1: Data1, input2: Data2): ActionDispatch<void>;
 }
-const ActionArity = forwardRef<ActionArityHandle, ActionArityProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const ActionArity = forwardRef<ActionArityHandle, ActionArityProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [last, set_last] = useState<string>(() => "");
     const lastRef = useRef(last);
     function act0(): ActionDispatch<void> {
@@ -98,7 +101,8 @@ const ActionArity = forwardRef<ActionArityHandle, ActionArityProps>((_props, ref
         act2: act2,
         act3: act3
     }), [$owner], createElement("div", {
-        style: readCallback(_props.styleProjection, "ActionArity.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "ActionArity.styleProjection")?.(Object.freeze({
             last: last
         }))
     }));
