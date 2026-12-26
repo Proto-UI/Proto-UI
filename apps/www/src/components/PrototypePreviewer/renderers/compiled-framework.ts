@@ -63,8 +63,10 @@ export function groupedTriggerIds(
 export async function planCompiledHosts(host: Framework, ids: readonly string[], root?: DemoChild) {
   const registry = ids.length ? (await registries[host]()).default : new Map<string, HostEntry>();
   const grouped = root ? groupedTriggerIds(root, registry) : new Set<string>();
+  const isCompiled = (id: string) => !grouped.has(id) && registry.has(id);
   return {
-    compiledOnly: ids.length > 0 && ids.every((id) => !grouped.has(id) && registry.has(id)),
+    isCompiled,
+    compiledOnly: ids.length > 0 && ids.every(isCompiled),
     async load(runtime: object, dom?: object) {
       const result = new Map<string, CompiledHost>();
       let cache = caches.get(runtime);

@@ -1,4 +1,5 @@
 import { groupedTriggerIds } from './renderers/compiled-framework';
+import { previewSources } from './preview-sources';
 import { readFileSync } from 'node:fs';
 import {
   duostrapButtonRestFill,
@@ -28,6 +29,24 @@ afterEach(async () => {
 
 for (const runtime of ['react', 'vue', 'vue2'] as const)
   describe(`${runtime} compiled previews`, () => {
+    it('keeps grouped trigger sources while omitting compiled glyphs', async () => {
+      const slot = {
+        kind: 'box' as const,
+        ref: 'actions',
+        dynamicChildren: { prototypeIds: ['brutalist-button', 'lucide-arrow-right-icon'] },
+      };
+      const standalone = await previewSources(slot, runtime);
+      expect(standalone.compiledOnly).toBe(true);
+      expect([...standalone.ids]).toEqual([]);
+
+      const grouped = await previewSources(
+        { kind: 'proto', prototypeId: 'brutalist-dialog-close', children: [slot] },
+        runtime
+      );
+      expect(grouped.compiledOnly).toBe(false);
+      expect([...grouped.ids]).toEqual(['brutalist-dialog-close', 'brutalist-button']);
+    });
+
     it('exposes compound backgrounds through native class selectors', async () => {
       const host = document.createElement('div');
       document.body.append(host);

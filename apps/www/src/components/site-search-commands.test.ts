@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PREFERRED_ADAPTER_EVENT } from './adapter-preference';
-import { getPrototype } from './PrototypePreviewer/registry';
-import searchIcon from '../../../../packages/prototypes/lucide/src/icons/search';
-import closeIcon from '../../../../packages/prototypes/lucide/src/icons/x';
+import { loadPrototypes } from './PrototypePreviewer/prototype-modules';
+import { findRegisteredPrototype, getPrototype } from './PrototypePreviewer/registry';
 import type { ProjectionMaterializerOptions } from './PrototypePreviewer/projection-materializer';
 const faults = vi.hoisted(() => ({ materialize: vi.fn(), theme: vi.fn() }));
 vi.mock('./PrototypePreviewer/projection-materializer', () => ({
@@ -260,9 +259,11 @@ describe('Search projection failure and lifetime boundaries (materializer fault 
   });
 });
 
-it('registers Search fixed glyph prototypes before starting any command generation', () => {
-  expect(getPrototype('lucide-search-icon')).toBe(searchIcon);
-  expect(getPrototype('lucide-x-icon')).toBe(closeIcon);
+it('keeps Search glyph sources available on demand for Adapter consumers', async () => {
+  const ids = ['lucide-search-icon', 'lucide-x-icon', 'lucide-arrow-right-icon'];
+  for (const id of ids) expect(findRegisteredPrototype(id)).toBeUndefined();
+  await loadPrototypes(ids);
+  for (const id of ids) expect(getPrototype(id).name).toBe(id);
   expect(faults.materialize).not.toHaveBeenCalled();
 });
 

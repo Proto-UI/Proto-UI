@@ -72,6 +72,7 @@ describe('website fixed icon dependency boundary', () => {
   it.each([
     ['lucide-search-icon', ['search']],
     ['lucide-x-icon', ['x']],
+    ['lucide-arrow-right-icon', ['arrow-right']],
     ['lucide-chevron-down-icon', ['chevron-down']],
     ['lucide-copy-icon', ['copy']],
     ['lucide-loader-circle-icon', ['loader-circle']],

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference';
+import { findRegisteredPrototype } from './PrototypePreviewer/registry';
 import { initDocumentationSearchCommands, searchCommandParticipant } from './site-search-commands';
 import { initCopyCommand } from './site-copy-command';
 import { initSiteCopyCommands } from './site-copy-client';
@@ -82,7 +83,7 @@ function expectSvg(host: Element, size: number) {
 describe('bounded command icons through real loaders and Adapters (host-unit evidence)', () => {
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     for (const family of ['shadcn', 'brutalist'] as const) {
-      it(`${runtime}/${family}: Search loads only its fixed glyphs and keeps command focus/identity`, async () => {
+      it(`${runtime}/${family}: compiled Search glyphs preserve command focus and identity`, async () => {
         localStorage.setItem(PREFERRED_ADAPTER_KEY, runtime);
         const root = document.createElement('site-search');
         root.dataset.searchInitialFamily = family;
@@ -112,6 +113,9 @@ describe('bounded command icons through real loaders and Adapters (host-unit evi
         expect(
           [...expectSvg(close, 16).querySelectorAll('path')].map((p) => p.getAttribute('d'))
         ).toEqual(['M18 6 6 18', 'm6 6 12 12']);
+        expect(findRegisteredPrototype('lucide-search-icon')).toBeUndefined();
+        expect(findRegisteredPrototype('lucide-x-icon')).toBeUndefined();
+        expect(findRegisteredPrototype('lucide-arrow-right-icon')).toBeUndefined();
         expect(retry.querySelector('svg')).toBeNull();
         participant.focus('open');
         await vi.waitFor(() => expect(document.activeElement).toBe(open));
