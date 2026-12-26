@@ -402,6 +402,9 @@ export class MaterialSurface {
       if (cv === av && cp === ap) {
         suspended.set(prop, [cv, cp]);
         setInline(root, prop, bv, bp);
+      } else {
+        // A later commit must take a fresh baseline if the host reclaimed this property.
+        this.#providerInline.delete(prop);
       }
     }
     return suspended;
@@ -409,20 +412,31 @@ export class MaterialSurface {
 
   #releaseLease(root: HTMLElement) {
     this.#restoreBg(root);
-    const savedInline = [...this.#providerInline];
-    this.#providerInline.clear();
     const old = this.#activeProvider;
+    if (!old) return;
     this.#activeProvider = undefined;
-    if (old) {
-      try {
-        old.release(root);
-      } catch {}
+    // A provider may unconditionally remove its CSS on release. Capture host
+    // edits before that callback, including priority-only ownership changes.
+    const restore = new Map<string, [string, string]>();
+    restore.set('background-color', inlinePair(root, 'background-color'));
+    for (const prop of PAINT_PROPS) {
+      const live = inlinePair(root, prop);
+      const owned = this.#providerInline.get(prop);
+      restore.set(
+        prop,
+        owned && live[0] === owned[2] && live[1] === owned[3] ? [owned[0], owned[1]] : live
+      );
     }
-    if (!this.#activeProvider) {
-      for (const [prop, [bv, bp, av, ap]] of savedInline) {
-        const [cv, cp] = inlinePair(root, prop);
-        if (cv === av && cp === ap) setInline(root, prop, bv, bp);
-      }
+    this.#providerInline.clear();
+    try {
+      old.release(root);
+    } catch {
+      // Reclaim the lease below even if the provider failed during cleanup.
+    }
+    // #sync serializes replacement commits until this release has finished.
+    for (const [prop, [value, priority]] of restore) {
+      const [cv, cp] = inlinePair(root, prop);
+      if (cv !== value || cp !== priority) setInline(root, prop, value, priority);
     }
   }
 
