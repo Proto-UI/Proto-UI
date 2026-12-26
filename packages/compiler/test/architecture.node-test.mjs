@@ -42,7 +42,7 @@ const RULES = [
   {
     id: 'R1-raw-parameter-position',
     pattern: /\.parameters\[|paramsOf\([^)]*\)\.forEach\(\s*\([^)]*,\s*\w+\s*\)/g,
-    baseline: { 'src/producer.ts': 0, 'src/producer/static-eval.ts': 1 },
+    baseline: { 'src/producer.ts': 0, 'src/producer/static-eval.ts': 0 },
   },
   {
     id: 'R1-cache-keyed-by-declaration',
