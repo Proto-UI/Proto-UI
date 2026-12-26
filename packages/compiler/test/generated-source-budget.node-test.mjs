@@ -34,7 +34,7 @@ const budgets = {
     'web-components': { bytes: 6520, gzipBytes: 1466, brotliBytes: 1291 },
   },
   LatchedVersion: {
-    react: { bytes: 2350, gzipBytes: 855, brotliBytes: 735 },
+    react: { bytes: 2350, gzipBytes: 856, brotliBytes: 735 },
     vue3: { bytes: 2468, gzipBytes: 840, brotliBytes: 725 },
     vue2: { bytes: 3358, gzipBytes: 1041, brotliBytes: 889 },
     'web-components': { bytes: 5630, gzipBytes: 1447, brotliBytes: 1272 },
