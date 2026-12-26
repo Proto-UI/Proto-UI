@@ -2,26 +2,45 @@
 // packages/prototypes/duostrap/src/button/button.proto.ts
 import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindReattachableViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
-import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{prevProp,readBool,readCallback,
-readFallbackBool,readFallbackEnum}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";function bind(runtime,dom){
-const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,
-useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;
-function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map([["default","px-\
-[12px] py-[4px] rounded-[4px] text-[14px]"],["large","px-[19px] py-[11px] text-[17.5px] rounded-[6px]"],["small","px-[10px] py-[2px]\
- text-[11.9px] rounded-[3px]"],["mini","px-[6px] py-[0px] text-[10.5px] rounded-[3px]"]]);return forwardRef((props,ref)=>{previewLayout(
-()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindReattachableViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,
-(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>{const $inputs=$owner.read();return!(disabledRef.current||
-$inputs.disabled)},$triggerRoute),_root.ownerDocument.defaultView?.addEventListener("keydown",sample=>{const snap=disabledRef.current,
-snap_2=focusedRef.current,facts=keyFacts(sample);if(!$signal.aborted){if(preventDefault(snap_2,snap,facts)&&sample.cancelable){if($signal.
-aborted)return;sample.preventDefault()}$signal.aborted||observeNativeAction(preventSpace())}},{signal:$signal}),_root.addEventListener(
-"pointerenter",()=>{observeNativeAction(pointerEnter())},{signal:$signal}),_root.addEventListener("pointerleave",()=>{observeNativeAction(
-pointerLeave())},{signal:$signal}),_root.addEventListener("pointercancel",()=>{observeNativeAction(pointerCancel())},{signal:$signal}),
-_root.addEventListener("pointerdown",()=>{observeNativeAction(pointerDown())},{signal:$signal}),_root.addEventListener("pointerup",()=>{
-observeNativeAction(pointerUp())},{signal:$signal}),$triggerRoute.attach(_root,$signal,$owner.read().puiTriggerParent,!0,{commit:[()=>{
-observeNativeAction(activate())}],cancel:[()=>{observeNativeAction(clearTransientInteraction())}]},()=>!disabledRef.current),$labelParticipant.
-attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||($focusTarget.focusSelf({reason:src===
-"pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(activate())))},$triggerRoute)},
-()=>observeCallback(clearTransientInteraction(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs(
+import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";import{prevProp,readBool,readCallback,readFallbackBool,
+readFallbackEnum}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(
+runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,
+{useCreatedActions}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;function preventDefault(focused_2,disabled_3,event){
+return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map([["default",[17,18,19,20]],["large",[21,22,23,24]],["small",[25,26,27,
+28]],["mini",[29,30,31,28]]]),$tokens=["select-none","inline-flex","shrink-0","items-center","justify-center","border","font-normal",
+"leading-[20px]","cursor-pointer","transition-none","transition-[background-position]","duration-100","ease-linear","h-auto","min-h-\
+8","whitespace-normal","whitespace-nowrap","px-[12px]","py-[4px]","rounded-[4px]","text-[14px]","px-[19px]","py-[11px]","text-[17.5p\
+x]","rounded-[6px]","px-[10px]","py-[2px]","text-[11.9px]","rounded-[3px]","px-[6px]","py-[0px]","text-[10.5px]","shadow-[inset_0_1p\
+x_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]","text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%\
+)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]","text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_\
+rgb(0_0_0/10%)]","bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]","bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]","bg-\
+[#222_none_0_-15px_repeat-x]","bg-[#222_none_0_0_repeat-x]","bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]","bg-[#4\
+9afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]","bg-[#2f96b4_none_0_-15px_repeat-x]","bg-[#2f96b4_none_0_0_repeat-x]","bg-[#51\
+a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]","bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]","bg-[#51a351_n\
+one_0_-15px_repeat-x]","bg-[#51a351_none_0_0_repeat-x]","bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]","bg-[#da4f4\
+9_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]","bg-[#bd362f_none_0_-15px_repeat-x]","bg-[#bd362f_none_0_0_repeat-x]","bg-[#f89406\
+_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]","bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]","bg-[#f89406_none_\
+0_-15px_repeat-x]","bg-[#f89406_none_0_0_repeat-x]","bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]","bg-[#006dcc_linear-grad\
+ient(#08c,#04c)_0_0_repeat-x]","bg-[#04c_none_0_-15px_repeat-x]","bg-[#04c_none_0_0_repeat-x]","bg-[#e6e6e6_linear-gradient(#fff,#e6\
+e6e6)_0_-15px_repeat-x]","bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]","bg-[#e6e6e6_none_0_-15px_repeat-x]","bg-[#e6e6e6\
+_none_0_0_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]","border-transparent","bg-transparent","shadow\
+-none","bg-black/20","bg-black/10","forced-colors-focus-outline","ring-2","ring-white","ring-offset-0","outline-none","ring-ring","r\
+ing-offset-2","ring-offset-background","opacity-65","pointer-events-none","cursor-default"],$groups=[0,1,2,3,4,5,6,7,8,9,9,10,11,12,
+13,14,15,16,17,18,19,16,17,19,18,16,17,19,18,16,17,19,20,21,22,21,22,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,
+23,23,23,23,23,23,23,20,22,23,20,23,23,24,25,26,27,28,29,30,31,32,33,8];return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});
+const[$bindView]=useState(()=>bindReattachableViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(
+publishFocus(focused_2,visible)),()=>{const $inputs=$owner.read();return!(disabledRef.current||$inputs.disabled)},$triggerRoute),_root.
+ownerDocument.defaultView?.addEventListener("keydown",sample=>{const snap=disabledRef.current,snap_2=focusedRef.current,facts=keyFacts(
+sample);if(!$signal.aborted){if(preventDefault(snap_2,snap,facts)&&sample.cancelable){if($signal.aborted)return;sample.preventDefault()}
+$signal.aborted||observeNativeAction(preventSpace())}},{signal:$signal}),_root.addEventListener("pointerenter",()=>{observeNativeAction(
+pointerEnter())},{signal:$signal}),_root.addEventListener("pointerleave",()=>{observeNativeAction(pointerLeave())},{signal:$signal}),
+_root.addEventListener("pointercancel",()=>{observeNativeAction(pointerCancel())},{signal:$signal}),_root.addEventListener("pointerd\
+own",()=>{observeNativeAction(pointerDown())},{signal:$signal}),_root.addEventListener("pointerup",()=>{observeNativeAction(pointerUp())},
+{signal:$signal}),$triggerRoute.attach(_root,$signal,$owner.read().puiTriggerParent,!0,{commit:[()=>{observeNativeAction(activate())}],
+cancel:[()=>{observeNativeAction(clearTransientInteraction())}]},()=>!disabledRef.current),$labelParticipant.attach(_root,$signal,{naming:!1,
+activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":
+"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(activate())))},$triggerRoute)},()=>observeCallback(
+clearTransientInteraction(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs(
 $prev=>({disabled:Object.hasOwn(props,"disabled")?readBool(props.disabled,"DuostrapButton.disabled"):!1,variant:readFallbackEnum(Object.
 hasOwn(props,"variant"),props.variant,prevProp($prev,"variant"),"default",["default","primary","warning","danger","success","info","\
 inverse"]),size:readFallbackEnum(Object.hasOwn(props,"size"),props.size,prevProp($prev,"size"),"default",["default","large","small",
@@ -51,42 +70,27 @@ value0,"DuostrapButton.publishFocus.value0"),readBool(value1,"DuostrapButton.pub
 current,focusVisible_2=focusVisibleRef.current;focused_2=value0,focusVisible_2=value1,set_focused(focusedRef.current=focused_2),set_focusVisible(
 focusVisibleRef.current=focusVisible_2)})):disposed}const[$labelParticipant]=useState(()=>createLabelParticipant());useLayoutEffect(
 ()=>$labelParticipant.update(props.instanceAssociations),[props.instanceAssociations,props.instanceAssociations?.controlLabel]);const $t=[];
-$t.push(..."select-none inline-flex shrink-0 items-center justify-center border font-normal leading-[20px] cursor-pointer transition\
--none".split(" ")),$published.colorContext==="default"&&!disabled&&(hovered||focused)&&$t.push("transition-[background-position]","d\
-uration-100","ease-linear"),$published.wrap?$t.push("h-auto","min-h-8","whitespace-normal"):$t.push("whitespace-nowrap");const $m=$tw.
-get($published.size);$m&&$t.push(...$m.split(" ")),$published.colorContext==="default"&&($t.push("shadow-[inset_0_1px_0_rgb(255_255_\
-255/20%),0_1px_2px_rgb(0_0_0/5%)]"),$published.variant==="default"?$t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]","borde\
-r-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"):$t.push("text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]","border-[rgb(0_0_0/10\
-%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"),$published.variant==="default"?(disabled||pressed||(!hovered&&!focused?$t.push("b\
-g-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]"):(hovered||focused)&&$t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-1\
-5px_repeat-x]")),disabled||pressed&&!hovered&&!focused?$t.push("bg-[#e6e6e6_none_0_0_repeat-x]"):pressed&&(hovered||focused)&&$t.push(
-"bg-[#e6e6e6_none_0_-15px_repeat-x]")):$published.variant==="primary"?(disabled||pressed||(!hovered&&!focused?$t.push("bg-[#006dcc_l\
-inear-gradient(#08c,#04c)_0_0_repeat-x]"):(hovered||focused)&&$t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]")),disabled||
-pressed&&!hovered&&!focused?$t.push("bg-[#04c_none_0_0_repeat-x]"):pressed&&(hovered||focused)&&$t.push("bg-[#04c_none_0_-15px_repea\
-t-x]")):$published.variant==="warning"?(disabled||pressed||(!hovered&&!focused?$t.push("bg-[#faa732_linear-gradient(#fbb450,#f89406)\
-_0_0_repeat-x]"):(hovered||focused)&&$t.push("bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]")),disabled||pressed&&!hovered&&
-!focused?$t.push("bg-[#f89406_none_0_0_repeat-x]"):pressed&&(hovered||focused)&&$t.push("bg-[#f89406_none_0_-15px_repeat-x]")):$published.
-variant==="danger"?(disabled||pressed||(!hovered&&!focused?$t.push("bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]"):(hovered||
-focused)&&$t.push("bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]")),disabled||pressed&&!hovered&&!focused?$t.push("\
-bg-[#bd362f_none_0_0_repeat-x]"):pressed&&(hovered||focused)&&$t.push("bg-[#bd362f_none_0_-15px_repeat-x]")):$published.variant==="s\
-uccess"?(disabled||pressed||(!hovered&&!focused?$t.push("bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]"):(hovered||focused)&&
-$t.push("bg-[#51a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]")),disabled||pressed&&!hovered&&!focused?$t.push("bg-[#51a35\
-1_none_0_0_repeat-x]"):pressed&&(hovered||focused)&&$t.push("bg-[#51a351_none_0_-15px_repeat-x]")):$published.variant==="info"?(disabled||
-pressed||(!hovered&&!focused?$t.push("bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]"):(hovered||focused)&&$t.push("bg-[\
-#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]")),disabled||pressed&&!hovered&&!focused?$t.push("bg-[#2f96b4_none_0_0_re\
-peat-x]"):pressed&&(hovered||focused)&&$t.push("bg-[#2f96b4_none_0_-15px_repeat-x]")):$published.variant==="inverse"&&(disabled||pressed||
-(!hovered&&!focused?$t.push("bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]"):(hovered||focused)&&$t.push("bg-[#222_linear-gra\
-dient(#444,#222)_0_-15px_repeat-x]")),disabled||pressed&&!hovered&&!focused?$t.push("bg-[#222_none_0_0_repeat-x]"):pressed&&(hovered||
-focused)&&$t.push("bg-[#222_none_0_-15px_repeat-x]"))),pressed&&!disabled&&$t.push("shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px\
-_rgb(0_0_0/5%)]"),$published.colorContext==="default"&&focusVisible?$t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-off\
-set-background".split(" ")):$published.colorContext==="navbar"&&($t.push("border-transparent","text-paint-[#fff_0_-1px_0_rgb(0_0_0/2\
-5%)]"),(disabled||!pressed&&!hovered&&!focused)&&$t.push("bg-transparent","shadow-none"),disabled||(!pressed&&(hovered||focused)?$t.
-push("bg-black/10","shadow-none"):pressed&&$t.push("bg-black/20")),focusVisible&&$t.push(..."forced-colors-focus-outline ring-2 ring\
--white ring-offset-0".split(" "))),disabled&&$t.push(..."opacity-65 pointer-events-none cursor-default shadow-none".split(" ")),useCreatedActions(
-$owner,()=>{observeNativeAction(syncDisabled())});const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=
-Object.freeze({get disabled(){return $owner.read(),disabledRef.current},get hovered(){return $owner.read(),hoveredRef.current},get focused(){
-return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},get pressed(){return $owner.
-read(),pressedRef.current},focusSelf(options){$focusTarget.focusSelf(options)}}),[$owner],createElement("div",{...props.previewRoot,
-ref:$bindView.view,className:[mergeTwTokensV0($t).tokens.join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.
-styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,pressed})),tabIndex:$published.
-disabled?-1:0,role:"button","aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};
+$t.push(0,1,2,3,4,5,6,7,8,9),$published.colorContext==="default"&&!disabled&&(hovered||focused)&&$t.push(10,11,12),$published.wrap?$t.
+push(13,14,15):$t.push(16);const $m=$tw.get($published.size);$m&&$t.push(...$m),$published.colorContext==="default"&&($t.push(32),$published.
+variant==="default"?$t.push(35,36):$t.push(33,34),$published.variant==="default"?(disabled||pressed||(!hovered&&!focused?$t.push(62):
+(hovered||focused)&&$t.push(61)),disabled||pressed&&!hovered&&!focused?$t.push(64):pressed&&(hovered||focused)&&$t.push(63)):$published.
+variant==="primary"?(disabled||pressed||(!hovered&&!focused?$t.push(58):(hovered||focused)&&$t.push(57)),disabled||pressed&&!hovered&&
+!focused?$t.push(60):pressed&&(hovered||focused)&&$t.push(59)):$published.variant==="warning"?(disabled||pressed||(!hovered&&!focused?
+$t.push(54):(hovered||focused)&&$t.push(53)),disabled||pressed&&!hovered&&!focused?$t.push(56):pressed&&(hovered||focused)&&$t.push(
+55)):$published.variant==="danger"?(disabled||pressed||(!hovered&&!focused?$t.push(50):(hovered||focused)&&$t.push(49)),disabled||pressed&&
+!hovered&&!focused?$t.push(52):pressed&&(hovered||focused)&&$t.push(51)):$published.variant==="success"?(disabled||pressed||(!hovered&&
+!focused?$t.push(46):(hovered||focused)&&$t.push(45)),disabled||pressed&&!hovered&&!focused?$t.push(48):pressed&&(hovered||focused)&&
+$t.push(47)):$published.variant==="info"?(disabled||pressed||(!hovered&&!focused?$t.push(42):(hovered||focused)&&$t.push(41)),disabled||
+pressed&&!hovered&&!focused?$t.push(44):pressed&&(hovered||focused)&&$t.push(43)):$published.variant==="inverse"&&(disabled||pressed||
+(!hovered&&!focused?$t.push(38):(hovered||focused)&&$t.push(37)),disabled||pressed&&!hovered&&!focused?$t.push(40):pressed&&(hovered||
+focused)&&$t.push(39))),pressed&&!disabled&&$t.push(65),$published.colorContext==="default"&&focusVisible?$t.push(75,72,76,77,78):$published.
+colorContext==="navbar"&&($t.push(66,33),(disabled||!pressed&&!hovered&&!focused)&&$t.push(67,68),disabled||(!pressed&&(hovered||focused)?
+$t.push(70,68):pressed&&$t.push(69)),focusVisible&&$t.push(71,72,73,74)),disabled&&$t.push(79,80,81,68);const $merged=new Map;for(const $i of $t)
+$merged.set($groups[$i],$tokens[$i]);useCreatedActions($owner,()=>{observeNativeAction(syncDisabled())});const $handle=useRef(null);
+return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get disabled(){return $owner.read(),disabledRef.current},get hovered(){
+return $owner.read(),hoveredRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),
+focusVisibleRef.current},get pressed(){return $owner.read(),pressedRef.current},focusSelf(options){$focusTarget.focusSelf(options)}}),
+[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,className:[[...$merged.values()].join(" "),props.className].filter(
+Boolean).join(" "),style:readCallback(props.styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled,hovered,focused,
+focusVisible,pressed})),tabIndex:$published.disabled?-1:0,role:"button","aria-disabled":disabled?"true":"false","data-pui-a11y-actio\
+ns":"activate"},props.children))})}export{bind as default};

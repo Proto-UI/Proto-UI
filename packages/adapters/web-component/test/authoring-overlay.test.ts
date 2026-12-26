@@ -180,7 +180,8 @@ it('moves the focus in once for each opening, with the given reason', async () =
   const view = await fixture();
   const focus = vi.spyOn(view.inside, 'focus');
   await view.set({ open: true, by: 'pointer' });
-  expect(document.activeElement).toBe(view.inside);
+  await vi.waitFor(() => expect(document.activeElement).toBe(view.inside));
+  expect(focus).toHaveBeenCalledTimes(1);
   expect(focus.mock.calls[0]).toEqual([{ preventScroll: true, focusVisible: false }]);
   view.outside.focus();
   await view.set({ open: true, by: 'keyboard', side: 'top' });
@@ -188,7 +189,8 @@ it('moves the focus in once for each opening, with the given reason', async () =
   await view.set({ open: false });
   focus.mockClear();
   await view.set({ open: true, by: 'keyboard' });
-  expect(document.activeElement).toBe(view.inside);
+  await vi.waitFor(() => expect(document.activeElement).toBe(view.inside));
+  expect(focus).toHaveBeenCalledTimes(1);
   expect(focus.mock.calls[0]).toEqual([{ preventScroll: true }]);
 });
 
@@ -321,6 +323,7 @@ it('follows portal while it is open and keeps holding the focus', async () => {
   for (const portal of [true, false]) {
     await view.set({ open: true, portal, trap: true, loop: true });
     expect(view.layer.parentNode).toBe(portal ? document.body : view.root);
+    await vi.waitFor(() => expect(view.layer.style.visibility).not.toBe('hidden'));
     view.inside.focus();
     const last = view.layer.appendChild(document.createElement('button'));
     last.focus();

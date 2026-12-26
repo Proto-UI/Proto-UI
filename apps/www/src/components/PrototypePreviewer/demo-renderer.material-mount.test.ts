@@ -85,6 +85,21 @@ it.each([false, true])(
   }
 );
 
+it('uses the inherited provider when a host moves during the automatic scene import', async () => {
+  const scene = scope();
+  document.body.append(scene.host);
+  const pending = renderDemo({ runtime: 'wc', host: scene.host, demo: demo(false) });
+  // The import yields even when the scene module is cached.
+  scene.scope.append(scene.host);
+  const result = await pending;
+  cleanups.push(result.destroy);
+  expect(scene.host.querySelector('[data-material-scene]')).toBeNull();
+  await vi.waitFor(() => expect(scene.allocations[0]?.frames[0]?.material.slot?.version).toBe(2));
+  expect(scene.allocations[0]!.host).toBe(scene.host.querySelector('[data-demo-ref="one"]'));
+  await result.destroy();
+  await vi.waitFor(() => expect(scene.allocations[0]!.release).toHaveBeenCalledTimes(1));
+});
+
 it.each(['liquid-glass-button', 'liquid-glass-toggle'])(
   '%s 只为可切换或自动材质保留场景宿主',
   async (prototypeId) => {

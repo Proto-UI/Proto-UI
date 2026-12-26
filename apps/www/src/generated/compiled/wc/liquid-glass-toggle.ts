@@ -7,7 +7,7 @@ import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type LiquidGlassToggleMaterial = ("auto" | "opaque");
@@ -74,6 +74,8 @@ export interface LiquidGlassToggleProjection {
 export interface LiquidGlassToggleHandle extends LiquidGlassToggleProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "font-sans", "font-normal", "whitespace-nowrap", "select-none", "cursor-pointer", "bg-secondary", "text-secondary-foreground", "px-3.5", "py-1.5", "gap-1.5", "text-[0.8125rem]", "leading-[1rem]", "px-5", "py-3.5", "gap-2", "text-[1.0625rem]", "leading-[1.375rem]", "px-3", "py-1", "gap-1", "rounded-[6px]", "px-2.5", "py-[3px]", "rounded-[5px]", "text-[0.6875rem]", "leading-[0.875rem]", "text-[0.9375rem]", "leading-[1.25rem]", "bg-fill", "text-foreground", "border", "border-muted-foreground", "border-2", "bg-primary", "text-primary-foreground", "bg-primary-strong", "text-strong-foreground", "outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "cursor-default", "shadow-none", "bg-disabled-fill", "text-disabled-fill-foreground", "text-disabled-foreground"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 13, 14, 15, 16, 17, 13, 14, 15, 5, 13, 14, 5, 16, 17, 16, 17, 11, 12, 18, 19, 18, 11, 12, 11, 12, 20, 21, 22, 23, 24, 25, 26, 10, 27, 11, 12, 12];
 type LiquidGlassToggleView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -645,48 +647,51 @@ class LiquidGlassToggle extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal whitespace-nowrap select-none cursor-pointer bg-secondary text-secondary-foreground".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
             if ($renderInputs.size === "sm") {
                 if (preference_controlProfile !== "fine")
-                    $t.push(..."px-2.5 py-1 gap-1.5 text-[0.9375rem] leading-[1.25rem]".split(" "));
+                    $t.push(27, 24, 15, 32, 33);
                 else
-                    $t.push(..."px-2.5 py-[3px] gap-1 rounded-[5px] text-[0.6875rem] leading-[0.875rem]".split(" "));
+                    $t.push(27, 28, 25, 29, 30, 31);
             }
             else if ($renderInputs.size === "default") {
                 if (preference_controlProfile !== "fine")
-                    $t.push(..."px-3 py-1.5 gap-1.5 text-[1.0625rem] leading-[1.375rem]".split(" "));
+                    $t.push(23, 14, 15, 21, 22);
                 else
-                    $t.push(..."px-3 py-1 gap-1 rounded-[6px] text-[0.8125rem] leading-[1rem]".split(" "));
+                    $t.push(23, 24, 25, 26, 16, 17);
             }
             else if ($renderInputs.size === "lg") {
                 if (preference_controlProfile !== "fine")
-                    $t.push(..."px-5 py-3.5 gap-2 text-[1.0625rem] leading-[1.375rem]".split(" "));
+                    $t.push(18, 19, 20, 21, 22);
                 else
-                    $t.push(..."px-3.5 py-1.5 gap-1.5 text-[0.8125rem] leading-[1rem]".split(" "));
+                    $t.push(13, 14, 15, 16, 17);
             }
             if ($renderInputs.material === "opaque")
-                $t.push("bg-fill", "text-foreground");
+                $t.push(34, 35);
             if (preference_contrast === "more" || preference_forcedColors === "active")
-                $t.push("border", "border-muted-foreground");
+                $t.push(36, 37);
             if (active) {
                 if (preference_forcedColors === "active")
-                    $t.push("border-2");
-                $t.push("bg-primary", "text-primary-foreground");
+                    $t.push(38);
+                $t.push(39, 40);
                 if (preference_contrast === "more")
-                    $t.push("bg-primary-strong", "text-strong-foreground");
+                    $t.push(41, 42);
             }
             if (focusVisible)
-                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                $t.push(43, 44, 45, 46, 47, 48);
             if (disabled) {
-                $t.push(..."pointer-events-none cursor-default shadow-none bg-disabled-fill text-disabled-fill-foreground".split(" "));
+                $t.push(49, 50, 51, 52, 53);
                 if (!active)
-                    $t.push("bg-secondary", "text-disabled-foreground");
+                    $t.push(11, 54);
             }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
             const $rendered: readonly unknown[] = [$renderInputs.material === "auto" && !active, $renderInputs.material === "auto" && active && !disabled, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,

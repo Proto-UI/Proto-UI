@@ -5,7 +5,6 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativ
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { prevProp, readCallback, readEnum, readFallbackEnum, readFallbackText, readText, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnImageRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
@@ -86,7 +85,9 @@ export interface ShadcnImageRootProjection {
 }
 export interface ShadcnImageRootHandle extends ShadcnImageRootProjection {
 }
-const $tw = new Map<string, string>([["none", "rounded-none"], ["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["full", "rounded-full"]]);
+const $tw = new Map<string, number[]>([["none", [3]], ["sm", [7]], ["md", [4]], ["lg", [5]], ["xl", [6]], ["full", [8]]]);
+const $tokens = ["block", "max-w-full", "h-auto", "rounded-none", "rounded-md", "rounded-lg", "rounded-xl", "rounded-sm", "rounded-full"];
+const $groups = [0, 1, 2, 3, 3, 3, 3, 3, 3];
 type ShadcnImageRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -300,21 +301,24 @@ class ShadcnImageRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push("block", "max-w-full", "h-auto");
+            const $t: number[] = [];
+            $t.push(0, 1, 2);
             if (when($renderInputs.radius, $renderInputs.styleProfile, $ctx()))
-                $t.push("rounded-none");
+                $t.push(3);
             if (when_2($renderInputs.radius, $renderInputs.styleProfile, $ctx()))
-                $t.push("rounded-md");
+                $t.push(4);
             if ($renderInputs.radius === "default" && shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "nova")
-                $t.push("rounded-lg");
+                $t.push(5);
             if (when_3($renderInputs.radius, $renderInputs.styleProfile, $ctx()))
-                $t.push("rounded-xl");
+                $t.push(6);
             const $m = $tw.get($renderInputs.radius);
             if ($m)
-                $t.push($m);
+                $t.push(...$m);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.className = mergeTwTokensV0($t).tokens.join(" ");
+            _root.className = [...$merged.values()].join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "ShadcnImageRoot.styleProjection")?.(Object.freeze({

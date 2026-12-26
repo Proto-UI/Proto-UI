@@ -1,6 +1,7 @@
 import type { RunHandle } from '@proto.ui/core';
 import { createContextKey } from '@proto.ui/core';
-import { DRAWER_FAMILY, type DrawerFamily } from './authoring';
+import { DRAWER_CONTEXT as commandContext, DRAWER_FAMILY, type DrawerFamily } from './authoring';
+import { DRAWER_PRESENTATION_CONTEXT as presentation } from './presentation-context';
 
 export { DRAWER_FAMILY, type DrawerFamily };
 
@@ -67,7 +68,13 @@ export function requestDrawerOpen(
   }
 }
 
-export const DRAWER_CONTEXT = createContextKey<DrawerContextValue>('base-drawer');
+export const DRAWER_CONTEXT = commandContext as unknown as ReturnType<
+  typeof createContextKey<DrawerContextValue>
+>;
+
+export const DRAWER_PRESENTATION_CONTEXT = presentation as unknown as ReturnType<
+  typeof createContextKey<{ rootId: string; side: string }>
+>;
 
 export type DrawerContentContextValue = {
   extentMode: 'intrinsic' | 'fraction';

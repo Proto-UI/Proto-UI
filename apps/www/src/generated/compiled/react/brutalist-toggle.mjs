@@ -2,13 +2,19 @@
 // packages/prototypes/brutalist/src/toggle/toggle.proto.ts
 import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindReattachableViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
-import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
+import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";
 import{omittedInput,presentInput,prevProp,readBool,readCallback,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";
 function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,
 {useRetainedHandle,useRetainedInputs}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;function sameData0(a,b){
 return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function init_active(active_3,defaultActive_2){const controlled=active_3;
 return controlled.kind==="present"?controlled.value:defaultActive_2}function preventDefault(focused_2,disabled_3,event){return!disabled_3&&
-focused_2&&event.key===" "}return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindReattachableViewEpoch(
+focused_2&&event.key===" "}const $tokens=["group/brutalist-toggle","rounded-base","border-2","border-black","bg-secondary-background",
+"text-foreground","inline-flex","shrink-0","items-center","justify-center","gap-2","font-heading","font-bold","whitespace-nowrap","s\
+elect-none","cursor-pointer","transition-[color,background-color,border-color,box-shadow,transform,opacity]","duration-150","h-11","\
+min-w-11","px-4","text-sm","h-9","min-w-9","px-2.5","text-[0.8rem]","h-10","min-w-10","px-3","bg-main","text-main-foreground","shado\
+w-[inset_0_0_0_2px_#000]","bg-transparent","bg-muted","outline-none","ring-2","ring-ring","ring-offset-2","ring-offset-background","\
+pointer-events-none","opacity-50"],$groups=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,18,19,20,21,18,19,20,4,5,22,4,4,
+23,24,25,26,27,28,29];return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindReattachableViewEpoch(
 (_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>{const $inputs=$owner.
 read();return!(disabledRef.current||$inputs.disabled)},$triggerRoute),$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(
 publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource),_root.ownerDocument.defaultView?.addEventListener("keydow\
@@ -58,24 +64,16 @@ disposed}function publishPreferences(value0){return $owner.active()?(readText(va
 $owner,()=>{let preference_reducedMotion_2=preference_reducedMotionRef.current;preference_reducedMotion_2=value0,set_preference_reducedMotion(
 preference_reducedMotionRef.current=preference_reducedMotion_2)})):disposed}const[$labelParticipant]=useState(()=>createLabelParticipant());
 useLayoutEffect(()=>$labelParticipant.update(props.instanceAssociations),[props.instanceAssociations,props.instanceAssociations?.controlLabel]);
-const $t=[];$t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-fle\
-x shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer".split(" ")),preference_reducedMotion===
-"no-preference"&&$t.push("transition-[color,background-color,border-color,box-shadow,transform,opacity]","duration-150"),$published.
-size==="default"?$t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inlin\
-e-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer h-10 min-w-10 \
-px-3 text-sm".split(" ")):$published.size==="sm"?$t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-\
-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-no\
-ne cursor-pointer h-9 min-w-9 px-2.5 text-[0.8rem]".split(" ")):$published.size==="lg"&&$t.push(..."group/brutalist-toggle rounded-b\
-ase border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-headin\
-g font-bold whitespace-nowrap select-none cursor-pointer h-11 min-w-11 px-4 text-sm".split(" ")),$published.variant==="outline"&&!active?
-$t.push("bg-transparent"):active&&($t.push("bg-main","text-main-foreground"),pressed||$t.push("shadow-[inset_0_0_0_2px_#000]")),active?
-pressed&&$t.push("border-black","shadow-[inset_0_0_0_2px_#000]"):hovered&&!pressed?$t.push("bg-muted","text-foreground","border-blac\
-k"):pressed&&$t.push("bg-main","text-main-foreground","border-black"),focusVisible&&$t.push(..."outline-none ring-2 ring-ring ring-o\
-ffset-2 ring-offset-background".split(" ")),disabled&&$t.push("pointer-events-none","opacity-50");const $handle=useRef(null);return useRetainedHandle(
-$owner,ref,()=>$handle.current??=Object.freeze({get active(){return $owner.read(),activeRef.current},get disabled(){return $owner.read(),
-disabledRef.current},get hovered(){return $owner.read(),hoveredRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){
-return $owner.read(),focusVisibleRef.current},get pressed(){return $owner.read(),pressedRef.current},focusSelf(options){$focusTarget.
-focusSelf(options)}}),[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,className:[mergeTwTokensV0($t).tokens.join(
-" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"BrutalistToggle.styleProjection")?.(Object.
-freeze({active,disabled,hovered,focused,focusVisible,pressed})),tabIndex:$published.disabled?-1:0,role:"button","aria-pressed":active?
-"true":"false","aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};
+const $t=[];$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15),preference_reducedMotion==="no-preference"&&$t.push(16,17),$published.size===
+"default"?$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,26,27,28,21):$published.size==="sm"?$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,
+14,15,22,23,24,25):$published.size==="lg"&&$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,18,19,20,21),$published.variant==="outline"&&
+!active?$t.push(32):active&&($t.push(29,30),pressed||$t.push(31)),active?pressed&&$t.push(3,31):hovered&&!pressed?$t.push(33,5,3):pressed&&
+$t.push(29,30,3),focusVisible&&$t.push(34,35,36,37,38),disabled&&$t.push(39,40);const $merged=new Map;for(const $i of $t)$merged.set(
+$groups[$i],$tokens[$i]);const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get active(){
+return $owner.read(),activeRef.current},get disabled(){return $owner.read(),disabledRef.current},get hovered(){return $owner.read(),
+hoveredRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},
+get pressed(){return $owner.read(),pressedRef.current},focusSelf(options){$focusTarget.focusSelf(options)}}),[$owner],createElement(
+"div",{...props.previewRoot,ref:$bindView.view,className:[[...$merged.values()].join(" "),props.className].filter(Boolean).join(" "),
+style:readCallback(props.styleProjection,"BrutalistToggle.styleProjection")?.(Object.freeze({active,disabled,hovered,focused,focusVisible,
+pressed})),tabIndex:$published.disabled?-1:0,role:"button","aria-pressed":active?"true":"false","aria-disabled":disabled?"true":"fal\
+se","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};

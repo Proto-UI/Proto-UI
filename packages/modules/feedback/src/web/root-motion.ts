@@ -1,6 +1,6 @@
 import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
-import { TouchLight, readTouchLook, showTouchLight, watchGlassFill } from './touch-light';
+import { createTouchLight, readTouchLook, showTouchLight, watchGlassFill } from './touch-light';
 
 type StyledElement = Element & { style: CSSStyleDeclaration };
 type Owned = 'scale' | 'translate' | 'color' | 'opacity';
@@ -22,7 +22,8 @@ const AT_REST: SpringState = { position: 1e-4, velocity: 2e-3 };
 /** One step of an 8-bit channel: what is left cannot be seen. */
 const FADE_AT_REST: SpringState = { position: 1 / 256, velocity: 0.1 };
 const PULL_AT_REST: SpringState = { position: 0.01, velocity: 0.1 };
-const STILL: SpringState = { position: 0, velocity: 0 };
+const stillAt = (position: number): SpringState => ({ position, velocity: 0 });
+const STILL = stillAt(0);
 const validSpring = ({ response, damping }: Spring) =>
   Number.isFinite(response) && response > 0 && Number.isFinite(damping) && damping > 0;
 /** Whether a finger that moves by `way` on this axis would scroll something around the element. */
@@ -61,6 +62,7 @@ function pans(element: Element, axis: 'x' | 'y', way: number): boolean {
   }
   return false;
 }
+const share = (value = 0) => (value > 0 ? Math.min(1, value) : 0);
 const short = (value: number) => Math.round(value * 1e5) / 1e5;
 
 /**
@@ -77,65 +79,11 @@ const short = (value: number) => Math.round(value * 1e5) / 1e5;
  * The inputs of the part decide when it is held.
  */
 export class RootMotion {
-  #root: StyledElement | null = null;
-  #target = 1;
-  #scale = 1;
-  #grow = 0;
-  #growAcross: number | undefined;
-  /** Growth of width and height, as shares of the growth of the longer side. */
-  #lean: Point = { x: 1, y: 1 };
-  #spring: Spring = { response: 0, damping: 0 };
-  #state: SpringState = { position: 1, velocity: 0 };
-  /** Opacity of the root. It follows the spring of the size, also with reduced motion. */
-  #fade: SpringState = { position: 1, velocity: 0 };
-  #opacity = 1;
-  readonly #waiting = new Set<() => void>();
-  #known = false;
-  #lit = false;
-  #colors?: MutationObserver;
-  #stopLight?: () => void;
-  #time = 0;
-  #frame: number | null = null;
-  #pull = 0;
-  /** Whether the part gives way to a finger at all. */
-  #pulls = false;
-  #light = 0;
-  #watches = false;
-  #signal: AbortSignal | null = null;
-  #contact: Contact | null = null;
-  /** What the part asked for after the pointer had left it. */
-  #later: (() => void) | null = null;
-  #pullX = STILL;
-  #pullY = STILL;
-  /** Leads the pull back. */
-  #back: Spring = TOUCH.pullBack.short;
-  readonly #glow = new TouchLight();
-  /** Place of the spot in layout px, kept while the light fades. */
-  #spot: Point = { x: 0, y: 0 };
-  #label = '';
-  #colorPriority = '';
-  readonly #baseline = new Map<Owned, string>();
-  readonly #written = new Map<Owned, string>();
-  /** The element's own translate, and the translation inside its own transform, in px. */
-  #place = { translate: 'none', x: 0, y: 0 };
+  // ES2020 对每个原生私有字段生成独立的 WeakMap。将状态留在闭包里，帧内直接读写局部变量。
+  readonly #motion = createMotion(this);
 
   attach(root: Element, signal: AbortSignal): void {
-    this.#release();
-    if (!('style' in root) || !(root as StyledElement).style) return;
-    this.#root = root as StyledElement;
-    this.#signal = signal;
-    if (this.#watches) this.#watch();
-    if (this.#known) {
-      this.#target = this.#aim();
-      this.#settle();
-    }
-    const leave = () => {
-      if (this.#root !== root) return;
-      // The view has gone, which its owner hears by itself.
-      this.#waiting.clear();
-      this.#release();
-    };
-    signal.addEventListener('abort', leave, { once: true });
+    return this.#motion.attach(root, signal);
   }
 
   /**
@@ -153,48 +101,7 @@ export class RootMotion {
     opacity = 1,
     growAcross?: number
   ): void {
-    if (!this.#watches && (pull !== undefined || light !== undefined)) {
-      this.#watches = true;
-      if (this.#root) this.#watch();
-    }
-    // A mouse that leaves the part ends its pressed state. The body stays with the finger until the
-    // pointer goes up, as it does under a touch.
-    const answers = (pull ?? 0) > 0 || (light ?? 0) > 0;
-    if (this.#contact && !answers && (this.#pull > 0 || this.#light > 0) && this.#left()) {
-      this.#later = () =>
-        this.sync(scale, response, damping, grow, pull, light, opacity, growAcross);
-      return;
-    }
-    this.#later = null;
-    const share = (value = 0) => (value > 0 ? Math.min(1, value) : 0);
-    this.#pull = share(pull);
-    this.#pulls = pull !== undefined;
-    this.#touch(share(light));
-    const first = !this.#known;
-    if (
-      !first &&
-      Object.is(scale, this.#scale) &&
-      Object.is(grow, this.#grow) &&
-      Object.is(opacity, this.#opacity) &&
-      Object.is(growAcross, this.#growAcross) &&
-      response === this.#spring.response &&
-      damping === this.#spring.damping
-    )
-      return;
-    this.#known = true;
-    this.#scale = scale;
-    this.#grow = grow;
-    this.#opacity = share(opacity);
-    this.#growAcross = growAcross;
-    this.#spring = { response, damping };
-    if (!this.#root) return;
-    const target = (this.#target = this.#aim());
-    if (this.#written.has('scale')) this.#readPlace();
-    // What the element shows first is no movement.
-    if (first || !(this.#moves() || (this.#springs() && this.#fades()))) return this.#settle();
-    if (this.#frame === null && isAtRest(this.#state, target, AT_REST) && !this.#fades()) return;
-    this.#run();
-    this.#time = this.#window!.performance.now();
+    return this.#motion.sync(scale, response, damping, grow, pull, light, opacity, growAcross);
   }
 
   /**
@@ -203,74 +110,194 @@ export class RootMotion {
    * out is at rest, whatever its size does.
    */
   settled(done: () => void): () => void {
-    this.#waiting.add(done);
-    const look = () => {
-      if (this.#waiting.has(done) && (this.#frame === null || this.#gone())) this.#arrive();
+    return this.#motion.settled(done);
+  }
+}
+
+function createMotion(owner: RootMotion) {
+  let element: StyledElement | null = null;
+  let targetScale = 1;
+  let scaleFactor = 1;
+  let growth = 0;
+  let crossGrowth: number | undefined;
+  /** Growth of width and height, as shares of the growth of the longer side. */
+  let lean: Point = { x: 1, y: 1 };
+  let sizeSpring: Spring = { response: 0, damping: 0 };
+  let state: SpringState = stillAt(1);
+  /** Opacity of the root. It follows the spring of the size, also with reduced motion. */
+  let fadeState: SpringState = stillAt(1);
+  let targetOpacity = 1;
+  const callbacks = new Set<() => void>();
+  let known = false;
+  let illuminated = false;
+  let colors: MutationObserver | undefined;
+  let stopLight: (() => void) | undefined;
+  let time = 0;
+  let frame: number | null = null;
+  let pullStrength = 0;
+  /** Whether the part gives way to a finger at all. */
+  let pulls = false;
+  let lightStrength = 0;
+  let watches = false;
+  let lifetime: AbortSignal | null = null;
+  let activeContact: Contact | null = null;
+  /** What the part asked for after the pointer had left it. */
+  let deferredSync: (() => void) | null = null;
+  let pullX = STILL;
+  let pullY = STILL;
+  /** Leads the pull back. */
+  let back: Spring = TOUCH.pullBack.short;
+  const touchLight = createTouchLight();
+  /** Place of the spot in layout px, kept while the light fades. */
+  let spot: Point = { x: 0, y: 0 };
+  let label = '';
+  let colorPriority = '';
+  const applied = new Map<Owned, { baseline: string; written: string }>();
+  /** The element's own translate, and the translation inside its own transform, in px. */
+  let placement = { translate: 'none', x: 0, y: 0 };
+
+  function attach(root: Element, signal: AbortSignal): void {
+    release();
+    if (!('style' in root) || !(root as StyledElement).style) return;
+    element = root as StyledElement;
+    lifetime = signal;
+    if (watches) watch();
+    if (known) {
+      targetScale = aim();
+      settle();
+    }
+    const leave = () => {
+      if (element !== root) return;
+      // The view has gone, which its owner hears by itself.
+      callbacks.clear();
+      release();
     };
-    const win = this.#window;
-    if (win && this.#root && this.#springs())
-      win.requestAnimationFrame(() => win.requestAnimationFrame(look));
-    else queueMicrotask(look);
-    return () => void this.#waiting.delete(done);
+    signal.addEventListener('abort', leave, { once: true });
   }
 
-  #arrive(): void {
-    const waiting = [...this.#waiting];
-    this.#waiting.clear();
+  function sync(
+    scale: number,
+    response: number,
+    damping: number,
+    grow: number,
+    pull: number | undefined,
+    light: number | undefined,
+    opacity: number,
+    growAcross?: number
+  ): void {
+    if (!watches && (pull !== undefined || light !== undefined)) {
+      watches = true;
+      if (element) watch();
+    }
+    // A mouse that leaves the part ends its pressed state. The body stays with the finger until the
+    // pointer goes up, as it does under a touch.
+    const answers = (pull ?? 0) > 0 || (light ?? 0) > 0;
+    if (activeContact && !answers && (pullStrength > 0 || lightStrength > 0) && left()) {
+      deferredSync = () =>
+        owner.sync(scale, response, damping, grow, pull, light, opacity, growAcross);
+      return;
+    }
+    deferredSync = null;
+
+    pullStrength = share(pull);
+    pulls = pull !== undefined;
+    updateLight(share(light));
+    const first = !known;
+    if (
+      !first &&
+      Object.is(scale, scaleFactor) &&
+      Object.is(grow, growth) &&
+      Object.is(opacity, targetOpacity) &&
+      Object.is(growAcross, crossGrowth) &&
+      response === sizeSpring.response &&
+      damping === sizeSpring.damping
+    )
+      return;
+    known = true;
+    scaleFactor = scale;
+    growth = grow;
+    targetOpacity = share(opacity);
+    crossGrowth = growAcross;
+    sizeSpring = { response, damping };
+    if (!element) return;
+    targetScale = aim();
+    if (applied.has('scale')) readPlace();
+    // What the element shows first is no movement.
+    if (first || !(moves() || (springs() && fades()))) return settle();
+    if (frame === null && isAtRest(state, targetScale, AT_REST) && !fades()) return;
+    run();
+    time = view()!.performance.now();
+  }
+
+  function settled(done: () => void): () => void {
+    callbacks.add(done);
+    const look = () => {
+      if (callbacks.has(done) && (frame === null || gone())) arrive();
+    };
+    const win = view();
+    if (win && element && springs())
+      win.requestAnimationFrame(() => win.requestAnimationFrame(look));
+    else queueMicrotask(look);
+    return () => void callbacks.delete(done);
+  }
+
+  function arrive(): void {
+    const waiting = [...callbacks];
+    callbacks.clear();
     for (const done of waiting) done();
   }
 
-  #fades(): boolean {
-    return !isAtRest(this.#fade, this.#opacity, FADE_AT_REST);
+  function fades(): boolean {
+    return !isAtRest(fadeState, targetOpacity, FADE_AT_REST);
   }
 
-  #gone(): boolean {
-    return this.#opacity === 0 && this.#fade.position <= FADE_AT_REST.position;
+  function gone(): boolean {
+    return targetOpacity === 0 && fadeState.position <= FADE_AT_REST.position;
   }
 
-  #run(resetTime = true): void {
-    const win = this.#window;
-    if (this.#frame !== null || typeof win?.requestAnimationFrame !== 'function') return;
-    if (resetTime) this.#time = win.performance.now();
-    this.#frame = win.requestAnimationFrame(this.#step);
+  function run(resetTime = true): void {
+    const win = view();
+    if (frame !== null || typeof win?.requestAnimationFrame !== 'function') return;
+    if (resetTime) time = win.performance.now();
+    frame = win.requestAnimationFrame(advanceFrame);
   }
 
-  #watch(): void {
-    const root = this.#root! as unknown as HTMLElement;
-    const win = this.#window;
-    const signal = this.#signal!;
+  function watch(): void {
+    const root = element! as unknown as HTMLElement;
+    const win = view();
+    const signal = lifetime!;
     if (!win || signal.aborted) return;
-    root.addEventListener('touchmove', this.#hold, { passive: false, signal });
+    root.addEventListener('touchmove', holdTouch, { passive: false, signal });
     const passive = { capture: true, passive: true, signal };
     root.addEventListener(
       'pointerdown',
       (event) => {
-        if (event.button !== 0 || event.isPrimary === false || this.#root !== (root as unknown))
+        if (event.button !== 0 || event.isPrimary === false || element !== (root as unknown))
           return;
         const box = root.getBoundingClientRect();
-        const { width = 0 } = this.#side();
-        const zoom = box.width / (width * Math.max(this.#state.position, 0.01)) || 1;
+        const { width = 0 } = dimensions();
+        const zoom = box.width / (width * Math.max(state.position, 0.01)) || 1;
         const from = { x: event.clientX, y: event.clientY };
-        this.#contact = {
+        activeContact = {
           id: event.pointerId,
           from,
           at: from,
           middle: {
-            x: box.x + box.width / 2 - this.#pullX.position * zoom,
-            y: box.y + box.height / 2 - this.#pullY.position * zoom,
+            x: box.x + box.width / 2 - pullX.position * zoom,
+            y: box.y + box.height / 2 - pullY.position * zoom,
           },
           zoom: Number.isFinite(zoom) && zoom > 0 ? zoom : 1,
         };
         const end = new AbortController();
         const over = () => {
           end.abort();
-          if (this.#contact?.id !== event.pointerId) return;
-          this.#contact = null;
-          this.#touch(this.#light);
-          const later = this.#later;
-          this.#later = null;
+          if (activeContact?.id !== event.pointerId) return;
+          activeContact = null;
+          updateLight(lightStrength);
+          const later = deferredSync;
+          deferredSync = null;
           later?.();
-          this.#run();
+          run();
         };
         const on = { capture: true, passive: true, signal: end.signal };
         signal.addEventListener('abort', over, { once: true, signal: end.signal });
@@ -278,14 +305,14 @@ export class RootMotion {
           win.addEventListener(type, (last) => last.pointerId === event.pointerId && over(), on);
         const track = (event: Event) => {
           const pointer = event as PointerEvent;
-          const contact = this.#contact;
+          const contact = activeContact;
           if (!contact || pointer.pointerId !== contact.id) return;
           if (pointer.type !== 'pointermove') {
             if (pointer.target !== root) return;
             contact.left = pointer.type === 'pointerleave';
           }
           contact.at = { x: pointer.clientX, y: pointer.clientY };
-          if (this.#pull > 0 || this.#light > 0) this.#run();
+          if (pullStrength > 0 || lightStrength > 0) run();
         };
         win.addEventListener('pointermove', track, on);
         // 在原型的目标监听器同步提交释放前记录离界。enter/leave 不穿过 Shadow DOM。
@@ -301,8 +328,8 @@ export class RootMotion {
             over(),
           on
         );
-        this.#touch(this.#light);
-        if (this.#light > 0) this.#run();
+        updateLight(lightStrength);
+        if (lightStrength > 0) run();
       },
       passive
     );
@@ -313,9 +340,9 @@ export class RootMotion {
    * and the light.
    * This listener has to be there before the touch: browsers settle at its start who may stop them.
    */
-  readonly #hold = (event: TouchEvent): void => {
-    const contact = this.#contact;
-    if (!contact || (this.#pull <= 0 && this.#light <= 0) || !event.cancelable) return;
+  const holdTouch = (event: TouchEvent): void => {
+    const contact = activeContact;
+    if (!contact || (pullStrength <= 0 && lightStrength <= 0) || !event.cancelable) return;
     if (contact.keeps === undefined) {
       const [touch] = event.touches;
       if (!touch) return;
@@ -325,205 +352,204 @@ export class RootMotion {
       const across = Math.abs(x) > Math.abs(y);
       contact.keeps =
         event.touches.length === 1 &&
-        this.#moves() &&
-        !pans(this.#root!, across ? 'x' : 'y', across ? x : y);
+        moves() &&
+        !pans(element!, across ? 'x' : 'y', across ? x : y);
     }
     if (contact.keeps) event.preventDefault();
   };
 
-  #left(): boolean {
-    return this.#contact?.left === true && !(this.#root as Element).matches(':hover');
+  function left(): boolean {
+    return activeContact?.left === true && !(element as Element).matches(':hover');
   }
 
   /** The light is on while the part asks for it and a pointer is down. */
-  #touch(light: number): void {
-    this.#light = light;
-    const glow = this.#glow;
-    if (light > 0 && this.#contact && this.#root) {
-      if (this.#lit) return;
-      this.#lit = true;
-      const { width, height } = this.#side();
-      glow.press(light, Math.max(width, height));
-    } else if (this.#lit) {
-      this.#lit = false;
-      glow.release();
+  function updateLight(light: number): void {
+    lightStrength = light;
+    if (light > 0 && activeContact && element) {
+      if (illuminated) return;
+      illuminated = true;
+      const { width, height } = dimensions();
+      touchLight.press(light, Math.max(width, height));
+    } else if (illuminated) {
+      illuminated = false;
+      touchLight.release();
     } else return;
-    this.#run();
+    run();
   }
 
   /** The scheme that CSS gives the root. An open choice follows the preference. */
-  #dark(css: CSSStyleDeclaration | undefined): boolean {
+  function dark(css: CSSStyleDeclaration | undefined): boolean {
     const [scheme, other] = (css?.colorScheme ?? '').replace('only', '').trim().split(/\s+/);
     if (!other && (scheme === 'dark' || scheme === 'light')) return scheme === 'dark';
-    return this.#window?.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
+    return view()?.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
   }
 
   /** Way of the finger from the pressed point, in layout px. */
-  #way(): Point {
-    const { from, at, zoom } = this.#contact!;
+  function direction(): Point {
+    const { from, at, zoom } = activeContact!;
     return { x: (at.x - from.x) / zoom, y: (at.y - from.y) / zoom };
   }
 
   /** Where the root is led to now. */
-  #lead(): Point {
-    if (!this.#contact || this.#pull <= 0) return { x: 0, y: 0 };
-    const { width, height } = this.#side();
+  function displacement(): Point {
+    if (!activeContact || pullStrength <= 0) return { x: 0, y: 0 };
+    const { width, height } = dimensions();
     const give = touchGive(width, height);
-    this.#back = touchBack(Math.max(width, height));
-    const way = this.#way();
-    const { from, middle, zoom } = this.#contact;
+    back = touchBack(Math.max(width, height));
+    const way = direction();
+    const { from, middle, zoom } = activeContact;
     const lead = (d: number, side: number, start: number) =>
-      this.#pull * touchPull(d, side, side * this.#target, give, start / zoom);
+      pullStrength * touchPull(d, side, side * targetScale, give, start / zoom);
     return {
       x: lead(way.x, width, from.x - middle.x),
       y: lead(way.y, height, from.y - middle.y),
     };
   }
 
-  #side(): { width: number; height: number } {
-    const { offsetWidth = 0, offsetHeight = 0 } = this.#root as unknown as Partial<HTMLElement>;
+  function dimensions(): { width: number; height: number } {
+    const { offsetWidth = 0, offsetHeight = 0 } = element as unknown as Partial<HTMLElement>;
     return { width: offsetWidth, height: offsetHeight };
   }
 
   /** Reads the layout size, which no transform changes, and only while there is growth. */
-  #aim(): number {
+  function aim(): number {
     let side = 0;
-    if (this.#grow !== 0) {
-      const { width, height } = this.#side();
+    if (growth !== 0) {
+      const { width, height } = dimensions();
       side = Math.max(width, height);
-      this.#back = touchBack(side);
+      back = touchBack(side);
       // The way back to the laid-out size keeps the shares of the growth.
-      const across = ((this.#growAcross ?? NaN) * side) / Math.min(width, height) / this.#grow;
+      const across = ((crossGrowth ?? NaN) * side) / Math.min(width, height) / growth;
       const other = Number.isFinite(across) ? across : 1;
-      this.#lean = width < height ? { x: other, y: 1 } : { x: 1, y: other };
+      lean = width < height ? { x: other, y: 1 } : { x: 1, y: other };
     }
-    const size = this.#scale * (side > 0 ? 1 + this.#grow / side : 1);
+    const size = scaleFactor * (side > 0 ? 1 + growth / side : 1);
     return Number.isFinite(size) && size >= 0 ? size : 1;
   }
 
-  get #window(): Window | null {
-    return this.#root?.ownerDocument.defaultView ?? null;
+  function view(): Window | null {
+    return element?.ownerDocument.defaultView ?? null;
   }
 
-  #springs(): boolean {
+  function springs(): boolean {
     return (
-      validSpring(this.#spring) &&
-      typeof this.#window?.requestAnimationFrame === 'function' &&
-      this.#root!.ownerDocument.visibilityState !== 'hidden'
+      validSpring(sizeSpring) &&
+      typeof view()?.requestAnimationFrame === 'function' &&
+      element!.ownerDocument.visibilityState !== 'hidden'
     );
   }
 
-  #moves(): boolean {
+  function moves(): boolean {
     return (
-      this.#springs() &&
-      this.#window!.matchMedia?.('(prefers-reduced-motion: no-preference)').matches === true
+      springs() && view()!.matchMedia?.('(prefers-reduced-motion: no-preference)').matches === true
     );
   }
 
-  readonly #step = (): void => {
-    this.#frame = null;
-    if (!this.#root) return;
-    const now = this.#window!.performance.now();
-    const seconds = Math.max(0, now - this.#time) / 1000;
-    this.#time = now;
-    if (this.#contact) {
-      const way = this.#way();
-      this.#glow.reach(Math.hypot(way.x, way.y));
+  const advanceFrame = (): void => {
+    frame = null;
+    if (!element) return;
+    const now = view()!.performance.now();
+    const seconds = Math.max(0, now - time) / 1000;
+    time = now;
+    if (activeContact) {
+      const way = direction();
+      touchLight.reach(Math.hypot(way.x, way.y));
     }
-    this.#glow.advance(seconds);
-    const lead = this.#moves() ? this.#lead() : null;
-    this.#fade =
-      this.#springs() && this.#fades()
-        ? advanceSpring(this.#fade, this.#opacity, this.#spring, seconds)
-        : { position: this.#opacity, velocity: 0 };
-    if (this.#gone()) this.#fade = { position: 0, velocity: 0 };
+    touchLight.advance(seconds);
+    const lead = moves() ? displacement() : null;
+    fadeState =
+      springs() && fades()
+        ? advanceSpring(fadeState, targetOpacity, sizeSpring, seconds)
+        : stillAt(targetOpacity);
+    if (gone()) fadeState = STILL;
     if (lead) {
       // Size and place of a long shape come back together, calmer than a short one.
-      const calm = this.#pulls && this.#grow === 0 && this.#back === TOUCH.pullBack.long;
-      const size = calm ? this.#back : this.#spring;
-      this.#state = advanceSpring(this.#state, this.#target, size, seconds);
+      const calm = pulls && growth === 0 && back === TOUCH.pullBack.long;
+      const size = calm ? back : sizeSpring;
+      state = advanceSpring(state, targetScale, size, seconds);
       // Speed stays when the spring changes, so a flick carries on for a moment.
-      const spring = this.#contact && this.#pull > 0 ? TOUCH.pullSpring : this.#back;
-      this.#pullX = advanceSpring(this.#pullX, lead.x, spring, seconds);
-      this.#pullY = advanceSpring(this.#pullY, lead.y, spring, seconds);
+      const spring = activeContact && pullStrength > 0 ? TOUCH.pullSpring : back;
+      pullX = advanceSpring(pullX, lead.x, spring, seconds);
+      pullY = advanceSpring(pullY, lead.y, spring, seconds);
     }
     const still =
       !lead ||
-      (isAtRest(this.#state, this.#target, AT_REST) &&
-        isAtRest(this.#pullX, lead.x, PULL_AT_REST) &&
-        isAtRest(this.#pullY, lead.y, PULL_AT_REST));
-    if (this.#gone() || (still && !this.#fades())) {
-      this.#rest(lead ?? { x: 0, y: 0 });
-      this.#arrive();
-      if (!this.#glow.moves) return;
+      (isAtRest(state, targetScale, AT_REST) &&
+        isAtRest(pullX, lead.x, PULL_AT_REST) &&
+        isAtRest(pullY, lead.y, PULL_AT_REST));
+    if (gone() || (still && !fades())) {
+      rest(lead ?? { x: 0, y: 0 });
+      arrive();
+      if (!touchLight.moves) return;
     } else if (!lead) {
-      this.#state = { position: this.#target, velocity: 0 };
-      this.#pullX = this.#pullY = STILL;
-      this.#paint();
-    } else this.#paint();
-    if (this.#root) this.#run(false);
+      state = stillAt(targetScale);
+      pullX = pullY = STILL;
+      paint();
+    } else paint();
+    if (element) run(false);
   };
 
-  #rest(lead: Point): void {
-    this.#state = { position: this.#target, velocity: 0 };
-    this.#fade = { position: this.#opacity, velocity: 0 };
-    this.#pullX = { position: lead.x, velocity: 0 };
-    this.#pullY = { position: lead.y, velocity: 0 };
-    this.#paint();
+  function rest(lead: Point): void {
+    state = stillAt(targetScale);
+    fadeState = stillAt(targetOpacity);
+    pullX = stillAt(lead.x);
+    pullY = stillAt(lead.y);
+    paint();
   }
 
-  #cancel(): void {
-    if (this.#frame !== null) this.#window?.cancelAnimationFrame(this.#frame);
-    this.#frame = null;
+  function cancel(): void {
+    if (frame !== null) view()?.cancelAnimationFrame(frame);
+    frame = null;
   }
 
-  #settle(): void {
-    this.#cancel();
-    this.#rest({ x: 0, y: 0 });
-    this.#arrive();
-    if (this.#glow.moves) this.#run();
+  function settle(): void {
+    cancel();
+    rest({ x: 0, y: 0 });
+    arrive();
+    if (touchLight.moves) run();
   }
 
-  #paint(): void {
-    const size = Math.max(0, this.#state.position);
-    const pull = { x: this.#pullX.position, y: this.#pullY.position };
-    const lit = this.#glow.on;
+  function paint(): void {
+    const size = Math.max(0, state.position);
+    const dx = pullX.position;
+    const dy = pullY.position;
+    const lit = touchLight.on;
     // Consume any authored changes before writing the motion's own inline styles.
-    const changed = !!this.#colors?.takeRecords().length;
-    if (!lit) this.#unlight();
-    const fade = Math.min(1, Math.max(0, this.#fade.position));
-    if (size === 1 && pull.x === 0 && pull.y === 0 && !lit && fade === 1) return this.#restore();
-    if (fade !== 1 || this.#written.has('opacity')) this.#write('opacity', String(short(fade)));
-    if (!this.#written.has('scale')) this.#readPlace();
+    const changed = !!colors?.takeRecords().length;
+    if (!lit) unlight();
+    const fade = Math.min(1, Math.max(0, fadeState.position));
+    if (size === 1 && dx === 0 && dy === 0 && !lit && fade === 1) return restore();
+    if (fade !== 1 || applied.has('opacity')) write('opacity', String(short(fade)));
+    if (!applied.has('scale')) readPlace();
     // The body stretches along the pull and gives way across it. Its area stays the same.
-    const { x: wide, y: tall } = this.#lean;
+    const { x: wide, y: tall } = lean;
     let across = 1 + (size - 1) * wide;
     let down = 1 + (size - 1) * tall;
-    if (pull.x !== 0 || pull.y !== 0) {
-      const { width, height } = this.#side();
-      const a = 1 + Math.abs(pull.x) / (width * across) || 1;
-      const b = 1 + Math.abs(pull.y) / (height * down) || 1;
+    if (dx !== 0 || dy !== 0) {
+      const { width, height } = dimensions();
+      const a = 1 + Math.abs(dx) / (width * across) || 1;
+      const b = 1 + Math.abs(dy) / (height * down) || 1;
       across = (across * a) / b;
       down = (down * b) / a;
     }
-    this.#write('scale', across === down ? String(short(size)) : `${short(across)} ${short(down)}`);
+    write('scale', across === down ? String(short(size)) : `${short(across)} ${short(down)}`);
     // CSS applies `scale` outside `transform`, so it would also stretch a translation in there.
-    const { translate, x, y } = this.#place;
-    if (x !== 0 || y !== 0 || pull.x !== 0 || pull.y !== 0 || this.#written.has('translate')) {
+    const { translate, x, y } = placement;
+    if (x !== 0 || y !== 0 || dx !== 0 || dy !== 0 || applied.has('translate')) {
       const [ownX = '0px', ownY = '0px'] = translate === 'none' ? [] : translate.split(' ');
       const shift = (own: string, by: number) => `calc(${own} + ${short(by)}px)`;
-      this.#write(
+      write(
         'translate',
-        `${shift(ownX, (1 - across) * x + pull.x)} ${shift(ownY, (1 - down) * y + pull.y)}`
+        `${shift(ownX, (1 - across) * x + dx)} ${shift(ownY, (1 - down) * y + dy)}`
       );
     }
-    if (lit && this.#root) this.#shine(changed);
+    if (lit && element) shine(changed);
   }
 
-  #watchLight(): void {
-    const root = this.#root!;
-    const refresh = () => this.#shine(true);
-    const observer = (this.#colors = new MutationObserver(refresh));
+  function watchLight(): void {
+    const root = element!;
+    const refresh = () => shine(true);
+    const observer = (colors = new MutationObserver(refresh));
     const attributeFilter = ['data-pui-style', 'class', 'style', 'data-theme', 'color-scheme'];
     // The scheme and palette can be inherited, including across a shadow boundary.
     for (
@@ -533,151 +559,150 @@ export class RootMotion {
     ) {
       observer.observe(node, { attributeFilter });
     }
-    const scheme = this.#window?.matchMedia?.('(prefers-color-scheme: dark)');
+    const scheme = view()?.matchMedia?.('(prefers-color-scheme: dark)');
     scheme?.addEventListener?.('change', refresh);
-    const stop = watchGlassFill(root, { refresh, unlitColor: () => this.#unlitColor() });
-    this.#stopLight = () => {
+    const stop = watchGlassFill(root, { refresh, unlitColor });
+    stopLight = () => {
       observer.disconnect();
-      this.#colors = undefined;
+      colors = undefined;
       scheme?.removeEventListener?.('change', refresh);
       stop();
     };
   }
 
-  #shine(changed: boolean): void {
-    if (!this.#stopLight || changed) {
+  function shine(changed: boolean): void {
+    if (!stopLight || changed) {
       // Read the cascade without our previous mix. Restore the new mix before the browser paints,
       // even if the click or a theme change arrives after the last animation callback.
-      if (!this.#stopLight) this.#watchLight();
-      this.#giveBackColor();
-      const root = this.#root!;
-      this.#colorPriority = root.style.getPropertyPriority('color');
-      const css = this.#window?.getComputedStyle?.(root);
-      this.#label = css?.color ?? '';
-      this.#glow.look = readTouchLook(root, css?.backgroundColor ?? '', this.#dark(css));
+      if (!stopLight) watchLight();
+      giveBackColor();
+      const root = element!;
+      colorPriority = root.style.getPropertyPriority('color');
+      const css = view()?.getComputedStyle?.(root);
+      label = css?.color ?? '';
+      touchLight.look = readTouchLook(root, css?.backgroundColor ?? '', dark(css));
     }
-    const { width, height } = this.#side();
-    const contact = this.#contact;
+    const { width, height } = dimensions();
+    const contact = activeContact;
     if (contact) {
       const { at, middle, zoom } = contact;
       const place = (way: number, side: number) =>
         Math.min(side, Math.max(0, side / 2 + way / zoom || 0));
       // The spot is part of the body. It stays on its place of the material while the body grows.
-      this.#spot = { x: place(at.x - middle.x, width), y: place(at.y - middle.y, height) };
+      spot = { x: place(at.x - middle.x, width), y: place(at.y - middle.y, height) };
     }
-    const glow = this.#glow;
     showTouchLight(
-      this.#root! as unknown as HTMLElement,
-      glow.paint(this.#spot.x, this.#spot.y, Math.min(width, height))
+      element! as unknown as HTMLElement,
+      touchLight.paint(spot.x, spot.y, Math.min(width, height))
     );
-    if (this.#label) {
-      const { solid, white } = glow.label;
-      this.#write(
+    if (label) {
+      const { solid, white } = touchLight.label;
+      write(
         'color',
-        `color-mix(in srgb, color-mix(in srgb, ${this.#label}, white ${short(100 * white)}%) ${short(100 * solid)}%, transparent)`
+        `color-mix(in srgb, color-mix(in srgb, ${label}, white ${short(100 * white)}%) ${short(100 * solid)}%, transparent)`
       );
     }
     // Ignore the scale, spot and label just written by this paint.
-    this.#colors?.takeRecords();
+    colors?.takeRecords();
   }
 
-  #unlight(): void {
-    if (!this.#stopLight) return;
-    this.#stopLight();
-    this.#stopLight = undefined;
-    this.#label = '';
-    showTouchLight(this.#root! as unknown as HTMLElement, null);
-    this.#giveBackColor();
+  function unlight(): void {
+    if (!stopLight) return;
+    stopLight();
+    stopLight = undefined;
+    label = '';
+    showTouchLight(element! as unknown as HTMLElement, null);
+    giveBackColor();
   }
 
-  #suspendColor(): string | undefined {
-    const written = this.#written.get('color');
-    const style = this.#root!.style;
+  function suspendColor(): string | undefined {
+    const claim = applied.get('color');
+    const style = element!.style;
     if (
-      written === undefined ||
-      style.getPropertyValue('color') !== written ||
+      !claim ||
+      style.getPropertyValue('color') !== claim.written ||
       style.getPropertyPriority('color')
     )
       return;
-    const before = this.#baseline.get('color');
-    if (before) style.setProperty('color', before, this.#colorPriority);
+    const before = claim.baseline;
+    if (before) style.setProperty('color', before, colorPriority);
     else style.removeProperty('color');
-    return written;
+    return claim.written;
   }
 
-  #unlitColor(): string | undefined {
-    const written = this.#suspendColor();
+  function unlitColor(): string | undefined {
+    const written = suspendColor();
     if (written === undefined) return;
     try {
       // A theme or class change may precede delivery of the mutation observer.
-      return this.#window?.getComputedStyle(this.#root!).color;
+      return view()?.getComputedStyle(element!).color;
     } finally {
-      this.#put('color', written);
+      put('color', written);
     }
   }
 
-  #giveBackColor(): void {
-    this.#suspendColor();
-    this.#written.delete('color');
-    this.#baseline.delete('color');
+  function giveBackColor(): void {
+    suspendColor();
+    applied.delete('color');
   }
 
   /** Reads the element's own values while ours are absent. */
-  #readPlace(): void {
-    const win = this.#window;
+  function readPlace(): void {
+    const win = view();
     if (!win?.getComputedStyle) return;
-    const style = this.#root!.style;
-    const ours = this.#written.get('translate');
-    if (ours !== undefined) this.#put('translate', this.#baseline.get('translate') ?? '');
-    const own = win.getComputedStyle(this.#root!);
+    const style = element!.style;
+    const ours = applied.get('translate');
+    if (ours) put('translate', ours.baseline);
+    const own = win.getComputedStyle(element!);
     const matrix = /^matrix(3d)?\((.+)\)$/.exec(own.transform ?? '');
     const parts = matrix?.[2]!.split(',').map(Number) ?? [];
     const at = matrix?.[1] ? 12 : 4;
-    this.#place = { translate: own.translate || 'none', x: parts[at] ?? 0, y: parts[at + 1] ?? 0 };
-    if (ours !== undefined) style.setProperty('translate', ours);
+    placement = { translate: own.translate || 'none', x: parts[at] ?? 0, y: parts[at + 1] ?? 0 };
+    if (ours) style.setProperty('translate', ours.written);
   }
 
-  #put(name: Owned, value: string): void {
-    const style = this.#root!.style;
+  function put(name: Owned, value: string): void {
+    const style = element!.style;
     if (value) style.setProperty(name, value);
     else style.removeProperty(name);
   }
 
-  #write(name: Owned, value: string): void {
-    if (!this.#root) return;
-    const style = this.#root.style;
-    const written = this.#written.get(name);
+  function write(name: Owned, value: string): void {
+    if (!element) return;
+    const style = element.style;
+    const claim = applied.get(name);
+    const current = style.getPropertyValue(name);
     // Somebody else set the property: it stays theirs until the next attachment.
-    if (written !== undefined && style.getPropertyValue(name) !== written) {
-      this.#written.delete(name);
-      return this.#release();
+    if (claim && current !== claim.written) {
+      applied.delete(name);
+      return release();
     }
-    if (written === undefined) this.#baseline.set(name, style.getPropertyValue(name));
     style.setProperty(name, value);
-    this.#written.set(name, style.getPropertyValue(name));
+    const written = style.getPropertyValue(name);
+    if (claim) claim.written = written;
+    else applied.set(name, { baseline: current, written });
   }
 
-  #restore(): void {
-    for (const [name, written] of this.#written)
-      if (this.#root!.style.getPropertyValue(name) === written)
-        this.#put(name, this.#baseline.get(name) ?? '');
-    this.#written.clear();
-    this.#baseline.clear();
+  function restore(): void {
+    for (const [name, { baseline, written }] of applied)
+      if (element!.style.getPropertyValue(name) === written) put(name, baseline);
+    applied.clear();
   }
 
-  #release(): void {
-    this.#cancel();
-    this.#arrive();
-    this.#contact = null;
-    this.#lit = false;
-    this.#glow.clear();
-    this.#pullX = this.#pullY = STILL;
-    if (this.#root) {
-      this.#unlight();
-      this.#restore();
+  function release(): void {
+    cancel();
+    arrive();
+    activeContact = null;
+    illuminated = false;
+    touchLight.clear();
+    pullX = pullY = STILL;
+    if (element) {
+      unlight();
+      restore();
     }
-    this.#root = null;
+    element = null;
     // 离界后卸载时仍需提交延后的输入，避免下次挂载沿用按住时的值。
-    this.#later?.();
+    deferredSync?.();
   }
+  return { attach, sync, settled };
 }

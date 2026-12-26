@@ -385,26 +385,34 @@ export class HostRoot {
   }
 
   #dress(): void {
-    const list = this.#el.classList;
     const added = this.#added;
-    const own = Array.from(list).filter((token) => !added.has(token));
+    const live = new Set(this.#el.classList);
     const wanted = new Set(this.#classes);
-    if (this.#classes && ![...own, ...wanted].some(isDisplayUtilityClass)) {
+    if (
+      this.#classes &&
+      !this.#classes.some(isDisplayUtilityClass) &&
+      ![...live].some((token) => !added.has(token) && isDisplayUtilityClass(token))
+    ) {
       addDisplayRule(this.#el.ownerDocument);
       wanted.add(HOST_DISPLAY_CLASS);
     }
-    this.#write(() => {
-      for (const token of added)
-        if (!wanted.has(token)) {
-          added.delete(token);
-          list.remove(token);
-        }
-      for (const token of wanted)
-        if (!list.contains(token)) {
-          added.add(token);
-          list.add(token);
-        }
-    });
+    // Preserve the live order and ownership of caller classes, including overlaps.
+    // Serialize once, only if the same removals and additions would change the list.
+    let changed = false;
+    for (const token of added) {
+      if (!wanted.has(token)) {
+        added.delete(token);
+        if (live.delete(token)) changed = true;
+      }
+    }
+    for (const token of wanted) {
+      if (!live.has(token)) {
+        added.add(token);
+        live.add(token);
+        changed = true;
+      }
+    }
+    if (changed) this.#set('class', [...live].join(' '));
   }
 
   /** Undefined leaves the name to the caller. */

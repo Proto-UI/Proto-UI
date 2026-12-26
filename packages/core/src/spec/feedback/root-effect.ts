@@ -3,7 +3,7 @@ import {
   classifyTwTokenApplicationRoleV0,
   type TwTokenApplicationRoleResolution,
 } from './application-role.ts';
-import { mergeTwTokensV0 } from './semantic-merge.ts';
+import { getSemanticGroupKeyV0 } from './semantic-merge.ts';
 import { assertTwTokenV0 } from './tokens.ts';
 
 export type RootStyleOrigin = 'setup' | 'rule' | 'runtime';
@@ -64,10 +64,11 @@ export function readRootStyleEntries(
 
 /** Existing physical-token group semantics; only the winning entry gains transport. */
 export function mergeRootStyleEntries(entries: readonly RootStyleEntry[]): RootStyleEntry[] {
-  const byToken = new Map(entries.map((entry) => [entry.token, entry]));
-  return mergeTwTokensV0(entries.map((entry) => entry.token)).tokens.map(
-    (token) => byToken.get(token)!
-  );
+  const groups = new Map<string, RootStyleEntry>();
+  for (const entry of entries) {
+    if (entry.token) groups.set(getSemanticGroupKeyV0(entry.token), entry);
+  }
+  return [...groups.values()];
 }
 
 /** Resolve author roles before Web selector lowering, retaining exact physical output. */

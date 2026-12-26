@@ -2,16 +2,34 @@
 // packages/prototypes/duostrap/src/toggle/toggle.proto.ts
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
-import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{hasVueProp,omittedInput,presentInput,
-prevProp,readBool,readCallback,readFallbackEnum,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const Vue=runtime;
-function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function init_active(active_3,defaultActive_2){
-const controlled=active_3;return controlled.kind==="present"?controlled.value:defaultActive_2}function preventDefault(focused_2,disabled_3,event){
-return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map([["default","px-[12px] py-[4px] rounded-[4px] text-[14px]"],["large",
-"px-[19px] py-[11px] text-[17.5px] rounded-[6px]"],["small","px-[10px] py-[2px] text-[11.9px] rounded-[3px]"],["mini","px-[6px] py-[\
-0px] text-[10.5px] rounded-[3px]"]]),DuostrapToggleKey=Symbol(),readDuostrapToggleOwner=vm=>vm[DuostrapToggleKey];return Vue.extend(
-{name:"DuostrapToggle",props:{active:{type:null,default:void 0},defaultActive:{type:null,default:!1},disabled:{type:null,default:!1},
-variant:{type:null,default:void 0},size:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},styleProjection:{type:null,
-default:void 0},instanceAssociations:{type:null,default:void 0}},data(){const $vm=this,$readInputs=retainInputs($prev=>({active:$vm.
+import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";import{hasVueProp,omittedInput,presentInput,prevProp,readBool,
+readCallback,readFallbackEnum,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const Vue=runtime;function sameData0(a,b){
+return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function init_active(active_3,defaultActive_2){const controlled=active_3;
+return controlled.kind==="present"?controlled.value:defaultActive_2}function preventDefault(focused_2,disabled_3,event){return!disabled_3&&
+focused_2&&event.key===" "}const $tw=new Map([["default",[16,17,18,19]],["large",[20,21,22,23]],["small",[24,25,26,27]],["mini",[28,
+29,30,27]]]),$tokens=["inline-flex","shrink-0","items-center","justify-center","gap-1","border","font-sans","font-normal","leading-[\
+20px]","text-center","align-middle","whitespace-nowrap","select-none","cursor-pointer","transition-none","shadow-[inset_0_1px_0_rgb(\
+255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]","px-[12px]","py-[4px]","rounded-[4px]","text-[14px]","px-[19px]","py-[11px]","text-[17.5p\
+x]","rounded-[6px]","px-[10px]","py-[2px]","text-[11.9px]","rounded-[3px]","px-[6px]","py-[0px]","text-[10.5px]","text-paint-[#fff_0\
+_-1px_0_rgb(0_0_0/25%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]","text-paint-[#333_0_1px_1px_rgb(255_\
+255_255/75%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]","transition-[background-position]","duration-100","ea\
+se-linear","bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]","bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]","\
+bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]","bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]","bg-[#222_none_0_-15px\
+_repeat-x]","bg-[#222_none_0_0_repeat-x]","bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]","bg-[#49afcd_linear-gradi\
+ent(#5bc0de,#2f96b4)_0_0_repeat-x]","bg-[#2f96b4_none_0_-15px_repeat-x]","bg-[#2f96b4_none_0_0_repeat-x]","bg-[#51a351_linear-gradie\
+nt(#62c462,#51a351)_0_-15px_repeat-x]","bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]","bg-[#51a351_none_0_-15px_repeat\
+-x]","bg-[#51a351_none_0_0_repeat-x]","bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]","bg-[#da4f49_linear-gradient(\
+#ee5f5b,#bd362f)_0_0_repeat-x]","bg-[#bd362f_none_0_-15px_repeat-x]","bg-[#bd362f_none_0_0_repeat-x]","bg-[#f89406_linear-gradient(#\
+fbb450,#f89406)_0_-15px_repeat-x]","bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]","bg-[#f89406_none_0_-15px_repeat-x]",
+"bg-[#f89406_none_0_0_repeat-x]","bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]","bg-[#006dcc_linear-gradient(#08c,#04c)_0_0\
+_repeat-x]","bg-[#04c_none_0_-15px_repeat-x]","bg-[#04c_none_0_0_repeat-x]","bg-[#e6e6e6_none_0_-15px_repeat-x]","bg-[#e6e6e6_none_0\
+_0_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]","outline-none","ring-2","ring-ring","ring-offset-2",
+"ring-offset-background","forced-colors-focus-outline","opacity-65","pointer-events-none","cursor-default","shadow-none"],$groups=[0,
+1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,16,17,19,18,16,17,19,18,16,17,19,20,21,20,21,14,22,23,24,24,24,24,24,24,24,24,24,24,
+24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,15,25,26,27,28,29,30,31,32,13,15],DuostrapToggleKey=Symbol(),readDuostrapToggleOwner=vm=>vm[DuostrapToggleKey];
+return Vue.extend({name:"DuostrapToggle",props:{active:{type:null,default:void 0},defaultActive:{type:null,default:!1},disabled:{type:null,
+default:!1},variant:{type:null,default:void 0},size:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},styleProjection:{
+type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},data(){const $vm=this,$readInputs=retainInputs($prev=>({active:$vm.
 active===void 0?omittedInput:presentInput(readBool($vm.active,"DuostrapToggle.active")),defaultActive:$vm.defaultActive===void 0?!1:
 readBool($vm.defaultActive,"DuostrapToggle.defaultActive"),disabled:$vm.disabled===void 0?!1:readBool($vm.disabled,"DuostrapToggle.d\
 isabled"),variant:readFallbackEnum(hasVueProp($vm.$options.propsData,"variant"),$vm.variant,prevProp($prev,"variant"),"default",["de\
@@ -59,73 +77,58 @@ commit:[()=>{observeNativeAction(activate())}]},()=>!stateCell_2.value["st_disab
 activation:!1},(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st_disabled:4"]||($focusTarget.focusSelf({reason:src==="poin\
 ter"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.value["st_disabled:4"]||observeNativeAction(activate())))},
 $triggerRoute)},()=>observeCallback(clearTransient(dispatchViewCleanup)));return Object.defineProperty($vm,DuostrapToggleKey,{value:{
-render:h=>{const $renderInputs=$owner.read(),$t=[];$t.push(..."inline-flex shrink-0 items-center justify-center gap-1 border font-sa\
-ns font-normal leading-[20px] text-center align-middle whitespace-nowrap select-none cursor-pointer transition-none shadow-[inset_0_\
-1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]".split(" "));const $m=$tw.get($renderInputs.size);return $m&&$t.push(...$m.split(
-" ")),$renderInputs.variant==="default"?$t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0\
-/10%)_#b3b3b3_rgb(0_0_0/10%)]"):$t.push("text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0\
-/25%)_rgb(0_0_0/10%)]"),stateCell_2.value["st_disabled:4"]||((stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&
-$t.push("transition-[background-position]","duration-100","ease-linear"),$renderInputs.variant==="default"&&(stateCell_2.value["st_p\
-ressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#f\
-5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]"):(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push("\
-bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]")))),$renderInputs.variant==="default"?stateCell_2.value["st_disabled:4"]||
-(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focu\
-sed:10"]?$t.push("bg-[#e6e6e6_none_0_0_repeat-x]"):(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&(stateCell_2.
-value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]"):$renderInputs.variant==="pri\
-mary"?(stateCell_2.value["st_disabled:4"]||stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["\
-st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]"):(stateCell_2.value["\
-st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]")),stateCell_2.value["\
+render:h=>{const $renderInputs=$owner.read(),$t=[];$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15);const $m=$tw.get($renderInputs.size);
+$m&&$t.push(...$m),$renderInputs.variant==="default"?$t.push(33,34):$t.push(31,32),stateCell_2.value["st_disabled:4"]||((stateCell_2.
+value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push(35,36,37),$renderInputs.variant==="default"&&(stateCell_2.value["s\
+t_pressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(39):
+(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push(38)))),$renderInputs.variant==="default"?stateCell_2.
+value["st_disabled:4"]||(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.
+value["st_focused:10"]?$t.push(65):(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&(stateCell_2.value["st_hov\
+ered:6"]||stateCell.value["st_focused:10"])&&$t.push(64):$renderInputs.variant==="primary"?(stateCell_2.value["st_disabled:4"]||stateCell_2.
+value["st_pressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(
+61):(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push(60)),stateCell_2.value["st_disabled:4"]||(stateCell_2.
+value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(
+63):(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&(stateCell_2.value["st_hovered:6"]||stateCell.value["st_f\
+ocused:10"])&&$t.push(62)):$renderInputs.variant==="warning"?(stateCell_2.value["st_disabled:4"]||stateCell_2.value["st_pressed:8"]||
+stateCell_2.value["st_active:1"]||(!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(57):(stateCell_2.value["\
+st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push(56)),stateCell_2.value["st_disabled:4"]||(stateCell_2.value["st_pressed:8"]||
+stateCell_2.value["st_active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(59):(stateCell_2.value["\
+st_pressed:8"]||stateCell_2.value["st_active:1"])&&(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push(58)):
+$renderInputs.variant==="danger"?(stateCell_2.value["st_disabled:4"]||stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_activ\
+e:1"]||(!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(53):(stateCell_2.value["st_hovered:6"]||stateCell.
+value["st_focused:10"])&&$t.push(52)),stateCell_2.value["st_disabled:4"]||(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_\
+active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(55):(stateCell_2.value["st_pressed:8"]||stateCell_2.
+value["st_active:1"])&&(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push(54)):$renderInputs.variant==="\
+success"?(stateCell_2.value["st_disabled:4"]||stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["\
+st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(49):(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&
+$t.push(48)),stateCell_2.value["st_disabled:4"]||(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&!stateCell_2.
+value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(51):(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_activ\
+e:1"])&&(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push(50)):$renderInputs.variant==="info"?(stateCell_2.
+value["st_disabled:4"]||stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["st_hovered:6"]&&!stateCell.
+value["st_focused:10"]?$t.push(45):(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push(44)),stateCell_2.value["\
 st_disabled:4"]||(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.
-value["st_focused:10"]?$t.push("bg-[#04c_none_0_0_repeat-x]"):(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&
-(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#04c_none_0_-15px_repeat-x]")):$renderInputs.variant===
-"warning"?(stateCell_2.value["st_disabled:4"]||stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["\
-st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]"):(stateCell_2.
-value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]")),
-stateCell_2.value["st_disabled:4"]||(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&!stateCell_2.value["st_ho\
-vered:6"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#f89406_none_0_0_repeat-x]"):(stateCell_2.value["st_pressed:8"]||stateCell_2.
-value["st_active:1"])&&(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#f89406_none_0_-15px_repe\
-at-x]")):$renderInputs.variant==="danger"?(stateCell_2.value["st_disabled:4"]||stateCell_2.value["st_pressed:8"]||stateCell_2.value["\
-st_active:1"]||(!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#da4f49_linear-gradient(#ee5f5b,#\
-bd362f)_0_0_repeat-x]"):(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#bd362f_linear-gradient(\
-#ee5f5b,#bd362f)_0_-15px_repeat-x]")),stateCell_2.value["st_disabled:4"]||(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_\
-active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#bd362f_none_0_0_repeat-x]"):(stateCell_2.
-value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.
-push("bg-[#bd362f_none_0_-15px_repeat-x]")):$renderInputs.variant==="success"?(stateCell_2.value["st_disabled:4"]||stateCell_2.value["\
-st_pressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push("bg\
--[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]"):(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.
-push("bg-[#51a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]")),stateCell_2.value["st_disabled:4"]||(stateCell_2.value["st_p\
-ressed:8"]||stateCell_2.value["st_active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#5\
-1a351_none_0_0_repeat-x]"):(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&(stateCell_2.value["st_hovered:6"]||
-stateCell.value["st_focused:10"])&&$t.push("bg-[#51a351_none_0_-15px_repeat-x]")):$renderInputs.variant==="info"?(stateCell_2.value["\
-st_disabled:4"]||stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["st_hovered:6"]&&!stateCell.
-value["st_focused:10"]?$t.push("bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]"):(stateCell_2.value["st_hovered:6"]||stateCell.
-value["st_focused:10"])&&$t.push("bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]")),stateCell_2.value["st_disabled:4"]||
-(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focu\
-sed:10"]?$t.push("bg-[#2f96b4_none_0_0_repeat-x]"):(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&(stateCell_2.
-value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#2f96b4_none_0_-15px_repeat-x]")):$renderInputs.variant==="in\
-verse"&&(stateCell_2.value["st_disabled:4"]||stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["\
-st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]"):(stateCell_2.value["\
-st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]")),stateCell_2.value["\
-st_disabled:4"]||(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.
-value["st_focused:10"]?$t.push("bg-[#222_none_0_0_repeat-x]"):(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&
-(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#222_none_0_-15px_repeat-x]")),!stateCell_2.value["\
-st_disabled:4"]&&(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&$t.push("shadow-[inset_0_2px_4px_rgb(0_0_0/1\
-5%),0_1px_2px_rgb(0_0_0/5%)]"),stateCell.value["st_focusVisible:11"]&&$t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-o\
-ffset-background forced-colors-focus-outline".split(" ")),stateCell_2.value["st_disabled:4"]&&$t.push(..."opacity-65 pointer-events-\
-none cursor-default shadow-none".split(" ")),h("div",{class:mergeTwTokensV0($t).tokens.join(" "),style:readCallback($vm.styleProjection,
-"DuostrapToggle.styleProjection")?.(Object.freeze({active:stateCell_2.value["st_active:1"],disabled:stateCell_2.value["st_disabled:4"],
-hovered:stateCell_2.value["st_hovered:6"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_focusVisible:11"],
-pressed:stateCell_2.value["st_pressed:8"]})),attrs:{tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-pressed":stateCell_2.
-value["st_active:1"]?"true":"false","aria-disabled":stateCell_2.value["st_disabled:4"]?"true":"false","data-pui-a11y-actions":"activ\
-ate"}},[...$vm.$slots.default??[]])},handle:Object.freeze({get active(){return $owner.read(),stateCell_2.value["st_active:1"]},get disabled(){
-return $owner.read(),stateCell_2.value["st_disabled:4"]},get hovered(){return $owner.read(),stateCell_2.value["st_hovered:6"]},get focused(){
-return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:11"]},
-get pressed(){return $owner.read(),stateCell_2.value["st_pressed:8"]},focusSelf(options){$focusTarget.focusSelf(options)}}),created(){
-$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.active,previous_2=$before.
-disabled,changed=!sameData0(previous,$after.active),changed_2=previous_2!==$after.disabled;changed&&observeCallback(syncActive()),changed_2&&
-observeCallback(syncDisabled())}))),$vm.$watch(()=>[$vm.instanceAssociations,$vm.instanceAssociations?.controlLabel],()=>$labelParticipant.
-update($vm.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el)},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(
-null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.release()}}}}),{}},render(h){return readDuostrapToggleOwner(this).render(
-h)},computed:{handle(){return readDuostrapToggleOwner(this).handle}},created(){readDuostrapToggleOwner(this).created()},mounted(){readDuostrapToggleOwner(
-this).mounted()},activated(){readDuostrapToggleOwner(this).activated()},deactivated(){readDuostrapToggleOwner(this).deactivated()},beforeDestroy(){
-readDuostrapToggleOwner(this).beforeDestroy()}})}export{bind as default};
+value["st_focused:10"]?$t.push(47):(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&(stateCell_2.value["st_hov\
+ered:6"]||stateCell.value["st_focused:10"])&&$t.push(46)):$renderInputs.variant==="inverse"&&(stateCell_2.value["st_disabled:4"]||stateCell_2.
+value["st_pressed:8"]||stateCell_2.value["st_active:1"]||(!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(
+41):(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push(40)),stateCell_2.value["st_disabled:4"]||(stateCell_2.
+value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&!stateCell_2.value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(
+43):(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&(stateCell_2.value["st_hovered:6"]||stateCell.value["st_f\
+ocused:10"])&&$t.push(42)),!stateCell_2.value["st_disabled:4"]&&(stateCell_2.value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&
+$t.push(66),stateCell.value["st_focusVisible:11"]&&$t.push(67,68,69,70,71,72),stateCell_2.value["st_disabled:4"]&&$t.push(73,74,75,76);
+const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{class:[...$merged.values()].join(" "),
+style:readCallback($vm.styleProjection,"DuostrapToggle.styleProjection")?.(Object.freeze({active:stateCell_2.value["st_active:1"],disabled:stateCell_2.
+value["st_disabled:4"],hovered:stateCell_2.value["st_hovered:6"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["\
+st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:8"]})),attrs:{tabindex:String($renderInputs.disabled?-1:0),role:"button",
+"aria-pressed":stateCell_2.value["st_active:1"]?"true":"false","aria-disabled":stateCell_2.value["st_disabled:4"]?"true":"false","da\
+ta-pui-a11y-actions":"activate"}},[...$vm.$slots.default??[]])},handle:Object.freeze({get active(){return $owner.read(),stateCell_2.
+value["st_active:1"]},get disabled(){return $owner.read(),stateCell_2.value["st_disabled:4"]},get hovered(){return $owner.read(),stateCell_2.
+value["st_hovered:6"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.read(),
+stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:8"]},focusSelf(options){$focusTarget.
+focusSelf(options)}}),created(){$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.
+active,previous_2=$before.disabled,changed=!sameData0(previous,$after.active),changed_2=previous_2!==$after.disabled;changed&&observeCallback(
+syncActive()),changed_2&&observeCallback(syncDisabled())}))),$vm.$watch(()=>[$vm.instanceAssociations,$vm.instanceAssociations?.controlLabel],
+()=>$labelParticipant.update($vm.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el)},activated(){$viewEpoch($vm.$el)},
+deactivated(){$viewEpoch(null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.release()}}}}),{}},render(h){return readDuostrapToggleOwner(
+this).render(h)},computed:{handle(){return readDuostrapToggleOwner(this).handle}},created(){readDuostrapToggleOwner(this).created()},
+mounted(){readDuostrapToggleOwner(this).mounted()},activated(){readDuostrapToggleOwner(this).activated()},deactivated(){readDuostrapToggleOwner(
+this).deactivated()},beforeDestroy(){readDuostrapToggleOwner(this).beforeDestroy()}})}export{bind as default};

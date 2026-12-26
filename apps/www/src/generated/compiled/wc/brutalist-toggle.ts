@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, d
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type BrutalistToggleVariant = ("default" | "outline");
 type BrutalistToggleSize = ("default" | "sm" | "lg");
@@ -68,6 +68,8 @@ export interface BrutalistToggleProjection {
 export interface BrutalistToggleHandle extends BrutalistToggleProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150", "h-11", "min-w-11", "px-4", "text-sm", "h-9", "min-w-9", "px-2.5", "text-[0.8rem]", "h-10", "min-w-10", "px-3", "bg-main", "text-main-foreground", "shadow-[inset_0_0_0_2px_#000]", "bg-transparent", "bg-muted", "outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "opacity-50"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 18, 19, 20, 21, 18, 19, 20, 4, 5, 22, 4, 4, 23, 24, 25, 26, 27, 28, 29];
 type BrutalistToggleView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -541,37 +543,40 @@ class BrutalistToggle extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
             if (preference_reducedMotion === "no-preference")
-                $t.push("transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150");
+                $t.push(16, 17);
             if ($renderInputs.size === "default")
-                $t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer h-10 min-w-10 px-3 text-sm".split(" "));
+                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 26, 27, 28, 21);
             else if ($renderInputs.size === "sm")
-                $t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer h-9 min-w-9 px-2.5 text-[0.8rem]".split(" "));
+                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 22, 23, 24, 25);
             else if ($renderInputs.size === "lg")
-                $t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer h-11 min-w-11 px-4 text-sm".split(" "));
+                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 20, 21);
             if ($renderInputs.variant === "outline" && !active)
-                $t.push("bg-transparent");
+                $t.push(32);
             else if (active) {
-                $t.push("bg-main", "text-main-foreground");
+                $t.push(29, 30);
                 if (!pressed)
-                    $t.push("shadow-[inset_0_0_0_2px_#000]");
+                    $t.push(31);
             }
             if (!active) {
                 if (hovered && !pressed)
-                    $t.push("bg-muted", "text-foreground", "border-black");
+                    $t.push(33, 5, 3);
                 else if (pressed)
-                    $t.push("bg-main", "text-main-foreground", "border-black");
+                    $t.push(29, 30, 3);
             }
             else if (pressed)
-                $t.push("border-black", "shadow-[inset_0_0_0_2px_#000]");
+                $t.push(3, 31);
             if (focusVisible)
-                $t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                $t.push(34, 35, 36, 37, 38);
             if (disabled)
-                $t.push("pointer-events-none", "opacity-50");
+                $t.push(39, 40);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,

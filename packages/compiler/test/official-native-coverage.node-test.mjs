@@ -44,7 +44,6 @@ const both = [
     ),
   ]),
   'base/surface/root',
-  'base/drawer/header',
   'base/text/root',
   'brutalist/badge/root',
   'brutalist/card/content',
@@ -71,6 +70,7 @@ const both = [
   'shadcn/text/root',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/drawer/footer`,
+    `${library}/drawer/header`,
     `${library}/dropdown/shortcut`,
     `${library}/input-otp/separator`,
   ]),
@@ -174,7 +174,10 @@ const gpui = [
     `${library}/toast/title`,
   ]),
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
-  'duostrap/drawer/header',
+];
+const dialogCommands = [
+  ...['base', 'shadcn'].map((library) => `${library}/dialog/trigger`),
+  ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/dialog/close`),
 ];
 const targets = {
   gpui: {
@@ -194,6 +197,7 @@ const targets = {
     rejects: {
       'host-lowering': [
         ...checkboxGroupParts,
+        ...dialogCommands,
         ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
@@ -254,6 +258,7 @@ const targets = {
     rejects: {
       'host-lowering': [
         ...checkboxGroupParts,
+        ...dialogCommands,
         ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
@@ -438,7 +443,7 @@ const targets = {
         (library) => `${library}/tabs/trigger`
       ),
       'duostrap/collapsible/content',
-      'duostrap/drawer/header',
+      ...dialogCommands,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/async-region/root`,
         `${library}/dropdown/separator`,
@@ -482,6 +487,8 @@ const targets = {
         `${library}/textarea/root minLength`,
         `${library}/textarea/root wrap`,
       ]),
+      'base/dialog/trigger hasPopup',
+      'shadcn/dialog/trigger hasPopup',
       'shadcn/input-shell/control labelledBy',
       'shadcn/input-shell/control describedBy',
       'shadcn/input-shell/control minLength',
@@ -631,7 +638,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 515;
+const partCount = 524;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

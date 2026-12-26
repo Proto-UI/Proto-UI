@@ -2,25 +2,44 @@
 // packages/prototypes/duostrap/src/button/button.proto.ts
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
-import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{hasVueProp,prevProp,readBool,readCallback,
-readFallbackBool,readFallbackEnum,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const{defineComponent,
-getCurrentInstance,h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,shallowRef,watch}=runtime;function preventDefault(focused_2,disabled_3,event){
-return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map([["default","px-[12px] py-[4px] rounded-[4px] text-[14px]"],["large",
-"px-[19px] py-[11px] text-[17.5px] rounded-[6px]"],["small","px-[10px] py-[2px] text-[11.9px] rounded-[3px]"],["mini","px-[6px] py-[\
-0px] text-[10.5px] rounded-[3px]"]]);return defineComponent({name:"DuostrapButton",props:{disabled:{type:null,default:!1},variant:{type:null,
-default:void 0},size:{type:null,default:void 0},colorContext:{type:null,default:void 0},wrap:{type:null,default:void 0},puiTriggerParent:{
-type:null,default:void 0},styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},emits:{click:()=>!0},
-setup(props,{slots:$slots,emit:$emit,expose:$expose}){const $vueInst=getCurrentInstance();let $lastVnodeProps=$vueInst?.vnode.props;
-const $propTick=shallowRef(0),$readInputs=retainInputs($prev=>({disabled:props.disabled===void 0?!1:readBool(props.disabled,"Duostra\
-pButton.disabled"),variant:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"variant")),props.variant,prevProp($prev,
-"variant"),"default",["default","primary","warning","danger","success","info","inverse"]),size:readFallbackEnum(($propTick.value,hasVueProp(
-$vueInst?.vnode.props,"size")),props.size,prevProp($prev,"size"),"default",["default","large","small","mini"]),colorContext:readFallbackEnum(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"colorContext","color-context")),props.colorContext,prevProp($prev,"colorContext"),
-"default",["default","navbar"]),wrap:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,"wrap")),props.wrap,prevProp(
-$prev,"wrap"),!1),puiTriggerParent:props.puiTriggerParent})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,
-focusVisible=!1,disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=shallowRef(Object.freeze({"st_focused:10":focused,"\
-st_focusVisible:11":focusVisible})),stateCell_2=shallowRef(Object.freeze({"st_disabled:3":disabled,"st_hovered:7":hovered,"st_presse\
-d:15":pressed})),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget();watch($readInputs,($after,$before)=>observeCallback(
+import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";import{hasVueProp,prevProp,readBool,readCallback,readFallbackBool,
+readFallbackEnum,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const{defineComponent,getCurrentInstance,
+h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,shallowRef,watch}=runtime;function preventDefault(focused_2,disabled_3,event){
+return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map([["default",[17,18,19,20]],["large",[21,22,23,24]],["small",[25,26,27,
+28]],["mini",[29,30,31,28]]]),$tokens=["select-none","inline-flex","shrink-0","items-center","justify-center","border","font-normal",
+"leading-[20px]","cursor-pointer","transition-none","transition-[background-position]","duration-100","ease-linear","h-auto","min-h-\
+8","whitespace-normal","whitespace-nowrap","px-[12px]","py-[4px]","rounded-[4px]","text-[14px]","px-[19px]","py-[11px]","text-[17.5p\
+x]","rounded-[6px]","px-[10px]","py-[2px]","text-[11.9px]","rounded-[3px]","px-[6px]","py-[0px]","text-[10.5px]","shadow-[inset_0_1p\
+x_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]","text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%\
+)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]","text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_\
+rgb(0_0_0/10%)]","bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]","bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]","bg-\
+[#222_none_0_-15px_repeat-x]","bg-[#222_none_0_0_repeat-x]","bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]","bg-[#4\
+9afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]","bg-[#2f96b4_none_0_-15px_repeat-x]","bg-[#2f96b4_none_0_0_repeat-x]","bg-[#51\
+a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]","bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]","bg-[#51a351_n\
+one_0_-15px_repeat-x]","bg-[#51a351_none_0_0_repeat-x]","bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]","bg-[#da4f4\
+9_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]","bg-[#bd362f_none_0_-15px_repeat-x]","bg-[#bd362f_none_0_0_repeat-x]","bg-[#f89406\
+_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]","bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]","bg-[#f89406_none_\
+0_-15px_repeat-x]","bg-[#f89406_none_0_0_repeat-x]","bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]","bg-[#006dcc_linear-grad\
+ient(#08c,#04c)_0_0_repeat-x]","bg-[#04c_none_0_-15px_repeat-x]","bg-[#04c_none_0_0_repeat-x]","bg-[#e6e6e6_linear-gradient(#fff,#e6\
+e6e6)_0_-15px_repeat-x]","bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]","bg-[#e6e6e6_none_0_-15px_repeat-x]","bg-[#e6e6e6\
+_none_0_0_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]","border-transparent","bg-transparent","shadow\
+-none","bg-black/20","bg-black/10","forced-colors-focus-outline","ring-2","ring-white","ring-offset-0","outline-none","ring-ring","r\
+ing-offset-2","ring-offset-background","opacity-65","pointer-events-none","cursor-default"],$groups=[0,1,2,3,4,5,6,7,8,9,9,10,11,12,
+13,14,15,16,17,18,19,16,17,19,18,16,17,19,18,16,17,19,20,21,22,21,22,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,
+23,23,23,23,23,23,23,20,22,23,20,23,23,24,25,26,27,28,29,30,31,32,33,8];return defineComponent({name:"DuostrapButton",props:{disabled:{
+type:null,default:!1},variant:{type:null,default:void 0},size:{type:null,default:void 0},colorContext:{type:null,default:void 0},wrap:{
+type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},styleProjection:{type:null,default:void 0},instanceAssociations:{
+type:null,default:void 0}},emits:{click:()=>!0},setup(props,{slots:$slots,emit:$emit,expose:$expose}){const $vueInst=getCurrentInstance();
+let $lastVnodeProps=$vueInst?.vnode.props;const $propTick=shallowRef(0),$readInputs=retainInputs($prev=>({disabled:props.disabled===
+void 0?!1:readBool(props.disabled,"DuostrapButton.disabled"),variant:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,
+"variant")),props.variant,prevProp($prev,"variant"),"default",["default","primary","warning","danger","success","info","inverse"]),size:readFallbackEnum(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"size")),props.size,prevProp($prev,"size"),"default",["default","large","small","m\
+ini"]),colorContext:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"colorContext","color-context")),props.colorContext,
+prevProp($prev,"colorContext"),"default",["default","navbar"]),wrap:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,
+"wrap")),props.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:props.puiTriggerParent})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),
+focused=!1,focusVisible=!1,disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=shallowRef(Object.freeze({"st_focused:10":focused,
+"st_focusVisible:11":focusVisible})),stateCell_2=shallowRef(Object.freeze({"st_disabled:3":disabled,"st_hovered:7":hovered,"st_press\
+ed:15":pressed})),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget();watch($readInputs,($after,$before)=>observeCallback(
 dispatchAction($owner,()=>{$before.disabled!==$after.disabled&&observeCallback(syncDisabled())})));function clearTransientInteraction($dispatch=dispatchAction){
 return $dispatch($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=
 !1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pre\
@@ -66,61 +85,45 @@ onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(()=>{$viewEpoch(nul
 $owner.release()}}),$expose({get disabled(){return $owner.read(),stateCell_2.value["st_disabled:3"]},get hovered(){return $owner.read(),
 stateCell_2.value["st_hovered:7"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.
 read(),stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:15"]},focusSelf(options){
-$focusTarget.focusSelf(options)}}),()=>{const $renderInputs=$owner.read(),$t=[];$t.push(..."select-none inline-flex shrink-0 items-c\
-enter justify-center border font-normal leading-[20px] cursor-pointer transition-none".split(" ")),$renderInputs.colorContext==="def\
-ault"&&!stateCell_2.value["st_disabled:3"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push("transiti\
-on-[background-position]","duration-100","ease-linear"),$renderInputs.wrap?$t.push("h-auto","min-h-8","whitespace-normal"):$t.push("\
-whitespace-nowrap");const $m=$tw.get($renderInputs.size);return $m&&$t.push(...$m.split(" ")),$renderInputs.colorContext==="default"&&
-($t.push("shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"),$renderInputs.variant==="default"?$t.push("text-pain\
-t-[#333_0_1px_1px_rgb(255_255_255/75%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"):$t.push("text-paint-[#fff_\
-0_-1px_0_rgb(0_0_0/25%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"),$renderInputs.variant==="default"?
-(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_f\
-ocused:10"]?$t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]"):(stateCell_2.value["st_hovered:7"]||stateCell.value["\
-st_focused:10"])&&$t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]")),stateCell_2.value["st_disabled:3"]||stateCell_2.
-value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#e6e6e6_none_0_0_repeat-x\
-]"):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#e6e6e6_\
-none_0_-15px_repeat-x]")):$renderInputs.variant==="primary"?(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||
-(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]"):
-(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x\
-]")),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["s\
-t_focused:10"]?$t.push("bg-[#04c_none_0_0_repeat-x]"):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.
-value["st_focused:10"])&&$t.push("bg-[#04c_none_0_-15px_repeat-x]")):$renderInputs.variant==="warning"?(stateCell_2.value["st_disabl\
-ed:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#faa\
-732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]"):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(
-"bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]")),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed\
-:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#f89406_none_0_0_repeat-x]"):stateCell_2.value["\
-st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#f89406_none_0_-15px_repeat-x]")):
-$renderInputs.variant==="danger"?(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_ho\
-vered:7"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]"):(stateCell_2.value["\
-st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]")),stateCell_2.
-value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
-push("bg-[#bd362f_none_0_0_repeat-x]"):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_f\
-ocused:10"])&&$t.push("bg-[#bd362f_none_0_-15px_repeat-x]")):$renderInputs.variant==="success"?(stateCell_2.value["st_disabled:3"]||
-stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#5bb75b_line\
-ar-gradient(#62c462,#51a351)_0_0_repeat-x]"):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#51\
-a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]")),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.
-value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#51a351_none_0_0_repeat-x]"):stateCell_2.value["st_pressed:15"]&&
-(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#51a351_none_0_-15px_repeat-x]")):$renderInputs.
-variant==="info"?(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.
-value["st_focused:10"]?$t.push("bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]"):(stateCell_2.value["st_hovered:7"]||stateCell.
-value["st_focused:10"])&&$t.push("bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]")),stateCell_2.value["st_disabled:3"]||
-stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#2f96b4_none_\
-0_0_repeat-x]"):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push("\
-bg-[#2f96b4_none_0_-15px_repeat-x]")):$renderInputs.variant==="inverse"&&(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_\
-pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push("bg-[#363636_linear-gradient(#444,#222)\
-_0_0_repeat-x]"):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push("bg-[#222_linear-gradient(#444,#222)\
-_0_-15px_repeat-x]")),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.
-value["st_focused:10"]?$t.push("bg-[#222_none_0_0_repeat-x]"):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||
-stateCell.value["st_focused:10"])&&$t.push("bg-[#222_none_0_-15px_repeat-x]"))),stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["\
-st_disabled:3"]&&$t.push("shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"),$renderInputs.colorContext==="default"&&
-stateCell.value["st_focusVisible:11"]?$t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background".split(" ")):$renderInputs.
-colorContext==="navbar"&&($t.push("border-transparent","text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]"),(stateCell_2.value["st_disabled:\
-3"]||!stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"])&&$t.push("bg-transp\
-arent","shadow-none"),stateCell_2.value["st_disabled:3"]||(!stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||
-stateCell.value["st_focused:10"])?$t.push("bg-black/10","shadow-none"):stateCell_2.value["st_pressed:15"]&&$t.push("bg-black/20")),stateCell.
-value["st_focusVisible:11"]&&$t.push(..."forced-colors-focus-outline ring-2 ring-white ring-offset-0".split(" "))),stateCell_2.value["\
-st_disabled:3"]&&$t.push(..."opacity-65 pointer-events-none cursor-default shadow-none".split(" ")),h("div",{ref:$bindView,class:mergeTwTokensV0(
-$t).tokens.join(" "),style:readCallback(props.styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.
+$focusTarget.focusSelf(options)}}),()=>{const $renderInputs=$owner.read(),$t=[];$t.push(0,1,2,3,4,5,6,7,8,9),$renderInputs.colorContext===
+"default"&&!stateCell_2.value["st_disabled:3"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(10,11,
+12),$renderInputs.wrap?$t.push(13,14,15):$t.push(16);const $m=$tw.get($renderInputs.size);$m&&$t.push(...$m),$renderInputs.colorContext===
+"default"&&($t.push(32),$renderInputs.variant==="default"?$t.push(35,36):$t.push(33,34),$renderInputs.variant==="default"?(stateCell_2.
+value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
+push(62):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(61)),stateCell_2.value["st_disabled:3"]||stateCell_2.
+value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(64):stateCell_2.value["st_pres\
+sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(63)):$renderInputs.variant==="primary"?(stateCell_2.
+value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
+push(58):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(57)),stateCell_2.value["st_disabled:3"]||stateCell_2.
+value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(60):stateCell_2.value["st_pres\
+sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(59)):$renderInputs.variant==="warning"?(stateCell_2.
+value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
+push(54):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(53)),stateCell_2.value["st_disabled:3"]||stateCell_2.
+value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(56):stateCell_2.value["st_pres\
+sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(55)):$renderInputs.variant==="danger"?(stateCell_2.
+value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
+push(50):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(49)),stateCell_2.value["st_disabled:3"]||stateCell_2.
+value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(52):stateCell_2.value["st_pres\
+sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(51)):$renderInputs.variant==="success"?(stateCell_2.
+value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
+push(46):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(45)),stateCell_2.value["st_disabled:3"]||stateCell_2.
+value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(48):stateCell_2.value["st_pres\
+sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(47)):$renderInputs.variant==="info"?(stateCell_2.
+value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
+push(42):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(41)),stateCell_2.value["st_disabled:3"]||stateCell_2.
+value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(44):stateCell_2.value["st_pres\
+sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(43)):$renderInputs.variant==="inverse"&&(stateCell_2.
+value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
+push(38):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(37)),stateCell_2.value["st_disabled:3"]||stateCell_2.
+value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(40):stateCell_2.value["st_pres\
+sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(39))),stateCell_2.value["st_pressed:15"]&&!stateCell_2.
+value["st_disabled:3"]&&$t.push(65),$renderInputs.colorContext==="default"&&stateCell.value["st_focusVisible:11"]?$t.push(75,72,76,77,
+78):$renderInputs.colorContext==="navbar"&&($t.push(66,33),(stateCell_2.value["st_disabled:3"]||!stateCell_2.value["st_pressed:15"]&&
+!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"])&&$t.push(67,68),stateCell_2.value["st_disabled:3"]||(!stateCell_2.
+value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])?$t.push(70,68):stateCell_2.value["st_p\
+ressed:15"]&&$t.push(69)),stateCell.value["st_focusVisible:11"]&&$t.push(71,72,73,74)),stateCell_2.value["st_disabled:3"]&&$t.push(79,
+80,81,68);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,class:[...$merged.
+values()].join(" "),style:readCallback(props.styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.
 value["st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["\
 st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-\
 disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"},[...$slots.default?.()??[]])}}})}export{bind as default};
