@@ -411,10 +411,9 @@ class LiquidGlassTabsList extends HTMLElement {
         }
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
+        const $materialInputs = { current: [] as readonly unknown[] };
         const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_2 = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_2 = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], $materialInputs.current[2], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_2 = $syncDeps_2();
         $syncEffect_2();
         const $sync_2 = () => {
@@ -582,14 +581,13 @@ class LiquidGlassTabsList extends HTMLElement {
             $part_fam_1.attach(_root_2, $signal, { hold: () => observeNativeAction(holdBar()) });
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.appearance === "default" && ($inputs.variant === "default" && $inputs.prominence === "regular" || $inputs.variant === "bar") && $inputs.material === "auto", $inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "prominent", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs.appearance === "default" && ($inputs.variant === "default" && $inputs.prominence === "regular" || $inputs.variant === "bar") && $inputs.material === "auto") {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
-                if ($inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "prominent") {
+                if ($materialInputs.current[2]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
                 }
                 return $candidates;
@@ -649,9 +647,14 @@ class LiquidGlassTabsList extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.appearance === "default" && ($renderInputs.variant === "default" && $renderInputs.prominence === "regular" || $renderInputs.variant === "bar") && $renderInputs.material === "auto", $renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "prominent", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly [
+                string,
+                boolean,
+                boolean,
+                ...Parameters<typeof $material.update>
+            ] = [[...$merged.values()].join(" "), $renderInputs.appearance === "default" && ($renderInputs.variant === "default" && $renderInputs.prominence === "regular" || $renderInputs.variant === "bar") && $renderInputs.material === "auto", $renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "prominent", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.classes($rendered[0]);
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
@@ -659,8 +662,11 @@ class LiquidGlassTabsList extends HTMLElement {
             this.#hostRoot.attribute("role", "tablist");
             this.#hostRoot.attribute("aria-label", a11yLabel || undefined);
             this.#hostRoot.attribute("aria-orientation", orientation || undefined);
-            $geometry.commitRender($rendered);
             $motion.sync(undefined, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) ? 0.3 : 0.38, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) ? 0.64 : 0.6, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) && preference_reducedMotion === "no-preference" ? 14 : 0, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) ? 1 : 0, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            $materialInputs.current = $rendered;
+            $material.update($rendered[3], $rendered[4]);
+            $material.commitStyle($rendered[0]);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: this,

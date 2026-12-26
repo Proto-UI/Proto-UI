@@ -155,6 +155,13 @@ describe('one owner for migrated demo callbacks', () => {
       expect(f.refs.count!.textContent).toBe('2 activations');
     });
   }
+  it('counts the primary Duostrap button but ignores the unavailable button', async () => {
+    const { refs } = await mount(bootstrapButton);
+    refs.primary!.click();
+    expect(refs.count!.textContent).toBe('1 activations');
+    refs.unavailable!.click();
+    expect(refs.count!.textContent).toBe('1 activations');
+  });
   it('Accordion writes the controlled request status once', async () => {
     const f = await mount(createAccordionDemo('base'));
     const writes = statusWrites(f.refs.requestStatus!);

@@ -114,10 +114,9 @@ class SceneSurface extends HTMLElement {
         }));
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
+        const $materialInputs = { current: [] as readonly unknown[] };
         const $syncDeps = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps = $syncDeps();
         $syncEffect();
         const $sync = () => {
@@ -142,10 +141,10 @@ class SceneSurface extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (true) {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -168,10 +167,17 @@ class SceneSurface extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $rendered: readonly unknown[] = [true, "surface-regular", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly [
+                string,
+                boolean,
+                ...Parameters<typeof $material.update>
+            ] = ["surface-regular bg-secondary text-secondary-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            _root.className = "surface-regular";
+            _root.className = $rendered[0];
             text.data = "Scene";
+            $materialInputs.current = $rendered;
+            $material.update($rendered[2], $rendered[3]);
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         return this.#view = {
