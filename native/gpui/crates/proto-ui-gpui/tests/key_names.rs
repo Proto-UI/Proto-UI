@@ -313,10 +313,16 @@ struct EventFixture {
 /// host would silently fail to produce.
 // `typeof patch.key !== 'undefined'` is a property-presence check, not a comparison
 // against the value a keyboard event exposes as `key`.
-const NOT_A_KEYBOARD_KEY: &[(&str, &str)] = &[(
-    "colorScheme",
-    "the meta key of a Rule dependency, compared in packages/modules/rule-meta/src/create.ts",
-)];
+const NOT_A_KEYBOARD_KEY: &[(&str, &str)] = &[
+    (
+        "",
+        "PressCommitFacts.key 为空表示指针触发，见 Base Popover Trigger",
+    ),
+    (
+        "colorScheme",
+        "the meta key of a Rule dependency, compared in packages/modules/rule-meta/src/create.ts",
+    ),
+];
 
 /// Keys whose consumers are known, so a scan that misses them is broken.
 ///

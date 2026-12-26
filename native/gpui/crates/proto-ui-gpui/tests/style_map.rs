@@ -393,7 +393,7 @@ fn reports_a_property_it_cannot_express() {
 ///
 /// Every entry here is deliberate, not an oversight: each needs work beyond a
 /// property assignment, and each is named in the plan as its own slice.
-const EXPECTED_UNMAPPED: [&str; 91] = [
+const EXPECTED_UNMAPPED: [&str; 96] = [
     // Composed paint that needs BoxShadow construction from the ring/shadow
     // custom properties rather than a single declaration.
     "box-shadow",
@@ -463,7 +463,6 @@ const EXPECTED_UNMAPPED: [&str; 91] = [
     "border-top-right-radius",
     "box-sizing",
     "caption-side",
-    "container-type",
     "direction",
     "field-sizing",
     "flex-basis",
@@ -471,8 +470,14 @@ const EXPECTED_UNMAPPED: [&str; 91] = [
     "flex-wrap",
     "float",
     "font-variant-numeric",
+    "grid-auto-columns",
+    "grid-auto-flow",
+    "grid-column",
     "grid-template-columns",
     "inset-inline-end",
+    "inset-inline-start",
+    "order",
+    "transform-origin",
     "isolation",
     "list-style-type",
     "margin-block",
@@ -570,7 +575,10 @@ fn selectable_text_affordances_remain_explicitly_unmapped() {
 /// This is a separate list from the property inventory on purpose. `width` is
 /// mapped; `width: fit-content` is not. Recording the pair keeps the property
 /// inventory from claiming that `width` never reaches a surface.
-const EXPECTED_UNMAPPED_VALUES: [(&str, &str, &str); 43] = [
+const EXPECTED_UNMAPPED_VALUES: [(&str, &str, &str); 45] = [
+    ("max-width", "min(17rem,calc(100% - 2rem))", "需要结合布局可用宽度计算上限。"),
+    ("max-width", "min(260px,calc(100% - 2rem))", "需要结合布局可用宽度计算上限。"),
+    ("width", "calc(100% - 37px)", "相对宽度与固定长度之差需要布局时求值。"),
     (
         "border-color",
         "inherit",
@@ -726,11 +734,6 @@ const EXPECTED_UNMAPPED_VALUES: [(&str, &str, &str); 43] = [
         "width",
         "max-content",
         "This intrinsic or reset keyword has no implemented length mapping; do not substitute a definite size.",
-    ),
-    (
-        "width",
-        "calc(100cqw - 2px)",
-        "The standalone mapper has no viewport or query-container dimensions.",
     ),
     (
         "max-width",
@@ -1049,9 +1052,7 @@ fn text_transform_remains_unknown_when_not_emitted_by_current_prototypes() {
 }
 
 #[test]
-fn logical_start_inset_remains_unknown_when_not_emitted_by_current_prototypes() {
-    // The refreshed source vocabulary no longer emits start-4. Preserve the
-    // native gap directly instead of retaining a fake source-inventory entry.
+fn logical_start_inset_is_reported_as_unmapped() {
     let mapped = map(
         &declared(&[("position", "relative"), ("inset-inline-start", "1rem")]),
         LengthContext::default(),

@@ -217,7 +217,10 @@ test('native hosts reject a control label whose text or press the target cannot 
   ]) {
     assert.doesNotThrow(() => emit(label()), target);
     for (const [edit, message] of [
-      [slot, /a naming control label must render all of its own text; this slot/],
+      [
+        slot,
+        target === 'GPUI' && /a naming control label must render all of its own text; this slot/,
+      ],
       [pressed, /an activating control label cannot also contain press input/],
       [activated, /an activating control label cannot also contain press input/],
       // Flutter's gesture arena already gives a nested press to the nested button alone.

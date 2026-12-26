@@ -260,7 +260,7 @@ test('native React file-picker and text-control lowering', async (t) => {
     );
     assert.match(
       pickerReact,
-      /createElement\("input", \{\n\s+ref: \$bindView,\n\s+type: "file"\n\s+\}\)/
+      /createElement\("input", \{\n\s+ref: \$bindView,\n\s+type: "file",\n\s+className: props\.className\n\s+\}\)/
     );
     assert.doesNotMatch(
       pickerReact,
