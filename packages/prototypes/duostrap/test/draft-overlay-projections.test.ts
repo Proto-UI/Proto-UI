@@ -299,7 +299,7 @@ describe('prototypes/duostrap: dialog projection', () => {
 
 describe('prototypes/duostrap: tooltip projection', () => {
   it('keeps Base openDelay timing and exposes tooltip semantics', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = document.createElement(tooltipRoot.name) as Host;
     const trigger = document.createElement(tooltipTrigger.name) as Host;
     const content = document.createElement(tooltipContent.name) as Host;
@@ -323,7 +323,7 @@ describe('prototypes/duostrap: tooltip projection', () => {
   });
 
   it('keeps group warm handoff between sibling tooltips', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const group = document.createElement(tooltipGroup.name) as Host;
     const firstRoot = document.createElement(tooltipRoot.name) as Host;
     const firstTrigger = document.createElement(tooltipTrigger.name) as Host;
@@ -370,7 +370,7 @@ describe('prototypes/duostrap: tooltip projection', () => {
   });
 
   it('keeps Tooltip controlled requests and withdraws only its description relation', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = document.createElement(tooltipRoot.name) as Host;
     const trigger = document.createElement(tooltipTrigger.name) as Host;
     const content = document.createElement(tooltipContent.name) as Host;

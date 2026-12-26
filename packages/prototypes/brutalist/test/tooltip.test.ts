@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe('prototypes/brutalist: tooltip', () => {
   it('publishes the complete four-entry Tooltip package surface with a transparent Trigger', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     expect(Object.keys(tooltipPackage).sort()).toEqual([
       'BrutalistTooltipContent',
       'BrutalistTooltipGroup',
@@ -53,7 +53,7 @@ describe('prototypes/brutalist: tooltip', () => {
   });
 
   it('preserves Base Group timing and same-domain warm intent across sibling Tooltips', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const group = new TooltipGroupElement();
     const rootA = new TooltipRootElement();
     const triggerA = new TooltipTriggerElement();
@@ -86,7 +86,7 @@ describe('prototypes/brutalist: tooltip', () => {
   });
 
   it('cleans owned describedBy on Content teardown and keeps rendered Content supplementary', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = new TooltipRootElement();
     const trigger = new TooltipTriggerElement();
     const content = new TooltipContentElement();
@@ -108,7 +108,7 @@ describe('prototypes/brutalist: tooltip', () => {
   });
 
   it('inherits the current Base interaction and accessibility protocol with a visual-only delta', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = new TooltipRootElement();
     const trigger = new TooltipTriggerElement();
     const content = new TooltipContentElement();

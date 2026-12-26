@@ -1,14 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asTooltipRoot,
-  type TooltipRootProps,
-  type TooltipRootExposes,
-} from '@proto.ui/prototypes-base/tooltip';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asTooltipRoot } from '@proto.ui/prototypes-base/tooltip/root/proto';
 
-export default definePrototype<TooltipRootProps, TooltipRootExposes>({
+const tooltipRoot = definePrototype({
   name: 'duostrap-tooltip-root',
   setup(def) {
     asTooltipRoot();
-    def.feedback.style.use(tw('relative inline-flex min-w-0'));
+    def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default tooltipRoot;

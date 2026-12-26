@@ -135,7 +135,7 @@ describe('Overlay roots reentrant open state and Dialog presence order', () => {
     await flush();
 
     expect(exposes(root).open.get()).toBe(false);
-    expect(observed.ctx?.activeTooltipId).toBeNull();
+    expect(observed.ctx?.activeTooltipId).toBe('');
     expect(observed.ctx?.openDelay).toBe(50);
   });
 
