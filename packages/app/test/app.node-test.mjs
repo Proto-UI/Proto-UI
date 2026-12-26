@@ -389,6 +389,60 @@ test('units that use one Context import one module, which outlives a failed user
   assert.deepEqual(readdirSync(at('src/generated')).sort(), ['.pui-outputs.json', 'Reader.ts']);
 });
 
+test('a failed shared write cannot pin retired Context modules in an explicit watch', async (t) => {
+  const sources = levelSources();
+  sources['src/tone.ts'] = sources['src/level.ts']
+    .replace('LEVEL', 'TONE')
+    .replace("'level'", "'tone'");
+  sources['src/owner.proto.ts'] = sources['src/owner.proto.ts']
+    .replaceAll('LEVEL', 'TONE')
+    .replace("'./level'", "'./tone'");
+  const { root, at, read, put } = createProject(
+    t,
+    `{ target: 'react', components: ['src/reader.proto.ts', 'src/owner.proto.ts'] }`,
+    sources
+  );
+  const project = await loadProject(root);
+  assert.ok((await build(project)).ok);
+  const level = `src/generated/${sharedFile(root, 'LEVEL')}`;
+  const tone = `src/generated/${sharedFile(root, 'TONE')}`;
+  const generated = read(level);
+  // The record admits this path during planning, but publishing over a directory fails.
+  rmSync(at(level));
+  mkdirSync(at(level));
+  const events = inbox();
+  const watcher = await watch(project, { onEvent: events.push });
+  stopFirst(t, () => watcher.close());
+  const failed = await events.next((event) => event.type === 'failed' && event.unit.shared);
+  assert.equal(failed.unit.output, at(level));
+  assert.equal(failed.unit.failure, 'compile');
+  assert.equal(failed.unit.diagnostics[0].code, 'output');
+  await events.next((event) => event.type === 'ready');
+
+  rmSync(at(level), { recursive: true });
+  put(level, generated);
+  for (const [source, replacement] of [
+    ['src/reader.proto.ts', badge],
+    ['src/owner.proto.ts', toggle],
+  ]) {
+    put(source, replacement);
+    await events.next(
+      (event) =>
+        event.type === 'built' &&
+        event.unit.source === at(source) &&
+        event.unit.status === 'written'
+    );
+  }
+  await watcher.close();
+  assert.equal(existsSync(at(level)), false);
+  assert.equal(existsSync(at(tone)), false);
+  const record = JSON.parse(read('src/generated/.pui-outputs.json'));
+  assert.deepEqual(
+    record.outputs.filter((entry) => entry.shared),
+    []
+  );
+});
+
 async function watchBlockedLevel(t, dropImport) {
   const { root, at, read, put } = createProject(
     t,
