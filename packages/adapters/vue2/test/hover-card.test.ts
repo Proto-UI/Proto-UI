@@ -20,7 +20,7 @@ afterEach(() => vi.useRealTimers());
 
 describe('adapter-vue2: base hover-card compound protocol', () => {
   it('opens and closes from trigger focus using root-owned delays', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const adapt = createVue2Adapter(Vue2RuntimeAny);
     const Root = adapt(hoverCardRoot);
     const Trigger = adapt(hoverCardTrigger);

@@ -250,17 +250,18 @@ function externInvoke<A extends readonly unknown[], R>(
 function createTaskLifecycle<A extends readonly unknown[], R>(
   policy: TaskPolicy,
   lifetime: 'instance' | 'view',
-  admit: (
+  createJob: (
     epoch: AbortSignal | undefined,
     args: A,
     settled?: (outcome: TaskOutcome<R>) => void
-  ) => void
+  ) => TaskJob<R>
 ) {
   let jobs = new Set<TaskJob<R>>();
   let disposed = false;
   const viewOwned = lifetime === 'view';
   let view: AbortSignal | undefined;
   let usesView = viewOwned;
+  const deferred: { args: A; settled?: (outcome: TaskOutcome<R>) => void }[] = [];
 
   function eligible(epoch: AbortSignal | undefined): boolean {
     if (disposed) return false;
@@ -297,18 +298,36 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
     retireViews();
   }
 
+  function settleDeferred(outcome: Retirement): void {
+    if (!deferred.length) return;
+    const queued = deferred.splice(0);
+    for (const item of queued) {
+      if (item.settled !== undefined) queueMicrotask(() => item.settled?.(outcome));
+    }
+  }
+
   function bindView(signal: AbortSignal | undefined): void {
     if (disposed || view === signal) return;
     view?.removeEventListener('abort', endView);
     view = signal?.aborted ? undefined : signal;
     view?.addEventListener('abort', endView, { once: true });
     retireViews();
+    const epoch = view;
+    if (!epoch || !deferred.length) return;
+    // 在宿主命令有机会同步取消或追加任务之前，先为整批调用保留队列位置。
+    const ready: TaskJob<R>[] = [];
+    for (const { args, settled } of deferred.splice(0)) {
+      const job = createJob(epoch, args, settled);
+      if (reserve(job)) ready.push(job);
+    }
+    for (const job of ready) if (jobs.has(job)) job.begin();
   }
 
   function dispose(): void {
     disposed = true;
     view?.removeEventListener('abort', endView);
     view = undefined;
+    settleDeferred(ownerEnded);
     stop(ownerEnded);
   }
 
@@ -345,25 +364,42 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
     }
   }
 
-  function addJob(job: TaskJob<R>): void {
+  function reserve(job: TaskJob<R>): boolean {
     const previous = jobs.values().next().value;
     jobs.add(job);
     if (policy === 'latest' && previous) {
       jobs.delete(previous);
       previous.end(superseded);
     }
-    if (jobs.has(job) && (policy !== 'serial' || !previous)) job.begin();
+    return policy !== 'serial' || !previous;
   }
 
   const group = {
     handle: createHandle({}) as TaskHandle<A, R>,
     start(afterCommit: PostCommit, args: A, settled?: (outcome: TaskOutcome<R>) => void) {
       const epoch = view;
-      afterCommit(() => admit(epoch, args, settled));
+      afterCommit(() => {
+        if (viewOwned && !epoch) {
+          if (disposed) {
+            if (settled !== undefined) queueMicrotask(() => settled(ownerEnded));
+            return;
+          }
+          if (policy === 'latest') settleDeferred(superseded);
+          deferred.push({ args, settled });
+          return;
+        }
+        if (rejectIneligible(epoch, settled)) return;
+        const job = createJob(epoch, args, settled);
+        if (reserve(job) && jobs.has(job)) job.begin();
+      });
     },
     cancel(afterCommit: PostCommit) {
       const epoch = view;
       afterCommit(() => {
+        if (viewOwned && !epoch) {
+          settleDeferred(cancelled);
+          return;
+        }
         if (eligible(epoch)) stop(cancelled);
       });
     },
@@ -376,14 +412,11 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
       return jobs;
     },
     eligible,
-    rejectIneligible,
-    retireViews,
     finish,
     fail(job: TaskJob<R>, error: unknown) {
       finish(job, { status: 'failed', error });
     },
     applyBuiltinLifetime,
-    addJob,
     group,
   };
 }
@@ -449,12 +482,11 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
   lifetime: 'instance' | 'view'
 ): TaskGroup<A, R> {
   let lifecycle: ReturnType<typeof createTaskLifecycle<A, R>>;
-  function admit(
+  function createJob(
     epoch: AbortSignal | undefined,
     args: A,
     settled?: (o: TaskOutcome<R>) => void
-  ): void {
-    if (lifecycle.rejectIneligible(epoch, settled)) return;
+  ): TaskJob<R> {
     let turn: IteratorTurn | undefined;
     let waiting: IteratorRequest | undefined;
     let iterator: ReturnType<IteratorTaskBody<A, R>> | undefined;
@@ -675,9 +707,9 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
       makeRequest
     );
 
-    lifecycle.addJob(job);
+    return job;
   }
-  lifecycle = createTaskLifecycle<A, R>(policy, lifetime, admit);
+  lifecycle = createTaskLifecycle<A, R>(policy, lifetime, createJob);
   return lifecycle.group;
 }
 
@@ -715,12 +747,11 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
   lifetime: 'instance' | 'view'
 ): TaskGroup<A, R> {
   let lifecycle: ReturnType<typeof createTaskLifecycle<A, R>>;
-  function admit(
+  function createJob(
     epoch: AbortSignal | undefined,
     args: A,
     settled?: (o: TaskOutcome<R>) => void
-  ): void {
-    if (lifecycle.rejectIneligible(epoch, settled)) return;
+  ): TaskJob<R> {
     let turn: AsyncTurn | undefined;
     let pendingTurn: AsyncTurn | undefined;
     let waiting: AsyncRequest | undefined;
@@ -1010,9 +1041,9 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
       makeRequest
     );
 
-    lifecycle.addJob(job);
+    return job;
   }
-  lifecycle = createTaskLifecycle<A, R>(policy, lifetime, admit);
+  lifecycle = createTaskLifecycle<A, R>(policy, lifetime, createJob);
   return lifecycle.group;
 }
 

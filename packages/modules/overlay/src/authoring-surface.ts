@@ -188,6 +188,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       joinScope();
     },
     presence(options: Options<'presence'>) {
+      const reducedMotion = host.preference?.('preference.reducedMotion');
       const current = (presence = createPresence(
         options.mode === 'immediate',
         show,
@@ -199,10 +200,15 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       def.lifecycle.onMounted?.(() => current.mounted(true));
       def.lifecycle.onUnmounted(() => current.mounted(false));
       host.sync(
-        (read) => ({
-          present: Boolean(host.resolve(read, options.present)),
-          duration: options.duration === undefined ? 0 : host.resolve(read, options.duration),
-        }),
+        (read) => {
+          const reduced =
+            reducedMotion !== undefined && host.resolve(read, reducedMotion) === 'reduce';
+          return {
+            present: Boolean(host.resolve(read, options.present)),
+            duration:
+              reduced || options.duration === undefined ? 0 : host.resolve(read, options.duration),
+          };
+        },
         (next) => {
           const { present, duration } = next as { present: boolean; duration: number };
           current.set(present, duration);
@@ -246,7 +252,10 @@ function createPresence(
   let present = false;
   let duration = 0;
   let isMounted = false;
+  let unmountQuiet = false;
   let timer: Pick<DelayTask, 'cancel'> | undefined;
+  let applying = false;
+  let deferredSet: { next: boolean; milliseconds: number } | undefined;
   const cancel = () => {
     timer?.cancel();
     timer = undefined;
@@ -259,37 +268,83 @@ function createPresence(
   const settle = () => {
     cancel();
     enterPhase(present ? 'present' : 'absent');
-    if (!present) show(false);
+    if (!present && !unmountQuiet) show(false);
   };
   const move = () => {
     cancel();
-    if (immediate || !Number.isFinite(duration)) return settle();
+    if (immediate || !Number.isFinite(duration) || duration < 0) return settle();
     enterPhase(present ? 'mounting' : 'unmounting');
-    if (settled) timer = whenSettled(settled, settle);
-    else if (duration > 0) timer = delay(duration, settle);
-    else settle();
+    if (settled) timer = whenSettled(settled, () => guard(settle));
+    else timer = delay(duration, () => guard(settle));
+  };
+  const applySet = (next: boolean, milliseconds: number) => {
+    duration = milliseconds;
+    if (phase !== undefined && next === present) return;
+    const first = phase === undefined;
+    present = next;
+    if (next && !unmountQuiet) show(true);
+    // Nothing can be seen to leave before its first view, and it enters when it has one.
+    if (immediate || (first && !next)) settle();
+    else if (isMounted) move();
+    else if (!next) settle();
+  };
+  const drainDeferredSet = () => {
+    while (deferredSet !== undefined) {
+      const pending = deferredSet;
+      deferredSet = undefined;
+      applying = true;
+      try {
+        applySet(pending.next, pending.milliseconds);
+      } finally {
+        applying = false;
+      }
+    }
+  };
+  const guard = (work: () => void) => {
+    if (applying) {
+      work();
+      return;
+    }
+    applying = true;
+    try {
+      work();
+    } finally {
+      applying = false;
+    }
+    drainDeferredSet();
   };
   return {
     set(next: boolean, milliseconds: number) {
-      duration = milliseconds;
-      if (phase !== undefined && next === present) return;
-      const first = phase === undefined;
-      present = next;
-      if (next) show(true);
-      // Nothing can be seen to leave before its first view, and it enters when it has one.
-      if (immediate || (first && !next)) settle();
-      else if (isMounted) move();
-      else if (!next) settle();
+      if (applying) {
+        // A phase callback can change the target synchronously. Finish settling the
+        // current phase before applying the replacement so its events stay ordered.
+        deferredSet = { next, milliseconds };
+        return;
+      }
+      guard(() => applySet(next, milliseconds));
     },
     mounted(next: boolean) {
-      isMounted = next;
-      if (!next) {
-        if (!timer) return;
-        // The part may be going away for good, so only a later view hears that it is not wanted.
-        cancel();
-        enterPhase(present ? 'present' : 'absent');
-      } else if (!present) show(false);
-      else if (phase !== 'present') move();
+      guard(() => {
+        isMounted = next;
+        if (!next) {
+          // A teardown hook may re-sync a target; keep that update quiet because the
+          // host must not change view presence after unmount or terminal disposal begins.
+          unmountQuiet = true;
+          queueMicrotask(() => {
+            unmountQuiet = false;
+          });
+          cancel();
+          // Unmount invalidates the active phase instead of completing it.
+          if (phase !== undefined && phase !== 'absent') enterPhase('absent');
+        } else {
+          unmountQuiet = false;
+          if (!present) show(false);
+          else if (phase !== 'present') {
+            show(true);
+            move();
+          }
+        }
+      });
     },
     dispose: cancel,
   };

@@ -1,17 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asHoverCardRoot } from '@proto.ui/prototypes-base/hover-card';
-import type { ShadcnHoverCardRootExposes, ShadcnHoverCardRootProps } from './types';
-import { setupShadcnStyleScope } from '../style-scope';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asHoverCardRoot } from '@proto.ui/prototypes-base/hover-card/root/proto';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
-const hoverCardRoot = definePrototype<ShadcnHoverCardRootProps, ShadcnHoverCardRootExposes>({
+const hoverCardRoot = definePrototype({
   name: 'shadcn-hover-card-root',
   setup(def) {
     // P-SHADCN-HOVER-CARD-BASE-INHERITANCE,
     // P-SHADCN-HOVER-CARD-CURRENT-BASE-DEVIATIONS
     asHoverCardRoot();
-    setupShadcnStyleScope(def);
+    setupShadcnStyleScope04(def);
     // P-SHADCN-HOVER-CARD-CURRENT-VISUAL-SURFACE
-    def.feedback.style.use(tw('relative inline-flex items-start'));
+    def.rule({ when: () => true, style: tw('relative inline-flex items-start') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

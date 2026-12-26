@@ -1,9 +1,6 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asHoverCardContent,
-  type HoverCardContentProps,
-  type HoverCardContentExposes,
-} from '@proto.ui/prototypes-base/hover-card';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { setupHoverCardContent } from '@proto.ui/prototypes-base/hover-card/content/proto';
+import type { HoverCardContentProps } from '@proto.ui/prototypes-base/hover-card';
 
 export interface LiquidGlassHoverCardContentProps extends HoverCardContentProps {
   /** Surface prominence hierarchy: regular floating glass or tinted prominent card. */
@@ -17,143 +14,119 @@ const FILLS = {
   prominent: 'bg-primary text-primary-foreground',
 } as const;
 
-export default definePrototype<LiquidGlassHoverCardContentProps, HoverCardContentExposes>({
+const SIDES = ['bottom', 'top', 'left', 'right'] as const;
+
+const hoverCardContent = definePrototype({
   name: 'liquid-glass-hover-card-content',
   setup(def) {
-    const behavior = asHoverCardContent();
-    def.props.define({
-      variant: { type: 'enum', options: ['regular', 'prominent'], empty: 'fallback' },
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
+    const behavior = setupHoverCardContent(def, { enterDuration: 150, leaveDuration: 150 });
+    const { open, side, transitionState } = behavior;
+    const props = def.props.define({
+      variant: {
+        type: 'enum',
+        options: ['regular', 'prominent'],
+        default: 'regular',
+        empty: 'fallback',
+      },
+      material: {
+        type: 'enum',
+        options: ['auto', 'opaque'],
+        default: 'auto',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ variant: 'regular', material: 'auto' });
-
-    const { open } = behavior.stateHandles;
-    behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 150 });
+    const reducedTransparency = def.meta.preference('preference.reducedTransparency');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    const colorScheme = def.meta.preference('preference.colorScheme');
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
 
     // Concentric outer surface (rounded-2xl + p-4 pairs with rounded-xl inner items)
     // with complete opaque fallback when translucency is reduced or unavailable.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'rounded-2xl border border-border shadow-md p-4 z-50 w-80 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto grid gap-3 text-sm text-start outline-none transition-none duration-150'
-      )
-    );
-    (Object.keys(FILLS) as Array<keyof typeof FILLS>).forEach((variant) => {
-      def.rule({
-        when: (w) => w.prop('variant').eq(variant),
-        intent: (i) => i.feedback.style.use(tw(FILLS[variant])),
-      });
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(props.variant) === 'regular',
+      style: tw(FILLS.regular),
+    });
+    def.rule({
+      when: (read) => read.get(props.variant) === 'prominent',
+      style: tw(FILLS.prominent),
     });
 
     // Specular inner rim highlight and elevated floating depth when transparency is permitted.
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('material').eq('auto'),
-          w.meta('preference.reducedTransparency').eq('no-preference'),
-          w.meta('preference.forcedColors').eq('none')
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/10 shadow-lg')),
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(reducedTransparency) === 'no-preference' &&
+        read.get(forcedColors) === 'none',
+      style: tw('ring-1 ring-inset ring-foreground/10 shadow-lg'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('material').eq('auto'),
-          w.meta('colorScheme').eq('dark'),
-          w.meta('preference.reducedTransparency').eq('no-preference'),
-          w.meta('preference.forcedColors').eq('none')
-        ),
-      intent: (i) => i.feedback.style.use(tw('shadow-xl')),
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(colorScheme) === 'dark' &&
+        read.get(reducedTransparency) === 'no-preference' &&
+        read.get(forcedColors) === 'none',
+      style: tw('shadow-xl'),
     });
 
     // Keep entry/leave keyframes inside Base's finite transition phases so no
     // forwards-filled transform blocks optical compositing at rest.
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
-          w.meta('preference.reducedMotion').eq('no-preference')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
+      when: (read) =>
+        read.get(open) &&
+        read.get(transitionState) === 'entering' &&
+        read.get(reducedMotion) === 'no-preference',
+      style: tw('animate-in fade-in-0 zoom-in-95'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(false),
-          w.state(behavior.asTransition.transitionState).eq('leaving'),
-          w.meta('preference.reducedMotion').eq('no-preference')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
+      when: (read) =>
+        !read.get(open) &&
+        read.get(transitionState) === 'leaving' &&
+        read.get(reducedMotion) === 'no-preference',
+      style: tw('animate-out fade-out-0 zoom-out-95'),
     });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
-          w.meta('preference.reducedMotion').eq('no-preference'),
-          w.prop('side').eq('bottom')
-        ),
-      intent: (i) => i.feedback.style.use(tw('slide-in-from-top-2')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
-          w.meta('preference.reducedMotion').eq('no-preference'),
-          w.prop('side').eq('top')
-        ),
-      intent: (i) => i.feedback.style.use(tw('slide-in-from-bottom-2')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
-          w.meta('preference.reducedMotion').eq('no-preference'),
-          w.prop('side').eq('left')
-        ),
-      intent: (i) => i.feedback.style.use(tw('slide-in-from-right-2')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
-          w.meta('preference.reducedMotion').eq('no-preference'),
-          w.prop('side').eq('right')
-        ),
-      intent: (i) => i.feedback.style.use(tw('slide-in-from-left-2')),
-    });
+    for (let i = 0; i < SIDES.length; i++) {
+      const from = SIDES[i]!;
+      const slide =
+        from === 'bottom'
+          ? 'slide-in-from-top-2'
+          : from === 'top'
+            ? 'slide-in-from-bottom-2'
+            : from === 'left'
+              ? 'slide-in-from-right-2'
+              : 'slide-in-from-left-2';
+      def.rule({
+        when: (read) =>
+          read.get(open) &&
+          read.get(transitionState) === 'entering' &&
+          read.get(reducedMotion) === 'no-preference' &&
+          read.get(side) === from,
+        style: tw(slide),
+      });
+    }
 
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
+    def.rule({
+      when: (read) =>
+        read.get(open) &&
+        read.get(props.material) === 'auto' &&
+        read.get(props.variant) === 'regular',
+      material: { intent: 'liquid-glass' },
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(true),
-          w.prop('material').eq('auto'),
-          w.prop('variant').eq('regular')
-        ),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
+      when: (read) =>
+        read.get(open) &&
+        read.get(props.material) === 'auto' &&
+        read.get(props.variant) === 'prominent',
+      material: { intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' },
     });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(true),
-          w.prop('material').eq('auto'),
-          w.prop('variant').eq('prominent')
-        ),
-      intent: (i) =>
-        i.feedback.material.use({
-          intent: 'liquid-glass',
-          variant: 'regular',
-          tint: 'style-fill',
-        }),
-    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default hoverCardContent;

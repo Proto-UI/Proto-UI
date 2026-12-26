@@ -410,7 +410,7 @@ describe('prototypes/duostrap: tooltip projection', () => {
 
 describe('prototypes/duostrap: hover-card projection', () => {
   it('keeps 700/300ms delays and the trigger-to-content hover bridge', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = document.createElement(hoverCardRoot.name) as Host;
     const trigger = document.createElement(hoverCardTrigger.name) as Host;
     const content = document.createElement(hoverCardContent.name) as Host;
@@ -429,7 +429,7 @@ describe('prototypes/duostrap: hover-card projection', () => {
     await advance(1);
     expect(stateValue<boolean>(root, 'open')).toBe(true);
     expect(transitionState(content)).toBe('entering');
-    await completeTransitions(content);
+    await advance(150);
     expect(transitionState(content)).toBe('entered');
 
     // Bridge: leaving the trigger for the open content stays open past closeDelay.
@@ -446,7 +446,7 @@ describe('prototypes/duostrap: hover-card projection', () => {
   });
 
   it('keeps HoverCard controlled refusal independent of its content fade', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = document.createElement(hoverCardRoot.name) as Host;
     const trigger = document.createElement(hoverCardTrigger.name) as Host;
     const content = document.createElement(hoverCardContent.name) as Host;
@@ -468,7 +468,9 @@ describe('prototypes/duostrap: hover-card projection', () => {
 
     setElementProps(root, { open: true, openDelay: 0, closeDelay: 0 });
     await flush();
-    await completeTransitions(content);
+    await advance(150);
+    await afterTwoHostFrames();
+    await flush();
     trigger.dispatchEvent(new Event('pointerleave'));
     await advance(0);
     expect(stateValue<boolean>(root, 'open')).toBe(true);
@@ -480,7 +482,9 @@ describe('prototypes/duostrap: hover-card projection', () => {
     expect(stateValue<boolean>(root, 'open')).toBe(false);
     expect(transitionState(content)).toBe('leaving');
     expect(content.hasAttribute('data-pui-view-detached')).toBe(false);
-    await completeTransitions(content);
+    await advance(150);
+    await afterTwoHostFrames();
+    await flush();
     expect(content.hasAttribute('data-pui-view-detached')).toBe(true);
   });
 });

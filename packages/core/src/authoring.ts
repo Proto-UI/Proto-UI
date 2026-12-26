@@ -54,7 +54,7 @@ import {
   type AuthoringPreferenceKey,
 } from './authoring-contract.ts';
 import {
-  computeTableCellCoordinates,
+  createAnatomyOrder,
   createAnatomyFamily,
   getAnatomyRoles,
   normalizeKeyFacts,
@@ -62,7 +62,6 @@ import {
   normalizePreferenceValue,
   normalizePressCommitFacts,
   normalizeTextEditFacts,
-  partIdOf,
   wrapOrderedParts,
 } from './authoring-capabilities.ts';
 import type {
@@ -844,6 +843,7 @@ function createAuthoringOwner(
 ) {
   const activeContext = tryGetActiveAsHookContext();
   const facades = activeContext?.facades ?? {};
+  const invokeInCallbackScope = activeContext?.invokeInCallbackScope;
   const statePort = (activeContext?.ports as Record<string, unknown> | undefined)?.state as
     | {
         set?(handle: unknown, value: unknown): void;
@@ -900,6 +900,7 @@ function createAuthoringOwner(
   let nativeControlHosted = false;
   let bridgeSeq = 0;
   const pendingObservers: Signal[] = [];
+  let lifecycleCleanupDepth = 0;
   const { dispatch: rawDispatch, enqueue, isActive } = createQueue();
   let dispatchDepth = 0;
   function dispatch(next: () => Outcome) {
@@ -911,20 +912,21 @@ function createAuthoringOwner(
     } finally {
       dispatchDepth--;
     }
-    if (dispatchDepth === 0 && result.status === 'committed') {
-      try {
-        while (pendingObservers.length > 0 && alive) {
-          const signal = pendingObservers.shift()!;
-          observeDelivery(submit(signal));
-        }
-      } catch (error) {
-        pendingObservers.length = 0;
-        throw error;
-      }
-    }
+    if (dispatchDepth === 0 && result.status === 'committed') drainPendingObservers();
     return result;
   }
   const coreStateValue = (s: unknown) => (s as { get?: () => unknown })?.get?.call(s);
+  function drainPendingObservers() {
+    try {
+      while (pendingObservers.length > 0 && alive) {
+        const signal = pendingObservers.shift()!;
+        observeDelivery(submit(signal));
+      }
+    } catch (error) {
+      pendingObservers.length = 0;
+      throw error;
+    }
+  }
   function setCoreState(state: unknown, next: unknown): void {
     if (unchanged(coreStateValue(state), next)) return;
     if (typeof statePort?.set === 'function') statePort.set(state, next);
@@ -959,6 +961,11 @@ function createAuthoringOwner(
     }
     if (focusFacts.some((fact) => fact.handle === target)) {
       return { known: true, value: false };
+    }
+    for (const [field, entry] of consumed) {
+      if (field === target) {
+        return entry.optional ? { known: true, value: OPTION_NONE } : { known: false };
+      }
     }
     const dryRead: ReadContext = {
       get: ((dep: object) => {
@@ -1073,6 +1080,14 @@ function createAuthoringOwner(
   let runtime: RunHandle<PropsBaseType>;
   let alive = false;
   let epoch: AbortController | undefined;
+  let viewMounted = false;
+  const deferredFocusObservers: Signal[] = [];
+  function releaseView() {
+    viewMounted = false;
+    deferredFocusObservers.length = 0;
+    epoch?.abort();
+    epoch = undefined;
+  }
   let declaring = true;
   let hasRendered = false;
   let renderReads = new Set<object>();
@@ -1228,13 +1243,16 @@ function createAuthoringOwner(
     action: ActionHandle<A, R>,
     ...args: A
   ) {
+    const isLifecycleCleanup = cleanup.some((signal) => (signal as unknown) === action);
     return dispatch(() => {
       if (!alive) return { status: 'disposed' };
       const tx = segment();
+      if (isLifecycleCleanup) lifecycleCleanupDepth++;
       try {
         const result = actions.get(action)(tx.run, ...args);
         return tx.publish(result, shouldEmit);
       } finally {
+        if (isLifecycleCleanup) lifecycleCleanupDepth--;
         tx.discard();
       }
     });
@@ -1292,7 +1310,19 @@ function createAuthoringOwner(
     for (const [key, next] of writes) cells.set(key, next);
     for (const [index, observer] of observers.entries()) {
       const next = watched[index]!;
-      if (!initial && !unchanged(observer.last, next)) pendingObservers.push(observer.signal);
+      if (!initial && !unchanged(observer.last, next)) {
+        // A focus fact can be fulfilled before the authored view has mounted. The
+        // exposed fact updates at once, while authored reactions wait for the
+        // mount so a pre-mount observation cannot leak across an unmount/remount.
+        const focusObservation =
+          !viewMounted && observer.keys.some((key) => coreFocusStates.has(key as object));
+        if (focusObservation) {
+          if (!deferredFocusObservers.includes(observer.signal))
+            deferredFocusObservers.push(observer.signal);
+        } else {
+          pendingObservers.push(observer.signal);
+        }
+      }
       observer.last = next;
     }
     const notifications: Effect[] = [];
@@ -1343,91 +1373,13 @@ function createAuthoringOwner(
       effects.push(effect);
     };
     const read = readView(writes, () => open && alive);
-    const readPartExpose = (part: AnatomyPartView, name: string): unknown => {
-      const exposed = part.getExpose(name);
-      if (
-        exposed &&
-        typeof exposed === 'object' &&
-        typeof (exposed as { get?: unknown }).get === 'function'
-      )
-        return (exposed as { get(): unknown }).get();
-      return exposed;
-    };
-    const anatomyOrder: AnatomyOrder = Object.freeze({
-      partsOf<R extends PartRoles, K extends keyof R & string>(family: AnatomyFamily<R>, role: K) {
-        check();
-        const roles = getAnatomyRoles(family);
-        if (!roles || !Object.hasOwn(roles, role))
-          throw new TypeError(`[Authoring] unknown anatomy role ${String(role)}`);
-        const rawParts = runtime?.anatomy?.order?.partsOf(family, role) ?? [];
-        return wrapOrderedParts<R[K]>(rawParts, stage, snapshot, check);
-      },
-      indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
-        check();
-        const role = claimedRoles.get(family);
-        if (!role) throw new Error('[Authoring] anatomy.order.indexOfSelf requires a claimed role');
-        return runtime?.anatomy?.order?.indexOfSelf(family, role) ?? -1;
-      },
-      idOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
-        check();
-        const role = claimedRoles.get(family);
-        if (!role) throw new Error('[Authoring] anatomy.order.idOfSelf requires a claimed role');
-        const idx = runtime?.anatomy?.order?.indexOfSelf(family, role) ?? -1;
-        if (idx < 0) return '';
-        const rawParts = runtime?.anatomy?.order?.partsOf(family, role) ?? [];
-        const selfPart = rawParts[idx];
-        return selfPart ? partIdOf(selfPart) : '';
-      },
-      tableCell<
-        R extends PartRoles,
-        RowRole extends keyof R & string,
-        CellRole extends keyof R & string,
-      >(
-        family: AnatomyFamily<R>,
-        options: {
-          rowRole: RowRole;
-          cellRole: CellRole;
-          rowIdState: string;
-          rowSpanState?: string;
-          columnSpanState?: string;
-        },
-        cellIndex: number
-      ) {
-        check();
-        if (!claimedRoles.has(family))
-          throw new Error('[Authoring] anatomy.order.tableCell requires a claimed family');
-        const roles = getAnatomyRoles(family);
-        if (!roles || !options || !Object.hasOwn(roles, options.rowRole))
-          throw new TypeError(`[Authoring] unknown anatomy rowRole ${String(options?.rowRole)}`);
-        if (!Object.hasOwn(roles, options.cellRole))
-          throw new TypeError(`[Authoring] unknown anatomy cellRole ${String(options?.cellRole)}`);
-        const cellStates = roles[options.cellRole]?.states;
-        for (const [field, expected] of [
-          ['rowIdState', 'string'],
-          ['rowSpanState', 'number'],
-          ['columnSpanState', 'number'],
-        ] as const) {
-          const name = options[field];
-          if (name === undefined && field !== 'rowIdState') continue;
-          if (!cellStates || cellStates[name!] !== expected)
-            throw new TypeError(
-              `[Authoring] anatomy.order.tableCell ${field} ${String(name)} must be a ${expected} state`
-            );
-        }
-        const rawRows = runtime?.anatomy?.order?.partsOf(family, options.rowRole) ?? [];
-        const rawCells = runtime?.anatomy?.order?.partsOf(family, options.cellRole) ?? [];
-        return computeTableCellCoordinates(
-          rawRows.map((row) => ({ id: partIdOf(row) })),
-          rawCells.map((cell) => ({
-            rowId: String(readPartExpose(cell, options.rowIdState) ?? ''),
-            rowSpan: options.rowSpanState ? Number(readPartExpose(cell, options.rowSpanState)) : 1,
-            columnSpan: options.columnSpanState
-              ? Number(readPartExpose(cell, options.columnSpanState))
-              : 1,
-          })),
-          cellIndex
-        );
-      },
+    const anatomyOrder = createAnatomyOrder({
+      getOrder: () => runtime?.anatomy?.order,
+      isCleanup: () => lifecycleCleanupDepth > 0,
+      claimedRoles,
+      stage,
+      snapshot,
+      check,
     });
     const run: ActionContext = {
       get: read.get,
@@ -1502,7 +1454,16 @@ function createAuthoringOwner(
           get: tx.run.get,
           set: tx.run.set,
           commit() {
-            observeDelivery(tx.publish());
+            let out: ReturnType<typeof tx.publish> | undefined;
+            const commit = () => {
+              out = tx.publish();
+              if (out.status === 'committed' && dispatchDepth === 0) drainPendingObservers();
+            };
+            // Task continuations resume from promise jobs outside the host callback,
+            // but publishing a context provider requires runtime callback phase.
+            if (invokeInCallbackScope) invokeInCallbackScope(commit);
+            else commit();
+            if (out) observeDelivery(out);
           },
           discard: tx.discard,
         };
@@ -2138,6 +2099,7 @@ function createAuthoringOwner(
       resolve: resolveInput as never,
       read: () => readView(),
       sync: addSync,
+      preference: (key) => definition.meta.preference(key),
       run: () => runtime,
       deliver: (action, value) => observeDelivery(submit(action, value)),
     }));
@@ -2941,6 +2903,10 @@ function createAuthoringOwner(
         ensureSetup('lifecycle.onUnmounted');
         actions.get(action);
         cleanup.push(action);
+        def.lifecycle.onUnmounted(() => {
+          releaseView();
+          if (alive) observeDelivery(submit(action));
+        });
       },
     },
   };
@@ -3026,19 +2992,22 @@ function createAuthoringOwner(
     });
     def.lifecycle.onMounted?.((run) => {
       if (consumed.size) syncConsumed(run);
+      viewMounted = true;
       if (tasks.size) {
         epoch?.abort();
         epoch = new AbortController();
         for (const task of tasks.values()) task.bindView(epoch.signal);
+      }
+      if (deferredFocusObservers.length > 0) {
+        const signals = deferredFocusObservers.splice(0);
+        for (const signal of signals) if (alive) observeDelivery(submit(signal));
       }
     });
     def.lifecycle.onUpdated?.((run) => {
       if (consumed.size) syncConsumed(run);
     });
     def.lifecycle.onUnmounted(() => {
-      epoch?.abort();
-      epoch = undefined;
-      if (alive) for (const signal of cleanup) observeDelivery(submit(signal));
+      releaseView();
     });
     if (preferences.size > 0 && typeof rulePort?.registerExtension === 'function') {
       let samplingPreferences = false;
@@ -3063,6 +3032,8 @@ function createAuthoringOwner(
     }
     def.lifecycle.onBeforeDispose(() => {
       alive = false;
+      viewMounted = false;
+      deferredFocusObservers.length = 0;
       const effects: Effect[] = [...disposers];
       disposers.length = 0;
       for (const task of tasks.values()) effects.push(() => task.dispose());

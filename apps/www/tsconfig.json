@@ -265,6 +265,15 @@
       "@proto.ui/prototypes-base/alert-dialog/description/proto": [
         "packages/prototypes/base/src/alert-dialog/description.proto.ts"
       ],
+      "@proto.ui/prototypes-base/hover-card/root/proto": [
+        "packages/prototypes/base/src/hover-card/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/hover-card/content/proto": [
+        "packages/prototypes/base/src/hover-card/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/hover-card/trigger/proto": [
+        "packages/prototypes/base/src/hover-card/trigger.proto.ts"
+      ],
       "@proto.ui/prototypes-base/popover/root/proto": [
         "packages/prototypes/base/src/popover/root.proto.ts"
       ],

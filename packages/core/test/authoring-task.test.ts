@@ -547,6 +547,192 @@ describe('owned task scheduler contract', () => {
     expect(events).toEqual(['commit:idle', 'commit:idle', 'commit:published']);
   });
 
+  it.each([
+    ['parallel', 'abort'],
+    ['parallel', 'dispose'],
+    ['parallel', 'cancel'],
+    ['serial', 'abort'],
+    ['serial', 'dispose'],
+    ['serial', 'cancel'],
+  ] as const)(
+    'settles every deferred %s invocation once when the first admission triggers %s',
+    async (policy, stop) => {
+      const { host, events } = harness();
+      const view = new AbortController();
+      const outcomes: string[] = [];
+      const group = createTaskGroup<[string], string>(
+        host,
+        `deferred-${policy}-${stop}`,
+        { policy },
+        taskOperators.body(
+          (execution: TaskExecution) =>
+            function* (task: TaskContext, key: string): Generator<TaskYield, string, unknown> {
+              task.set(state, key);
+              const loaded = yield taskOperators.suspend(execution, task.await(load, key));
+              task.set(state, loaded as string);
+              return key;
+            }
+        ),
+        'view'
+      );
+      host.bind = bindTaskExtern(load, (_signal, key) => {
+        events.push(`invoke:${key}`);
+        if (key === 'first') {
+          if (stop === 'abort') view.abort();
+          else if (stop === 'dispose') group.dispose();
+          else group.cancel((commit) => commit());
+        }
+        return new Promise<string>(() => {});
+      });
+      for (const key of ['first', 'second', 'third']) {
+        group.start(
+          (commit) => commit(),
+          [key],
+          (outcome) => outcomes.push(`${key}:${outcome.status}`)
+        );
+      }
+      group.bindView(view.signal);
+      await flushMicrotasks();
+      const terminal = stop === 'cancel' ? 'cancelled' : 'owner-ended';
+      expect(outcomes.sort()).toEqual([
+        `first:${terminal}`,
+        `second:${terminal}`,
+        `third:${terminal}`,
+      ]);
+      expect(events.filter((event) => event.startsWith('invoke:'))).toEqual(['invoke:first']);
+    }
+  );
+
+  it('reserves deferred serial turns before a host command can start another invocation', async () => {
+    const { host } = harness();
+    const group = viewLoadGroup(host);
+    const calls: string[] = [];
+    const start = (key: string) => group.start((commit) => commit(), [key]);
+    host.bind = bindTaskExtern(load, (_signal, key) => {
+      calls.push(key);
+      if (key === '1') start('4');
+      return key;
+    });
+    for (const key of ['1', '2', '3']) start(key);
+    group.bindView(new AbortController().signal);
+    expect(calls).toEqual(['1']);
+    await flushMicrotasks();
+    await flushMicrotasks();
+    expect(calls).toEqual(['1', '2', '3', '4']);
+  });
+
+  it('cancels the entire parallel replay but preserves starts for the next view', async () => {
+    const { host } = harness();
+    const view = new AbortController();
+    const calls: string[] = [];
+    const outcomes: string[] = [];
+    const group = createTaskGroup<[string], string>(
+      host,
+      'parallel-replay',
+      { policy: 'parallel' },
+      async (task, key) => await task.await(load, key),
+      'view'
+    );
+    const start = (key: string) =>
+      group.start(
+        (commit) => commit(),
+        [key],
+        (outcome) => outcomes.push(key + ':' + outcome.status)
+      );
+    host.bind = bindTaskExtern(load, (_signal, key) => {
+      calls.push(key);
+      if (key === '1') {
+        group.cancel((commit) => commit());
+        view.abort();
+        start('4');
+      }
+      return key;
+    });
+    for (const key of ['1', '2', '3']) start(key);
+    group.bindView(view.signal);
+    await flushMicrotasks();
+    expect(calls).toEqual(['1']);
+    expect(outcomes).toEqual(['1:cancelled', '2:cancelled', '3:cancelled']);
+    group.bindView(new AbortController().signal);
+    await flushMicrotasks();
+    await flushMicrotasks();
+    expect(calls).toEqual(['1', '4']);
+    expect(outcomes).toEqual(['1:cancelled', '2:cancelled', '3:cancelled', '4:completed']);
+  });
+
+  it('reports deferred and mounted latest replacement as superseded', async () => {
+    const makeGroup = (host: TaskHost, name: string) =>
+      createTaskGroup<[string], string>(
+        host,
+        name,
+        { policy: 'latest' },
+        taskOperators.body(
+          (execution: TaskExecution) =>
+            function* (task: TaskContext, key: string): Generator<TaskYield, string, unknown> {
+              task.set(state, key);
+              const loaded = yield taskOperators.suspend(execution, task.await(load, key));
+              task.set(state, loaded as string);
+              return key;
+            }
+        ),
+        'view'
+      );
+
+    const deferred = harness();
+    const deferredView = new AbortController();
+    const deferredOutcomes = new Map<string, string>();
+    const deferredGroup = makeGroup(deferred.host, 'deferred-latest-replacement');
+    deferredGroup.start(
+      (commit) => commit(),
+      ['first'],
+      (outcome) => deferredOutcomes.set('first', outcome.status)
+    );
+    deferredGroup.start(
+      (commit) => commit(),
+      ['second'],
+      (outcome) => deferredOutcomes.set('second', outcome.status)
+    );
+    await flushMicrotasks();
+    expect([...deferredOutcomes]).toEqual([['first', 'superseded']]);
+    expect(deferred.pending.size).toBe(0);
+
+    deferredGroup.bindView(deferredView.signal);
+    await flushMicrotasks();
+    expect(deferred.pending.has('second')).toBe(true);
+    expect(deferred.pending.has('first')).toBe(false);
+    deferred.pending.get('second')!('two');
+    await flushMicrotasks();
+    expect([...deferredOutcomes]).toEqual([
+      ['first', 'superseded'],
+      ['second', 'completed'],
+    ]);
+
+    const mounted = harness();
+    const mountedView = new AbortController();
+    const mountedOutcomes = new Map<string, string>();
+    const mountedGroup = makeGroup(mounted.host, 'mounted-latest-replacement');
+    mountedGroup.bindView(mountedView.signal);
+    mountedGroup.start(
+      (commit) => commit(),
+      ['mounted-first'],
+      (outcome) => mountedOutcomes.set('mounted-first', outcome.status)
+    );
+    mountedGroup.start(
+      (commit) => commit(),
+      ['mounted-second'],
+      (outcome) => mountedOutcomes.set('mounted-second', outcome.status)
+    );
+    await flushMicrotasks();
+    expect([...mountedOutcomes]).toEqual([['mounted-first', 'superseded']]);
+    expect(mounted.pending.has('mounted-second')).toBe(true);
+    mountedView.abort();
+    await flushMicrotasks();
+    expect([...mountedOutcomes]).toEqual([
+      ['mounted-first', 'superseded'],
+      ['mounted-second', 'owner-ended'],
+    ]);
+  });
+
   it('treats invalid delay as an owned synchronous result', async () => {
     const { host, state: value, events } = harness();
     const view = new AbortController();

@@ -15,6 +15,8 @@ export type ActiveAsHookContext = Readonly<{
   rt: AsHookRuntime;
   facades: Record<string, unknown>;
   ports: Record<string, unknown>;
+  /** Runtime callback scope, used by async task continuations that publish outside host callbacks. */
+  invokeInCallbackScope?(fn: () => void): void;
 }>;
 
 export type ActiveRuntimeDelayContext = Readonly<{

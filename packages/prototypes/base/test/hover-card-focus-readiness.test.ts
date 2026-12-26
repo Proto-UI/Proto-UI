@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
 import { createRuntimeSession, type RuntimeHost } from '@proto.ui/runtime';
 import { hoverCardRoot, hoverCardTrigger } from '../src/hover-card';
@@ -25,6 +25,7 @@ import {
 // scheduling. EventTargets stand in for host views; this is not browser input.
 let fixtureId = 0;
 async function fixture(rootProps: Record<string, unknown> = {}) {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const probeProto = definePrototype({
     name: `hovercard-readiness-probe-${++fixtureId}`,
     setup(def) {
@@ -143,13 +144,17 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
     while ([root, trigger, probe].some((item) => item.queue.length))
       for (const item of [root, trigger, probe]) while (item.queue.length) item.queue.shift()!();
   }
-  function tick(ms: number) {
+  async function tick(ms: number) {
     now += ms;
+    await vi.advanceTimersByTimeAsync(ms);
+    flush();
     for (const timer of timers)
       if (timer.active && timer.due <= now) {
         timer.active = false;
         timer.task();
       }
+    flush();
+    await Promise.resolve();
     flush();
   }
   async function mount(item = trigger) {
@@ -199,6 +204,7 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
     },
     async cleanup() {
       for (const item of [trigger, probe, root]) await item.session.dispose();
+      vi.useRealTimers();
     },
   };
 }
@@ -214,14 +220,14 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
       // Focus onMountPhase has fulfilled the request; author onMounted is queued.
       expect(f.snapshot().focused).toBe(true);
       expect(f.applications).toHaveLength(1);
-      expect(f.snapshot().context.triggerInteractionOwner).toBe(null);
+      expect(f.snapshot().context.triggerInteractionOwner).toBe(0);
       f.flush();
       await pending;
-      f.tick(9);
+      await f.tick(9);
       expect(f.snapshot().open).toBe(false);
-      f.tick(1);
+      await f.tick(1);
       expect(f.snapshot().context.triggerFocused).toBe(true);
-      expect(f.snapshot().context.triggerInteractionOwner).not.toBe(null);
+      expect(f.snapshot().context.triggerInteractionOwner).not.toBe(0);
       expect(f.snapshot().open).toBe(true);
       expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
     } finally {
@@ -233,16 +239,16 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
     const f = await fixture();
     try {
       f.fire('host:focus');
-      f.tick(0);
+      await f.tick(0);
       expect(f.snapshot().open).toBe(true);
       await f.trigger.session.unmount();
-      f.tick(20);
+      await f.tick(20);
       expect(f.snapshot().focused).toBe(true);
       expect(f.snapshot().open).toBe(false);
       f.replaceTarget();
       await f.mount();
       f.fire('host:focus');
-      f.tick(0);
+      await f.tick(0);
       expect(f.snapshot().context.triggerFocused).toBe(false);
       expect(f.snapshot().open).toBe(false);
       expect(f.root.requests).toHaveLength(2);
@@ -262,10 +268,10 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
       await cancelled;
       f.replaceTarget();
       await f.mount();
-      f.tick(50);
+      await f.tick(50);
       expect(f.snapshot().focused).toBe(true);
       expect(f.snapshot().context.triggerFocused).toBe(false);
-      expect(f.snapshot().context.triggerInteractionOwner).toBe(null);
+      expect(f.snapshot().context.triggerInteractionOwner).toBe(0);
       expect(f.snapshot().open).toBe(false);
       expect(f.root.requests).toEqual([]);
     } finally {
@@ -290,7 +296,7 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
         for (const type of events) f.fire(type);
         f.flush();
         await pending;
-        f.tick(0);
+        await f.tick(0);
         expect(f.snapshot().focused).toBe(expected);
         expect(f.snapshot().context.triggerFocused).toBe(expected);
         expect(f.snapshot().context.interactionReason).toBe(
@@ -309,7 +315,7 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
     try {
       await f.preparePending();
       await f.mount();
-      f.tick(0);
+      await f.tick(0);
       expect(f.snapshot().focused).toBe(true);
       expect(f.snapshot().context.triggerFocused).toBe(true);
       expect(f.snapshot().open).toBe(false);
@@ -329,10 +335,10 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
         f[owner].session.controller.applyRawProps({ disabled: true });
         f.flush();
         await pending;
-        f.tick(0);
+        await f.tick(0);
         expect(f.snapshot().open).toBe(false);
         f[owner].session.controller.applyRawProps({ disabled: false });
-        f.tick(20);
+        await f.tick(20);
         expect(f.snapshot().open).toBe(false);
         expect(f.root.requests).toEqual([]);
       } finally {
@@ -349,12 +355,12 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
       f.replaceTarget();
       await f.mount();
       retiredTarget.dispatchEvent(new Event('host:focus'));
-      f.tick(0);
+      await f.tick(0);
       expect(f.snapshot().focused).toBe(false);
       expect(f.snapshot().context.triggerFocused).toBe(false);
       expect(f.root.requests).toEqual([]);
       f.fire('host:focus');
-      f.tick(0);
+      await f.tick(0);
       expect(f.snapshot().focused).toBe(true);
       expect(f.snapshot().context.triggerFocused).toBe(true);
       expect(f.snapshot().open).toBe(true);
@@ -374,7 +380,7 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
       await f.trigger.session.dispose();
       f.flush();
       await pending;
-      f.tick(50);
+      await f.tick(50);
       expect(f.root.requests).toEqual([]);
       expect(f.applications).toHaveLength(1);
     } finally {
@@ -389,7 +395,7 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
       f.replaceTarget();
       await f.mount();
       f.requestFocus();
-      f.tick(0);
+      await f.tick(0);
       expect(f.snapshot().open).toBe(true);
       expect(f.root.requests).toHaveLength(1);
     } finally {
@@ -401,7 +407,7 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
     const f = await fixture({ openDelay: 0, closeDelay: 20 });
     try {
       f.fire('host:focus');
-      f.tick(0);
+      await f.tick(0);
       expect(f.snapshot().open).toBe(true);
       expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
 
@@ -412,16 +418,16 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
       f.flush();
 
       expect(f.snapshot().context.triggerFocused).toBe(false);
-      expect(f.snapshot().context.triggerInteractionOwner).toBe(null);
+      expect(f.snapshot().context.triggerInteractionOwner).toBe(0);
 
       // Advancing past closeDelay while Root is unmounted must not mutate open or emit openChange.
-      f.tick(50);
+      await f.tick(50);
       expect(f.snapshot().open).toBe(true);
       expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
 
       // Remounting Root retains open without a stale timer from the unmounted epoch closing it.
       await f.mount(f.root);
-      f.tick(50);
+      await f.tick(50);
       expect(f.snapshot().open).toBe(true);
       expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
     } finally {
@@ -459,16 +465,16 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
 
       // Trigger mounts with fulfilled pending focus before Root mounts.
       await f.mount(f.trigger);
-      f.tick(50);
+      await f.tick(50);
       expect(f.snapshot().context.triggerFocused).toBe(true);
       expect(f.snapshot().open).toBe(false);
       expect(f.root.requests).toEqual([]);
 
       // Mounting Root reconciles the active interaction through openDelay.
       await f.mount(f.root);
-      f.tick(9);
+      await f.tick(9);
       expect(f.snapshot().open).toBe(false);
-      f.tick(1);
+      await f.tick(1);
       expect(f.snapshot().open).toBe(true);
       expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
     } finally {

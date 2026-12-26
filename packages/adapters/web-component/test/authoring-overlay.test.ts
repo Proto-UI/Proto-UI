@@ -170,7 +170,7 @@ it('asks its owner for each dismissal and stays open until the owner closes it',
   await flush();
   expect(asked).toHaveLength(4);
   await view.set({ open: false });
-  expect(phases.at(-1)).toBe('absent');
+  await vi.waitFor(() => expect(phases.at(-1)).toBe('absent'));
   escape(view.outside);
   await flush();
   expect(asked).toHaveLength(4);
@@ -239,6 +239,16 @@ it('ends a leave quietly when the part is taken away in the middle of it', async
   expect([problem.mock.calls, errors.mock.calls]).toEqual([[], []]);
   window.removeEventListener('unhandledrejection', problem);
   errors.mockRestore();
+});
+
+it('resets an entering phase quietly when the part is taken away in the middle of it', async () => {
+  vi.useFakeTimers();
+  const view = await fixture({ open: true, duration: 100 });
+  expect(phases).toEqual(['mounting']);
+  view.root.remove();
+  view.layer.remove();
+  await flush();
+  expect(phases).toEqual(['mounting', 'absent']);
 });
 
 it('lets the motion of the layer end the leave, and turns back on the way', async () => {

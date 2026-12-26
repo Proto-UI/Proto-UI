@@ -360,7 +360,7 @@ describe('liquid-glass dialog projection', () => {
 
 describe('liquid-glass hover-card projection', () => {
   it('delays pointer open, bridges into content, and delays close', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const f = await hoverCardFixture({ openDelay: 100, closeDelay: 50 });
     try {
       f.trigger.input('pointer.enter');
@@ -390,7 +390,7 @@ describe('liquid-glass hover-card projection', () => {
   });
 
   it('reverses a pending open and honors controlled and disabled roots', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const f = await hoverCardFixture({ openDelay: 100, closeDelay: 50 });
     try {
       f.trigger.input('pointer.enter');

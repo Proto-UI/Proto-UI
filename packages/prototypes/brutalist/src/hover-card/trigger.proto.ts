@@ -1,69 +1,54 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asHoverCardTrigger } from '@proto.ui/prototypes-base/hover-card';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asHoverCardTrigger } from '@proto.ui/prototypes-base/hover-card/trigger/proto';
 import {
+  BRUTALIST_ACTION_MOTION_TOKENS,
   BRUTALIST_DISABLED_TOKENS,
   BRUTALIST_FOCUS_TOKENS,
   BRUTALIST_HOVER_LIFT_TOKENS,
   BRUTALIST_MOTION_HIT_TOKENS,
 } from '../style';
-import type { BrutalistHoverCardTriggerExposes, BrutalistHoverCardTriggerProps } from './types';
-import { setupBrutalistActionMotion } from '../motion';
 
-const TRIGGER_BASE_TOKENS = [
-  'inline-flex',
-  'cursor-pointer',
-  'items-center',
-  'rounded-base',
-  'border-2',
-  'border-black',
-  'bg-main',
-  'px-3',
-  'py-1.5',
-  'font-sans',
-  'text-sm',
-  'leading-5',
-  'font-medium',
-  'text-main-foreground',
-  'shadow-[4px_4px_0_0_#000]',
-  'outline-none',
-].join(' ');
+const TRIGGER_BASE_TOKENS =
+  'inline-flex cursor-pointer items-center rounded-base border-2 border-black bg-main px-3 py-1.5 font-sans text-sm leading-5 font-medium text-main-foreground shadow-[4px_4px_0_0_#000] outline-none';
 
-const hoverCardTrigger = definePrototype<
-  BrutalistHoverCardTriggerProps,
-  BrutalistHoverCardTriggerExposes
->({
+const hoverCardTrigger = definePrototype({
   name: 'brutalist-hover-card-trigger',
   setup(def) {
     // P-BRUTALIST-HOVER-CARD-TRIGGER-BASE-INHERITANCE
     const hoverCard = asHoverCardTrigger();
-    const state = hoverCard.stateHandles;
-    if (!state) {
-      throw new Error('[brutalist-hover-card-trigger] missing Hover Card Trigger state handles.');
-    }
-    const { disabled, hovered, focusVisible } = state;
+    const { disabled, hovered, focusVisible } = hoverCard;
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
 
     // P-BRUTALIST-HOVER-CARD-TRIGGER-PAIR-INVARIANT,
     // P-BRUTALIST-HOVER-CARD-TRIGGER-VISUAL-GRAMMAR
-    def.feedback.style.use(tw(TRIGGER_BASE_TOKENS));
+    def.rule({ when: () => true, style: tw(TRIGGER_BASE_TOKENS) });
 
-    setupBrutalistActionMotion(def);
+    // Raised controls: keep the engage timing under no-preference only.
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'no-preference',
+      style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
+    });
+    def.rule({
+      when: (read) => read.get(reducedMotion) !== 'no-preference',
+      style: tw('transition-none'),
+    });
     // P-BRUTALIST-HOVER-CARD-TRIGGER-INTERACTION
     // Retain the original pointer hit envelope while settled into the 4px hard shadow.
     def.rule({
-      when: (w) => w.state(hovered).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+      when: (read) => read.get(hovered),
+      style: tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
     });
 
     def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
+      when: (read) => read.get(focusVisible),
+      style: tw(BRUTALIST_FOCUS_TOKENS),
     });
 
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS)),
+      when: (read) => read.get(disabled),
+      style: tw(BRUTALIST_DISABLED_TOKENS),
     });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

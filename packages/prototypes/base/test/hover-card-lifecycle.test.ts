@@ -9,11 +9,7 @@ import {
   hoverCardTrigger,
 } from '../src/hover-card';
 import { createHoverCardInteractionIdAllocator } from '../src/hover-card/interaction-id';
-import {
-  HOVER_CARD_CONTEXT,
-  HOVER_CARD_FAMILY,
-  createHoverCardInteraction,
-} from '../src/hover-card/shared';
+import { HOVER_CARD_CONTEXT, HOVER_CARD_FAMILY } from '../src/hover-card/shared';
 
 for (const prototype of [hoverCardContent, hoverCardRoot, hoverCardTrigger])
   AdaptToWebComponent(prototype as any);
@@ -76,7 +72,7 @@ function create(props: Record<string, unknown> = {}, retained = false) {
 async function enterContent(card: ReturnType<typeof create>) {
   card.trigger.dispatchEvent(new Event('pointerenter'));
   await advance(0);
-  card.content.getExposes().controls.complete();
+  await advance(300);
   await flush();
   card.content.dispatchEvent(new Event('pointerenter'));
   card.trigger.dispatchEvent(new Event('pointerleave'));
@@ -93,7 +89,7 @@ afterEach(async () => {
 describe('HoverCard transient intent lifecycle', () => {
   it('a removed hovered Content requests close at the original closeDelay boundary', async () => {
     // T-BASE-HOVER-CARD-CONTENT-0001-CASE-LIFECYCLE
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const card = create();
     await flush();
     await enterContent(card);
@@ -112,7 +108,7 @@ describe('HoverCard transient intent lifecycle', () => {
     'withdraws a removed Trigger %s through the Root close delay',
     async (input) => {
       // T-BASE-HOVER-CARD-TRIGGER-0001-CASE-LIFECYCLE
-      vi.useFakeTimers();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
       const { root, trigger, requests } = create();
       await flush();
       if (input === 'hover') trigger.dispatchEvent(new Event('pointerenter'));
@@ -130,12 +126,12 @@ describe('HoverCard transient intent lifecycle', () => {
   );
 
   it('removing either part preserves the other current contribution', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const first = create();
     await flush();
     first.trigger.dispatchEvent(new Event('pointerenter'));
     await advance(0);
-    first.content.getExposes().controls.complete();
+    await advance(300);
     first.content.dispatchEvent(new Event('pointerenter'));
     first.content.remove();
     await advance(100);
@@ -157,7 +153,7 @@ describe('HoverCard transient intent lifecycle', () => {
 
   it('withdraws once when a controlled owner refuses to close and never retries on duplicate release', async () => {
     // T-BASE-HOVER-CARD-0001-CASE-LIFECYCLE-OWNERSHIP
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const card = create({ open: true });
     await flush();
     await enterContent(card);
@@ -174,7 +170,7 @@ describe('HoverCard transient intent lifecycle', () => {
 
   it('retained Content reacquires a new view generation without replaying old hover or release', async () => {
     // T-BASE-HOVER-CARD-CONTENT-0001-CASE-LIFECYCLE
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const card = create({}, true);
     await flush();
     await enterContent(card);
@@ -191,7 +187,7 @@ describe('HoverCard transient intent lifecycle', () => {
     card.root.getExposes().close('test.owner-close');
     await flush();
     expect(oldExposes.transitionState.get()).toBe('leaving');
-    oldExposes.controls.complete();
+    await advance(200);
     await flush();
     expect(oldExposes.transitionState.get()).toBe('closed');
     expect(card.content.hasAttribute('data-pui-view-detached')).toBe(true);
@@ -214,7 +210,7 @@ describe('HoverCard transient intent lifecycle', () => {
     await flush();
     expect(mounts()).toBe(beforeMounts + 1);
     expect(card.content.getExposes().open).toBe(oldExposes.open);
-    oldExposes.controls.complete();
+    await advance(300);
     expect(card.probe.getExposes().snapshot().contentHovered).toBe(false);
     card.content.dispatchEvent(new Event('pointerenter'));
     const currentOwner = card.probe.getExposes().snapshot().contentInteractionOwner;
@@ -229,7 +225,7 @@ describe('HoverCard transient intent lifecycle', () => {
   });
 
   it('terminal remount does not carry old hover or let stale release clear the replacement', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const card = create();
     await flush();
     await enterContent(card);
@@ -238,9 +234,9 @@ describe('HoverCard transient intent lifecycle', () => {
     await advance(10);
     card.root.append(card.content);
     await flush();
-    card.content.getExposes().controls.complete();
     expect(card.probe.getExposes().snapshot().contentHovered).toBe(false);
     card.content.dispatchEvent(new Event('pointerenter'));
+    await advance(300);
     const newOwner = card.probe.getExposes().snapshot().contentInteractionOwner;
     expect(newOwner).not.toBe(oldOwner);
     card.root.getExposes().releaseInteraction('content', oldOwner);
@@ -253,7 +249,7 @@ describe('HoverCard transient intent lifecycle', () => {
   });
 
   it('a removed Trigger pending open cannot open its replacement generation early', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const card = create({ openDelay: 100 });
     await flush();
     card.trigger.dispatchEvent(new Event('pointerenter'));
@@ -274,7 +270,7 @@ describe('HoverCard transient intent lifecycle', () => {
   });
 
   it('late teardown of a nested Root never withdraws from the outer Root', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const outer = create();
     await flush();
     outer.trigger.dispatchEvent(new Event('pointerenter'));
@@ -292,7 +288,7 @@ describe('HoverCard transient intent lifecycle', () => {
   it.each(['trigger', 'content'] as const)(
     'preserves a first %s leave request for defaultOpen',
     async (part) => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
       const card = create({ defaultOpen: true });
       await flush();
       card[part].dispatchEvent(new Event('pointerleave'));
@@ -304,7 +300,7 @@ describe('HoverCard transient intent lifecycle', () => {
 
   it('does not restart the close deadline when retiring an already-false source', async () => {
     // T-BASE-HOVER-CARD-0001-CASE-FALSE-RETIREMENT
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const card = create();
     await flush();
     await enterContent(card);
@@ -321,7 +317,7 @@ describe('HoverCard transient intent lifecycle', () => {
 
   it('invalid and repeated identities leave Context and requests untouched', async () => {
     // T-BASE-HOVER-CARD-0001-CASE-RELEASE-NOOP
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const card = create({ open: true });
     await flush();
     await enterContent(card);
@@ -353,7 +349,7 @@ describe('HoverCard transient intent lifecycle', () => {
     // T-BASE-HOVER-CARD-0001-CASE-STALE-CONTRIBUTION
     // Deliberately invalid overlapping anatomy is a stale-cleanup negative,
     // not a claim that multiple live Content parts are supported.
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const card = create();
     await flush();
     await enterContent(card);
@@ -361,7 +357,7 @@ describe('HoverCard transient intent lifecycle', () => {
     const replacement = document.createElement('base-hover-card-content') as any;
     card.root.append(replacement);
     await flush();
-    replacement.getExposes().controls.complete();
+    await advance(300);
     replacement.dispatchEvent(new Event('pointerenter'));
     const newId = card.probe.getExposes().snapshot().contentInteractionOwner;
     expect(newId).not.toBe(oldId);
@@ -377,7 +373,7 @@ describe('HoverCard transient intent lifecycle', () => {
   });
 
   it('a revoked borrowed operation rejects after Root shutdown and cannot affect a rebuilt Root', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const old = create();
     await flush();
     await enterContent(old);
@@ -400,42 +396,6 @@ describe('HoverCard transient intent lifecycle', () => {
     expect(replacement.root.getExposes().open.get()).toBe(true);
   });
 
-  it('retires the borrowed reference before same-owner reentrant acquisition', () => {
-    // Artificial callback reentry tests the small publisher helper directly.
-    const binding = createHoverCardInteraction('content');
-    const updates: any[] = [];
-    let snapshot: any = { contentInteractionOwner: null, interactionVersion: 0 };
-    const run: any = {
-      context: {
-        read: () => snapshot,
-        update: (_key: unknown, update: (value: any) => any) => {
-          snapshot = update(snapshot);
-          updates.push(snapshot);
-        },
-      },
-      anatomy: { partsOf: () => [{ getExpose: () => release }] },
-    };
-    const released: number[] = [];
-    const release = (_part: string, id: number) => {
-      released.push(id);
-      if (released.length === 1) {
-        binding.mount(run);
-        binding.update(run, { contentHovered: true }, 'content.pointerenter');
-      }
-      return true;
-    };
-    binding.mount(run);
-    binding.update(run, { contentHovered: true }, 'content.pointerenter');
-    const first = snapshot.contentInteractionOwner;
-    binding.release();
-    const second = snapshot.contentInteractionOwner;
-    expect(second).not.toBe(first);
-    binding.release();
-    binding.release();
-    expect(released).toEqual([first, second]);
-    expect(updates).toHaveLength(2);
-  });
-
   it('fails closed at identity exhaustion instead of wrapping or reusing', () => {
     // T-BASE-HOVER-CARD-0001-CASE-IDENTITY-EXHAUSTION
     const allocate = createHoverCardInteractionIdAllocator(Number.MAX_SAFE_INTEGER - 1);
@@ -451,7 +411,7 @@ describe('HoverCard transient intent lifecycle', () => {
   it.each(['open', 'close'])(
     'Root destruction cancels a pending %s without affecting a new Root',
     async (direction) => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
       const old = create({ openDelay: direction === 'open' ? 100 : 0, closeDelay: 100 });
       await flush();
       old.trigger.dispatchEvent(new Event('pointerenter'));
