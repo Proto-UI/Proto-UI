@@ -1,6 +1,14 @@
+import type { Prototype } from '@proto.ui/core';
+import type * as Contracts from '../search-primitives/types';
+import autocompleteEmptyProto from './empty.proto';
+import autocompleteTriggerProto from './trigger.proto';
 import { createSearchFamily } from '../search-primitives/family';
-const protocol = createSearchFamily('autocomplete', 'autocomplete');
-export const AUTOCOMPLETE_FAMILY = protocol.family;
+import { AUTOCOMPLETE_FAMILY, AUTOCOMPLETE_CONTEXT } from '../search-primitives/identities';
+const protocol = createSearchFamily('autocomplete', 'autocomplete', {
+  family: AUTOCOMPLETE_FAMILY,
+  context: AUTOCOMPLETE_CONTEXT,
+});
+export { AUTOCOMPLETE_FAMILY };
 export const AUTOCOMPLETE_GROUP_FAMILY = protocol.groupScopeFamily;
 export const autocompleteRoot = protocol.root;
 export const asAutocompleteRoot = protocol.rootHook;
@@ -12,10 +20,16 @@ export const autocompleteContent = protocol.content;
 export const asAutocompleteContent = protocol.contentHook;
 export const autocompleteItem = protocol.item;
 export const asAutocompleteItem = protocol.itemHook;
-export const autocompleteEmpty = protocol.empty;
-export const asAutocompleteEmpty = protocol.emptyHook;
-export const autocompleteTrigger = protocol.trigger;
-export const asAutocompleteTrigger = protocol.triggerHook;
+export const autocompleteEmpty = autocompleteEmptyProto as Prototype<
+  Contracts.SearchEmptyProps,
+  Contracts.SearchEmptyExposes
+>;
+export { asAutocompleteEmpty } from './empty.proto';
+export const autocompleteTrigger = autocompleteTriggerProto as Prototype<
+  Contracts.SearchTriggerProps,
+  Contracts.SearchTriggerExposes
+>;
+export { asAutocompleteTrigger } from './trigger.proto';
 export const autocompleteGroup = protocol.group;
 export const asAutocompleteGroup = protocol.groupHook;
 export const autocompleteLabel = protocol.label;

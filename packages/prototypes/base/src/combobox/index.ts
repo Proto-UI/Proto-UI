@@ -1,6 +1,21 @@
+import type { Prototype } from '@proto.ui/core';
+import type * as Contracts from '../search-primitives/types';
+import comboboxEmptyProto from './empty.proto';
+import comboboxTriggerProto from './trigger.proto';
+import comboboxChipsProto from './chips.proto';
+import comboboxChipRemoveProto from './chip-remove.proto';
 import { createSearchFamily } from '../search-primitives/family';
-const protocol = createSearchFamily('combobox', 'combobox');
-export const COMBOBOX_FAMILY = protocol.family;
+import {
+  COMBOBOX_FAMILY,
+  COMBOBOX_CONTEXT,
+  COMBOBOX_CHIP_CONTEXT,
+} from '../search-primitives/identities';
+const protocol = createSearchFamily('combobox', 'combobox', {
+  family: COMBOBOX_FAMILY,
+  context: COMBOBOX_CONTEXT,
+  chipContext: COMBOBOX_CHIP_CONTEXT,
+});
+export { COMBOBOX_FAMILY };
 export const COMBOBOX_GROUP_FAMILY = protocol.groupScopeFamily;
 export const comboboxRoot = protocol.root;
 export const asComboboxRoot = protocol.rootHook;
@@ -10,22 +25,34 @@ export const comboboxContent = protocol.content;
 export const asComboboxContent = protocol.contentHook;
 export const comboboxItem = protocol.item;
 export const asComboboxItem = protocol.itemHook;
-export const comboboxEmpty = protocol.empty;
-export const asComboboxEmpty = protocol.emptyHook;
-export const comboboxTrigger = protocol.trigger;
-export const asComboboxTrigger = protocol.triggerHook;
+export const comboboxEmpty = comboboxEmptyProto as Prototype<
+  Contracts.SearchEmptyProps,
+  Contracts.SearchEmptyExposes
+>;
+export { asComboboxEmpty } from './empty.proto';
+export const comboboxTrigger = comboboxTriggerProto as Prototype<
+  Contracts.SearchTriggerProps,
+  Contracts.SearchTriggerExposes
+>;
+export { asComboboxTrigger } from './trigger.proto';
 export const comboboxGroup = protocol.group;
 export const asComboboxGroup = protocol.groupHook;
 export const comboboxLabel = protocol.label;
 export const asComboboxLabel = protocol.labelHook;
 export const comboboxSeparator = protocol.separator;
 export const asComboboxSeparator = protocol.separatorHook;
-export const comboboxChips = protocol.chips;
-export const asComboboxChips = protocol.chipsHook;
+export const comboboxChips = comboboxChipsProto as Prototype<
+  Contracts.ComboboxChipsProps,
+  Contracts.ComboboxChipsExposes
+>;
+export { asComboboxChips } from './chips.proto';
 export const comboboxChip = protocol.chip;
 export const asComboboxChip = protocol.chipHook;
-export const comboboxChipRemove = protocol.chipRemove;
-export const asComboboxChipRemove = protocol.chipRemoveHook;
+export const comboboxChipRemove = comboboxChipRemoveProto as Prototype<
+  Contracts.ComboboxChipRemoveProps,
+  Contracts.ComboboxChipRemoveExposes
+>;
+export { asComboboxChipRemove } from './chip-remove.proto';
 export default comboboxRoot;
 export type {
   ComboboxRootProps,

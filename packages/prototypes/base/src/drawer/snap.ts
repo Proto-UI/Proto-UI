@@ -47,6 +47,7 @@ export function setupDrawerSnap(
   const snapPoint = def.state.numberRange('snapPoint', 1, { min: 0, max: 1, clamp: true });
   const dragProgress = def.state.numberRange('dragProgress', 1, { min: 0, max: 1, clamp: true });
   const dragging = def.state.bool('dragging', false);
+  const settleLayout = def.state.bool('settleLayout', false);
   const offsetPercentage = def.state.numberRange('offsetPercentage', 0, {
     min: 0,
     max: 100,
@@ -222,9 +223,14 @@ export function setupDrawerSnap(
       contactRevision,
     });
   };
+  let retainingDismissal = false;
   const cancel = (isCurrent = captureOwner()) => {
     if (!isCurrent()) return;
     const run = currentRun!;
+    if (retainingDismissal) {
+      render(run, isCurrent);
+      return;
+    }
     dragging.set(false, 'reason: drawer drag cancelled');
     if (!isCurrent()) return;
     dragProgress.set(
@@ -252,6 +258,8 @@ export function setupDrawerSnap(
     const owns = captureOwner();
     const sequence = ++requestSequence;
     const isCurrent = () => owns() && sequence === requestSequence;
+    settleLayout.set(true, 'reason: drawer snap change');
+    if (!isCurrent()) return;
     if (!controlled) snapPoint.set(value, 'reason: drawer snap request');
     if (!isCurrent()) return;
     dragProgress.set(snapPoint.get(), 'reason: drawer snap owner projection');
@@ -275,15 +283,21 @@ export function setupDrawerSnap(
       return;
     }
     if (sample.phase === 'start') {
-      start = intrinsic ? 1 : snapPoint.get();
+      retainingDismissal = false;
+      start = sample.layoutProgress ?? (intrinsic ? 1 : snapPoint.get());
       dragging.set(true, 'reason: drawer drag start');
+      if (!isCurrent()) return;
+      settleLayout.set(true, 'reason: drawer contact');
       if (!isCurrent()) return;
     }
     if (!dragging.get()) return;
     const lowerBound = intrinsic ? 0 : run.props.get().dragDismissible === false ? points[0]! : 0;
     const next = Math.max(
       lowerBound,
-      Math.min(intrinsic ? 1 : points[points.length - 1]!, start + sample.totalDelta * start)
+      Math.min(
+        intrinsic ? 1 : points[points.length - 1]!,
+        start + sample.totalDelta * (intrinsic ? 1 : start)
+      )
     );
     dragProgress.set(next, 'reason: drawer normalized drag preview');
     if (!isCurrent()) return;
@@ -300,9 +314,13 @@ export function setupDrawerSnap(
       typeof configured === 'number' && Number.isFinite(configured)
         ? Math.max(0, Math.min(ceiling, configured))
         : Math.min(ceiling, 0.25);
-    if (run.props.get().dragDismissible !== false && next < threshold)
+    if (run.props.get().dragDismissible !== false && next < threshold) {
+      // 请求会同步触发 Root、Handle 和视图回调，必须先保留预览。
+      retainingDismissal = true;
       requestDrawerOpen(run, false, 'drag.dismiss', 'pointer');
-    else if (!intrinsic) request(next, 'drag.snap');
+      if (!isCurrent() || !readRootContext(run)?.open) return;
+      retainingDismissal = false;
+    } else if (!intrinsic) request(next, 'drag.snap');
     if (!isCurrent()) return;
     cancel(isCurrent);
   });
@@ -348,6 +366,8 @@ export function setupDrawerSnap(
           : model.controlled || created || previousMode !== model.mode
             ? model.selection!
             : nearest(points, snapPoint.get());
+      if (!created && rootOpen && previousMode === model.mode && selection !== snapPoint.get())
+        settleLayout.set(true, 'reason: drawer controlled snap change');
       snapPoint.set(selection, 'reason: drawer accepted snap owner');
     }
     accepted = true;
@@ -371,6 +391,7 @@ export function setupDrawerSnap(
         (ownerId === null && lastRootId !== ctx.rootId))
     ) {
       if (ownerId !== null) releaseAdmission();
+      retainingDismissal = false;
       lastRootId = ctx.rootId;
       accepted = false;
       sync(run, true);
@@ -378,6 +399,7 @@ export function setupDrawerSnap(
     const latest = readRootContext(run) ?? ctx;
     rootOpen = latest.open && latest.contentAdmitted;
     rootDisabled = latest.disabled;
+    if (!rootOpen) settleLayout.set(false, 'reason: drawer closed');
     if (!rootOpen || rootDisabled) cancel();
     else render(run);
   };
@@ -429,6 +451,7 @@ export function setupDrawerSnap(
     (run) => sync(run)
   );
   def.lifecycle.onUnmounted(() => {
+    retainingDismissal = false;
     const epoch = ++viewEpoch;
     currentRun = null;
     dragging.set(false, 'reason: drawer view detached');
@@ -443,11 +466,18 @@ export function setupDrawerSnap(
   return {
     snapPoint,
     dragging,
+    settleLayout,
     dragProgress,
     offsetPercentage,
     extentValid,
     admitted,
     layout,
+    settleDismissal() {
+      if (!retainingDismissal) return;
+      retainingDismissal = false;
+      if (rootOpen) settleLayout.set(true, 'reason: drawer dismissal reversed');
+      cancel();
+    },
     hasAccepted: () => accepted,
   };
 }

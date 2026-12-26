@@ -1,6 +1,6 @@
 ---
 title: 'Brutalist Toggle'
-description: '支持默认与描边变体、三档尺寸及持久内嵌黑框激活提示的 Brutalist 双态切换按钮。'
+description: '支持默认与描边变体、三档尺寸，像机械自锁键一样半压锁定的 Brutalist 剪纸切换按钮。'
 ---
 
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
@@ -13,7 +13,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
-Brutalist Toggle 继承 Base Toggle 的 `aria-pressed` 开关语义，以 5px 圆角、2px 黑色边框与扁平无位移几何呈现。激活态同时切换为主色配对表面并保留 2px 持久内嵌黑框，确保不依赖颜色也能清晰辨识。
+Brutalist Toggle 继承 Base Toggle 的 `aria-pressed` 开关语义，采用 5px 圆角、2px 黑边与落在纸面上的 4px 黑色硬阴影。它像一颗机械自锁键：悬停先半压一半，激活后锁定在半压位置并保留缩短的 2px 硬影，用力按则一路压到底、阴影归零再回弹到锁定位置。
 
 ## 预览
 
@@ -49,7 +49,7 @@ Brutalist Toggle 继承 Base Toggle 的 `aria-pressed` 开关语义，以 5px �
 />
 
 - **变体与尺寸**：通过 `variant` 选择 `'default'`（中性表面填充）或 `'outline'`（透明背景）；通过 `size` 选择 `'sm'`（36px）、`'default'`（40px）或 `'lg'`（44px）。
-- **扁平交互反馈**：悬停时呈现中性高对比表面，按压与激活态切换为主色配对，激活态持久保留 2px 内嵌边框且不产生外影或位移。
+- **自锁剪纸立体感**：静止投射 4px 硬影；悬停半压并显示中性底色与 2px 短影；激活态以 `bg-main` 主色配对加半压偏移与 2px 硬影锁定（不只靠颜色区分）；按压压满 4px 行程并在外影消失后弹回锁定处。
 - **受控与非受控**：使用 `defaultActive` 初始化非受控状态，或传入 `active` 并监听 `activeChange` 进行外部受控管理；设置 `disabled` 阻止激活。
 
 ## 示例

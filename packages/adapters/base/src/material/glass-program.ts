@@ -33,8 +33,13 @@ export function glassReach(
   view: readonly [number, number] = [1, 1]
 ): number {
   if (variant === 'lens') {
-    const beyond = Math.max(((view[0] - 1) * width) / 2, ((view[1] - 1) * height) / 2);
-    return Math.ceil(3 * K.blurLens + beyond) + 1;
+    // Only the half-offset rays need a blur margin. The outer rays read sharp.
+    const reach = (extent: number, scale: number) => {
+      const half = (Math.abs(scale) * extent * K.lensZoom) / 2;
+      const split = half * K.lensSplit;
+      return half - extent / 2 + split + Math.max(split, 3 * K.blurLens);
+    };
+    return Math.ceil(Math.max(0, reach(width, view[0]), reach(height, view[1]))) + 1;
   }
   const side = Math.min(width, height);
   const small = side < K.turnSide;
@@ -121,27 +126,43 @@ float edge(vec2 place, out vec2 inward) {
   return radius - max(corner.x, corner.y);
 }
 
-/** Where red (1), green (0) and blue (-1) read the backdrop of the lens. */
-vec2 lensFrom(vec2 place, float split, float side, float part) {
-  float zone = GLASS_LENS_ZONE_LENS * side;
-  float share = part * GLASS_LENS_SPLIT * split;
-  vec2 at = place + share * place.yx * size / size.yx;
+// Use the measured outline for coverage and for each displaced ray.
+float lensEdge(vec2 place, out vec2 inward) {
+  float depth = edge(place, inward);
+  if (radius <= 0.0) return depth;
+  vec2 room = clamp((size / (2.0 * radius) - 1.0) / (GLASS_CORNER_SINK_AT + GLASS_CORNER_SINK_WIDTH - 1.0), 0.0, 1.0);
+  vec2 end = (size * 0.5 - abs(place)) / radius;
+  vec2 delta = (end - GLASS_CORNER_SINK_AT) / GLASS_CORNER_SINK_WIDTH;
+  vec2 near = max(1.0 - delta * delta, 0.0);
+  return depth - GLASS_CORNER_SINK * radius * dot(room * near * near, abs(inward.yx));
+}
+
+// The green ray also supplies the unsplit backdrop for the rim.
+vec2 lensFrom(vec2 at, float zone, float side) {
   vec2 inward;
-  float near = clamp(1.0 - max(edge(at, inward), 0.0) / zone, 0.0, 1.0);
+  float near = clamp(1.0 - max(lensEdge(at, inward), 0.0) / zone, 0.0, 1.0);
   float way = GLASS_LENS_REACH_LENS * side * (1.0 - sqrt(1.0 - near * near));
-  return (origin + size * 0.5 + (at * GLASS_LENS_ZOOM + inward * way) * view) / scene;
+  return (origin + size * 0.5 + (at * vec2(GLASS_LENS_ZOOM, 1.0) + inward * way) * view) / scene;
 }
 
 vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float inside = max(depth, 0.0);
   float zone = GLASS_LENS_ZONE_LENS * side;
-  float split = pow(clamp(1.0 - inside / zone, 0.0, 1.0), GLASS_LENS_SPLIT_FALL);
+  float band = clamp(1.0 - inside / zone, 0.0, 1.0);
+  vec2 split = GLASS_LENS_SPLIT * pow(band, GLASS_LENS_SPLIT_FALL) * place.yx * size / size.yx;
+  vec2 center = lensFrom(place, zone, side);
+  vec3 behind = texture(blurred, center).rgb;
+  vec3 dispersed = vec3(texture(blurred, lensFrom(place + split, zone, side)).r, behind.g,
+                        texture(blurred, lensFrom(place - split, zone, side)).b);
+  // Keep the sharp image at native scale. The blurred samples lie halfway
+  // between the shared central ray and the outer sharp rays.
+  vec2 nativeUV = center - vec2((GLASS_LENS_ZOOM - 1.0) * place.x * view.x / scene.x, 0.0);
+  vec3 detail = textureLod(sharp, nativeUV, 0.0).rgb;
+  vec3 outer = vec3(textureLod(sharp, lensFrom(place + 2.0 * split, zone, side), 0.0).r, detail.g,
+                    textureLod(sharp, lensFrom(place - 2.0 * split, zone, side), 0.0).b);
+  vec3 fringe = mix(dispersed, (detail + outer) * 0.5, 0.5 * band);
   float softness = clamp(GLASS_LENS_SOFT * (1.0 - inside / (GLASS_LENS_SOFT_ZONE * side)), 0.0, 1.0);
-  vec3 local;
-  for (int channel = 0; channel < 3; channel++) {
-    vec2 from = lensFrom(place, split, side, 1.0 - float(channel));
-    local[channel] = mix(textureLod(sharp, from, 0.0)[channel], texture(blurred, from)[channel], softness);
-  }
+  vec3 local = mix(detail, fringe, softness);
   // The box under the inner shade is blurred by a formula: a soft step over the depth, moved where it is round.
   float sigma = GLASS_LENS_INNER_BLUR * side;
   vec2 corner = max(abs(place - vec2(0.0, GLASS_LENS_INNER_DOWN * side)) - (size * 0.5 - radius), 0.0);
@@ -151,7 +172,6 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float near = dot(local, LUMA);
   vec3 glass = dim * clamp(GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near), 0.0, 1.0);
 
-  vec3 behind = texture(blurred, lensFrom(place, split, side, 0.0)).rgb;
   float tone = dot(behind, LUMA);
   float facing = -dot(inward, vec2(cos(radians(GLASS_RIM_ANGLE)), sin(radians(GLASS_RIM_ANGLE))));
   float dark = clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
@@ -168,14 +188,17 @@ void main() {
   vec2 place = point - size * 0.5;
   float side = min(size.x, size.y);
   vec2 inward;
-  float depth = edge(place, inward);
+  float depth = lens ? lensEdge(place, inward) : edge(place, inward);
   float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
-  if (covered <= 0.0) {
-    color = vec4(0.0);
-    return;
-  }
+  // Keep all lens fragments on the same sampling path, including the helper
+  // lanes that provide derivatives at a partially covered edge.
   if (lens) {
     color = vec4(lensColour(place, depth, inward, side) * covered, covered);
+    return;
+  }
+
+  if (covered <= 0.0) {
+    color = vec4(0.0);
     return;
   }
 
@@ -334,11 +357,15 @@ function region(frame: GlassFrame, { width, height }: Picture): Region {
   );
   const rim = side < K.turnSide ? K.rimOutsideSmall * side : K.rimOutsideLarge;
   const pad = Math.max(rim, reach - side / 2);
-  // Lens channels split before zoom. Their inward travel is at most half the side.
-  const extra = (extent: number, scale = 1) =>
-    variant === 'lens'
-      ? Math.max(0, ((1 + K.lensSplit) * K.lensZoom * scale - 1) / 2)
-      : pad / extent;
+  const extra = (extent: number, scale = 1) => {
+    if (variant !== 'lens') return pad / extent;
+    // Only blurred rays read this region, at most split * extent / 2 off-axis.
+    // The bend points toward the centre of the displaced channel, so its
+    // furthest possible overshoot and the zoomed offset bound opposite ends.
+    const offset = ((1 + K.lensSplit) * K.lensZoom) / 2;
+    const bend = (K.lensReachLens * side) / extent;
+    return Math.max(0, Math.max(offset, bend) * Math.abs(scale) - 0.5);
+  };
   const x = extra(frame.width, view?.[0]) * bounds[2];
   const y = extra(frame.height, view?.[1]) * bounds[3];
   // Include bilinear neighbours and allow for shader coordinate rounding.

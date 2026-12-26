@@ -11,6 +11,10 @@ statement:
   zh-CN: 独立编写的 Proto UI 协议，复用 Base 共享能力和 L1 lifecycle。
   en: An independently authored Proto UI protocol reusing Base shared capabilities and L1 lifecycle.
 criteria:
+  - id: P-BASE-TOAST-SWIPE-RELEASE
+    text:
+      zh-CN: 滑动未达阈值或关闭请求未被接受时，结束跟手并回到静止位置。接受滑动关闭时保留位移至离场结束。
+      en: Restore the resting offset on a short swipe or refused dismissal. Retain the offset through an accepted swipe exit.
   - id: P-BASE-TOAST-OPENING-ORDER
     text:
       zh-CN: Viewport 按已接纳的 opening 保存独立 Toast 身份，新 opening 位于索引 0。已打开 Toast 的 props 更新及重复 openToast 不改变顺序；实际关闭后重新打开才产生新的位置。公开 stackIndex 为完整索引，未在 open stack 中为 -1。

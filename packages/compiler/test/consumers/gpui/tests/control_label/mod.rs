@@ -187,6 +187,51 @@ fn a_label_names_a_root_that_declares_no_role() {
 }
 
 #[test]
+fn an_editor_prefers_its_resolved_name_and_falls_back_to_the_associated_label() {
+    use super::text_control::find_a11y_node;
+    use generated_gpui_consumer::official_input::{ContextScope, Part, PartProps};
+    use proto_ui_gpui_support::text_control::TextInputHost;
+
+    let mut cx = context();
+    cx.update(|app| app.set_global(TextInputHost {
+        resolve_text: |_, _, id| (id == "title").then(|| "Account".into()),
+        configure: |_, _, _, _| panic!("a read-only editor must not start editing"),
+    }));
+    let reference = ControlLabelRef::new();
+    let mut props = PartProps {
+        labelledBy: Some(Some("title".into())),
+        defaultValue: Some(Some("seed".into())),
+        readOnly: Some(Some(true)),
+        ..Default::default()
+    };
+    let input = cx.update(|app| Part::mount(props.clone(), &ContextScope::default(), app)).ok().unwrap();
+    input.update(&mut cx, |view, cx| {
+        view.set_style_projection(|_, style| row(style), cx);
+        view.set_instance_associations(bind(&reference), cx);
+    });
+    let label = cx.update(|app| label(app, &reference, "Alerts"));
+    let window = cx.add_window(|_, _| Form {
+        labels: vec![label],
+        button: Some(input.clone().into()),
+    });
+    let mut ui = VisualTestContext::from_window(window.into(), &cx);
+    // 编辑器返回 AnyElement，实际的 TextInput 节点在窗口的可访问性树中。
+    ui.simulate_accessibility_activation();
+    ui.update(|window, _| window.activate_window());
+    assert_eq!(find_a11y_node(&mut ui, "TextInput")["label"], "Account");
+
+    props.labelledBy = None;
+    input.update(&mut ui, |view, cx| view.set_props(props.clone(), cx));
+    assert_eq!(find_a11y_node(&mut ui, "TextInput")["label"], "Alerts");
+
+    props.labelledBy = Some(Some("title".into()));
+    input.update(&mut ui, |view, cx| view.set_props(props, cx));
+    assert_eq!(find_a11y_node(&mut ui, "TextInput")["label"], "Account");
+    drop((ui, input));
+    cx.quit();
+}
+
+#[test]
 fn an_association_follows_its_only_mounted_pair() {
     let mut cx = context();
     let mut form = Fixture::new(&mut cx);

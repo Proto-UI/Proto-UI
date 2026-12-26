@@ -8,8 +8,8 @@ import type {
 } from '@proto.ui/core';
 import type { TransitionProps, TransitionExposes } from '../transition/types';
 
-export type SearchCompletionMode = 'list' | 'inline' | 'both' | 'none';
-export type SearchCompletionTarget = 'input' | 'token';
+import type { SearchCompletionMode, SearchCompletionTarget, SearchTriggerProps } from './authoring';
+export type { SearchCompletionMode, SearchCompletionTarget, SearchTriggerProps } from './authoring';
 
 export interface SearchRootProps {
   value?: string;
@@ -231,9 +231,6 @@ export interface SearchEmptyProps {}
 export type SearchEmptyExposes = { visible: ExposeState<boolean> };
 export type SearchEmptyAsHookContract = { state: { visible: State<boolean> } };
 
-export interface SearchTriggerProps {
-  disabled?: boolean;
-}
 export type SearchTriggerExposes = {
   disabled: ExposeState<boolean>;
   focused: ExposeState<boolean>;

@@ -22,7 +22,7 @@ Brutalist 的视觉系统参考 [neobrutalism.dev](https://www.neobrutalism.dev/
 ## 几何与嵌套表面
 
 - 普通控件与面板：5px 圆角（`rounded-base`）搭配 2px 黑色边框
-- Switch 轨道/滑块与 Scroll Area 滑块：完整胶囊形或圆形；Checkbox 保持方形
+- Switch 轨道与滑块：统一的 `rounded-base` 圆角方形轨道与配套方形纸片滑块；Scroll Area 滑块保持其既定几何，Checkbox 保持方形
 - Tabs List 与内层 Trigger 各自保持圆角，通过内边距分隔
 - Card 的 Header、Content、Footer 以及 Tabs Content 默认不叠加额外内框
 - Scroll Area Root 负责圆角裁切溢出，Viewport 保持直角，滚动条几何由宿主处理
@@ -40,8 +40,9 @@ Brutalist 按组件类别定义静止阴影与交互反馈，而不是套用单�
 | 抬起型面板 — Card、Dialog / Alert Dialog / Command Dialog / Drawer Content、Calendar | 4px 4px 零模糊黑影 | 保持静止，不添加按压位移 |
 | 浮层内容面板 — Dropdown / Context / Menubar / Navigation Menu Content、Autocomplete / Combobox / Select Content、Popover | 3px 3px 零模糊前景影 | 无悬停或按压位移，由浮层定位决定位置 |
 | 浮层内容例外 — Hover Card Content | 无硬阴影 | 保留组件的 200ms 进入/退出过渡与浮层定位 |
-| 扁平选择控件 — Toggle、Tabs Trigger | 无阴影、无位移 | Toggle 悬停与按压保持 `border-black`，激活态 2px 内框在按压期间持续显示；未选中 Tabs Trigger 在悬停时显示填充与边框，选中项保持配色不变 |
-| 二态胶囊开关 — Switch | Root 与 Thumb 均无阴影 | 悬停与按压保持几何不变，仅 Thumb 以 150ms 过渡滑动 20px |
+| 扁平选择控件 — Tabs Trigger | 无阴影、无位移 | 未选中项悬停时显示填充与边框，选中项保持主色配对与黑色边框不变 |
+| 自锁剪纸按键 — Toggle | 4px 4px 黑色硬阴影 | 悬停半压（位移 `+2px, +2px`，保留 2px 硬影并切换 muted 底色）；激活未按下时锁定在该半压位置并保留 2px 硬影作为非颜色提示；按压压到底（`+4px, +4px`）并清除外阴影 |
+| 剪纸开关轨道 — Switch | 轨道 4px 4px 黑硬影；滑块自带 2px 2px 黑硬影 | 轨道在悬停时半压、按压时压到底，选中只切换轨道主色填充；滑块以 150ms 过渡滑动 20px（`sm` 为 12px） |
 | 可编辑表面 — Input、Textarea、Number Field、Input OTP | Input / Textarea 无阴影；Number Field / Input OTP 辅控为 2px 2px 边框色阴影 | 无位移反馈，聚焦时显示 focus ring |
 | 被动标签 — Badge、Text、Label、Kbd | 无阴影 | 无交互动效 |
 | 加载占位 — Skeleton | 无阴影 | 保持静态，不启用闪烁脉冲动画 |
@@ -51,7 +52,7 @@ Brutalist 按组件类别定义静止阴影与交互反馈，而不是套用单�
 
 分组容器（Toolbar Root、Toggle Group Root、Toast Root）作为被动表面保留 3px 3px 前景阴影，不应用控件按压位移。
 
-抬起型控件用 100ms 压下，再用 200ms 弹回并轻微过冲一次，硬阴影随位移一起缩短。扁平控件用 150ms 过渡颜色。菜单和列表选项立即切换，高亮始终跟得上指针。开启减弱动态效果后，所有控件直接到达最终状态。Switch 的滑块单独使用 150ms 平滑位移。Toggle 在按压期间持续显示 2px 内框，确保激活状态不仅依赖颜色区分。
+抬起型控件用 100ms 压下，再用 200ms 弹回并轻微过冲一次，硬阴影随位移一起缩短。扁平控件用 150ms 过渡颜色。菜单和列表选项立即切换，高亮始终跟得上指针。开启减弱动态效果后，所有控件直接到达最终状态。Switch 滑块独立使用 150ms 曲线位移，轨道随按压下沉回弹。Toggle 在静止锁定态以半压偏移和 2px 短硬影标识激活，按压时一路压到底再回弹到锁定位置，确保激活状态不仅依赖颜色区分。
 
 ## 配色与暗色模式
 

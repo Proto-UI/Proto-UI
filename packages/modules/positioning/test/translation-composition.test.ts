@@ -45,3 +45,20 @@ it('each semantic role has at most one writer', () => {
   first.release();
   expect(() => acquireWebTranslation(el, 'presentation')).not.toThrow();
 });
+
+it('only shortens the outward component during a displaced exit', () => {
+  const target = document.createElement('div');
+  const layout = acquireWebTranslation(target, 'layout');
+  const motion = acquireWebTranslation(target, 'presentation');
+  layout.set([zero, { ...zero, ownBox: -0.25 }], [0, 0.75]);
+  motion.set([
+    { ...zero, px: 10 },
+    { ...zero, px: 100 },
+  ]);
+  expect(target.style.getPropertyValue('translate')).toContain('10px calc(-25% + 25px');
+  motion.set([zero, { ...zero, px: -100 }]);
+  expect(target.style.getPropertyValue('translate')).toContain('-25% + -100px');
+  layout.release();
+  expect(target.style.getPropertyValue('translate')).toBe('0px -100px');
+  motion.release();
+});

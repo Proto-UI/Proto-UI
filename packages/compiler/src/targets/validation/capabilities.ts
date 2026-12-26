@@ -21,8 +21,12 @@ import {
   type ViewNode,
 } from '../../ir.ts';
 import type { BodyFail } from './diagnostic.ts';
-import { isObjectRecord, repeatCheck, requireRecords, type Raw } from './shape.ts';
-import type { BodyValidationContext, UnitValidationContext } from './types-and-bindings.ts';
+import { isObjectRecord, ownField, repeatCheck, requireRecords, type Raw } from './shape.ts';
+import {
+  someParameter,
+  type BodyValidationContext,
+  type UnitValidationContext,
+} from './types-and-bindings.ts';
 
 export interface PrivatePublisher {
   readonly kind: 'focus' | 'preferences';
@@ -161,15 +165,13 @@ export function validateBodyCapabilities(
       shapeFail(`Invalid ${cap.kind} reset command.`);
     /** A field of the record the callback takes; none when it takes no record. */
     const callbackField = (name: string) => {
-      const record = dtOf(fns.get(cap.callback!)?.params[0]?.type);
-      return record?.kind === 'record'
-        ? record.fields.find((field) => field.name === name)
-        : undefined;
+      const type = fns.get(cap.callback!)?.params[0]?.type;
+      return type && unit.recordFields.get(type)?.get(name);
     };
     if (
       cap.kind === 'file-picker' &&
       cap.callback &&
-      dtOf(callbackField('names')?.type)?.kind !== 'text-list'
+      dtOf(callbackField('names'))?.kind !== 'text-list'
     )
       fail('type-mismatch', cap.source, 'Invalid file-picker callback type.');
     if (cap.kind === 'text-control') {
@@ -180,7 +182,7 @@ export function validateBodyCapabilities(
         shapeFail('text-control rows, cols, and wrap require multiline mode.');
       }
       const selection = callbackField('selection');
-      const type = dtOf(selection?.type);
+      const type = dtOf(selection);
       if (selection && !(type?.kind === 'tagged' && type.cases.some((c) => c.tag === 'none')))
         fail('type-mismatch', cap.source, 'Invalid text-control callback type.');
     }
@@ -209,7 +211,7 @@ export function validateBodyCapabilities(
         if (
           !b ||
           b.params.length !== act.params.length ||
-          b.params.some((p, i) => p.type !== act.params[i])
+          someParameter(b, (type, i) => type !== act.params[i])
         )
           shapeFail(`Missing role action ${act.name}.`);
       }
@@ -246,7 +248,7 @@ export function validateBodyCapabilities(
       const pub = actionRef(cap.meta.publish, cap.source);
       if (pub.params.length !== 2)
         fail('wrong-arity', cap.source, 'Focus publisher expects 2 params.');
-      if (pub.params.some((parameter) => parameter.type !== 'bool'))
+      if (someParameter(pub, (type) => type !== 'bool'))
         fail('type-mismatch', cap.source, 'Focus publisher params must be bool.');
       const targets = pub.body
         .filter((s): s is Extract<Stmt, { target: string }> => s.kind === 'set')
@@ -259,19 +261,21 @@ export function validateBodyCapabilities(
     }
     if (cap.kind === 'preferences' && cap.meta?.publish !== undefined) {
       const pub = actionRef(cap.meta.publish, cap.source);
-      const items = cap.meta.items;
+      const items = ownField(cap.meta, 'items');
       if (!Array.isArray(items) || !items.length)
         shapeFail('Preferences publisher requires declared preference keys.');
       const isRepeatedKey = repeatCheck();
-      for (const item of items) {
-        if (!isObjectRecord(item)) shapeFail('Invalid preference entry.');
-        if (!PREFERENCE_KEYS.includes(item.key as (typeof PREFERENCE_KEYS)[number]))
-          shapeFail(`Unknown preference ${item.key}.`);
-        if (isRepeatedKey(item.key)) shapeFail(`Duplicate preference ${item.key}.`);
+      for (let i = 0; i < items.length; i++) {
+        const item = ownField(items, i);
+        const key = isObjectRecord(item) ? ownField(item, 'key') : undefined;
+        if (typeof key !== 'string') shapeFail('Invalid preference entry.');
+        if (!PREFERENCE_KEYS.includes(key as (typeof PREFERENCE_KEYS)[number]))
+          shapeFail(`Unknown preference ${key}.`);
+        if (isRepeatedKey(key)) shapeFail(`Duplicate preference ${key}.`);
       }
       if (pub.params.length !== items.length)
         fail('wrong-arity', cap.source, 'Preferences publisher params must match declared keys.');
-      if (pub.params.some((parameter) => parameter.type !== 'text'))
+      if (someParameter(pub, (type) => type !== 'text'))
         fail('type-mismatch', cap.source, 'Preferences publisher params must be text.');
       privatePublishers.set(cap.meta.publish, { kind: 'preferences', source: cap.source });
     }

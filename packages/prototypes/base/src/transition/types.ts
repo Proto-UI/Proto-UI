@@ -46,7 +46,7 @@ export type TransitionConfig = {
   coldEntryPreparation?: boolean;
   appear?: boolean;
   enterDuration?: number;
-  leaveDuration?: number;
+  leaveDuration?: number | State<number>;
   interrupt?: TransitionInterrupt;
 };
 

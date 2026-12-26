@@ -1,0 +1,167 @@
+import {
+  asAccessible,
+  asFocusable,
+  asTrigger,
+  list,
+  tw,
+  type AnatomyFamily,
+  type StateHandle,
+  type ContextKey,
+  type Definition,
+} from '@proto.ui/core/authoring';
+
+export type SearchCompletionMode = 'list' | 'inline' | 'both' | 'none';
+export type SearchCompletionTarget = 'input' | 'token';
+
+export interface SearchTriggerProps {
+  disabled?: boolean;
+}
+
+export type SearchContext = {
+  id: string;
+  value: string;
+  values: string[];
+  multiple: boolean;
+  query: string;
+  displayQuery: string;
+  activeToken: string;
+  open: boolean;
+  disabled: boolean;
+  readOnly: boolean;
+  active: string;
+  activeValue: string;
+  visible: string[];
+  visibleGroups: string[];
+  label: string;
+  completionMode: SearchCompletionMode;
+  completionTarget: SearchCompletionTarget;
+};
+export type SearchChipContext = {
+  value: string;
+  disabled: boolean;
+};
+
+export const SEARCH_SPEC = {
+  roles: {
+    root: { actions: { openPopup: [], close: [], removeValue: ['string', 'string'] } },
+    input: { focusSelf: true },
+    trigger: {},
+    content: {},
+    group: {},
+    label: {},
+    separator: {},
+    item: {},
+    empty: {},
+    chips: {},
+    chip: {},
+    chipRemove: {},
+  },
+  cardinality: {
+    root: { min: 1, max: 1 },
+    input: { min: 1, max: 1 },
+    trigger: { min: 0, max: 1 },
+    content: { min: 1, max: 1 },
+    empty: { min: 0, max: 1 },
+    chips: { min: 0, max: 1 },
+  },
+  relations: [
+    { kind: 'contains', parent: 'root', child: 'input' },
+    { kind: 'contains', parent: 'root', child: 'trigger' },
+    { kind: 'contains', parent: 'root', child: 'content' },
+    { kind: 'contains', parent: 'root', child: 'chips' },
+    { kind: 'contains', parent: 'chips', child: 'chip' },
+    { kind: 'contains', parent: 'chip', child: 'chipRemove' },
+    { kind: 'contains', parent: 'content', child: 'group' },
+    { kind: 'contains', parent: 'group', child: 'label' },
+    { kind: 'contains', parent: 'content', child: 'separator' },
+    { kind: 'contains', parent: 'content', child: 'item' },
+    { kind: 'contains', parent: 'content', child: 'empty' },
+  ],
+} as const;
+
+type SearchFamily = AnatomyFamily<typeof SEARCH_SPEC.roles>;
+
+export function setupEmpty(def: Definition, family: SearchFamily, key: ContextKey<SearchContext>) {
+  def.anatomy.claim(family, { role: 'empty' });
+  const context = def.context.consume(key);
+  const visible = def.derive('visible', (read) => list.length(read.get(context).visible) === 0);
+  def.expose.state('visible', visible);
+  def.rule({ when: (read) => !read.get(visible), style: tw('hidden') });
+  return { visible };
+}
+
+/** The Root may retire this view synchronously while publishing its event. */
+export function setupInputReturn(def: Definition, family: SearchFamily) {
+  const pending = def.state.define<boolean>('returnFocus', { initialize: () => false });
+  def.lifecycle.onUnmounted(def.action('cancelReturn', (run) => run.set(pending, false)));
+  def.observe(
+    pending,
+    def.action('returnToInput', (run) => {
+      if (!run.get(pending)) return;
+      run.set(pending, false);
+      const inputs = run.anatomy.order.partsOf(family, 'input');
+      if (inputs.length > 0) inputs.at(0).focusSelf({ reason: 'programmatic' });
+    })
+  );
+  return pending;
+}
+
+export function setupSearchButton(def: Definition, disabled: StateHandle<boolean>) {
+  asTrigger();
+  const focus = asFocusable();
+  focus.configure({ disabled });
+  const accessible = asAccessible();
+  accessible.role('button');
+  accessible.state('disabled', disabled);
+  def.expose.state('disabled', disabled);
+  def.expose.state('focused', focus.focused);
+  def.expose.state('focusVisible', focus.focusVisible);
+  return { disabled, focused: focus.focused, focusVisible: focus.focusVisible };
+}
+
+export function setupTrigger(
+  def: Definition,
+  family: SearchFamily,
+  key: ContextKey<SearchContext>
+) {
+  def.anatomy.claim(family, { role: 'trigger' });
+  const props = def.props.define({
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+  });
+  const context = def.context.consume(key);
+  const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+  const sync = def.action('syncDisabled', (run) => {
+    const owner = run.get(context);
+    run.set(disabled, owner.disabled || owner.readOnly || run.get(props.disabled));
+  });
+  def.observe([context, props.disabled], sync);
+  def.lifecycle.onCreated(sync);
+  const button = setupSearchButton(def, disabled);
+  const accessible = asAccessible();
+  accessible.nameFromContent();
+  accessible.state(
+    'expanded',
+    def.derive('expanded', (read) => read.get(context).open)
+  );
+  const pending = setupInputReturn(def, family);
+  def.event.onGlobal(
+    'key.down',
+    def.action('space', () => {}),
+    {
+      preventDefault: (read, event) =>
+        event.key === ' ' && read.get(button.focused) && !read.get(disabled),
+    }
+  );
+  def.event.on(
+    'press.commit',
+    def.action('togglePopup', (run) => {
+      if (run.get(disabled)) return;
+      const roots = run.anatomy.order.partsOf(family, 'root');
+      if (roots.length === 0) return;
+      if (run.get(context).open) roots.at(0).call('close');
+      else roots.at(0).call('openPopup');
+      run.set(pending, true);
+    })
+  );
+  return button;
+}
