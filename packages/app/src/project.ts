@@ -49,8 +49,9 @@ export function projectPath(root: string, file: string): string {
   return path.isAbsolute(relative) ? file : relative.split(path.sep).join('/');
 }
 
-export function unitKey(root: string, source: string, exportName: string, target: string): string {
-  return `${projectPath(root, source)}#${exportName}@${target}`;
+/** The record stores project-relative paths. A local declaration can have the same name as an export. */
+export function unitKey(source: string, exportName: string, target: string, shared?: true): string {
+  return `${source}#${exportName}@${target}${shared ? ':shared' : ''}`;
 }
 
 function isInside(directory: string, file: string): boolean {
@@ -101,7 +102,7 @@ export function discoveredUnits(
   project: Pick<Project, 'root' | 'outDir' | 'target' | 'trustedHostTypes'>
 ): Unit[] {
   return scanSources(project.root, project.outDir).sources.map((source) => ({
-    key: unitKey(project.root, source, 'default', project.target),
+    key: unitKey(projectPath(project.root, source), 'default', project.target),
     source,
     exportName: 'default',
     name: undefined,
@@ -124,7 +125,7 @@ function listedUnits(root: string, label: string, components: ResolvedComponent[
       }
       sources.set(component.source, source);
     }
-    const key = unitKey(root, source, component.exportName, component.target);
+    const key = unitKey(projectPath(root, source), component.exportName, component.target);
     if (seen.has(key)) {
       throw new ConfigError(
         `${label}: "components[${index}]" repeats the unit ${JSON.stringify(key)}.`

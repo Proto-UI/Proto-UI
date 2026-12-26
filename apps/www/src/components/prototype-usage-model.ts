@@ -53,12 +53,6 @@ function snakeCase(name: string): string {
     .replace(/-/g, '_')
     .toLowerCase();
 }
-function kebab(name: string): string {
-  return name
-    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .replace(/_/g, '-')
-    .toLowerCase();
-}
 
 function appendLabel(text: string, next: string): string {
   // Keep authored spaces, separating adjacent labels only if neither supplies one.
@@ -324,9 +318,10 @@ function markupNodes(
         wcProps.push({ id, props: Object.fromEntries(entries) });
       }
     } else {
+      // Vue preserves undeclared SFC keys in attrs. Both adapters read protocol props there.
       for (const [key, value] of Object.entries(node.props)) {
         if (!node.isProto) attrs.push(attribute(key, String(value)));
-        else if (value != null) attrs.push(attribute(kebab(key), value));
+        else if (value != null) attrs.push(attribute(key, value));
       }
     }
     const attributes = f.createJsxAttributes(attrs);
