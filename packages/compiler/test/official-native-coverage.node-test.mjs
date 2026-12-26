@@ -212,6 +212,8 @@ const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: [
+      'liquid-glass/alert-dialog/action motion',
+      'liquid-glass/alert-dialog/cancel motion',
       'liquid-glass/alert-dialog/trigger motion',
       'liquid-glass/autocomplete/trigger motion',
       'liquid-glass/button/button motion',
@@ -283,6 +285,8 @@ const targets = {
         ),
       }),
     warns: [
+      'liquid-glass/alert-dialog/action motion',
+      'liquid-glass/alert-dialog/cancel motion',
       'liquid-glass/alert-dialog/trigger motion',
       'liquid-glass/autocomplete/trigger motion',
       'liquid-glass/button/button motion',
@@ -541,6 +545,8 @@ const targets = {
         `${library}/textarea/root wrap`,
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
+      'liquid-glass/alert-dialog/action hoverLight',
+      'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
       'liquid-glass/popover/trigger hasPopup',
       'base/dialog/trigger hasPopup',
