@@ -52,7 +52,8 @@ afterEach(() => {
 
 it('preserves host paint and declaration priority when a material provider clears its styles', () => {
   const root = document.body.appendChild(document.createElement('div'));
-  root.style.cssText = 'color: black; background-color: white; border-radius: 6px';
+  root.style.cssText =
+    'color: rgb(0, 0, 0); background-color: rgb(255, 255, 255); border-radius: 6px';
   const lifetime = new AbortController();
   const surface = new MaterialSurface();
   const bounds = new DOMRect(0, 0, 80, 40);
