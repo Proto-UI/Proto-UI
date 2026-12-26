@@ -412,10 +412,19 @@ export interface TargetDescription {
   readonly realizations: Realizations;
 }
 
+// Analysis is cached by target name. Its shared policy tables must stay fixed,
+// including the arrays and records nested inside a capability decision.
+function freezeDescription<T extends object>(value: T): T {
+  if (!Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value))
+      if (child !== null && typeof child === 'object') freezeDescription(child);
+  }
+  return value;
+}
+
 function describe(host: Omit<TargetDescription, 'fileExtension' | 'ownership'>): TargetDescription {
-  for (const decision of Object.values(host.realizations)) Object.freeze(decision);
-  Object.freeze(host.realizations);
-  return Object.freeze({ ...host, ...LANGUAGES[host.language] });
+  return freezeDescription({ ...host, ...LANGUAGES[host.language] });
 }
 
 export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription>> = Object.freeze({
