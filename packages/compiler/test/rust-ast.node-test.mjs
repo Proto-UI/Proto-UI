@@ -6,7 +6,14 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { path as p, printExpr, printItems, strLit } from '../src/emit/rust-ast.ts';
+import {
+  path as p,
+  printExpr,
+  printItems,
+  printItemsWithOrigins,
+  strLit,
+  withRustOrigin,
+} from '../src/emit/rust-ast.ts';
 import { readBaseline } from './golden/archive.mjs';
 import { resolveRustTools } from './fixtures/rust-tools.mjs';
 
@@ -755,4 +762,40 @@ test('the tree reproduces data types and helpers of a GPUI golden up to formatti
     printed,
     'the printed slice is already rustfmt-stable'
   );
+});
+
+test('or-pattern bindings keep both alternatives inside the parameter or let pattern', () => {
+  const result = ty('Result', [i64, i64]);
+  const unwrap = (name) => ({
+    kind: 'or',
+    alts: ['Ok', 'Err'].map((variant) => ({
+      kind: 'tupleStruct',
+      path: p(variant),
+      items: [ident(name)],
+    })),
+  });
+  const source = { file: 'capture.ts', start: 0, end: 1 };
+  const captured = withRustOrigin(ref('y'), source, 'capture');
+  const add = {
+    kind: 'closure',
+    params: [{ pat: unwrap('z'), type: result }],
+    body: bin('+', captured, ref('z')),
+  };
+  const body = block(
+    [
+      { kind: 'let', pat: unwrap('y'), type: result, init: call('Ok', ref('x')) },
+      letStmt('add', add),
+    ],
+    call('add', call('Err', ref('x')))
+  );
+  const input = { kind: 'param', pat: unwrap('x'), type: result };
+  const tree = [fnItem('sum', [input], i64, body)];
+  const { code, origins } = printItemsWithOrigins(tree);
+  assert.equal(code, printItems(tree));
+  assert.ok(code.includes('fn sum((Ok(x) | Err(x)): Result<i64, i64>)'));
+  assert.ok(code.includes('let (Ok(y) | Err(y)): Result<i64, i64> = Ok(x);'));
+  assert.ok(code.includes('let add = |(Ok(z) | Err(z)): Result<i64, i64>| y + z;'));
+  assert.equal(printExpr({ ...add, params: [{ pat: unwrap('z') }] }), '|(Ok(z) | Err(z))| y + z');
+  const [{ generatedLine, generatedColumn }] = origins;
+  assert.equal(code.split('\n')[generatedLine - 1].slice(generatedColumn - 1), 'y + z;');
 });
