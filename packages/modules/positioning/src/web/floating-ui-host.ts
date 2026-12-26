@@ -13,7 +13,7 @@ import {
   measureBorderBoxInlineGutter,
 } from './border-box-size-lease';
 import { ownStyles, hasOwnedStyle } from './owned-style-lease';
-import { PlacementGlide } from './placement-glide';
+import { createPlacementGlide, type PlacementGlide } from './placement-glide';
 import {
   autoUpdate,
   computePosition,
@@ -577,7 +577,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         projectedSize = ownProjection;
         if (glide?.surface !== floating) {
           glide?.dispose();
-          glide = new PlacementGlide(floating);
+          glide = createPlacementGlide(floating);
         }
         const ownGlide = glide;
         if (!ownGlide.positioned || floating.style.position !== config.strategy || strategyPin) {
