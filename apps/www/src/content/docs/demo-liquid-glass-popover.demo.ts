@@ -10,7 +10,8 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex min-w-0 flex-wrap items-center justify-center gap-4',
+    // 为表单留出可见背板，打开时保持触发器和下方正文的位置。
+    className: 'flex min-w-0 flex-wrap items-center justify-center gap-4 pb-80',
     children: [
       {
         kind: 'proto',

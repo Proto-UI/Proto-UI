@@ -4,6 +4,7 @@ import {
   createCanvasBackdropLease,
   createWebMaterialSink,
   createWebMaterialPreferences,
+  materialLayoutRect,
   type MaterialPaletteSnapshot,
 } from '@proto.ui/adapter-base/web-material';
 import { THEME } from '../../../../../packages/prototypes/liquid-glass/src/theme';
@@ -237,7 +238,7 @@ function createScene(
       for (const element of overlayMount.querySelectorAll<HTMLElement>('*')) {
         if (element.closest('[data-material-scene]') !== scope) continue;
         const css = win.getComputedStyle(element);
-        const rect = element.getBoundingClientRect();
+        const rect = materialLayoutRect(element, css, element.getBoundingClientRect());
         if (
           css.display === 'none' ||
           css.visibility === 'hidden' ||
@@ -436,21 +437,22 @@ function createScene(
     }
     // Subscribe to newly projected sizes and retire removed targets. Attribute
     // changes also cover placement updates, including an unchanged popup size.
-    const overlayChanges = new win.MutationObserver(() => {
-      const current = new Set(overlayMount.querySelectorAll('*'));
-      for (const element of observed) {
-        if (current.has(element)) continue;
-        resize?.unobserve(element);
-        observed.delete(element);
+    const overlayChanges = new win.MutationObserver((records) => {
+      if (records.some((record) => record.type === 'childList')) {
+        const current = new Set(overlayMount.querySelectorAll('*'));
+        for (const element of observed) {
+          if (current.has(element)) continue;
+          resize?.unobserve(element);
+          observed.delete(element);
+        }
+        for (const element of current) {
+          if (observed.has(element)) continue;
+          observed.add(element);
+          resize?.observe(element);
+        }
       }
-      for (const element of current) {
-        if (observed.has(element)) continue;
-        observed.add(element);
-        resize?.observe(element);
-      }
-      // Before the overlay is painted: one frame later it would open beyond the end of the scene.
-      layout();
-      refresh();
+      // 初次挂载和定位可能分几次写入，在绘制前只量最终位置。
+      scheduleLayout();
     });
     releases.push(() => {
       overlayChanges.disconnect();

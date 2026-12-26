@@ -13,6 +13,8 @@ export type CanvasBackdropFrame = Readonly<{
   scope: HTMLElement;
 }>;
 export type CanvasBackdropLease = {
+  /** 背板暂时不可用时，场景仍然限定可采样的范围。 */
+  readonly scope?: HTMLElement;
   current(): CanvasBackdropFrame | null;
   subscribe(invalidate: () => void): () => void;
   draw(paint: (context: CanvasRenderingContext2D, width: number, height: number) => void): void;
@@ -33,6 +35,7 @@ export function createCanvasBackdropLease(
     runAllSteps([...listeners]);
   };
   return {
+    scope,
     current: () => frame,
     subscribe(fn) {
       if (disposed) throw new Error('Retired backdrop lease');
@@ -209,11 +212,17 @@ function sceneReason(frame: CanvasBackdropFrame, source: DOMRect, target: DOMRec
   return null;
 }
 /** The nearest box around the host that is opaque and covers it, so that nothing behind it shows. */
-function coveringBox(host: HTMLElement, target: DOMRect, win: Window): Element | null {
+function coveringBox(
+  host: HTMLElement,
+  target: DOMRect,
+  win: Window,
+  scope?: HTMLElement
+): Element | null {
   const { body, documentElement } = host.ownerDocument;
+  // 画布过期时可以使用场景内的实色卡片，但不能退到整页并遍历无关内容。
   for (
     let node = host.parentElement;
-    node && node !== body && node !== documentElement;
+    node && node !== scope && node !== body && node !== documentElement;
     node = node.parentElement
   ) {
     if (alphaOf(win.getComputedStyle(node).backgroundColor) < 1) continue;
@@ -226,6 +235,34 @@ function coveringBox(host: HTMLElement, target: DOMRect, win: Window): Element |
   }
   return null;
 }
+/** 锚定面板的弹簧缩放整个图层。按展开位置采样一次，让浏览器连同文字一起缩放玻璃。
+ * 只还原定位宿主自己的等比缩放，保留页面缩放、锚点移动和布局尺寸变化。 */
+export function materialLayoutRect(host: HTMLElement, css: CSSStyleDeclaration, rect: DOMRect) {
+  const scale = Number(css.scale);
+  if (
+    !(scale > 0) ||
+    scale === 1 ||
+    css.position !== 'fixed' ||
+    css.transform !== 'none' ||
+    css.boxSizing !== 'border-box' ||
+    !host.style.getPropertyValue('--proto-ui-transform-origin')
+  )
+    return rect;
+  const [x, y] = css.transformOrigin.split(' ').map(parseFloat);
+  const width = parseFloat(css.width),
+    height = parseFloat(css.height);
+  if (!(width > 0 && height > 0 && Number.isFinite(x) && Number.isFinite(y))) return rect;
+  const snap = (px: number) => Math.round(px * 64) / 64;
+  const w = snap(rect.width / scale),
+    h = snap(rect.height / scale);
+  return new DOMRect(
+    snap(rect.left + ((rect.width - w) * x!) / width),
+    snap(rect.top + ((rect.height - h) * y!) / height),
+    w,
+    h
+  );
+}
+
 /** Conservative scene admission. Flat boxes that are painted between the scene and the host belong
  * to its backdrop; they are returned in paint order. Any other paint there makes the backdrop
  * unavailable rather than being silently left out of it. An opaque box that covers the host needs
@@ -235,15 +272,18 @@ function coveringBox(host: HTMLElement, target: DOMRect, win: Window): Element |
 export function inspectCanvasBackdrop(
   host: HTMLElement,
   frame: CanvasBackdropFrame | null,
-  reach = 0,
-  overGlass = false
+  reach: number | ((target: DOMRect) => number) = 0,
+  overGlass = false,
+  scope = frame?.scope
 ) {
   const fail = (reason: string) => ({ valid: false as const, reason });
   const win = host.ownerDocument.defaultView;
   if (!win) return fail('source-document-unavailable');
   if (!host.isConnected) return fail('source-scope-unavailable');
   if (frame && host.contains(frame.canvas)) return fail('source-includes-own-output');
-  const target = host.getBoundingClientRect();
+  const shown = host.getBoundingClientRect();
+  const target = overGlass ? shown : materialLayoutRect(host, win.getComputedStyle(host), shown);
+  if (typeof reach === 'function') reach = reach(target);
   const scene =
     frame &&
     frame.scope.isConnected &&
@@ -261,7 +301,7 @@ export function inspectCanvasBackdrop(
       ? 'source-bounds-unavailable'
       : sceneReason(scene!, picture, target, win);
   const base =
-    missing && target.width > 0 && target.height > 0 ? coveringBox(host, target, win) : null;
+    missing && target.width > 0 && target.height > 0 ? coveringBox(host, target, win, scope) : null;
   if (missing && !base) return fail(missing);
   const root = base ?? scene!.scope;
   const flat = createFlatBoxes(
@@ -278,7 +318,8 @@ export function inspectCanvasBackdrop(
     // The part fades as a whole, so its opacity changes nothing about its glass.
     const larger = plain(css) && enlargement(css);
     if (!larger) return fail('source-compositing-unavailable');
-    if (current !== scene?.scope) scale = [scale[0] * larger[0], scale[1] * larger[1]];
+    if (current !== scene?.scope && (current !== host || target === shown))
+      scale = [scale[0] * larger[0], scale[1] * larger[1]];
     if (css.visibility && css.visibility !== 'visible')
       return fail('source-not-visible-or-composited');
     if (current !== host) {

@@ -167,6 +167,85 @@ afterAll(async () => {
   await browser?.close();
   await stopServer();
 }, 60000);
+
+it('keeps the public Popover over its canvas with readable text and opaque preference fallbacks', async () => {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  const page = await context.newPage();
+  try {
+    const cdp = await context.newCDPSession(page);
+    await preferences(cdp, 'light', { 'prefers-reduced-motion': 'no-preference' });
+    await page.goto(`${baseUrl}/en/ui-libraries/liquid-glass/popover/`, {
+      waitUntil: 'domcontentloaded',
+    });
+    const scene = page
+      .locator('[data-demo-id="demo-liquid-glass-popover"] [data-material-scene]')
+      .first();
+    const trigger = scene.locator('[aria-haspopup="dialog"]').first();
+    await trigger.waitFor({ state: 'visible', timeout: 90000 });
+    await trigger.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const height = () =>
+      scene
+        .locator('canvas[data-material-backdrop]')
+        .evaluate((el) => el.getBoundingClientRect().height);
+    const closedHeight = await height();
+    await trigger.click();
+    const panel = scene.locator('[data-material-overlay-mount] [role="dialog"]');
+    await expect
+      .poll(() => panel.getAttribute('data-material-quality'), { timeout: 20000 })
+      .toBe('self-optical');
+    await page.waitForFunction(() => {
+      const host = document.querySelector<HTMLElement>(
+        '[data-demo-id="demo-liquid-glass-popover"] [data-material-overlay-mount] [role="dialog"]'
+      );
+      return (
+        host && !host.style.scale && getComputedStyle(host).backgroundColor === 'rgba(0, 0, 0, 0)'
+      );
+    });
+    expect(await height()).toBe(closedHeight);
+    const paint = await panel.evaluate((host) => {
+      const canvas = host.closest('[data-material-scene]')!.querySelector('canvas')!;
+      const bounds = canvas.getBoundingClientRect();
+      const rect = host.getBoundingClientRect();
+      return {
+        covered:
+          bounds.top <= rect.top &&
+          bounds.bottom >= rect.bottom &&
+          bounds.left <= rect.left &&
+          bounds.right >= rect.right,
+        image: getComputedStyle(host).backgroundImage,
+        foreground: getComputedStyle(host).color,
+      };
+    });
+    expect(paint.covered).toBe(true);
+    expect(paint.image).toContain('data:image/png');
+    const text = panel.getByText('Set the dimensions for the layer.', { exact: true });
+    expect(await text.evaluate((node) => getComputedStyle(node).color)).toBe(paint.foreground);
+    for (const [feature, value] of Object.entries({
+      'prefers-reduced-transparency': 'reduce',
+      'prefers-contrast': 'more',
+      'forced-colors': 'active',
+    })) {
+      await preferences(cdp, 'light', { [feature]: value });
+      await expect
+        .poll(() =>
+          panel.evaluate((host) => {
+            const css = getComputedStyle(host);
+            return css.backgroundImage === 'none' && css.backgroundColor !== 'rgba(0, 0, 0, 0)';
+          })
+        )
+        .toBe(true);
+      await preferences(cdp);
+      await expect
+        .poll(() => panel.getAttribute('data-material-quality'), { timeout: 20000 })
+        .toBe('self-optical');
+    }
+    await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'hidden' });
+  } finally {
+    await context.close();
+  }
+}, 150000);
+
 // Native diagnostics are deliberately ahead of the failing public optical
 // matrix. They do not weaken those acceptance assertions or alter PageFrame.
 describe.sequential(
