@@ -1250,7 +1250,13 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
     expect(rendered.type).toBe('AdaptedCustomWidget');
     expect(rendered.props).toMatchObject({ label: 'Say "hi" & bye', enabled: true, count: 3 });
     expect(rendered.props.children).toBe('Label {{ 2 + 3 }} &lt; <em>');
-    const html = new DOMParser().parseFromString(app.wc[1].code, 'text/html');
+    // Parse the full example without loading its /src/main.ts in happy-dom.
+    function parseExample(code: string) {
+      const template = document.createElement('template');
+      template.innerHTML = code;
+      return template.content;
+    }
+    const html = parseExample(app.wc[1].code);
     expect(html.querySelector('x-custom-widget')?.textContent).toBe(rendered.props.children);
 
     const literal = '"{value}" &amp; </section>\nnext';
@@ -1309,7 +1315,7 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
         ],
       },
     });
-    const nestedDoc = new DOMParser().parseFromString(nested.wc[1].code, 'text/html');
+    const nestedDoc = parseExample(nested.wc[1].code);
     const section = nestedDoc.querySelector('section')!;
     expect(section.title).toBe(literal);
     expect(section.textContent).toBe(literal + 'value: none  State: still active');
