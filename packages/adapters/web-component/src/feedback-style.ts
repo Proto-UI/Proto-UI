@@ -98,49 +98,26 @@ function applyOwnedStyleTokens(el: HTMLElement, source: unknown, tokens: readonl
     external: new Set<string>(),
   };
   const { owners } = ownership;
-  const previouslyOwned = collectOwnedTokens(owners);
   const normalized = normalizeTokens(tokens);
-  if (normalized.size > 0) owners.set(source, normalized);
+  const current = normalizeTokens((el.getAttribute(PUI_STYLE_ATTR) ?? '').split(/\s+/));
+  // 重读 DOM 中仍然存在的外部 token。与组件重叠的外部贡献仍归调用方所有。
+  for (const previous of owners.values()) {
+    for (const token of previous) {
+      if (!ownership.external.has(token)) current.delete(token);
+    }
+  }
+  ownership.external = new Set(current);
+  if (normalized.size) owners.set(source, normalized);
   else owners.delete(source);
   ownedTokensByHost.set(el, ownership);
-  rewriteStyleAttribute(el, ownership, previouslyOwned);
-  if (owners.size === 0) ownedTokensByHost.delete(el);
+  for (const contribution of owners.values()) {
+    for (const token of contribution) current.add(token);
+  }
+  setStyleAttribute(el, [...current]);
+  if (!owners.size) ownedTokensByHost.delete(el);
   return normalized;
 }
 
 function clearOwnedStyleTokens(el: HTMLElement, source: unknown) {
-  const ownership = ownedTokensByHost.get(el);
-  if (!ownership) return;
-  const { owners } = ownership;
-  const previouslyOwned = collectOwnedTokens(owners);
-  owners.delete(source);
-  rewriteStyleAttribute(el, ownership, previouslyOwned);
-  if (owners.size === 0) ownedTokensByHost.delete(el);
-}
-
-function collectOwnedTokens(owners: Map<unknown, Set<string>>) {
-  if (owners.size === 1) return owners.values().next().value!;
-  const out = new Set<string>();
-  for (const tokens of owners.values()) {
-    for (const token of tokens) out.add(token);
-  }
-  return out;
-}
-
-function rewriteStyleAttribute(
-  el: HTMLElement,
-  ownership: HostTokenOwnership,
-  previouslyOwned: ReadonlySet<string>
-) {
-  const current = normalizeTokens((el.getAttribute(PUI_STYLE_ATTR) ?? '').split(/\s+/));
-  for (const token of current) {
-    if (previouslyOwned.has(token) && !ownership.external.has(token)) current.delete(token);
-  }
-  // An overlapping adapter contribution does not acquire an external token.
-  // Reconcile against the current attribute so external removals stay removed.
-  ownership.external = new Set(current);
-  for (const tokens of ownership.owners.values()) {
-    for (const token of tokens) current.add(token);
-  }
-  setStyleAttribute(el, [...current]);
+  if (ownedTokensByHost.has(el)) applyOwnedStyleTokens(el, source, []);
 }

@@ -53,26 +53,21 @@ export function setElementProps(el: HTMLElement, nextRaw: Record<string, any>) {
     throw new TypeError(
       '[Web Component] instance associations use setElementAssociations, not setElementProps'
     );
-  const raw = { ...(nextRaw ?? {}) };
-  syncClassProps(el, raw.className ?? raw.class);
-  const surfaceProps = Object.freeze({
-    className: raw.surfaceClassName ?? raw.surfaceClass,
-    style: raw.surfaceStyle,
-  });
-  delete raw.className;
-  delete raw.class;
-  delete raw.surfaceClassName;
-  delete raw.surfaceClass;
-  delete raw.surfaceStyle;
-
-  surfacePropsMap.set(el, surfaceProps);
+  // 先按原顺序读取可枚举自有属性，再剥离展示字段，避免 delete 使热路径对象退化。
+  const {
+    className,
+    class: hostClass,
+    surfaceClassName,
+    surfaceClass,
+    surfaceStyle,
+    ...raw
+  } = { ...nextRaw };
+  syncClassProps(el, className ?? hostClass);
+  surfacePropsMap.set(el, { className: surfaceClassName ?? surfaceClass, style: surfaceStyle });
   syncSurfaceProps(el);
 
   rawMap.set(el, raw);
-  const ctrl = ctrlMap.get(el);
-  if (ctrl) {
-    ctrl.applyRawProps(raw);
-  }
+  ctrlMap.get(el)?.applyRawProps(raw);
 }
 
 export function bindElementSurfaceProjection(
@@ -129,23 +124,11 @@ export function unbindController(el: HTMLElement) {
 }
 
 function syncClassProps(el: HTMLElement, value: unknown) {
-  const prev = classTokenMap.get(el) ?? new Set<string>();
-  const next = normalizeClassTokens(value);
-
-  for (const token of prev) {
-    if (!next.has(token)) el.classList.remove(token);
-  }
-
-  const owned = new Set<string>();
-  for (const token of next) {
-    if (!el.classList.contains(token)) {
-      el.classList.add(token);
-      owned.add(token);
-    } else if (prev.has(token)) {
-      owned.add(token);
-    }
-  }
-
+  const prev = classTokenMap.get(el);
+  if (!value && !prev) return;
+  const owned = reconcileClasses(el, normalizeClassTokens(value), {
+    ownedClasses: prev ?? new Set(),
+  });
   if (owned.size > 0) {
     classTokenMap.set(el, owned);
   } else {
@@ -156,9 +139,9 @@ function syncClassProps(el: HTMLElement, value: unknown) {
 function syncSurfaceProps(el: HTMLElement) {
   const binding = surfaceBindingMap.get(el);
   if (!binding) return;
-  const props = surfacePropsMap.get(el) ?? { className: undefined, style: undefined };
-  syncOwnedSurfaceClasses(binding, props.className);
-  syncOwnedSurfaceStyles(binding, props.style);
+  const props = surfacePropsMap.get(el);
+  syncOwnedSurfaceClasses(binding, props?.className);
+  syncOwnedSurfaceStyles(binding, props?.style);
 }
 
 function syncOwnedSurfaceClasses(binding: SurfaceBinding, value: unknown) {
@@ -168,21 +151,22 @@ function syncOwnedSurfaceClasses(binding: SurfaceBinding, value: unknown) {
   if (!target) return;
 
   if (!value && !binding.ownedClasses.size) return;
-  const next = normalizeClassTokens(value);
-  for (const token of binding.ownedClasses) {
-    if (!next.has(token)) target.classList.remove(token);
-  }
+  binding.ownedClasses = reconcileClasses(target, normalizeClassTokens(value), binding);
+}
 
-  const owned = new Set<string>();
-  for (const token of next) {
-    if (!target.classList.contains(token)) {
-      target.classList.add(token);
-      owned.add(token);
-    } else if (binding.ownedClasses.has(token)) {
-      owned.add(token);
-    }
+function reconcileClasses(
+  el: HTMLElement,
+  next: Set<string>,
+  owner: Pick<SurfaceBinding, 'ownedClasses'>
+) {
+  for (const token of owner.ownedClasses) {
+    if (!next.has(token)) el.classList.remove(token);
   }
-  binding.ownedClasses = owned;
+  for (const token of next) {
+    if (!el.classList.contains(token)) el.classList.add(token);
+    else if (!owner.ownedClasses.has(token)) next.delete(token);
+  }
+  return next;
 }
 
 function clearOwnedSurfaceClasses(binding: SurfaceBinding) {
@@ -199,6 +183,7 @@ function syncOwnedSurfaceStyles(binding: SurfaceBinding, value: unknown) {
   binding.styleTarget = target;
   if (!target) return;
 
+  if (!value && !binding.ownedStyles.size) return;
   const next = normalizeSurfaceStyle(value, target.ownerDocument);
   for (const [property, owned] of Array.from(binding.ownedStyles)) {
     if (next.has(property)) continue;
@@ -228,15 +213,12 @@ function syncOwnedSurfaceStyles(binding: SurfaceBinding, value: unknown) {
     if (!unchangedCustomProperty) {
       target.style.setProperty(property, style.value, style.priority);
     }
-    binding.ownedStyles.set(
-      property,
-      Object.freeze({
-        previousValue,
-        previousPriority,
-        appliedValue: target.style.getPropertyValue(property),
-        appliedPriority: target.style.getPropertyPriority(property),
-      })
-    );
+    binding.ownedStyles.set(property, {
+      previousValue,
+      previousPriority,
+      appliedValue: target.style.getPropertyValue(property),
+      appliedPriority: target.style.getPropertyPriority(property),
+    });
   }
 }
 
@@ -266,9 +248,9 @@ function restoreOwnedStyle(target: HTMLElement, property: string, owned: OwnedSt
 
 function normalizeSurfaceStyle(
   value: unknown,
-  doc: Document
-): Map<string, Readonly<{ value: string; priority: string }>> {
-  const out = new Map<string, Readonly<{ value: string; priority: string }>>();
+  doc: Document,
+  out = new Map<string, Readonly<{ value: string; priority: string }>>()
+) {
   if (!value) return out;
 
   if (typeof value === 'string') {
@@ -276,21 +258,16 @@ function normalizeSurfaceStyle(
     probe.style.cssText = value;
     for (let index = 0; index < probe.style.length; index += 1) {
       const property = probe.style.item(index);
-      out.set(
-        property,
-        Object.freeze({
-          value: probe.style.getPropertyValue(property),
-          priority: probe.style.getPropertyPriority(property),
-        })
-      );
+      out.set(property, {
+        value: probe.style.getPropertyValue(property),
+        priority: probe.style.getPropertyPriority(property),
+      });
     }
     return out;
   }
 
   if (Array.isArray(value)) {
-    for (const item of value) {
-      for (const [property, style] of normalizeSurfaceStyle(item, doc)) out.set(property, style);
-    }
+    for (const item of value) normalizeSurfaceStyle(item, doc, out);
     return out;
   }
 
@@ -299,14 +276,11 @@ function normalizeSurfaceStyle(
       if (rawValue == null || rawValue === false) continue;
       const property = normalizeCssProperty(rawProperty);
       const text = String(rawValue);
-      const important = /\s*!important\s*$/i.test(text);
-      out.set(
-        property,
-        Object.freeze({
-          value: important ? text.replace(/\s*!important\s*$/i, '') : text,
-          priority: important ? 'important' : '',
-        })
-      );
+      const clean = text.replace(/\s*!important\s*$/i, '');
+      out.set(property, {
+        value: clean,
+        priority: clean === text ? '' : 'important',
+      });
     }
   }
   return out;
@@ -317,31 +291,15 @@ function normalizeCssProperty(property: string): string {
   return property.replace(/[A-Z]/g, (match) => `-${match.toLowerCase()}`);
 }
 
-function normalizeClassTokens(value: unknown): Set<string> {
-  const out = new Set<string>();
-  collectClassTokens(value, out);
-  return out;
-}
-
-function collectClassTokens(value: unknown, out: Set<string>) {
-  if (!value) return;
-
+function normalizeClassTokens(value: unknown, out = new Set<string>()): Set<string> {
   if (typeof value === 'string') {
-    for (const token of value.split(/\s+/)) {
-      const normalized = token.trim();
-      if (normalized) out.add(normalized);
-    }
-    return;
-  }
-
-  if (Array.isArray(value)) {
-    for (const item of value) collectClassTokens(item, out);
-    return;
-  }
-
-  if (typeof value === 'object') {
-    for (const [token, enabled] of Object.entries(value as Record<string, unknown>)) {
-      if (enabled) collectClassTokens(token, out);
+    for (const token of value.match(/\S+/g) ?? []) out.add(token);
+  } else if (Array.isArray(value)) {
+    for (const item of value) normalizeClassTokens(item, out);
+  } else if (value && typeof value === 'object') {
+    for (const [token, enabled] of Object.entries(value)) {
+      if (enabled) normalizeClassTokens(token, out);
     }
   }
+  return out;
 }

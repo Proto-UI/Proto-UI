@@ -1,3 +1,4 @@
+import { memoizeToken } from './tokens.ts';
 import { isPlaceholderColorTokenV0 } from './placeholder.ts';
 
 const PREFIXES_V0 =
@@ -41,18 +42,10 @@ const EXACT_GROUPS_V0: ReadonlyMap<string, string> = /* @__PURE__ */ (() => {
   return map;
 })();
 
-// 组名仅取决于 token。限制条目数与长度，避免动态任意值长期占用内存。
-const groupKeys = new Map<string, string>();
+const cachedGroup = /* @__PURE__ */ memoizeToken(classifyGroup);
 
 export function getSemanticGroupKeyV0(token: string): string {
-  const cached = groupKeys.get(token);
-  if (cached !== undefined) return cached;
-  const key = classifyGroup(token);
-  if (typeof token === 'string' && token.length <= 128) {
-    if (groupKeys.size >= 1024) groupKeys.clear();
-    groupKeys.set(token, key);
-  }
-  return key;
+  return cachedGroup(token);
 }
 
 function classifyGroup(token: string): string {

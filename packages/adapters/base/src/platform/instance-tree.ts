@@ -529,11 +529,8 @@ export function createInstanceTreeMarkers(
         if (owner && owner !== hit) return false;
       }
     }
-    // Native composedPath already contains the physical ancestors. Only a
-    // logical link diverging from that path can reach an unrelated root.
-    // Nothing is retained across calls: synchronous reparenting stays visible.
-    const path = new Set(targets);
-    if (path.has(root)) return true;
+    // 物理路径、Portal 和键盘焦点共用本轮的访问集合。同步换父后必须重新读取。
+    if (targets.includes(root)) return true;
     const visited = new Set<Node>();
     const reachesRoot = (start: EventTarget | null): boolean => {
       let node = isDomNode(start) ? start : null;
@@ -549,18 +546,7 @@ export function createInstanceTreeMarkers(
       }
       return false;
     };
-    // Also covers native.target / activeElement seeds whose ancestors may not
-    // be in composedPath (keyboard fallback and host-local direct dispatch).
-    for (const target of targets) {
-      if (!isDomNode(target)) continue;
-      if (isHtmlElement(target)) {
-        const linked = linkedParentOf(target);
-        if (linked && !path.has(linked) && reachesRoot(linked)) return true;
-      }
-      const parent = isShadowRoot(target) ? target.host : target.parentNode;
-      if (parent && !path.has(parent) && reachesRoot(parent)) return true;
-    }
-    return false;
+    return targets.some(reachesRoot);
   }
 
   function getLogicalTriggerSurfaceOwner(token: LogicalInstanceToken): LogicalInstanceToken {
