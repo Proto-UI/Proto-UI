@@ -1158,8 +1158,7 @@ test('check --audit skips TypeScript bundling for non-TS targets like Flutter', 
   assert.equal(after.units[0].audit.dispatchAction, null);
 });
 
-test('a fact the target cannot express is a warning, printed once for all units and rebuilds', async (t) => {
-  const list = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+const orientationList = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
 const list = (name: string) => definePrototype({ name, setup(def) {
   const orientation = def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' });
   const accessible = asAccessible();
@@ -1170,6 +1169,35 @@ const list = (name: string) => definePrototype({ name, setup(def) {
 export const First = list('first');
 export const Second = list('second');
 `;
+
+test('a rediscovered source reports its warning again after removal', async (t) => {
+  const source = 'src/list.proto.ts';
+  const content = `${orientationList}export default First;\n`;
+  const { root, at, put } = createProject(t, `{ target: 'flutter' }`, { [source]: content });
+  const lines = inbox();
+  const warnings = [];
+  const watching = runCli(['watch'], {
+    cwd: root,
+    stdout: { write: lines.push },
+    stderr: { write: (text) => warnings.push(text) },
+  });
+  try {
+    await lines.next((text) => text.startsWith('ready'));
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /warning \[host-unexpressed\].*orientation/);
+    rmSync(at(source));
+    await lines.next((text) => text.startsWith(`removed ${source}`));
+    put(source, content);
+    await lines.next((text) => text.startsWith(`built  ${source}`));
+    assert.deepEqual(warnings, [warnings[0], warnings[0]]);
+  } finally {
+    process.emit('SIGHUP');
+    assert.equal(await watching, 0);
+  }
+});
+
+test('a fact the target cannot express is a warning, printed once for all units and rebuilds', async (t) => {
+  const list = orientationList;
   const source = 'src/prototypes/list.proto.ts';
   const { root, put } = createProject(
     t,

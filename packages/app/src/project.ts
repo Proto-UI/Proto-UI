@@ -112,12 +112,17 @@ export function discoveredUnits(
 
 function listedUnits(root: string, label: string, components: ResolvedComponent[]): Unit[] {
   const seen = new Set<string>();
+  const sources = new Map<string, string>();
   return components.map((component, index) => {
-    const source = path.resolve(root, component.source);
-    if (!statSync(source, { throwIfNoEntry: false })?.isFile()) {
-      throw new ConfigError(
-        `${label}: "components[${index}]" names ${JSON.stringify(component.source)}, which is not a file in the project.`
-      );
+    let source = sources.get(component.source);
+    if (source === undefined) {
+      source = path.resolve(root, component.source);
+      if (!statSync(source, { throwIfNoEntry: false })?.isFile()) {
+        throw new ConfigError(
+          `${label}: "components[${index}]" names ${JSON.stringify(component.source)}, which is not a file in the project.`
+        );
+      }
+      sources.set(component.source, source);
     }
     const key = unitKey(root, source, component.exportName, component.target);
     if (seen.has(key)) {
