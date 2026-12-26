@@ -115,8 +115,8 @@ function profileTagLayout(target: ProtoTarget, tag: string): RootSurfaceLayoutTo
 
 export function rootSurfaceContractOf(ir: RootSurfaceIR): RootSurfaceContract {
   return {
+    resolution: ir.resolution,
     layout: ir.layout,
-    ...(ir.tag === undefined ? {} : { tag: ir.tag }),
     ...(ir.contentModel === undefined ? {} : { contentModel: ir.contentModel }),
   };
 }
@@ -132,7 +132,7 @@ function rootSurfaceIsNonNeutral(
 ): boolean {
   return (
     body.capabilities.some((use) => NON_NEUTRAL_CAPABILITIES.has(use.kind)) ||
-    Boolean(body.connections?.length)
+    Boolean(body.connections?.some((connection) => connection.scope !== 'global'))
   );
 }
 
@@ -188,17 +188,14 @@ export function resolveRootSurface(
         ? 'contents'
         : 'boxless'
       : (contract.layout.targets[target] ??
-        (contract.tag === undefined ? undefined : profileTagLayout(target, contract.tag)));
+        (contract.resolution.kind === 'declared'
+          ? profileTagLayout(target, contract.resolution.tag)
+          : undefined));
 
   if (layout === undefined)
     return `Root Surface for ${target} has no explicit layout mapping for its contract.`;
 
-  const resolution: RootSurfaceResolution =
-    contract.tag === undefined
-      ? target === 'web-components'
-        ? { kind: 'host' }
-        : { kind: 'materialized' }
-      : { kind: 'declared', tag: contract.tag };
+  const resolution: RootSurfaceResolution = contract.resolution;
   const separateShell = target === 'web-components' && resolution.kind !== 'host';
   return {
     owner: 'root-surface',
@@ -217,7 +214,10 @@ export function rootSurfaceCarrierKind(root: ResolvedRootSurfaceIR): RootSurface
   // A host resolution is an embodied host carrier, not a template slot.
   // Keep capability admission independent of the authored template's outer node.
   if (root.resolution.kind === 'host') return 'element';
-  if (root.resolution.kind === 'declared' && root.resolution.tag === 'native-control')
+  if (
+    root.resolution.kind === 'declared' &&
+    new Set(['button', 'input', 'textarea', 'select', 'option']).has(root.resolution.tag)
+  )
     return 'native-control';
   return 'element';
 }

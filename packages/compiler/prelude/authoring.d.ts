@@ -1004,8 +1004,8 @@ export type RootSurfaceLayoutPolicy =
       readonly targets: { readonly [target in RootSurfaceTarget]?: RootSurfaceLayoutToken };
     };
 export interface RootSurfaceContract {
+  readonly resolution: RootSurfaceResolution;
   readonly layout: RootSurfaceLayoutPolicy;
-  readonly tag?: string;
   readonly contentModel?: RootSurfaceContentModel;
 }
 

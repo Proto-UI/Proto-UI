@@ -75,12 +75,13 @@ export type RootSurfaceLayoutPolicy =
 
 /**
  * Explicit Root Surface metadata authored alongside a standalone Prototype.
- * `layout` is always present. `tag` declares a concrete carrier requirement; target
- * profiles map it to native constructs and fail closed when no faithful mapping exists.
+ * `resolution` and `layout` are always present; declared tags are mapped through each
+ * target profile and fail closed when no faithful mapping exists.
  */
 export interface RootSurfaceContract {
+  /** Explicit embodied resolution; no standalone transparent/shape-derived mode exists. */
+  readonly resolution: RootSurfaceResolution;
   readonly layout: RootSurfaceLayoutPolicy;
-  readonly tag?: string;
   readonly contentModel?: RootSurfaceContentModel;
 }
 
@@ -160,12 +161,26 @@ function layoutTokenIssue(target: RootSurfaceTarget, token: unknown): string | u
 /** Return the first portable contract problem, or undefined when the declaration is well formed. */
 export function rootSurfaceIssue(value: unknown): string | undefined {
   if (!isPlainRecord(value)) return 'Root Surface must be a plain object.';
-  const unknown = unknownKey(value, ['layout', 'tag', 'contentModel']);
+  const unknown = unknownKey(value, ['resolution', 'layout', 'contentModel']);
   if (unknown) return `Root Surface has no option ${JSON.stringify(unknown)}.`;
 
-  const { layout, tag, contentModel } = value;
-  if (tag !== undefined && (typeof tag !== 'string' || !/^[a-z][a-z0-9-]*$/.test(tag)))
-    return 'Root Surface tag must be a non-empty lowercase tag name.';
+  const { resolution, layout, contentModel } = value;
+  if (!isPlainRecord(resolution)) return 'Root Surface resolution must be a plain object.';
+  const resolutionUnknown = unknownKey(resolution, ['kind', 'tag']);
+  if (resolutionUnknown)
+    return `Root Surface resolution has no option ${JSON.stringify(resolutionUnknown)}.`;
+  if (
+    resolution.kind !== 'host' &&
+    resolution.kind !== 'materialized' &&
+    resolution.kind !== 'declared'
+  )
+    return 'Root Surface resolution kind must be host, materialized, or declared.';
+  if (resolution.kind === 'declared') {
+    if (typeof resolution.tag !== 'string' || !/^[a-z][a-z0-9-]*$/.test(resolution.tag))
+      return 'Declared Root Surface resolution requires a non-empty lowercase tag name.';
+  } else if ('tag' in resolution) {
+    return 'Only declared Root Surface resolution may specify a tag.';
+  }
   if (
     contentModel !== undefined &&
     (typeof contentModel !== 'string' || !contentModels.has(contentModel))
@@ -188,9 +203,9 @@ export function rootSurfaceIssue(value: unknown): string | undefined {
         const issue = layoutTokenIssue(target as RootSurfaceTarget, token);
         if (issue) return issue;
       }
-      if (entries.length === 0 && tag === undefined)
+      if (entries.length === 0 && resolution.kind !== 'declared')
         return 'Explicit Root Surface layout needs a target mapping or a declared tag.';
-    } else if (tag === undefined) {
+    } else if (resolution.kind !== 'declared') {
       return 'Explicit Root Surface layout needs a target mapping or a declared tag.';
     }
   } else {
@@ -200,11 +215,11 @@ export function rootSurfaceIssue(value: unknown): string | undefined {
   if (contentModel !== undefined && layout.kind === 'neutral')
     return 'A Root Surface with a contentModel cannot use the neutral layout default.';
   if (
-    typeof tag === 'string' &&
-    ROOT_SURFACE_NON_NEUTRAL_TAGS.has(tag) &&
+    resolution.kind === 'declared' &&
+    ROOT_SURFACE_NON_NEUTRAL_TAGS.has(resolution.tag as string) &&
     layout.kind === 'neutral'
   )
-    return `Root Surface tag ${JSON.stringify(tag)} requires an explicit non-neutral layout policy.`;
+    return `Root Surface tag ${JSON.stringify(resolution.tag as string)} requires an explicit non-neutral layout policy.`;
   return undefined;
 }
 
@@ -221,9 +236,15 @@ export function normalizeRootSurfaceContract(value: unknown): RootSurfaceContrac
           kind: 'explicit' as const,
           targets: Object.freeze({ ...(rawLayout.targets as Record<string, string> | undefined) }),
         });
+  const rawResolution = source.resolution as Record<string, unknown>;
+  const resolution: RootSurfaceResolution = Object.freeze(
+    rawResolution.kind === 'declared'
+      ? { kind: 'declared' as const, tag: rawResolution.tag as string }
+      : { kind: rawResolution.kind as 'host' | 'materialized' }
+  );
   return Object.freeze({
+    resolution,
     layout,
-    ...(source.tag === undefined ? {} : { tag: source.tag as string }),
     ...(source.contentModel === undefined
       ? {}
       : { contentModel: source.contentModel as RootSurfaceContentModel }),

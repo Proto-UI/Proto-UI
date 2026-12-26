@@ -466,8 +466,8 @@ export type ViewNode =
   | ViewChoice;
 
 export interface RootSurfaceIR extends WithSource {
+  readonly resolution: RootSurfaceResolution;
   readonly layout: RootSurfaceLayoutPolicy;
-  readonly tag?: string;
   readonly contentModel?: RootSurfaceContentModel;
 }
 

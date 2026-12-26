@@ -7,6 +7,7 @@ import type {
   ControlledPair,
   Expr,
   Stmt,
+  ResolvedRootSurfaceIR,
 } from '../ir.ts';
 import type {
   CapabilityImplementation,
@@ -101,7 +102,8 @@ export function selectBodyCapabilities(
   body: ComponentBody,
   description: TargetDescription,
   byId: ReadonlyMap<string, ComponentBody['behaviors'][number]>,
-  forwardsWindow: boolean
+  forwardsWindow: boolean,
+  resolvedRoot?: ResolvedRootSurfaceIR
 ) {
   const realizations = new Map<CapabilityKind, CapabilityImplementation>();
   const reservedProps: ReservedHostProp[] = [];
@@ -110,11 +112,7 @@ export function selectBodyCapabilities(
       if (!reservedProps.includes(name)) reservedProps.push(name);
   };
   let needsCapabilityRecord = false;
-  const resolvedRoot = body.rootSurface
-    ? resolveRootSurface(rootSurfaceContractOf(body.rootSurface), description.name)
-    : undefined;
-  if (typeof resolvedRoot === 'string')
-    reject('host-lowering', body.rootSurface!.source, resolvedRoot, [body.id]);
+  const root = resolvedRoot;
   for (const cap of body.capabilities) {
     const binding = selectCapability(
       cap,
@@ -127,12 +125,12 @@ export function selectBodyCapabilities(
         ...(cap.callback ? [cap.callback] : []),
       ]);
     if (binding.roots) {
-      const root = body.view;
-      const kind = resolvedRoot
-        ? rootSurfaceCarrierKind(resolvedRoot)
-        : root.kind === 'element' && root.tag === 'native-control'
-          ? root.tag
-          : root.kind;
+      const viewRoot = body.view;
+      const kind = root
+        ? rootSurfaceCarrierKind(root)
+        : viewRoot.kind === 'element' && viewRoot.tag === 'native-control'
+          ? viewRoot.tag
+          : viewRoot.kind;
       if (!binding.roots.includes(kind))
         reject(
           'host-lowering',

@@ -362,7 +362,12 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (!inButton) labels.length = named;
     const before: Stmt[] = [];
     let base: Expr = rCall('g::div');
-    if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
+    const neutralCarrier =
+      root &&
+      (ctx.b.info.resolvedRootSurface?.layout === 'boxless' ||
+        ctx.b.info.resolvedRootSurface?.layout === 'carrier-neutral');
+    if (!neutralCarrier && (el.tag === 'span' || el.tag === 'i'))
+      base = rMethod(rMethod(base, 'flex'), 'flex_row');
     if (gpuiNeedsStatefulId(el, root, presses, caps) || pointerConnections.length > 0 || wrapped) {
       base = rMethod(base, 'id', [
         { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },

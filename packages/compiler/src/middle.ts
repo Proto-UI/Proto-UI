@@ -32,6 +32,7 @@ import {
   type ViewNode,
   type Stmt,
   type ValueType,
+  type ResolvedRootSurfaceIR,
 } from './ir.ts';
 import {
   collectObservationAndViewReads,
@@ -50,6 +51,7 @@ import {
 } from './middle/style-rules.ts';
 import { styleVariables, type StyleVariable } from './style-variables.ts';
 import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
+import { resolveRootSurface, rootSurfaceContractOf } from './root-surface.ts';
 import { textChoices } from './semantic/text-choices.ts';
 import {
   ComponentIRDiagnostic,
@@ -291,6 +293,8 @@ export interface BodyAnalysis {
   hostRoot: boolean;
   /** Target-independent compiled style-rule plan for the root view, when present. */
   styleRulePlan?: StyleRulePlan;
+  /** One explicit target-resolved embodied Root Surface; absent only for staged legacy callers. */
+  resolvedRootSurface?: ResolvedRootSurfaceIR;
   /** Nullary pure behaviors whose single-return expression inlines directly at call sites. */
   inlinedPureBehaviors: ReadonlySet<string>;
 }
@@ -692,11 +696,17 @@ function selectBody(
   expressionTypes: ReadonlyMap<Expr, ValueType>
 ): BodyAnalysis {
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
+  const resolvedRootSurface = body.rootSurface
+    ? resolveRootSurface(rootSurfaceContractOf(body.rootSurface), description.name)
+    : undefined;
+  if (typeof resolvedRootSurface === 'string')
+    reject('host-lowering', body.rootSurface!.source, resolvedRootSurface, [body.id]);
   const { realizations, reservedProps, needsCapabilityRecord } = selectBodyCapabilities(
     body,
     description,
     byId,
-    forwardsWindow
+    forwardsWindow,
+    resolvedRootSurface
   );
   const rawMap = collectRawBehaviorFacts(body, description);
   const controlled = dynamicPairs(body);
@@ -761,11 +771,7 @@ function selectBody(
     );
 
   const styleRulePlan = analyzeBodyStyleRules(body, byId, expressionTypes);
-  const inlinedPureBehaviors = collectInlinedPureBehaviors(
-    body,
-    reachedBehaviors,
-    styleRulePlan
-  );
+  const inlinedPureBehaviors = collectInlinedPureBehaviors(body, reachedBehaviors, styleRulePlan);
 
   return {
     realizations,
@@ -795,9 +801,13 @@ function selectBody(
     partActions: planPartActions(behaviors, observers),
     controlLabel: controlLabelFact(body),
     partRelations: partRelations(body),
-    hostRoot: description.hostRoot === true && standsForHost(body),
+    hostRoot:
+      body.rootSurface === undefined
+        ? description.hostRoot === true && standsForHost(body)
+        : resolvedRootSurface?.resolution.kind === 'host',
     ...(styleRulePlan ? { styleRulePlan } : {}),
     inlinedPureBehaviors,
+    ...(resolvedRootSurface === undefined ? {} : { resolvedRootSurface }),
   };
 }
 

@@ -91,6 +91,12 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     overlayOpen,
   } = ctx;
 
+  // Explicit Root Surface contracts own root attributes outside TemplateChildren. Legacy callers
+  // retain the old root-node behavior only while they have no contract metadata.
+  const rootSurfaceOwner =
+    info.resolvedRootSurface === undefined || info.resolvedRootSurface.resolution.kind === 'host';
+  const isRootOwner = (node: ViewNode): boolean => node === ir.view && rootSurfaceOwner;
+
   const view = (node: ViewNode): ts.Expression =>
     withOrigin(
       lowerViewNode(node),
@@ -101,7 +107,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
   const lowerViewNode = (node: ViewNode): ts.Expression => {
     if (node.kind === 'text') return readBehavior(ctx, node.value);
     if (node.kind === 'slot') {
-      if (node === ir.view) {
+      if (isRootOwner(node)) {
         const slotAttrs: [string, ts.Expression][] = [];
         const rules = ir.capabilities.filter((cap) => cap.kind === 'style-rule');
         if (rules.length) {
@@ -110,6 +116,16 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         if (!hasTriggerChild) {
           slotAttrs.push(...lowerRootA11yAttributes(ctx));
         }
+        if (
+          unit.target === 'web-components' &&
+          info.resolvedRootSurface?.resolution.kind === 'host'
+        )
+          slotAttrs.push([
+            'style',
+            f.createObjectLiteralExpression([
+              property('display', f.createStringLiteral(info.resolvedRootSurface.layout)),
+            ]),
+          ]);
         slotAttrs.push(...lowerStyleVariables(ctx));
         if (slotAttrs.length) return host.slot(slotAttrs);
       }
@@ -190,7 +206,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       );
     }
     const attributes: [string, ts.Expression][] = [];
-    if (node === ir.view && lifecycle?.bind) {
+    if (isRootOwner(node) && lifecycle?.bind) {
       const epoch = id(lifecycle.bind.name);
       attributes.push([
         'ref',
@@ -206,10 +222,10 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       );
     } else {
       if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
-      if (node === ir.view && nativeInputType)
+      if (isRootOwner(node) && nativeInputType)
         attributes.push(['type', f.createStringLiteral(nativeInputType)]);
       if (
-        node === ir.view &&
+        isRootOwner(node) &&
         nativeControlTag === 'textarea' &&
         host.textareaDefaultValue &&
         nativeCap
@@ -220,19 +236,20 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       }
     }
     // Rules contribute to the root in authored order; a withdrawn rule restores earlier tokens.
-    const rules =
-      node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+    const rules = isRootOwner(node)
+      ? ir.capabilities.filter((cap) => cap.kind === 'style-rule')
+      : [];
     const style = node.kind === 'svg' ? undefined : node.style;
     const authored = style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : undefined;
     const className =
-      node === ir.view && ctx.materialClassName ? ctx.materialClassName(authored) : authored;
-    if (node === ir.view && host.rootClassName)
+      isRootOwner(node) && ctx.materialClassName ? ctx.materialClassName(authored) : authored;
+    if (isRootOwner(node) && host.rootClassName)
       attributes.push(['className', host.rootClassName(className)]);
     else if (className) attributes.push(['className', className]);
     if (node.kind === 'svg') {
-      if (node === ir.view) attributes.push(...lowerStyleVariables(ctx));
+      if (isRootOwner(node)) attributes.push(...lowerStyleVariables(ctx));
     } else {
-      if (node === ir.view && publicAppearance)
+      if (isRootOwner(node) && publicAppearance)
         attributes.push([
           'style',
           f.createCallChain(
@@ -251,10 +268,10 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
             ]
           ),
         ]);
-      if (node === ir.view) attributes.push(...lowerStyleVariables(ctx));
+      if (isRootOwner(node)) attributes.push(...lowerStyleVariables(ctx));
       if (node.disabled) attributes.push(['disabled', readBehavior(ctx, node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', readBehavior(ctx, node.tabIndex)]);
-      else if (node === ir.view && focus && node.tag !== 'button' && !hasTriggerChild) {
+      else if (isRootOwner(node) && focus && node.tag !== 'button' && !hasTriggerChild) {
         const focusDisabled = capInputFn(focus, 'disabled');
         const disabled = [node.disabled, focusDisabled]
           .filter((fn): fn is string => fn !== undefined)
@@ -278,7 +295,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
               : f.createNumericLiteral(0),
         ]);
       } else if (
-        node === ir.view &&
+        isRootOwner(node) &&
         focus &&
         node.tag === 'button' &&
         !hasTriggerChild &&
@@ -294,8 +311,8 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
             f.createNumericLiteral(0)
           ),
         ]);
-      if (node === ir.view && !hasTriggerChild) attributes.push(...lowerRootA11yAttributes(ctx));
-      const action = node.activate ?? (node === ir.view ? click?.fn : undefined);
+      if (isRootOwner(node) && !hasTriggerChild) attributes.push(...lowerRootA11yAttributes(ctx));
+      const action = node.activate ?? (isRootOwner(node) ? click?.fn : undefined);
       if (action) {
         const steps: ts.Statement[] = [];
         if (host.inactive)
@@ -333,7 +350,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     }
     let children = renderChildren(node.children);
     if (
-      node === ir.view &&
+      isRootOwner(node) &&
       windowCap &&
       windowName &&
       windowRenderRequestName &&
@@ -384,12 +401,12 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         children = [track];
       }
     }
-    if (node === ir.view && info.hostRoot) return host.slot(attributes);
+    if (isRootOwner(node) && info.hostRoot) return host.slot(attributes);
     return host.element(
-      node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
+      isRootOwner(node) && nativeControlTag ? nativeControlTag : node.tag,
       node.kind === 'svg',
       attributes,
-      node === ir.view && presenceGate && children.length
+      isRootOwner(node) && presenceGate && children.length
         ? [
             f.createSpreadElement(
               f.createParenthesizedExpression(
@@ -403,7 +420,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
               )
             ),
           ]
-        : node === ir.view && overlayOpen && children.length
+        : isRootOwner(node) && overlayOpen && children.length
           ? [
               f.createSpreadElement(
                 f.createParenthesizedExpression(
@@ -431,7 +448,20 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     );
   }
 
-  return view(ir.view);
+  const templateChildren = view(ir.view);
+  const resolved = info.resolvedRootSurface;
+  if (resolved === undefined || resolved.resolution.kind === 'host') return templateChildren;
+  const carrierTag = resolved.resolution.kind === 'declared' ? resolved.resolution.tag : 'div';
+  const attributes: [string, ts.Expression][] = [
+    [
+      'style',
+      f.createObjectLiteralExpression([
+        property('display', f.createStringLiteral(resolved.layout)),
+      ]),
+    ],
+  ];
+  if (resolved.splitSurface) attributes.push(['part', f.createStringLiteral('surface')]);
+  return host.element(carrierTag, false, attributes, [templateChildren]);
 }
 
 export function assembleComponentModule(
@@ -560,7 +590,9 @@ export function assembleComponentModule(
   const components = host.module(
     body,
     result,
-    ir.view.kind === 'slot' || info.hostRoot,
+    info.resolvedRootSurface === undefined
+      ? ir.view.kind === 'slot' || info.hostRoot
+      : info.resolvedRootSurface.resolution.kind === 'host' && ir.view.kind === 'slot',
     publicHandle,
     lifecycle,
     info.localOnly

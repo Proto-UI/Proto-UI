@@ -296,6 +296,10 @@ export function lowerDomView(
             ])
           )
         );
+      else if (key === 'part')
+        patch.push(
+          stmt(call(member(node, 'setAttribute'), [f.createStringLiteral('part'), value]))
+        );
       else if (setAria(node, key, value)) continue;
       // A whole replacement: properties the projection no longer sets are cleared.
       // When geometry hooks or native image-view own inline style properties (e.g. scroll
