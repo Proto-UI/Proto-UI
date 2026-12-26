@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { NodeTypes } from '@vue/compiler-dom';
 import { parse } from '@vue/compiler-sfc';
+import { parseFragment } from 'parse5';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { getComponentEntry } from '../../../packages/cli/src/registry/components';
@@ -67,6 +69,49 @@ describe('example_code_generation prop serialization', () => {
     ).toBe(
       `default-open max-rows="5" items="[&quot;a&quot;,&quot;b&quot;]" placeholder="Type &quot;here&quot;"`
     );
+  });
+
+  it('round-trips quoted text and nested arrays through HTML and Vue bindings', async () => {
+    const label = `"don't" & &quot; <go> \\n\r\nnext`;
+    const items = [
+      [label, '\\n'],
+      ['\r', '\n', '\r\n', '&amp;'],
+    ];
+    const demo: DemoSpec = {
+      type: 'demo',
+      root: { kind: 'proto', prototypeId: 'shadcn-button', props: { label, items } },
+    };
+
+    const [wc] = parseFragment(generateWebComponentCode(demo)).childNodes;
+    if (!wc || !('attrs' in wc)) throw new Error('Missing Web Component');
+    expect(wc.attrs.find((attr) => attr.name === 'label')?.value).toBe(label);
+    const itemsAttr = wc.attrs.find((attr) => attr.name === 'items');
+    if (!itemsAttr) throw new Error('Missing Web Component items');
+    expect(JSON.parse(itemsAttr.value)).toEqual(items);
+
+    const { descriptor, errors } = parse(await generateVueCode(demo));
+    expect(errors).toEqual([]);
+    const component = descriptor.template?.ast?.children.find(
+      (node) => node.type === NodeTypes.ELEMENT
+    );
+    if (!component) throw new Error('Missing Vue component');
+    expect(component.props.find((prop) => prop.name === 'label')).toMatchObject({
+      type: NodeTypes.ATTRIBUTE,
+      value: { content: label },
+    });
+    // Vue parses v-bind as JavaScript after entity decoding. The formatter may change quote style.
+    expect(component.props.find((prop) => prop.name === 'bind')).toMatchObject({
+      arg: { content: 'items' },
+      exp: {
+        ast: {
+          type: 'ArrayExpression',
+          elements: items.map((row) => ({
+            type: 'ArrayExpression',
+            elements: row.map((value) => ({ type: 'StringLiteral', value })),
+          })),
+        },
+      },
+    });
   });
 
   it('formats generated Vue, React, and Web Component code containing boolean false, numbers, and arrays without parser failure', async () => {
