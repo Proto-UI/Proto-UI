@@ -12,11 +12,11 @@ const progressIndicator = definePrototype({
 
     def.rule({
       when: () => true,
-      style: tw('block h-full bg-primary transition-[width] duration-300 ease-in-out'),
+      style: tw('block h-full bg-primary transition-none'),
     });
     def.rule({
-      when: (read) => read.get(reducedMotion) === 'reduce',
-      style: tw('transition-none'),
+      when: (read) => read.get(reducedMotion) === 'no-preference',
+      style: tw('transition-[width] duration-300 ease-in-out'),
     });
     // The retained Base percentage token is the sole determinate width target.
     def.rule({
