@@ -657,6 +657,28 @@ void main() {
     expect(near(await sample(tester, probePoint(tester)), fallbackFill), isTrue);
   });
 
+  testWidgets('plain material retains the same shadow as the unlit theme', (tester) async {
+    view(tester);
+    const shadow = Color(0xff006622);
+    Widget style(List<String> tokens, Widget child) => DecoratedBox(
+      decoration: BoxDecoration(color: fillFor(tokens),
+        boxShadow: fillFor(tokens) == null ? null : const [BoxShadow(color: shadow, offset: Offset(0, 8))]),
+      child: child,
+    );
+    const content = SizedBox(width: 140, height: 48);
+    for (final widget in const <Widget>[
+      TokenStyle(tokens: ['bg-secondary'], child: content),
+      Part(material: 'opaque', child: content),
+    ]) {
+      await tester.pumpWidget(app(TokenTheme(style: style, surface: surfaceFor, child: widget),
+        withTheme: false));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProtoGlass), findsNothing);
+      final below = tester.getRect(find.byWidget(content)).bottomCenter + const Offset(0, 4);
+      expect(near(await sample(tester, below), shadow), isTrue);
+    }
+  });
+
   testWidgets('plain material lights the fill beneath opaque content', (tester) async {
     view(tester);
     const ink = Color(0xFF220000);

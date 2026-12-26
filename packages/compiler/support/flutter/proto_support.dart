@@ -1393,10 +1393,11 @@ final class _MotionBox extends RenderTransform {
       final across = frame.across == null
           ? along
           : 1 + frame.across! / size.shortestSide;
-      if (along >= 0 && across >= 0 && along.isFinite && across.isFinite) {
+      // 仅限制绘制值，保留弹簧的负向过冲与速度，下一帧可自然回弹。
+      if (along.isFinite && across.isFinite) {
         final wide = size.width >= size.height;
-        x = wide ? along : across;
-        y = wide ? across : along;
+        x = math.max(0.0, wide ? along : across);
+        y = math.max(0.0, wide ? across : along);
       }
     }
     double stretch(double value, double side) =>

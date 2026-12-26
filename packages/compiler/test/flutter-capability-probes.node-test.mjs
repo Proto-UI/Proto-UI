@@ -1439,16 +1439,43 @@ void main() {
     }
   });
 
+  testWidgets('underdamped growth paints nothing below zero and resumes on the same spring', (t) async {
+    final boundary = GlobalKey();
+    Widget scene(double grow) => host(RepaintBoundary(key: boundary,
+      child: ProtoRootMotion(grow: grow, response: 0.42, damping: 0.2,
+        child: const RepaintBoundary(child: ColoredBox(color: Color(0xff000000),
+          child: SizedBox.square(dimension: 100))),
+      ),
+    ));
+    await t.pumpWidget(scene(400));
+    expect(matrix(t)[0], 5);
+    await t.pumpWidget(scene(0));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(matrix(t)[0], closeTo(1.912920, 1e-5));
+    for (var i = 0; i < 3; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+      final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await t.runAsync(() => render.toImage());
+      final bytes = await t.runAsync(() => image!.toByteData(format: ui.ImageByteFormat.rawRgba));
+      image!.dispose();
+      expect(bytes!.getUint8((50 * 100 + 50) * 4 + 3), 0, reason: 'collapsed growth');
+    }
+    await t.pump(const Duration(milliseconds: 50));
+    expect(matrix(t)[0], closeTo(0.178443, 1e-5));
+    await t.pumpAndSettle();
+    expect(matrix(t)[0], 1);
+  });
+
   testWidgets('light follows rounded static and animated decorations without a resolver', (t) async {
     final boundary = GlobalKey();
     const decoration = BoxDecoration(color: Color(0xff000000),
       borderRadius: BorderRadius.all(Radius.circular(20)));
-    const part = StyledProbe(child: box);
+    const part = StyledProbe(child: SizedBox(width: 44, height: 20));
     for (final animated in [false, true]) {
       final theme = animated
         ? TokenTheme.animated(animated: (_, transition, child) => AnimatedContainer(
-            duration: transition.duration, decoration: decoration, child: child), child: part)
-        : TokenTheme(style: (_, child) => Container(decoration: decoration, child: child), child: part);
+            duration: transition.duration, decoration: decoration, padding: const EdgeInsets.symmetric(horizontal: 78, vertical: 50), child: child), child: part)
+        : TokenTheme(style: (_, child) => Container(decoration: decoration, padding: const EdgeInsets.symmetric(horizontal: 78, vertical: 50), child: child), child: part);
       await t.pumpWidget(host(RepaintBoundary(key: boundary, child: theme)));
       final held = await t.startGesture(t.getCenter(root));
       await t.pump();
@@ -1457,8 +1484,11 @@ void main() {
       final bytes = await t.runAsync(() => image!.toByteData(format: ui.ImageByteFormat.rawRgba));
       final width = image!.width;
       image.dispose();
-      expect(bytes!.getUint8((20 * width + 50) * 4), greaterThan(10));
-      expect(bytes.getUint8((width + 1) * 4 + 3), 0, reason: 'transparent corner');
+      int red(int x) => bytes!.getUint8((60 * width + x) * 4);
+      expect(width, 200);
+      expect(red(140), greaterThan(10), reason: 'light reaches beyond the content slot');
+      expect(red(100), greaterThan(red(140)), reason: 'peak stays at the root contact');
+      expect(bytes!.getUint8((width + 1) * 4 + 3), 0, reason: 'transparent corner');
       await held.up();
       await t.pumpAndSettle();
     }
@@ -1468,7 +1498,7 @@ void main() {
     final boundary = GlobalKey();
     const fill = Color(0xff000000);
     const shadow = BoxShadow(color: Color(0xff00ff00), offset: Offset(0, 6));
-    Widget scene(double level) => host(RepaintBoundary(key: boundary,
+    Widget scene(double? level) => host(RepaintBoundary(key: boundary,
       child: Padding(padding: const EdgeInsets.all(10), child: TokenTheme(
         style: (tokens, child) => Container(
           padding: const EdgeInsets.all(8),
@@ -1478,7 +1508,9 @@ void main() {
           ), child: child),
         surface: (tokens) => const TokenSurface(fill: fill, radius: 0,
           scheme: Brightness.dark, contentTokens: ['opacity-50']),
-        child: StyledProbe(level: level, child: box),
+        child: level == null
+            ? const TokenStyle(tokens: ['opacity-50', 'bg-primary', 'shadow-lg'], child: box)
+            : StyledProbe(level: level, child: box),
       )),
     ));
     Future<void> check({bool pressed = false}) async {
@@ -1491,6 +1523,8 @@ void main() {
       expect(green(69), 255, reason: 'shadow below the 56px root');
       expect(green(14), pressed ? greaterThan(10) : equals(0), reason: 'top padding');
     }
+    await t.pumpWidget(scene(null));
+    await check();
     await t.pumpWidget(scene(0));
     await check();
     await t.pumpWidget(scene(1));
