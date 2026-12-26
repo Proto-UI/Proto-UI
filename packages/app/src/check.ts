@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { UnitAudit } from './audit.ts';
+import type { auditUnit, UnitAudit } from './audit.ts';
 import { exitStatus, type FailureKind, type UnitDiagnostic } from './compile.ts';
 import type { ProtoTarget } from './config.ts';
 import { compareOutput } from './outputs.ts';
@@ -49,6 +49,7 @@ function failureKind(unit: CheckedUnit): FailureKind | undefined {
 
 export async function check(project: Project, options: CheckOptions = {}): Promise<CheckResult> {
   const session = await Session.open(project);
+  let audit: typeof auditUnit | undefined;
   const units = await session.plan<CheckedUnit>(
     session.keys(),
     async ({ unit, result, output, previous, failure, respelled }) => {
@@ -69,8 +70,9 @@ export async function check(project: Project, options: CheckOptions = {}): Promi
         ],
       };
       if (result.ok && options.audit) {
-        const { auditUnit } = await import('./audit.ts');
-        checked.audit = await auditUnit(
+        // Load audit tooling only for a successful unit when the command selected --audit.
+        audit ??= (await import('./audit.ts')).auditUnit;
+        checked.audit = await audit(
           project,
           unit,
           result.text,
