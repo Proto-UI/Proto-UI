@@ -399,7 +399,6 @@ export interface CompBuilder {
   env: Map<ts.Symbol, HandleValue>;
   helperCache: WeakMap<object, Map<IR.ValueType, string>>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
-  renderFn?: ts.FunctionLikeDeclaration;
   traits?: Map<string, unknown>;
 }
 
@@ -571,8 +570,7 @@ export interface ProducerHost {
     rt: IR.ValueType,
     o?: { argTypes?: IR.ValueType[] }
   ): void;
-  boundOf(fn: unknown, at: ts.Node): Map<ts.Symbol, HandleValue>;
-  capturedEnv(fn: unknown, at: ts.Node): StaticEnv;
+  bindCaptures(fn: unknown, at: ts.Node, bound: Map<ts.Symbol, HandleValue>): void;
   exec<T>(at: ts.Node, f: () => T): T;
   authFn(
     label: string,
