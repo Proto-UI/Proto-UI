@@ -145,7 +145,7 @@ export function declaredTags(
       : [];
 }
 
-export function refineTag(
+function refineTag(
   state: BehaviorCheckState,
   scope: BehaviorScope,
   id: string,
@@ -238,7 +238,7 @@ export function recordPureCall(state: BehaviorCheckState, id: string, source: So
   if (!calls.has(id)) calls.set(id, source);
 }
 
-export function isAssignable(
+function isAssignable(
   state: BehaviorCheckState,
   value: Expr,
   actual: ValueType,

@@ -50,7 +50,7 @@ const unsupported = (): never => {
 };
 
 /** Structural type key independent of component-local `data:N` numbering. */
-export function canonicalTypeKey(types: readonly DataType[], type: ValueType): string {
+function canonicalTypeKey(types: readonly DataType[], type: ValueType): string {
   const valueKey = (inner: ValueType, path: ReadonlySet<ValueType>): string => {
     const data = lookupDataType(types, inner);
     if (!data) return JSON.stringify(inner);
@@ -84,7 +84,7 @@ function optionalTypeKey(types: readonly DataType[], type: ValueType | undefined
 }
 
 /** Body bindings readable by a behavior (props, fields, context reads), matching `captured`. */
-export function readableBindings(body: {
+function readableBindings(body: {
   readonly props: readonly Binding[];
   readonly fields: readonly { readonly binding: Binding }[];
   readonly consumes: readonly { readonly binding: Binding }[];
