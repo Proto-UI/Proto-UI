@@ -16,6 +16,7 @@ import { emitWebComponents } from '../src/targets/web-components.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { lowerReference } from './reference/lower.mjs';
+import { dispatchPressCommit } from './fixtures/dom-gestures.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
 
@@ -319,6 +320,8 @@ async function mountCompiled(target, code, exportName, initialProps = {}) {
     return {
       handle: () => vm.$refs.comp.handle,
       text: () => vm.$el.textContent,
+      watchSync: (read, accept) =>
+        vm.$watch(() => read(vm.$refs.comp.handle), accept, { sync: true }),
       replaceProps: async (next) => {
         vm.p = { ...next };
         await Vue.nextTick();
@@ -1442,6 +1445,93 @@ test('@proto.ui/core/authoring Adapter bridge (React Adapter + Web Component Ada
   }
 });
 
+test('Vue 2 releases an omitted prop before parent updated and KeepAlive activation', async () => {
+  const source = `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'fallback-button',
+      setup(def) {
+        const props = def.props.define({
+          disabled: { type: 'boolean', default: false, empty: 'fallback' },
+        });
+        const disabled = def.state.define<boolean>('disabled', {
+          initialize: (read) => read.get(props.disabled),
+        });
+        def.observe(props.disabled, def.action('syncDisabled', (run) => {
+          run.set(disabled, run.get(props.disabled));
+        }));
+        const a11y = asAccessible();
+        a11y.role('button');
+        a11y.state('disabled', disabled);
+        def.expose.state('disabled', disabled);
+        const clicks = def.state.define<number>('clicks', { initialize: () => 0 });
+        def.event.on('press.commit', def.action('activate', (run) => {
+          if (!run.get(disabled)) run.set(clicks, run.get(clicks) + 1);
+        }));
+        def.expose.state('clicks', clicks);
+        return (r) => r.el('div', {}, ['Save']);
+      },
+    });
+  `;
+  const ir = produce(source, 'FallbackButton');
+  const Vue = require('vue2');
+  const { FallbackButton } = loadGenerated(emitVue2(ir), { vue: Vue });
+  const updates = [];
+  const activations = [];
+  const read = (child) => [child.$el.getAttribute('aria-disabled'), child.handle.disabled];
+  const host = window.document.body.appendChild(window.document.createElement('main'));
+  const vm = new Vue({
+    data: () => ({ shown: true, inputs: { disabled: true } }),
+    render(h) {
+      const child = this.shown ? h(FallbackButton, { ref: 'button', props: this.inputs }) : null;
+      return h('div', [h('keep-alive', [child])]);
+    },
+    updated() {
+      if (this.shown) updates.push(read(this.$refs.button));
+    },
+  }).$mount(host.appendChild(window.document.createElement('div')));
+  try {
+    const button = vm.$refs.button;
+    button.$on('hook:activated', () => activations.push(read(button)));
+    assert.deepEqual(read(button), ['true', true]);
+    vm.inputs = { disabled: undefined };
+    await Vue.nextTick();
+    assert.deepEqual(updates.splice(0), [['true', true]]);
+    dispatchPressCommit(button.$el);
+    await flush();
+    assert.equal(button.handle.clicks, 0);
+    vm.inputs = {};
+    await Vue.nextTick();
+    assert.deepEqual(updates.splice(0), [['false', false]]);
+    dispatchPressCommit(button.$el);
+    await flush();
+    assert.equal(button.handle.clicks, 1);
+
+    vm.inputs = { disabled: true };
+    await Vue.nextTick();
+    vm.inputs = { disabled: undefined };
+    await Vue.nextTick();
+    assert.deepEqual(updates.splice(0), [
+      ['true', true],
+      ['true', true],
+    ]);
+    vm.shown = false;
+    await Vue.nextTick();
+    vm.inputs = {};
+    vm.shown = true;
+    await Vue.nextTick();
+    assert.equal(vm.$refs.button, button);
+    assert.deepEqual(activations, [['false', false]]);
+    assert.deepEqual(updates, [['false', false]]);
+    dispatchPressCommit(button.$el);
+    await flush();
+    assert.equal(button.handle.clicks, 2);
+  } finally {
+    vm.$destroy();
+    host.remove();
+  }
+});
+
 test('render-only fallback distinguishes explicit undefined from omission without an owner', async () => {
   const ir = produce(
     `
@@ -1571,13 +1661,7 @@ test('Compiled native React, Vue 3, Vue 2, and Web Components honor full C-PROPS
         `${target}: observer silent on own-prop undefined`
       );
 
-      // Transition through invalid (for Vue 2 reactivity parity on undefined->missing) or direct missing
-      if (target === 'vue2') {
-        await mounted.replaceProps({ size: 'bogus', active: 'bad', label: 0, count: Number.NaN });
-        assert.equal(mounted.handle().size, 'lg', `${target}: still prevValid before missing`);
-      }
-
-      // Missing keys release prevValid back to default and fire observer
+      // Drop the keys directly. Vue 2 sees no change in the normalized prop values.
       await mounted.replaceProps({});
       assert.equal(mounted.handle().size, 'base', `${target}: missing releases enum to default`);
       assert.equal(mounted.handle().active, false, `${target}: missing releases bool to default`);
@@ -1606,6 +1690,25 @@ test('Compiled native React, Vue 3, Vue 2, and Web Components honor full C-PROPS
       );
       assert.equal(mounted.handle().count, 10, `${target}: NaN after missing -> default`);
       assert.equal(mounted.handle().sizeChanges, 2, `${target}: observer stays at 2`);
+
+      if (target === 'vue2') {
+        await mounted.replaceProps({ active: true, count: 42 });
+        await mounted.replaceProps({ active: undefined, count: 42 });
+        const frames = [];
+        const stop = mounted.watchSync(
+          (handle) => [handle.active, handle.count],
+          (frame) => frames.push(frame)
+        );
+        try {
+          // The count change already publishes the full record, including the missing key.
+          await mounted.replaceProps({ count: 10 });
+          assert.deepEqual(frames.splice(0), [[false, 10]]);
+          await mounted.replaceProps({ count: 10 });
+          assert.deepEqual(frames, []);
+        } finally {
+          stop();
+        }
+      }
 
       // Internal state update on a fallback component settles cleanly without recursive invalidation
       if (target === 'vue3') {

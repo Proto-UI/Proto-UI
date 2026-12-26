@@ -83,6 +83,12 @@ export type VueInputFrameBuilder = (
   vue: (name: string, typeOnly?: boolean) => ts.Identifier
 ) => VueInputFrame;
 
+/** The presence reader and its update hook must sample the same raw props. */
+export type VueFallbackSource = {
+  readonly raw: ts.Expression;
+  readonly tick: ts.Identifier;
+} & ({ readonly keys: string[] } | { readonly instance: ts.Identifier });
+
 /** Explicit per-component state shared across Vue lowering helpers and component assembly. */
 export interface VueHostState {
   readonly legacy: boolean;
@@ -136,8 +142,7 @@ export interface VueHostState {
   portalOwnerRef: ts.Identifier | undefined;
   usesWindowSlot: boolean;
   refreshTickRef: ts.Identifier | undefined;
-  vueInst: ts.Identifier | undefined;
-  propTick: ts.Identifier | undefined;
+  fallbackSource?: VueFallbackSource;
   /** A view commit without a revision reads the inputs of the render after it. */
   commitReadsRender: boolean;
   contextProviders: ts.PropertyAssignment[] | undefined;
@@ -225,8 +230,6 @@ export function createVueHostState(
     portalOwnerRef: undefined,
     usesWindowSlot: false,
     refreshTickRef: undefined,
-    vueInst: undefined,
-    propTick: undefined,
     commitReadsRender: false,
     contextProviders: undefined,
     ownerBinding: undefined,
