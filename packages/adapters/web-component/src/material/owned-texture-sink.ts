@@ -105,11 +105,164 @@ const borderWidths = (css: CSSStyleDeclaration | undefined) => [
   css?.borderLeftWidth || '0px',
 ];
 
+function createRenderer(program: MaterialProgram) {
+  let gl: WebGLRenderingContext | null = null;
+  let pipeline: WebGLProgram | null = null;
+  let buffer: WebGLBuffer | null = null;
+  let textures: WebGLTexture[] = [];
+  let locations: Record<string, WebGLUniformLocation | null> = {};
+  function release() {
+    if (!gl) return;
+    for (const texture of textures) gl.deleteTexture(texture);
+    if (buffer) gl.deleteBuffer(buffer);
+    if (pipeline) gl.deleteProgram(pipeline);
+    textures = [];
+    buffer = null;
+    pipeline = null;
+    locations = {};
+  }
+  function prepareGPU(canvas: HTMLCanvasElement, freeGPU: () => void) {
+    if (pipeline) return;
+    gl ??= canvas.getContext('webgl', {
+      alpha: true,
+      premultipliedAlpha: true,
+      preserveDrawingBuffer: true,
+      antialias: false,
+    });
+    if (!gl) throw new Error('webgl-unavailable');
+    const g = gl;
+    const shaders: WebGLShader[] = [];
+    try {
+      for (const [type, text] of [
+        [g.VERTEX_SHADER, program.vertex],
+        [g.FRAGMENT_SHADER, program.fragment],
+      ] as const) {
+        const shader = g.createShader(type);
+        if (!shader) throw new Error('shader-allocation');
+        shaders.push(shader);
+        g.shaderSource(shader, text);
+        g.compileShader(shader);
+        if (!g.getShaderParameter(shader, g.COMPILE_STATUS)) throw new Error('shader-compilation');
+      }
+      pipeline = g.createProgram();
+      if (!pipeline) throw new Error('program-allocation');
+      for (const shader of shaders) g.attachShader(pipeline, shader);
+      g.linkProgram(pipeline);
+      if (!g.getProgramParameter(pipeline, g.LINK_STATUS)) throw new Error('program-link');
+      g.useProgram(pipeline);
+      locations = Object.fromEntries(
+        program.uniforms.map(({ name }) => [name, g.getUniformLocation(pipeline!, name)])
+      );
+      buffer = g.createBuffer();
+      if (!buffer) throw new Error('buffer-allocation');
+      g.bindBuffer(g.ARRAY_BUFFER, buffer);
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+      const attribute = g.getAttribLocation(pipeline, 'a_position');
+      if (attribute < 0) throw new Error('position-attribute');
+      g.enableVertexAttribArray(attribute);
+      g.vertexAttribPointer(attribute, 2, g.FLOAT, false, 0, 0);
+      for (let slot = 0; slot < 3; slot++) {
+        const texture = g.createTexture();
+        if (!texture) throw new Error('texture-allocation');
+        textures.push(texture);
+        g.activeTexture(g.TEXTURE0 + slot);
+        g.bindTexture(g.TEXTURE_2D, texture);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+        g.texImage2D(
+          g.TEXTURE_2D,
+          0,
+          g.RGBA,
+          1,
+          1,
+          0,
+          g.RGBA,
+          g.UNSIGNED_BYTE,
+          new Uint8Array([0, 0, 0, 0])
+        );
+      }
+    } catch (error) {
+      freeGPU();
+      throw error;
+    } finally {
+      for (const shader of shaders) g.deleteShader(shader);
+    }
+  }
+  function draw(
+    canvas: HTMLCanvasElement,
+    texture: OwnedTexture,
+    preparedPixels: Uint8Array | null,
+    frame: { viewport: number[]; radius: number },
+    isRetired: () => boolean,
+    freeGPU: () => void
+  ) {
+    const {
+      viewport: [width, height],
+      radius,
+    } = frame;
+    prepareGPU(canvas, freeGPU);
+    const g = gl!;
+    canvas.width = width;
+    canvas.height = height;
+    canvas.style.borderRadius = `${radius}px`;
+    g.viewport(0, 0, width, height);
+    g.useProgram(pipeline);
+    g.activeTexture(g.TEXTURE0);
+    g.bindTexture(g.TEXTURE_2D, textures[0]);
+    g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
+    g.texImage2D(
+      g.TEXTURE_2D,
+      0,
+      g.RGBA,
+      texture.width,
+      texture.height,
+      0,
+      g.RGBA,
+      g.UNSIGNED_BYTE,
+      preparedPixels
+    );
+    program.writeFrame(g, locations, frame);
+    if (isRetired()) return null;
+    g.clearColor(0, 0, 0, 0);
+    g.clear(g.COLOR_BUFFER_BIT);
+    g.disable(g.BLEND);
+    g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    g.finish();
+    if (g.getError() !== g.NO_ERROR || g.isContextLost()) throw new Error('gpu-frame-failed');
+    const rendered = new Uint8Array(width * height * 4);
+    g.readPixels(0, 0, width, height, g.RGBA, g.UNSIGNED_BYTE, rendered);
+    if (g.getError() !== g.NO_ERROR) throw new Error('gpu-readback-failed');
+    return rendered;
+  }
+  return { program, draw, release };
+}
+
 /** Private, bounded, reusable owned-RGBA consumer. Never captures DOM or loads a URL. */
 export function createOwnedTextureVisualSink(
   host: HTMLElement,
   style: OwnedTokenApplier,
   program: MaterialProgram | null,
+  source: OwnedTextureSource,
+  preferences: MaterialPreferences,
+  surface?: OwnedVisualSurface
+): FinalStyleSink {
+  return createMaterialSink(
+    host,
+    style,
+    program ? createRenderer(program) : null,
+    source,
+    preferences,
+    surface
+  );
+}
+
+// 只有显式提供纹理程序的入口需要 WebGL。普通 WC 沿用同一套样式、可读性和回退判断。
+function createMaterialSink(
+  host: HTMLElement,
+  style: OwnedTokenApplier,
+  renderer: ReturnType<typeof createRenderer> | null,
   source: OwnedTextureSource,
   preferences: MaterialPreferences,
   surface: OwnedVisualSurface = createOwnedVisualSurface(host, host.shadowRoot ?? host)
@@ -151,11 +304,6 @@ export function createOwnedTextureVisualSink(
     host.style.setProperty(name, value);
     ownedInline.set(name, { before, applied: inline(name) });
   }
-  let gl: WebGLRenderingContext | null = null;
-  let pipeline: WebGLProgram | null = null;
-  let buffer: WebGLBuffer | null = null;
-  let textures: WebGLTexture[] = [];
-  let locations: Record<string, WebGLUniformLocation | null> = {};
   let last: FinalStyleFrame | null = null;
   let retired = false;
   let lost = false;
@@ -268,7 +416,7 @@ export function createOwnedTextureVisualSink(
     diagnostic('materialQuality', 'unavailable');
     diagnostic('materialReason', reason);
     recoverInputs =
-      !!last?.material && !!program && reason === 'complete-readable-fallback-unavailable';
+      !!last?.material && !!renderer && reason === 'complete-readable-fallback-unavailable';
     if (recoverInputs) watchGeometry();
   }
   const luminance = (rgb: readonly number[]) =>
@@ -314,85 +462,7 @@ export function createOwnedTextureVisualSink(
     preparedSource = null;
     preparedPixels = null;
     preparedGeneration = -1;
-    if (!gl) return;
-    for (const texture of textures) gl.deleteTexture(texture);
-    if (buffer) gl.deleteBuffer(buffer);
-    if (pipeline) gl.deleteProgram(pipeline);
-    textures = [];
-    buffer = null;
-    pipeline = null;
-    locations = {};
-  }
-  function prepareGPU() {
-    if (!program) throw new Error('material-support-unavailable');
-    if (lost) throw new Error('context-lost');
-    if (pipeline) return;
-    gl ??= canvas.getContext('webgl', {
-      alpha: true,
-      premultipliedAlpha: true,
-      preserveDrawingBuffer: true,
-      antialias: false,
-    });
-    if (!gl) throw new Error('webgl-unavailable');
-    const g = gl;
-    const shaders: WebGLShader[] = [];
-    try {
-      for (const [type, text] of [
-        [g.VERTEX_SHADER, program.vertex],
-        [g.FRAGMENT_SHADER, program.fragment],
-      ] as const) {
-        const shader = g.createShader(type);
-        if (!shader) throw new Error('shader-allocation');
-        shaders.push(shader);
-        g.shaderSource(shader, text);
-        g.compileShader(shader);
-        if (!g.getShaderParameter(shader, g.COMPILE_STATUS)) throw new Error('shader-compilation');
-      }
-      pipeline = g.createProgram();
-      if (!pipeline) throw new Error('program-allocation');
-      for (const shader of shaders) g.attachShader(pipeline, shader);
-      g.linkProgram(pipeline);
-      if (!g.getProgramParameter(pipeline, g.LINK_STATUS)) throw new Error('program-link');
-      g.useProgram(pipeline);
-      locations = Object.fromEntries(
-        program.uniforms.map(({ name }) => [name, g.getUniformLocation(pipeline!, name)])
-      );
-      buffer = g.createBuffer();
-      if (!buffer) throw new Error('buffer-allocation');
-      g.bindBuffer(g.ARRAY_BUFFER, buffer);
-      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
-      const attribute = g.getAttribLocation(pipeline, 'a_position');
-      if (attribute < 0) throw new Error('position-attribute');
-      g.enableVertexAttribArray(attribute);
-      g.vertexAttribPointer(attribute, 2, g.FLOAT, false, 0, 0);
-      for (let slot = 0; slot < 3; slot++) {
-        const texture = g.createTexture();
-        if (!texture) throw new Error('texture-allocation');
-        textures.push(texture);
-        g.activeTexture(g.TEXTURE0 + slot);
-        g.bindTexture(g.TEXTURE_2D, texture);
-        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
-        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
-        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
-        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
-        g.texImage2D(
-          g.TEXTURE_2D,
-          0,
-          g.RGBA,
-          1,
-          1,
-          0,
-          g.RGBA,
-          g.UNSIGNED_BYTE,
-          new Uint8Array([0, 0, 0, 0])
-        );
-      }
-    } catch (error) {
-      freeGPU();
-      throw error;
-    } finally {
-      for (const shader of shaders) g.deleteShader(shader);
-    }
+    renderer?.release();
   }
   function repaint() {
     if (retired || !last) return;
@@ -470,7 +540,7 @@ export function createOwnedTextureVisualSink(
         fallback('material-state-unavailable');
         return;
       }
-      if (!program) {
+      if (!renderer) {
         fallback('material-support-unavailable');
         return;
       }
@@ -521,7 +591,8 @@ export function createOwnedTextureVisualSink(
         }
       if (!sameSnapshot(preparedSource, texture) || preparedGeneration !== texture.generation) {
         const nextPixels =
-          program.prepareSource?.(texture.pixels, texture.width, texture.height) ?? texture.pixels;
+          renderer.program.prepareSource?.(texture.pixels, texture.width, texture.height) ??
+          texture.pixels;
         if (retired) return;
         if (!(nextPixels instanceof Uint8Array) || nextPixels.length !== texture.pixels.length)
           throw new Error('invalid-prepared-source');
@@ -625,38 +696,16 @@ export function createOwnedTextureVisualSink(
         disabled: material.disabled,
       };
       if (retired) return;
-      prepareGPU();
-      const g = gl!;
-      canvas.width = width;
-      canvas.height = height;
-      canvas.style.borderRadius = `${radius}px`;
-      g.viewport(0, 0, width, height);
-      g.useProgram(pipeline);
-      g.activeTexture(g.TEXTURE0);
-      g.bindTexture(g.TEXTURE_2D, textures[0]);
-      g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
-      g.texImage2D(
-        g.TEXTURE_2D,
-        0,
-        g.RGBA,
-        texture.width,
-        texture.height,
-        0,
-        g.RGBA,
-        g.UNSIGNED_BYTE,
-        preparedPixels
+      if (lost) throw new Error('context-lost');
+      const rendered = renderer.draw(
+        canvas,
+        texture,
+        preparedPixels,
+        frame,
+        () => retired,
+        freeGPU
       );
-      program.writeFrame(g, locations, frame);
-      if (retired) return;
-      g.clearColor(0, 0, 0, 0);
-      g.clear(g.COLOR_BUFFER_BIT);
-      g.disable(g.BLEND);
-      g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
-      g.finish();
-      if (g.getError() !== g.NO_ERROR || g.isContextLost()) throw new Error('gpu-frame-failed');
-      const rendered = new Uint8Array(width * height * 4);
-      g.readPixels(0, 0, width, height, g.RGBA, g.UNSIGNED_BYTE, rendered);
-      if (g.getError() !== g.NO_ERROR) throw new Error('gpu-readback-failed');
+      if (!rendered) return;
       for (let i = 0; i < rendered.length; i += 4)
         if (
           rendered[i + 3] >= 250 &&
@@ -797,7 +846,7 @@ export function createOpaqueMaterialVisualSink(
   host: HTMLElement,
   style: OwnedTokenApplier
 ): FinalStyleSink {
-  return createOwnedTextureVisualSink(
+  return createMaterialSink(
     host,
     style,
     null,
