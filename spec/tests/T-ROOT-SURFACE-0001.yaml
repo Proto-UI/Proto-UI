@@ -1,0 +1,228 @@
+id: T-ROOT-SURFACE-0001
+type: test
+title: Cross-target Root Surface embodiment, ownership, and layout conformance
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale:
+  zh-CN: >-
+    这些 case 从已批准的 Root Surface 合同与决策派生，用来约束后续协调迁移；当前仍存在 plain-root/host-root 推断路径，且六目标任务、cross-target conformance 与 golden 尚未按本合同迁移，因此所有 implementation 如实记为 missing。
+
+
+  en: >-
+    These cases derive from the approved Root Surface contract and decision to govern the later coordinated migration. Plain-root and host-root inference paths still exist, and the six targets, cross-target conformance, and goldens have not yet migrated to this contract, so every implementation is truthfully recorded as missing.
+
+
+summary: Defines six-target cases for standalone embodiment, hook zero-node behavior, explicit host/materialized/declared(tag) resolution, single capability ownership, neutral and explicit layout policy, native content models, runtime/compiler parity, and coordinated golden migration.
+cases:
+  - id: T-ROOT-SURFACE-0001-CASE-EMBODIED
+    title: Standalone Prototypes are embodied while hook composition may add zero nodes
+    covers:
+      - C-ROOT-SURFACE-0001-EMBODIED
+      - C-ROOT-SURFACE-0001-ZERO-NODE
+    expectation: >-
+      A standalone Button, Text, or Context Provider resolves exactly one Root Surface on React, Vue 3, Vue 2, Web Components, GPUI, and Flutter even when its presentation is neutral. A Context Provider used as a hook inside another Prototype adds zero nodes, while the same provider authored as a standalone Prototype has the embodied neutral Root Surface on every target. No standalone `transparent` mode exists.
+
+
+  - id: T-ROOT-SURFACE-0001-CASE-EXPLICIT-RESOLUTION
+    title: Template shape cannot select or fold the Root Surface
+    covers:
+      - C-ROOT-SURFACE-0001-RESOLUTION
+      - C-ROOT-SURFACE-0001-TEMPLATE
+      - C-TEMPLATE-0001-D
+      - C-TEMPLATE-0001-E
+      - C-TEMPLATE-0002-E
+    expectation: >-
+      Equivalent standalone Prototypes whose templates return a slot, an empty `div` or `span`, a locally styled container, a `button`, a `tr`, or an `input` resolve the same explicitly declared Root Surface and differ only in TemplateChildren. `host`, `materialized`, and `declared(tag)` each remain embodied and are selected only by the Root Surface contract and target profile. A required root tag or content model is declared outside the template. Plain-root unwrapping and host-root/slot-root folding do not change root existence, carrier, or capability ownership.
+
+
+  - id: T-ROOT-SURFACE-0001-CASE-OWNER-REACT
+    title: React runtime and compiler assign one owner to every root capability
+    covers:
+      - C-ROOT-SURFACE-0001-OWNER
+      - C-ROOT-SURFACE-0001-REACT
+      - C-ROOT-SURFACE-0001-RUNTIME-ADAPTERS
+      - C-ROOT-SURFACE-0001-PARITY
+    expectation: >-
+      The 0.3 React adapter uses its adapter host root as the single Root Surface, and the 0.4 React compiler deterministically materializes or declares the same semantic surface. Root paint/material, focus stop and focus target, role/ARIA, root interaction, and DOM event attachment all target that node; a template node never supplies or duplicates them. A declared root tag maps through the profile and never comes from the template's outermost element.
+
+
+  - id: T-ROOT-SURFACE-0001-CASE-OWNER-VUE3
+    title: Vue 3 runtime and compiler assign one owner to every root capability
+    covers:
+      - C-ROOT-SURFACE-0001-OWNER
+      - C-ROOT-SURFACE-0001-VUE3
+      - C-ROOT-SURFACE-0001-RUNTIME-ADAPTERS
+      - C-ROOT-SURFACE-0001-PARITY
+    expectation: >-
+      The 0.3 Vue 3 adapter's root element and the 0.4 Vue 3 compiler's deterministic materialized or declared element are the sole Root Surface. Root paint/material, focus, role/ARIA, root interaction, and DOM event attachment have one owner, and template shape cannot select or replace that owner.
+
+
+  - id: T-ROOT-SURFACE-0001-CASE-OWNER-VUE2
+    title: Vue 2 runtime and compiler assign one owner to every root capability
+    covers:
+      - C-ROOT-SURFACE-0001-OWNER
+      - C-ROOT-SURFACE-0001-VUE2
+      - C-ROOT-SURFACE-0001-RUNTIME-ADAPTERS
+      - C-ROOT-SURFACE-0001-PARITY
+    expectation: >-
+      The 0.3 Vue 2 adapter's root element and the 0.4 Vue 2 compiler's deterministic materialized or declared element are the sole Root Surface. Root paint/material, focus, role/ARIA, root interaction, and DOM event attachment have one owner, and template shape cannot select or replace that owner.
+
+
+  - id: T-ROOT-SURFACE-0001-CASE-OWNER-WEB-COMPONENTS
+    title: Web Components shell and inner Root Surface have one non-competing owner per capability
+    covers:
+      - C-ROOT-SURFACE-0001-OWNER
+      - C-ROOT-SURFACE-0001-SHELL
+      - C-ROOT-SURFACE-0001-WEB-COMPONENTS
+      - C-ROOT-SURFACE-0001-RUNTIME-ADAPTERS
+      - C-ROOT-SURFACE-0001-PARITY
+      - C-HOST-SURFACE-PROJECTION-0001-J
+    expectation: >-
+      In `host` resolution, the custom element is both shell and Root Surface and alone owns root paint, focus, role/ARIA, root interaction, and DOM event attachment; no separate node carries `part="surface"`. When an explicit target profile resolves an inner materialized or declared Root Surface, the custom element remains only the shell and owns none of those capabilities; the inner Root Surface alone owns them and carries `part="surface"` or the declared native-control part. A wrapped host-owned native control follows the same rule with the wrapper as shell and the physical control as `declared(tag)` Root Surface. Whole-root geometry, placement, hidden participation, or pointer hit-testing may remain on the shell only where a specific existing contract assigns it.
+
+
+  - id: T-ROOT-SURFACE-0001-CASE-OWNER-GPUI
+    title: GPUI materialized or declared carrier owns every root capability
+    covers:
+      - C-ROOT-SURFACE-0001-OWNER
+      - C-ROOT-SURFACE-0001-GPUI
+      - C-ROOT-SURFACE-0001-PARITY
+    expectation: >-
+      A compiled GPUI component resolves one materialized boxless or carrier-neutral Root Surface, or a declared native node when required. Root paint, native accessibility and role semantics, focus, root interaction, and native event attachment target that node only. No template node supplies root capabilities or becomes the carrier, and no outer shell creates a competing root.
+
+
+  - id: T-ROOT-SURFACE-0001-CASE-OWNER-FLUTTER
+    title: Flutter materialized or declared carrier owns every root capability
+    covers:
+      - C-ROOT-SURFACE-0001-OWNER
+      - C-ROOT-SURFACE-0001-FLUTTER
+      - C-ROOT-SURFACE-0001-PARITY
+    expectation: >-
+      A compiled Flutter component resolves one materialized boxless or carrier-neutral Root Surface, or a declared native widget when required. Root paint, target semantics and role, focus, root interaction, and native event attachment target that node only. No template widget supplies root capabilities or becomes the carrier, and the Flutter widget instance boundary does not create a second Root Surface.
+
+
+  - id: T-ROOT-SURFACE-0001-CASE-LAYOUT-POLICY
+    title: Neutral and non-neutral Root Surfaces use explicit layout policy
+    covers:
+      - C-ROOT-SURFACE-0001-LAYOUT-POLICY
+      - C-ROOT-SURFACE-0001-NEUTRAL-LAYOUT
+      - C-ROOT-SURFACE-0001-EXPLICIT-LAYOUT
+    expectation: >-
+      The Root Surface contract always carries a layout policy resolved by target mappings. A pure neutral DOM Root Surface defaults to `display: contents`, and GPUI/Flutter use a boxless or carrier-neutral node; the DOM node remains observable through `:nth-child()`, child combinators, DOM traversal, event paths, `MutationObserver`, and slotting. A surface with any reachable role, paint/material, focus stop, root interaction, or authored layout/geometry declares an explicit non-neutral layout/tag policy and does not use the `display: contents` default. An unavoidable shell adds no undeclared box.
+
+
+  - id: T-ROOT-SURFACE-0001-CASE-CONTENT-MODEL
+    title: Native content-model roots declare a tag or layout mapping instead of using display contents
+    covers:
+      - C-ROOT-SURFACE-0001-EXPLICIT-LAYOUT
+      - C-ROOT-SURFACE-0001-CONTENT-MODEL
+    expectation: >-
+      Table row and cell roots, list items, select options, and equivalent content-model roots use `declared(tag)` and/or explicit target layout mappings. Web profiles use governed native tags or ARIA/layout mappings, while GPUI and Flutter use their native row, cell, item, or option constructs. Default `display: contents` is rejected for every such surface, and an unavailable faithful target mapping diagnoses and fails closed.
+
+
+  - id: T-ROOT-SURFACE-0001-CASE-MIGRATION
+    title: All targets migrate together after the in-flight compiler and Web Components emitter work
+    covers:
+      - C-ROOT-SURFACE-0001-PARITY
+      - C-ROOT-SURFACE-0001-RUNTIME-ADAPTERS
+      - C-ROOT-SURFACE-0001-TEMPLATE
+    expectation: >-
+      The migration lands as one coordinated batch after the in-flight 0.4 M1/M2/M4 and current Web Components emitter work. Cross-target conformance covers at least Button, Text, Table Row/Cell, Context Provider in hook and standalone forms, Transition, native controls, and overlay or portal roots across React, Vue 3, Vue 2, Web Components, GPUI, and Flutter. Goldens are regenerated through their generator after the IR/emission boundary changes, and the old plain-root and host-root inference paths and their supporting shape-based tests are deleted cleanly.
+
+
+implementations:
+  - id: root-surface-core-admission
+    kind: runtime-test
+    status: missing
+    required: true
+    consumesCases:
+      - T-ROOT-SURFACE-0001-CASE-EMBODIED
+      - T-ROOT-SURFACE-0001-CASE-EXPLICIT-RESOLUTION
+      - T-ROOT-SURFACE-0001-CASE-LAYOUT-POLICY
+      - T-ROOT-SURFACE-0001-CASE-CONTENT-MODEL
+    notes:
+      - Deferred to the coordinated migration; current core/compiler admission still contains plain-root and host-root folding paths and is not conformance evidence.
+  - id: root-surface-runtime-adapters
+    kind: adapter-test
+    status: missing
+    required: true
+    consumesCases:
+      - T-ROOT-SURFACE-0001-CASE-OWNER-REACT
+      - T-ROOT-SURFACE-0001-CASE-OWNER-VUE3
+      - T-ROOT-SURFACE-0001-CASE-OWNER-VUE2
+      - T-ROOT-SURFACE-0001-CASE-OWNER-WEB-COMPONENTS
+      - T-ROOT-SURFACE-0001-CASE-LAYOUT-POLICY
+    notes:
+      - Requires the 0.3 runtime adapters to express the same Root Surface classification and single-owner semantics as the compiler; existing split-profile behavior is transitional until the migration.
+  - id: root-surface-compiler-targets
+    kind: runtime-test
+    status: missing
+    required: true
+    consumesCases:
+      - T-ROOT-SURFACE-0001-CASE-OWNER-REACT
+      - T-ROOT-SURFACE-0001-CASE-OWNER-VUE3
+      - T-ROOT-SURFACE-0001-CASE-OWNER-VUE2
+      - T-ROOT-SURFACE-0001-CASE-OWNER-WEB-COMPONENTS
+      - T-ROOT-SURFACE-0001-CASE-OWNER-GPUI
+      - T-ROOT-SURFACE-0001-CASE-OWNER-FLUTTER
+      - T-ROOT-SURFACE-0001-CASE-CONTENT-MODEL
+    notes:
+      - Requires independent generated-consumer evidence for all six compiler targets; no target may satisfy its case by relying on another target's output.
+  - id: root-surface-cross-target-migration
+    kind: workspace-check
+    status: missing
+    required: true
+    consumesCases:
+      - T-ROOT-SURFACE-0001-CASE-MIGRATION
+    notes:
+      - Runs only after 0.4 M1/M2/M4 and the current Web Components emitter work merge; verifies the six-target conformance set and regenerated goldens as one coordinated change.
+verifies:
+  contracts:
+    - id: C-ROOT-SURFACE-0001
+      anchors:
+        - C-ROOT-SURFACE-0001-EMBODIED
+        - C-ROOT-SURFACE-0001-ZERO-NODE
+        - C-ROOT-SURFACE-0001-RESOLUTION
+        - C-ROOT-SURFACE-0001-TEMPLATE
+        - C-ROOT-SURFACE-0001-OWNER
+        - C-ROOT-SURFACE-0001-SHELL
+        - C-ROOT-SURFACE-0001-RUNTIME-ADAPTERS
+        - C-ROOT-SURFACE-0001-REACT
+        - C-ROOT-SURFACE-0001-VUE3
+        - C-ROOT-SURFACE-0001-VUE2
+        - C-ROOT-SURFACE-0001-WEB-COMPONENTS
+        - C-ROOT-SURFACE-0001-GPUI
+        - C-ROOT-SURFACE-0001-FLUTTER
+        - C-ROOT-SURFACE-0001-LAYOUT-POLICY
+        - C-ROOT-SURFACE-0001-NEUTRAL-LAYOUT
+        - C-ROOT-SURFACE-0001-EXPLICIT-LAYOUT
+        - C-ROOT-SURFACE-0001-CONTENT-MODEL
+        - C-ROOT-SURFACE-0001-PARITY
+    - id: C-TEMPLATE-0001
+      anchors:
+        - C-TEMPLATE-0001-D
+        - C-TEMPLATE-0001-E
+    - id: C-TEMPLATE-0002
+      anchors:
+        - C-TEMPLATE-0002-E
+    - id: C-HOST-SURFACE-PROJECTION-0001
+      anchors:
+        - C-HOST-SURFACE-PROJECTION-0001-J
+references:
+  decisions:
+    - D-ROOT-SURFACE-0001
+sources:
+  - path: spec/contracts/C-ROOT-SURFACE-0001.yaml
+  - path: spec/decisions/D-ROOT-SURFACE-0001.yaml
+  - path: https://github.com/Proto-UI/Proto-UI/issues/3444#issuecomment-8092218166
+    label: Approved owner decision (2026-12-26)
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Defined the missing coordinated cross-target conformance route for Root Surface embodiment, ownership, layout, content models, and golden migration.
+tags:
+  - root-surface
+  - contract-test
+  - cross-target
+  - migration
+  - missing
