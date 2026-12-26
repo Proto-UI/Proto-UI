@@ -1,5 +1,6 @@
 /// <reference path="../../../types/runtime-retry-urls.d.ts" />
 /// <reference path="../../../types/compiled-tabs-content.d.ts" />
+/// <reference path="../../../types/compiled-liquid-glass-surface.d.ts" />
 /// <reference types="astro/client" />
 /// <reference types="astro/astro-jsx" />
 /// <reference types="vite/client" />
@@ -22,17 +23,6 @@ declare module 'virtual:starlight/user-config' {
 
 declare module 'virtual:starlight/pagefind-config' {
   export const pagefindUserConfig: Record<string, unknown>;
-}
-
-declare module 'virtual:proto-ui/wc/liquid-glass-surface-root' {
-  type SurfaceInputs = import('@proto.ui/prototypes-liquid-glass/surface').SurfaceRootProps & {
-    preferenceSource?: import('@proto.ui/compiler/support/preferences').WebPreferenceSource;
-    materialProvider?: import('@proto.ui/compiler/support/material').MaterialHostProvider;
-  };
-  export const LiquidGlassSurfaceRoot: new () => HTMLElement &
-    SurfaceInputs & {
-      setProps(props: SurfaceInputs): void;
-    };
 }
 
 declare module 'hast' {
