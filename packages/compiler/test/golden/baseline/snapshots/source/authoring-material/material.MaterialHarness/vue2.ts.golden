@@ -102,7 +102,10 @@ const GlassButton = Vue.extend({
     },
     data() {
         const $vm_2 = this;
-        let $rendered: readonly unknown[];
+        let $rendered: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_2 = new LiveInputs(() => ({
             material: $vm_2.material as unknown === undefined ? "auto" : readEnum($vm_2.material, ["auto", "opaque"], "GlassButton.material"),
             variant: $vm_2.variant as unknown === undefined ? "regular" : readEnum($vm_2.variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant"),
@@ -132,6 +135,7 @@ const GlassButton = Vue.extend({
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
         const $commitView = () => {
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         function emitMotion(): ActionDispatch<void> {
@@ -212,7 +216,7 @@ const GlassButton = Vue.extend({
                     }] });
             $geometry.attach(_root_2, $signal_2, undefined);
             const $inputs_2 = $owner_2.read();
-            $geometry.publishInputs($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "prominent", $inputs_2.material === "auto" && $inputs_2.variant === "clear", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
+            $geometry.publishInputs($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "prominent", $inputs_2.material === "auto" && $inputs_2.variant === "clear", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.preferenceSource, $inputs_2.materialProvider);
             $material.attach($geometry, _root_2, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
                 const $inputs_2 = $owner_2.read();
                 const $candidates: MaterialCandidate[] = [];
@@ -247,10 +251,10 @@ const GlassButton = Vue.extend({
                     void ($renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value);
                     void $vm_2.preferenceSource;
                     void $vm_2.materialProvider;
-                    $rendered = [$renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", "glass-root", $vm_2.preferenceSource, $vm_2.materialProvider];
+                    $rendered = [["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular bg-background text-foreground" : $renderInputs_2.variant === "prominent" ? "surface-prominent bg-primary text-white" : $renderInputs_2.variant === "clear" ? "surface-clear bg-clear text-foreground" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $vm_2.preferenceSource, $vm_2.materialProvider];
                     $geometry.land();
                     return h_2("button", {
-                        class: ["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular" : $renderInputs_2.variant === "prominent" ? "surface-prominent" : $renderInputs_2.variant === "clear" ? "surface-clear" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "),
+                        class: $rendered[0],
                         style: readCallback($vm_2.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
                             reducedMotion: preference_reducedMotion.value,
                             pressed: pressed.value,
@@ -361,7 +365,10 @@ const PressMaterialButton = Vue.extend({
     },
     data() {
         const $vm_3 = this;
-        let $rendered_2: readonly unknown[];
+        let $rendered_2: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_3 = new LiveInputs(() => ({
             preferenceSource: $vm_3.preferenceSource,
             materialProvider: $vm_3.materialProvider
@@ -372,6 +379,7 @@ const PressMaterialButton = Vue.extend({
         const $geometry_2 = new ViewGeometry();
         const $material_2 = new MaterialSurface();
         const $commitView_2 = () => {
+            $material_2.commitStyle($rendered_2[0]);
             $geometry_2.commitRender($rendered_2);
         };
         function pressStart_2(): ActionDispatch<void> {
@@ -406,7 +414,7 @@ const PressMaterialButton = Vue.extend({
                     }] });
             $geometry_2.attach(_root_3, $signal_3, undefined);
             const $inputs_3 = $owner_3.read();
-            $geometry_2.publishInputs(!pressed_2.value, pressed_2.value, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
+            $geometry_2.publishInputs(!pressed_2.value, pressed_2.value, $inputs_3.preferenceSource, $inputs_3.materialProvider);
             $material_2.attach($geometry_2, _root_3, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if (!pressed_2.value) {
@@ -424,10 +432,10 @@ const PressMaterialButton = Vue.extend({
                     void !pressed_2.value;
                     void $vm_3.preferenceSource;
                     void $vm_3.materialProvider;
-                    $rendered_2 = [!pressed_2.value, pressed_2.value, "press-root", $vm_3.preferenceSource, $vm_3.materialProvider];
+                    $rendered_2 = ["press-root bg-background text-foreground", !pressed_2.value, pressed_2.value, $vm_3.preferenceSource, $vm_3.materialProvider];
                     $geometry_2.land();
                     return h_3("button", {
-                        class: "press-root",
+                        class: $rendered_2[0],
                         attrs: {
                             type: "button"
                         }
@@ -515,7 +523,10 @@ const BlurPanel = Vue.extend({
     },
     data() {
         const $vm_4 = this;
-        let $rendered_3: readonly unknown[];
+        let $rendered_3: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_4 = new LiveInputs(() => ({
             mode: $vm_4.mode as unknown === undefined ? "auto" : readEnum($vm_4.mode, ["auto", "opaque"], "BlurPanel.mode"),
             preferenceSource: $vm_4.preferenceSource,
@@ -525,6 +536,7 @@ const BlurPanel = Vue.extend({
         const $geometry_3 = new ViewGeometry();
         const $material_3 = new MaterialSurface();
         const $commitView_3 = () => {
+            $material_3.commitStyle($rendered_3[0]);
             $geometry_3.commitRender($rendered_3);
         };
         function recordBlur(value: Data4): ActionDispatch<void> {
@@ -541,7 +553,7 @@ const BlurPanel = Vue.extend({
         const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
             $geometry_3.attach(_root_4, $signal_4, undefined);
             const $inputs_4 = $owner_4.read();
-            $geometry_3.publishInputs($inputs_4.mode === "auto", "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
+            $geometry_3.publishInputs($inputs_4.mode === "auto", $inputs_4.preferenceSource, $inputs_4.materialProvider);
             $material_3.attach($geometry_3, _root_4, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs_4 = $owner_4.read();
                 const $candidates: MaterialCandidate[] = [];
@@ -559,10 +571,10 @@ const BlurPanel = Vue.extend({
                     const $renderInputs_4 = $owner_4.read();
                     void $vm_4.preferenceSource;
                     void $vm_4.materialProvider;
-                    $rendered_3 = [$renderInputs_4.mode === "auto", "blur-panel", $vm_4.preferenceSource, $vm_4.materialProvider];
+                    $rendered_3 = ["blur-panel bg-muted text-muted-foreground", $renderInputs_4.mode === "auto", $vm_4.preferenceSource, $vm_4.materialProvider];
                     $geometry_3.land();
                     return h_4("div", {
-                        class: "blur-panel"
+                        class: $rendered_3[0]
                     }, ["Blur"]);
                 },
                 created() {
@@ -643,7 +655,10 @@ const SceneSurface = Vue.extend({
     },
     data() {
         const $vm_5 = this;
-        let $rendered_4: readonly unknown[];
+        let $rendered_4: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_5 = new LiveInputs(() => ({
             preferenceSource: $vm_5.preferenceSource,
             materialProvider: $vm_5.materialProvider
@@ -651,6 +666,7 @@ const SceneSurface = Vue.extend({
         const $geometry_4 = new ViewGeometry();
         const $material_4 = new MaterialSurface();
         const $commitView_4 = () => {
+            $material_4.commitStyle($rendered_4[0]);
             $geometry_4.commitRender($rendered_4);
         };
         function recordScene(value: Data4): ActionDispatch<void> {
@@ -667,7 +683,7 @@ const SceneSurface = Vue.extend({
         const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
             $geometry_4.attach(_root_5, $signal_5, undefined);
             const $inputs_5 = $owner_5.read();
-            $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
+            $geometry_4.publishInputs(true, $inputs_5.preferenceSource, $inputs_5.materialProvider);
             $material_4.attach($geometry_4, _root_5, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if (true) {
@@ -683,10 +699,10 @@ const SceneSurface = Vue.extend({
                 render: (h_5: CreateElement): VNode => {
                     void $vm_5.preferenceSource;
                     void $vm_5.materialProvider;
-                    $rendered_4 = [true, "surface-regular", $vm_5.preferenceSource, $vm_5.materialProvider];
+                    $rendered_4 = ["surface-regular bg-background text-foreground", true, $vm_5.preferenceSource, $vm_5.materialProvider];
                     $geometry_4.land();
                     return h_5("section", {
-                        class: "surface-regular"
+                        class: $rendered_4[0]
                     }, ["Scene"]);
                 },
                 created() {
@@ -767,7 +783,10 @@ const GlassInput = Vue.extend({
     },
     data() {
         const $vm_6 = this;
-        let $rendered_5: readonly unknown[];
+        let $rendered_5: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_6 = new LiveInputs(() => ({
             preferenceSource: $vm_6.preferenceSource,
             materialProvider: $vm_6.materialProvider
@@ -776,6 +795,7 @@ const GlassInput = Vue.extend({
         const $geometry_5 = new ViewGeometry();
         const $material_5 = new MaterialSurface();
         const $commitView_5 = () => {
+            $material_5.commitStyle($rendered_5[0]);
             $geometry_5.commitRender($rendered_5);
         };
         const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
@@ -796,10 +816,10 @@ const GlassInput = Vue.extend({
                 render: (h_6: CreateElement): VNode => {
                     void $vm_6.preferenceSource;
                     void $vm_6.materialProvider;
-                    $rendered_5 = [true, $vm_6.preferenceSource, $vm_6.materialProvider];
+                    $rendered_5 = ["glass-native bg-background text-foreground", true, $vm_6.preferenceSource, $vm_6.materialProvider];
                     $geometry_5.land();
                     return h_6("input", {
-                        class: "glass-native"
+                        class: $rendered_5[0]
                     }, []);
                 },
                 created() {
@@ -885,7 +905,10 @@ const GlassTextarea = Vue.extend({
     },
     data() {
         const $vm_7 = this;
-        let $rendered_6: readonly unknown[];
+        let $rendered_6: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_7 = new LiveInputs(() => ({
             preferenceSource: $vm_7.preferenceSource,
             materialProvider: $vm_7.materialProvider
@@ -894,6 +917,7 @@ const GlassTextarea = Vue.extend({
         const $geometry_6 = new ViewGeometry();
         const $material_6 = new MaterialSurface();
         const $commitView_6 = () => {
+            $material_6.commitStyle($rendered_6[0]);
             $geometry_6.commitRender($rendered_6);
         };
         const $viewEpoch_6 = bindViewEpoch((_root_7, $signal_7) => {
@@ -914,10 +938,10 @@ const GlassTextarea = Vue.extend({
                 render: (h_7: CreateElement): VNode => {
                     void $vm_7.preferenceSource;
                     void $vm_7.materialProvider;
-                    $rendered_6 = [true, $vm_7.preferenceSource, $vm_7.materialProvider];
+                    $rendered_6 = ["glass-native bg-background text-foreground", true, $vm_7.preferenceSource, $vm_7.materialProvider];
                     $geometry_6.land();
                     return h_7("textarea", {
-                        class: "glass-native"
+                        class: $rendered_6[0]
                     }, []);
                 },
                 created() {

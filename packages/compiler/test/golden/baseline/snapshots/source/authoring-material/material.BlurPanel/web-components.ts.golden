@@ -160,7 +160,7 @@ class BlurPanel extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.mode === "auto", "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.mode === "auto", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
@@ -189,10 +189,14 @@ class BlurPanel extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.mode === "auto", "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: [
+                string,
+                ...readonly unknown[]
+            ] = ["blur-panel bg-muted text-muted-foreground", $renderInputs.mode === "auto", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            _root.className = "blur-panel";
+            _root.className = $rendered[0];
             text.data = "Blur";
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         return this.#view = {

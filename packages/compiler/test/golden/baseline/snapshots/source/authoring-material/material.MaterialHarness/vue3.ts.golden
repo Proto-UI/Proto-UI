@@ -77,7 +77,10 @@ const GlassButton = defineComponent({
         sample: (_v: Data4) => true
     },
     setup(props, { emit: $emit, expose: $expose }) {
-        let $rendered: readonly unknown[];
+        let $rendered: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_2 = new LiveInputs(() => ({
             material: props.material as unknown === undefined ? "auto" : readEnum(props.material, ["auto", "opaque"], "GlassButton.material"),
             variant: props.variant as unknown === undefined ? "regular" : readEnum(props.variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant"),
@@ -103,6 +106,7 @@ const GlassButton = defineComponent({
             immediate: true
         });
         const $commitView = () => {
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         function emitMotion(): ActionDispatch<void> {
@@ -183,7 +187,7 @@ const GlassButton = defineComponent({
                     }] });
             $geometry.attach(_root_2, $signal_2, undefined);
             const $inputs_2 = $owner_2.read();
-            $geometry.publishInputs($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "prominent", $inputs_2.material === "auto" && $inputs_2.variant === "clear", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
+            $geometry.publishInputs($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "prominent", $inputs_2.material === "auto" && $inputs_2.variant === "clear", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.preferenceSource, $inputs_2.materialProvider);
             $material.attach($geometry, _root_2, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
                 const $inputs_2 = $owner_2.read();
                 const $candidates: MaterialCandidate[] = [];
@@ -249,12 +253,12 @@ const GlassButton = defineComponent({
             void ($renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value);
             void props.preferenceSource;
             void props.materialProvider;
-            $rendered = [$renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", "glass-root", props.preferenceSource, props.materialProvider];
+            $rendered = [["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular bg-background text-foreground" : $renderInputs_2.variant === "prominent" ? "surface-prominent bg-primary text-white" : $renderInputs_2.variant === "clear" ? "surface-clear bg-clear text-foreground" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", props.preferenceSource, props.materialProvider];
             $geometry.land();
             return h("button", {
                 ref: $bindView,
                 type: "button",
-                class: ["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular" : $renderInputs_2.variant === "prominent" ? "surface-prominent" : $renderInputs_2.variant === "clear" ? "surface-clear" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "),
+                class: $rendered[0],
                 style: readCallback(props.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
                     reducedMotion: preference_reducedMotion.value,
                     pressed: pressed.value,
@@ -278,7 +282,10 @@ const PressMaterialButton = defineComponent({
         }
     },
     setup(props_2) {
-        let $rendered_2: readonly unknown[];
+        let $rendered_2: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_3 = new LiveInputs(() => ({
             preferenceSource: props_2.preferenceSource,
             materialProvider: props_2.materialProvider
@@ -292,6 +299,7 @@ const PressMaterialButton = defineComponent({
             immediate: true
         });
         const $commitView_2 = () => {
+            $material_2.commitStyle($rendered_2[0]);
             $geometry_2.commitRender($rendered_2);
         };
         function pressStart_2(): ActionDispatch<void> {
@@ -326,7 +334,7 @@ const PressMaterialButton = defineComponent({
                     }] });
             $geometry_2.attach(_root_3, $signal_3, undefined);
             const $inputs_3 = $owner_3.read();
-            $geometry_2.publishInputs(!pressed_2.value, pressed_2.value, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
+            $geometry_2.publishInputs(!pressed_2.value, pressed_2.value, $inputs_3.preferenceSource, $inputs_3.materialProvider);
             $material_2.attach($geometry_2, _root_3, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if (!pressed_2.value) {
@@ -361,12 +369,12 @@ const PressMaterialButton = defineComponent({
             void !pressed_2.value;
             void props_2.preferenceSource;
             void props_2.materialProvider;
-            $rendered_2 = [!pressed_2.value, pressed_2.value, "press-root", props_2.preferenceSource, props_2.materialProvider];
+            $rendered_2 = ["press-root bg-background text-foreground", !pressed_2.value, pressed_2.value, props_2.preferenceSource, props_2.materialProvider];
             $geometry_2.land();
             return h("button", {
                 ref: $bindView_2,
                 type: "button",
-                class: "press-root"
+                class: $rendered_2[0]
             }, ["Press"]);
         };
     }
@@ -392,7 +400,10 @@ const BlurPanel = defineComponent({
         sample: (_v: Data4) => true
     },
     setup(props_3, { emit: $emit_2 }) {
-        let $rendered_3: readonly unknown[];
+        let $rendered_3: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_4 = new LiveInputs(() => ({
             mode: props_3.mode as unknown === undefined ? "auto" : readEnum(props_3.mode, ["auto", "opaque"], "BlurPanel.mode"),
             preferenceSource: props_3.preferenceSource,
@@ -407,6 +418,7 @@ const BlurPanel = defineComponent({
             immediate: true
         });
         const $commitView_3 = () => {
+            $material_3.commitStyle($rendered_3[0]);
             $geometry_3.commitRender($rendered_3);
         };
         function recordBlur(value: Data4): ActionDispatch<void> {
@@ -423,7 +435,7 @@ const BlurPanel = defineComponent({
         const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
             $geometry_3.attach(_root_4, $signal_4, undefined);
             const $inputs_4 = $owner_4.read();
-            $geometry_3.publishInputs($inputs_4.mode === "auto", "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
+            $geometry_3.publishInputs($inputs_4.mode === "auto", $inputs_4.preferenceSource, $inputs_4.materialProvider);
             $material_3.attach($geometry_3, _root_4, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs_4 = $owner_4.read();
                 const $candidates: MaterialCandidate[] = [];
@@ -458,11 +470,11 @@ const BlurPanel = defineComponent({
             const $renderInputs_4 = $owner_4.read();
             void props_3.preferenceSource;
             void props_3.materialProvider;
-            $rendered_3 = [$renderInputs_4.mode === "auto", "blur-panel", props_3.preferenceSource, props_3.materialProvider];
+            $rendered_3 = ["blur-panel bg-muted text-muted-foreground", $renderInputs_4.mode === "auto", props_3.preferenceSource, props_3.materialProvider];
             $geometry_3.land();
             return h("div", {
                 ref: $bindView_3,
-                class: "blur-panel"
+                class: $rendered_3[0]
             }, ["Blur"]);
         };
     }
@@ -484,7 +496,10 @@ const SceneSurface = defineComponent({
         sample: (_v: Data4) => true
     },
     setup(props_4, { emit: $emit_3 }) {
-        let $rendered_4: readonly unknown[];
+        let $rendered_4: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_5 = new LiveInputs(() => ({
             preferenceSource: props_4.preferenceSource,
             materialProvider: props_4.materialProvider
@@ -497,6 +512,7 @@ const SceneSurface = defineComponent({
             immediate: true
         });
         const $commitView_4 = () => {
+            $material_4.commitStyle($rendered_4[0]);
             $geometry_4.commitRender($rendered_4);
         };
         function recordScene(value: Data4): ActionDispatch<void> {
@@ -513,7 +529,7 @@ const SceneSurface = defineComponent({
         const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
             $geometry_4.attach(_root_5, $signal_5, undefined);
             const $inputs_5 = $owner_5.read();
-            $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
+            $geometry_4.publishInputs(true, $inputs_5.preferenceSource, $inputs_5.materialProvider);
             $material_4.attach($geometry_4, _root_5, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if (true) {
@@ -546,11 +562,11 @@ const SceneSurface = defineComponent({
         return () => {
             void props_4.preferenceSource;
             void props_4.materialProvider;
-            $rendered_4 = [true, "surface-regular", props_4.preferenceSource, props_4.materialProvider];
+            $rendered_4 = ["surface-regular bg-background text-foreground", true, props_4.preferenceSource, props_4.materialProvider];
             $geometry_4.land();
             return h("section", {
                 ref: $bindView_4,
-                class: "surface-regular"
+                class: $rendered_4[0]
             }, ["Scene"]);
         };
     }
@@ -569,7 +585,10 @@ const GlassInput = defineComponent({
         }
     },
     setup(props_5) {
-        let $rendered_5: readonly unknown[];
+        let $rendered_5: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_6 = new LiveInputs(() => ({
             preferenceSource: props_5.preferenceSource,
             materialProvider: props_5.materialProvider
@@ -588,6 +607,7 @@ const GlassInput = defineComponent({
             immediate: true
         });
         const $commitView_5 = () => {
+            $material_5.commitStyle($rendered_5[0]);
             $geometry_5.commitRender($rendered_5);
         };
         const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
@@ -625,11 +645,11 @@ const GlassInput = defineComponent({
         return () => {
             void props_5.preferenceSource;
             void props_5.materialProvider;
-            $rendered_5 = [true, props_5.preferenceSource, props_5.materialProvider];
+            $rendered_5 = ["glass-native bg-background text-foreground", true, props_5.preferenceSource, props_5.materialProvider];
             $geometry_5.land();
             return h("input", {
                 ref: $bindView_5,
-                class: "glass-native"
+                class: $rendered_5[0]
             }, []);
         };
     }
@@ -648,7 +668,10 @@ const GlassTextarea = defineComponent({
         }
     },
     setup(props_6) {
-        let $rendered_6: readonly unknown[];
+        let $rendered_6: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner_7 = new LiveInputs(() => ({
             preferenceSource: props_6.preferenceSource,
             materialProvider: props_6.materialProvider
@@ -667,6 +690,7 @@ const GlassTextarea = defineComponent({
             immediate: true
         });
         const $commitView_6 = () => {
+            $material_6.commitStyle($rendered_6[0]);
             $geometry_6.commitRender($rendered_6);
         };
         const $viewEpoch_6 = bindViewEpoch((_root_7, $signal_7) => {
@@ -704,11 +728,11 @@ const GlassTextarea = defineComponent({
         return () => {
             void props_6.preferenceSource;
             void props_6.materialProvider;
-            $rendered_6 = [true, props_6.preferenceSource, props_6.materialProvider];
+            $rendered_6 = ["glass-native bg-background text-foreground", true, props_6.preferenceSource, props_6.materialProvider];
             $geometry_6.land();
             return h("textarea", {
                 ref: $bindView_6,
-                class: "glass-native"
+                class: $rendered_6[0]
             }, []);
         };
     }

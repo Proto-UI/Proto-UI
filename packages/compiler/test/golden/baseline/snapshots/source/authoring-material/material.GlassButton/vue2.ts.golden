@@ -79,7 +79,10 @@ const GlassButton = Vue.extend({
     },
     data() {
         const $vm = this;
-        let $rendered: readonly unknown[];
+        let $rendered: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner = new LiveInputs(() => ({
             material: $vm.material as unknown === undefined ? "auto" : readEnum($vm.material, ["auto", "opaque"], "GlassButton.material"),
             variant: $vm.variant as unknown === undefined ? "regular" : readEnum($vm.variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant"),
@@ -109,6 +112,7 @@ const GlassButton = Vue.extend({
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
         const $commitView = () => {
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         function emitMotion(): ActionDispatch<void> {
@@ -189,7 +193,7 @@ const GlassButton = Vue.extend({
                     }] });
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.material === "auto" && $inputs.variant === "regular" && !pressed.value, $inputs.material === "auto" && $inputs.variant === "regular" && pressed.value, $inputs.material === "auto" && $inputs.variant === "prominent", $inputs.material === "auto" && $inputs.variant === "clear", $inputs.material === "auto" && $inputs.variant === "conflict", $inputs.material === "auto" && $inputs.variant === "conflict", "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.material === "auto" && $inputs.variant === "regular" && !pressed.value, $inputs.material === "auto" && $inputs.variant === "regular" && pressed.value, $inputs.material === "auto" && $inputs.variant === "prominent", $inputs.material === "auto" && $inputs.variant === "clear", $inputs.material === "auto" && $inputs.variant === "conflict", $inputs.material === "auto" && $inputs.variant === "conflict", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
@@ -224,10 +228,10 @@ const GlassButton = Vue.extend({
                     void ($renderInputs.material === "auto" && $renderInputs.variant === "regular" && pressed.value);
                     void $vm.preferenceSource;
                     void $vm.materialProvider;
-                    $rendered = [$renderInputs.material === "auto" && $renderInputs.variant === "regular" && !pressed.value, $renderInputs.material === "auto" && $renderInputs.variant === "regular" && pressed.value, $renderInputs.material === "auto" && $renderInputs.variant === "prominent", $renderInputs.material === "auto" && $renderInputs.variant === "clear", $renderInputs.material === "auto" && $renderInputs.variant === "conflict", $renderInputs.material === "auto" && $renderInputs.variant === "conflict", "glass-root", $vm.preferenceSource, $vm.materialProvider];
+                    $rendered = [["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs.variant === "regular" || $renderInputs.variant === "conflict" ? "surface-regular bg-background text-foreground" : $renderInputs.variant === "prominent" ? "surface-prominent bg-primary text-white" : $renderInputs.variant === "clear" ? "surface-clear bg-clear text-foreground" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), $renderInputs.material === "auto" && $renderInputs.variant === "regular" && !pressed.value, $renderInputs.material === "auto" && $renderInputs.variant === "regular" && pressed.value, $renderInputs.material === "auto" && $renderInputs.variant === "prominent", $renderInputs.material === "auto" && $renderInputs.variant === "clear", $renderInputs.material === "auto" && $renderInputs.variant === "conflict", $renderInputs.material === "auto" && $renderInputs.variant === "conflict", $vm.preferenceSource, $vm.materialProvider];
                     $geometry.land();
                     return h("button", {
-                        class: ["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs.variant === "regular" || $renderInputs.variant === "conflict" ? "surface-regular" : $renderInputs.variant === "prominent" ? "surface-prominent" : $renderInputs.variant === "clear" ? "surface-clear" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "),
+                        class: $rendered[0],
                         style: readCallback($vm.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
                             reducedMotion: preference_reducedMotion.value,
                             pressed: pressed.value,

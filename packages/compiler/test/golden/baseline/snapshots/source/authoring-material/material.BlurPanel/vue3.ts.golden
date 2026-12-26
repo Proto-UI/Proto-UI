@@ -53,7 +53,10 @@ const BlurPanel = defineComponent({
         sample: (_v: Data4) => true
     },
     setup(props, { emit: $emit }) {
-        let $rendered: readonly unknown[];
+        let $rendered: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner = new LiveInputs(() => ({
             mode: props.mode as unknown === undefined ? "auto" : readEnum(props.mode, ["auto", "opaque"], "BlurPanel.mode"),
             preferenceSource: props.preferenceSource,
@@ -68,6 +71,7 @@ const BlurPanel = defineComponent({
             immediate: true
         });
         const $commitView = () => {
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         function recordBlur(value: Data4): ActionDispatch<void> {
@@ -84,7 +88,7 @@ const BlurPanel = defineComponent({
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.mode === "auto", "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.mode === "auto", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
@@ -119,11 +123,11 @@ const BlurPanel = defineComponent({
             const $renderInputs = $owner.read();
             void props.preferenceSource;
             void props.materialProvider;
-            $rendered = [$renderInputs.mode === "auto", "blur-panel", props.preferenceSource, props.materialProvider];
+            $rendered = ["blur-panel bg-muted text-muted-foreground", $renderInputs.mode === "auto", props.preferenceSource, props.materialProvider];
             $geometry.land();
             return h("div", {
                 ref: $bindView,
-                class: "blur-panel"
+                class: $rendered[0]
             }, ["Blur"]);
         };
     }

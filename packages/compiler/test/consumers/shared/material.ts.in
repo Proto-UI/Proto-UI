@@ -86,6 +86,21 @@ export function createTestProvider(
   const subs = new Set<() => void>();
   const committed: MaterialRealizationFrame[] = [];
   const provider: TestProviderController = {
+    palette: {
+      current: () => ({
+        revision: 1,
+        scheme: 'light',
+        colors: {
+          background: 'rgb(220, 230, 240)',
+          foreground: 'rgb(10, 20, 30)',
+          primary: 'rgb(30, 120, 220)',
+          muted: 'rgb(245, 245, 245)',
+          'muted-foreground': 'rgb(15, 23, 42)',
+          clear: 'rgba(255, 255, 255, 0.5)',
+        },
+      }),
+      subscribe: () => () => {},
+    },
     get facts() {
       return facts;
     },

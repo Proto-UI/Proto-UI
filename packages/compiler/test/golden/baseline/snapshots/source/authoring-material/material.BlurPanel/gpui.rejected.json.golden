@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt:5473-5644: gpui does not implement material callbacks."
+  "message": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt:5620-5791: gpui does not implement material callbacks."
 }

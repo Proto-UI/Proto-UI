@@ -1,7 +1,7 @@
 /** Standalone overlay, composite overlay portal, and material surface lowering. */
 import ts from 'typescript';
 import { CAPABILITY_REGISTRY, portableMaterialSlot } from '../../capabilities.ts';
-import { trivialPureValue, type CapabilityUse } from '../../ir.ts';
+import type { CapabilityUse } from '../../ir.ts';
 import { reject } from '../../targets/validate.ts';
 import {
   call,
@@ -14,6 +14,7 @@ import {
 import { tsBlock as block, tsVariable as variable } from '../typescript-flow.ts';
 import { lowerReadValue } from '../typescript-input.ts';
 import type { FollowerHelpers, GeometryFollowersResult } from './capabilities-geometry.ts';
+import { lowerStyleRuleClassName } from './a11y-and-style.ts';
 import { readBehavior } from './expressions.ts';
 import {
   arrow,
@@ -288,7 +289,6 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
     host,
     names,
     imports,
-    functions,
     published,
     material,
     materialRules,
@@ -341,15 +341,12 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
       )
     )
   );
-  const styleValue = (environment: Environment) => {
-    if (ir.view.kind !== 'element' || !ir.view.style) return undefined;
-    const literal = trivialPureValue(functions.get(ir.view.style));
-    return literal?.kind === 'lit' && literal.value.kind === 'tokens'
-      ? f.createStringLiteral(literal.value.values.join(' '))
-      : call(member(readBehavior(ctx, ir.view.style, environment), 'join'), [
-          f.createStringLiteral(' '),
-        ]);
-  };
+  const style = ir.view.kind === 'element' ? ir.view.style : undefined;
+  const rules = ir.capabilities.filter((cap) => cap.kind === 'style-rule');
+  // 同一份作者样式用于渲染和材质校验，调用方追加的 class 不参与所有权判定。
+  const authored =
+    style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : f.createStringLiteral('');
+  if (!host.render) body.push(...ctx.renderPreamble.splice(0));
   const materialVals = (
     environment: Environment,
     pref: () => ts.Expression,
@@ -360,8 +357,6 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
       const when = capInputFn(rule, 'when');
       if (when) vals.push(readBehavior(ctx, when, environment));
     }
-    const style = styleValue(environment);
-    if (style) vals.push(style);
     vals.push(pref(), provider());
     return vals;
   };
@@ -397,15 +392,26 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
     ])
   );
   const render = id(names.take('$rendered'));
+  const renderedStyle = f.createElementAccessExpression(render, 0);
+  if (style || rules.length) ctx.materialClassName = renderedStyle;
   body.push(
     ...host.viewCommit!.commit(
       [exprStmt(call(member(geometry, 'land')))],
-      [exprStmt(call(member(geometry, 'commitRender'), [render]))],
+      [
+        exprStmt(call(member(materialSurface, 'commitStyle'), [renderedStyle])),
+        exprStmt(call(member(geometry, 'commitRender'), [render])),
+      ],
       {
         name: render.text,
-        type: unknownList(),
+        type: f.createTupleTypeNode([
+          f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+          f.createRestTypeNode(unknownList()),
+        ]),
         render: () =>
-          f.createArrayLiteralExpression(materialVals(rendered, readSyncPref, readSyncProvider)),
+          f.createArrayLiteralExpression([
+            authored,
+            ...materialVals(rendered, readSyncPref, readSyncProvider),
+          ]),
       }
     )
   );

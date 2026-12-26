@@ -70,10 +70,16 @@ export const GlassButton = definePrototype({
 
     def.rule({
       when: (r) => r.get(props.variant) === 'regular' || r.get(props.variant) === 'conflict',
-      style: tw('surface-regular'),
+      style: tw('surface-regular bg-background text-foreground'),
     });
-    def.rule({ when: (r) => r.get(props.variant) === 'prominent', style: tw('surface-prominent') });
-    def.rule({ when: (r) => r.get(props.variant) === 'clear', style: tw('surface-clear') });
+    def.rule({
+      when: (r) => r.get(props.variant) === 'prominent',
+      style: tw('surface-prominent bg-primary text-white'),
+    });
+    def.rule({
+      when: (r) => r.get(props.variant) === 'clear',
+      style: tw('surface-clear bg-clear text-foreground'),
+    });
     def.rule({
       when: (r) => r.get(pressed) && r.get(sameMotion) === 'no-preference',
       style: tw('is-pressed'),
@@ -147,7 +153,8 @@ export const PressMaterialButton = definePrototype({
       when: (r) => r.get(pressed),
       material: { intent: 'liquid-glass', variant: 'regular' },
     });
-    return (view) => view.el('button', { style: tw('press-root') }, ['Press']);
+    return (view) =>
+      view.el('button', { style: tw('press-root bg-background text-foreground') }, ['Press']);
   },
 });
 
@@ -168,7 +175,7 @@ export const BlurPanel = definePrototype({
       when: (r) => r.get(props.mode) === 'auto',
       material: { intent: 'adaptive-blur', tone: 'light' },
     });
-    return (view) => view.el('div', { style: tw('blur-panel') }, ['Blur']);
+    return (view) => view.el('div', { style: tw('blur-panel bg-muted text-muted-foreground') }, ['Blur']);
   },
 });
 
@@ -186,7 +193,7 @@ export const SceneSurface = definePrototype({
       when: () => true,
       material: { intent: 'liquid-glass', variant: 'regular' },
     });
-    return (view) => view.el('section', { style: tw('surface-regular') }, ['Scene']);
+    return (view) => view.el('section', { style: tw('surface-regular bg-background text-foreground') }, ['Scene']);
   },
 });
 
@@ -195,7 +202,7 @@ export const GlassInput = definePrototype({
   setup(def) {
     def.native.textControl({ lineMode: 'single', defaultValue: 'input' });
     def.view.material({ source: { kind: 'in-app-backdrop' } });
-    def.rule({ when: () => true, style: tw('glass-native') });
+    def.rule({ when: () => true, style: tw('glass-native bg-background text-foreground') });
     def.rule({
       when: () => true,
       material: { intent: 'liquid-glass', variant: 'regular' },
@@ -209,7 +216,7 @@ export const GlassTextarea = definePrototype({
   setup(def) {
     def.native.textControl({ lineMode: 'multiline', defaultValue: 'textarea' });
     def.view.material({ source: { kind: 'in-app-backdrop' } });
-    def.rule({ when: () => true, style: tw('glass-native') });
+    def.rule({ when: () => true, style: tw('glass-native bg-background text-foreground') });
     def.rule({
       when: () => true,
       material: { intent: 'liquid-glass', variant: 'regular' },

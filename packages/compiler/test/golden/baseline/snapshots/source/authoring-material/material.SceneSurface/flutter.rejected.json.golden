@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt:6026-6211: flutter does not implement material callbacks."
+  "message": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt:6204-6389: flutter does not implement material callbacks."
 }

@@ -66,7 +66,7 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
                 }] });
         $geometry.attach(_root, $signal, undefined);
         const $inputs = $owner.read();
-        $geometry.publishInputs($inputs.material === "auto" && $inputs.variant === "regular" && !pressedRef.current, $inputs.material === "auto" && $inputs.variant === "regular" && pressedRef.current, $inputs.material === "auto" && $inputs.variant === "prominent", $inputs.material === "auto" && $inputs.variant === "clear", $inputs.material === "auto" && $inputs.variant === "conflict", $inputs.material === "auto" && $inputs.variant === "conflict", "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
+        $geometry.publishInputs($inputs.material === "auto" && $inputs.variant === "regular" && !pressedRef.current, $inputs.material === "auto" && $inputs.variant === "regular" && pressedRef.current, $inputs.material === "auto" && $inputs.variant === "prominent", $inputs.material === "auto" && $inputs.variant === "clear", $inputs.material === "auto" && $inputs.variant === "conflict", $inputs.material === "auto" && $inputs.variant === "conflict", $inputs.preferenceSource, $inputs.materialProvider);
         $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
             const $inputs = $owner.read();
             const $candidates: MaterialCandidate[] = [];
@@ -123,11 +123,15 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
     useLayoutEffect(() => {
         $material.update(props.preferenceSource, props.materialProvider);
     }, [props.preferenceSource, props.materialProvider]);
-    const $rendered: readonly unknown[] = [material === "auto" && variant === "regular" && !pressed, material === "auto" && variant === "regular" && pressed, material === "auto" && variant === "prominent", material === "auto" && variant === "clear", material === "auto" && variant === "conflict", material === "auto" && variant === "conflict", "glass-root", props.preferenceSource, props.materialProvider];
+    const $rendered: [
+        string,
+        ...readonly unknown[]
+    ] = [["glass-root", preference_reducedMotion === "reduce" ? "reduced-motion" : "", variant === "regular" || variant === "conflict" ? "surface-regular bg-background text-foreground" : variant === "prominent" ? "surface-prominent bg-primary text-white" : variant === "clear" ? "surface-clear bg-clear text-foreground" : "", pressed && preference_reducedMotion === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), material === "auto" && variant === "regular" && !pressed, material === "auto" && variant === "regular" && pressed, material === "auto" && variant === "prominent", material === "auto" && variant === "clear", material === "auto" && variant === "conflict", material === "auto" && variant === "conflict", props.preferenceSource, props.materialProvider];
     useInsertionEffect(() => {
         $geometry.land();
     });
     useLayoutEffect(() => {
+        $material.commitStyle($rendered[0]);
         $geometry.commitRender($rendered);
     });
     function emitMotion(): ActionDispatch<void> {
@@ -212,7 +216,7 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
     }), [$owner], createElement("button", {
         ref: $bindView,
         type: "button",
-        className: [["glass-root", preference_reducedMotion === "reduce" ? "reduced-motion" : "", variant === "regular" || variant === "conflict" ? "surface-regular" : variant === "prominent" ? "surface-prominent" : variant === "clear" ? "surface-clear" : "", pressed && preference_reducedMotion === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), props.className].filter(Boolean).join(" "),
+        className: [$rendered[0], props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
             reducedMotion: preference_reducedMotion,
             pressed: pressed,

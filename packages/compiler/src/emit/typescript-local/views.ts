@@ -222,7 +222,8 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
     const style = node.kind === 'svg' ? undefined : node.style;
     const className =
-      style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : undefined;
+      (node === ir.view && ctx.materialClassName) ||
+      (style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : undefined);
     if (node === ir.view && host.rootClassName)
       attributes.push(['className', host.rootClassName(className)]);
     else if (className) attributes.push(['className', className]);

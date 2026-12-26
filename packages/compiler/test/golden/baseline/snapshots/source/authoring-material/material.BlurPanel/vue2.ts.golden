@@ -63,7 +63,10 @@ const BlurPanel = Vue.extend({
     },
     data() {
         const $vm = this;
-        let $rendered: readonly unknown[];
+        let $rendered: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner = new LiveInputs(() => ({
             mode: $vm.mode as unknown === undefined ? "auto" : readEnum($vm.mode, ["auto", "opaque"], "BlurPanel.mode"),
             preferenceSource: $vm.preferenceSource,
@@ -73,6 +76,7 @@ const BlurPanel = Vue.extend({
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
         const $commitView = () => {
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         function recordBlur(value: Data4): ActionDispatch<void> {
@@ -89,7 +93,7 @@ const BlurPanel = Vue.extend({
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.mode === "auto", "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.mode === "auto", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
@@ -107,10 +111,10 @@ const BlurPanel = Vue.extend({
                     const $renderInputs = $owner.read();
                     void $vm.preferenceSource;
                     void $vm.materialProvider;
-                    $rendered = [$renderInputs.mode === "auto", "blur-panel", $vm.preferenceSource, $vm.materialProvider];
+                    $rendered = ["blur-panel bg-muted text-muted-foreground", $renderInputs.mode === "auto", $vm.preferenceSource, $vm.materialProvider];
                     $geometry.land();
                     return h("div", {
-                        class: "blur-panel"
+                        class: $rendered[0]
                     }, ["Blur"]);
                 },
                 created() {

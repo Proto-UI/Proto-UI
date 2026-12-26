@@ -449,6 +449,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   reservedProps: Map<string, ts.Expression>;
   material: CapabilityUse<'material'> | undefined;
   materialRules: CapabilityUse<'material-rule'>[];
+  materialClassName?: ts.Expression;
   preferenceSourceRaw: ts.Expression | undefined;
   materialProviderRaw: ts.Expression | undefined;
   hasReservedInputs: boolean;

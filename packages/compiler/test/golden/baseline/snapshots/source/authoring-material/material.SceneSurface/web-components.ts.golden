@@ -142,7 +142,7 @@ class SceneSurface extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(true, $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if (true) {
@@ -168,10 +168,14 @@ class SceneSurface extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $rendered: readonly unknown[] = [true, "surface-regular", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: [
+                string,
+                ...readonly unknown[]
+            ] = ["surface-regular bg-background text-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            _root.className = "surface-regular";
+            _root.className = $rendered[0];
             text.data = "Scene";
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         return this.#view = {

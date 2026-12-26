@@ -44,7 +44,7 @@ function SceneSurface(props: SceneSurfaceProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $geometry.attach(_root, $signal, undefined);
         const $inputs = $owner.read();
-        $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
+        $geometry.publishInputs(true, $inputs.preferenceSource, $inputs.materialProvider);
         $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
             const $candidates: MaterialCandidate[] = [];
             if (true) {
@@ -66,11 +66,15 @@ function SceneSurface(props: SceneSurfaceProps) {
     useLayoutEffect(() => {
         $material.update(props.preferenceSource, props.materialProvider);
     }, [props.preferenceSource, props.materialProvider]);
-    const $rendered: readonly unknown[] = [true, "surface-regular", props.preferenceSource, props.materialProvider];
+    const $rendered: [
+        string,
+        ...readonly unknown[]
+    ] = ["surface-regular bg-background text-foreground", true, props.preferenceSource, props.materialProvider];
     useInsertionEffect(() => {
         $geometry.land();
     });
     useLayoutEffect(() => {
+        $material.commitStyle($rendered[0]);
         $geometry.commitRender($rendered);
     });
     function recordScene(value: Data4): ActionDispatch<void> {
@@ -86,7 +90,7 @@ function SceneSurface(props: SceneSurfaceProps) {
     }
     return createElement("section", {
         ref: $bindView,
-        className: ["surface-regular", props.className].filter(Boolean).join(" ")
+        className: [$rendered[0], props.className].filter(Boolean).join(" ")
     }, "Scene");
 }
 export { SceneSurface };

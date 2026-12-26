@@ -59,7 +59,10 @@ const SceneSurface = Vue.extend({
     },
     data() {
         const $vm = this;
-        let $rendered: readonly unknown[];
+        let $rendered: [
+            string,
+            ...readonly unknown[]
+        ];
         const $owner = new LiveInputs(() => ({
             preferenceSource: $vm.preferenceSource,
             materialProvider: $vm.materialProvider
@@ -67,6 +70,7 @@ const SceneSurface = Vue.extend({
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
         const $commitView = () => {
+            $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };
         function recordScene(value: Data4): ActionDispatch<void> {
@@ -83,7 +87,7 @@ const SceneSurface = Vue.extend({
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(true, $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if (true) {
@@ -99,10 +103,10 @@ const SceneSurface = Vue.extend({
                 render: (h: CreateElement): VNode => {
                     void $vm.preferenceSource;
                     void $vm.materialProvider;
-                    $rendered = [true, "surface-regular", $vm.preferenceSource, $vm.materialProvider];
+                    $rendered = ["surface-regular bg-background text-foreground", true, $vm.preferenceSource, $vm.materialProvider];
                     $geometry.land();
                     return h("section", {
-                        class: "surface-regular"
+                        class: $rendered[0]
                     }, ["Scene"]);
                 },
                 created() {
