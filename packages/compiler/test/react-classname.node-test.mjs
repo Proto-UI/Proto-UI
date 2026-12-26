@@ -13,7 +13,9 @@ const require = createRequire(import.meta.url);
 const entry = fileURLToPath(
   new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url)
 );
-const project = fileURLToPath(new URL('./fixtures/authoring-traits/tsconfig.json', import.meta.url));
+const project = fileURLToPath(
+  new URL('./fixtures/authoring-traits/tsconfig.json', import.meta.url)
+);
 
 function compileClassProbe(body, name = 'ClassProbe') {
   const source = `import { definePrototype, tw } from '@proto.ui/core/authoring';
@@ -75,11 +77,28 @@ test('React SVG roots forward consumer className', () => {
   const output = emitReact(component);
   assert.match(output, /readonly className\?: string;/);
   const { ClassProbe } = loadReactModule(output);
-  const withClass = renderToStaticMarkup(createElement(ClassProbe, { className: 'consumer extra' }));
+  const withClass = renderToStaticMarkup(
+    createElement(ClassProbe, { className: 'consumer extra' })
+  );
   assert.match(withClass, /^<svg[^>]*class="consumer extra"[^>]*>/);
   assert.match(withClass, /<path d="M0 0L10 10"><\/path>/);
   const withoutClass = renderToStaticMarkup(createElement(ClassProbe));
   assert.doesNotMatch(withoutClass, /\bclass=/);
+});
+
+test('React keeps SVG style variables and consumer classes on the same root', () => {
+  const component = compileClassProbe(`
+    const props = def.props.define({ alpha: { type: 'number', default: 1 } });
+    def.expose.state('alpha', props.alpha);
+    return (r) => r.svg.root(
+      { viewBox: '0 0 10 10' },
+      r.svg.path({ d: 'M0 0L10 10', opacity: 'var(--pui-alpha)' })
+    );`);
+  const { ClassProbe } = loadReactModule(emitReact(component));
+  const markup = renderToStaticMarkup(createElement(ClassProbe, { alpha: 0.5, className: 'icon' }));
+  assert.match(markup, /^<svg[^>]*class="icon"[^>]*>/);
+  assert.match(markup, /^<svg[^>]*style="--pui-alpha:0.5"[^>]*>/);
+  assert.match(markup, /<path d="M0 0L10 10" opacity="var\(--pui-alpha\)"><\/path>/);
 });
 
 test('an authored className prop cannot shadow the host root className', () => {
