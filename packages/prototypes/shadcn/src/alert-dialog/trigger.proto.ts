@@ -8,7 +8,7 @@ const alertDialogTrigger = definePrototype({
     const command = asAlertDialogTrigger();
     def.rule({ when: () => true, style: tw('select-none') });
     setupAlertDialogButtonPaint(def, command, 'outline');
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

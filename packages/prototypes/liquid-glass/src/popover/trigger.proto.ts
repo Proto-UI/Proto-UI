@@ -14,7 +14,7 @@ const popoverTrigger = definePrototype({
       },
     });
     setupGlassTrigger(def, asPopoverTrigger(), props.prominence);
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

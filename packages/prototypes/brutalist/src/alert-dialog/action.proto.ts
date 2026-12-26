@@ -7,7 +7,7 @@ const alertDialogAction = definePrototype({
   setup(def) {
     const command = asAlertDialogAction();
     setupAlertDialogPaint(def, command, tw('bg-main text-main-foreground'));
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

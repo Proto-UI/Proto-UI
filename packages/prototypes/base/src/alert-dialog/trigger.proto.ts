@@ -12,7 +12,7 @@ const alertDialogTrigger = definePrototype({
   name: 'base-alert-dialog-trigger',
   setup() {
     asAlertDialogTrigger();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

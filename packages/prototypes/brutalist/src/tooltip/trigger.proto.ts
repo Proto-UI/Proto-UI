@@ -5,6 +5,6 @@ export const BrutalistTooltipTrigger = definePrototype({
   name: 'brutalist-tooltip-trigger',
   setup() {
     asTooltipTrigger();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

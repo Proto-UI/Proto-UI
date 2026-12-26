@@ -12,7 +12,7 @@ const alertDialogAction = definePrototype({
   name: 'base-alert-dialog-action',
   setup() {
     asAlertDialogAction();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

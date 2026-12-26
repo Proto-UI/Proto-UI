@@ -57,7 +57,7 @@ const popoverClose = definePrototype({
       when: (read) => read.get(disabled),
       style: tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

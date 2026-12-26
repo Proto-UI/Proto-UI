@@ -60,7 +60,7 @@ const alertDialogAction = definePrototype({
       style: tw(FILL_PROMINENT_STRONG),
     });
     def.rule({ when: (read) => read.get(disabled), style: tw(COMMAND_DISABLED, FILL_DISABLED) });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

@@ -7,7 +7,7 @@ const alertDialogTrigger = definePrototype({
   setup(def) {
     const command = asAlertDialogTrigger();
     setupAlertDialogPaint(def, command, 'default');
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

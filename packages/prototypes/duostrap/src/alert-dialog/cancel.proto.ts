@@ -7,7 +7,7 @@ const alertDialogCancel = definePrototype({
   setup(def) {
     const command = asAlertDialogCancel();
     setupPopoverCommandPaint(def, command);
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

@@ -7,7 +7,7 @@ const alertDialogCancel = definePrototype({
   setup(def) {
     const command = asAlertDialogCancel();
     setupAlertDialogPaint(def, command, tw('bg-secondary-background text-foreground'));
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

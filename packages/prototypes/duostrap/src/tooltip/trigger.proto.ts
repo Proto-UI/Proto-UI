@@ -14,7 +14,7 @@ const tooltipTrigger = definePrototype({
       style: tw('outline-2 outline-offset-2 outline-ring'),
     });
     def.rule({ when: (read) => read.get(disabled), style: tw('opacity-50 cursor-not-allowed') });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

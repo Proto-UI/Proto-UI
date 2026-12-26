@@ -14,7 +14,7 @@ const alertDialogTrigger = definePrototype({
       },
     });
     setupGlassTrigger(def, asAlertDialogTrigger(), props.variant);
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

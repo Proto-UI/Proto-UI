@@ -32,7 +32,7 @@ const alertDialogCancel = definePrototype({
     });
     def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
     def.rule({ when: (read) => read.get(disabled), style: tw(COMMAND_DISABLED, FILL_DISABLED) });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

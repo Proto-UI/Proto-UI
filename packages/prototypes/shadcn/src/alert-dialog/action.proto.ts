@@ -8,7 +8,7 @@ const alertDialogAction = definePrototype({
     const command = asAlertDialogAction();
     def.rule({ when: () => true, style: tw('select-none') });
     setupAlertDialogButtonPaint(def, command, 'default');
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

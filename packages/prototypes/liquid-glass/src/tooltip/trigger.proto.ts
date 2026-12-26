@@ -9,7 +9,7 @@ const tooltipTrigger = definePrototype({
     def.rule({ when: () => true, style: tw('inline-flex items-center rounded-full outline-none') });
     def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
     def.rule({ when: (read) => read.get(disabled), style: tw(COMMAND_BLOCKED) });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

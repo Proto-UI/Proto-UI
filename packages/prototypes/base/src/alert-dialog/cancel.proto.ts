@@ -12,7 +12,7 @@ const alertDialogCancel = definePrototype({
   name: 'base-alert-dialog-cancel',
   setup() {
     asAlertDialogCancel();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
