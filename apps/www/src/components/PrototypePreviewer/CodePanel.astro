@@ -285,6 +285,10 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
   .code-panel__collapsed-guard[hidden] {
     display: none;
   }
+  /* Keep the outline on the intrinsic button, not the full collapsed viewport. */
+  .proto-previewer [data-site-control-family='liquid-glass'][data-code-toggle] {
+    height: fit-content;
+  }
   .proto-previewer
     [data-site-control-family='liquid-glass']:is([data-code-toggle], [data-code-collapse]):not(
       :focus-visible
