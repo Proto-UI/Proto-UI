@@ -312,6 +312,146 @@
     background-position: 0 -15px;
     background-repeat: repeat-x;
   }
+
+  [class~='bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]'] {
+    background-color: #faa732;
+    background-image: linear-gradient(to bottom, #fbb450, #f89406);
+    background-position: 0 0;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]'] {
+    background-color: #da4f49;
+    background-image: linear-gradient(to bottom, #ee5f5b, #bd362f);
+    background-position: 0 0;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]'] {
+    background-color: #5bb75b;
+    background-image: linear-gradient(to bottom, #62c462, #51a351);
+    background-position: 0 0;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]'] {
+    background-color: #49afcd;
+    background-image: linear-gradient(to bottom, #5bc0de, #2f96b4);
+    background-position: 0 0;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]'] {
+    background-color: #363636;
+    background-image: linear-gradient(to bottom, #444, #222);
+    background-position: 0 0;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]'] {
+    background-color: #f89406;
+    background-image: linear-gradient(to bottom, #fbb450, #f89406);
+    background-position: 0 -15px;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]'] {
+    background-color: #bd362f;
+    background-image: linear-gradient(to bottom, #ee5f5b, #bd362f);
+    background-position: 0 -15px;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#51a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]'] {
+    background-color: #51a351;
+    background-image: linear-gradient(to bottom, #62c462, #51a351);
+    background-position: 0 -15px;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]'] {
+    background-color: #2f96b4;
+    background-image: linear-gradient(to bottom, #5bc0de, #2f96b4);
+    background-position: 0 -15px;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]'] {
+    background-color: #222;
+    background-image: linear-gradient(to bottom, #444, #222);
+    background-position: 0 -15px;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#f89406_none_0_0_repeat-x]'] {
+    background-color: #f89406;
+    background-image: none;
+    background-position: 0 0;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#bd362f_none_0_0_repeat-x]'] {
+    background-color: #bd362f;
+    background-image: none;
+    background-position: 0 0;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#51a351_none_0_0_repeat-x]'] {
+    background-color: #51a351;
+    background-image: none;
+    background-position: 0 0;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#2f96b4_none_0_0_repeat-x]'] {
+    background-color: #2f96b4;
+    background-image: none;
+    background-position: 0 0;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#222_none_0_0_repeat-x]'] {
+    background-color: #222;
+    background-image: none;
+    background-position: 0 0;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#f89406_none_0_-15px_repeat-x]'] {
+    background-color: #f89406;
+    background-image: none;
+    background-position: 0 -15px;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#bd362f_none_0_-15px_repeat-x]'] {
+    background-color: #bd362f;
+    background-image: none;
+    background-position: 0 -15px;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#51a351_none_0_-15px_repeat-x]'] {
+    background-color: #51a351;
+    background-image: none;
+    background-position: 0 -15px;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#2f96b4_none_0_-15px_repeat-x]'] {
+    background-color: #2f96b4;
+    background-image: none;
+    background-position: 0 -15px;
+    background-repeat: repeat-x;
+  }
+
+  [class~='bg-[#222_none_0_-15px_repeat-x]'] {
+    background-color: #222;
+    background-image: none;
+    background-position: 0 -15px;
+    background-repeat: repeat-x;
+  }
 }
 
 body {

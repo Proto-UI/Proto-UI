@@ -1,3 +1,11 @@
+import { groupedTriggerIds } from './renderers/compiled-framework';
+import { readFileSync } from 'node:fs';
+import {
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+} from '../../../../../packages/prototypes/duostrap/src/button/paint';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderDemo } from './demo-renderer';
 import type { DemoRenderResult, DemoSetupContext } from './demo-types';
@@ -20,6 +28,49 @@ afterEach(async () => {
 
 for (const runtime of ['react', 'vue', 'vue2'] as const)
   describe(`${runtime} compiled previews`, () => {
+    it('exposes compound backgrounds through native class selectors', async () => {
+      const host = document.createElement('div');
+      document.body.append(host);
+      const entries = Object.entries(duostrapButtonRestFill);
+      const css = readFileSync(process.cwd() + '/apps/www/src/styles/tailwindcss.css', 'utf8');
+      views.push(
+        await renderDemo({
+          runtime,
+          host,
+          demo: {
+            type: 'demo',
+            root: {
+              kind: 'box',
+              children: entries.map(([variant]) => ({
+                kind: 'proto',
+                prototypeId: 'duostrap-button',
+                ref: variant,
+                props: { variant },
+              })),
+            },
+          },
+        })
+      );
+      for (const [variant, fill] of entries) {
+        const button = host.querySelector(`[data-demo-ref="${variant}"]`)!;
+        expect(button.classList.contains(fill)).toBe(true);
+        for (const recipe of [
+          duostrapButtonRestFill,
+          duostrapButtonInteractiveFill,
+          duostrapButtonFlatFill,
+          duostrapButtonPressedFill,
+        ]) {
+          const token = recipe[variant as keyof typeof recipe];
+          const rule = css.split(`[class~='${token}']`)[1]?.split('}')[0];
+          const [color, image, , offset] = token.slice(4, -1).split('_');
+          expect(rule, token).toContain(`background-color: ${color};`);
+          expect(rule, token).toContain(`background-position: 0 ${offset};`);
+          expect(rule, token).toContain(
+            `background-image: ${image.replace('linear-gradient(', 'linear-gradient(to bottom,').replaceAll(',', ', ')};`
+          );
+        }
+      }
+    });
     it('mounts every manifest entry on its native root with owned refs and styles', async () => {
       const host = document.createElement('div');
       document.body.append(host);
@@ -172,3 +223,33 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       expect(host.childElementCount).toBe(0);
     });
   });
+
+it('keeps physical triggers in adapter groups across boxes and declared slots', () => {
+  const ids = groupedTriggerIds({
+    kind: 'box',
+    children: [
+      {
+        kind: 'proto',
+        prototypeId: 'base-field-select-trigger',
+        children: [{ kind: 'box', children: [{ kind: 'proto', prototypeId: 'base-button' }] }],
+      },
+      {
+        kind: 'proto',
+        prototypeId: 'brutalist-dialog-close',
+        children: [
+          {
+            kind: 'box',
+            ref: 'slot',
+            dynamicChildren: { prototypeIds: ['brutalist-toggle', 'brutalist-text-root'] },
+          },
+        ],
+      },
+      {
+        kind: 'proto',
+        prototypeId: 'duostrap-field-root',
+        children: [{ kind: 'proto', prototypeId: 'duostrap-button' }],
+      },
+    ],
+  });
+  expect([...ids]).toEqual(['base-button', 'brutalist-toggle']);
+});

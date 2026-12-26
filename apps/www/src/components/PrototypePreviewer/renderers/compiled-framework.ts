@@ -1,4 +1,4 @@
-import type { DemoPublicInstance } from '../demo-types';
+import type { DemoChild, DemoPublicInstance } from '../demo-types';
 import type { RuntimeId } from '../runtimes/ids';
 import type { DemoInstance } from './shared';
 
@@ -19,16 +19,46 @@ const registries = {
 
 // Never share constructors (or React hook bindings) across runtime instances.
 const caches = new WeakMap<object, Map<HostEntry, CompiledHost>>();
-export async function planCompiledHosts(host: Framework, ids: readonly string[]) {
+// An adapter trigger and its physical button must share one logical tree.
+// Boxes are transparent to the tree. Slots declare their possible IDs up front.
+export function groupedTriggerIds(root: DemoChild) {
+  const grouped = new Set<string>();
+  function visit(node: DemoChild, parent?: string) {
+    if (typeof node === 'string' || node.kind === 'text') return;
+    const ids =
+      node.kind === 'proto' ? [node.prototypeId] : (node.dynamicChildren?.prototypeIds ?? []);
+    const candidates = parent ? [parent, ...ids] : ids;
+    if (
+      candidates.some((id) =>
+        /-(trigger|close|close-icon|action|cancel|submit|reset|increment|decrement|field-control|field-switch|field-checkbox)$/.test(
+          id
+        )
+      ) ||
+      (parent && /-(button|toggle)$/.test(parent) && ids.some((id) => /-(button|toggle)$/.test(id)))
+    ) {
+      for (const id of candidates) if (/-(button|toggle)$/.test(id)) grouped.add(id);
+    }
+    for (const child of node.children ?? [])
+      visit(child, node.kind === 'proto' ? node.prototypeId : parent);
+  }
+  visit(root);
+  return grouped;
+}
+export async function planCompiledHosts(
+  host: Framework,
+  ids: readonly string[],
+  grouped = new Set<string>()
+) {
   const registry = ids.length ? (await registries[host]()).default : new Map<string, HostEntry>();
   return {
-    compiledOnly: ids.length > 0 && ids.every((id) => registry.has(id)),
+    compiledOnly: ids.length > 0 && ids.every((id) => !grouped.has(id) && registry.has(id)),
     async load(runtime: object, dom?: object) {
       const result = new Map<string, CompiledHost>();
       let cache = caches.get(runtime);
       if (!cache) caches.set(runtime, (cache = new Map()));
       await Promise.all(
         ids.map(async (id) => {
+          if (grouped.has(id)) return;
           const entry = registry.get(id);
           if (!entry) return;
           if (!cache.has(entry)) {
