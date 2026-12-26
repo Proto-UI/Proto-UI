@@ -338,6 +338,89 @@ describe('the answer to a pointer', () => {
     expect(root.getAttribute('style') ?? '').toBe(own ?? '');
   });
 
+  it.each(['pointerup', 'pointercancel', 'blur', 'abort'])(
+    'keeps pulling across a synchronous leave until %s',
+    (end) => {
+      const { root, send, hold, drawn, lifetime } = touch();
+      root.addEventListener('pointerleave', () => hold(false));
+      const stretch = () => parseFloat(root.style.getPropertyValue('scale'));
+      send(root, 'pointerdown', 40);
+      hold(true);
+      send(window, 'pointermove', 120);
+      send(root, 'pointerleave', 120, { bubbles: false });
+      run(800);
+      const first = drawn();
+      const across = stretch();
+      expect(first).not.toBe('');
+      expect(across).toBeGreaterThan(1);
+      expect(root.hasAttribute('data-touch-light')).toBe(true);
+      send(window, 'pointermove', 240);
+      run(800);
+      expect(drawn()).not.toBe(first);
+      expect(stretch()).toBeGreaterThan(across);
+
+      if (end === 'abort') lifetime.abort();
+      else if (end === 'blur') window.dispatchEvent(new Event('blur'));
+      else send(window, end, 240);
+      run(3000);
+      expect(drawn()).toBe('');
+      expect(root.style.getPropertyValue('scale')).toBe('');
+      expect(root.hasAttribute('data-touch-light')).toBe(false);
+      send(window, 'pointermove', 300);
+      expect(frames.size).toBe(0);
+      lifetime.abort();
+    }
+  );
+
+  it('sees a non-composed leave before root capture and forgets the hold on reattachment', () => {
+    const { root, motion, send, hold, drawn, lifetime } = touch();
+    const host = document.body.appendChild(document.createElement('div'));
+    host.attachShadow({ mode: 'open' }).append(root);
+    root.addEventListener('pointerleave', () => hold(false), { capture: true, once: true });
+    send(root, 'pointerdown', 40);
+    hold(true);
+    send(root, 'pointerleave', 120, { bubbles: false, composed: false });
+    run(800);
+    expect(drawn()).not.toBe('');
+    lifetime.abort();
+    expect(drawn()).toBe('');
+
+    const next = new AbortController();
+    motion.attach(root, next.signal);
+    send(root, 'pointerdown', 40);
+    send(window, 'pointermove', 120);
+    run(800);
+    expect(drawn()).toBe('');
+    expect(root.hasAttribute('data-touch-light')).toBe(false);
+    next.abort();
+  });
+
+  it('releases inside without hover, even after leaving a child or re-entering the root', () => {
+    const { root, send, hold, drawn, lifetime } = touch();
+    const child = root.appendChild(document.createElement('span'));
+    vi.spyOn(root, 'matches').mockReturnValue(false);
+    send(root, 'pointerdown', 40, { pointerType: 'touch' });
+    hold(true);
+    send(window, 'pointermove', 60);
+    run(800);
+    expect(drawn()).not.toBe('');
+    send(child, 'pointerleave', 60, { bubbles: false });
+    hold(false);
+    run(3000);
+    expect(drawn()).toBe('');
+
+    hold(true);
+    send(root, 'pointerleave', 120, { bubbles: false });
+    hold(false);
+    send(root, 'pointerenter', 60, { bubbles: false });
+    hold(false);
+    send(window, 'pointermove', 70);
+    run(3000);
+    expect(drawn()).toBe('');
+    send(window, 'pointerup', 70);
+    lifetime.abort();
+  });
+
   it('does not pull under reduced motion', () => {
     reduced = true;
     const { root, send, hold, drawn } = touch(0);

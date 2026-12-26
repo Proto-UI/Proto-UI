@@ -275,20 +275,22 @@ export class RootMotion {
         signal.addEventListener('abort', over, { once: true, signal: end.signal });
         for (const type of ['pointerup', 'pointercancel'] as const)
           win.addEventListener(type, (last) => last.pointerId === event.pointerId && over(), on);
-        root.addEventListener(
-          'pointerleave',
-          (leave) => {
-            if (this.#contact?.id === leave.pointerId) this.#contact.left = true;
-          },
-          { passive: true, signal: end.signal }
-        );
-        root.addEventListener(
-          'pointerenter',
-          (enter) => {
-            if (this.#contact?.id === enter.pointerId) this.#contact.left = false;
-          },
-          { passive: true, signal: end.signal }
-        );
+        const track = (event: Event) => {
+          const pointer = event as PointerEvent;
+          const contact = this.#contact;
+          if (!contact || pointer.pointerId !== contact.id) return;
+          if (pointer.type !== 'pointermove') {
+            if (pointer.target !== root) return;
+            contact.left = pointer.type === 'pointerleave';
+          }
+          contact.at = { x: pointer.clientX, y: pointer.clientY };
+          if (this.#pull > 0 || this.#light > 0) this.#run();
+        };
+        win.addEventListener('pointermove', track, on);
+        // 在原型的目标监听器同步提交释放前记录离界。enter/leave 不穿过 Shadow DOM。
+        const tree = root.getRootNode();
+        tree.addEventListener('pointerleave', track, on);
+        tree.addEventListener('pointerenter', track, on);
         // Elements that lose the focus pass here too, for example when this press takes it.
         // Treat any non-Node blur target (such as window or a Window proxy in happy-dom) as a window blur.
         win.addEventListener(
@@ -296,16 +298,6 @@ export class RootMotion {
           (lost) =>
             (lost.target === win || (lost.target != null && !('nodeType' in lost.target))) &&
             over(),
-          on
-        );
-        win.addEventListener(
-          'pointermove',
-          (move) => {
-            const contact = this.#contact;
-            if (move.pointerId !== contact?.id) return;
-            contact.at = { x: move.clientX, y: move.clientY };
-            if (this.#pull > 0 || this.#light > 0) this.#run();
-          },
           on
         );
         this.#touch(this.#light);
@@ -651,7 +643,6 @@ export class RootMotion {
     this.#cancel();
     this.#arrive();
     this.#contact = null;
-    this.#later = null;
     this.#lit = false;
     this.#glow.clear();
     this.#pullX = this.#pullY = STILL;
@@ -660,5 +651,7 @@ export class RootMotion {
       this.#restore();
     }
     this.#root = null;
+    // 离界后卸载时仍需提交延后的输入，避免下次挂载沿用按住时的值。
+    this.#later?.();
   }
 }
