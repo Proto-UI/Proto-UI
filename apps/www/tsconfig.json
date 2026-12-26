@@ -310,6 +310,9 @@
       "@proto.ui/prototypes-base/slider/value/proto": [
         "packages/prototypes/base/src/slider/value.proto.ts"
       ],
+      "@proto.ui/prototypes-base/tooltip/content/proto": [
+        "packages/prototypes/base/src/tooltip/content.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],

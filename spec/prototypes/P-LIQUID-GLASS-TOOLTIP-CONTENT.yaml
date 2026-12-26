@@ -6,11 +6,11 @@ since: 0.3.0-alpha.1
 lifecycleRationale: Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
 summary: Liquid Glass Tooltip part over P-BASE-TOOLTIP-CONTENT.
 statement:
-  en: The Prototype invokes asTooltipContent() once and preserves the exact Base protocol while adding family paint per its stated role.
+  en: The Prototype invokes the shared Base Tooltip content setup once and preserves the exact Base protocol while adding family paint per its stated role.
 criteria:
   - id: P-LIQUID-GLASS-TOOLTIP-CONTENT-BASE
     text:
-      en: Invoke asTooltipContent() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
+      en: Invoke setupTooltipContent() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-TOOLTIP-CONTENT-VISUAL
     text:
       en: 'Content draws an opaque 18px-high square-cornered macOS tooltip in 11/14 small text without requesting Liquid Glass material; increased contrast and forced colors strengthen its border and drop the shadow, and reduced motion disables enter/leave fades.'
@@ -39,6 +39,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Tooltip Content Tooltip projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Moved Content to the 0.4 authoring API; the opaque 18px form and Base semantics remain unchanged.
 tags:
   - prototype
   - liquid-glass

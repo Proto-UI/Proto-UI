@@ -52,7 +52,7 @@ function contentFor(className: string) {
   const content = matches[0]!;
   expect(content.isConnected).toBe(true);
   expect(content.getAttribute('role')).toBe('tooltip');
-  expect(content.id).toMatch(/^pui-tooltip-\d+-content$/);
+  expect(content.id).toMatch(/^pui-a11y-\d+$/);
   return content;
 }
 
@@ -120,12 +120,9 @@ describe('React Tooltip physical description relationship', () => {
         if (stableId === undefined) stableId = content.id;
         else expect(content.id).toBe(stableId);
 
-        // Use the authored Transition completion API to reach actual L1 detach;
-        // this test does not advance, wait for or claim animation timing.
+        // Zero-duration presence reaches actual L1 detach without advancing time.
         await act(async () => {
-          contentRef.current!.getExposes().controls.complete();
           rootRef.current!.getExposes().close('test.close');
-          contentRef.current!.getExposes().controls.complete();
           expect(rootRef.current!.getExposes().open.get()).toBe(false);
           expect(tokens(trigger)).toEqual([help.id]);
         });

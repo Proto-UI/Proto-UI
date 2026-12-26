@@ -5,7 +5,7 @@ import type {
   ExposeState,
   State,
 } from '@proto.ui/core';
-import type { TransitionExposes, TransitionHandles, TransitionProps } from '../transition/types';
+import type { TransitionState } from '../transition/types';
 
 export type TooltipSide = 'top' | 'right' | 'bottom' | 'left';
 export type TooltipAlign = 'start' | 'center' | 'end';
@@ -59,22 +59,28 @@ export type TooltipTriggerStateHandles = {
 };
 export type TooltipTriggerAsHookContract = { state: TooltipTriggerStateHandles };
 
-export type TooltipContentProps = TransitionProps & {
+export type TooltipContentProps = {
   side?: TooltipSide;
   align?: TooltipAlign;
   sideOffset?: number;
   alignOffset?: number;
   avoidCollisions?: boolean;
   collisionPadding?: number;
+  /** Lets a panel that is open from the start enter as well. */
+  appear?: boolean;
+  /** How long the panel enters and leaves, in milliseconds. */
+  enterDuration?: number;
+  leaveDuration?: number;
 };
 
-export type TooltipContentExposes = TransitionExposes & { open: ExposeState<boolean> };
-export type TooltipContentStateHandles = { open: State<boolean> };
-export type TooltipContentAsHookContract = {
-  state: TooltipContentStateHandles;
-  asHooks: { asTransition: TransitionHandles };
+export type TooltipContentExposes = {
+  open: ExposeState<boolean>;
+  transitionState: ExposeState<TransitionState>;
+  isPresent: ExposeState<boolean>;
+  beforeEnter: ExposeEvent<void>;
+  afterEnter: ExposeEvent<void>;
+  beforeLeave: ExposeEvent<void>;
+  afterLeave: ExposeEvent<void>;
 };
-export type TooltipContentHandles = {
-  stateHandles: { open: State<boolean> };
-  asTransition: TransitionHandles;
-};
+
+export type TooltipContentAsHookContract = {};

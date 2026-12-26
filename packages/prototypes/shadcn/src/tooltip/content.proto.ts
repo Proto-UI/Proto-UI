@@ -1,24 +1,36 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asTooltipContent } from '@proto.ui/prototypes-base/tooltip';
-import type { ShadcnTooltipContentExposes, ShadcnTooltipContentProps } from './types';
-import { setupOverlayPaint } from '../dialog/style';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { setupTooltipContent } from '@proto.ui/prototypes-base/tooltip/content/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
+import { setupPopupPanelMotion } from '../popover/popup-paint';
 import { TOOLTIP_PANEL } from './recipes';
-import { setupPopupMotion } from '../popover/motion';
 
-const tooltipContent = definePrototype<ShadcnTooltipContentProps, ShadcnTooltipContentExposes>({
+const tooltipContent = definePrototype({
   name: 'shadcn-tooltip-content',
   setup(def) {
-    const behavior = asTooltipContent();
-    setupOverlayPaint(def, TOOLTIP_PANEL, 'nova');
-    def.feedback.style.use(tw('z-50 px-3 py-1.5 text-xs'));
-    behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
-    const { open } = behavior.stateHandles;
-    setupPopupMotion(def, open);
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
+    const popup = setupTooltipContent(def, {
+      side: 'top',
+      sideOffset: 4,
+      enterDuration: 150,
+      leaveDuration: 100,
     });
-    return (renderer) => [renderer.r.slot()];
+    const style = setupShadcnStyleSelection04(def, 'nova');
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    def.rule({ when: () => true, style: tw('z-50 px-3 py-1.5 text-xs') });
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const profile = SHADCN_STYLE_IDS[i]!;
+      def.rule({
+        when: (read) => read.get(style) === profile,
+        style: tw(TOOLTIP_PANEL[profile]),
+      });
+    }
+    const animated = def.derive<boolean>('animated', () => true);
+    setupPopupPanelMotion(def, popup, animated);
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'reduce',
+      style: tw('animate-none transition-none'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

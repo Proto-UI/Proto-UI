@@ -2,7 +2,6 @@ import type {
   TooltipContentAsHookContract,
   TooltipContentExposes,
   TooltipContentProps,
-  TooltipContentStateHandles,
   TooltipGroupAsHookContract,
   TooltipGroupExposes,
   TooltipGroupProps,
@@ -30,5 +29,4 @@ export type ShadcnTooltipTriggerStateHandles = TooltipTriggerStateHandles;
 export type ShadcnTooltipTriggerAsHookContract = TooltipTriggerAsHookContract;
 export type ShadcnTooltipContentProps = TooltipContentProps & ShadcnStyleProps;
 export type ShadcnTooltipContentExposes = TooltipContentExposes;
-export type ShadcnTooltipContentStateHandles = TooltipContentStateHandles;
 export type ShadcnTooltipContentAsHookContract = TooltipContentAsHookContract;

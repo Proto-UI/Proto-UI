@@ -279,7 +279,14 @@ function createPresence(
   };
   const applySet = (next: boolean, milliseconds: number) => {
     duration = milliseconds;
-    if (phase !== undefined && next === present) return;
+    if (phase !== undefined && next === present) {
+      // A replacement (or a shortened exit) can settle an exit that is under way.
+      if (!next && milliseconds <= 0 && phase !== 'absent') {
+        cancel();
+        settle();
+      }
+      return;
+    }
     const first = phase === undefined;
     present = next;
     if (next && !unmountQuiet) show(true);

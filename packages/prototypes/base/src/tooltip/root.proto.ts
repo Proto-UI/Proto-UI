@@ -12,12 +12,14 @@ import {
   announceTooltipToGroup,
   createTooltipRootId,
   deriveTooltipInteractionOpen,
+  dismissTooltipFromEscape,
   requestTooltipOpen,
+  updateTooltipInteraction,
   TOOLTIP_CONTEXT,
   TOOLTIP_FAMILY,
   TOOLTIP_GROUP_CONTEXT,
   type TooltipContextValue,
-  type TooltipGroupContextValue,
+  type TooltipInteractionReason,
 } from './shared';
 import type { TooltipRootAsHookContract, TooltipRootExposes, TooltipRootProps } from './types';
 
@@ -36,6 +38,7 @@ function sameContext(a: TooltipContextValue, b: TooltipContextValue): boolean {
     a.triggerHovered === b.triggerHovered &&
     a.triggerFocused === b.triggerFocused &&
     a.contentHovered === b.contentHovered &&
+    a.groupHandoff === b.groupHandoff &&
     a.triggerInteractionOwner === b.triggerInteractionOwner &&
     a.contentInteractionOwner === b.contentInteractionOwner &&
     a.interactionReason === b.interactionReason &&
@@ -68,6 +71,7 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
     triggerHovered: false,
     triggerFocused: false,
     contentHovered: false,
+    groupHandoff: false,
     triggerInteractionOwner: null,
     contentInteractionOwner: null,
     interactionReason: null,
@@ -97,15 +101,14 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   let cleanupRun: RunHandle<TooltipRootProps> | null = null;
   def.expose.method(
     '__releaseInteraction' as any,
-    ((part: string, contributionId: number) => {
-      if (
-        !cleanupRun ||
-        disposed ||
-        (part !== 'trigger' && part !== 'content') ||
-        !Number.isSafeInteger(contributionId) ||
-        contributionId <= 0
-      )
-        return false;
+    ((part: string, contributionId: number | string) => {
+      if (!cleanupRun || disposed || (part !== 'trigger' && part !== 'content')) return false;
+      const numericOwner =
+        typeof contributionId === 'number' &&
+        Number.isSafeInteger(contributionId) &&
+        contributionId > 0;
+      const stringOwner = typeof contributionId === 'string' && contributionId.length > 0;
+      if (part === 'trigger' ? !numericOwner : !(numericOwner || stringOwner)) return false;
       const current = cleanupRun.context.read(TOOLTIP_CONTEXT);
       const ownerKey = part === 'trigger' ? 'triggerInteractionOwner' : 'contentInteractionOwner';
       if (current[ownerKey] !== contributionId) return false;
@@ -125,6 +128,47 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
         interactionVersion: current.interactionVersion + (wasActive ? 1 : 0),
       });
       return true;
+    }) as any
+  );
+  def.expose.method(
+    '__updateContentInteraction' as any,
+    ((owner: string, hovered: boolean, reason: string) => {
+      if (
+        !cleanupRun ||
+        disposed ||
+        typeof owner !== 'string' ||
+        owner.length === 0 ||
+        typeof hovered !== 'boolean' ||
+        (reason !== 'content.pointerenter' && reason !== 'content.pointerleave')
+      )
+        return false;
+      let current: TooltipContextValue;
+      try {
+        current = cleanupRun.context.read(TOOLTIP_CONTEXT);
+      } catch (error) {
+        if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+        throw error;
+      }
+      if (
+        current.contentInteractionOwner != null &&
+        current.contentInteractionOwner !== owner &&
+        !hovered
+      )
+        return false;
+      return updateTooltipInteraction(
+        cleanupRun,
+        { contentHovered: hovered },
+        reason as TooltipInteractionReason,
+        'content',
+        owner
+      );
+    }) as any
+  );
+  def.expose.method(
+    '__dismissFromEscape' as any,
+    (() => {
+      if (!cleanupRun || disposed) return false;
+      return dismissTooltipFromEscape(cleanupRun);
     }) as any
   );
 
@@ -157,12 +201,40 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
 
   const syncContext = (run: RunHandle<TooltipRootProps>) => {
     if (disposed) return;
-    const next = { ...snapshot, ...resolveDelays(run), open: open?.get() ?? false };
+    const group = run.context.tryRead(TOOLTIP_GROUP_CONTEXT);
+    const incoming = group
+      ? group.requestOpen && group.requestTooltipId
+        ? group.requestTooltipId
+        : group.activeTooltipId
+      : null;
+    const next = {
+      ...snapshot,
+      ...resolveDelays(run),
+      open: open?.get() ?? false,
+      groupHandoff:
+        !snapshot.controlled && incoming !== null && incoming !== '' && incoming !== rootId,
+    };
     snapshot = next;
     if (sameContext(published, next)) return;
     published = next;
     run.context.update(TOOLTIP_CONTEXT, next);
   };
+
+  // A Content that leaves without its own pointer leave still gives its hover
+  // back to Root before the part leaves the anatomy domain.
+  def.anatomy.subscribeParts(TOOLTIP_FAMILY, 'content', (run, parts) => {
+    if (disposed || parts.length > 0) return;
+    const current: TooltipContextValue = run.context.read(TOOLTIP_CONTEXT);
+    if (!current.contentHovered && current.contentInteractionOwner == null) return;
+    const wasActive = current.contentHovered;
+    run.context.update(TOOLTIP_CONTEXT, {
+      ...current,
+      contentHovered: false,
+      contentInteractionOwner: null,
+      interactionReason: wasActive ? 'content.pointerleave' : current.interactionReason,
+      interactionVersion: current.interactionVersion + (wasActive ? 1 : 0),
+    });
+  });
 
   def.context.trySubscribe(TOOLTIP_GROUP_CONTEXT, (run, group) => {
     if (!group || disposed) return;

@@ -1,32 +1,14 @@
-import { createAnatomyFamily, createContextKey, type RunHandle } from '@proto.ui/core';
-import type { PropsBaseType } from '@proto.ui/types';
+import type { AnatomyFamily, RunHandle } from '@proto.ui/core';
+import type { ContextKey, PropsBaseType } from '@proto.ui/types';
+import {
+  TOOLTIP_CONTEXT as TOOLTIP_CONTEXT_AUTHORING,
+  TOOLTIP_FAMILY as TOOLTIP_FAMILY_AUTHORING,
+  TOOLTIP_GROUP_CONTEXT as TOOLTIP_GROUP_CONTEXT_AUTHORING,
+  type TooltipInteractionPart,
+  type TooltipInteractionReason,
+} from './authoring';
 
-let nextTooltipRootId = 0;
-let nextTooltipInteractionId = 0;
-
-export function createTooltipRootId(): string {
-  nextTooltipRootId += 1;
-  return `pui-tooltip-${nextTooltipRootId}`;
-}
-
-export type TooltipInteractionPart = 'trigger' | 'content';
-export type TooltipReleaseInteraction = (
-  part: TooltipInteractionPart,
-  contributionId: number
-) => boolean;
-
-export function createTooltipContentId(rootId: string): string {
-  return `${rootId || 'pui-tooltip'}-content`;
-}
-
-export type TooltipInteractionReason =
-  | 'trigger.pointerenter'
-  | 'trigger.pointerleave'
-  | 'trigger.focus'
-  | 'trigger.blur'
-  | 'content.pointerenter'
-  | 'content.pointerleave'
-  | 'escape';
+export type { TooltipInteractionPart, TooltipInteractionReason } from './authoring';
 
 export type TooltipContextValue = {
   rootId: string;
@@ -38,8 +20,9 @@ export type TooltipContextValue = {
   triggerHovered: boolean;
   triggerFocused: boolean;
   contentHovered: boolean;
-  triggerInteractionOwner?: number | null;
-  contentInteractionOwner?: number | null;
+  groupHandoff: boolean;
+  triggerInteractionOwner?: number | string | null;
+  contentInteractionOwner?: number | string | null;
   interactionReason: TooltipInteractionReason | null;
   interactionVersion: number;
   requestedOpen: boolean;
@@ -59,6 +42,19 @@ export type TooltipGroupContextValue = {
   requestVersion: number;
 };
 
+let nextTooltipRootId = 0;
+let nextTooltipInteractionId = 0;
+
+export function createTooltipRootId(): string {
+  nextTooltipRootId += 1;
+  return `pui-tooltip-${nextTooltipRootId}`;
+}
+
+export type TooltipReleaseInteraction = (
+  part: TooltipInteractionPart,
+  contributionId: number | string
+) => boolean;
+
 export function deriveTooltipInteractionOpen(ctx: TooltipContextValue): boolean {
   return ctx.triggerHovered || ctx.triggerFocused || ctx.contentHovered;
 }
@@ -68,7 +64,7 @@ export function updateTooltipInteraction<P extends PropsBaseType>(
   patch: Partial<Pick<TooltipContextValue, 'triggerHovered' | 'triggerFocused' | 'contentHovered'>>,
   reason: TooltipInteractionReason,
   role?: TooltipInteractionPart,
-  owner?: number
+  owner?: number | string
 ): boolean {
   try {
     run.context.update(
@@ -192,18 +188,10 @@ export function announceTooltipToGroup<P extends PropsBaseType>(
   }));
 }
 
-export const TOOLTIP_FAMILY = createAnatomyFamily('base-tooltip', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    trigger: { cardinality: { min: 0, max: 1 } },
-    content: { cardinality: { min: 0, max: 1 } },
-  },
-  relations: [
-    { kind: 'contains', parent: 'root', child: 'trigger' },
-    { kind: 'contains', parent: 'root', child: 'content' },
-  ],
-});
-
-export const TOOLTIP_CONTEXT = createContextKey<TooltipContextValue>('base-tooltip');
+// The 0.4 authoring helpers create the same runtime handles as the 0.3 parts
+// read and provide. Share those handles across both sides of the family.
+export const TOOLTIP_FAMILY = TOOLTIP_FAMILY_AUTHORING as unknown as AnatomyFamily;
+export const TOOLTIP_CONTEXT =
+  TOOLTIP_CONTEXT_AUTHORING as unknown as ContextKey<TooltipContextValue>;
 export const TOOLTIP_GROUP_CONTEXT =
-  createContextKey<TooltipGroupContextValue>('base-tooltip-group');
+  TOOLTIP_GROUP_CONTEXT_AUTHORING as unknown as ContextKey<TooltipGroupContextValue>;

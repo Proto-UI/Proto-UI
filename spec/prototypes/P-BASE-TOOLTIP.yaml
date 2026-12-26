@@ -58,6 +58,7 @@ criteria:
 sources:
   - path: packages/prototypes/base/src/tooltip/root.proto.ts
   - path: packages/prototypes/base/src/tooltip/shared.ts
+  - path: packages/prototypes/base/src/tooltip/authoring.ts
   - path: packages/prototypes/base/test/tooltip.test.ts
   - path: https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/
     label: WAI-ARIA APG Tooltip Pattern
@@ -72,4 +73,7 @@ revisions:
   - version: 0.2.0-rc.7
     change: introduced
     summary: Cataloged Tooltip Root ownership, immediate focus opening, delayed pointer intent, and controlled requests.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Shared the anatomy family and context keys with the 0.4 Content while Root, Trigger, and Group retain their 0.3 implementations.
 tags: [prototype, base, tooltip, accessibility, delay]

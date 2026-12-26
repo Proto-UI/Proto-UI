@@ -28,10 +28,9 @@ async function advance(ms: number): Promise<void> {
 }
 
 async function completeTransition(content: InstanceType<typeof TooltipContentElement>) {
-  const exposes = content.getExposes();
-  if (exposes.transitionState.get() === 'entering' || exposes.transitionState.get() === 'leaving') {
-    exposes.controls.complete();
-  }
+  const state = content.getExposes().transitionState.get();
+  if (state === 'entering') await advance(300);
+  else if (state === 'leaving') await advance(200);
   await flushViewReconciliation();
 }
 
@@ -211,7 +210,7 @@ describe('prototypes/base: tooltip', () => {
     expect(trigger.getAttribute('aria-describedby')).toBe('host-help');
     trigger.dispatchEvent(new Event('pointerenter'));
     await advance(0);
-    expect(content.id).toMatch(/^pui-tooltip-\d+-content$/);
+    expect(content.id).toMatch(/^pui-a11y-\d+$/);
     expect(content.getAttribute('role')).toBe('tooltip');
     expect(trigger.getAttribute('aria-describedby')).toBe(`host-help ${content.id}`);
 

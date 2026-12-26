@@ -22,8 +22,8 @@ criteria:
       en: Overlay Escape close must bridge into a Root `openChange` request; while the owner fact remains open, a controlled Root must not allow Overlay to establish a second open truth.
   - id: P-BASE-TOOLTIP-CONTENT-PRESENCE
     text:
-      zh-CN: Content 必须以 `asTransition` 作为 Overlay Presence driver，并在 leave 完成后才执行 L1 detach。
-      en: Content must use `asTransition` as the Overlay Presence driver and perform L1 detach only after leave completes.
+      zh-CN: Content 必须通过共享的过渡 presence 驱动 Overlay presence，并让 leave 完成后才执行 L1 detach；减少动效与同组兄弟交接可以使其立即结束。
+      en: Content must drive Overlay presence through the shared transition presence, performing L1 detach only after leave completes; reduced motion and a sibling-group handoff may settle it at once.
   - id: P-BASE-TOOLTIP-CONTENT-HOVERABLE
     text:
       zh-CN: Content pointer enter/leave 必须发布 hover intent，使 Trigger 与 Content 间的移动由 close delay 衔接；该桥不得引入 focusable content。
@@ -42,6 +42,7 @@ criteria:
       en: Arrow geometry, arrow offset, and collision-aware arrow feedback are not current Base Content guarantees.
 sources:
   - path: packages/prototypes/base/src/tooltip/content.proto.ts
+  - path: packages/prototypes/base/src/behaviors/overlay-presence.ts
   - path: packages/prototypes/base/test/tooltip.test.ts
   - path: https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/
     label: WAI-ARIA APG Tooltip Pattern
@@ -61,4 +62,7 @@ revisions:
   - version: 0.2.0-rc.7
     change: introduced
     summary: Cataloged Tooltip Content semantics, Escape bridge, hoverability, positioning, and Portal and Arrow boundaries.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Moved Content to the 0.4 authoring API; its presence follows Root open with reduced-motion and instant sibling handoff, and it signals Root directly.
 tags: [prototype, base, tooltip, content, overlay, transition, positioning]
