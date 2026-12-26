@@ -22,16 +22,11 @@ function checkWebComponentsName(
   source: ComponentBody['source'],
   binding: string,
   conflict = false,
-  nativeControlInput = false,
-  accessibleRoot = false,
-  hiddenProjection = false
+  platformSafe = false
 ): void {
   if (
     conflict ||
-    (htmlElementMembers().has(name) &&
-      !(nativeControlInput && NATIVE_CONTROL_INPUTS.has(name)) &&
-      !(accessibleRoot && ACCESSIBLE_ROOT_INPUTS.has(name)) &&
-      !(accessibleRoot && hiddenProjection && name === 'hidden')) ||
+    (htmlElementMembers().has(name) && !platformSafe) ||
     name === 'setProps' ||
     reserved.includes(name)
   )
@@ -44,7 +39,7 @@ function checkWebComponentsName(
     );
 }
 
-/** Inputs, projections and actions become members of the element. */
+/** Inputs without a platform collision, projections and actions become element members. */
 export function validateWebComponentsSurface(body: ComponentBody, reserved: readonly string[]) {
   checkViewChildParents(
     body.view,
@@ -85,11 +80,8 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   const hostReserved = body.projections.length > 0 ? [...reserved, 'styleProjection'] : reserved;
   const inputs = new Set(body.props.map((p) => p.name)),
     projected = new Set(body.projections.map((p) => p.name));
-  // A native control root renders inside the custom element, so its input properties do not
-  // replace the host's own accessibility or input configuration; the inner control owns them.
+  // These roots route selected inputs through setProps without declaring IDL accessors.
   const nativeControlRoot = body.view.kind === 'element' && body.view.tag === 'native-control';
-  // An accessible root owns the generated aria-label attribute, so its ariaLabel input may
-  // replace the host reflection property while preserving the same accessibility contract.
   const accessibleRoot = body.capabilities.some((capability) => capability.kind === 'accessible');
   for (const p of body.props)
     checkWebComponentsName(
@@ -98,8 +90,8 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
       p.source,
       p.id,
       false,
-      nativeControlRoot,
-      accessibleRoot
+      (nativeControlRoot && NATIVE_CONTROL_INPUTS.has(p.name)) ||
+        (accessibleRoot && ACCESSIBLE_ROOT_INPUTS.has(p.name))
     );
   for (const p of body.projections)
     checkWebComponentsName(
@@ -108,9 +100,9 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
       sourceOf(p.fn),
       p.fn,
       false,
-      false,
-      accessibleRoot,
-      p.name === 'hidden'
+      accessibleRoot &&
+        p.name === 'hidden' &&
+        body.behaviors.find((b) => b.binding.id === p.fn)?.binding.type === 'bool'
     );
   for (const a of body.actions)
     checkWebComponentsName(

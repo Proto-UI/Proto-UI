@@ -1,6 +1,6 @@
 /** Standalone overlay, composite overlay portal, and material surface lowering. */
 import ts from 'typescript';
-import { portableMaterialSlot } from '../../capabilities.ts';
+import { CAPABILITY_REGISTRY, portableMaterialSlot } from '../../capabilities.ts';
 import { trivialPureValue, type CapabilityUse } from '../../ir.ts';
 import { reject } from '../../targets/validate.ts';
 import {
@@ -12,6 +12,7 @@ import {
   property,
 } from '../typescript-ast.ts';
 import { tsBlock as block, tsVariable as variable } from '../typescript-flow.ts';
+import { lowerReadValue } from '../typescript-input.ts';
 import type { FollowerHelpers, GeometryFollowersResult } from './capabilities-geometry.ts';
 import { readBehavior } from './expressions.ts';
 import {
@@ -174,9 +175,26 @@ export function setupOverlayAndComposite(
     const capabilityObject = (cap: CapabilityUse, environment: Environment) =>
       f.createObjectLiteralExpression(
         [
-          ...cap.inputs.map((input) =>
-            property(input.name, readBehavior(ctx, input.fn, environment))
-          ),
+          ...cap.inputs.map((input) => {
+            const value = readBehavior(ctx, input.fn, environment);
+            // Context-backed focus reasons reach the IR as text. Check the policy
+            // domain before passing the snapshot to the native focus scope.
+            const options =
+              cap.kind === 'focusScope' && CAPABILITY_REGISTRY.focusScope.policies?.[input.name];
+            return property(
+              input.name,
+              options
+                ? lowerReadValue(
+                    unit.ir,
+                    ctx.support,
+                    'text',
+                    value,
+                    f.createStringLiteral(`${ir.name}.${cap.kind}.${input.name}`),
+                    options
+                  )
+                : value
+            );
+          }),
           ...Object.entries(cap.policies ?? {}).map(([key, value]) =>
             property(key, f.createStringLiteral(String(value)))
           ),

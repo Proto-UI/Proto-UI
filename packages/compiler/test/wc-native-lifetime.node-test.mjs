@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import path from 'node:path';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
+import { planMultiPartSharing } from '../src/multi-part.ts';
+import { partFile, repoRoot } from './fixtures/web-hosts.mjs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
@@ -716,4 +722,108 @@ test('every admitted corpus program typechecks and preserves native Web Componen
   t.diagnostic(
     `${names.length} admitted programs compared, ${interactive} with changing views, ${delivered.size} providing; reported ${[...reported].join()}; faults detected ${JSON.stringify(detected)} of ${controls.length} controls`
   );
+});
+
+test('separately emitted custom elements keep native IDL, Context and overlay relationships', async (t) => {
+  const parts = {
+    Input: 'base/input/root',
+    Switch: 'base/switch/root',
+    Tabs: 'base/tabs/root',
+    Panel: 'base/tabs/content',
+    Popover: 'base/popover/root',
+    Trigger: 'base/popover/trigger',
+    Content: 'base/popover/content',
+  };
+  const rootNames = Object.values(parts).map(partFile);
+  const program = createProtoProgram({ rootNames, project: path.join(repoRoot, 'tsconfig.json') });
+  const inputs = Object.keys(parts).map((publicName, i) => {
+    const result = produceComponentIR(program, { fileName: rootNames[i], publicName });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    return result;
+  });
+  const sharing = await planMultiPartSharing(inputs, 'web-components', { pureFunctions: false });
+  const directory = await mkdtemp(path.join(import.meta.dirname, '.wc-parts-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  for (const { fileName, text } of sharing.modules)
+    await writeFile(path.join(directory, fileName), text);
+  const entries = [];
+  for (const [index, name] of Object.keys(parts).entries()) {
+    const module = emitWebComponents(inputs[index].component, sharing.parts[index]);
+    await writeFile(path.join(directory, `${name}.ts`), module);
+    entries.push(
+      `import { ${name} } from './${name}.ts'; customElements.define('test-${name.toLowerCase()}', ${name});`
+    );
+  }
+  const bundle = await build({
+    stdin: { contents: entries.join('\n'), resolveDir: directory },
+    bundle: true,
+    write: false,
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(4000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const initial = await page.evaluate(() => {
+    const input = document.createElement('test-input');
+    input.inputMode = 'search';
+    input.ariaLabel = 'Outer';
+    input.setProps({ inputMode: 'numeric', enterKeyHint: 'done', ariaLabel: 'Inner' });
+    const toggle = document.createElement('test-switch');
+    toggle.setProps({ draggable: true });
+    document.body.append(input, toggle);
+    const control = input.querySelector('input');
+    return [
+      input.inputMode,
+      input.ariaLabel,
+      control.inputMode,
+      control.enterKeyHint,
+      control.ariaLabel,
+      toggle.draggable,
+      Object.hasOwn(Object.getPrototypeOf(toggle), 'draggable'),
+    ];
+  });
+  assert.deepEqual(initial, ['search', 'Outer', 'numeric', 'done', 'Inner', false, false]);
+  await page.evaluate(() =>
+    document.querySelector('test-input').setProps({ ariaLabel: 'Updated' })
+  );
+  assert.deepEqual(
+    await page.locator('input').evaluate((el) => [el.ariaLabel, el.inputMode, el.enterKeyHint]),
+    ['Updated', '', '']
+  );
+  await page.evaluate(() => {
+    const tabs = document.createElement('test-tabs');
+    tabs.setProps({ value: 'first' });
+    const panel = document.createElement('test-panel');
+    panel.setProps({ value: 'second', keepMounted: true });
+    tabs.append(panel);
+    document.body.append(tabs);
+  });
+  assert.equal(await page.locator('test-panel').evaluate((el) => el.hidden), true);
+  await page.evaluate(() => document.querySelector('test-tabs').setProps({ value: 'second' }));
+  assert.equal(await page.locator('test-panel').evaluate((el) => el.hidden), false);
+  assert.equal(
+    await page.locator('test-panel').evaluate((el) => {
+      el.hidden = 'until-found';
+      return el.getAttribute('hidden');
+    }),
+    'until-found'
+  );
+  await page.evaluate(() => {
+    const root = document.createElement('test-popover');
+    root.setProps({ a11yLabel: 'Options' });
+    root.innerHTML = '<test-trigger>Open</test-trigger><test-content>Settings</test-content>';
+    document.body.append(root);
+  });
+  await page.locator('test-trigger').click();
+  const dialog = page.getByRole('dialog', { name: 'Options' });
+  await dialog.waitFor();
+  assert.equal(await dialog.textContent(), 'Settings');
+  assert.equal(await page.locator('test-trigger').getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('test-trigger').getAttribute('aria-expanded'), 'false');
+  assert.deepEqual(errors, []);
 });

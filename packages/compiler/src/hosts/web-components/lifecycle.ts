@@ -401,39 +401,33 @@ export function buildElementLifecycle(
       ...(handle?.properties ?? []).flatMap<ts.ClassElement>((item) => {
         const name = memberName(item);
         if (ts.isGetAccessorDeclaration(item)) {
-          if (name === 'hidden')
+          // Preserve the exposed flag, delegating native reflection (including until-found) to the platform.
+          if (name === 'hidden') {
+            const native = member(f.createSuper(), name);
             return [
               f.createGetAccessorDeclaration(
                 undefined,
                 propertyName(name),
                 [],
-                f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
-                block([
-                  f.createReturnStatement(
-                    f.createBinaryExpression(
-                      handled(name),
-                      ts.SyntaxKind.BarBarToken,
-                      call(member(f.createThis(), 'hasAttribute'), [
-                        f.createStringLiteral('hidden'),
-                      ])
-                    )
-                  ),
-                ])
+                undefined,
+                block([f.createReturnStatement(either(native, handled(name)))])
               ),
               f.createSetAccessorDeclaration(
                 undefined,
                 propertyName(name),
-                [param('value', f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword))],
-                block([
-                  stmt(
-                    call(member(f.createThis(), 'toggleAttribute'), [
-                      f.createStringLiteral('hidden'),
-                      id('value'),
-                    ])
+                [
+                  param(
+                    'value',
+                    f.createIndexedAccessTypeNode(
+                      typeRef('HTMLElement'),
+                      f.createLiteralTypeNode(f.createStringLiteral(name))
+                    )
                   ),
-                ])
+                ],
+                block([assign(native, id('value'))])
               ),
             ];
+          }
           return [
             f.createGetAccessorDeclaration(
               undefined,
