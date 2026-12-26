@@ -106,6 +106,7 @@ export class Session {
   readonly #refused = new Map<string, { result: Compiled; reason: string }>();
   /** Modules of shared declarations, and the units whose last output imports each. */
   readonly #shared = new Map<string, { state: UnitState; users: Set<string> }>();
+  readonly #imports = new Map<string, string[]>();
   /** A failed component may still import shared declarations through its last written output. */
   readonly #stale = new Set<string>();
   /** The record differs from the file on disk. A write that fails is tried again by the
@@ -150,11 +151,10 @@ export class Session {
     this.#units.clear();
     for (const [key, state] of next) this.#units.set(key, state);
     const gone = (key: string) => !next.has(key);
-    for (const key of [...this.#refused.keys()])
+    for (const key of this.#refused.keys())
       if (gone(key) && !this.#shared.has(key)) this.#refused.delete(key);
-    for (const key of [...this.#stale].filter(gone)) this.#stale.delete(key);
-    for (const { users } of this.#shared.values())
-      for (const key of [...users].filter(gone)) users.delete(key);
+    for (const key of this.#stale) if (gone(key)) this.#stale.delete(key);
+    for (const key of this.#imports.keys()) if (gone(key)) this.#releaseImports(key);
   }
 
   /** Marks the result of a shared declaration's module. */
@@ -166,11 +166,21 @@ export class Session {
     return this.#units.get(key) ?? this.#shared.get(key)?.state;
   }
 
+  #releaseImports(key: string): void {
+    const imports = this.#imports.get(key);
+    if (!imports) return;
+    for (const id of imports) this.#shared.get(id)!.users.delete(key);
+    this.#imports.delete(key);
+  }
+
   /** The modules that this unit's new output imports, each compiled once for all its users. */
   #share(unit: Unit, result: Compiled): Map<UnitState, Compiled> {
-    for (const { users } of this.#shared.values()) users.delete(unit.key);
+    this.#releaseImports(unit.key);
     const modules = new Map<UnitState, Compiled>();
-    for (const { source, exportName, name, text } of result.shared ?? []) {
+    if (!result.shared?.length) return modules;
+    const imports: string[] = [];
+    this.#imports.set(unit.key, imports);
+    for (const { source, exportName, name, text } of result.shared) {
       const key = unitKey(this.project.root, source, exportName, unit.target);
       let shared = this.#shared.get(key);
       if (!shared) {
@@ -181,6 +191,7 @@ export class Session {
         };
         this.#shared.set(key, (shared = { state, users: new Set() }));
       }
+      imports.push(key);
       shared.users.add(unit.key);
       modules.set(shared.state, {
         ok: true,

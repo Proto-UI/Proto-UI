@@ -260,22 +260,24 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
     // A directory that appeared is watched before anything is read from it.
     if (moved || rescan) sync();
     moved = false;
-    const before = new Map([...session.states()].map(({ unit }) => [unit.key, unit]));
+    let removed: Map<string, string> | undefined;
     if (rescan) {
       rescan = false;
+      removed = new Map();
+      for (const { unit } of session.states()) removed.set(unit.key, unit.source);
       const units = discoveredUnits(project);
       session.setUnits(units);
-      for (const unit of units) if (!before.has(unit.key)) dirty.add(unit.key);
+      for (const unit of units) if (!removed.delete(unit.key)) dirty.add(unit.key);
     }
     const keys = [...dirty];
     dirty.clear();
     report(await session.run(keys));
     // Deleting after the batch lets a moved source overwrite its file instead of losing it first.
-    const pruned = new Map((await session.prune()).map((item) => [item.key, item.output]));
-    const current = new Set(session.keys());
-    for (const [key, unit] of before) {
-      if (!current.has(key)) {
-        emit({ type: 'removed', source: unit.source, output: pruned.get(key) ?? null });
+    const pruned = await session.prune();
+    if (removed?.size) {
+      const outputs = new Map(pruned.map((item) => [item.key, item.output]));
+      for (const [key, source] of removed) {
+        emit({ type: 'removed', source, output: outputs.get(key) ?? null });
       }
     }
     sync();
