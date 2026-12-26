@@ -19,15 +19,6 @@ const and = (left: Expr, right: Expr): Expr => ({ kind: 'binary', op: '&&', left
 const or = (left: Expr, right: Expr): Expr => ({ kind: 'binary', op: '||', left, right });
 const eq = (left: Expr, right: Expr): Expr => ({ kind: 'binary', op: '==', left, right });
 const call = (fn: Expr, args: Expr[]): Expr => ({ kind: 'call', fn, args });
-const override = (ret: string, n: string, body: Expr, getter = false): Member => ({
-  kind: 'method',
-  override: true,
-  ret: { name: ret },
-  name: n,
-  getter,
-  ...(getter ? {} : { params: [{ name: 'other', type: { name: 'Object' } }] }),
-  body,
-});
 
 /** Data classes another library declares, and the interfaces of anatomy parts. */
 export interface DartTypeSource {
@@ -314,35 +305,40 @@ export class DartData {
       extra: Member[] = []
     ): Class => ({
       kind: 'class',
-      mods: 'final',
+      modifier: 'final',
       name: cls,
       members: [
         ctor,
         ...(fields.length ? [undefined] : []),
         ...fields.map(
-          (f): Member => ({ kind: 'field', mods: 'final', type: this.type(f.type), name: f.name })
+          (f): Member => ({ kind: 'field', final: true, type: this.type(f.type), name: f.name })
         ),
         ...extra.flatMap((m) => [undefined, m]),
         undefined,
-        override(
-          'bool',
-          'operator ==',
-          fields.reduce((test, f) => and(test, equal(f.name, f.type)), {
+        {
+          kind: 'operator',
+          op: '==',
+          override: true,
+          ret: { name: 'bool' },
+          params: [{ name: 'other', type: { name: 'Object' } }],
+          body: fields.reduce((test, f) => and(test, equal(f.name, f.type)), {
             kind: 'is',
             expr: name('other'),
             type: { name: cls },
-          } as Expr)
-        ),
+          } as Expr),
+        },
         undefined,
-        override(
-          'int',
-          'hashCode',
-          hash(
+        {
+          kind: 'method',
+          override: true,
+          getter: true,
+          ret: { name: 'int' },
+          name: 'hashCode',
+          body: hash(
             cls,
             fields.map((f) => hashed(f.name, f.type))
           ),
-          true
-        ),
+        },
       ],
     });
     this.#ir.types.forEach((dt, i) => {
@@ -355,7 +351,6 @@ export class DartData {
           value(cls, [...dt.fields], {
             kind: 'ctor',
             const: !dt.fields.some((f) => this.listKind(f.type)),
-            name: cls,
             params: [],
             named: dt.fields.map((f) => ({
               name: f.name,
@@ -393,10 +388,10 @@ export class DartData {
       } else if (dt.kind === 'tagged') {
         out.push({
           kind: 'class',
-          mods: 'sealed',
+          modifier: 'sealed',
           name: cls,
           members: [
-            { kind: 'ctor', const: true, name: cls, params: [] },
+            { kind: 'ctor', const: true, params: [] },
             undefined,
             { kind: 'method', ret: { name: 'String' }, getter: true, name: dt.discriminant },
           ],
@@ -409,7 +404,7 @@ export class DartData {
           const decl = value(
             vc,
             [{ name: field, type: arm.payload }],
-            { kind: 'ctor', const: true, name: vc, params: [{ name: field, formal: 'this' }] },
+            { kind: 'ctor', const: true, params: [{ name: field, formal: 'this' }] },
             [
               {
                 kind: 'method',

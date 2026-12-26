@@ -98,11 +98,19 @@ export type Param = {
   default?: Expr;
 };
 export type Member =
-  | { kind: 'field'; mods: string; type?: Type; name: string; init?: Expr }
+  | {
+      kind: 'field';
+      static?: boolean;
+      late?: boolean;
+      final?: boolean;
+      type?: Type;
+      name: string;
+      init?: Expr;
+    }
   | {
       kind: 'ctor';
       const?: boolean;
-      name: string;
+      selector?: string;
       params: Param[];
       named?: Param[];
       inits?: { field: string; value: Expr }[];
@@ -118,10 +126,18 @@ export type Member =
       namedParams?: Param[];
       /** Absent for an abstract member. */
       body?: Stmt[] | Expr;
+    }
+  | {
+      kind: 'operator';
+      op: '==';
+      override?: boolean;
+      ret: Type;
+      params: [Param];
+      body: Stmt[] | Expr;
     };
 export type Class = {
   kind: 'class';
-  mods?: string;
+  modifier?: 'final' | 'sealed' | 'abstractInterface';
   name: string;
   extends?: Type;
   implements?: Type[];
@@ -714,76 +730,99 @@ function printParam(param: Param): string {
   return `${param.required ? 'required ' : ''}${head}${param.default ? ` = ${flat(param.default)}` : ''}`;
 }
 
-/** `(a, b)` or `({a, b})`, split one parameter per line when it does not fit. */
-function printParams(positional: Param[], named: Param[] | undefined, col: number, tail: number) {
-  const list = [...positional.map(printParam)];
-  const opts = named?.map(printParam) ?? [];
-  const one = `(${list.join(', ')}${opts.length ? `${list.length ? ', ' : ''}{${opts.join(', ')}}` : ''})`;
-  if (col + one.length + tail <= WIDTH) return { text: one, split: false };
-  return { text: one, split: true, list, opts };
-}
-
-function printOptionalParams(positional: Param[], optional: Param[], col: number, tail: number) {
+/** Positional parameters followed by a named `{...}` or optional positional `[...]` group. */
+function printParams(
+  positional: Param[],
+  group: Param[] | undefined,
+  col: number,
+  tail: number,
+  optional = false
+) {
   const list = positional.map(printParam);
-  const opts = optional.map(printParam);
-  const one = `(${list.join(', ')}${opts.length ? `${list.length ? ', ' : ''}[${opts.join(', ')}]` : ''})`;
-  if (col + one.length + tail <= WIDTH) return { text: one, split: false };
-  return { text: one, split: true, list, opts };
+  const opts = group?.map(printParam) ?? [];
+  const extra = optional ? `[${opts.join(', ')}]` : `{${opts.join(', ')}}`;
+  const text = `(${list.join(', ')}${opts.length ? `${list.length ? ', ' : ''}${extra}` : ''})`;
+  return { text, split: col + text.length + tail > WIDTH, list, opts };
 }
 
-function printMember(m: Member, indent: number): string {
+// Declaration keywords are ordered here, never supplied as a preformatted modifier string.
+function declarationWords(...tokens: (string | false | undefined)[]): string {
+  return tokens.filter(Boolean).join(' ');
+}
+
+type Constructor = Extract<Member, { kind: 'ctor' }>;
+
+function printConstructor(owner: string, m: Constructor, indent: number): string {
+  const p = pad(indent);
+  const name = m.selector ? [owner, m.selector].join('.') : owner;
+  const head = declarationWords(m.const && 'const', name);
+  const inits = m.inits?.map((i) => `${i.field} = ${flat(i.value)}`) ?? [];
+  const initText = inits.length ? ` : ${inits.join(', ')}` : '';
+  const params = printParams(m.params, m.named, indent + head.length, 1);
+  const line = `${p}${head}${params.text}${initText};`;
+  if (!params.split && line.length <= WIDTH) return `${line}\n`;
+  // Initializers follow the parameters one per line: under them, or after a split list.
+  const initLines = (first: string, col: number) =>
+    m.inits!.map((i, n) => {
+      const lead = n ? pad(col) : first;
+      const at = (n ? col : first.length) + i.field.length + 3;
+      const last = n === m.inits!.length - 1;
+      return `${lead}${i.field} = ${layout(i.value, col, at, 1)}${last ? ';' : ','}\n`;
+    });
+  if (!params.split)
+    return `${p}${head}${params.text}\n${initLines(`${pad(indent + 2)}: `, indent + 4).join('')}`;
+  const items = [...params.list, ...params.opts].map((x) => `${pad(indent + 2)}${x},\n`).join('');
+  const open = params.opts.length ? '({' : '(';
+  const close = params.opts.length ? '})' : ')';
+  if (!inits.length) return `${p}${head}${open}\n${items}${p}${close};\n`;
+  return `${p}${head}${open}\n${items}${initLines(`${p}${close} : `, indent + close.length + 3).join('')}`;
+}
+
+function printMember(m: Exclude<Member, Constructor>, indent: number): string {
   const p = pad(indent);
   switch (m.kind) {
     case 'field': {
-      const decl = `${p}${m.mods ? `${m.mods} ` : ''}${m.type ? `${printType(m.type)} ` : ''}${m.name}`;
+      const decl = [
+        p,
+        declarationWords(
+          m.static && 'static',
+          m.late && 'late',
+          m.final && 'final',
+          m.type && printType(m.type),
+          m.name
+        ),
+      ].join('');
       return m.init ? `${decl} =${assigned(m.init, indent, decl.length + 3, 1)};\n` : `${decl};\n`;
     }
-    case 'ctor': {
-      const head = `${m.const ? 'const ' : ''}${m.name}`;
-      const inits = m.inits?.map((i) => `${i.field} = ${flat(i.value)}`) ?? [];
-      const initText = inits.length ? ` : ${inits.join(', ')}` : '';
-      const params = printParams(m.params, m.named, indent + head.length, 1);
-      const line = `${p}${head}${params.text}${initText};`;
-      if (!params.split && line.length <= WIDTH) return `${line}\n`;
-      // Initializers follow the parameters one per line: under them, or after a split list.
-      const initLines = (first: string, col: number) =>
-        m.inits!.map((i, n) => {
-          const lead = n ? pad(col) : first;
-          const at = (n ? col : first.length) + i.field.length + 3;
-          const last = n === m.inits!.length - 1;
-          return `${lead}${i.field} = ${layout(i.value, col, at, 1)}${last ? ';' : ','}\n`;
-        });
-      if (!params.split)
-        return `${p}${head}${params.text}\n${initLines(`${pad(indent + 2)}: `, indent + 4).join('')}`;
-      const items = [...params.list!, ...params.opts!]
-        .map((x) => `${pad(indent + 2)}${x},\n`)
-        .join('');
-      const open = params.opts!.length ? '({' : '(';
-      const close = params.opts!.length ? '})' : ')';
-      if (!inits.length) return `${p}${head}${open}\n${items}${p}${close};\n`;
-      return `${p}${head}${open}\n${items}${initLines(`${p}${close} : `, indent + close.length + 3).join('')}`;
-    }
+    case 'operator':
     case 'method': {
+      const method = m.kind === 'method' ? m : undefined;
       const annot = m.override ? `${p}@override\n` : '';
-      const head = `${m.ret ? `${printType(m.ret)} ` : ''}${m.getter ? 'get ' : ''}${m.name}`;
+      const head = declarationWords(
+        m.ret && printType(m.ret),
+        method?.getter && 'get',
+        m.kind === 'operator' && 'operator',
+        m.kind === 'operator' ? m.op : m.name
+      );
       const arrow = m.body !== undefined && !Array.isArray(m.body);
       let sig: string;
-      if (m.getter) sig = `${p}${head}`;
+      if (method?.getter) sig = `${p}${head}`;
       else {
-        const params = m.optionalParams
-          ? printOptionalParams(
-              m.params ?? [],
-              m.optionalParams,
-              indent + head.length,
-              arrow ? 3 : 2
-            )
-          : printParams(m.params ?? [], m.namedParams, indent + head.length, arrow ? 3 : 2);
+        const optional = method?.optionalParams;
+        const named = method?.namedParams;
+        const params = printParams(
+          m.params ?? [],
+          optional ?? named,
+          indent + head.length,
+          arrow ? 3 : 2,
+          !!optional
+        );
         sig = params.split
-          ? `${p}${head}${m.namedParams?.length && !m.params?.length ? '({' : '('}\n${params.list!.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${
-              m.optionalParams
-                ? `${pad(indent + 2)}[\n${params.opts!.map((x) => `${pad(indent + 4)}${x},\n`).join('')}${pad(indent + 2)}]\n${p})`
-                : m.namedParams?.length
-                  ? `${params.opts!.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${p}${m.params?.length ? '})' : '})'}`
+          ? `${p}${head}${named?.length && !m.params?.length ? '({' : '('}\n${params.list.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${
+              optional
+                ? `${pad(indent + 2)}[\n${params.opts.map((x) => `${pad(indent + 4)}${x},\n`).join('')}${pad(indent + 2)}]\n${p})`
+                : named?.length
+                  ? `${params.opts.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${p}})`
                   : `${p})`
             }`
           : `${p}${head}${params.text}`;
@@ -810,8 +849,14 @@ function printMember(m: Member, indent: number): string {
   }
 }
 
+const CLASS_MODIFIER: Record<NonNullable<Class['modifier']>, string> = {
+  final: 'final',
+  sealed: 'sealed',
+  abstractInterface: 'abstract interface',
+};
+
 function printClass(c: Class): string {
-  const own = `${c.mods ? `${c.mods} ` : ''}class ${c.name}`;
+  const own = declarationWords(c.modifier && CLASS_MODIFIER[c.modifier], 'class', c.name);
   const clauses = [
     ...(c.extends ? [`extends ${printType(c.extends)}`] : []),
     ...(c.implements?.length ? [`implements ${c.implements.map(printType).join(', ')}`] : []),
@@ -826,7 +871,11 @@ function printClass(c: Class): string {
         ? `${parent}\n    ${clauses.at(-1)}`
         : [own, ...clauses].join('\n    ');
   if (!c.members.length) return `${head} {}\n`;
-  const body = c.members.map((m) => (m ? printMember(m, 2) : '\n')).join('');
+  const body = c.members
+    .map((m) =>
+      !m ? '\n' : m.kind === 'ctor' ? printConstructor(c.name, m, 2) : printMember(m, 2)
+    )
+    .join('');
   return `${head} {\n${body}}\n`;
 }
 

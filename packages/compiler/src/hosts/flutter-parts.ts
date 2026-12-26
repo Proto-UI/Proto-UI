@@ -55,9 +55,9 @@ export function contextKeyDecls(
   return [
     {
       kind: 'class',
-      mods: 'final',
+      modifier: 'final',
       name: key.marker,
-      members: [{ kind: 'ctor', const: true, name: `${key.marker}._`, params: [] }],
+      members: [{ kind: 'ctor', const: true, selector: '_', params: [] }],
     },
     {
       kind: 'const',
@@ -169,7 +169,7 @@ function familyDecls(
     );
     return {
       kind: 'class',
-      mods: 'abstract interface',
+      modifier: 'abstractInterface',
       name: family.roles.get(spec.name)!.type,
       members,
     };
@@ -178,13 +178,13 @@ function familyDecls(
     ...family.ir.roles.map(role),
     {
       kind: 'class',
-      mods: 'final',
+      modifier: 'final',
       name: family.type,
       members: family.ir.roles.map((spec) => {
         const { type: part, member } = family.roles.get(spec.name)!;
         return {
           kind: 'field',
-          mods: 'final',
+          final: true,
           name: member,
           init: call({ kind: 'name', name: support('ProtoParts'), types: [{ name: part }] }),
         };

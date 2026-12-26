@@ -113,7 +113,7 @@ export function buildWidgetClass(ctx: FlutterBodyContext): Class {
         });
       }
     }
-    fields.push({ kind: 'field', mods: 'final', type: fieldType, name: p.name });
+    fields.push({ kind: 'field', final: true, type: fieldType, name: p.name });
   }
   for (const s of body.signals) {
     const cb = eventPropName(s.name);
@@ -132,7 +132,7 @@ export function buildWidgetClass(ctx: FlutterBodyContext): Class {
       s.type === 'unit'
         ? { name: fw('VoidCallback'), nullable: true }
         : { name: fw('ValueChanged'), args: [type(s.type)], nullable: true };
-    fields.push({ kind: 'field', mods: 'final', type: t, name: cb });
+    fields.push({ kind: 'field', final: true, type: t, name: cb });
   }
   const { controlLabel } = lowered.info;
   if (controlLabel) {
@@ -153,7 +153,7 @@ export function buildWidgetClass(ctx: FlutterBodyContext): Class {
     ctor.push({ name: 'child', formal: 'this' });
     fields.push({
       kind: 'field',
-      mods: 'final',
+      final: true,
       type: { name: fw('Widget'), nullable: true },
       name: 'child',
     });
@@ -163,7 +163,7 @@ export function buildWidgetClass(ctx: FlutterBodyContext): Class {
     name: widget,
     extends: { name: fw('StatefulWidget') },
     members: [
-      { kind: 'ctor', const: !inits.length, name: widget, params: [], named: ctor, inits },
+      { kind: 'ctor', const: !inits.length, params: [], named: ctor, inits },
       ...(fields.length ? [undefined, ...fields] : []),
       undefined,
       {

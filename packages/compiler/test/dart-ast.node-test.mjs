@@ -30,13 +30,12 @@ test('the Dart printer keeps precedence and prints dart format output', () => {
     decls: [
       {
         kind: 'class',
-        mods: 'final',
+        modifier: 'final',
         name: 'Sample',
         members: [
           {
             kind: 'ctor',
             const: true,
-            name: 'Sample',
             params: [],
             named: [
               { name: 'key', formal: 'super' },
@@ -46,11 +45,11 @@ test('the Dart printer keeps precedence and prints dart format output', () => {
             ],
           },
           undefined,
-          { kind: 'field', mods: 'final', type: { name: 'String' }, name: 'label' },
-          { kind: 'field', mods: 'final', type: { name: 'double' }, name: 'count' },
+          { kind: 'field', final: true, type: { name: 'String' }, name: 'label' },
+          { kind: 'field', final: true, type: { name: 'double' }, name: 'count' },
           {
             kind: 'field',
-            mods: 'final',
+            final: true,
             type: { name: 'ValueChanged', args: [{ name: 'String' }], nullable: true },
             name: 'onChange',
           },
@@ -233,23 +232,22 @@ test('the Dart printer keeps precedence and prints dart format output', () => {
       },
       {
         kind: 'class',
-        mods: 'sealed',
+        modifier: 'sealed',
         name: 'Shape',
         members: [
-          { kind: 'ctor', const: true, name: 'Shape', params: [] },
+          { kind: 'ctor', const: true, params: [] },
           undefined,
           { kind: 'method', getter: true, ret: { name: 'String' }, name: 'kind' },
         ],
       },
       {
         kind: 'class',
-        mods: 'final',
+        modifier: 'final',
         name: 'Lists',
         extends: { name: 'Shape' },
         members: [
           {
             kind: 'ctor',
-            name: 'Lists',
             params: [],
             named: [{ name: 'first', type: list, required: true }],
             inits: [
@@ -259,7 +257,7 @@ test('the Dart printer keeps precedence and prints dart format output', () => {
           },
           {
             kind: 'ctor',
-            name: 'Lists.both',
+            selector: 'both',
             params: [],
             named: [
               { name: 'first', type: list, required: true },
@@ -271,8 +269,8 @@ test('the Dart printer keeps precedence and prints dart format output', () => {
             ],
           },
           undefined,
-          { kind: 'field', mods: 'final', type: list, name: 'first' },
-          { kind: 'field', mods: 'final', type: list, name: 'second' },
+          { kind: 'field', final: true, type: list, name: 'first' },
+          { kind: 'field', final: true, type: list, name: 'second' },
           undefined,
           {
             kind: 'method',
@@ -289,10 +287,10 @@ test('the Dart printer keeps precedence and prints dart format output', () => {
           },
           undefined,
           {
-            kind: 'method',
+            kind: 'operator',
+            op: '==',
             override: true,
             ret: { name: 'bool' },
-            name: 'operator ==',
             params: [{ name: 'other', type: { name: 'Object' } }],
             body: bin(
               '&&',
@@ -571,9 +569,9 @@ test('the Dart printer formats top-level consts, arrow closures and null-coalesc
     decls: [
       {
         kind: 'class',
-        mods: 'final',
+        modifier: 'final',
         name: 'Marker',
-        members: [{ kind: 'ctor', const: true, name: 'Marker._', params: [] }],
+        members: [{ kind: 'ctor', const: true, selector: '_', params: [] }],
       },
       {
         kind: 'const',
@@ -744,7 +742,8 @@ test('the Dart printer formats transactional, record, pattern, lifecycle and cle
         members: [
           {
             kind: 'field',
-            mods: 'late final',
+            late: true,
+            final: true,
             name: '_actions',
             init: call('ProtoActionDispatcher', [{ kind: 'closure', body: n('mounted') }]),
           },
