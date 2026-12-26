@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { advanceSpring } from '@proto.ui/core';
+import { MaterialSurface } from '../src/web';
 import { setGlassFill } from '../src/web/touch-light';
 import { RootMotion } from '../src/web/root-motion';
 
@@ -47,6 +48,69 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it('preserves host paint and declaration priority when a material provider clears its styles', () => {
+  const root = document.body.appendChild(document.createElement('div'));
+  root.style.cssText = 'color: black; background-color: white; border-radius: 6px';
+  const lifetime = new AbortController();
+  const surface = new MaterialSurface();
+  const bounds = new DOMRect(0, 0, 80, 40);
+  surface.attach(
+    {
+      current: () => ({ root, generation: 1, revision: 1, bounds, measurable: true }),
+      listen: () => {},
+    },
+    root,
+    lifetime.signal,
+    {
+      version: 2,
+      source: { kind: 'in-app-backdrop' },
+      shape: { kind: 'rounded-rect', geometry: 'style' },
+      fallback: { fill: 'style', foreground: 'style' },
+    },
+    () => [{ intent: 'liquid-glass' }],
+    undefined,
+    {
+      get: (key) => (key === 'preference.forcedColors' ? 'none' : 'no-preference'),
+      subscribe: () => () => {},
+    },
+    {
+      facts: {
+        backend: 'self-optical',
+        profile: 'glass',
+        ready: true,
+        sourceKind: 'in-app-backdrop',
+        staticSupported: true,
+        pressDeformationSupported: false,
+        variants: ['regular'],
+        tones: [],
+        maxSurfacePixels: 1_048_576,
+      },
+      sourceFacts: () => ({
+        kind: 'in-app-backdrop',
+        current: true,
+        sameScope: true,
+        excludesOwnOutput: true,
+      }),
+      commit() {
+        root.style.setProperty('background-image', 'url("/material.png")');
+      },
+      release() {
+        root.style.removeProperty('background-image');
+        root.style.removeProperty('background-color');
+      },
+    }
+  );
+  const image = root.style.backgroundImage;
+  expect(image).toContain('/material.png');
+  root.style.setProperty('background-image', image, 'important');
+  root.style.setProperty('background-color', 'rgb(45, 67, 89)', 'important');
+  lifetime.abort();
+  expect(root.style.backgroundImage).toBe(image);
+  expect(root.style.backgroundColor).toBe('rgb(45, 67, 89)');
+  expect(root.style.getPropertyPriority('background-image')).toBe('important');
+  expect(root.style.getPropertyPriority('background-color')).toBe('important');
 });
 
 describe('root motion', () => {
