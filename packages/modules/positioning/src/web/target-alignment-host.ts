@@ -1,3 +1,4 @@
+import { observeAnchorMotion } from './anchor-motion';
 import { ownStyles } from './owned-style-lease';
 import { observeRootSpace } from './root-space-observer';
 import {
@@ -509,28 +510,37 @@ export function createTargetAlignmentLease(
         writing = false;
       }
     };
+    const motion = observeAnchorMotion(targets.blockReference, frame, position);
+    const invalidate = () => {
+      if (!live() || ownershipLost) return;
+      motion.refresh();
+      const wasApplied = lastStatus?.status === 'applied';
+      position();
+      if (wasApplied && lastStatus?.status === 'applied' && live()) motion.wake();
+    };
     const onOuterScroll = (event: Event) => {
-      if (event.target !== targets.scrollport) position();
+      if (event.target !== targets.scrollport) invalidate();
     };
     const observedTargets = new Set([frame, ...keys.map((key) => targets[key]), ...sizeTargets]);
     // These metrics use both boxes. One observer cannot retain two box registrations per target.
-    const observers = observeResizeBoxes(view, observedTargets, position);
+    const observers = observeResizeBoxes(view, observedTargets, invalidate);
     targets.scrollport.addEventListener('scroll', onScroll);
     doc.addEventListener('scroll', onOuterScroll, true);
-    view.addEventListener('resize', position);
+    view.addEventListener('resize', invalidate);
     // Root/body gutters can move an unchanged reference without a window
     // resize or any observed part resizing. Share the active root-space lease.
-    const stopRoot = observeRootSpace(doc, position);
+    const stopRoot = observeRootSpace(doc, invalidate);
     stop = () => {
+      motion.dispose();
       stopRoot();
       for (const observer of observers) observer.disconnect();
       targets.scrollport.removeEventListener('scroll', onScroll);
       doc.removeEventListener('scroll', onOuterScroll, true);
-      view.removeEventListener('resize', position);
+      view.removeEventListener('resize', invalidate);
       if (frameTask !== null) view.cancelAnimationFrame(frameTask);
       frameTask = null;
     };
-    updateGeometry = position;
+    updateGeometry = invalidate;
     position();
   };
   start();
