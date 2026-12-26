@@ -227,13 +227,20 @@ export function usesCompiledWc(
   node: Extract<DemoNode, { kind: 'proto' }>,
   scope: WcComposition
 ): boolean {
-  const id = node.prototypeId;
+  return usesCompiledPart(node.prototypeId, scope, node.children);
+}
+
+function usesCompiledPart(
+  id: string,
+  scope: WcComposition,
+  children?: readonly DemoChild[]
+): boolean {
   if (!isCompiledPreviewWc(id)) return false;
   if (id.endsWith('-tabs-root')) {
     // A keyed update can replace List props without a ref or a new Root.
     if (scope.dynamic && scope.material && id === 'liquid-glass-tabs-root') return false;
     const prefix = id.slice(0, -'root'.length);
-    return !node.children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
+    return !children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
   }
   if (tabsPart.test(id)) return scope.compiledTabs === true;
   if (scope.material && (id === 'liquid-glass-button' || id === 'liquid-glass-toggle'))
@@ -241,7 +248,7 @@ export function usesCompiledWc(
   if (scope.trigger && /-(button|toggle|checkbox-root)$/.test(id)) return false;
   if (scope.adapterCheckbox && id.endsWith('-checkbox-indicator')) return false;
   if (scope.commandInput && id === 'shadcn-input-shell') return false;
-  return !isShadcnPreviewProvider(id) || !node.children?.some(hasAdapterConsumer);
+  return !isShadcnPreviewProvider(id) || !children?.some(hasAdapterConsumer);
 }
 
 export function wcChildComposition(
@@ -253,7 +260,10 @@ export function wcChildComposition(
     if (node.dynamicChildren) return { ...scope, dynamic: true };
     return node.materialStage ? { ...scope, material: true } : scope;
   }
-  const id = node.prototypeId;
+  return partChildComposition(node.prototypeId, scope, compiled);
+}
+
+function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
   if (id.endsWith('-tabs-root')) return { ...scope, compiledTabs: compiled };
   // FieldCheckbox and CheckboxGroup use their own Adapter control as the root.
   // A real CheckboxRoot starts a new domain even inside another composition.
@@ -266,8 +276,26 @@ export function wcChildComposition(
   return scope;
 }
 
+/** The slot's declaration covers every future descendant, in any nesting order.
+ * Accumulate every possible Adapter boundary before deciding which definitions
+ * can be skipped. A provider must also accept the slot's full set of children. */
+function collectSlotAdapters(
+  slot: Extract<DemoNode, { kind: 'box' }>,
+  scope: WcComposition,
+  ids: Set<string>
+) {
+  const declared = slot.dynamicChildren?.prototypeIds;
+  if (!declared?.length) return;
+  let possible = wcChildComposition(slot, scope, false);
+  for (const id of declared) possible = partChildComposition(id, possible, false);
+  const children = [slot];
+  for (const id of declared) {
+    if (!usesCompiledPart(id, possible, children)) ids.add(id);
+  }
+}
+
 /** Framework samples still need all prototypes. WC needs definitions only for
- * the Adapter-owned members and open-ended dynamic composition declarations. */
+ * members that can render through the Adapter. */
 export function previewPrototypeIds(root: DemoChild, runtime: RuntimeId): Set<string> {
   const ids = new Set<string>();
   if (runtime !== 'wc') {
@@ -278,9 +306,7 @@ export function previewPrototypeIds(root: DemoChild, runtime: RuntimeId): Set<st
     if (typeof node === 'string' || node.kind === 'text') return;
     const compiled = node.kind === 'proto' && usesCompiledWc(node, scope);
     if (node.kind === 'proto' && !compiled) ids.add(node.prototypeId);
-    if (node.kind === 'box') {
-      for (const id of node.dynamicChildren?.prototypeIds ?? []) ids.add(id);
-    }
+    if (node.kind === 'box' && node.dynamicChildren) collectSlotAdapters(node, scope, ids);
     if (!node.children?.length) return;
     const next = wcChildComposition(node, scope, compiled);
     for (const child of node.children) visit(child, next);
