@@ -1,9 +1,15 @@
 import { SHADCN_THEME_CSS } from '../../../../cli/src/legacy/type';
 import { renderPrefixedThemeCss } from '../../../../cli/src/services/proto-style-css';
 import { build } from 'esbuild';
+import { prepareShadowCompiledPlugin } from '../../../../../scripts/analysis/shadow-compiled-inputs.mjs';
 import path from 'node:path';
+const compiled = await prepareShadowCompiledPlugin();
 /** Alias applies only to the diagnostic bundle; production sources remain byte unchanged. */
-export async function buildPublicDrawerEntryProbe() {
+let bundle: ReturnType<typeof compilePublicEntry> | undefined;
+export function buildPublicDrawerEntryProbe() {
+  return (bundle ??= compilePublicEntry());
+}
+async function compilePublicEntry() {
   const result = await build({
     stdin: {
       contents:
@@ -21,6 +27,7 @@ export async function buildPublicDrawerEntryProbe() {
     platform: 'browser',
     tsconfig: 'tsconfig.json',
     plugins: [
+      compiled,
       {
         name: 'drawer-entry-observation-only',
         setup(builder) {

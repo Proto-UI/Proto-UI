@@ -5,6 +5,7 @@ type Entry = {
   baseline: Written;
   written: Written | null;
   lost: boolean;
+  outward?: readonly [number, number];
   values: Map<Role, Translation>;
   owners: Map<Role, object>;
 };
@@ -57,12 +58,16 @@ export function acquireWebTranslation(target: HTMLElement, role: Role) {
   const applyValues = () => {
     const layout = entry!.values.get('layout') ?? zeroVector,
       presentation = entry!.values.get('presentation') ?? zeroVector;
-    const axis = (i: number) =>
-      format(
+    // 布局已移出的部分不能再计入同轴的整盒离场距离。
+    const axis = (i: number) => {
+      const displaced = entry!.outward?.[i] ?? 0;
+      const remaining = presentation[i].px * displaced > 0 ? 1 - Math.abs(displaced) : 1;
+      return format(
         (layout[i].ownBox + presentation[i].ownBox) * 100,
-        layout[i].px + presentation[i].px,
+        layout[i].px + presentation[i].px * remaining,
         layout[i].rootText + presentation[i].rootText
       );
+    };
     target.style.setProperty('translate', `${axis(0)} ${axis(1)}`, entry!.baseline.priority);
     entry!.written = read(target);
   };
@@ -73,10 +78,12 @@ export function acquireWebTranslation(target: HTMLElement, role: Role) {
   };
   return {
     canWrite: current,
-    set(value: Translation) {
+    set(value: Translation, outward?: readonly [number, number]) {
       if (!current()) return false;
       if (value.some((axis) => ![axis.px, axis.rootText, axis.ownBox].every(Number.isFinite)))
         return false;
+      if (outward?.some((n) => !Number.isFinite(n) || Math.abs(n) > 1)) return false;
+      if (role === 'layout') entry!.outward = outward;
       entry!.values.set(
         role,
         Object.freeze(value.map((axis) => Object.freeze({ ...axis }))) as unknown as Translation
@@ -86,6 +93,7 @@ export function acquireWebTranslation(target: HTMLElement, role: Role) {
     release() {
       if (!active) return;
       const owns = current();
+      if (role === 'layout') entry!.outward = undefined;
       entry!.values.delete(role);
       entry!.owners.delete(role);
       active = false;

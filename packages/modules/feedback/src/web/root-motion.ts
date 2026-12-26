@@ -1,3 +1,4 @@
+import { webMotionScales } from '@proto.ui/module-base';
 import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
 import { createTouchLight, readTouchLook, showTouchLight, watchGlassFill } from './touch-light';
@@ -818,12 +819,19 @@ function createMotion(owner: RootMotion) {
     }
     style.setProperty(name, value);
     const written = style.getPropertyValue(name);
+    if (name === 'scale') {
+      if (Number(written) > 0) webMotionScales.set(element, written);
+      else webMotionScales.delete(element);
+    }
     if (claim) claim.written = written;
     else applied.set(name, { baseline: current, written });
   }
 
   function restore(): void {
-    if (element) pulled.delete(element);
+    if (element) {
+      webMotionScales.delete(element);
+      pulled.delete(element);
+    }
     for (const [name, { baseline, written }] of applied)
       if (element!.style.getPropertyValue(name) === written) put(name, baseline);
     applied.clear();

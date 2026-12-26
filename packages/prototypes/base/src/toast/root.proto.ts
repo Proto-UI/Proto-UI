@@ -662,7 +662,10 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
       });
     }
     syncViewport(run);
-    if (run.props.isProvided('open')) apply(!!next.open);
+    if (run.props.isProvided('open'))
+      apply(!!next.open, {
+        preserveSwipeOffset: !next.open && !swiping && swipeOffset.get() !== 0,
+      });
     if (currentRun !== run || viewEpoch !== view) return;
     if (next.duration !== prev.duration || typeChanged) {
       remaining = duration();
@@ -715,7 +718,12 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
       setSwiping(false);
       if (!dismiss) swipeOffset.set(0, 'reason: toast swipe offset');
       syncPaused();
-      if (dismiss) request(false, 'swipe', { preserveSwipeOffset: true });
+      if (dismiss) {
+        const view = viewEpoch;
+        request(false, 'swipe', { preserveSwipeOffset: true });
+        if (currentRun === run && viewEpoch === view && open.get() && !swiping)
+          swipeOffset.set(0, 'reason: toast swipe dismissal refused');
+      }
     }
   });
 
