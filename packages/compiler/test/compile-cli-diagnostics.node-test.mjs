@@ -209,7 +209,7 @@ test('F-04: CLI usage errors report configuration category and exit 64 in JSON',
   }
 });
 
-test('F-04: EISDIR --out reports internal error and restores pre-existing directory cleanly', async (t) => {
+function outputProject(t) {
   const tempRoot = mkdtempSync(path.join(tmpdir(), 'f04-eisdir-'));
   t.after(() => {
     rmSync(tempRoot, { recursive: true, force: true });
@@ -225,6 +225,49 @@ test('F-04: EISDIR --out reports internal error and restores pre-existing direct
     path.join(srcDir, 'entry.proto.ts'),
     "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ name: 'io-probe', setup() {\n  return v => v.el('div');\n} });\n"
   );
+  return { tempRoot, srcDir };
+}
+
+test('a blocked map destination preserves the previous module and its own contents', async (t) => {
+  const { tempRoot, srcDir } = outputProject(t);
+  const dest = path.join(tempRoot, 'Account #1%.tsx');
+  const map = dest + '.map';
+  writeFileSync(dest, 'previous module');
+  mkdirSync(map);
+  const marker = path.join(map, 'keep.txt');
+  writeFileSync(marker, 'previous map directory');
+  const before = readdirSync(tempRoot).sort();
+  const args = [
+    path.join(srcDir, 'entry.proto.ts'),
+    '--project',
+    path.join(srcDir, 'tsconfig.json'),
+    '--target',
+    'react',
+    '--out',
+    dest,
+    '--sourcemap',
+    '--json',
+  ];
+  const blocked = await invokeCompileCli(args);
+  assert.equal(blocked.exitCode, 1, blocked.stderr);
+  assert.equal(JSON.parse(blocked.stderr).diagnostics[0].category, 'internal');
+  assert.equal(readFileSync(dest, 'utf8'), 'previous module');
+  assert.equal(readFileSync(marker, 'utf8'), 'previous map directory');
+  assert.deepEqual(readdirSync(tempRoot).sort(), before);
+
+  rmSync(map, { recursive: true });
+  writeFileSync(map, 'previous map');
+  const committed = await invokeCompileCli(args);
+  assert.equal(committed.exitCode, 0, committed.stderr);
+  assert.equal(JSON.parse(committed.stdout).mapOut, map);
+  const directive = readFileSync(dest, 'utf8').trimEnd().split('\n').at(-1);
+  assert.equal(directive, '//# sourceMappingURL=Account%20%231%25.tsx.map');
+  assert.equal(JSON.parse(readFileSync(map, 'utf8')).file, path.basename(dest));
+  assert.deepEqual(readdirSync(tempRoot).sort(), before);
+});
+
+test('F-04: EISDIR --out reports internal error and restores pre-existing directory cleanly', async (t) => {
+  const { tempRoot, srcDir } = outputProject(t);
   const outdir = path.join(tempRoot, 'outdir');
   mkdirSync(outdir);
   writeFileSync(path.join(outdir, 'sentinel.txt'), 'keep me');

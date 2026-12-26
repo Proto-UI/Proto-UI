@@ -78,6 +78,10 @@ verifies:
     - { id: T-BASE-COMBOBOX-0001, since: 0.3.0 }
 sources:
   - path: packages/prototypes/base/src/combobox/index.ts
+  - path: packages/prototypes/base/src/combobox/chip-remove.proto.ts
+  - path: packages/prototypes/base/src/combobox/chips.proto.ts
+  - path: packages/prototypes/base/src/combobox/empty.proto.ts
+  - path: packages/prototypes/base/src/combobox/trigger.proto.ts
   - path: packages/prototypes/base/src/search-primitives/family.ts
   - path: packages/prototypes/base/src/search-primitives/types.ts
 openQuestions:

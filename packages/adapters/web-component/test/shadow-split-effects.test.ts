@@ -237,6 +237,43 @@ describe('private Shadow split effects', () => {
     );
     native.effects.dispose();
   });
+
+  it('requires the exact surface ::before receipt and host condition for hit envelopes', () => {
+    const token = 'hit-envelope-translate-1';
+    const pressed = `data-[pressed]:${token}`;
+    const { host, surface, effects, options } = setup([token, pressed, 'bg-black']);
+    const conditional = lowerRootStyleTokens([token], 'data-[pressed]');
+    effects.queueStyle(effect([token]));
+    effects.requestFlush();
+    expect(surface.getAttribute('data-pui-style')).toBe(`consumer ${token}`);
+    effects.queueStyle(conditional);
+    effects.requestFlush();
+    expect(host.getAttribute(ROOT)).toBe(pressed);
+    expect(surface.getAttribute('data-pui-style')).toBe(`consumer ${pressed}`);
+    effects.dispose();
+
+    const selector = `:host([${ROOT}~="${pressed}"][data-pressed]) > [${SURFACE}][data-pui-style~="${pressed}"]::before`;
+    const paint = `:host([${ROOT}~="bg-black"]) > [${SURFACE}][data-pui-style~="bg-black"]`;
+    const css = options.artifact.cssText;
+    const reject = (cssText: string, input = conditional) => {
+      const rejected = createShadowSplitEffectsPort({
+        ...options,
+        artifact: { ...options.artifact, cssText },
+      });
+      const before = [host.outerHTML, surface.outerHTML];
+      expect(() => rejected.queueStyle(input)).toThrow(/missing token/);
+      expect([host.outerHTML, surface.outerHTML]).toEqual(before);
+      rejected.dispose();
+    };
+    reject(css.replace(`${selector} {`, `${selector} { color: red;`));
+    const retarget = (from: string, to: string) =>
+      rewriteSplitRuleDeclarations(css.replace(from, to), to, (declarations) => declarations);
+    reject(retarget(selector, selector.replace('[data-pressed]', '')));
+    reject(retarget(selector, selector.replace('::before', '::after')));
+    reject(retarget(selector, selector.replace('::before', '')));
+    reject(retarget(paint, `${paint}::before`), effect(['bg-black']));
+  });
+
   it('admits native static selection but atomically rejects invalid receipts and variant combinations', () => {
     const tokens = ['bg-black', 'selection:bg-primary', 'selection:text-primary-foreground'];
     const { host, surface, effects, options } = setup(tokens, 'input');

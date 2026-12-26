@@ -163,7 +163,15 @@ describe.each(['document', 'shadow'] as const)('Brutalist resident Switch %s', (
         expect(initial.rootWidth).toBeCloseTo(font * 3, 1);
         expect(initial.rootHeight).toBeCloseTo(font * 1.5, 1);
         await page.evaluate(() => {
-          (window as any).pendingTrace = (window as any).trace(350);
+          // 从原生点击开始采样，避免定位和等待元素稳定耗尽动画观测窗口。
+          const w = window as any;
+          w.switchSubject.root.addEventListener(
+            'click',
+            () => {
+              w.pendingTrace = w.trace(350);
+            },
+            { capture: true, once: true }
+          );
         });
         await page.locator('#subject').click();
         const forward = (await page.evaluate(

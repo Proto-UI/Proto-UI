@@ -541,6 +541,10 @@ export function createStaticUtilities({
       'transition-duration: 350ms;',
       'transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);',
     ],
+    'transition-[translate,width,height]': ['transition-property: translate, width, height;'],
+    'ease-[cubic-bezier(0.32,0.72,0,1)]': [
+      'transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);',
+    ],
     'transition-[height]': [
       'transition-property: height;',
       'transition-duration: 350ms;',
@@ -1020,6 +1024,9 @@ export function createStaticUtilities({
     'shadow-none': ['--pui-shadow: 0 0 #0000;', ...composedShadow()],
     'shadow-hard': ['--pui-shadow: 2px 2px 0 0 var(--pui-foreground);', ...composedShadow()],
     'backdrop-blur-xs': ['backdrop-filter: blur(4px);'],
+    'bg-[radial-gradient(ellipse_at_35%_30%,rgb(255_255_255/60%),transparent_72%)]': [
+      'background-image: radial-gradient(ellipse at 35% 30%, rgb(255 255 255 / 60%), transparent 72%);',
+    ],
     'backdrop-filter-[blur(40px)_saturate(1.5)]': ['backdrop-filter: blur(40px) saturate(1.5);'],
     '-z-1': ['z-index: -1;'],
     isolate: ['isolation: isolate;'],

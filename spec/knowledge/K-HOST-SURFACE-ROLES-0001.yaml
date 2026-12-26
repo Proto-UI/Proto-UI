@@ -1,16 +1,16 @@
 id: K-HOST-SURFACE-ROLES-0001
 type: knowledge
-title: Logical boundaries and presentation surfaces are distinct host roles
+title: Logical boundaries, Root Surfaces, and presentation surfaces are distinct host roles
 status: draft
 since: 0.2.0-rc.7
-summary: A projected component can retain one logical instance boundary while presenting itself through another host-owned surface; most adapters collapse the roles, while wrapper-backed controls make the distinction observable.
+summary: A projected component retains one logical boundary and one explicitly resolved embodied Root Surface; visual surface projection may coincide with or remain distinct from these roles, while an outer host shell never creates a second Root Surface.
 statement:
   zh-CN: >-
-    Proto UI 的一个 logical component instance 不必与一个可见宿主盒一一对应。`boundaryTarget` 表示 adapter 用来维持 lifecycle、logical tree、event boundary 与 instance-facing API 的宿主锚点；`surfaceTarget` 表示 User 实际感知 Root visual intent 的宿主表面。两者通常重合，但 infrastructure wrapper、portal replacement、host-owned native widget 等 projection 可以使其分离。角色分离不意味着出现第二个 component、第二个协议 owner 或新的 portable information channel。
+    Proto UI 的一个 logical component instance 始终有 logical Root Node 与一个显式解析的 embodied Root Surface，但不必与一个可见宿主盒一一对应。`boundaryTarget` 表示 adapter 用来维持 lifecycle、logical tree、event boundary 与 instance-facing API 的宿主锚点；`surfaceTarget` 表示 Root visual intent 的宿主投影。两者通常与 Root Surface 重合，但 infrastructure wrapper、portal replacement、host-owned native widget 等 projection 可以使其分离。Root Surface 是 root paint、role/ARIA、focus、interaction 与 DOM/native event attachment 的唯一契约 owner；外层 shell 不是第二个 Root Surface。角色分离不意味着出现第二个 component、第二个协议 owner 或新的 portable information channel。
 
 
   en: >-
-    A Proto UI logical component instance does not need to correspond one-to-one with a visible host box. The `boundaryTarget` is the host anchor an adapter uses for lifecycle, the logical tree, the event boundary, and instance-facing APIs; the `surfaceTarget` is the host surface through which the User perceives Root visual intent. The roles normally coincide, but infrastructure wrappers, portal replacement, and host-owned native widgets can separate them. Role separation does not create a second component, a second protocol owner, or a new portable information channel.
+    A Proto UI logical component instance always has a logical Root Node and one explicitly resolved embodied Root Surface, but it does not need to correspond one-to-one with a visible host box. The `boundaryTarget` is the host anchor an adapter uses for lifecycle, the logical tree, the event boundary, and instance-facing APIs; the `surfaceTarget` is the host projection of Root visual intent. Both normally coincide with the Root Surface, but infrastructure wrappers, portal replacement, and host-owned native widgets can separate them. The Root Surface is the sole contractual owner of root paint, role and ARIA, focus, interaction, and DOM or native event attachment; an outer shell is not a second Root Surface. Role separation does not create a second component, a second protocol owner, or a new portable information channel.
 
 
 criteria:
@@ -20,8 +20,8 @@ criteria:
       en: A boundary is the host anchor of a logical instance and is not necessarily a visible or interactive UI box.
   - id: K-HOST-SURFACE-ROLES-0001-B
     text:
-      zh-CN: Surface 是 Root visual intent 的感知表面，不自动拥有 focus、a11y、event、hit-testing 或 native state。
-      en: A surface is the perceptual target of Root visual intent and does not automatically own focus, accessibility, events, hit testing, or native state.
+      zh-CN: Visual `surfaceTarget` 是 Root visual intent 的投影目标，单独作为视觉角色不自动拥有 focus、a11y、event、hit-testing 或 native state；Root Surface 的完整 owner 由 `C-ROOT-SURFACE-0001` 单独规定。
+      en: A visual `surfaceTarget` is the projection target of Root visual intent and, as a visual role alone, does not automatically own focus, accessibility, events, hit testing, or native state; `C-ROOT-SURFACE-0001` separately assigns the complete Root Surface owner.
   - id: K-HOST-SURFACE-ROLES-0001-C
     text:
       zh-CN: 普通 adapter 可以将 boundary 与 surface 折叠为同一对象；角色抽象的价值在于解释确实发生分离的 projection，而不是强迫所有宿主增加 wrapper。
@@ -34,17 +34,40 @@ criteria:
     text:
       zh-CN: State ownership 与 state selector context 不是同一概念。Boundary 可以继续拥有并暴露 canonical state，而翻译层为了让 surface 上的条件样式成立，可以把有限的 Web selector marker 投影到 surface；这种投影是视觉求值环境，不是第二份协议状态。
       en: State ownership and state-selector context are not the same concept. A boundary can continue to own and expose canonical state while the translation layer projects bounded Web selector markers onto the surface so conditional styling can evaluate there; that projection is a visual evaluation environment, not a second protocol state.
+  - id: K-HOST-SURFACE-ROLES-0001-F
+    text:
+      zh-CN: Unavoidable outer host shell 可以与 materialized/declared inner Root Surface 分离存在；shell 只保留 logical boundary、实例身份、生命周期、logical event boundary 与宿主入口，inner Root Surface 独占 root paint、`part="surface"`、role/ARIA、focus、interaction 与 DOM/native event attachment。
+      en: An unavoidable outer host shell can remain distinct from a materialized or declared inner Root Surface; the shell keeps only the logical boundary, instance identity, lifecycle, logical event boundary, and host entry, while the inner Root Surface alone owns root paint, `part="surface"`, role and ARIA, focus, interaction, and DOM or native event attachment.
+  - id: K-HOST-SURFACE-ROLES-0001-G
+    text:
+      zh-CN: >-
+        中性 DOM Root Surface 的 `display: contents` 移除布局盒但不移除 DOM node；`nth-child`、child combinators、DOM 遍历、event paths、`MutationObserver` 与 slotting 仍能观察到它，因此中性不等于 DOM transparency。
+
+
+      en: >-
+        `display: contents` on a neutral DOM Root Surface removes the layout box but not the DOM node; `nth-child`, child combinators, DOM traversal, event paths, `MutationObserver`, and slotting still observe it, so neutrality does not mean DOM transparency.
+
+
 sources:
+  - path: https://github.com/Proto-UI/Proto-UI/issues/3444#issuecomment-8092218166
+    label: Approved owner decision (2026-12-26)
   - path: internal/records/2026-08-02-host-surface-projection.zh-CN.md
   - path: apps/www/src/content/docs/zh-cn/whitepaper/5-translation-layer.md
   - path: apps/www/src/content/docs/en/whitepaper/5-translation-layer.md
 explains:
   contracts:
     - C-HOST-SURFACE-PROJECTION-0001
+    - id: C-ROOT-SURFACE-0001
+      since: 0.4.0-alpha.0
 relates:
   decisions:
     - D-TEXT-CONTROL-PROJECTION-0001
+    - id: D-ROOT-SURFACE-0001
+      since: 0.4.0-alpha.0
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Distinguished the embodied Root Surface from visual projection roles and outer host shells, and recorded that layout-neutral display contents does not remove the DOM node.
   - version: 0.2.0-rc.7
     change: revised
     summary: Distinguished canonical state ownership from the selector context needed by a split presentation surface.
@@ -54,5 +77,7 @@ revisions:
 tags:
   - host-projection
   - boundary
+  - root-surface
   - presentation-surface
+  - layout-neutral
   - translation-layer

@@ -1,0 +1,113 @@
+id: D-ROOT-SURFACE-0001
+type: decision
+title: Standalone Prototypes are embodied with one explicit Root Surface on every target
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale:
+  zh-CN: >-
+    #3444 的 owner decision 已确定方向，但这是 Phase 1 的 spec-only 记录；代码、IR、emitter、prototype 与 golden 迁移仍等待进行中的 0.4 M1/M2/M4 及当前 Web Components emitter 工作完成，跨目标证据尚未交付，因此保持 draft。
+
+
+  en: >-
+    The owner decision in #3444 settles the direction, but this is the Phase 1 specification-only record. Code, IR, emitter, prototype, and golden migration still wait for the in-flight 0.4 M1/M2/M4 and current Web Components emitter work, and cross-target evidence is not yet delivered, so the decision remains draft.
+
+
+summary: Adopt Embodied Prototype plus transparent hooks, explicit host/materialized/declared(tag) Root Surface resolution, single capability ownership, and explicit layout policy; migrate all six targets in one coordinated batch after the in-flight compiler and Web Components emitter work lands.
+statement:
+  zh-CN: >-
+    每个 standalone Prototype 在所有六个目标上都恰好具有一个 embodied Root Surface。不存在一等 `transparent` standalone surface；零节点行为由 hooks、modules 和 composition units 提供。Root Surface 由显式 contract 解析为 `host`、`materialized` 或 `declared(tag)`，template shape 与 target-specific folding 不得决定 root 是否存在、位于何处或拥有何种能力。Unavoidable host shell 只保留 logical boundary 与宿主入口职责；root paint、`part="surface"`、focus、role/ARIA、interaction 与 DOM/native event attachment 在目标矩阵中各有唯一 owner。Layout policy 是显式 Root Surface 字段：纯中性 DOM Root Surface 默认 `display: contents`，GPUI/Flutter 映射为 boxless/carrier-neutral node，但非中性 surface 必须声明显式 layout/tag policy，native content-model 约束禁止默认 `display: contents`。0.3 runtime adapters 与 0.4 compiler 必须表达同一语义。
+
+
+  en: >-
+    Every standalone Prototype has exactly one embodied Root Surface across all six targets. There is no first-class `transparent` standalone surface; zero-node behavior belongs to hooks, modules, and composition units. A Root Surface is explicitly resolved by contract as `host`, `materialized`, or `declared(tag)`; template shape and target-specific folding must not decide whether the root exists, where it sits, or which capabilities it owns. An unavoidable host shell keeps only logical-boundary and host-entry responsibilities; root paint, `part="surface"`, focus, role and ARIA, interaction, and DOM or native event attachment have exactly one owner per target in the normative matrix. Layout policy is an explicit Root Surface field: a pure neutral DOM Root Surface defaults to `display: contents`, while GPUI and Flutter map to a boxless or carrier-neutral node; a non-neutral surface must declare explicit layout and tag policy, and native content-model constraints forbid the default `display: contents`. The 0.3 runtime adapters and the 0.4 compiler must express the same semantics.
+
+
+criteria:
+  - id: D-ROOT-SURFACE-0001-EMBODIED
+    text:
+      zh-CN: >-
+        接受每个 standalone Prototype 在 React、Vue 3、Vue 2、Web Components、GPUI、Flutter 六个目标上恰好存在一个 Root Surface 的规则；中性 surface 仍然是实体 surface，不是缺失。该六目标 Root Surface conformance 不提升 Flutter 或其他目标的现行交付状态。
+
+
+      en: >-
+        Accept the rule that every standalone Prototype has exactly one Root Surface across all six targets: React, Vue 3, Vue 2, Web Components, GPUI, and Flutter. A neutral surface remains an embodied surface rather than an absent one. This six-target Root Surface conformance does not promote Flutter's or any other target's current delivery status.
+
+
+  - id: D-ROOT-SURFACE-0001-NO-TRANSPARENT
+    text:
+      zh-CN: >-
+        拒绝一等 `transparent` standalone Prototype surface。真正的零节点行为属于 hooks、modules 与 composition units；作为 hook 安装的 Context Provider 可以增加零节点，作为 standalone Prototype 的 Context Provider 在所有目标上仍 embodied：Web Components 中是 custom element，React/Vue 中使用相同的中性 Root Surface policy，GPUI/Flutter 映射为对应的中性 native carrier。
+
+
+      en: >-
+        Reject a first-class `transparent` standalone Prototype surface. True zero-node behavior belongs to hooks, modules, and composition units: a Context Provider installed as a hook may add zero nodes, while a Context Provider authored as a standalone Prototype remains embodied on every target: as the custom element on Web Components, through the same neutral Root Surface policy on React and Vue, and as the corresponding neutral native carrier on GPUI and Flutter.
+
+
+  - id: D-ROOT-SURFACE-0001-TAXONOMY
+    text:
+      zh-CN: >-
+        Root Surface resolution 必须显式声明为 `host`、`materialized` 或 `declared(tag)`，三者全部 embodied。Template shape、local style、children shape、capability 是否存在及 target-specific folding 只能被移除，不能被保留为推断 fallback；`renderWith` plain-root unwrapping 与 `standsForHost` / `hostRoot` / `slotRootOwner` 等基于形状的折叠路径不得成为规范行为。
+
+
+      en: >-
+        Root Surface resolution must be declared explicitly as `host`, `materialized`, or `declared(tag)`, and all three are embodied. Template shape, local style, children shape, capability presence, and target-specific folding must not survive as inference fallbacks: plain-root unwrapping in `renderWith` and shape-based folding paths such as `standsForHost`, `hostRoot`, and `slotRootOwner` cannot be normative behavior.
+
+
+  - id: D-ROOT-SURFACE-0001-OWNERSHIP
+    text:
+      zh-CN: >-
+        按 `D-ROOT-SURFACE-0001.md` 的 target ownership matrix 固定每个目标的唯一 owner：resolved Root Surface 拥有 root paint、focus、role/ARIA、interaction 与 DOM/native event attachment；经 Shadow Root 投射的 inner materialized/declared Root Surface 独占 `part="surface"`，`host` resolution 不产生另一个 part-owning node，unavoidable outer shell 不拥有这些 root capability。0.3 runtime adapters 与 0.4 compiler 必须表达同一归属，不能因物理 carrier 不同而把能力切给不同节点。
+
+
+      en: >-
+        Fix exactly one owner per target according to the target ownership matrix in `D-ROOT-SURFACE-0001.md`: the resolved Root Surface owns root paint, focus, role and ARIA, interaction, and DOM or native event attachment; a materialized or declared inner Root Surface projected through a Shadow Root alone owns `part="surface"`, while `host` resolution creates no second part-owning node and an unavoidable outer shell owns none of those root capabilities. The 0.3 runtime adapters and the 0.4 compiler must express the same ownership and cannot assign a capability to different nodes because their physical carriers differ.
+
+
+  - id: D-ROOT-SURFACE-0001-LAYOUT
+    text:
+      zh-CN: >-
+        Root Surface contract 必须显式携带 layout policy。纯中性 Root Surface（无 role、无 paint、无 focus stop、无 interaction）在 DOM host 上默认 `display: contents`，在 GPUI/Flutter 上映射为 boxless/carrier-neutral node；`display: contents` 只移除布局盒，不移除 DOM node，因此 `:nth-child()`、child combinators、DOM parent/child traversal、event paths、`MutationObserver` 与 slotting 仍观察得到它。携带 role、paint、focus 或 interactive behavior 的 surface 必须声明显式非中性 layout/tag policy 及 target mappings；table row/cell、list item、select option 等 native content-model 约束必须使用 `declared(tag)` 和/或显式布局映射，禁止默认 `display: contents`。
+
+
+      en: >-
+        The Root Surface contract must carry an explicit layout policy. A pure neutral Root Surface (no role, no paint, no focus stop, no interaction) defaults to `display: contents` on DOM hosts and maps to a boxless or carrier-neutral node on GPUI and Flutter; `display: contents` removes the layout box, not the DOM node, so `:nth-child()`, child combinators, DOM parent and child traversal, event paths, `MutationObserver`, and slotting still observe it. A surface carrying role, paint, focus, or interactive behavior must declare an explicit non-neutral layout/tag policy with target mappings; native content-model constraints such as table rows and cells, list items, and select options must use `declared(tag)` and/or explicit layout mappings and must not use the default `display: contents`.
+
+
+  - id: D-ROOT-SURFACE-0001-SEQUENCING
+    text:
+      zh-CN: >-
+        本 spec-only decision 先于实现落地。代码、IR、emitter、runtime adapter 与 prototype 迁移等待进行中的 0.4 M1/M2/M4 及当前 Web Components emitter 工作合并后再启动，并作为一个协调批次完成全部六目标迁移、跨目标 conformance（至少覆盖 Button、Text、Table Row/Cell、Context Provider 的 hook 与 standalone 形态、Transition、native controls、overlay/portal roots）与 golden 重新生成；不得先以局部目标迁移建立新的 shape-based 规则。
+
+
+      en: >-
+        This specification-only decision lands before implementation. Code, IR, emitter, runtime adapter, and prototype migration wait for the in-flight 0.4 M1/M2/M4 and current Web Components emitter work to merge, then proceed as one coordinated batch across all six targets with cross-target conformance (at least Button, Text, Table Row/Cell, Context Provider in hook and standalone forms, Transition, native controls, and overlay or portal roots) and golden regeneration. No partial target migration may establish a new shape-based rule.
+
+
+explains:
+  contracts:
+    - C-ROOT-SURFACE-0001
+    - C-TEMPLATE-0001
+    - C-TEMPLATE-0002
+    - C-HOST-SURFACE-PROJECTION-0001
+relates:
+  knowledge:
+    - K-HOST-SURFACE-ROLES-0001
+    - K-PROTOTYPE-COMPOSITION-0001
+  tests:
+    - T-ROOT-SURFACE-0001
+notes: ./D-ROOT-SURFACE-0001.md
+sources:
+  - path: https://github.com/Proto-UI/Proto-UI/issues/3444
+    label: Issue 3444 architectural inventory and acceptance criteria
+  - path: https://github.com/Proto-UI/Proto-UI/issues/3444#issuecomment-8092218166
+    label: Approved owner decision (2026-12-26)
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Recorded the approved Embodied Prototype plus transparent-hooks decision, explicit Root Surface taxonomy, layout policy, target ownership matrix, and post-milestone coordinated migration sequence.
+tags:
+  - root-surface
+  - decision
+  - template
+  - host-projection
+  - migration

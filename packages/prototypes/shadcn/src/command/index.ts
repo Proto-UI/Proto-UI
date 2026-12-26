@@ -1,3 +1,6 @@
+import type { Prototype } from '@proto.ui/core';
+import type * as Contracts from './types';
+import commandEmptyProto from './empty.proto';
 import {
   asCommandGroup,
   asCommandLabel,
@@ -9,7 +12,10 @@ export { default as commandRoot } from './root.proto';
 export { default as commandInput } from './input.proto';
 export { default as commandContent } from './content.proto';
 export { default as commandItem } from './item.proto';
-export { default as commandEmpty } from './empty.proto';
+export const commandEmpty = commandEmptyProto as Prototype<
+  Contracts.CommandEmptyProps,
+  Contracts.CommandEmptyExposes
+>;
 
 const grouping = createShadcnSearchGrouping({
   slug: 'command',

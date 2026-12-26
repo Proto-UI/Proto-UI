@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { lowerDomains, materializeBodyDeclarations } from '../src/domains.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
@@ -623,6 +624,85 @@ test('a branch keeps sequential locals and does not leak them into siblings or t
   rejects(fixture([branch, stmt('set', { target: 'count', value: local('candidate') })]));
 });
 
+test('an observer must watch a nullary read even when it calls a parameterized helper', () => {
+  const count = { kind: 'state', id: 'count' };
+  const ir = fixture([stmt('emit', { target: 'changed', value: count })]);
+  ir.behaviors.push(
+    behavior(
+      'offsetCount',
+      'number',
+      'pure',
+      [returns({ kind: 'bin', op: 'add', left: count, right: local('offset') })],
+      [binding('offset', 'number')]
+    ),
+    behavior('readCount', 'number', 'pure', [
+      returns({ kind: 'call', fn: 'offsetCount', args: [number()] }),
+    ])
+  );
+  const observer = {
+    watched: ['readCount'],
+    fn: 'run',
+    source: { ...source, start: 40, end: 70 },
+  };
+  ir.observers = [observer];
+  validateComponent(ir);
+
+  observer.watched = ['offsetCount'];
+  assert.throws(() => validateComponent(ir), {
+    name: 'ComponentIRDiagnostic',
+    code: 'wrong-arity',
+    category: 'invalid-ir',
+    source: observer.source,
+    bindings: [ir.id],
+  });
+});
+
+test('parameter and observer declarations require their own fields and dense indexed records', () => {
+  const inherited = (item) => Object.setPrototypeOf(new Array(1), [item]);
+  const parameter = binding('item', 'number');
+  const read = behavior('read', 'number', 'pure', [returns(number())]);
+  const observer = { watched: ['read'], fn: 'run', source };
+  for (const mutate of [
+    (ir) => (ir.behaviors[1].params = inherited(parameter)),
+    (ir) => (ir.behaviors[1].params = [Object.create(parameter)]),
+    (ir) => {
+      const run = ir.behaviors[1];
+      delete run.params;
+      Object.setPrototypeOf(run, { params: [] });
+    },
+    (ir) => (ir.observers = inherited(observer)),
+    (ir) => (ir.observers = [{ ...observer, watched: inherited('read') }]),
+    (ir) =>
+      (ir.observers = [Object.assign(Object.create({ fn: 'run' }), { watched: ['read'], source })]),
+    (ir) =>
+      (ir.observers = [Object.assign(Object.create({ watched: ['read'] }), { fn: 'run', source })]),
+  ]) {
+    const ir = fixture();
+    ir.behaviors.push(read);
+    mutate(ir);
+    rejects(ir, 'ir-shape');
+  }
+});
+
+test('custom array traversal cannot hide a duplicate parameter or an invalid watched read', () => {
+  const ir = fixture();
+  const params = [binding('item', 'text'), binding('item', 'number')];
+  params[Symbol.iterator] = function* () {
+    yield params[0];
+  };
+  ir.behaviors[1].params = params;
+  rejects(ir, 'ir-shape');
+
+  ir.behaviors[1].params = [];
+  ir.behaviors.push(behavior('read', 'number', 'pure', [returns(number())]));
+  const watched = ['missing'];
+  watched[Symbol.iterator] = function* () {
+    yield 'read';
+  };
+  ir.observers = [{ watched, fn: 'run', source }];
+  rejects(ir, 'unknown-binding');
+});
+
 test('conditions, signals and arithmetic obey their declared value domains', () => {
   rejects(fixture([stmt('if', { test: number(), then: [], else: [] })]), 'type-mismatch');
   rejects(fixture([stmt('emit', { target: 'changed', value: text('wrong') })]), 'type-mismatch');
@@ -836,6 +916,71 @@ test('list construction has a checked schema and checks every member', () => {
   list.items[1] = text('second');
   list.type = 'text';
   rejects(ir, 'type-mismatch');
+  delete list.type;
+  rejects(ir, 'type-mismatch');
+  Object.setPrototypeOf(list, { type: 'data:0' });
+  rejects(ir, 'type-mismatch');
+});
+
+test('a task receives the checked numeric length of the indexed list argument', () => {
+  const labels = { kind: 'list', type: 'data:0', items: [text('first')] };
+  const read = { kind: 'call', fn: 'labels', args: [labels] };
+  const length = { kind: 'capOp', cap: 'list', op: 'length', args: [read], source };
+  const start = stmt('call', { fn: 'worker', effect: 'start', args: [length] });
+  const ir = fixture([start]);
+  ir.types.push({ kind: 'text-list', source });
+  ir.tasks.push({ fn: 'worker', policy: 'latest', source });
+  ir.behaviors.push(
+    behavior('labels', 'data:0', 'pure', [returns(local('items'))], [binding('items', 'data:0')]),
+    behavior(
+      'worker',
+      'unit',
+      'task',
+      [stmt('set', { target: 'count', value: local('size') })],
+      [binding('size', 'number')]
+    )
+  );
+  const expressionTypes = new Map();
+  validateComponent(ir, { expressionTypes });
+  assert.equal(expressionTypes.get(read), 'data:0');
+  assert.equal(expressionTypes.get(length), 'number');
+
+  read.args = new Array(1);
+  rejects(ir, 'ir-shape');
+  read.args = [labels];
+  start.args = Object.setPrototypeOf(new Array(1), [length]);
+  rejects(ir, 'ir-shape');
+  start.args = [length];
+  length.args = [number()];
+  length.args[Symbol.iterator] = function* () {
+    yield read;
+  };
+  rejects(ir, 'type-mismatch');
+});
+
+test('call arguments must be own expressions checked against the indexed parameter type', () => {
+  const call = stmt('call', { fn: 'accept', args: [number()] });
+  const ir = fixture([call]);
+  const params = [binding('item', 'number')];
+  ir.behaviors.push(behavior('accept', 'unit', 'action', [], params));
+  for (const value of [Object.assign([], number()), Object.create(number())]) {
+    call.args = [value];
+    rejects(ir, 'ir-shape');
+  }
+  delete call.args;
+  Object.setPrototypeOf(call, { args: [number()] });
+  rejects(ir, 'ir-shape');
+
+  call.args = [text('wrong type')];
+  params.map = () => ['text'];
+  rejects(ir, 'type-mismatch');
+});
+
+test('realized operand types cannot contain a missing or inherited slot', () => {
+  for (const operands of [new Array(1), Object.setPrototypeOf(new Array(1), ['number'])]) {
+    const ir = fixture([stmt('effect-slot', { id: 'slot', name: 'send', operands })]);
+    rejects(ir, 'ir-shape', { realized: true });
+  }
 });
 
 test('checked types are available to lowering without re-inference', () => {
@@ -993,6 +1138,41 @@ test('commit nodes are limited to realized IR and retain normal effect validatio
   rejects(ir, 'ir-shape', { realized: true });
 });
 
+test('realized commits validate their own indexed fields and signal operands', () => {
+  const signal = stmt('emit', { target: 'changed', value: number() });
+  const commit = stmt('commit', { fields: ['count'], effects: [signal] });
+  const rejectCommit = (input, code = 'ir-shape') =>
+    rejects(fixture([input]), code, { realized: true });
+  const inherited = (record, key) => {
+    const copy = { ...record };
+    delete copy[key];
+    return Object.setPrototypeOf(copy, { [key]: record[key] });
+  };
+  for (const key of ['fields', 'effects']) {
+    rejectCommit(inherited(commit, key));
+    rejectCommit({ ...commit, [key]: Object.setPrototypeOf(new Array(1), commit[key]) });
+  }
+  for (const key of ['kind', 'target', 'value'])
+    rejectCommit({ ...commit, effects: [inherited(signal, key)] });
+  rejectCommit({ ...commit, fields: [Symbol('state')] });
+  rejectCommit({ ...commit, effects: [{ ...signal, value: null }] });
+
+  const fields = ['missing'];
+  fields[Symbol.iterator] = function* () {
+    yield 'count';
+  };
+  rejectCommit({ ...commit, fields }, 'unknown-binding');
+  const effects = [{ ...signal, value: text('wrong') }];
+  effects[Symbol.iterator] = function* () {
+    yield signal;
+  };
+  rejectCommit({ ...commit, effects }, 'type-mismatch');
+});
+
+test('a unit return may omit its expression but cannot supply null', () => {
+  rejects(fixture([stmt('return', { value: null })]), 'ir-shape');
+});
+
 test('realized signal, task and capability effects require the explicit commit scope', () => {
   const signal = stmt('emit', { target: 'changed', value: number() });
   const start = stmt('call', { fn: 'worker', effect: 'start', args: [number()] });
@@ -1021,6 +1201,14 @@ test('realized signal, task and capability effects require the explicit commit s
   ir.behaviors.push(behavior('worker', 'unit', 'task', [], [binding('input', 'number')]));
   ir.tasks.push({ fn: 'worker', policy: 'latest', source });
   assert.doesNotThrow(() => validateComponent(ir, { realized: true }));
+  const effects = ir.behaviors[1].body[0].effects;
+  for (const key of ['fn', 'effect']) {
+    const copy = { ...start };
+    delete copy[key];
+    effects[1] = Object.setPrototypeOf(copy, { [key]: start[key] });
+    rejects(ir, 'ir-shape', { realized: true });
+  }
+  effects[1] = start;
   start.args[0] = text('wrong');
   rejects(ir, 'type-mismatch', { realized: true });
 });
@@ -1062,6 +1250,177 @@ function focusDomainFixture() {
   ir.projections.push({ name: 'isFocused', fn: 'isFocused' });
   return ir;
 }
+
+function immediatePresenceFixture() {
+  const ir = fixture([stmt('emit', { target: 'changed', value: number() })]);
+  ir.actions = [];
+  ir.behaviors.push(
+    behavior('visible', 'bool', 'pure', [returns(bool(true))]),
+    behavior('duration', 'number', 'pure', [returns(number())])
+  );
+  ir.capabilities.push({
+    kind: 'presence',
+    mode: 'immediate',
+    inputs: [
+      { name: 'present', fn: 'visible', source },
+      { name: 'duration', fn: 'duration', source },
+    ],
+    source,
+  });
+  return ir;
+}
+
+test('cleanup remains reachable when immediate presence drops its duration input', () => {
+  const ir = immediatePresenceFixture();
+  assert.equal(materializeBodyDeclarations(ir), ir);
+  const unmounted = ['run'];
+  const own = analyzeComponent({ ...ir, unmounted });
+  const expected = own.bodies.get(ir.id).reachedBehaviors;
+  assert.ok(expected.has('run'));
+  assert.ok(!expected.has('duration'));
+  for (const input of [
+    Object.setPrototypeOf({ ...ir }, { unmounted }),
+    Object.defineProperty({ ...ir }, 'unmounted', { value: unmounted }),
+  ]) {
+    const lowered = analyzeComponent(input);
+    assert.deepEqual(lowered.bodies.get(ir.id).reachedBehaviors, expected);
+    assert.deepEqual(lowered.ir.unmounted, ['run']);
+    assert.equal(Object.prototype.propertyIsEnumerable.call(input, 'unmounted'), false);
+  }
+});
+
+test('copying inherited cleanup preserves hidden required body and module declarations', () => {
+  const ir = immediatePresenceFixture();
+  const { view } = ir;
+  delete ir.view;
+  Object.setPrototypeOf(ir, { view, unmounted: ['run'] });
+  for (const key of ['id', 'capabilities', 'behaviors', 'components', 'version', 'source'])
+    Object.defineProperty(ir, key, { enumerable: false });
+  const unit = analyzeComponent(ir);
+  assert.equal(unit.ir.view, view);
+  assert.ok(unit.bodies.get(ir.id).reachedBehaviors.has('run'));
+  assert.equal(Object.hasOwn(ir, 'view'), false);
+  assert.equal(Object.getOwnPropertyDescriptor(ir, 'capabilities').enumerable, false);
+});
+
+test('presence trimming retains hidden callbacks for native host admission', () => {
+  const ir = immediatePresenceFixture();
+  const use = ir.capabilities[0];
+  const at = { ...source, start: 61, end: 83 };
+  const inherited = Object.setPrototypeOf({ ...use, source: at }, { callback: 'run' });
+  const hidden = Object.defineProperties(
+    { ...use, source: at },
+    {
+      callback: { value: 'run' },
+      kind: { enumerable: false },
+      inputs: { enumerable: false },
+      source: { enumerable: false },
+    }
+  );
+  for (const cap of [inherited, hidden]) {
+    const input = { ...ir, capabilities: [cap] };
+    for (const target of ['gpui', 'flutter'])
+      assert.throws(() => analyzeComponent(input, target), {
+        name: 'ComponentIRDiagnostic',
+        category: 'backend-missing',
+        code: 'host-lowering',
+        message: /does not implement presence callbacks/,
+        source: at,
+        bindings: [ir.id, 'run'],
+      });
+  }
+});
+
+test('materializing cleanup never writes through an inherited descriptor', () => {
+  const ir = fixture();
+  const unmounted = ['run'];
+  const previous = Object.getOwnPropertyDescriptor(Object.prototype, 'unmounted');
+  let writes = 0;
+  const prepared = [];
+  try {
+    for (const descriptor of [
+      { value: unmounted },
+      { get: () => unmounted, set: () => writes++ },
+    ]) {
+      Object.defineProperty(Object.prototype, 'unmounted', { ...descriptor, configurable: true });
+      prepared.push(materializeBodyDeclarations(ir));
+    }
+  } finally {
+    if (previous) Object.defineProperty(Object.prototype, 'unmounted', previous);
+    else delete Object.prototype.unmounted;
+  }
+  assert.equal(writes, 0);
+  assert.deepEqual(
+    prepared.map((body) => body.unmounted),
+    [['run'], ['run']]
+  );
+  assert.equal(Object.hasOwn(ir, 'unmounted'), false);
+});
+
+test('domain lowering preserves hidden child cleanup and inherited module declarations', () => {
+  const ir = fixture();
+  const families = [
+    {
+      id: 'controls',
+      debugName: 'Controls',
+      roles: [{ name: 'root', focusSelf: false, states: [], actions: [] }],
+      source,
+    },
+  ];
+  Object.setPrototypeOf(ir, { families });
+  const child = focusDomainFixture();
+  child.id = 'inner';
+  child.name = 'Inner';
+  child.actions = [];
+  const { domains } = child;
+  delete child.domains;
+  Object.setPrototypeOf(child, { domains });
+  Object.defineProperty(child, 'unmounted', { value: ['run'] });
+  Object.defineProperty(child.capabilities[0], 'kind', { enumerable: false });
+  ir.components.push(child);
+
+  const direct = lowerDomains(ir);
+  assert.equal(direct.families, families);
+  assert.equal(direct.components[0].fields[0].binding, domains[0].focused);
+  assert.equal(direct.components[0].capabilities[0].kind, 'focus');
+  assert.deepEqual(direct.components[0].unmounted, ['run']);
+  const unit = analyzeComponent(ir);
+  assert.ok(unit.bodies.get(child.id).reachedBehaviors.has('run'));
+  assert.equal(unit.ir.families, families);
+  assert.equal(Object.hasOwn(child, 'domains'), false);
+});
+
+test('adding the focus publisher preserves hidden and inherited handle commands', () => {
+  const ir = focusDomainFixture();
+  const meta = Object.create({ blurCommand: 'blurSelf' });
+  Object.defineProperty(meta, 'command', { value: 'focusSelf' });
+  ir.capabilities[0].meta = meta;
+
+  const unit = analyzeComponent(ir, 'react');
+  const focus = unit.ir.capabilities[0].meta;
+  assert.equal(focus.command, 'focusSelf');
+  assert.equal(focus.blurCommand, 'blurSelf');
+  assert.ok(unit.bodies.get(ir.id).reachedBehaviors.has(focus.publish));
+  assert.equal(Object.hasOwn(meta, 'publish'), false);
+});
+
+test('domain initializers and publisher parameters retain hidden binding types and origins', () => {
+  const ir = focusDomainFixture();
+  const at = { ...source, start: 81, end: 93 };
+  Object.defineProperties(ir.domains[0].focused, {
+    type: { enumerable: false },
+    source: { value: at, enumerable: false },
+  });
+
+  const lowered = analyzeComponent(ir).ir;
+  const init = lowered.behaviors.find((fn) => fn.binding.id === lowered.fields[0].init);
+  const publish = lowered.capabilities[0].meta.publish;
+  const publisher = lowered.behaviors.find((fn) => fn.binding.id === publish);
+  for (const generated of [init.binding, publisher.params[0]]) {
+    assert.equal(generated.type, 'bool');
+    assert.deepEqual(generated.source, at);
+  }
+});
 
 test('declared domains admit typed reads and dependencies before lowering, but never source writes', () => {
   const ir = focusDomainFixture();
@@ -1140,6 +1499,27 @@ test('capability inputs must be zero-argument pure behaviors and callbacks must 
   rejects(ir);
 });
 
+test('input responses must declare their own prevent-default operation', () => {
+  const ir = fixture();
+  ir.behaviors.push(behavior('prevent', 'bool', 'pure', [returns(bool(true))]));
+  const at = { ...source, start: 67, end: 84 };
+  const connection = { event: 'key.down', fn: 'run', source: at };
+  for (const response of [
+    { when: 'prevent' },
+    { kind: 'stop-propagation', when: 'prevent' },
+    Object.setPrototypeOf({ when: 'prevent' }, { kind: 'prevent-default' }),
+  ]) {
+    ir.connections = [{ ...connection, response }];
+    assert.throws(() => validateComponent(ir), {
+      name: 'ComponentIRDiagnostic',
+      code: 'ir-shape',
+      category: 'invalid-ir',
+      source: at,
+      message: /Input response kind must be prevent-default/,
+    });
+  }
+});
+
 test('capabilities reject undeclared callbacks, modes, input names and metadata', () => {
   for (const capability of [
     { kind: 'focus', callback: 'run' },
@@ -1152,6 +1532,8 @@ test('capabilities reject undeclared callbacks, modes, input names and metadata'
     { kind: 'accessible', meta: { nameFromContent: false } },
     { kind: 'control-label', meta: { naming: 'yes' } },
     { kind: 'control-label', meta: { kind: 'target' } },
+    { kind: 'control-label', meta: { naming: true } },
+    { kind: 'control-label', meta: { activation: false } },
   ]) {
     const ir = fixture();
     ir.capabilities = [{ inputs: [], ...capability, source }];
@@ -1160,6 +1542,138 @@ test('capabilities reject undeclared callbacks, modes, input names and metadata'
   const ir = fixture();
   ir.capabilities = [{ kind: 'focus', inputs: [{ name: 'toString', fn: 'run', source }], source }];
   rejects(ir, 'type-mismatch');
+});
+
+test('self and part focus requests require static, well-formed focus options at the call', () => {
+  const at = { ...source, start: 32, end: 65 };
+  for (const cap of ['focus', 'anatomy']) {
+    const ir = fixture();
+    const params = [binding('options', 'text')];
+    const receiver = [];
+    if (cap === 'focus') {
+      ir.capabilities.push({ kind: 'focus', inputs: [], source });
+    } else {
+      const role = { name: 'item', states: [], actions: [], focusSelf: true, source };
+      ir.families = [{ id: 'list', debugName: 'List', roles: [role], source }];
+      ir.types.push({ kind: 'part', family: 'list', role: 'item', source });
+      params.push(binding('target', 'data:0'));
+      receiver.push(local('target'));
+    }
+    const call = {
+      kind: 'call',
+      fn: `${cap}.focusSelf`,
+      effect: 'cap',
+      cap,
+      op: 'focusSelf',
+      args: receiver,
+      source: at,
+    };
+    ir.behaviors.push(behavior('request', 'unit', 'action', [call], params));
+    validateComponent(ir);
+    for (const options of [
+      {},
+      { reason: 'programmatic' },
+      { reason: 'keyboard', preventScroll: false },
+      { reason: 'pointer', preventScroll: true },
+    ]) {
+      call.args = [...receiver, text(JSON.stringify(options))];
+      validateComponent(ir);
+    }
+    for (const invalid of [
+      local('options'),
+      text('{'),
+      text('null'),
+      text('[]'),
+      text('"keyboard"'),
+      text('{"reason":"mouse"}'),
+      text('{"preventScroll":"false"}'),
+      text('{"preventScroll":true,"extra":1}'),
+    ]) {
+      call.args = [...receiver, invalid];
+      assert.throws(() => validateComponent(ir), {
+        name: 'ComponentIRDiagnostic',
+        code: 'ir-shape',
+        category: 'invalid-ir',
+        message: /focusSelf option/,
+        source: at,
+      });
+    }
+  }
+});
+
+test('a parent roving provider cannot supply a child command in Flutter', () => {
+  const ir = fixture();
+  ir.capabilities.push({ kind: 'focusRoving', inputs: [], source });
+  const move = stmt('call', {
+    fn: 'focusRoving.focusNext',
+    effect: 'cap',
+    cap: 'focusRoving',
+    op: 'focusNext',
+    args: [],
+  });
+  const child = fixture([move]);
+  child.id = 'child';
+  ir.components.push(child);
+  assert.throws(() => emitFlutter(ir), {
+    code: 'ir-shape',
+    category: 'invalid-ir',
+    message: /focusRoving\.focusNext requires a focusRoving provider/,
+    bindings: [child.id],
+    source: move.source,
+  });
+  child.capabilities.push({ kind: 'focusRoving', inputs: [], source });
+  validateComponent(ir);
+});
+
+test('roving configuration accepts typed patches and checks their field domains', () => {
+  const configure = stmt('call', {
+    fn: 'focusRoving.configure',
+    effect: 'cap',
+    cap: 'focusRoving',
+    op: 'configure',
+    args: [local('patch')],
+  });
+  const ir = fixture([configure]);
+  ir.capabilities.push({ kind: 'focusRoving', inputs: [], source });
+  const fields = [
+    { name: 'entry', type: 'data:0', source },
+    { name: 'orientation', type: 'text', source },
+    { name: 'loop', type: 'bool', source },
+  ];
+  ir.types.push(
+    { kind: 'text-literal', value: 'active', source },
+    { kind: 'record', fields, source }
+  );
+  ir.behaviors[1].params.push(binding('patch', 'data:1'));
+  validateComponent(ir);
+  fields[2].type = 'text';
+  rejects(ir, 'type-mismatch');
+  fields[2].type = 'bool';
+  fields[2].name = 'toString';
+  rejects(ir, 'type-mismatch');
+  fields[2].name = 'loop';
+  ir.types[0].value = 'arrow';
+  rejects(ir, 'type-mismatch');
+  ir.types[0].value = 'active';
+  const orientation = { name: 'orientation', value: text('both') };
+  configure.args = [
+    {
+      kind: 'record',
+      type: 'data:1',
+      fields: [
+        orientation,
+        { name: 'loop', value: bool(false) },
+        { name: 'entry', value: text('active') },
+      ],
+    },
+  ];
+  validateComponent(ir);
+  orientation.value = text('sideways');
+  rejects(ir, 'type-mismatch');
+  configure.args = [text('{}')];
+  rejects(ir, 'type-mismatch');
+  configure.args = [];
+  rejects(ir, 'ir-shape');
 });
 
 test('domain publishers have checked behavior references and host callback signatures', () => {
@@ -1209,6 +1723,22 @@ test('domain publishers have checked behavior references and host callback signa
   preferencesPublisher.params.push(binding('extra', 'text'));
   rejects(preferences, 'wrong-arity');
   preferencesPublisher.params.pop();
+  const [entry] = meta.items;
+  const disguised = [{ key: 'preference.invented' }];
+  disguised[Symbol.iterator] = function* () {
+    yield entry;
+  };
+  for (const invalid of [
+    Object.setPrototypeOf({ publish: meta.publish }, { items: meta.items }),
+    { ...meta, items: Object.setPrototypeOf(new Array(1), meta.items) },
+    { ...meta, items: [Object.create(entry)] },
+    { ...meta, items: [{ key: Symbol('preference') }] },
+    { ...meta, items: disguised },
+  ]) {
+    preferences.capabilities[0].meta = invalid;
+    rejects(preferences, 'ir-shape');
+  }
+  preferences.capabilities[0].meta = meta;
   meta.items[0].key = 'preference.invented';
   rejects(preferences, 'ir-shape');
 });

@@ -43,6 +43,14 @@ const tabsTrigger = definePrototype({
       style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
     });
     def.rule({
+      when: (read) => read.get(reducedMotion) !== 'no-preference',
+      style: tw('transition-none'),
+    });
+    def.rule({
+      when: (r) => r.get(pressed) && !r.get(disabled),
+      style: tw('opacity-80'),
+    });
+    def.rule({
       when: (r) => r.get(props.appearance) === 'default' && r.get(variant) === 'default',
       style: tw(BASE_TOKENS),
     });
@@ -62,17 +70,8 @@ const tabsTrigger = definePrototype({
       when: (r) =>
         r.get(props.appearance) === 'default' &&
         r.get(variant) === 'default' &&
-        r.get(selected) &&
-        !r.get(pressed),
-      style: tw('border-black'),
-    });
-    def.rule({
-      when: (r) =>
-        r.get(props.appearance) === 'default' &&
-        r.get(variant) === 'default' &&
-        r.get(hovered) &&
         !r.get(selected) &&
-        !r.get(pressed),
+        (r.get(hovered) || r.get(pressed)),
       style: tw('bg-secondary-background border-black'),
     });
     def.rule({
@@ -81,11 +80,6 @@ const tabsTrigger = definePrototype({
         r.get(variant) === 'default' &&
         r.get(focusVisible),
       style: tw(BRUTALIST_FOCUS_TOKENS),
-    });
-    def.rule({
-      when: (r) =>
-        r.get(props.appearance) === 'default' && r.get(variant) === 'default' && r.get(pressed),
-      style: tw('border-black'),
     });
     def.rule({
       when: (r) =>

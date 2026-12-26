@@ -42,13 +42,18 @@ it('renders source expanded before hydration and localizes the disclosure name',
   expect(source).toContain('aria-label={expandLabel}');
 });
 
-it('centers the code toggle without competing with Button hover translation', () => {
+it('centers the code toggle in an outer dock without stretching its height or competing with Button hover translation', () => {
   const source = readFileSync('apps/www/src/components/PrototypePreviewer/CodePanel.astro', 'utf8');
   const toggle = source.match(/<Button\b[^>]*\bdata-code-toggle\b[^>]*>/)?.[0];
   const classes = toggle?.match(/class="([^"]+)"/)?.[1].split(/\s+/);
-  expect(classes).toEqual(expect.arrayContaining(['absolute', 'inset-0', 'm-auto', 'w-fit']));
+  expect(classes).toContain('code-panel__pill');
+  expect(classes).not.toContain('inset-0');
+  expect(classes).not.toContain('m-auto');
   expect(classes).not.toContain('bottom-1/2');
   expect(classes).not.toContain('-translate-x-1/2');
+  expect(source).toContain('<div class="code-panel__toggle-dock">');
+  expect(source).toMatch(/\.code-panel__toggle-dock\s*\{[^}]*justify-content:\s*center/);
+  expect(toggle).toContain('data-site-glass');
 });
 
 it('preserves explicit site Button positioning when a hit envelope adds relative', () => {

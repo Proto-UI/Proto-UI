@@ -175,39 +175,42 @@ describe('prototypes/brutalist: typed depth and motion grammar', () => {
   );
 
   // T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-FLAT-SELECTION
-  it('keeps the flat-selection Toggle free of translation and outer shadow through hover, press, and active', () => {
+  it('gives the latching Toggle 4px rest shadow, hover half-press, latched active short shadow, and full press sink', () => {
     const { context, controller, invokeUnmounted } = executeFlatToggle();
     try {
       let tokens = controller.getRuleStyleTokens();
-      expect(tokens.filter((token) => token.startsWith('shadow-['))).toEqual([]);
+      expect(tokens).toContain(HARD_SHADOW_4PX);
 
       context.rootTarget.dispatchEvent(new CustomEvent('pointer.enter'));
       tokens = controller.getRuleStyleTokens();
       expect(context.getExposes().hovered.get()).toBe(true);
       expect(tokens).toContain('border-black');
+      expect(tokens).toContain('shadow-[2px_2px_0_0_#000]');
       expect(tokens).not.toContain(HARD_SHADOW_4PX);
-      expect(tokens.some((token) => token.includes('translate'))).toBe(false);
 
       context.rootTarget.dispatchEvent(new CustomEvent('pointer.down'));
       tokens = controller.getRuleStyleTokens();
       expect(context.getExposes().pressed.get()).toBe(true);
       expect(tokens).toContain('border-black');
-      expect(tokens).not.toContain(HARD_SHADOW_4PX);
+      expect(tokens).toContain('shadow-[0_0_0_0_#000]');
+      expect(tokens).toContain('translate-y-1');
       expect(tokens).not.toContain('shadow-none');
-      expect(tokens.some((token) => token.includes('translate'))).toBe(false);
 
       context.rootTarget.dispatchEvent(new CustomEvent('pointer.up'));
       context.rootTarget.dispatchEvent(new CustomEvent('press.commit'));
       tokens = controller.getRuleStyleTokens();
       expect(context.getExposes().active.get()).toBe(true);
-      expect(tokens).toContain(ACTIVE_INSET_FRAME);
+      expect(tokens).not.toContain(ACTIVE_INSET_FRAME);
+      expect(tokens).toContain('shadow-[2px_2px_0_0_#000]');
+      expect(tokens).toContain('translate-y-0.5');
       expect(tokens).not.toContain(HARD_SHADOW_4PX);
 
       context.rootTarget.dispatchEvent(new CustomEvent('pointer.down'));
       tokens = controller.getRuleStyleTokens();
       expect(context.getExposes().pressed.get()).toBe(true);
-      expect(tokens).toContain(ACTIVE_INSET_FRAME);
-      expect(tokens).not.toContain(HARD_SHADOW_4PX);
+      expect(tokens).not.toContain(ACTIVE_INSET_FRAME);
+      expect(tokens).toContain('shadow-[0_0_0_0_#000]');
+      expect(tokens).not.toContain('shadow-[2px_2px_0_0_#000]');
       expect(tokens).not.toContain('shadow-none');
     } finally {
       invokeUnmounted();
@@ -237,7 +240,7 @@ describe('prototypes/brutalist: typed depth and motion grammar', () => {
     expect(styleContains(selectedTrigger, 'bg-main')).toBe(true);
     expect(styleContains(selectedTrigger, 'border-black')).toBe(true);
     expect(shadowTokens(selectedTrigger as HTMLElement)).toEqual([]);
-    expect(motionTokens(selectedTrigger as HTMLElement)).toEqual([]);
+    expect(motionTokens(selectedTrigger)).toEqual(['transition-none']);
 
     selectedTrigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
@@ -247,7 +250,7 @@ describe('prototypes/brutalist: typed depth and motion grammar', () => {
     selectedTrigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(shadowTokens(selectedTrigger as HTMLElement)).toEqual([]);
-    expect(motionTokens(selectedTrigger as HTMLElement)).toEqual([]);
+    expect(motionTokens(selectedTrigger)).toEqual(['transition-none']);
     selectedTrigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     await flush();
 
@@ -257,43 +260,47 @@ describe('prototypes/brutalist: typed depth and motion grammar', () => {
     expect(styleContains(unselectedTrigger, 'bg-secondary-background')).toBe(true);
     expect(styleContains(unselectedTrigger, 'border-black')).toBe(true);
     expect(shadowTokens(unselectedTrigger as HTMLElement)).toEqual([]);
-    expect(motionTokens(unselectedTrigger as HTMLElement)).toEqual([]);
+    expect(motionTokens(unselectedTrigger)).toEqual(['transition-none']);
   });
 
   // T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-BINARY-CAPSULE
-  it('keeps the binary-capsule Switch hover-free and press shadow-free while only the Thumb travels', async () => {
+  it('gives the paper-cut Switch Root hard shadow travel on hover/press while the paper Thumb keeps its shadow and 20px travel', async () => {
     const root = document.createElement(switchRoot.name);
     const thumb = document.createElement(switchThumb.name);
     root.appendChild(thumb);
     document.body.appendChild(root);
     await flush();
 
-    const restShadow = shadowTokens(root);
-    const restMotion = motionTokens(root).filter((token) => token.includes('translate'));
-    expect(restShadow).toEqual([]);
-    expect(restMotion).toEqual([]);
-    expect(styleContains(root, 'transition-colors')).toBe(true);
+    expect(shadowTokens(root)).toEqual([HARD_SHADOW_4PX]);
+    expect(motionTokens(root).filter((token) => token.startsWith('translate-'))).toEqual([]);
+    expect(root.hasAttribute('data-hovered')).toBe(false);
+    expect(root.hasAttribute('data-pressed')).toBe(false);
+    expect(styleContains(thumb, 'rounded-base')).toBe(true);
+    expect(shadowTokens(thumb)).toContain('shadow-[2px_2px_0_0_#000]');
     expect(styleContains(thumb, 'translate-x-0')).toBe(true);
 
     root.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
-    expect(shadowTokens(root)).toEqual(restShadow);
-    expect(motionTokens(root).filter((token) => token.includes('translate'))).toEqual([]);
+    expect(root.hasAttribute('data-hovered')).toBe(true);
+    const hover = 'data-[hovered]:not-[data-pressed]';
+    expect(styleContains(root, `${hover}:shadow-[2px_2px_0_0_#000]`)).toBe(true);
+    expect(styleContains(root, `${hover}:translate-y-0.5`)).toBe(true);
 
     root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(root.hasAttribute('data-pressed')).toBe(true);
-    expect(shadowTokens(root)).toEqual([]);
-    expect(motionTokens(root).filter((token) => token.includes('translate'))).toEqual([]);
+    expect(styleContains(root, 'data-[pressed]:shadow-[0_0_0_0_#000]')).toBe(true);
+    expect(styleContains(root, 'data-[pressed]:translate-y-1')).toBe(true);
     root.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     await flush();
+    expect(root.hasAttribute('data-pressed')).toBe(false);
 
     root.click();
     await flush();
     expect(root.getAttribute('aria-checked')).toBe('true');
     expect(styleContains(thumb, 'translate-x-5')).toBe(true);
-    expect(shadowTokens(thumb)).toEqual([]);
-    expect(styleContains(root, 'data-[checked]:bg-main')).toBe(true);
+    expect(shadowTokens(thumb)).toContain('shadow-[2px_2px_0_0_#000]');
+    expect(styleContains(root, 'bg-main') || styleContains(root, 'data-[checked]:bg-main')).toBe(true);
   });
 
   // T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-TOKEN-CLOSURE

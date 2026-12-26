@@ -466,6 +466,99 @@ final class Lists extends Shape {
 }
 `
   );
+  assert.equal(
+    printLibrary({ imports: [{ uri: '\u202Eabc\u202C/proto_support.dart' }], decls: [] }),
+    "import '\\u202Eabc\\u202C/proto_support.dart';\n"
+  );
+});
+
+test('Dart calls keep their receiver and type arguments across line breaks', () => {
+  const print = (body) =>
+    printLibrary({
+      imports: [],
+      decls: [{ kind: 'fn', name: 'read', ret: { name: 'Object' }, params: [], body }],
+    });
+  const call = (on, name, types) => ({
+    kind: 'call',
+    fn: { kind: 'member', on, name },
+    args: [],
+    types,
+  });
+  const strings = (on) => call(on, 'whereType', [{ name: 'String' }]);
+  const negative = { kind: 'int', value: -7 };
+  assert.equal(print(call(negative, 'abs')), 'Object read() => (-7).abs();\n');
+  assert.equal(print({ kind: 'unary', op: '-', expr: negative }), 'Object read() => -(-7);\n');
+  assert.equal(
+    print(call({ kind: 'arrow', value: negative }, 'call')),
+    'Object read() => (() => -7).call();\n'
+  );
+
+  const selected = {
+    kind: 'binary',
+    op: '??',
+    left: { kind: 'name', name: 'currentlySelectedItems' },
+    right: { kind: 'name', name: 'previouslySelectedItems' },
+  };
+  assert.equal(
+    print(call(strings(selected), 'toList')),
+    `Object read() => (currentlySelectedItems ?? previouslySelectedItems)
+    .whereType<String>()
+    .toList();
+`
+  );
+  const values = {
+    kind: 'list',
+    type: { name: 'Object' },
+    items: [
+      { kind: 'string', value: '$currentSelection' },
+      { kind: 'string', value: 'Use the previously selected items when none are available' },
+    ],
+  };
+  assert.equal(
+    print(strings(values)),
+    `Object read() => <Object>[
+  '\\$currentSelection',
+  'Use the previously selected items when none are available',
+].whereType<String>();
+`
+  );
+});
+
+test('Dart prints statement closures inside callees and chained collection calls', () => {
+  const invoke = (fn, args = []) => ({ kind: 'call', fn, args });
+  const member = (on, name) => ({ kind: 'member', on, name });
+  const returning = (value, params = []) => ({
+    kind: 'closure',
+    params,
+    body: [{ kind: 'return', value }],
+  });
+  const seven = { kind: 'int', value: 7 };
+  const values = { kind: 'list', type: { name: 'int' }, items: [seven] };
+  const stringify = returning(invoke(member({ kind: 'name', name: 'n' }, 'toString')), [
+    { name: 'n' },
+  ]);
+  const mapped = {
+    ...invoke(member(values, 'map'), [stringify]),
+    types: [{ name: 'String' }],
+  };
+  const collected = invoke(member(mapped, 'toList'), [
+    { kind: 'named', name: 'growable', value: { kind: 'bool', value: false } },
+  ]);
+  const fn = (name, body) => ({ kind: 'fn', name, ret: { name: 'Object' }, params: [], body });
+  assert.equal(
+    printLibrary({
+      imports: [],
+      decls: [fn('read', invoke(returning(seven))), fn('labels', collected)],
+    }),
+    `Object read() => (() {
+  return 7;
+})();
+
+Object labels() => <int>[7].map<String>((n) {
+  return n.toString();
+}).toList(growable: false);
+`
+  );
 });
 
 test('the Dart printer formats top-level consts, arrow closures and null-coalescing', () => {
@@ -486,7 +579,11 @@ test('the Dart printer formats top-level consts, arrow closures and null-coalesc
         kind: 'const',
         name: 'SHORT',
         init: call(
-          { kind: 'name', name: 'ProtoContextKey', types: [{ name: 'Marker' }, { name: 'double' }] },
+          {
+            kind: 'name',
+            name: 'ProtoContextKey',
+            types: [{ name: 'Marker' }, { name: 'double' }],
+          },
           [{ kind: 'string', value: 'short' }, n('sameNumber')]
         ),
       },
@@ -752,7 +849,10 @@ test('the Dart printer formats transactional, record, pattern, lifecycle and cle
                         {
                           kind: 'var',
                           name: 'pairSlot',
-                          type: { record: [{ name: 'double' }, { name: 'String' }], nullable: true },
+                          type: {
+                            record: [{ name: 'double' }, { name: 'String' }],
+                            nullable: true,
+                          },
                         },
                         {
                           kind: 'expr',

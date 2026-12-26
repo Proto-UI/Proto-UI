@@ -7,6 +7,7 @@ import ts from 'typescript';
 import { createProtoProgram, PROTO_TARGETS } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { affectedObservers } from '../src/middle/body-facts.ts';
+import { passiveSelection } from './fixtures/backend-programs.ts';
 import {
   analyzeComponent,
   expandActionHelpers,
@@ -41,12 +42,21 @@ async function produce(t, source) {
 
 const span = { file: 'test.ts', start: 0, end: 1 };
 
-test('TARGET_DESCRIPTIONS covers five targets and the Flutter probe', () => {
+test('TARGET_DESCRIPTIONS covers all six targets', () => {
   assert.deepEqual(Object.keys(TARGET_DESCRIPTIONS).sort(), [...PROTO_TARGETS].sort());
   assert.equal(TARGET_DESCRIPTIONS.flutter.events, 'listener-props');
   assert.equal(TARGET_DESCRIPTIONS.vue3.publication, 'synchronous');
   assert.equal(TARGET_DESCRIPTIONS.vue2.publication, 'synchronous');
   assert.equal(TARGET_DESCRIPTIONS.react.publication, 'deferred');
+});
+
+test('a consumer cannot change the root inputs or nested policy of a subsequent lowering', () => {
+  const { react, gpui, flutter } = TARGET_DESCRIPTIONS;
+  assert.throws(() => react.rootProps.push('outside'), TypeError);
+  assert.throws(() => gpui.realizations.focusRoving.policies.navigation.pop(), TypeError);
+  assert.throws(() => {
+    flutter.realizations.accessible.unexpressed[0].reason = 'outside';
+  }, TypeError);
 });
 
 test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and true when required', async (t) => {
@@ -363,6 +373,24 @@ test('lowerControlledInputs normalizes fixed-instance and generates presence-mat
     assert.deepEqual(analysis.observers.inputDependencies, [value], target);
     assert.deepEqual(analysis.inputPublication.bindings, [value, local], target);
   }
+});
+
+test('a controlled initializer cannot shadow an authored fallback', () => {
+  const ir = passiveSelection();
+  const fallback = ir.behaviors.find((fn) => fn.binding.id === 'initial');
+  fallback.binding.id = 'selection:initialize';
+  ir.fields[0].init = fallback.binding.id;
+  const signal = ir.signals[0];
+  signal.id = 'selection:initialize:1:accepted';
+  ir.controlled[0].signal = signal.id;
+  const lowered = analyzeComponent(ir).ir;
+  const init = lowered.behaviors.find((fn) => fn.binding.id === lowered.fields[0].init);
+  const omitted = init.body[0].cases.find((arm) => arm.tag === 'omitted');
+  const present = init.body[0].cases.find((arm) => arm.tag === 'present');
+  assert.notEqual(present.binding.id, signal.id);
+  assert.equal(present.body[0].value.id, present.binding.id);
+  assert.notEqual(init.binding.id, fallback.binding.id);
+  assert.equal(omitted.body[0].value.fn, fallback.binding.id);
 });
 
 test('affectedObservers filters observers by published field dependencies and lastUse marks final local reads', () => {

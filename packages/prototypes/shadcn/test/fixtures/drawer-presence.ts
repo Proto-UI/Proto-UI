@@ -165,3 +165,30 @@ export function createDrawerScrollFixture(options: Parameters<typeof AdaptToWebC
     },
   };
 }
+
+export function createReleaseFixture(side: string, fraction: boolean) {
+  for (const proto of [
+    drawer.drawerRoot,
+    drawer.drawerContent,
+    drawer.drawerMask,
+    drawer.drawerHandle,
+  ])
+    AdaptToWebComponent(proto);
+  const root = document.createElement(drawer.drawerRoot.name);
+  const content = document.createElement(drawer.drawerContent.name);
+  const handle = document.createElement(drawer.drawerHandle.name);
+  const mask = document.createElement(drawer.drawerMask.name);
+  setElementProps(root, { defaultOpen: true });
+  setElementProps(content, {
+    side,
+    enterDuration: 0,
+    ...(fraction ? { snapPoints: [0.4, 0.7, 1] } : {}),
+  });
+  setElementProps(mask, { enterDuration: 0 });
+  const body = document.createElement('div');
+  body.style.height = '300px';
+  content.append(handle, body);
+  root.append(mask, content);
+  document.body.append(root);
+  return { content, handle, mask };
+}

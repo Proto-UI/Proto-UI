@@ -6,6 +6,8 @@ export type ComboboxInputProps = Base.ComboboxInputProps &
     invalid?: boolean;
   };
 export type ComboboxTriggerProps = Base.ComboboxTriggerProps & ShadcnStyleProps;
+export type ComboboxChipsProps = Base.ComboboxChipsProps & ShadcnStyleProps;
+export type ComboboxChipRemoveProps = Base.ComboboxChipRemoveProps & ShadcnStyleProps;
 export type ComboboxContentProps = Base.ComboboxContentProps & ShadcnStyleProps;
 export type ComboboxItemProps = Base.ComboboxItemProps & ShadcnStyleProps;
 export type ComboboxEmptyProps = Base.ComboboxEmptyProps & ShadcnStyleProps;
@@ -13,6 +15,8 @@ export type {
   ComboboxRootExposes,
   ComboboxInputExposes,
   ComboboxTriggerExposes,
+  ComboboxChipsExposes,
+  ComboboxChipRemoveExposes,
   ComboboxContentExposes,
   ComboboxItemExposes,
   ComboboxEmptyExposes,

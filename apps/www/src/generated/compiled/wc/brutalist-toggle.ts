@@ -68,8 +68,8 @@ export interface BrutalistToggleProjection {
 export interface BrutalistToggleHandle extends BrutalistToggleProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tokens = ["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150", "h-11", "min-w-11", "px-4", "text-sm", "h-9", "min-w-9", "px-2.5", "text-[0.8rem]", "h-10", "min-w-10", "px-3", "bg-main", "text-main-foreground", "shadow-[inset_0_0_0_2px_#000]", "bg-transparent", "bg-muted", "outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "opacity-50"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 18, 19, 20, 21, 18, 19, 20, 4, 5, 22, 4, 4, 23, 24, 25, 26, 27, 28, 29];
+const $tokens = ["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "shadow-[4px_4px_0_0_#000]", "transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]", "h-11", "min-w-11", "px-4", "text-sm", "h-9", "min-w-9", "px-2.5", "text-[0.8rem]", "h-10", "min-w-10", "px-3", "bg-main", "text-main-foreground", "translate-x-0.5", "translate-y-0.5", "shadow-[2px_2px_0_0_#000]", "duration-100", "ease-out", "relative", "hit-envelope-translate-1", "bg-transparent", "translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "bg-muted", "outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "opacity-50"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 20, 21, 22, 23, 20, 21, 22, 4, 5, 24, 25, 16, 18, 19, 26, 27, 4, 24, 25, 16, 4, 28, 29, 30, 31, 32, 33, 34];
 type BrutalistToggleView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -544,34 +544,34 @@ class BrutalistToggle extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             const $t: number[] = [];
-            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
             if (preference_reducedMotion === "no-preference")
-                $t.push(16, 17);
+                $t.push(17, 18, 19);
             if ($renderInputs.size === "default")
-                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 26, 27, 28, 21);
+                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 28, 29, 30, 23);
             else if ($renderInputs.size === "sm")
-                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 22, 23, 24, 25);
+                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 24, 25, 26, 27);
             else if ($renderInputs.size === "lg")
-                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 20, 21);
+                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 20, 21, 22, 23);
             if ($renderInputs.variant === "outline" && !active)
-                $t.push(32);
+                $t.push(40);
             else if (active) {
-                $t.push(29, 30);
+                $t.push(31, 32);
                 if (!pressed)
-                    $t.push(31);
+                    $t.push(33, 34, 35, 36, 37, 38, 39);
             }
             if (!active) {
                 if (hovered && !pressed)
-                    $t.push(33, 5, 3);
+                    $t.push(44, 5, 3, 33, 34, 35, 36, 37, 38, 39);
                 else if (pressed)
-                    $t.push(29, 30, 3);
+                    $t.push(31, 32, 3, 41, 42, 43, 36, 37, 38, 39);
             }
             else if (pressed)
-                $t.push(3, 31);
+                $t.push(31, 32, 3, 41, 42, 43, 36, 37, 38, 39);
             if (focusVisible)
-                $t.push(34, 35, 36, 37, 38);
+                $t.push(45, 46, 47, 48, 49);
             if (disabled)
-                $t.push(39, 40);
+                $t.push(50, 51);
             const $merged = new Map<number, string>();
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);

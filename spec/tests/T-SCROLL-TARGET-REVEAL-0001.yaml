@@ -123,6 +123,10 @@ verifies:
       since: 0.3.0-alpha.2
       anchors: [HC-SCROLL-SURFACE-0001-TARGET-REVEAL]
 exercises:
+  prototypes:
+    - id: P-BASE-COMMAND
+      since: 0.3.0-alpha.2
+      anchors: [P-BASE-COMMAND-TARGET-REVEAL]
   modules:
     - id: M-SCROLL-0001
       since: 0.3.0-alpha.2

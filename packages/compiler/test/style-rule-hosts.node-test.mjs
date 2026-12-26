@@ -65,12 +65,20 @@ test('a preferences capability beside a style rule fails closed in every native 
 test('root style rules merge by group in authored order and withdraw in every native host', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
+  // Both equalities match on press. Dividing by the two zeros must still select opposite guards.
+  const signedZero = styleRuleSource([
+    "def.rule({ when: read => (read.get(active) ? 0 : 1) === 0, style: tw('p-4 on') });",
+    "def.rule({ when: read => (read.get(active) ? 0 : 1) === -0, style: tw('p-8') });",
+    "def.rule({ when: read => (read.get(props.strong) ? 1 : -1) / 0 > 0, style: tw('strong') });",
+    "def.rule({ when: read => (read.get(props.strong) ? 1 : -1) / -0 > 0, style: tw('plain') });",
+  ]);
   for (const target of nativeInputTargets)
     await t.test(target, async () => {
       const authored = emitters[target](styleRuleSource());
       const modules = {
         authored,
         reversed: emitters[target](reversedStyleRuleSource()),
+        signedZero: emitters[target](signedZero),
         // Control: the same module with the group merge replaced by concatenation.
         concatenated: authored.replace(
           /\bmergeTwTokensV0\(/,
@@ -78,7 +86,7 @@ test('root style rules merge by group in authored order and withdraw in every na
         ),
       };
       assert.notEqual(modules.concatenated, authored);
-      typecheckNativeModule([authored, modules.reversed], target);
+      typecheckNativeModule([authored, modules.reversed, modules.signedZero], target);
       assert.deepEqual(await inputTraces(browser, target, 'StyleRules', modules, traceRules), {
         authored: {
           plain: ['p-2 base', 'p-4 base on', 'p-2 base'],
@@ -87,6 +95,10 @@ test('root style rules merge by group in authored order and withdraw in every na
         reversed: {
           plain: ['p-2 base', 'p-4 base on', 'p-2 base'],
           strong: ['p-8 base', 'p-4 base on', 'p-8 base'],
+        },
+        signedZero: {
+          plain: ['p-2 base plain', 'p-8 base on plain', 'p-2 base plain'],
+          strong: ['p-2 base strong', 'p-8 base on strong', 'p-2 base strong'],
         },
         concatenated: {
           plain: ['p-2 base', 'p-2 base p-4 on', 'p-2 base'],

@@ -144,13 +144,30 @@ it('admits only the source-bound fractional and affine Root geometry additions',
     });
   }
   for (const token of [
-    'translate-x-0.5',
+    'translate-x-0.75',
     '-translate-x-0.25',
     'translate-y-0.25',
     'translate-x-[calc(100%_+_3px)]',
     'translate-y-[calc(100%_-_8px)]',
   ]) {
     expect(classifyTwTokenApplicationRoleV0(token).role).toBe('unresolved');
+  }
+});
+
+it('admits exactly the half and full press translations on both axes', () => {
+  for (const axis of ['x', 'y']) {
+    for (const spacing of ['0.5', '1']) {
+      const token = `translate-${axis}-${spacing}`;
+      expect(classifyTwTokenApplicationRoleV0(token)).toEqual({
+        token,
+        role: 'root-geometry',
+        roleSource: 'canonical',
+      });
+      expect(classifyTwTokenApplicationRoleV0(`-${token}`).role).toBe('unresolved');
+    }
+    for (const spacing of ['0.50', '1.5', '[0.25rem]']) {
+      expect(classifyTwTokenApplicationRoleV0(`translate-${axis}-${spacing}`).role).toBe('unresolved');
+    }
   }
 });
 

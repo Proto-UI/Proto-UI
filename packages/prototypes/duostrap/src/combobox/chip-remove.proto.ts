@@ -1,28 +1,24 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asComboboxChipRemove,
-  type ComboboxChipRemoveExposes,
-  type ComboboxChipRemoveProps,
-} from '@proto.ui/prototypes-base/combobox';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asComboboxChipRemove } from '@proto.ui/prototypes-base/combobox/chip-remove/proto';
 
-export default definePrototype<ComboboxChipRemoveProps, ComboboxChipRemoveExposes>({
+export default definePrototype({
   name: 'duostrap-combobox-chip-remove',
-  modules: asComboboxChipRemove.modules,
   setup(def) {
-    const behavior = asComboboxChipRemove();
-    def.feedback.style.use(
-      tw(
+    const { disabled, focusVisible } = asComboboxChipRemove();
+    def.rule({
+      when: () => true,
+      style: tw(
         'inline-flex size-4 items-center justify-center rounded-[2px] text-white outline-none cursor-pointer'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(behavior.getState!('focusVisible')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw('ring-2 ring-ring')),
+      ),
     });
     def.rule({
-      when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50 pointer-events-none')),
+      when: (read) => read.get(focusVisible),
+      style: tw('ring-2 ring-ring'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw('opacity-50 pointer-events-none'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

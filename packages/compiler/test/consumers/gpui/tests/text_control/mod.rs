@@ -29,7 +29,7 @@ impl<V: Render> Render for Host<V> {
     }
 }
 
-fn find_a11y_node(ui: &mut VisualTestContext, role: &str) -> Value {
+pub(super) fn find_a11y_node(ui: &mut VisualTestContext, role: &str) -> Value {
     ui.run_until_parked();
     let raw = ui
         .update(|window, _| window.debug_a11y_tree_json())

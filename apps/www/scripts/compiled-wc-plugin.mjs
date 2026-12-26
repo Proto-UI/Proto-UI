@@ -81,6 +81,11 @@ export function compiledWcPlugin() {
   return {
     name: 'proto-ui-compiled-wc',
     enforce: 'pre',
+    api: {
+      prepare: async () => {
+        await graph();
+      },
+    },
     configureServer(value) {
       server = value;
     },

@@ -11,7 +11,6 @@ import {
 import {
   accessAt,
   enclosingFunction,
-  getAuthoringExports,
   isAuthHandle,
   locationOf,
   nodeAt,
@@ -65,49 +64,53 @@ import {
 
 const SK = ts.SyntaxKind;
 
-const analysisCache = new WeakMap<
-  ts.Program,
-  Omit<ProtoAnalysis, 'analysisConfigurationHash' | 'selectedTarget'>
->();
+const analysisCache = new WeakMap<ts.Program, ProtoAnalysis>();
+
+// The producer and each target share the same diagnostics and closure. Freeze the
+// plain snapshot built below, leaving the checker, syntax trees and host untouched.
+function freezeAnalysisData(value: unknown): void {
+  if (value === null || typeof value !== 'object' || Object.isFrozen(value)) return;
+  if (Array.isArray(value)) {
+    Object.freeze(value);
+    for (const item of value) freezeAnalysisData(item);
+    return;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return;
+  const record = Object.freeze(value as Record<string, unknown>);
+  for (const key in record) if (Object.hasOwn(record, key)) freezeAnalysisData(record[key]);
+}
 
 export function analyzeProtoProgram(
   program: ts.Program,
   input: ProtoAnalysisOptions = {}
 ): ProtoAnalysis {
-  if (input.target !== undefined && !PROTO_TARGETS.includes(input.target))
-    throw new TypeError(`Unknown target: ${input.target}`);
-  const cached = analysisCache.get(program);
-  if (cached) {
-    return {
-      ...cached,
-      analysisConfigurationHash:
-        input.target === undefined
-          ? cached.sourceClosure.configurationHash
-          : sha256(
-              canonicalJson({ ...cached.sourceClosure.configuration, selectedTarget: input.target })
-            ),
-      ...(input.target ? { selectedTarget: input.target } : {}),
-    };
+  const { target } = input;
+  if (target !== undefined && !PROTO_TARGETS.includes(target))
+    throw new TypeError(`Unknown target: ${target}`);
+  let base = analysisCache.get(program);
+  if (!base) {
+    const closure = getProtoSourceClosure(program),
+      checker = program.getTypeChecker();
+    const diagnostics: ProtoDiagnostic[] = [];
+    const reporter = createAnalysisReporter(checker, diagnostics);
+    const domains = createDomainHelpers(checker, reporter);
+    const checks = planSourceChecks(program, closure);
+    const handledAccess = lintAuthoringSources(program, checker, reporter, domains, checks);
+    collectTypescriptDiagnostics(program, checker, reporter, handledAccess, checks);
+    collectSourceClosureDiagnostics(program, closure, diagnostics);
+    base = summarizeAnalysis(closure, diagnostics);
+    freezeAnalysisData(base);
+    analysisCache.set(program, base);
   }
-  const closure = getProtoSourceClosure(program),
-    checker = program.getTypeChecker();
-  const diagnostics: ProtoDiagnostic[] = [];
-  const reporter = createAnalysisReporter(checker, diagnostics);
-  const domains = createDomainHelpers(checker, reporter);
-  const checks = planSourceChecks(program, closure);
-  const handledAccess = lintAuthoringSources(program, checker, reporter, domains, checks);
-  collectTypescriptDiagnostics(program, checker, reporter, handledAccess, checks);
-  collectSourceClosureDiagnostics(program, closure, diagnostics);
-  const base = summarizeAnalysis(closure, diagnostics);
-  analysisCache.set(program, base);
-  return {
+  if (target === undefined) return base;
+  return Object.freeze({
     ...base,
-    analysisConfigurationHash:
-      input.target === undefined
-        ? closure.configurationHash
-        : sha256(canonicalJson({ ...closure.configuration, selectedTarget: input.target })),
-    ...(input.target ? { selectedTarget: input.target } : {}),
-  };
+    analysisConfigurationHash: sha256(
+      canonicalJson({ ...base.sourceClosure.configuration, selectedTarget: target })
+    ),
+    selectedTarget: target,
+  });
 }
 
 type AnalysisReporter = ReturnType<typeof createAnalysisReporter>;
@@ -137,7 +140,7 @@ function createAnalysisReporter(checker: ts.TypeChecker, diagnostics: ProtoDiagn
     node: ts.Node,
     extra?: { callChain?: readonly string[]; relatedNodes?: readonly ts.Node[] }
   ) => {
-    if (isTrustedRuntimeImplementationSource(node.getSourceFile().fileName)) return;
+    if (isTrustedRuntimeImplementationSource(node.getSourceFile())) return;
     const [code, ruleId, criteria] = DIAGNOSTIC_RULES[ruleKey];
     const ctx = contextOf(node);
     const rawRelated = extra?.relatedNodes?.length
@@ -172,7 +175,7 @@ function createAnalysisReporter(checker: ts.TypeChecker, diagnostics: ProtoDiagn
     ruleId = 'proto/complete-analysis',
     criterion = [fnd('COMPLETE')]
   ) => {
-    if (node && isTrustedRuntimeImplementationSource(node.getSourceFile().fileName)) return;
+    if (node && isTrustedRuntimeImplementationSource(node.getSourceFile())) return;
     diagnostics.push({
       code: DIAGNOSTIC_CODES.compilerMissing,
       ruleId,
@@ -306,20 +309,33 @@ function checkCapturesAndScalarDomains(node: ts.Node, env: AuthoringLintEnv): vo
 }
 
 function checkBinaryOperatorDomains(node: ts.BinaryExpression, env: AuthoringLintEnv): void {
-  const { checker, reportInvalid, reportMissing, typeAt, typeText, domsOf, requireScalar } = env;
-  const op = node.operatorToken.kind,
-    leftDom = domsOf(node.left),
-    rightDom = domsOf(node.right),
-    vague = isUnknown(leftDom) || isUnknown(rightDom) || leftDom.size > 1 || rightDom.size > 1;
+  const { checker, reportInvalid, reportMissing, typeAt, domsOf, requireScalar } = env;
+  const op = node.operatorToken.kind;
   if (op === SK.AmpersandAmpersandToken || op === SK.BarBarToken) {
     requireScalar(node.left, 'boolean');
-    if (!isOnly(rightDom, 'boolean'))
+    if (!isOnly(domsOf(node.right), 'boolean'))
       reportMissing(
         'frontend/short-circuit-value-semantics',
         'Short-circuit value unresolved.',
         node
       );
-  } else if (op === SK.PlusToken || op === SK.PlusEqualsToken) {
+    return;
+  }
+  if (NUMERIC_OPS.has(op)) {
+    const label = ts.tokenToString(op) ?? 'op';
+    requireScalar(node.left, 'number', label);
+    requireScalar(node.right, 'number', label);
+    return;
+  }
+  const addition = op === SK.PlusToken || op === SK.PlusEqualsToken,
+    comparison = COMPARE_OPS.has(op);
+  if (!addition && !comparison && !EQUALITY_OPS.has(op)) return;
+  const left = typeAt(node.left),
+    right = typeAt(node.right),
+    leftDom = typeDomains(left, checker),
+    rightDom = typeDomains(right, checker),
+    vague = isUnknown(leftDom) || isUnknown(rightDom) || leftDom.size > 1 || rightDom.size > 1;
+  if (addition) {
     if (vague)
       reportMissing(
         'frontend/addition-domains',
@@ -336,14 +352,10 @@ function checkBinaryOperatorDomains(node: ts.BinaryExpression, env: AuthoringLin
     )
       reportInvalid(
         'coer',
-        `Cannot convert ${typeText(node.left)} and ${typeText(node.right)}.`,
+        `Cannot convert ${checker.typeToString(left)} and ${checker.typeToString(right)}.`,
         node
       );
-  } else if (NUMERIC_OPS.has(op)) {
-    const label = ts.tokenToString(op) ?? 'op';
-    requireScalar(node.left, 'number', label);
-    requireScalar(node.right, 'number', label);
-  } else if (COMPARE_OPS.has(op)) {
+  } else if (comparison) {
     if (vague)
       reportMissing(
         'frontend/comparison-domains',
@@ -359,14 +371,11 @@ function checkBinaryOperatorDomains(node: ts.BinaryExpression, env: AuthoringLin
     else if (!(isOnly(leftDom, 'number') && isOnly(rightDom, 'number')))
       reportInvalid(
         'coer',
-        `Cannot compare ${typeText(node.left)} and ${typeText(node.right)}.`,
+        `Cannot compare ${checker.typeToString(left)} and ${checker.typeToString(right)}.`,
         node
       );
-  } else if (EQUALITY_OPS.has(op)) {
-    if (
-      isCompositeOperand(typeAt(node.left), checker) &&
-      isCompositeOperand(typeAt(node.right), checker)
-    )
+  } else {
+    if (isCompositeOperand(left, checker) && isCompositeOperand(right, checker))
       reportInvalid('eq', 'Use equals(left, right) for composite values.', node);
     else if (
       !(
@@ -438,7 +447,7 @@ function lintAuthoringSources(
 ): Set<ts.Node> {
   const { reportInvalid, reportMissing } = reporter;
   const { typeAt, typeText, domsOf, requireScalar } = domains;
-  const setups = collectSetupFunctions(program, getAuthoringExports(program));
+  const setups = collectSetupFunctions(program);
   const handledAccess = new Set<ts.Node>();
   const env: AuthoringLintEnv = {
     checker,
@@ -466,7 +475,7 @@ function lintAuthoringSources(
     if (
       checks.runtimeKey &&
       before !== reporter.diagnostics.length &&
-      isTrustedRuntimeImplementationSource(file.fileName)
+      isTrustedRuntimeImplementationSource(file)
     )
       checks.runtimeKey = undefined;
   }
@@ -489,7 +498,7 @@ function collectTypescriptDiagnostics(
     ...semanticDiagnostics(program, checks),
   ]) {
     const file = diag.file;
-    if (file && isTrustedRuntimeImplementationSource(file.fileName)) continue;
+    if (file && isTrustedRuntimeImplementationSource(file)) continue;
     const targetNode = file && diag.start !== undefined ? nodeAt(file, diag.start) : undefined,
       access = targetNode ? accessAt(targetNode) : undefined;
     if (access && handledAccess.has(access)) continue;
@@ -560,7 +569,7 @@ function collectSourceClosureDiagnostics(
 function summarizeAnalysis(
   closure: ReturnType<typeof getProtoSourceClosure>,
   diagnostics: ProtoDiagnostic[]
-): Omit<ProtoAnalysis, 'analysisConfigurationHash' | 'selectedTarget'> {
+): ProtoAnalysis {
   const unique = [...new Map(diagnostics.map((d) => [JSON.stringify(d), d])).values()].sort(
     (a, b) =>
       (a.location?.file ?? '\uffff').localeCompare(b.location?.file ?? '\uffff') ||
@@ -581,7 +590,7 @@ function summarizeAnalysis(
           : { compilable: true },
     ])
   ) as Record<ProtoTarget, ProtoTargetAnalysis>;
-  const base: Omit<ProtoAnalysis, 'analysisConfigurationHash' | 'selectedTarget'> = {
+  return {
     schemaVersion: 1,
     languageVersion: LANGUAGE_VERSION,
     ruleSetVersion: RULE_SET_VERSION,
@@ -591,6 +600,6 @@ function summarizeAnalysis(
     diagnostics: unique,
     sourceClosure: closure,
     targets,
+    analysisConfigurationHash: closure.configurationHash,
   };
-  return base;
 }

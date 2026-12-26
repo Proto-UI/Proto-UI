@@ -1,6 +1,13 @@
+import { webMotionScales } from '@proto.ui/module-base';
 import { acquireWebTranslation } from './translation-composition';
 import type { AvailableLayoutFrame, AvailableSpaceRect } from '@proto.ui/core';
 import { resolveAvailableExtent } from '../available-layout';
+
+// 只在当前几何目标的布局过渡被按下时采样，避免将像素或 DOM 暴露给原型。
+const progressReaders = new WeakMap<HTMLElement, () => number | undefined>();
+export function readWebLayoutProgress(target: HTMLElement) {
+  return progressReaders.get(target)?.();
+}
 
 type Written = { value: string; priority: string };
 /** Host-only realization of neutral layout intent. No component policy or measurements escape. */
@@ -11,6 +18,7 @@ export function createWebAvailableLayout(target: HTMLElement) {
   const relinquished = new Set<string>();
   let disposed = false;
   let status = 'disabled';
+  let readProgress: (() => number | undefined) | undefined;
   const read = (name: string): Written => ({
     value: target.style.getPropertyValue(name),
     priority: target.style.getPropertyPriority(name),
@@ -95,7 +103,9 @@ export function createWebAvailableLayout(target: HTMLElement) {
       const transformed =
         effect('transform') ||
         effect('rotate') ||
-        (effect('scale') && style.getPropertyValue('scale') !== '1');
+        (effect('scale') &&
+          style.getPropertyValue('scale') !== '1' &&
+          (element !== target || webMotionScales.get(target) !== style.getPropertyValue('scale')));
       const ancestorBlock =
         element !== target &&
         (effect('translate') ||
@@ -163,8 +173,14 @@ export function createWebAvailableLayout(target: HTMLElement) {
       const offset = (trailing ? value.displacement - 1 : -value.displacement) * 100;
       translation ??= acquireWebTranslation(target, 'layout');
       const zero = { px: 0, rootText: 0, ownBox: 0 };
+      const outward = trailing ? value.displacement : -value.displacement;
       const shifted = { px: 0, rootText: 0, ownBox: offset / 100 };
-      if (!translation.set(horizontal ? [shifted, zero] : [zero, shifted])) {
+      if (
+        !translation.set(
+          horizontal ? [shifted, zero] : [zero, shifted],
+          horizontal ? [outward, 0] : [0, outward]
+        )
+      ) {
         relinquished.add('translate');
         translation.release();
         translation = null;
@@ -172,6 +188,31 @@ export function createWebAvailableLayout(target: HTMLElement) {
     }
     restore('display');
     status = relinquished.size ? 'ownership-lost' : 'ready';
+    readProgress = () => {
+      if (disposed || status !== 'ready') return;
+      const intrinsic = value.extent === 'intrinsic';
+      const property = intrinsic ? 'translate' : horizontal ? 'width' : 'height';
+      if (
+        !target
+          .getAnimations?.()
+          .some((a) => 'transitionProperty' in a && a.transitionProperty === property)
+      )
+        return;
+      const box = target.getBoundingClientRect();
+      const scale = Number(webMotionScales.get(target) ?? 1);
+      const span = (horizontal ? box.width : box.height) / scale;
+      const visible =
+        value.edge === 'bottom'
+          ? rect.y + rect.height - box.top
+          : value.edge === 'top'
+            ? box.bottom - rect.y
+            : value.edge === 'right'
+              ? rect.x + rect.width - box.left
+              : box.right - rect.x;
+      const progress = intrinsic ? visible / span - (scale - 1) / 2 : span / bounds.cap;
+      return Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : undefined;
+    };
+    progressReaders.set(target, readProgress);
   }
   return {
     apply,
@@ -179,6 +220,7 @@ export function createWebAvailableLayout(target: HTMLElement) {
     dispose() {
       if (disposed) return;
       restore();
+      if (progressReaders.get(target) === readProgress) progressReaders.delete(target);
       disposed = true;
       status = 'disposed';
     },

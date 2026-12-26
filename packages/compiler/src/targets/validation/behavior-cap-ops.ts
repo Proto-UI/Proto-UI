@@ -2,10 +2,12 @@
  * Capability operation expression typing and capability command call validation
  * for Component IR behaviors.
  */
+import { CAPABILITY_REGISTRY } from '../../capabilities.ts';
 import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
 import {
   checkArity,
   dataTypeOf,
+  forEachArgument,
   isComputesPhase,
   literalText,
   requireAssignable,
@@ -15,6 +17,7 @@ import {
   type BehaviorCheckState,
   type BehaviorScope,
 } from './behavior-context.ts';
+import { isObjectRecord, ownField } from './shape.ts';
 
 export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan) => ValueType;
 
@@ -72,9 +75,10 @@ export function checkCapOpExpr(
     state.fail('ir-shape', source, 'Capability operation requires a capability and a name.');
   const op = `${e.cap}.${e.op}`;
   const bad = (detail: string): never => state.fail('ir-shape', source, `${op}: ${detail}`);
-  if (!Array.isArray(e.args))
+  if (!Array.isArray(ownField(e, 'args')))
     state.fail('ir-shape', source, 'Capability operation requires an argument list.');
-  const args = Array.from(e.args, (arg) => evalExpr(arg, scope, source));
+  const args: ValueType[] = [];
+  forEachArgument(state, e.args, source, (arg) => args.push(evalExpr(arg, scope, source)));
   const arity = Object.hasOwn(CAP_OP_ARITY, op)
     ? CAP_OP_ARITY[op]!
     : state.fail('ir-shape', source, `Unknown capability operation ${op}.`);
@@ -214,6 +218,69 @@ export function checkCapOpExpr(
   return 'number';
 }
 
+/** Both focusSelf commands carry static request metadata through segment realization. */
+function checkFocusOptions(
+  state: BehaviorCheckState,
+  value: Expr,
+  type: ValueType,
+  source: SourceSpan
+): void {
+  requireAssignable(state, value, type, 'text', source, 'Focus options');
+  if (value.kind !== 'lit' || value.value.kind !== 'text')
+    state.fail('ir-shape', source, 'focusSelf options require literal JSON text.');
+  let options: unknown;
+  try {
+    options = JSON.parse(value.value.value);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    state.fail('ir-shape', source, 'focusSelf options require valid JSON.');
+  }
+  if (!isObjectRecord(options))
+    state.fail('ir-shape', source, 'focusSelf options require a JSON object.');
+  for (const name of Object.keys(options)) {
+    const option = options[name];
+    if (name === 'preventScroll' && typeof option === 'boolean') continue;
+    if (
+      name === 'reason' &&
+      (option === 'programmatic' || option === 'keyboard' || option === 'pointer')
+    )
+      continue;
+    state.fail('ir-shape', source, `Invalid focusSelf option ${name}.`);
+  }
+}
+
+function checkRovingOptions(
+  state: BehaviorCheckState,
+  value: Expr,
+  type: ValueType,
+  source: SourceSpan
+): void {
+  const fields = state.context.recordFields.get(type);
+  if (!fields) state.fail('type-mismatch', source, 'focusRoving.configure requires a record.');
+  const { inputs, policies } = CAPABILITY_REGISTRY.focusRoving;
+  for (const [name, fieldType] of fields) {
+    const choices = policies && Object.hasOwn(policies, name) ? policies[name] : undefined;
+    if (!choices) {
+      if (Object.hasOwn(inputs, name) && fieldType === inputs[name]) continue;
+    } else if (fieldType === 'text') {
+      // A runtime record can also arrive through a reference or a prepared effect operand.
+      const field =
+        value.kind === 'record'
+          ? value.fields.find((item) => item.name === name)?.value
+          : undefined;
+      if (
+        field?.kind !== 'lit' ||
+        (field.value.kind === 'text' && choices.includes(field.value.value))
+      )
+        continue;
+    } else {
+      const literal = dataTypeOf(state, fieldType);
+      if (literal?.kind === 'text-literal' && choices.includes(literal.value)) continue;
+    }
+    state.fail('type-mismatch', source, `Invalid focusRoving.configure option ${name}.`);
+  }
+}
+
 export function checkCapCallStmt(
   state: BehaviorCheckState,
   stmt: Extract<Stmt, { kind: 'call' }>,
@@ -221,7 +288,10 @@ export function checkCapCallStmt(
   evalExpr: ExprTypeEvaluator
 ): void {
   requireEffectful(state, stmt);
-  const args = Array.from(stmt.args, (arg) => evalExpr(arg, scope, stmt.source));
+  const args: ValueType[] = [];
+  forEachArgument(state, stmt.args, stmt.source, (arg) =>
+    args.push(evalExpr(arg, scope, stmt.source))
+  );
   if (stmt.cap === 'focus') {
     if (
       stmt.op !== 'focusSelf' ||
@@ -230,9 +300,7 @@ export function checkCapCallStmt(
     ) {
       state.fail('ir-shape', stmt.source, `Invalid focus call ${stmt.op}.`);
     }
-    if (args.length === 1) {
-      requireAssignable(state, stmt.args[0]!, args[0]!, 'text', stmt.source, 'Focus options');
-    }
+    if (args.length === 1) checkFocusOptions(state, stmt.args[0]!, args[0]!, stmt.source);
     return;
   }
   if (stmt.cap === 'focusRoving') {
@@ -243,6 +311,13 @@ export function checkCapCallStmt(
       args.length !== (stmt.op === 'configure' ? 1 : 0)
     )
       state.fail('ir-shape', stmt.source, `Invalid focusRoving call ${stmt.op}.`);
+    if (!state.body.capabilities.some((cap) => cap.kind === 'focusRoving'))
+      state.fail(
+        'ir-shape',
+        stmt.source,
+        `focusRoving.${stmt.op} requires a focusRoving provider on this component.`
+      );
+    if (stmt.op === 'configure') checkRovingOptions(state, stmt.args[0]!, args[0]!, stmt.source);
     return;
   }
   if (stmt.cap !== 'anatomy' || (stmt.op !== 'call' && stmt.op !== 'focusSelf'))
@@ -253,23 +328,21 @@ export function checkCapCallStmt(
   if (stmt.op === 'focusSelf') {
     if (!role.focusSelf || args.length < 1 || args.length > 2)
       state.fail('ir-shape', stmt.source, 'Invalid anatomy focusSelf call.');
-    if (args.length === 2)
-      requireAssignable(state, stmt.args[1]!, args[1]!, 'text', stmt.source, 'Focus options');
+    if (args.length === 2) checkFocusOptions(state, stmt.args[1]!, args[1]!, stmt.source);
   } else {
     const name = literalText(state, stmt.args[1], stmt.source);
     const action =
       role.actions.find((item) => item.name === name) ??
       state.fail('unknown-binding', stmt.source, `Unknown anatomy action ${name}.`);
     checkArity(state, args.length - 2, action.params.length, stmt.source, `anatomy.${name}`);
-    action.params.forEach((type, index) =>
+    for (let index = 0; index < action.params.length; index++)
       requireAssignable(
         state,
         stmt.args[index + 2]!,
         args[index + 2]!,
-        type,
+        action.params[index]!,
         stmt.source,
         `Anatomy action ${name} argument ${index}`
-      )
-    );
+      );
   }
 }

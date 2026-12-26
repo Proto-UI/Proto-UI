@@ -128,6 +128,30 @@ describe('continuous Carousel through the real Web Component Adapter', () => {
     expect(f.changes).toEqual([1]);
     expect(f.viewport.getExposes().dragging.get()).toBe(false);
   });
+  it('issues one smooth alignment after direct contact and restores authored behavior', async () => {
+    const f = await fixture();
+    const viewport = f.viewport as HTMLElement;
+    let position = 0;
+    const writes: string[] = [];
+    viewport.style.setProperty('scroll-behavior', 'smooth', 'important');
+    Object.defineProperty(viewport, 'scrollLeft', {
+      configurable: true,
+      get: () => position,
+      set: (value: number) => {
+        writes.push(viewport.style.getPropertyValue('scroll-behavior'));
+        position = value;
+      },
+    });
+    await f.drag(50);
+    expect(writes.at(-1)).toBe('auto');
+    writes.length = 0;
+    viewport.style.setProperty('scroll-behavior', 'auto', 'important');
+    await f.release(50);
+    expect(writes.filter((value) => value === 'smooth')).toHaveLength(1);
+    expect(writes.at(-1)).toBe('smooth');
+    expect(viewport.style.getPropertyValue('scroll-behavior')).toBe('auto');
+    expect(viewport.style.getPropertyPriority('scroll-behavior')).toBe('important');
+  });
   it('restores a rejected controlled drag and moves when the owner later accepts', async () => {
     const f = await fixture({ index: 0 });
     await f.drag(50);

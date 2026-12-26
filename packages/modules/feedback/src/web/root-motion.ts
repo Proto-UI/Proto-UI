@@ -1,3 +1,4 @@
+import { webMotionScales } from '@proto.ui/module-base';
 import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
 import { createTouchLight, readTouchLook, showTouchLight, watchGlassFill } from './touch-light';
@@ -18,6 +19,10 @@ type Contact = {
   /** Whether the active pointer has left the root box. */
   left?: boolean;
 };
+// iOS 26.5 水平滑块的急停曲线。两条轨道跟随同一速度，阻尼差产生前冲和反向回弹。
+const STRETCH: Spring = { response: 0.52, damping: 0.46 };
+const STRETCH_DRAG: Spring = { response: 0.51, damping: 0.95 };
+const STRETCH_AT_REST: SpringState = { position: 0.001, velocity: 0.02 };
 const AT_REST: SpringState = { position: 1e-4, velocity: 2e-3 };
 /** One step of an 8-bit channel: what is left cannot be seen. */
 const FADE_AT_REST: SpringState = { position: 1 / 256, velocity: 0.1 };
@@ -105,9 +110,20 @@ export class RootMotion {
     pull?: number,
     light?: number,
     opacity = 1,
-    growAcross?: number
+    growAcross?: number,
+    stretch?: number
   ): void {
-    return this.#motion.sync(scale, response, damping, grow, pull, light, opacity, growAcross);
+    return this.#motion.sync(
+      scale,
+      response,
+      damping,
+      grow,
+      pull,
+      light,
+      opacity,
+      growAcross,
+      stretch
+    );
   }
 
   /**
@@ -141,10 +157,15 @@ function createMotion(owner: RootMotion) {
   let time = 0;
   let frame: number | null = null;
   let pullStrength = 0;
+  let stretchStrength = 0;
+  let stretch = STILL;
+  let drag = STILL;
+  let travel = 0;
   /** Whether the part gives way to a finger at all. */
   let pulls = false;
   let lightStrength = 0;
   let watches = false;
+  let canHoldTouch = false;
   let lifetime: AbortSignal | null = null;
   let activeContact: Contact | null = null;
   /** What the part asked for after the pointer had left it. */
@@ -189,9 +210,14 @@ function createMotion(owner: RootMotion) {
     pull: number | undefined,
     light: number | undefined,
     opacity: number,
-    growAcross?: number
+    growAcross?: number,
+    stretchInput?: number
   ): void {
-    if (!watches && (pull !== undefined || light !== undefined)) {
+    if (!canHoldTouch && (pull !== undefined || light !== undefined)) {
+      canHoldTouch = true;
+      if (watches && element) watchTouch();
+    }
+    if (!watches && (canHoldTouch || stretchInput !== undefined)) {
       watches = true;
       if (element) watch();
     }
@@ -200,10 +226,12 @@ function createMotion(owner: RootMotion) {
     const answers = (pull ?? 0) > 0 || (light ?? 0) > 0;
     if (activeContact && !answers && (pullStrength > 0 || lightStrength > 0) && left()) {
       deferredSync = () =>
-        owner.sync(scale, response, damping, grow, pull, light, opacity, growAcross);
+        owner.sync(scale, response, damping, grow, pull, light, opacity, growAcross, stretchInput);
       return;
     }
     deferredSync = null;
+    stretchStrength = share(stretchInput);
+    if (!stretchStrength) travel = 0;
 
     pullStrength = share(pull);
     pulls = pull !== undefined;
@@ -268,12 +296,17 @@ function createMotion(owner: RootMotion) {
     frame = win.requestAnimationFrame(advanceFrame);
   }
 
+  function watchTouch(): void {
+    const root = element! as unknown as HTMLElement;
+    root.addEventListener('touchmove', holdTouch, { passive: false, signal: lifetime! });
+  }
+
   function watch(): void {
     const root = element! as unknown as HTMLElement;
     const win = view();
     const signal = lifetime!;
     if (!win || signal.aborted) return;
-    root.addEventListener('touchmove', holdTouch, { passive: false, signal });
+    if (canHoldTouch) watchTouch();
     const passive = { capture: true, passive: true, signal };
     root.addEventListener(
       'pointerdown',
@@ -281,7 +314,9 @@ function createMotion(owner: RootMotion) {
         if (event.button !== 0 || event.isPrimary === false || element !== (root as unknown))
           return;
         const box = root.getBoundingClientRect();
-        const { width = 0 } = dimensions();
+        const { width, height } = dimensions();
+        const stretchAxis = width >= height ? 'x' : 'y';
+        travel = 0;
         const zoom = box.width / (width * Math.max(state.position, 0.01)) || 1;
         const from = { x: event.clientX, y: event.clientY };
         activeContact = {
@@ -309,6 +344,8 @@ function createMotion(owner: RootMotion) {
         signal.addEventListener('abort', over, { once: true, signal: end.signal });
         for (const type of ['pointerup', 'pointercancel'] as const)
           win.addEventListener(type, (last) => last.pointerId === event.pointerId && over(), on);
+        // 边界事件也会更新 contact.at，但只有 pointermove 能推进速度采样。
+        let lastMove = from[stretchAxis];
         const track = (event: Event) => {
           const pointer = event as PointerEvent;
           const contact = activeContact;
@@ -317,8 +354,13 @@ function createMotion(owner: RootMotion) {
             if (pointer.target !== root) return;
             contact.left = pointer.type === 'pointerleave';
           }
-          contact.at = { x: pointer.clientX, y: pointer.clientY };
-          if (pullStrength > 0 || lightStrength > 0) run();
+          const at = { x: pointer.clientX, y: pointer.clientY };
+          if (pointer.type === 'pointermove') {
+            if (stretchStrength) travel += (at[stretchAxis] - lastMove) / contact.zoom;
+            lastMove = at[stretchAxis];
+          }
+          contact.at = at;
+          if (pullStrength > 0 || lightStrength > 0 || travel !== 0) run();
         };
         win.addEventListener('pointermove', track, on);
         // 在原型的目标监听器同步提交释放前记录离界。enter/leave 不穿过 Shadow DOM。
@@ -463,6 +505,21 @@ function createMotion(owner: RootMotion) {
     }
     touchLight.advance(seconds);
     const lead = moves() ? displacement() : null;
+    // 同一帧的位移合并估速。下一帧没有移动时目标自动归零，按住不动也能回弹。
+    if (travel !== 0 || stretch !== STILL) {
+      const velocity = activeContact ? travel / Math.max(seconds, 1 / 120) : 0;
+      travel = 0;
+      const target = stretchStrength * 0.5 * Math.tanh(velocity / 865);
+      if (lead) {
+        stretch = advanceSpring(stretch, target, STRETCH, seconds);
+        drag = advanceSpring(drag, target * 0.95, STRETCH_DRAG, seconds);
+      }
+      if (
+        !lead ||
+        (!target && isAtRest(stretch, 0, STRETCH_AT_REST) && isAtRest(drag, 0, STRETCH_AT_REST))
+      )
+        stretch = drag = STILL;
+    }
     fadeState =
       springs() && fades()
         ? advanceSpring(fadeState, targetOpacity, sizeSpring, seconds)
@@ -480,7 +537,8 @@ function createMotion(owner: RootMotion) {
     }
     const still =
       !lead ||
-      (isAtRest(state, targetScale, AT_REST) &&
+      (stretch === STILL &&
+        isAtRest(state, targetScale, AT_REST) &&
         isAtRest(pullX, lead.x, PULL_AT_REST) &&
         isAtRest(pullY, lead.y, PULL_AT_REST));
     if (gone() || (still && !fades())) {
@@ -496,6 +554,8 @@ function createMotion(owner: RootMotion) {
   };
 
   function rest(lead: Point): void {
+    travel = 0;
+    stretch = drag = STILL;
     state = stillAt(targetScale);
     fadeState = stillAt(targetOpacity);
     pullX = stillAt(lead.x);
@@ -524,7 +584,8 @@ function createMotion(owner: RootMotion) {
     const changed = !!colors?.takeRecords().length;
     if (!lit) unlight();
     const fade = Math.min(1, Math.max(0, fadeState.position));
-    if (size === 1 && dx === 0 && dy === 0 && !lit && fade === 1) return restore();
+    if (size === 1 && dx === 0 && dy === 0 && stretch === STILL && !lit && fade === 1)
+      return restore();
     if (fade !== 1 || applied.has('opacity')) write('opacity', String(short(fade)));
     if (!applied.has('scale')) readPlace();
     // The body stretches along the pull and gives way across it. Its area stays the same.
@@ -537,6 +598,12 @@ function createMotion(owner: RootMotion) {
       const b = 1 + Math.abs(dy) / (height * down) || 1;
       across = (across * a) / b;
       down = (down * b) / a;
+    }
+    if (stretch !== STILL) {
+      // 用对数宽度表示形变。向右拉宽、向上拉高，反向运动互为倒数，连续换向也有界。
+      const ratio = Math.exp(Math.max(-0.18, Math.min(0.18, stretch.position - drag.position)));
+      across *= ratio;
+      down /= ratio;
     }
     write('scale', across === down ? String(short(size)) : `${short(across)} ${short(down)}`);
     // CSS applies `scale` outside `transform`, so it would also stretch a translation in there.
@@ -687,12 +754,19 @@ function createMotion(owner: RootMotion) {
     }
     style.setProperty(name, value);
     const written = style.getPropertyValue(name);
+    if (name === 'scale') {
+      if (Number(written) > 0) webMotionScales.set(element, written);
+      else webMotionScales.delete(element);
+    }
     if (claim) claim.written = written;
     else applied.set(name, { baseline: current, written });
   }
 
   function restore(): void {
-    if (element) pulled.delete(element);
+    if (element) {
+      webMotionScales.delete(element);
+      pulled.delete(element);
+    }
     for (const [name, { baseline, written }] of applied)
       if (element!.style.getPropertyValue(name) === written) put(name, baseline);
     applied.clear();
@@ -704,7 +778,8 @@ function createMotion(owner: RootMotion) {
     activeContact = null;
     illuminated = false;
     touchLight.clear();
-    pullX = pullY = STILL;
+    travel = 0;
+    stretch = drag = pullX = pullY = STILL;
     if (element) {
       unlight();
       restore();

@@ -1,62 +1,40 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asComboboxTrigger,
-  type ComboboxTriggerProps,
-  type ComboboxTriggerExposes,
-} from '@proto.ui/prototypes-base/combobox';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asComboboxTrigger } from '@proto.ui/prototypes-base/combobox/trigger/proto';
 import {
   duostrapButtonRestFill,
   duostrapButtonInteractiveFill,
   duostrapButtonFlatFill,
   duostrapButtonRaised,
 } from '../button/paint';
-export default definePrototype<ComboboxTriggerProps, ComboboxTriggerExposes>({
+export default definePrototype({
   name: 'duostrap-combobox-trigger',
-  modules: asComboboxTrigger.modules,
   setup(def) {
-    const behavior = asComboboxTrigger();
-    def.feedback.style.use(
-      tw(
+    const { disabled, focused, focusVisible } = asComboboxTrigger();
+    def.rule({
+      when: () => true,
+      style: tw(
         'inline-flex box-border h-[30px] -ml-px items-center justify-center rounded-l-none rounded-r-[4px] border px-[10px] py-[4px] text-[14px] font-normal leading-[20px] text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)] whitespace-nowrap select-none cursor-pointer outline-none'
-      )
-    );
-    def.feedback.style.use(tw(duostrapButtonRaised));
+      ),
+    });
+    def.rule({ when: () => true, style: tw(duostrapButtonRaised) });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(behavior.getState!('disabled')!).eq(false),
-          w.state(behavior.getState!('focused')!).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
+      when: (read) => !read.get(disabled) && !read.get(focused),
+      style: tw(duostrapButtonRestFill.default),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(behavior.getState!('disabled')!).eq(false),
-          w.state(behavior.getState!('focused')!).eq(true)
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
+      when: (read) => !read.get(disabled) && read.get(focused),
+      style: tw(duostrapButtonInteractiveFill.default),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(behavior.getState!('focusVisible')!).eq(true),
-          w.state(behavior.getState!('disabled')!).eq(false)
-        ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            'relative z-[2] outline-none border-[rgb(82_168_236/80%)] shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]'
-          )
-        ),
+      when: (read) => read.get(focusVisible) && !read.get(disabled),
+      style: tw(
+        'relative z-[2] outline-none border-[rgb(82_168_236/80%)] shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]'
+      ),
     });
     def.rule({
-      when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(`${duostrapButtonFlatFill.default} opacity-65 cursor-default shadow-none`)
-        ),
+      when: (read) => read.get(disabled),
+      style: tw(`${duostrapButtonFlatFill.default} opacity-65 cursor-default shadow-none`),
     });
-    return behavior.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -110,9 +110,30 @@ function setupDrawerContent(def: DefHandle<DrawerContentProps, DrawerContentExpo
     );
   });
   overlay.configure({ availableLayout: sizing.layout });
+  transition.isPresent.watch((_run, event) => {
+    if (event.type === 'next' && !event.next) sizing.settleDismissal();
+  });
+  transition.transitionState.watch((_run, event) => {
+    if (event.type === 'next' && event.next === 'entered') sizing.settleDismissal();
+  });
+  // 只在稳定打开时过渡布局。拖动直接跟手，进出场由各族的 presence 独占。
+  def.rule({
+    when: (w) =>
+      w.all(
+        w.state(transition.transitionState).eq('entered'),
+        w.state(sizing.dragging).eq(false),
+        w.state(sizing.settleLayout).eq(true),
+        w.meta('preference.reducedMotion').eq('no-preference')
+      ),
+    intent: (i) =>
+      i.feedback.style.use(
+        tw('transition-[translate,width,height] duration-380 ease-[cubic-bezier(0.32,0.72,0,1)]')
+      ),
+  });
   def.context.provide(DRAWER_PRESENTATION_CONTEXT, { rootId: '', side: '' });
   const publishAcceptedSide = (run: import('@proto.ui/core').RunHandle<DrawerContentProps>) => {
-    const root = run.context.read(DRAWER_CONTEXT);
+    const root = readLiveContext(run);
+    if (!root) return;
     run.context.update(DRAWER_PRESENTATION_CONTEXT, {
       rootId: root.rootId,
       side: sizing.hasAccepted() && sizing.admitted.get() ? side.get() : '',
@@ -316,7 +337,8 @@ function setupDrawerContent(def: DefHandle<DrawerContentProps, DrawerContentExpo
   });
 
   def.rule({
-    when: (w) => w.state(transition.isPresent).eq(false),
+    // 首次进入时 open 先于 isPresent 发布，投影器此时已经需要测量自然高度。
+    when: (w) => w.all(w.state(open).eq(false), w.state(transition.isPresent).eq(false)),
     intent: (i) => i.feedback.style.use(tw('hidden')),
   });
 }

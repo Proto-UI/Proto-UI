@@ -14,6 +14,7 @@ import {
   sameExtent,
   type AxisGeometry as Geometry,
 } from '@proto.ui/module-axis-input/web';
+import { readWebLayoutProgress } from '@proto.ui/module-positioning';
 import { createWebMoveGestureHost } from './web-move-gesture-host';
 import { isHtmlElement, observeDomDetach } from '../platform/dom';
 
@@ -159,7 +160,10 @@ export function createWebAxisInputHost(
             observeBasis(current, currentEpoch);
             if (disposed || currentEpoch !== epoch || session !== current) return;
             current.started = true;
-            current.onSample(event);
+            const layoutProgress = readWebLayoutProgress(geometryTarget);
+            current.onSample(
+              layoutProgress === undefined ? event : Object.freeze({ ...event, layoutProgress })
+            );
           },
           onMove(sample) {
             receive(sample, 'move', currentEpoch);
@@ -197,7 +201,11 @@ export function createWebAxisInputHost(
         if (
           binding.config.contactBasis === 'cancel-on-extent-change' &&
           (!sameExtent(live.basisSpan!, current.geometry.basisSpan!) ||
-            !sameExtent(live.basisDeltaSpan!, current.geometry.basisDeltaSpan!))
+            !sameExtent(
+              live.basisDeltaSpan!,
+              current.geometry.basisDeltaSpan!,
+              (live.basisDeltaError ?? 0) + (current.geometry.basisDeltaError ?? 0)
+            ))
         ) {
           restart('basis-changed');
           return false;
