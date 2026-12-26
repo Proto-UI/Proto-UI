@@ -30,6 +30,8 @@ sources:
   - path: packages/prototypes/shadcn/src/combobox/chips.proto.ts
   - path: packages/prototypes/shadcn/src/combobox/chip.proto.ts
   - path: packages/prototypes/shadcn/src/combobox/chip-remove.proto.ts
+  - path: packages/prototypes/shadcn/src/combobox/label.proto.ts
+  - path: packages/prototypes/shadcn/src/combobox/separator.proto.ts
 openQuestions:
   - id: P-SHADCN-COMBOBOX-Q-ADMISSION
     question:

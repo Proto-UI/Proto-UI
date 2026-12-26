@@ -403,6 +403,16 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base ComboboxEmpty and asComboboxEmpty. The family is documented at ./combobox (P-BASE-COMBOBOX).',
         },
+        './combobox/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ComboboxLabel and asComboboxLabel. The family is documented at ./combobox (P-BASE-COMBOBOX).',
+        },
+        './combobox/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ComboboxSeparator and asComboboxSeparator. The family is documented at ./combobox (P-BASE-COMBOBOX).',
+        },
         './combobox/trigger/proto': {
           kind: 'non-component',
           reason:

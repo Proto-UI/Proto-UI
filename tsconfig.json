@@ -84,6 +84,12 @@
       "@proto.ui/prototypes-base/combobox/empty/proto": [
         "packages/prototypes/base/src/combobox/empty.proto.ts"
       ],
+      "@proto.ui/prototypes-base/combobox/label/proto": [
+        "packages/prototypes/base/src/combobox/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/combobox/separator/proto": [
+        "packages/prototypes/base/src/combobox/separator.proto.ts"
+      ],
       "@proto.ui/prototypes-base/combobox/trigger/proto": [
         "packages/prototypes/base/src/combobox/trigger.proto.ts"
       ],

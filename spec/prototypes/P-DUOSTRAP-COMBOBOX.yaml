@@ -37,6 +37,8 @@ sources:
   - path: packages/prototypes/duostrap/src/combobox/chips.proto.ts
   - path: packages/prototypes/duostrap/src/combobox/chip.proto.ts
   - path: packages/prototypes/duostrap/src/combobox/chip-remove.proto.ts
+  - path: packages/prototypes/duostrap/src/combobox/label.proto.ts
+  - path: packages/prototypes/duostrap/src/combobox/separator.proto.ts
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/dropdowns.less
     label: Pinned historical design reference
 revisions:

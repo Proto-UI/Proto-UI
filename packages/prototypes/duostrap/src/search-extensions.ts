@@ -11,6 +11,21 @@ import type {
   ComboboxSeparatorProps as SearchSeparatorProps,
 } from '@proto.ui/prototypes-base/combobox';
 
+export function createDuostrapSearchGroup(
+  slug: string,
+  groupHook: AsHookCaller<SearchGroupProps, SearchGroupExposes, SearchGroupAsHookContract>
+) {
+  return definePrototype<SearchGroupProps, SearchGroupExposes>({
+    name: `duostrap-${slug}-group`,
+    modules: groupHook.modules,
+    setup(def) {
+      const behavior = groupHook();
+      def.feedback.style.use(tw('overflow-hidden text-foreground'));
+      return behavior.render;
+    },
+  });
+}
+
 export function createDuostrapSearchGrouping(config: {
   slug: string;
   hooks: {
@@ -25,15 +40,7 @@ export function createDuostrapSearchGrouping(config: {
 }) {
   const { slug, hooks } = config;
 
-  const group = definePrototype<SearchGroupProps, SearchGroupExposes>({
-    name: `duostrap-${slug}-group`,
-    modules: hooks.group.modules,
-    setup(def) {
-      const behavior = hooks.group();
-      def.feedback.style.use(tw('overflow-hidden text-foreground'));
-      return behavior.render;
-    },
-  });
+  const group = createDuostrapSearchGroup(slug, hooks.group);
 
   const label = definePrototype<SearchLabelProps, SearchLabelExposes>({
     name: `duostrap-${slug}-label`,

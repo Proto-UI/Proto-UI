@@ -21,6 +21,22 @@ export type ShadcnSearchGroupProps = SearchGroupProps & ShadcnStyleProps;
 export type ShadcnSearchLabelProps = SearchLabelProps & ShadcnStyleProps;
 export type ShadcnSearchSeparatorProps = SearchSeparatorProps & ShadcnStyleProps;
 
+export function createShadcnSearchGroup(
+  slug: string,
+  groupHook: AsHookCaller<SearchGroupProps, SearchGroupExposes, SearchGroupAsHookContract>
+) {
+  return definePrototype<ShadcnSearchGroupProps, SearchGroupExposes>({
+    name: `shadcn-${slug}-group`,
+    modules: groupHook.modules,
+    setup(def) {
+      const behavior = groupHook();
+      setupShadcnStyleScope(def);
+      def.feedback.style.use(tw('overflow-hidden text-foreground'));
+      return behavior.render;
+    },
+  });
+}
+
 export function createShadcnSearchGrouping(config: {
   slug: string;
   hooks: {
@@ -35,16 +51,7 @@ export function createShadcnSearchGrouping(config: {
 }) {
   const { slug, hooks } = config;
 
-  const group = definePrototype<ShadcnSearchGroupProps, SearchGroupExposes>({
-    name: `shadcn-${slug}-group`,
-    modules: hooks.group.modules,
-    setup(def) {
-      const behavior = hooks.group();
-      setupShadcnStyleScope(def);
-      def.feedback.style.use(tw('overflow-hidden text-foreground'));
-      return behavior.render;
-    },
-  });
+  const group = createShadcnSearchGroup(slug, hooks.group);
 
   const label = definePrototype<ShadcnSearchLabelProps, SearchLabelExposes>({
     name: `shadcn-${slug}-label`,

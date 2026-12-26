@@ -1020,6 +1020,18 @@
       "import": "./dist/combobox/empty.proto.js",
       "default": "./dist/combobox/empty.proto.js"
     },
+    "./combobox/label/proto": {
+      "proto": "./src/combobox/label.proto.ts",
+      "types": "./dist/combobox/label.proto.d.ts",
+      "import": "./dist/combobox/label.proto.js",
+      "default": "./dist/combobox/label.proto.js"
+    },
+    "./combobox/separator/proto": {
+      "proto": "./src/combobox/separator.proto.ts",
+      "types": "./dist/combobox/separator.proto.d.ts",
+      "import": "./dist/combobox/separator.proto.js",
+      "default": "./dist/combobox/separator.proto.js"
+    },
     "./combobox/trigger/proto": {
       "proto": "./src/combobox/trigger.proto.ts",
       "types": "./dist/combobox/trigger.proto.d.ts",
@@ -1149,6 +1161,8 @@
     "src/combobox/chips.proto.ts",
     "src/combobox/empty.proto.ts",
     "src/combobox/index.ts",
+    "src/combobox/label.proto.ts",
+    "src/combobox/separator.proto.ts",
     "src/combobox/trigger.proto.ts",
     "src/command/empty.proto.ts",
     "src/command/index.ts",

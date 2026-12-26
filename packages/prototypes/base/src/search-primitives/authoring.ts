@@ -80,7 +80,39 @@ export const SEARCH_SPEC = {
   ],
 } as const;
 
+export const SEARCH_GROUP_SCOPE_SPEC = {
+  roles: {
+    root: {},
+    label: {},
+    item: {},
+  },
+  cardinality: {
+    root: { min: 1, max: 1 },
+    label: { min: 0, max: 1 },
+  },
+  relations: [
+    { kind: 'contains', parent: 'root', child: 'label' },
+    { kind: 'contains', parent: 'root', child: 'item' },
+  ],
+} as const;
+
 type SearchFamily = AnatomyFamily<typeof SEARCH_SPEC.roles>;
+type SearchGroupScopeFamily = AnatomyFamily<typeof SEARCH_GROUP_SCOPE_SPEC.roles>;
+
+export function setupLabel(
+  def: Definition,
+  family: SearchFamily,
+  groupScopeFamily: SearchGroupScopeFamily
+) {
+  def.anatomy.claim(family, { role: 'label' });
+  def.anatomy.claim(groupScopeFamily, { role: 'label' });
+  asAccessible().part(groupScopeFamily, { key: 'label' });
+}
+
+export function setupSeparator(def: Definition, family: SearchFamily) {
+  def.anatomy.claim(family, { role: 'separator' });
+  asAccessible().tree({ hidden: true });
+}
 
 export function setupEmpty(def: Definition, family: SearchFamily, key: ContextKey<SearchContext>) {
   def.anatomy.claim(family, { role: 'empty' });
