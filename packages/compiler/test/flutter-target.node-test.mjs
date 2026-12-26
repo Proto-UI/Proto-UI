@@ -481,6 +481,7 @@ test('official Liquid Glass button compiles to ProtoGlass and passes Flutter SDK
   const produced = produceComponentIR(program, { fileName, publicName: 'Part' });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   const dartModule = emitFlutter(produced.component, { onWarning: () => {} });
+  assert.match(dartModule, /ProtoRootMotion\(/);
   assert.match(dartModule, /ProtoGlass\(/);
   assert.match(dartModule, /import 'proto_glass\.dart';/);
 
@@ -681,6 +682,11 @@ void main() {
 
     final gesture = await tester.press(find.byType(Part));
     await tester.pump();
+    final motion = tester.widget<ProtoRootMotion>(find.byType(ProtoRootMotion));
+    expect(motion.grow, 16);
+    expect(motion.pull, 1);
+    expect(motion.light, 1);
+    expect(tester.widget<ProtoGlass>(find.byType(ProtoGlass)).motionLight, isTrue);
     if (impeller)
       expect(tester.widget<ProtoGlass>(find.byType(ProtoGlass)).pressed, isTrue);
     await gesture.up();

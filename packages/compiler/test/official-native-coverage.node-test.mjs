@@ -496,15 +496,6 @@ const targets = {
         (library) => `${library}/select/group labelledBy`
       ),
       ...['liquid-glass/dropdown/trigger hasPopup', 'liquid-glass/tabs/list orientation'],
-      ...[
-        'button/button',
-        'dropdown/trigger',
-        'select/surface',
-        'switch/thumb',
-        'tabs/list',
-        'toggle-group/indicator',
-        'toggle/toggle',
-      ].map((part) => `liquid-glass/${part} motion`),
       ...['base', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/content labelledBy`
       ),
@@ -520,7 +511,6 @@ const targets = {
         `${library}/toolbar/root orientation`,
         `${library}/toolbar/root toolbar`,
       ]),
-      'liquid-glass/toolbar/root motion',
       'liquid-glass/toolbar/root orientation',
       'liquid-glass/toolbar/root toolbar',
     ],
@@ -686,6 +676,8 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
             warned.push(`${id} ${message.match(/without its (?:accessible )?(\w+)/)[1]}`)
           );
           assert.ok(code.length > 0, id);
+          if (target === 'flutter' && component.capabilities.some((cap) => cap.kind === 'motion'))
+            assert.match(code, /ProtoRootMotion\(/, id);
           modules.set(id, code);
         } catch (error) {
           assert.ok(error instanceof ComponentIRDiagnostic, `${id}: ${error}`);

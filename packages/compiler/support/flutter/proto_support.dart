@@ -2,6 +2,8 @@
 library;
 
 import 'dart:async' show scheduleMicrotask;
+import 'dart:math' as math;
+import 'dart:ui' as ui show Gradient;
 import 'dart:ui' show Brightness, PointerDeviceKind;
 
 import 'package:flutter/foundation.dart'
@@ -14,6 +16,7 @@ import 'package:flutter/gestures.dart'
         PointerUpEvent,
         kPrimaryButton;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart'
     show
         AutofillHints,
@@ -1177,6 +1180,501 @@ Duration protoTransitionDuration(double milliseconds) {
     return Duration.zero;
   }
   return Duration(microseconds: microseconds.ceil());
+}
+
+final class ProtoRootMotion extends StatefulWidget {
+  const ProtoRootMotion({
+    super.key,
+    required this.response,
+    required this.damping,
+    this.scale = 1,
+    this.grow,
+    this.growAcross,
+    this.pull,
+    this.light = 0,
+    this.opacity = 1,
+    this.present = true,
+    this.tokens,
+    this.surfaceLight = false,
+    required this.child,
+  });
+
+  final double response, damping, scale, light, opacity;
+  final double? grow, growAcross, pull;
+  final bool present, surfaceLight;
+  final List<String>? tokens;
+  final Widget child;
+
+  @override
+  State<ProtoRootMotion> createState() => _ProtoRootMotionState();
+}
+
+typedef _Spring = ({double response, double damping});
+const _held = (response: 0.42, damping: 0.7);
+const _shortBack = (response: 0.42, damping: 0.36);
+const _longBack = (response: 0.38, damping: 0.6);
+
+double _share(double value) => value > 0 ? math.min(1.0, value) : 0;
+
+// 与 core/spring.ts 的 advanceSpring 使用同一个闭式解。改目标时保留上帧速度。
+final class _SpringValue {
+  _SpringValue(this.value, [this.distance = 1e-4, this.speed = 2e-3]);
+  final double distance, speed;
+  double value, velocity = 0;
+  late double target = value;
+
+  bool get settled =>
+      (value - target).abs() <= distance && velocity.abs() <= speed;
+
+  void snap() {
+    value = target;
+    velocity = 0;
+  }
+
+  void advance(_Spring spring, double dt) {
+    if (settled) return snap();
+    final omega = 2 * math.pi / spring.response;
+    final damping = spring.damping;
+    final decay = damping * omega;
+    final x = value - target;
+    final push = velocity + decay * x;
+    final double c, s, dc;
+    if ((damping - 1).abs() < 1e-6) {
+      c = math.exp(-decay * dt);
+      s = c * dt;
+      dc = -decay * c;
+    } else if (damping < 1) {
+      final w = omega * math.sqrt(1 - damping * damping);
+      final e = math.exp(-decay * dt);
+      c = e * math.cos(w * dt);
+      s = e * math.sin(w * dt) / w;
+      dc = -decay * c - w * w * s;
+    } else {
+      final w = omega * math.sqrt(damping * damping - 1);
+      final slow = math.exp((w - decay) * dt);
+      final fast = math.exp((-w - decay) * dt);
+      c = (slow + fast) / 2;
+      s = (slow - fast) / (2 * w);
+      dc = -decay * c + w * w * s;
+    }
+    value = target + x * c + push * s;
+    velocity = x * dc + push * (c - decay * s);
+    if (!value.isFinite || !velocity.isFinite || settled) snap();
+  }
+}
+
+// 首帧就用子树的真实布局尺寸换算增长量，避免用父约束或延后一帧测量。
+final class _Growth extends SingleChildRenderObjectWidget {
+  const _Growth(this.growth, Widget child) : super(child: child);
+  final (double, double?) growth;
+
+  @override
+  _GrowthBox createRenderObject(BuildContext context) => _GrowthBox(growth);
+
+  @override
+  void updateRenderObject(BuildContext context, _GrowthBox renderObject) =>
+      renderObject.update(growth);
+}
+
+final class _GrowthBox extends RenderTransform {
+  _GrowthBox(this.growth)
+    : super(
+        transform: Matrix4.identity(),
+        alignment: Alignment.center,
+        transformHitTests: false,
+      );
+  (double, double?) growth;
+
+  void update((double, double?) next) {
+    if (growth == next) return;
+    growth = next;
+    if (hasSize) _resolve();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _resolve();
+  }
+
+  void _resolve() {
+    final along = size.isEmpty ? 1.0 : 1 + growth.$1 / size.longestSide;
+    final across = size.isEmpty || growth.$2 == null
+        ? along
+        : 1 + growth.$2! / size.shortestSide;
+    final wide = size.width >= size.height;
+    transform = along < 0 || across < 0 || !along.isFinite || !across.isFinite
+        ? Matrix4.identity()
+        : Matrix4.diagonal3Values(
+            wide ? along : across,
+            wide ? across : along,
+            1,
+          );
+  }
+}
+
+class _ProtoRootMotionState extends State<ProtoRootMotion>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final Ticker _ticker = createTicker(_tick);
+  Duration _last = Duration.zero;
+  final _size = _SpringValue(1), _across = _SpringValue(0);
+  final _fade = _SpringValue(1, 1 / 256, 0.1);
+  final _x = _SpringValue(0, 0.01, 0.1), _y = _SpringValue(0, 0.01, 0.1);
+  late final _values = [_size, _across, _fade, _x, _y];
+  bool _first = true, _visible = true, _reduce = true, _contrast = false;
+  bool _active = true;
+  late bool _retained = widget.present;
+  int? _pointer;
+  Offset _start = Offset.zero, _at = Offset.zero;
+  Size _box = Size.zero;
+  _Spring get _spring => (response: widget.response, damping: widget.damping);
+  _Spring get _back => _box.longestSide < 120 ? _shortBack : _longBack;
+  bool get _pulling => _pointer != null && (widget.pull ?? 0) > 0;
+  bool get _gone => _fade.target == 0 && _fade.value <= _fade.distance;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? true;
+    _contrast = MediaQuery.maybeHighContrastOf(context) ?? false;
+    _visible = TickerMode.valuesOf(context).enabled;
+    if (!_visible) _pointer = null;
+    _sync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    setState(() {
+      _active = state == AppLifecycleState.resumed;
+      if (!_active) _pointer = null;
+      _sync();
+    });
+  }
+
+  @override
+  void didUpdateWidget(ProtoRootMotion oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  // core/touch.ts 中的 touchGive 和 touchPull。只观察最初按下的指针。
+  Offset _lead() {
+    final w = _box.width, h = _box.height;
+    final share = math.min(1.0, 82 / math.max(1.0, _box.longestSide));
+    final give = (w - h).abs() < 1
+        ? 0.94 * share
+        : h > w
+        ? math.pow(share, 1.49).toDouble()
+        : share;
+    final delta = _at - _start;
+    final from = _start - _box.center(Offset.zero);
+    final factor = widget.grow == null
+        ? _size.target
+        : 1 + _size.target / _box.longestSide;
+    double pull(double d, double side, double origin) {
+      final inside = math.min(
+        d.abs(),
+        math.max(0.0, side * factor / 2 - d.sign * origin),
+      );
+      return _share(widget.pull!) *
+          d.sign *
+          side *
+          give *
+          (0.000094 * inside + 0.00041 * (d.abs() - inside));
+    }
+
+    return Offset(pull(delta.dx, w, from.dx), pull(delta.dy, h, from.dy));
+  }
+
+  void _sync() {
+    final grow = widget.grow;
+    _size.target = grow == null
+        ? (widget.scale.isFinite && widget.scale >= 0 ? widget.scale : 1)
+        : (grow.isFinite ? grow : 0);
+    final across = widget.growAcross ?? 0;
+    _across.target = across.isFinite ? across : 0;
+    _fade.target = _share(widget.opacity);
+    if (widget.present) _retained = true;
+    final animate =
+        _retained &&
+        !_first &&
+        _visible &&
+        _active &&
+        widget.damping.isFinite &&
+        widget.damping > 0 &&
+        widget.response.isFinite &&
+        widget.response > 0;
+    _first = false;
+    final move = animate && !_reduce;
+    final lead = move && _pulling && !_box.isEmpty ? _lead() : Offset.zero;
+    _x.target = lead.dx;
+    _y.target = lead.dy;
+    if (!move) {
+      _size.snap();
+      _across.snap();
+      _x.snap();
+      _y.snap();
+    }
+    if (!animate) _fade.snap();
+    _schedule();
+  }
+
+  void _schedule() {
+    if (_gone || _values.every((v) => v.settled)) {
+      for (final v in _values) {
+        v.snap();
+      }
+      _ticker.stop();
+      if (!widget.present) {
+        _retained = false;
+        _pointer = null;
+      }
+    } else if (!_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  void _tick(Duration elapsed) {
+    final dt =
+        (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
+    _last = elapsed;
+    setState(() {
+      final size = widget.pull != null && widget.grow == 0 && _back == _longBack
+          ? _back
+          : _spring;
+      _size.advance(size, dt);
+      _across.advance(size, dt);
+      _fade.advance(_spring, dt);
+      final pull = _pulling ? _held : _back;
+      _x.advance(pull, dt);
+      _y.advance(pull, dt);
+      _schedule();
+    });
+  }
+
+  void _release(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    setState(() {
+      _pointer = null;
+      _sync();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_retained) return const SizedBox.shrink();
+    final scale = widget.grow == null ? math.max(0.0, _size.value) : 1.0;
+    final pull = Offset(_x.value, _y.value);
+    double stretch(double value, double side) =>
+        side > 0 ? 1 + value.abs() / side : 1;
+    final growth = widget.grow == null || _box.isEmpty
+        ? 0.0
+        : _size.value / _box.longestSide;
+    final across = widget.growAcross == null || _box.isEmpty
+        ? growth
+        : _across.value / _box.shortestSide;
+    final wide = _box.width >= _box.height;
+    final stretchRatio =
+        stretch(pull.dx, _box.width * (scale + (wide ? growth : across))) /
+        stretch(pull.dy, _box.height * (scale + (wide ? across : growth)));
+    final lit = _pointer != null && widget.light > 0 && !_contrast;
+    final tokens = widget.tokens;
+    final surface = lit && tokens != null
+        ? TokenTheme.maybeOf(context)?.surface?.call(tokens)
+        : null;
+    final light = lit ? (at: _at, level: _share(widget.light)) : null;
+    Widget child = widget.surfaceLight
+        ? _ContactLight(light: light, child: widget.child)
+        : CustomPaint(
+            foregroundPainter: light == null
+                ? null
+                : _TouchLight(
+                    light,
+                    surface,
+                    false,
+                    MediaQuery.maybePlatformBrightnessOf(context) ==
+                        Brightness.dark,
+                  ),
+            child: widget.child,
+          );
+    if (widget.grow != null) {
+      child = _Growth((
+        _size.value,
+        widget.growAcross == null ? null : _across.value,
+      ), child);
+    }
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) {
+        if (_pointer != null ||
+            event.buttons != kPrimaryButton ||
+            !_active ||
+            !_visible)
+          return;
+        setState(() {
+          _pointer = event.pointer;
+          _at = _start = event.localPosition;
+          _box = context.size ?? Size.zero;
+          _sync();
+        });
+      },
+      onPointerMove: (event) {
+        if (event.pointer != _pointer) return;
+        setState(() {
+          _at = event.localPosition;
+          _sync();
+        });
+      },
+      onPointerUp: _release,
+      onPointerCancel: _release,
+      child: Opacity(
+        opacity: _share(_fade.value),
+        alwaysIncludeSemantics: true,
+        child: Transform(
+          alignment: Alignment.center,
+          transformHitTests: false,
+          transform: Matrix4.diagonal3Values(
+            scale * stretchRatio,
+            scale / stretchRatio,
+            1,
+          )..setTranslationRaw(pull.dx, pull.dy, 0),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+typedef _Light = ({Offset at, double level});
+
+// 只有填充与内容分开的表面需要把触点传给内层。嵌套部件各自持有自己的触点。
+final class _ContactLight extends InheritedWidget {
+  const _ContactLight({required this.light, required super.child});
+  final _Light? light;
+
+  @override
+  bool updateShouldNotify(_ContactLight oldWidget) => oldWidget.light != light;
+}
+
+final class ProtoSurfaceLight extends StatelessWidget {
+  const ProtoSurfaceLight({
+    super.key,
+    required this.surface,
+    this.foreground = false,
+    this.tinted = false,
+    required this.child,
+  });
+  final TokenSurface? surface;
+  final bool foreground, tinted;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final light = context
+        .dependOnInheritedWidgetOfExactType<_ContactLight>()
+        ?.light;
+    final dark =
+        (surface?.scheme ?? MediaQuery.maybePlatformBrightnessOf(context)) ==
+        Brightness.dark;
+    final paint = light == null
+        ? null
+        : _TouchLight(light, surface, tinted, dark);
+    return CustomPaint(
+      painter: foreground ? null : paint,
+      foregroundPainter: foreground ? paint : null,
+      child: foreground
+          ? child
+          : Opacity(
+              opacity: dark ? 1 : 1 - 0.25 * (light?.level ?? 0),
+              child: child,
+            ),
+    );
+  }
+}
+
+final class _TouchLight extends CustomPainter {
+  static final _stops = List<double>.generate(13, (i) => i / 12);
+  _TouchLight(this.contact, this.surface, this.tinted, this.dark);
+  final _Light contact;
+  final TokenSurface? surface;
+  final bool dark, tinted;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final box = Offset.zero & size;
+    final light = contact.level;
+    final at = contact.at;
+    final center = Offset(
+      at.dx.clamp(0, size.width),
+      at.dy.clamp(0, size.height),
+    );
+    final radius = math.min(160.0, 1.5 * size.shortestSide) / 2;
+    final strength = light * (1 - 0.7 * _share((size.longestSide - 82) / 72));
+    final dim =
+        (surface?.scheme ?? (dark ? Brightness.dark : Brightness.light)) ==
+        Brightness.dark;
+    final fill =
+        surface?.fill ??
+        (dim ? const Color(0xff575757) : const Color(0xffcacaca));
+    double level(double v) => tinted ? math.min(1.0, v * 1.125) : v;
+    final base = [level(fill.r), level(fill.g), level(fill.b)];
+    final shape = RRect.fromRectAndRadius(
+      box,
+      Radius.circular(surface?.radius ?? 0),
+    );
+    if (tinted && size.shortestSide > 2) {
+      canvas.drawRRect(
+        shape.deflate(1),
+        Paint()
+          ..color = Color.from(
+            alpha: light,
+            red: base[0],
+            green: base[1],
+            blue: base[2],
+          ),
+      );
+    }
+    final even = tinted ? 0.0 : light * (dim ? 0.085 : 0.265);
+    final colors = List<Color>.generate(_stops.length, (i) {
+      final bell = strength * math.exp(-i * i / (32 * 1.1 * 1.1));
+      double share(double v) => even + bell * (0.37 - 0.15 * v * v);
+      final alpha = share(base.reduce(math.min));
+      double channel(double v) =>
+          alpha > 0 ? v + (share(v) / alpha) * (1 - v) : 1;
+      return Color.from(
+        alpha: alpha,
+        red: channel(base[0]),
+        green: channel(base[1]),
+        blue: channel(base[2]),
+      );
+    });
+    canvas.drawRRect(
+      shape,
+      Paint()..shader = ui.Gradient.radial(center, radius * 3, colors, _stops),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TouchLight old) =>
+      old.contact != contact ||
+      old.tinted != tinted ||
+      old.dark != dark ||
+      old.surface != surface;
 }
 
 /// Retains the native subtree until an exit completes. Invalid durations settle

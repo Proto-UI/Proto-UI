@@ -247,7 +247,7 @@ const flutter = {
     metadata: ['material'],
     callback: 'none',
   },
-  motion: omitted('The size does not change.'),
+  motion: native,
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
     ...native,
@@ -345,10 +345,12 @@ const flutter = {
   },
 } as const satisfies TargetCapabilities;
 
-export type ReservedHostProp = Extract<
-  (typeof web | typeof webWithRenderer | typeof gpui | typeof flutter)[CapabilityKind],
-  { readonly reservedProps: readonly string[] }
->['reservedProps'][number] | 'className';
+export type ReservedHostProp =
+  | Extract<
+      (typeof web | typeof webWithRenderer | typeof gpui | typeof flutter)[CapabilityKind],
+      { readonly reservedProps: readonly string[] }
+    >['reservedProps'][number]
+  | 'className';
 export type RootHostProp = ReservedHostProp | 'className';
 export type CapabilityImplementation = Implementation &
   CapabilityTargetBinding &

@@ -333,6 +333,7 @@ function applyFlutterCapabilityWrapper(
       ]);
       break;
     case 'presence':
+      if (cap.policies?.until === 'motion') break;
       if (cap.mode === 'immediate') {
         state.tree = {
           kind: 'cond',

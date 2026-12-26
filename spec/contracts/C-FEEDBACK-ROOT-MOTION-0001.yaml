@@ -50,8 +50,9 @@ criteria:
     text:
       en: 'A host that cannot move the size compiles the part without it and warns. All hosts that can are held to one shared table of spring values.'
 lifecycleRationale:
-  en: Draft while the native hosts still compile the part without its motion and several numbers of the light are guesses.
+  en: Draft while GPUI still omits motion and several light parameters remain estimates.
 sources:
+  - path: packages/compiler/support/flutter/proto_support.dart
   - path: packages/core/src/spring.ts
   - path: packages/core/src/touch.ts
   - path: packages/core/src/authoring-contract.ts

@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -1208,5 +1216,177 @@ Future<void> pumpFrames(WidgetTester tester) async {
     '-r',
     'expanded',
     'test/editing_contract_test.dart',
+  ]);
+});
+
+const motionSource = (size) => `import { definePrototype } from "@proto.ui/core/authoring";
+export default definePrototype({
+  name: "motion-probe",
+  setup(def) {
+    const p = def.props.define({
+      factor: { type: "number", default: 1 },
+      alpha: { type: "number", default: 1 },
+      period: { type: "number", default: 0.37 },
+      ratio: { type: "number", default: 0.34 },
+      shown: { type: "boolean", default: true },
+    });
+    def.view.presence({ mode: "transition", present: p.shown, until: "motion" });
+    def.view.motion({ ${size}, response: p.period, damping: p.ratio, opacity: p.alpha, pull: 1, light: 1 });
+    return view => view.el("div", {}, [view.slot()]);
+  },
+});`;
+
+test('Flutter emits root motion inputs and keeps a leaving child until the spring settles', (t) => {
+  const warnings = [];
+  const dart = emitFlutter(produce(t, motionSource('grow: p.factor, growAcross: 4'), 'GrowProbe'), {
+    onWarning: (warning) => warnings.push(warning),
+  });
+  assert.deepEqual(warnings, []);
+  assert.match(dart, /ProtoRootMotion\(/);
+  assert.match(dart, /grow: widget.factor/);
+  assert.match(dart, /growAcross: 4/);
+  assert.match(dart, /present: widget.shown/);
+  assert.doesNotMatch(dart, /ProtoPresenceTransition/);
+});
+
+test('Flutter root motion follows the shared spring table, contact and preferences in the SDK', (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const dart = emitFlutter(produce(t, motionSource('scale: p.factor'), 'MotionProbe'));
+  writeFileSync(path.join(env.dir, 'lib/motion_probe.dart'), dart);
+  const samples = JSON.parse(
+    readFileSync(path.join(repository, 'packages/core/test/fixtures/spring-values.json'), 'utf8')
+  );
+  const frames = samples
+    .filter((s) => s.start.velocity === 0 && s.seconds > 0 && s.seconds <= 0.25)
+    .map(
+      (s) =>
+        `(${s.start.position}, ${s.target}, ${s.spring.response}, ${s.spring.damping}, ${s.seconds * 1000000}, ${s.position})`
+    );
+  writeFileSync(
+    path.join(env.dir, 'test/motion_test.dart'),
+    String.raw`import "package:flutter/widgets.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:ledger_probe/motion_probe.dart";
+import "package:ledger_probe/proto_support.dart";
+
+const box = SizedBox(key: ValueKey("body"), width: 100, height: 40);
+Widget host(Widget child, {bool reduce = false, bool contrast = false}) => MediaQuery(
+  data: MediaQueryData(disableAnimations: reduce, highContrast: contrast),
+  child: Directionality(textDirection: TextDirection.ltr, child: Center(child: child)),
+);
+final root = find.byType(ProtoRootMotion);
+final body = find.byKey(box.key!);
+Finder under(Type type) => find.descendant(of: root, matching: find.byType(type));
+Matrix4 matrix(WidgetTester t) => t.widget<Transform>(under(Transform)).transform;
+CustomPainter? spot(WidgetTester t) => t.widget<CustomPaint>(under(CustomPaint)).foregroundPainter;
+
+void main() {
+  testWidgets("elapsed time determines scale with no change to layout", (t) async {
+    for (final (from, to, response, damping, us, expected) in <(double,double,double,double,int,double)>[${frames.join(',\n')}]) {
+      Widget sample(double value) => host(MotionProbe(factor: value, period: response, ratio: damping, child: box));
+      await t.pumpWidget(sample(from));
+      expect(matrix(t)[0], from);
+      await t.pumpWidget(sample(to));
+      await t.pump(Duration(microseconds: us));
+      expect(matrix(t)[0], closeTo(expected, 1e-7));
+      expect(t.getSize(body), const Size(100, 40));
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('retargeting keeps velocity and invalid runtime inputs snap', (t) async {
+    await t.pumpWidget(host(const MotionProbe(child: box)));
+    await t.pumpWidget(host(const MotionProbe(factor: 1.5, child: box)));
+    await t.pump(const Duration(milliseconds: 50));
+    final rising = matrix(t)[0];
+    await t.pumpWidget(host(const MotionProbe(ratio: 1, child: box)));
+    expect(matrix(t)[0], rising);
+    await t.pump(const Duration(milliseconds: 5));
+    expect(matrix(t)[0], greaterThan(rising));
+    await t.pumpWidget(host(const MotionProbe(factor: -5, period: 0, child: box)));
+    expect(matrix(t)[0], 1);
+    expect(t.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets("growth uses actual sides on first paint and settles back", (t) async {
+    Widget grow(double along, double? across) => host(ProtoRootMotion(grow: along, growAcross: across, response: 0.3, damping: 1, child: box));
+    Size painted() {
+      final delta = t.getBottomRight(body) - t.getTopLeft(body);
+      return Size(delta.dx, delta.dy);
+    }
+    await t.pumpWidget(grow(20, 4));
+    expect(painted(), const Size(120, 44));
+    await t.pumpWidget(grow(0, 0));
+    await t.pump(const Duration(milliseconds: 60));
+    expect(painted().width, inExclusiveRange(100, 120));
+    await t.pumpAndSettle();
+    expect(painted(), const Size(100, 40));
+    await t.pumpWidget(grow(20, null));
+    await t.pumpAndSettle();
+    expect(painted(), const Size(120, 48));
+  });
+
+  testWidgets("only the holding pointer pulls, stretches and lights the body", (t) async {
+    await t.pumpWidget(host(const MotionProbe(child: box)));
+    final start = t.getCenter(body);
+    expect(spot(t), isNull);
+    final first = await t.startGesture(start);
+    await t.pump();
+    final initial = spot(t)!;
+    final second = await t.startGesture(start);
+    await second.moveBy(const Offset(20, 0));
+    await second.up();
+    await t.pumpAndSettle();
+    expect(matrix(t)[12], 0);
+    expect(spot(t), isNotNull);
+    await first.moveBy(const Offset(70, 0));
+    await t.pumpAndSettle();
+    expect(matrix(t)[12], closeTo(82 * (50 * 0.000094 + 20 * 0.00041), 1e-7));
+    expect(matrix(t)[0], greaterThan(1));
+    expect(matrix(t)[0] * matrix(t)[5], closeTo(1, 1e-8));
+    expect(spot(t)!.shouldRepaint(initial), isTrue);
+    expect(t.renderObject(under(CustomPaint)), paints..rrect());
+    await first.cancel();
+    await t.pumpAndSettle();
+    expect(spot(t), isNull);
+    expect(matrix(t)[12], 0);
+    expect(matrix(t)[0], 1);
+  });
+
+  testWidgets("reduced motion snaps size, keeps fade and light, contrast hides light", (t) async {
+    await t.pumpWidget(host(const MotionProbe(child: box)));
+    final held = await t.startGesture(t.getCenter(body));
+    await held.moveBy(const Offset(35, 0));
+    await t.pumpAndSettle();
+    expect(matrix(t)[12], greaterThan(0));
+    const target = MotionProbe(factor: 1.2, alpha: 0.4, child: box);
+    await t.pumpWidget(host(target, reduce: true));
+    expect(matrix(t)[0], 1.2);
+    expect(matrix(t)[12], 0);
+    expect(spot(t), isNotNull);
+    await t.pump(const Duration(milliseconds: 50));
+    expect(t.widget<Opacity>(under(Opacity)).opacity, inExclusiveRange(0.4, 1));
+    await t.pumpWidget(host(target, reduce: true, contrast: true));
+    expect(spot(t), isNull);
+    await held.up();
+    await t.pumpAndSettle();
+    expect(t.widget<Opacity>(under(Opacity)).opacity, 0.4);
+    await t.pumpWidget(host(const MotionProbe(alpha: 0, shown: false, child: box), reduce: true));
+    expect(body, findsOneWidget);
+    await t.pumpAndSettle();
+    expect(body, findsNothing);
+  });
+}
+`
+  );
+  const files = ['lib/motion_probe.dart', 'lib/proto_support.dart', 'test/motion_test.dart'];
+  env.ok(env.dart, ['analyze', '--fatal-infos', ...files]);
+  env.ok(flutter, [
+    '--suppress-analytics',
+    'test',
+    '--reporter',
+    'expanded',
+    'test/motion_test.dart',
   ]);
 });
