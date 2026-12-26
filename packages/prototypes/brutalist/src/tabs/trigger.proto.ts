@@ -1,9 +1,13 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTabsTrigger, TABS_CONTEXT } from '@proto.ui/prototypes-base/tabs';
 import {
+  BRUTALIST_ACTION_MOTION_TOKENS,
   BRUTALIST_DISABLED_TOKENS,
-  BRUTALIST_FOCUS_TOKENS,
   BRUTALIST_FLAT_MOTION_TOKENS,
+  BRUTALIST_FOCUS_TOKENS,
+  BRUTALIST_HOVER_LIFT_TOKENS,
+  BRUTALIST_MOTION_HIT_TOKENS,
+  BRUTALIST_PRESS_TOKENS,
 } from '../style';
 import { BRUTALIST_TABS_LIST_VARIANT } from './variant-context';
 
@@ -39,8 +43,21 @@ const tabsTrigger = definePrototype({
     def.lifecycle.onCreated(sync);
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     def.rule({
-      when: (read) => read.get(reducedMotion) === 'no-preference',
+      when: (r) =>
+        r.get(reducedMotion) === 'no-preference' &&
+        r.get(props.appearance) === 'default' &&
+        r.get(variant) === 'default',
+      style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
+    });
+    def.rule({
+      when: (r) =>
+        r.get(reducedMotion) === 'no-preference' &&
+        (r.get(props.appearance) === 'underline' || r.get(variant) === 'line'),
       style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
+    });
+    def.rule({
+      when: (r) => r.get(reducedMotion) !== 'no-preference',
+      style: tw('transition-none'),
     });
     def.rule({
       when: (r) => r.get(props.appearance) === 'default' && r.get(variant) === 'default',
@@ -63,17 +80,25 @@ const tabsTrigger = definePrototype({
         r.get(props.appearance) === 'default' &&
         r.get(variant) === 'default' &&
         r.get(selected) &&
+        !r.get(hovered) &&
         !r.get(pressed),
-      style: tw('border-black'),
+      style: tw('shadow-[4px_4px_0_0_#000]'),
+    });
+    def.rule({
+      when: (r) =>
+        r.get(props.appearance) === 'default' &&
+        r.get(variant) === 'default' &&
+        !r.get(selected) &&
+        (r.get(hovered) || r.get(pressed)),
+      style: tw('bg-secondary-background border-black'),
     });
     def.rule({
       when: (r) =>
         r.get(props.appearance) === 'default' &&
         r.get(variant) === 'default' &&
         r.get(hovered) &&
-        !r.get(selected) &&
         !r.get(pressed),
-      style: tw('bg-secondary-background border-black'),
+      style: tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
     });
     def.rule({
       when: (r) =>
@@ -85,7 +110,7 @@ const tabsTrigger = definePrototype({
     def.rule({
       when: (r) =>
         r.get(props.appearance) === 'default' && r.get(variant) === 'default' && r.get(pressed),
-      style: tw('border-black'),
+      style: tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
     });
     def.rule({
       when: (r) =>

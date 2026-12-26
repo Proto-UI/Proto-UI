@@ -29,7 +29,7 @@ const tabsList = definePrototype({
       when: (read) =>
         read.get(props.appearance) === 'default' && read.get(props.variant) === 'default',
       style: tw(
-        'inline-flex max-w-full overflow-x-auto rounded-base border-2 border-black bg-background p-1 text-foreground'
+        'inline-flex max-w-full overflow-x-auto gap-2 rounded-base border-2 border-black bg-background pl-1 pt-1 pr-2 pb-2 text-foreground shadow-[3px_3px_0_0_var(--pui-foreground)]'
       ),
     });
     def.rule({
@@ -37,14 +37,14 @@ const tabsList = definePrototype({
         read.get(props.appearance) === 'default' &&
         read.get(props.variant) === 'default' &&
         read.get(orientation) === 'horizontal',
-      style: tw('h-12 items-center'),
+      style: tw('h-14 items-center'),
     });
     def.rule({
       when: (read) =>
         read.get(props.appearance) === 'default' &&
         read.get(props.variant) === 'default' &&
         read.get(orientation) === 'vertical',
-      style: tw('h-fit shrink-0 flex-col items-stretch gap-1'),
+      style: tw('h-fit shrink-0 flex-col items-stretch'),
     });
     def.rule({
       when: (read) =>
