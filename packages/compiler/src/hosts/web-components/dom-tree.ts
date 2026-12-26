@@ -7,6 +7,7 @@ import {
   getOrigin,
   identifier as id,
   member,
+  property,
   withOrigin,
   withStyleVariables,
 } from '../../emit/typescript-ast.ts';
@@ -31,7 +32,20 @@ import {
   stmt,
   typeRef,
 } from './ast.ts';
-import { type WcHostState, elementsSupport, refuseWc } from './state.ts';
+import { type WcHostState, elementsSupport, NATIVE_CONTROL_INPUTS, refuseWc } from './state.ts';
+
+/** A child with a reflected input needs the complete props record in a single call. */
+function writeChildProps(child: ts.Identifier, props: readonly [string, ts.Expression][]) {
+  if (props.some(([name]) => NATIVE_CONTROL_INPUTS.has(name)))
+    return [
+      stmt(
+        call(member(child, 'setProps'), [
+          f.createObjectLiteralExpression(props.map(([name, value]) => property(name, value))),
+        ])
+      ),
+    ];
+  return props.map(([name, value]) => assign(member(child, name), value));
+}
 
 export interface LoweredDomView {
   readonly build: ts.Statement[];
@@ -463,9 +477,7 @@ export function lowerDomView(
                   f.createParenthesizedExpression(f.createAssignment(id(inner), entry.create))
                 )
               ),
-              ...entry.props.map(([propName, propExpr]) =>
-                assign(member(id(mountedChild), propName), propExpr)
-              ),
+              ...writeChildProps(id(mountedChild), entry.props),
               f.createIfStatement(id(mountChild), insertMountedChild)
             );
           } else {
@@ -623,9 +635,7 @@ export function lowerDomView(
             const childVar = names.take('child');
             patch.push(
               variable(childVar, call(member(id(group), 'claim'), [entry.key])),
-              ...entry.props.map(([propName, propExpr]) =>
-                assign(member(id(childVar), propName), propExpr)
-              )
+              ...writeChildProps(id(childVar), entry.props)
             );
             vars.push(childVar);
           }

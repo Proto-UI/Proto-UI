@@ -307,7 +307,10 @@ export async function mount(target, tree, log = []) {
         // A CustomEvent without a detail has null.
         if (e instanceof globalThis.CustomEvent) listen(e.detail ?? undefined);
       });
-    Object.assign(el, node.props);
+    // Initial and subsequent component props use the same channel. Assigning an
+    // IDL name directly targets the host element, including before connection.
+    if (node.props && typeof el.setProps === 'function') el.setProps(node.props);
+    else Object.assign(el, node.props);
     el.append(...(node.children ?? []).map(element));
     return el;
   };
