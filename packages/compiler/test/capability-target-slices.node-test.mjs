@@ -158,6 +158,47 @@ test('target analysis rejects unsupported callbacks and payloads before emission
   selected(boundary, 'flutter');
 });
 
+test('a warning handler cannot change an already checked view before emission', () => {
+  const ir = component({ kind: 'accessible', inputs: [input('busy', 'enabled')] });
+  assert.throws(
+    () =>
+      analyzeComponent(ir, 'flutter', () => {
+        ir.view.tag = 'section';
+      }),
+    /component changed during warning delivery/
+  );
+  const next = analyzeComponent(ir, 'flutter', () => {});
+  assert.equal(next.ir.view.tag, 'section');
+});
+
+test('uncached inputs are validated again after warnings without delivering them twice', () => {
+  const ir = component({ kind: 'accessible', inputs: [input('busy', 'enabled')] });
+  ir.extra = ir;
+  let delivered = 0;
+  const checked = analyzeComponent(ir, 'flutter', () => delivered++);
+  assert.equal(delivered, 1);
+  assert.deepEqual(checked.ir.capabilities[0].inputs, []);
+  assert.throws(
+    () =>
+      analyzeComponent(ir, 'flutter', () => {
+        ir.view = null;
+      }),
+    /field view must be an object/
+  );
+});
+
+test('uncached warning handlers cannot introduce an unreported omission', () => {
+  const ir = component({ kind: 'accessible', inputs: [input('busy', 'enabled')] });
+  ir.extra = ir;
+  assert.throws(
+    () =>
+      analyzeComponent(ir, 'flutter', () => {
+        ir.capabilities[0].meta = { relations: [{ key: 'describedBy', target: 'help' }] };
+      }),
+    /component changed during warning delivery/
+  );
+});
+
 test('capability metadata and target-specific input slices use the same analysis boundary', () => {
   // GPUI admits the roles AccessKit has; the generic role would drop the node from its tree.
   selected(component({ kind: 'accessible', meta: { role: 'checkbox' } }), 'gpui');
@@ -170,7 +211,23 @@ test('capability metadata and target-specific input slices use the same analysis
   const busy = component({ kind: 'accessible', inputs: [input('busy', 'enabled')] });
   selected(busy, 'gpui');
   const busyWarnings = [];
-  const loweredBusy = analyzeComponent(busy, 'flutter', (warning) => busyWarnings.push(warning));
+  const delivered = [];
+  const loweredBusy = analyzeComponent(busy, 'flutter', (warning, ...extra) => {
+    delivered.push(extra);
+    busyWarnings.push(warning);
+  });
+  assert.deepEqual(delivered, [[]]);
+  assert.notEqual(busyWarnings[0].source, source);
+  assert.deepEqual(busyWarnings[0].source, source);
+  assert.throws(() => busyWarnings[0].bindings.pop(), TypeError);
+  assert.throws(() => {
+    busyWarnings[0].source.start = 0;
+  }, TypeError);
+  assert.throws(() => loweredBusy.warnings.pop(), TypeError);
+  assert.throws(() => {
+    busyWarnings[0].message = 'erased';
+  }, TypeError);
+  assert.throws(() => analyzeComponent(busy, 'flutter'), /without its accessible busy/);
   assert.deepEqual(
     busyWarnings.map(({ code, category }) => [code, category]),
     [['host-unexpressed', 'host-limit']]

@@ -1012,7 +1012,15 @@ function dropUnusedFacts(
   const trim = <T extends ComponentBody>(body: T): T => {
     const warn = (fact: string, reason: string, source: SourceSpan) => {
       const detail = `${target} compiles this part without its ${fact}. ${reason}`;
-      warnings.push(new ComponentIRDiagnostic(HOST_UNEXPRESSED.code, source, detail, [body.id]));
+      const { file, start, end } = source;
+      const span = Object.freeze({ file, start, end });
+      const diagnostic = new ComponentIRDiagnostic(
+        HOST_UNEXPRESSED.code,
+        span,
+        detail,
+        Object.freeze([body.id])
+      );
+      warnings.push(Object.freeze(diagnostic));
     };
     const used = body.capabilities.filter((cap) => {
       const binding = realizations[cap.kind];
@@ -1110,8 +1118,29 @@ export function analyzeComponent(
   }
 ): LoweredUnit {
   const unit = lowerUnit(ir, target);
-  unit.warnings.forEach(onWarning);
-  return unit;
+  if (!unit.warnings.length) return unit;
+  const cached = analyzedUnits.get(ir)?.get(target);
+  for (const warning of unit.warnings) onWarning(warning);
+  const match = cached && standardPrototypes() && matchesInput(cached.shape);
+  if (match) return unit;
+  if (match === undefined) {
+    // Non-data and oversized inputs can still be valid. Recheck them without calling
+    // user code twice or emitting a result with new, undisclosed warnings.
+    const checked = lowerUnit(ir, target);
+    if (
+      checked.warnings.length === unit.warnings.length &&
+      checked.warnings.every((next, index) => {
+        const prior = unit.warnings[index]!;
+        return (
+          next.code === prior.code &&
+          next.message === prior.message &&
+          hasSameOwnKeys(next.bindings, prior.bindings)
+        );
+      })
+    )
+      return checked;
+  }
+  reject('ir-shape', ir.source, 'The component changed during warning delivery.', [ir.id]);
 }
 
 function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
@@ -1208,7 +1237,7 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
     ...result,
     target,
     description,
-    warnings,
+    warnings: Object.freeze(warnings),
     bodies,
     contextRequirements: contextRequirements(result.ir),
     readRoles: readRoles(result.ir, bodies),
@@ -1219,7 +1248,7 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
       units = new Map();
       analyzedUnits.set(ir, units);
     }
-    units.set(target, { shape, unit });
+    units.set(target, { shape, unit: Object.freeze(unit) });
   } else analyzedUnits.delete(ir);
   return unit;
 }
