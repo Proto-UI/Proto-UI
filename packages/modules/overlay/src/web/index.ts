@@ -223,7 +223,12 @@ class LayerStack {
     );
   }
 
-  #isLive = (l: Layer) => l.owner.isConnected && l.root.isConnected && l.read().open;
+  #isLive = (l: Layer) =>
+    l.owner.ownerDocument === this.doc &&
+    l.root.ownerDocument === this.doc &&
+    l.owner.isConnected &&
+    l.root.isConnected &&
+    l.read().open;
   top() {
     return [...this.layers].reverse().find(this.#isLive);
   }
@@ -294,6 +299,8 @@ function projectPortal(
 
 export class OverlaySurface {
   #layer?: Layer;
+  // Undefined starts a new opening. An adopted layer can have no opener (null).
+  #adoptedFocus?: HTMLElement | null;
   #holder?: HTMLElement;
   owner?: HTMLElement;
   #project?: () => void;
@@ -311,6 +318,7 @@ export class OverlaySurface {
     this.#project?.();
   }
   close() {
+    this.#adoptedFocus = undefined;
     this.#stop?.(true);
   }
   attach(
@@ -335,6 +343,7 @@ export class OverlaySurface {
       'abort',
       () => {
         this.#project = undefined;
+        this.#adoptedFocus = undefined;
         if (holder) holder.remove();
         else if (root.parentNode !== owner) owner.append(root);
       },
@@ -400,17 +409,17 @@ export class OverlaySurface {
         this.close();
         return;
       }
-      if (!frame.measurable || !owner.isConnected) return;
-      // Supersede any queued scroll frame because position is measured synchronously below.
-      cancelScrollFrame();
       const doc: LayerDocument = root.ownerDocument;
       const win = doc.defaultView;
-      const adopted = Boolean(life && (activeDoc !== doc || activeWin !== win));
-      const priorFocus = adopted ? this.#layer?.previous : undefined;
-      if (adopted) {
+      // Retire the old document even when the destination cannot be measured yet.
+      if (life && (activeDoc !== doc || activeWin !== win)) {
+        this.#adoptedFocus = this.#layer?.previous ?? null;
         this.#stop?.(false);
         if (signal.aborted) return;
       }
+      if (!frame.measurable || !owner.isConnected) return;
+      // Supersede any queued scroll frame because position is measured synchronously below.
+      cancelScrollFrame();
       if (!life) {
         life = new AbortController();
         activeDoc = doc;
@@ -422,11 +431,12 @@ export class OverlaySurface {
           regions,
           read,
           dismiss,
-          previous: priorFocus ?? activeEl(doc),
+          previous: this.#adoptedFocus === undefined ? activeEl(doc) : this.#adoptedFocus,
         };
         this.#layer = layer;
         stack.add(layer);
-        entering = !adopted;
+        entering = this.#adoptedFocus === undefined;
+        this.#adoptedFocus = undefined;
         tabIndex = root.getAttribute('tabindex');
         styles = styleNames.map((k) => root.style.getPropertyValue(k));
         if (inputs.scope && tabIndex === null) root.tabIndex = -1;
