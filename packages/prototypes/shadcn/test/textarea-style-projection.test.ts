@@ -201,6 +201,6 @@ describe('production shared Textarea paint', () => {
           ]);
         },
       })
-    ).toThrow(/Unknown|Unsupported/);
+    ).toThrow(/expected enum|Unknown|Unsupported/);
   });
 });

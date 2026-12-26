@@ -877,15 +877,11 @@ String protoPreference(BuildContext context, String key) {
   final media = MediaQuery.maybeOf(context);
   if (media == null) return 'unknown';
   return switch (key) {
-    'preference.reducedMotion' =>
-      media.disableAnimations ? 'reduce' : 'no-preference',
+    'preference.reducedMotion' => media.disableAnimations ? 'reduce' : 'no-preference',
     'preference.contrast' => media.highContrast ? 'more' : 'no-preference',
-    'preference.colorScheme' =>
-      media.platformBrightness == Brightness.dark ? 'dark' : 'light',
+    'preference.colorScheme' => media.platformBrightness == Brightness.dark ? 'dark' : 'light',
     'preference.controlProfile' => switch (defaultTargetPlatform) {
-      TargetPlatform.macOS ||
-      TargetPlatform.windows ||
-      TargetPlatform.linux => 'fine',
+      TargetPlatform.macOS || TargetPlatform.windows || TargetPlatform.linux => 'fine',
       _ => 'coarse',
     },
     'preference.viewport' => media.size.width >= 768 ? 'wide' : 'compact',

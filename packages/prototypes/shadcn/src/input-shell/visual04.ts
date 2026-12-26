@@ -10,7 +10,8 @@ export function setupInputShellControlPaint04(def: Definition, disabled: ReadHan
   const style = setupShadcnStyleSelection04(def, 'new-york-v4');
   const viewport = def.meta.preference('preference.viewport');
   def.rule({ when: () => true, style: tw(CONTROL_BASE) });
-  for (const id of SHADCN_STYLE_IDS) {
+  for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+    const id = SHADCN_STYLE_IDS[i]!;
     def.rule({
       when: (r) => r.get(style) === id,
       style: tw(INPUT_SHELL_CONTROL_PROFILES[id]),

@@ -10,7 +10,9 @@ export function setupInputVisual04(
     readonly disabled: ReadHandle<boolean>;
     readonly focusVisible: ReadHandle<boolean>;
   },
-  invalid?: ReadHandle<boolean>,
+  invalid:
+    | { readonly kind: 'none' }
+    | { readonly kind: 'some'; readonly value: ReadHandle<boolean> } = { kind: 'none' },
   fieldControl = false
 ) {
   const style = setupShadcnStyleSelection04(def, 'nova');
@@ -31,20 +33,22 @@ export function setupInputVisual04(
     when: () => true,
     style: tw('placeholder:text-muted-foreground'),
   });
-  for (const profile of SHADCN_STYLE_IDS) {
+  for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+    const profile = SHADCN_STYLE_IDS[i]!;
     def.rule({
       when: (read) => read.get(style) === profile,
       style: tw(INPUT_SURFACE[profile]),
     });
-    if (invalid === undefined) {
+    if (invalid.kind === 'none') {
       def.rule({
         when: (read) => read.get(style) === profile && read.get(state.focusVisible),
         style: tw(INPUT_FOCUS[profile]),
       });
     } else {
+      const invalidState = invalid.value;
       def.rule({
         when: (read) =>
-          read.get(style) === profile && read.get(state.focusVisible) && !read.get(invalid),
+          read.get(style) === profile && read.get(state.focusVisible) && !read.get(invalidState),
         style: tw(INPUT_FOCUS[profile]),
       });
     }
@@ -54,14 +58,15 @@ export function setupInputVisual04(
         profile === 'lyra' ? 'text-xs' : profile === 'mira' ? 'text-xs leading-relaxed' : 'text-sm'
       ),
     });
-    if (invalid !== undefined) {
+    if (invalid.kind === 'some') {
+      const invalidState = invalid.value;
       def.rule({
-        when: (read) => read.get(style) === profile && read.get(invalid),
+        when: (read) => read.get(style) === profile && read.get(invalidState),
         style: tw(INPUT_INVALID[profile]),
       });
       def.rule({
         when: (read) =>
-          read.get(style) === profile && read.get(invalid) && read.get(colorScheme) === 'dark',
+          read.get(style) === profile && read.get(invalidState) && read.get(colorScheme) === 'dark',
         style: tw(
           profile === 'sera'
             ? 'border-b-destructive/50'
@@ -73,7 +78,7 @@ export function setupInputVisual04(
       if (profile === 'new-york-v4') {
         def.rule({
           when: (read) =>
-            read.get(style) === profile && read.get(invalid) && read.get(state.focusVisible),
+            read.get(style) === profile && read.get(invalidState) && read.get(state.focusVisible),
           style: tw('ring-3'),
         });
       }
@@ -87,31 +92,17 @@ export function setupInputVisual04(
     when: (read) => read.get(state.focusVisible),
     style: tw('forced-colors-focus-outline'),
   });
-  for (const profile of [
-    'vega',
-    'nova',
-    'maia',
-    'lyra',
-    'mira',
-    'luma',
-    'rhea',
-    'new-york-v4',
-  ] as const) {
+  for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+    const profile = SHADCN_STYLE_IDS[i]!;
+    if (profile === 'sera') continue;
     def.rule({
       when: (read) => read.get(style) === profile && read.get(colorScheme) === 'dark',
       style: tw('bg-input/30'),
     });
   }
-  for (const profile of [
-    'vega',
-    'nova',
-    'maia',
-    'lyra',
-    'mira',
-    'luma',
-    'rhea',
-    'new-york-v4',
-  ] as const) {
+  for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+    const profile = SHADCN_STYLE_IDS[i]!;
+    if (profile === 'sera') continue;
     def.rule({
       when: (read) => read.get(style) === profile && read.get(state.disabled),
       style: tw('bg-input/50'),

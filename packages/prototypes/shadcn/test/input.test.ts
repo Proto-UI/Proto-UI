@@ -185,7 +185,49 @@ describe('prototypes/shadcn: input', () => {
   });
 
   it('emits base-nova geometry and the combined dark-disabled palette through the real CSS path', async () => {
+    // Wait for prior test elements to finish their microtask teardown so the
+    // shared document color-scheme hub reconnects cleanly under our observer.
+    await flush();
     const previousTheme = document.documentElement.dataset.theme;
+    // happy-dom 15.11 holds MutationObserver listener callbacks behind a WeakRef
+    // without a strong owner, so V8 GC can drop notifications mid-test. Keep a
+    // deterministic attribute observer on documentElement for this test.
+    const rootObservers = new Set<MutationCallback>();
+    const OriginalMutationObserver = window.MutationObserver;
+    class StableRootMutationObserver {
+      private readonly cb: MutationCallback;
+      private observingRoot = false;
+      private inner: MutationObserver | undefined;
+      constructor(cb: MutationCallback) {
+        this.cb = cb;
+      }
+      observe(target: Node, options?: MutationObserverInit) {
+        if (target === document.documentElement) {
+          this.observingRoot = true;
+          rootObservers.add(this.cb);
+          return;
+        }
+        this.inner = new OriginalMutationObserver(this.cb);
+        this.inner.observe(target, options);
+      }
+      disconnect() {
+        if (this.observingRoot) {
+          this.observingRoot = false;
+          rootObservers.delete(this.cb);
+        }
+        this.inner?.disconnect();
+      }
+      takeRecords(): MutationRecord[] {
+        return this.inner?.takeRecords() ?? [];
+      }
+    }
+    vi.stubGlobal('MutationObserver', StableRootMutationObserver);
+    const setRootTheme = (theme: 'light' | 'dark') => {
+      document.documentElement.dataset.theme = theme;
+      queueMicrotask(() => {
+        for (const cb of [...rootObservers]) cb([], {} as MutationObserver);
+      });
+    };
     document.documentElement.dataset.theme = 'light';
     const el = document.createElement('shadcn-input-root');
     document.body.appendChild(el);
@@ -217,7 +259,7 @@ describe('prototypes/shadcn: input', () => {
         'bg-input/50',
         'background-color: color-mix(in oklab, var(--pui-input) 50%, transparent);'
       );
-      document.documentElement.dataset.theme = 'dark';
+      setRootTheme('dark');
       await vi.waitFor(() => expect(styleContains(target, 'bg-input/80')).toBe(true));
       expectPalette(
         'bg-input/80',
@@ -229,7 +271,7 @@ describe('prototypes/shadcn: input', () => {
         'bg-input/30',
         'background-color: color-mix(in oklab, var(--pui-input) 30%, transparent);'
       );
-      document.documentElement.dataset.theme = 'light';
+      setRootTheme('light');
       await vi.waitFor(() => expect(styleContains(target, 'bg-transparent')).toBe(true));
       expectPalette('bg-transparent', 'background-color: transparent;');
 
@@ -245,6 +287,8 @@ describe('prototypes/shadcn: input', () => {
       }
     } finally {
       el.remove();
+      await flush();
+      vi.unstubAllGlobals();
       if (previousTheme === undefined) delete document.documentElement.dataset.theme;
       else document.documentElement.dataset.theme = previousTheme;
     }

@@ -322,10 +322,11 @@ const targets = {
         `${library}/slider/value`,
       ]),
       ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root`,
         `${library}/textarea/root`,
       ]),
+      'shadcn/input-shell/control',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/label/root`
       ),
@@ -464,7 +465,7 @@ const targets = {
       ]),
     ],
     warns: [
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
         `${library}/input/root describedBy`,
         `${library}/input/root minLength`,
@@ -473,6 +474,9 @@ const targets = {
         `${library}/textarea/root minLength`,
         `${library}/textarea/root wrap`,
       ]),
+      'shadcn/input-shell/control labelledBy',
+      'shadcn/input-shell/control describedBy',
+      'shadcn/input-shell/control minLength',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/meter/root labelledBy`,
         `${library}/meter/root meter`,
@@ -619,7 +623,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 490;
+const partCount = 493;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

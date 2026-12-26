@@ -16,12 +16,7 @@ import * as contextMenu from '../src/context-menu';
 import * as menubar from '../src/menubar';
 import * as navigation from '../src/navigation-menu';
 import * as dropdown from '../src/dropdown';
-import {
-  inputShell,
-  inputShellControl,
-  bindInputShellControl,
-  type InputShellControlExposes,
-} from '../src/input-shell';
+import { inputShell, inputShellControl, bindInputShellControl } from '../src/input-shell';
 
 for (const prototype of [
   styleScope,
@@ -354,7 +349,7 @@ describe('source-bound search and menu profiles', () => {
       editor.focus();
       editor.setSelectionRange(1, 5);
       await flush();
-      expect((control.getExposes() as InputShellControlExposes).focusVisible.get()).toBe(true);
+      expect(control.getExposes().focusVisible.get()).toBe(true);
       for (const profile of profiles) {
         setElementProps(scope, { styleProfile: profile.id });
         await flush();
