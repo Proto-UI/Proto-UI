@@ -247,13 +247,18 @@ const TABS_TRIGGER_PUBLIC = {
   exposeMethods: ['activate', 'focusSelf'],
 } as const;
 const TABS_CONTENT_KEYS = ['value', 'keepMounted', 'styleProjection'] as const;
-const TABS_CONTENT_PUBLIC = { exposeReadKeys: ['value', 'current', 'hidden'] } as const;
+// Presence owns an inner panel. Its outer element must not leave a flex item
+// behind when the panel detaches or stays mounted with its hidden style.
+const TABS_CONTENT_PUBLIC = {
+  defaultDisplay: 'contents',
+  exposeReadKeys: ['value', 'current', 'hidden'],
+} as const;
 
 type CompiledWcRegistration = {
   readonly ctor: CustomElementConstructor;
   readonly propKeys: readonly string[];
   /** Only for an element that draws its root as a child, and so has no display of its own. */
-  readonly defaultDisplay?: 'block' | 'inline-block';
+  readonly defaultDisplay?: 'block' | 'inline-block' | 'contents';
   readonly supportsAssociations?: boolean;
   readonly exposeReadKeys?: readonly string[];
   readonly exposeMethods?: readonly string[];
@@ -265,6 +270,7 @@ function product<T extends HTMLElement & { setProps(props: never): void }>(
   ctor: new () => T,
   propKeys: readonly (keyof Parameters<NoInfer<T>['setProps']>[0] & string)[],
   surface?: {
+    defaultDisplay?: CompiledWcRegistration['defaultDisplay'];
     supportsAssociations?: 'instanceAssociations' extends keyof Parameters<
       NoInfer<T>['setProps']
     >[0]

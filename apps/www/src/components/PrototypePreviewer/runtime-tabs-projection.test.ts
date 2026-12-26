@@ -58,6 +58,12 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
     cleanups.push(rendered.destroy);
     const tabs = [...host.querySelectorAll<HTMLElement>('[role=tab]')];
     await vi.waitFor(() => expect(tabs[0]!.getAttribute('aria-selected')).toBe('true'));
+    if (family === 'brutalist' || family === 'duostrap') {
+      const panels = [...host.querySelectorAll<HTMLElement>(`wc-${family}-tabs-content`)];
+      expect(panels).toHaveLength(tabs.length);
+      for (const panel of panels) expect(panel.style.display).toBe('contents');
+      expect(panels[0]!.querySelector('[role=tabpanel] [data-projection-content]')).toBeTruthy();
+    }
     expect(composition.restoreFocus(PROJECTION_FOCUS_KEYS.runtime)).toBe(true);
     await vi.waitFor(() => expect(document.activeElement).toBe(tabs[0]));
     tabs[1]!.click();

@@ -110,11 +110,10 @@ describe('Tabs actual DemoSpec registration', () => {
           expect(root.value).not.toBe(initial);
           expect(tabs[1]!.getAttribute('aria-selected')).toBe('true');
           // Inactive content detaches its view until its trigger is selected.
-          const panel = root.querySelector<InstanceType<typeof Content>>(
-            '[role=tabpanel]:not([hidden])'
-          )!;
-          expect(panel).toBeInstanceOf(Content);
-          expect(panel.value).toBe(root.value);
+          const panel = root.querySelector<HTMLElement>('[role=tabpanel]:not([hidden])')!;
+          const content = panel.closest<InstanceType<typeof Content>>(`wc-${family}-tabs-content`)!;
+          expect(content).toBeInstanceOf(Content);
+          expect(content.value).toBe(root.value);
           expect(tabs[1]!.getAttribute('aria-controls')).toBe(panel.id);
           expect(panel.getAttribute('aria-labelledby')).toBe(tabs[1]!.id);
           if (indicator) {
