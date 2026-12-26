@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runComponentPasses } from '../src/passes.ts';
+import { planComponentPasses } from '../src/passes.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { TARGET_DESCRIPTIONS } from '../src/target-description.ts';
 import { PROTO_TARGETS } from '../src/ir.ts';
@@ -18,16 +18,38 @@ test('a missing prerequisite or duplicate fact rejects the plan before any rewri
     },
   };
   const later = { id: 'later', requires: ['expanded'], produces: 'segments', run: ({ ir }) => ir };
-  assert.throws(
-    () => runComponentPasses(flutterTransactionProbe(), [first, later]),
-    /requires expanded/
-  );
+  assert.throws(() => planComponentPasses([first, later]), /requires expanded/);
   assert.equal(ran, false);
   assert.throws(
-    () => runComponentPasses(flutterTransactionProbe(), [first, { ...first, id: 'duplicate' }]),
+    () => planComponentPasses([first, { ...first, id: 'duplicate' }]),
     /overwrite fact domains/
   );
   assert.equal(ran, false);
+});
+
+test('a rewrite cannot replace an already checked downstream operation or its prerequisites', () => {
+  const later = {
+    id: 'copy',
+    requires: ['domains'],
+    produces: 'occurrences',
+    run: ({ ir }) => ({ ...ir, name: 'CheckedCopy' }),
+  };
+  const plan = planComponentPasses([
+    {
+      id: 'prepare',
+      requires: ['semantic'],
+      produces: 'domains',
+      run: ({ ir }) => {
+        later.requires[0] = 'segments';
+        later.run = ({ ir }) => ({ ...ir, name: 'UncheckedCopy' });
+        return ir;
+      },
+    },
+    later,
+  ]);
+  const result = plan(flutterTransactionProbe());
+  assert.equal(result.ir.name, 'CheckedCopy');
+  assert.deepEqual(result.passes[1].requires, ['domains']);
 });
 
 test('invalid output stops at its producing pass before a downstream pass executes', () => {
@@ -65,7 +87,7 @@ test('invalid output stops at its producing pass before a downstream pass execut
     },
   };
   assert.throws(
-    () => runComponentPasses(flutterTransactionProbe(), [broken, downstream]),
+    () => planComponentPasses([broken, downstream])(flutterTransactionProbe()),
     /unknown|Unknown/
   );
   assert.equal(reached, false);
@@ -84,10 +106,7 @@ test('analysis owns statement identities and cannot precede another rewrite', ()
     produces: 'domains',
     run: ({ ir }) => ir,
   };
-  assert.throws(
-    () => runComponentPasses(flutterTransactionProbe(), [analyze, rewrite]),
-    /invalidate identity-bound/
-  );
+  assert.throws(() => planComponentPasses([analyze, rewrite]), /invalidate identity-bound/);
 });
 
 test('all targets finish the checked pipeline with host analysis for the selected target', () => {

@@ -21,13 +21,13 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 | Analysis and selection | `middle.ts: analyzeComponent` | Reachability, execution decisions, publication cells, observer plans, task plans and Rust last-use facts |
 | Source emission | `emit/*` | Shared TypeScript AST modules for admitted React and Vue owners, plus remaining host shells |
 
-`analyzeComponent` declares the pass plan. Before running a rewrite, `runComponentPasses` checks each pass's prerequisites and produced fact.
+`planComponentPasses` binds each rewrite to its checked prerequisites and result. Each run owns its target, warnings and body facts.
 
 - Duplicate pass identities, missing prerequisites and overwriting an existing fact are errors.
 - The runner verifies the initial IR and every rewritten result, rebuilding expression types at each boundary.
 - Semantic, expanded and realized IR have distinct validation modes. Invalid output stops before a downstream pass or emitter.
 
-Host analysis is terminal because task splits, publication selections and native last-use facts refer to exact statement and expression objects. A later rewrite is rejected rather than leaving stale identity-bound facts. The returned unit records its executed pass trace for diagnostics and tests.
+Host analysis runs last. Task splits, publication choices and native last-use facts refer to specific statement and expression objects. Further rewrites would invalidate them. Each unit records the pass trace for diagnostics and tests.
 
 ### Language and host ownership
 
