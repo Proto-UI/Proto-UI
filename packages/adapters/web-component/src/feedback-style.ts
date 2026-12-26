@@ -58,11 +58,8 @@ export function createOwnedTwTokenApplier(
   let owned = new Set<string>();
 
   const apply = (nextTokens: string[]) => {
-    const nextList = normalizeTokens(nextTokens);
-    const nextSet = new Set<string>(nextList);
-
-    applyOwnedStyleTokens(host, source, nextList);
-    owned = nextSet;
+    const next = applyOwnedStyleTokens(host, source, nextTokens);
+    owned = new Set(next);
     hooks.onChange?.();
   };
 
@@ -78,13 +75,10 @@ export function createOwnedTwTokenApplier(
 }
 
 function normalizeTokens(tokens: readonly string[]) {
-  const out: string[] = [];
-  const seen = new Set<string>();
+  const out = new Set<string>();
   for (const token of tokens) {
     const normalized = (token ?? '').trim();
-    if (!normalized || seen.has(normalized)) continue;
-    seen.add(normalized);
-    out.push(normalized);
+    if (normalized) out.add(normalized);
   }
   return out;
 }
@@ -105,12 +99,13 @@ function applyOwnedStyleTokens(el: HTMLElement, source: unknown, tokens: readonl
   };
   const { owners } = ownership;
   const previouslyOwned = collectOwnedTokens(owners);
-  const normalized = new Set(normalizeTokens(tokens));
+  const normalized = normalizeTokens(tokens);
   if (normalized.size > 0) owners.set(source, normalized);
   else owners.delete(source);
   ownedTokensByHost.set(el, ownership);
   rewriteStyleAttribute(el, ownership, previouslyOwned);
   if (owners.size === 0) ownedTokensByHost.delete(el);
+  return normalized;
 }
 
 function clearOwnedStyleTokens(el: HTMLElement, source: unknown) {
@@ -124,6 +119,7 @@ function clearOwnedStyleTokens(el: HTMLElement, source: unknown) {
 }
 
 function collectOwnedTokens(owners: Map<unknown, Set<string>>) {
+  if (owners.size === 1) return owners.values().next().value!;
   const out = new Set<string>();
   for (const tokens of owners.values()) {
     for (const token of tokens) out.add(token);
@@ -137,23 +133,14 @@ function rewriteStyleAttribute(
   previouslyOwned: ReadonlySet<string>
 ) {
   const current = normalizeTokens((el.getAttribute(PUI_STYLE_ATTR) ?? '').split(/\s+/));
-  const external = current.filter(
-    (token) => !previouslyOwned.has(token) || ownership.external.has(token)
-  );
+  for (const token of current) {
+    if (previouslyOwned.has(token) && !ownership.external.has(token)) current.delete(token);
+  }
   // An overlapping adapter contribution does not acquire an external token.
   // Reconcile against the current attribute so external removals stay removed.
-  ownership.external.clear();
-  for (const token of external) ownership.external.add(token);
-  const next = [...external];
-  const seen = new Set(next);
-
+  ownership.external = new Set(current);
   for (const tokens of ownership.owners.values()) {
-    for (const token of tokens) {
-      if (seen.has(token)) continue;
-      seen.add(token);
-      next.push(token);
-    }
+    for (const token of tokens) current.add(token);
   }
-
-  setStyleAttribute(el, next);
+  setStyleAttribute(el, [...current]);
 }

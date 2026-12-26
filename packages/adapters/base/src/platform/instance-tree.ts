@@ -519,6 +519,16 @@ export function createInstanceTreeMarkers(
   }
 
   function isLogicalEventRouteCandidate(root: HTMLElement, targets: EventTarget[]): boolean {
+    // 首个节点自身就是触发器时，解析器只可能接受它自己的 token，
+    // 或拒绝非 surface 命中。每次读取当前绑定，不能跨派发缓存 Event。
+    const first = targets[0];
+    if (first !== root && isHtmlElement(first)) {
+      const hit = TOKEN_BY_INSTANCE.get(first);
+      if (hit && TRIGGER_TOKENS.has(hit)) {
+        const owner = TOKEN_BY_INSTANCE.get(root);
+        if (owner && owner !== hit) return false;
+      }
+    }
     // Native composedPath already contains the physical ancestors. Only a
     // logical link diverging from that path can reach an unrelated root.
     // Nothing is retained across calls: synchronous reparenting stays visible.

@@ -41,7 +41,21 @@ const EXACT_GROUPS_V0: ReadonlyMap<string, string> = /* @__PURE__ */ (() => {
   return map;
 })();
 
+// 组名仅取决于 token。限制条目数与长度，避免动态任意值长期占用内存。
+const groupKeys = new Map<string, string>();
+
 export function getSemanticGroupKeyV0(token: string): string {
+  const cached = groupKeys.get(token);
+  if (cached !== undefined) return cached;
+  const key = classifyGroup(token);
+  if (typeof token === 'string' && token.length <= 128) {
+    if (groupKeys.size >= 1024) groupKeys.clear();
+    groupKeys.set(token, key);
+  }
+  return key;
+}
+
+function classifyGroup(token: string): string {
   const exact = EXACT_GROUPS_V0.get(token);
   if (exact) return exact;
   if (/^font-(normal|medium|semibold|bold|black|\[100\])$/.test(token)) return 'font weight';

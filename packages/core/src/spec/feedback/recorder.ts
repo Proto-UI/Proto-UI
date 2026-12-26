@@ -22,6 +22,23 @@ type PatchEntry =
       kind: 'suppress';
     };
 
+// 只复用通过作者校验的不可变 Rule 条目。每次注册仍有独立的 chunk 和撤销句柄。
+const ruleEntries = new Map<string, RootStyleEntry>();
+
+function authorEntry(token: string, origin: RootStyleOrigin): RootStyleEntry {
+  if (origin === 'rule') {
+    const cached = ruleEntries.get(token);
+    if (cached) return cached;
+  }
+  assertTwTokenV0(token, 'feedback.style.use');
+  const entry = resolveRootStyleEntry(token, origin);
+  if (origin === 'rule' && token.length <= 128) {
+    if (ruleEntries.size >= 1024) ruleEntries.clear();
+    ruleEntries.set(token, entry);
+  }
+  return entry;
+}
+
 export class FeedbackStyleRecorder {
   private chunks = new Set<readonly RootStyleEntry[]>();
   private runtimePatch = new Map<string, PatchEntry>();
@@ -39,19 +56,13 @@ export class FeedbackStyleRecorder {
   }
 
   private recordAuthorHandles(handles: StyleHandle[], origin: RootStyleOrigin): UnUse {
-    // flatten & validate
-    const flattened: string[] = [];
+    const entries: RootStyleEntry[] = [];
     for (const h of handles) {
       if (!h || h.kind !== 'tw' || !Array.isArray(h.tokens)) {
         throw new Error(`[feedback] unsupported style handle in v0`);
       }
-      for (const t of h.tokens) {
-        assertTwTokenV0(t, 'feedback.style.use');
-        flattened.push(t);
-      }
+      for (const t of h.tokens) entries.push(authorEntry(t, origin));
     }
-
-    const entries = flattened.map((t) => resolveRootStyleEntry(t, origin));
     this.chunks.add(entries);
     return () => {
       this.chunks.delete(entries);

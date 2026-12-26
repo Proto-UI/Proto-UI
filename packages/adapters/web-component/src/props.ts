@@ -167,6 +167,7 @@ function syncOwnedSurfaceClasses(binding: SurfaceBinding, value: unknown) {
   binding.classTarget = target;
   if (!target) return;
 
+  if (!value && !binding.ownedClasses.size) return;
   const next = normalizeClassTokens(value);
   for (const token of binding.ownedClasses) {
     if (!next.has(token)) target.classList.remove(token);
@@ -218,6 +219,12 @@ function syncOwnedSurfaceStyles(binding: SurfaceBinding, value: unknown) {
       style.value !== '' &&
       currentValue === style.value &&
       currentPriority === style.priority;
+    if (
+      unchangedCustomProperty &&
+      owned?.appliedValue === currentValue &&
+      owned.appliedPriority === currentPriority
+    )
+      continue;
     if (!unchangedCustomProperty) {
       target.style.setProperty(property, style.value, style.priority);
     }
