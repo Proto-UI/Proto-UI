@@ -2,6 +2,7 @@ import {
   createAnatomyFamily as createCoreAnatomyFamily,
   type AnatomyCardinality,
   type AnatomyFamilyDecl,
+  type AnatomyOrderView,
   type AnatomyPartView,
 } from './anatomy.ts';
 import type { AuthoringPreferenceKey } from './authoring-contract.ts';
@@ -9,6 +10,7 @@ import { isCoreHandle } from './handle.ts';
 import { equalValues } from './internal/value-equality.ts';
 import type {
   AnatomyFamily,
+  AnatomyOrder,
   FocusRequestOptions,
   KeyFacts,
   Option,
@@ -323,23 +325,128 @@ export function computeTableCellCoordinates(
   });
 }
 
+function readExpose(part: AnatomyPartView, name: string): unknown {
+  const exposed = part.getExpose(name);
+  if (
+    exposed &&
+    typeof exposed === 'object' &&
+    typeof (exposed as { get?: unknown }).get === 'function'
+  )
+    return (exposed as { get(): unknown }).get();
+  return exposed;
+}
+
+export function createAnatomyOrder({
+  getOrder,
+  isCleanup,
+  claimedRoles,
+  stage,
+  snapshot,
+  check,
+}: {
+  getOrder: () => AnatomyOrderView | undefined;
+  isCleanup: () => boolean;
+  claimedRoles: ReadonlyMap<object, string>;
+  stage: (effect: () => void) => void;
+  snapshot: (value: unknown) => unknown;
+  check: () => void;
+}): AnatomyOrder {
+  return Object.freeze<AnatomyOrder>({
+    partsOf<R extends PartRoles, K extends keyof R & string>(family: AnatomyFamily<R>, role: K) {
+      check();
+      const roles = getAnatomyRoles(family);
+      if (!roles || !Object.hasOwn(roles, role))
+        throw new TypeError(`[Authoring] unknown anatomy role ${String(role)}`);
+      // A view or part can already be detached from its logical anatomy domain
+      // while its lifecycle cleanup still releases owned Root contributions.
+      const order = getOrder() as
+        | {
+            partsOf(
+              family: AnatomyFamily<R>,
+              role: K,
+              options?: { missing: 'empty' }
+            ): readonly AnatomyPartView[];
+          }
+        | undefined;
+      const rawParts =
+        order?.partsOf(family, role, isCleanup() ? { missing: 'empty' } : undefined) ?? [];
+      return wrapOrderedParts<R[K]>(rawParts, stage, snapshot, check);
+    },
+    indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
+      check();
+      const role = claimedRoles.get(family);
+      if (!role) throw new Error('[Authoring] anatomy.order.indexOfSelf requires a claimed role');
+      return getOrder()?.indexOfSelf(family, role) ?? -1;
+    },
+    idOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
+      check();
+      const role = claimedRoles.get(family);
+      if (!role) throw new Error('[Authoring] anatomy.order.idOfSelf requires a claimed role');
+      const idx = getOrder()?.indexOfSelf(family, role) ?? -1;
+      if (idx < 0) return '';
+      const rawParts = getOrder()?.partsOf(family, role) ?? [];
+      const selfPart = rawParts[idx];
+      return selfPart ? partIdOf(selfPart) : '';
+    },
+    tableCell<
+      R extends PartRoles,
+      RowRole extends keyof R & string,
+      CellRole extends keyof R & string,
+    >(
+      family: AnatomyFamily<R>,
+      options: {
+        rowRole: RowRole;
+        cellRole: CellRole;
+        rowIdState: string;
+        rowSpanState?: string;
+        columnSpanState?: string;
+      },
+      cellIndex: number
+    ) {
+      check();
+      if (!claimedRoles.has(family))
+        throw new Error('[Authoring] anatomy.order.tableCell requires a claimed family');
+      const roles = getAnatomyRoles(family);
+      if (!roles || !options || !Object.hasOwn(roles, options.rowRole))
+        throw new TypeError(`[Authoring] unknown anatomy rowRole ${String(options?.rowRole)}`);
+      if (!Object.hasOwn(roles, options.cellRole))
+        throw new TypeError(`[Authoring] unknown anatomy cellRole ${String(options?.cellRole)}`);
+      const cellStates = roles[options.cellRole]?.states;
+      for (const [field, expected] of [
+        ['rowIdState', 'string'],
+        ['rowSpanState', 'number'],
+        ['columnSpanState', 'number'],
+      ] as const) {
+        const name = options[field];
+        if (name === undefined && field !== 'rowIdState') continue;
+        if (!cellStates || cellStates[name!] !== expected)
+          throw new TypeError(
+            `[Authoring] anatomy.order.tableCell ${field} ${String(name)} must be a ${expected} state`
+          );
+      }
+      const rawRows = getOrder()?.partsOf(family, options.rowRole) ?? [];
+      const rawCells = getOrder()?.partsOf(family, options.cellRole) ?? [];
+      return computeTableCellCoordinates(
+        rawRows.map((row) => ({ id: partIdOf(row) })),
+        rawCells.map((cell) => ({
+          rowId: String(readExpose(cell, options.rowIdState) ?? ''),
+          rowSpan: options.rowSpanState ? Number(readExpose(cell, options.rowSpanState)) : 1,
+          columnSpan: options.columnSpanState
+            ? Number(readExpose(cell, options.columnSpanState))
+            : 1,
+        })),
+        cellIndex
+      );
+    },
+  });
+}
+
 export function wrapOrderedParts<R extends PartRole>(
   rawParts: readonly AnatomyPartView[],
   stage: (effect: () => void) => void,
   snapshot: (value: unknown) => unknown,
   check: () => void = () => undefined
 ): OrderedParts<R> {
-  function readExpose(part: AnatomyPartView, name: string): unknown {
-    const exposed = part.getExpose(name);
-    if (
-      exposed &&
-      typeof exposed === 'object' &&
-      typeof (exposed as { get?: unknown }).get === 'function'
-    )
-      return (exposed as { get(): unknown }).get();
-    return exposed;
-  }
-
   function wrapView(part: AnatomyPartView): PartView<R> {
     const partId = partIdOf(part);
     return Object.freeze({
