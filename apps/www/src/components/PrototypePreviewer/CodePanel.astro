@@ -153,19 +153,22 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
 
     {
       collapsible && (
-        <Button
-          data-site-button
-          data-site-control-family={effectiveControlFamily}
-          data-variant="outline"
-          data-size="sm"
-          class="absolute inset-0 m-auto w-fit z-10"
-          data-code-toggle
-          hidden
-          aria-expanded="false"
-          aria-label={expandLabel}
-        >
-          {expandLabel}
-        </Button>
+        <div class="code-panel__toggle-dock">
+          <Button
+            data-site-button
+            data-site-control-family={effectiveControlFamily}
+            data-variant="outline"
+            data-size="sm"
+            data-site-glass
+            class="code-panel__pill"
+            data-code-toggle
+            hidden
+            aria-expanded="false"
+            aria-label={expandLabel}
+          >
+            {expandLabel}
+          </Button>
+        </div>
       )
     }
   </div>
@@ -177,6 +180,8 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
           data-site-control-family={effectiveControlFamily}
           data-variant="outline"
           data-size="sm"
+          data-site-glass
+          class="code-panel__pill"
           data-code-collapse
           aria-expanded="true"
           aria-label={collapseLabel}
@@ -282,6 +287,19 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
   .code-panel__collapsed-guard[hidden] {
     display: none;
   }
+  .code-panel__toggle-dock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.625rem;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  [data-code-shell][data-code-expanded='true'] .code-panel__toggle-dock {
+    display: none;
+  }
   .code-panel__collapse-bar {
     display: flex;
     justify-content: center;
@@ -289,6 +307,20 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
   }
   .code-panel__collapse-bar[hidden] {
     display: none;
+  }
+  [data-code-shell] .code-panel__pill {
+    width: max-content;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    padding: 0.3125rem 0.875rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
+    pointer-events: auto;
   }
   [data-code-scroll-ready] [data-code-scroll-viewport] .proto-previewer__code {
     box-sizing: border-box;
