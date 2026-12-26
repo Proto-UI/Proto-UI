@@ -393,7 +393,6 @@ export const SHADCN_STYLE_TOKENS: string[] = [
   'data-[position=top-right]:right-6',
   'data-[position=top-right]:top-6',
   'data-[pressed]:bg-muted',
-  'data-[pressed]:not-[data-disabled]:translate-y-px',
   'data-[pressed]:shadow-none',
   'data-[range-end]:not-[data-range-start]:rounded-none',
   'data-[range-end]:not-[data-range-start]:rounded-r-[var(--pui-radius-2xl)]',
