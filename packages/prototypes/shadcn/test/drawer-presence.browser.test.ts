@@ -11,23 +11,24 @@ import {
   renderProtoStyleTokenCss,
 } from '../../../cli/src/services/proto-style-css';
 import { collectProtoStyleTokensFromFiles } from '../../../cli/src/services/prototype-style-tokens';
-import { DRAWER_PRESENCE_SOURCE_FILES } from './fixtures/drawer-presence-sources';
-let browser: Awaited<ReturnType<typeof launchBrowser>>, script: string, tokens: string[];
+import { drawerPresenceTokens as tokens } from './fixtures/drawer-presence-sources';
+import {
+  buildPublicDrawerEntryProbe,
+  buildPublicDrawerBoxCss,
+} from './fixtures/drawer-entry-build';
+let browser: Awaited<ReturnType<typeof launchBrowser>>, script: string;
 const output =
   process.env.PUI_FEATURE_EVIDENCE_DIR ??
   (process.env.PROTO_UI_RUNTIME_EVIDENCE_DIR
     ? path.join(process.env.PROTO_UI_RUNTIME_EVIDENCE_DIR, 'shadcn-drawer-presence')
     : path.join(tmpdir(), 'pui-drawer-presence-evidence'));
 beforeAll(async () => {
-  tokens = (await collectProtoStyleTokensFromFiles(DRAWER_PRESENCE_SOURCE_FILES)).filter(
-    (x): x is string => typeof x === 'string'
-  );
   await mkdir(output, { recursive: true });
   script = (
     await build({
       stdin: {
         contents:
-          "export {createDrawerPresenceFixture,createDrawerScrollFixture} from './packages/prototypes/shadcn/test/fixtures/drawer-presence';",
+          "export {createDrawerPresenceFixture,createDrawerScrollFixture,createReleaseFixture} from './packages/prototypes/shadcn/test/fixtures/drawer-presence';",
         resolveDir: process.cwd(),
         loader: 'ts',
       },
@@ -39,6 +40,7 @@ beforeAll(async () => {
       tsconfig: 'tsconfig.json',
     })
   ).outputFiles[0].text;
+  await buildPublicDrawerEntryProbe();
   browser = await launchBrowser();
 }, 30000);
 afterAll(async () => {
@@ -153,6 +155,145 @@ describe('real Shadcn Drawer source physical presentation', () => {
     20000
   );
 });
+
+it.each(['bottom', 'top', 'left', 'right', 'snap'] as const)(
+  'settles, interrupts and dismisses the %s drawer from its displayed position',
+  async (mode) => {
+    const page = await browser.newPage({ reducedMotion: 'no-preference' });
+    try {
+      await page.setContent('<style>html{font-size:16px}body{margin:0}</style>');
+      await page.addStyleTag({ content: renderProtoStyleTokenCss(tokens) });
+      await page.addScriptTag({ content: script });
+      const trace = await page.evaluate(async (mode) => {
+        const side = mode === 'snap' ? 'bottom' : mode;
+        const horizontal = side === 'left' || side === 'right';
+        const sign = side === 'left' || side === 'top' ? -1 : 1;
+        const { content, handle, mask } = (window as any).DrawerFixture.createReleaseFixture(
+          side,
+          mode === 'snap'
+        );
+        const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        await frame();
+        await frame();
+        const api = content.getExposes();
+        const box = () => content.getBoundingClientRect();
+        const visible = () => {
+          const rect = box();
+          return side === 'left'
+            ? rect.right
+            : side === 'top'
+              ? rect.bottom
+              : side === 'right'
+                ? innerWidth - rect.left
+                : innerHeight - rect.top;
+        };
+        const pointer = (type: string, delta = 0) =>
+          handle.dispatchEvent(
+            new PointerEvent(type, {
+              pointerId: 1,
+              pointerType: 'touch',
+              isPrimary: true,
+              button: 0,
+              bubbles: true,
+              cancelable: true,
+              clientX: 300 + (horizontal ? sign * delta : 0),
+              clientY: 300 + (horizontal ? 0 : sign * delta),
+            })
+          );
+        for (
+          let i = 0;
+          i < 60 && (api.transitionState.get() !== 'entered' || visible() <= 0 || !box().width);
+          i++
+        )
+          await frame();
+        const rest = visible(),
+          drag = rest * 0.22;
+        pointer('pointerdown');
+        pointer('pointermove', drag);
+        await frame();
+        const held = visible(),
+          direct = getComputedStyle(content).transitionDuration;
+        pointer('pointerup', drag);
+        const released = visible(),
+          duration = getComputedStyle(content).transitionDuration;
+        await frame();
+        await frame();
+        await frame();
+        const intermediate = visible();
+        pointer('pointerdown');
+        const grabbed = visible();
+        pointer('pointermove', 15);
+        await frame();
+        const moved = visible();
+        await frame();
+        await frame();
+        const still = visible();
+        pointer('pointerup', 15);
+        await Promise.all(content.getAnimations().map((a: Animation) => a.finished));
+        if (mode === 'snap') {
+          const from = visible();
+          api.requestSnapPoint(1);
+          if (Math.abs(visible() - from) > 0.1) throw new Error('programmatic snap jumped');
+          await frame();
+          await frame();
+          await frame();
+          if (!(visible() > from && visible() < rest))
+            throw new Error('missing programmatic snap frames');
+          await Promise.all(content.getAnimations().map((a: Animation) => a.finished));
+          api.requestSnapPoint(0.7);
+          await Promise.all(content.getAnimations().map((a: Animation) => a.finished));
+        }
+        const settled = visible();
+        pointer('pointerdown');
+        pointer('pointermove', settled * 0.82);
+        await frame();
+        const closing = [visible()];
+        pointer('pointerup', settled * 0.82);
+        let faded = false;
+        while (api.isPresent.get() && closing.length < 100) {
+          closing.push(visible());
+          const opacity = Number(getComputedStyle(mask).opacity);
+          if (opacity > 0 && opacity < 1) faded = true;
+          await frame();
+        }
+        return {
+          rest,
+          held,
+          direct,
+          released,
+          duration,
+          intermediate,
+          grabbed,
+          moved,
+          still,
+          settled,
+          closing,
+          faded,
+          closed: !api.isPresent.get(),
+          progress: api.dragProgress.get(),
+        };
+      }, mode);
+      expect(trace.direct).toBe('0s');
+      expect(trace.duration).toBe('0.38s');
+      expect(trace.held).toBeCloseTo(trace.rest * 0.78, 1);
+      expect(trace.released).toBeCloseTo(trace.held, 1);
+      expect(Math.abs(trace.intermediate - trace.released)).toBeGreaterThan(1);
+      expect(trace.grabbed).toBeCloseTo(trace.intermediate, 1);
+      expect(trace.moved).toBeCloseTo(trace.grabbed - 15, 1);
+      expect(trace.still).toBeCloseTo(trace.moved, 1);
+      expect(trace.settled).toBeCloseTo(trace.rest * (mode === 'snap' ? 0.7 : 1), 1);
+      expect(trace.closing.length).toBeGreaterThan(3);
+      for (let i = 1; i < trace.closing.length; i++)
+        expect(trace.closing[i]).toBeLessThanOrEqual(trace.closing[i - 1] + 0.1);
+      expect(trace.closing.at(-1)).toBeLessThan(2);
+      expect(trace.faded).toBe(true);
+      expect(trace.closed).toBe(true);
+      expect(trace.progress).toBe(mode === 'snap' ? 0.7 : 1);
+    } finally {
+      await page.close();
+    }
+  }
+);
 
 describe('real Drawer semantic Scroll physical target', () => {
   it.each(['document', 'shadow'] as const)(
@@ -294,7 +435,6 @@ describe('real Drawer semantic Scroll physical target', () => {
 // a control, not a replacement for the intrinsic public page or a production fix.
 describe('public www Drawer cold-entry diagnostic', () => {
   it('rejects the real scoped public demo when only its scope dependency is omitted', async () => {
-    const { buildPublicDrawerEntryProbe } = await import('./fixtures/drawer-entry-build');
     const diagnostic = await buildPublicDrawerEntryProbe();
     // A fresh page has a fresh registry: no earlier positive can supply the scope.
     const page = await browser.newPage();
@@ -324,8 +464,6 @@ describe('public www Drawer cold-entry diagnostic', () => {
   it.each([false, true])(
     'animates the public cold entry with measured intrinsic geometry (fixed control=%s)',
     async (fixedControl) => {
-      const { buildPublicDrawerEntryProbe, buildPublicDrawerBoxCss } =
-        await import('./fixtures/drawer-entry-build');
       const { readdir } = await import('node:fs/promises');
       const files: string[] = [];
       for (const family of ['base', 'shadcn']) {

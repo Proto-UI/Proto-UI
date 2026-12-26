@@ -7,8 +7,7 @@ const app = createRequire(new URL('../../apps/www/package.json', import.meta.url
 
 // 独立浏览器测试也要使用主站的声明图。分别打包磁盘上的两个 Checkbox
 // 文件会各自创建 Context，导致 Indicator 无法找到 Root。
-export function shadowCompiledPlugin() {
-  const plugin = compiledWcPlugin();
+export function shadowCompiledPlugin(plugin = compiledWcPlugin()) {
   const namespace = 'linked-wc';
   const context = {
     meta: { watchMode: false },
@@ -26,10 +25,13 @@ export function shadowCompiledPlugin() {
           if (contents != null) return { contents, loader: 'ts' };
         }
       );
-      build.onResolve({ filter: /^\.\// }, async ({ path, importer }) => {
-        const id = await plugin.resolveId(path, importer);
-        if (id) return { namespace, path: id.slice(1) };
-      });
+      build.onResolve(
+        { filter: /^(?:\.\/|virtual:proto-ui\/wc\/)/ },
+        async ({ path, importer, namespace: from }) => {
+          const id = await plugin.resolveId(path, from === namespace ? `\0${importer}` : importer);
+          if (id) return { namespace, path: id.slice(1) };
+        }
+      );
       build.onLoad({ filter: /.*/, namespace }, async ({ path }) => ({
         contents: await plugin.load.call(context, `\0${path}`),
         loader: 'js',
@@ -37,6 +39,13 @@ export function shadowCompiledPlugin() {
       }));
     },
   };
+}
+
+// 与直接导入主站组件的测试一样，在加载夹具时准备共享的声明图。
+export async function prepareShadowCompiledPlugin() {
+  const plugin = compiledWcPlugin();
+  await plugin.api.prepare();
+  return shadowCompiledPlugin(plugin);
 }
 
 // Compiler support exports resolve to TypeScript sources. Only generated WCs

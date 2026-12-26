@@ -11,6 +11,10 @@ statement:
   zh-CN: Root 拥有已提交的首项索引；Viewport 通过 Scroll 观察实际位置和可见比例，通过 Axis Input 连续请求移动，在接触结束或原生滚动静止时请求最近吸附索引。各项保持布局参与，多项视口的实际容量随宿主布局变化。受控拒绝必须回到已提交位置。
   en: Root owns the committed leading-item index. Viewport observes actual position and visible ratio through Scroll, requests continuous movement through Axis Input and proposes the nearest snap index on contact completion or native-scroll rest. Slides remain in layout and actual multi-item capacity follows host layout. Controlled refusal returns to the committed position.
 criteria:
+  - id: P-BASE-CAROUSEL-RELEASE
+    text:
+      zh-CN: 手势结束后向实际选中的档位请求平滑滚动。再次拖动从实时滚动位置接管。减少动态效果时立即对齐。
+      en: Request smooth alignment to the accepted index after a drag. Resume contact from actual scroll position. Align immediately with reduced motion.
   - id: P-BASE-CAROUSEL-CONTINUOUS
     text:
       en: Every accepted movement sample requests the corresponding normalized scroll offset before release; sliding does not hide or remove noncurrent items from layout. Native wheel, trackpad and scrollbar motion uses the same observed surface and settles at the nearest item boundary.
