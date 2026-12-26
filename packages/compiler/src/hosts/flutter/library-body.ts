@@ -232,7 +232,6 @@ function allocateBodyPrivates(
     textCap,
     focusCap,
     overlayCap,
-    axisCap,
     focusPublish,
     globalConnections,
     pointerGlobals,
