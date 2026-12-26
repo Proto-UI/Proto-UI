@@ -33,13 +33,33 @@ cases:
     title: Default light, Shadow and split instance sources follow document adoption
     covers: [C-RULE-PREFERENCES-0001-B, C-RULE-PREFERENCES-0001-C]
     expectation: controlled-host-facts-repaint-native-consumer-destination-rebind-stale-notification-rejection-and-remount
+  - id: T-RULE-PREFERENCES-0001-CASE-VIEWPORT
+    title: Web preference.viewport derives compact/wide from layout width and cleans up resize listeners
+    covers: [C-RULE-PREFERENCES-0001-VIEWPORT, HC-PREFERENCE-INVALIDATION-0001-VIEWPORT]
+    expectation: width-768-boundary-invalid-and-unleased-unknown-coalesced-resize-last-release-and-stale-callback-rejection
+  - id: T-RULE-PREFERENCES-0001-CASE-VIEWPORT-LOWERING
+    title: The fixed viewport key lowers to Web observation, Flutter preference reads and the GPUI wide profile
+    covers: [C-RULE-PREFERENCES-0001-VIEWPORT]
+    expectation: web-observer-flutter-provider-gpui-fixed-wide
 implementations:
+  - id: viewport-lowering
+    kind: module-test
+    status: passing
+    path: packages/compiler/test/native-preferences.node-test.mjs
+    required: true
+    consumesCases: [T-RULE-PREFERENCES-0001-CASE-VIEWPORT-LOWERING]
   - id: source
     kind: adapter-test
     status: passing
     path: packages/adapters/base/test/web-preference-source.test.ts
     required: true
-    consumesCases: [T-RULE-PREFERENCES-0001-CASE-SOURCE]
+    consumesCases: [T-RULE-PREFERENCES-0001-CASE-SOURCE, T-RULE-PREFERENCES-0001-CASE-VIEWPORT]
+  - id: rule-meta-observer
+    kind: module-test
+    status: passing
+    path: packages/modules/rule-meta/test/preference-observer.test.ts
+    required: true
+    consumesCases: [T-RULE-PREFERENCES-0001-CASE-VIEWPORT]
   - id: lifetime
     kind: runtime-test
     status: passing
@@ -67,4 +87,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Separated controlled source, Runtime and native browser evidence for the new fixed-key namespace.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Added preference.viewport compact/wide derivation and resize cleanup coverage across adapter-base and rule-meta tests.
 tags: [test, preferences, lifecycle, web, draft]

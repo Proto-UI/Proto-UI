@@ -14,7 +14,7 @@ describe('PreferenceObserver lifecycle', () => {
   it('derives default preference.viewport from layout width and follows resize', async () => {
     const listeners = new Set<() => void>();
     const view = {
-      innerWidth: 400,
+      innerWidth: 767,
       addEventListener: (event: string, fn: () => void) => {
         if (event === 'resize') listeners.add(fn);
       },
@@ -25,15 +25,45 @@ describe('PreferenceObserver lifecycle', () => {
     const doc = { defaultView: view } as unknown as Document;
     const source = createDefaultWebPreferenceSource(undefined, doc)!;
     const listener = vi.fn();
+    expect(source.get('preference.viewport')).toBe('unknown');
     const off = source.subscribe(['preference.viewport'], listener);
     expect(source.get('preference.viewport')).toBe('compact');
-    view.innerWidth = 1024;
+    const second = source.subscribe(['preference.viewport'], vi.fn());
+    expect(listeners.size).toBe(1);
+    const resize = [...listeners][0]!;
+    view.innerWidth = 768;
+    resize();
+    expect(listener).not.toHaveBeenCalled();
     for (const fn of listeners) fn();
     await Promise.resolve();
     expect(listener).toHaveBeenCalledTimes(1);
     expect(source.get('preference.viewport')).toBe('wide');
+    for (const width of [-1, NaN, Infinity]) {
+      view.innerWidth = width;
+      expect(source.get('preference.viewport')).toBe('unknown');
+    }
+    view.innerWidth = 0;
+    expect(source.get('preference.viewport')).toBe('compact');
+    resize();
     off();
+    expect(listeners.size).toBe(1);
+    second();
     expect(listeners.size).toBe(0);
+    expect(source.get('preference.viewport')).toBe('unknown');
+    const release = source.subscribe(['preference.viewport'], listener);
+    view.innerWidth = 800;
+    resize();
+    await Promise.resolve();
+    expect(listener).toHaveBeenCalledTimes(1);
+    release();
+  });
+
+  it('fails closed when resize observation cannot be acquired', () => {
+    const doc = { defaultView: { innerWidth: 1024 } } as unknown as Document;
+    const source = createDefaultWebPreferenceSource(undefined, doc)!;
+    const off = source.subscribe(['preference.viewport'], vi.fn());
+    expect(source.get('preference.viewport')).toBe('unknown');
+    off();
   });
 
   it('reads only a mounted lease and replaces retained permission on an unknown remount', () => {

@@ -13,8 +13,8 @@ statement:
 criteria:
   - id: HC-PREFERENCE-INVALIDATION-0001-A
     text:
-      en: Each consumed key observes every defined media-query alternative. A known value requires exactly one explicit match, including no-preference and forced-colors none. No matches, conflicting matches, unavailable matchMedia or unobservable query lists yield unknown.
-      zh-CN: 每个消费 key 观察所有定义的 media-query 候选值；已知值要求恰一个显式匹配，包括 no-preference 和 forced-colors none。无匹配、冲突匹配、缺 matchMedia 或不可观察 query list 均为 unknown。
+      en: Each consumed media-query key observes every defined media-query alternative. A known value requires exactly one explicit match, including no-preference and forced-colors none. No matches, conflicting matches, unavailable matchMedia or unobservable query lists yield unknown.
+      zh-CN: 每个依赖媒体查询的消费 key 观察所有定义的 media-query 候选值；已知值要求恰一个显式匹配，包括 no-preference 和 forced-colors none。无匹配、冲突匹配、缺 matchMedia 或不可观察 query list 均为 unknown。
   - id: HC-PREFERENCE-INVALIDATION-0001-B
     text:
       en: One loaded adapter-base module shares one listener per Document and relevant query. Creation is lazy, subscriptions observe only their consumed keys, and final key release disconnects its listeners. Different Documents remain isolated.
@@ -27,10 +27,15 @@ criteria:
     text:
       en: Default Web adapters pair only their own default getter; custom getMeta never silently inherits the document source. This source conveys no alpha-fill, blur, refraction or other rendering support fact.
       zh-CN: 默认 Web adapter 仅与自有 default getter 配对，custom getMeta 不得静默接上 document source。本 source 不表达 alpha fill、blur、refraction 或其它渲染支持事实。
+  - id: HC-PREFERENCE-INVALIDATION-0001-VIEWPORT
+    text:
+      en: For preference.viewport, the default Web source with a live resize listener derives wide when document.defaultView.innerWidth is a finite number >= 768, compact when finite and in [0, 768), and unknown otherwise. It attaches one lazy shared resize listener per Document when subscribed, coalesces changes in microtasks under the same generation guard, and removes the listener when the last preference.viewport lease releases.
+      zh-CN: 对 preference.viewport，已成功监听 resize 的默认 Web source 在 document.defaultView.innerWidth 为有限数且 >= 768 时派生 wide，有限且位于 [0, 768) 时派生 compact，其余情况返回 unknown。订阅时按 Document 惰性共享一个 resize 监听，按同一 microtask 合并与 generation 守卫派发通知，并在最后一个 preference.viewport 租约释放时移除监听。
 satisfies:
   contracts:
     - id: C-RULE-PREFERENCES-0001
-      anchors: [C-RULE-PREFERENCES-0001-A, C-RULE-PREFERENCES-0001-B]
+      anchors:
+        [C-RULE-PREFERENCES-0001-A, C-RULE-PREFERENCES-0001-B, C-RULE-PREFERENCES-0001-VIEWPORT]
 relates:
   modules: [M-RULE-META-0001]
 verifies:
@@ -46,4 +51,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added explicit-alternative, realm-isolated Web preference observation as a separate draft source.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Added lazy per-Document resize observation and compact/wide/unknown derivation for preference.viewport.
 tags: [host-capability, preferences, web, invalidation, draft]

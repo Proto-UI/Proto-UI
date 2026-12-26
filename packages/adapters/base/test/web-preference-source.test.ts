@@ -108,17 +108,49 @@ describe('bounded Web preference source', () => {
     const getter = createDefaultWebMetaGetter(doc);
     const source = createDefaultWebPreferenceSource(getter, doc)!;
     const listener = vi.fn();
+    expect(getter('preference.viewport')).toBe('unknown');
     const off = source.subscribe(['preference.viewport'], listener);
     cleanups.push(off);
     expect(getter('preference.viewport')).toBe('compact');
+    const second = source.subscribe(['preference.viewport'], vi.fn());
+    expect(listeners.size).toBe(1);
+    const resize = [...listeners][0]!;
     view.innerWidth = 768;
+    resize();
+    expect(listener).not.toHaveBeenCalled();
     for (const fn of listeners) fn();
     await Promise.resolve();
     expect(listener).toHaveBeenCalledTimes(1);
     expect(getter('preference.viewport')).toBe('wide');
+    for (const width of [-1, NaN, Infinity]) {
+      view.innerWidth = width;
+      expect(getter('preference.viewport')).toBe('unknown');
+    }
+    view.innerWidth = 0;
+    expect(getter('preference.viewport')).toBe('compact');
+    resize();
     off();
+    expect(listeners.size).toBe(1);
+    second();
     expect(listeners.size).toBe(0);
+    expect(getter('preference.viewport')).toBe('unknown');
+    const release = source.subscribe(['preference.viewport'], listener);
+    view.innerWidth = 800;
+    resize();
+    await Promise.resolve();
+    expect(listener).toHaveBeenCalledTimes(1);
+    release();
   });
+
+  it('fails closed when resize observation cannot be acquired', () => {
+    const doc = { defaultView: { innerWidth: 1024 } } as unknown as Document;
+    const getter = createDefaultWebMetaGetter(doc);
+    const source = createDefaultWebPreferenceSource(getter, doc)!;
+    const off = source.subscribe(['preference.viewport'], vi.fn());
+    expect(getter('preference.viewport')).toBe('unknown');
+    off();
+  });
+
   it('is lazy, shares per-query resources and isolates disposer identities', () => {
     const h = host();
     const getter = createDefaultWebMetaGetter(h.doc);

@@ -5,6 +5,8 @@ import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -54,6 +56,19 @@ function focusPreferenceSource() {
       return (view) => view.el('div', {}, [view.get(contrast)]);
     } });`;
 }
+
+test('viewport lowering uses the Web lease, Flutter provider and fixed GPUI desktop tier', () => {
+  const ir = produceProgram(`import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'viewport-probe', setup(def) {
+      const viewport = def.meta.preference('preference.viewport');
+      return (view) => view.el('div', {}, [view.get(viewport)]);
+    } });`);
+  for (const emit of [emitReact, emitVue2, emitVue3, emitWebComponents]) {
+    assert.match(emit(ir), /new PreferenceObserver\(\["preference\.viewport"\]\)/);
+  }
+  assert.match(emitFlutter(ir), /protoPreference\(context, ['"]preference\.viewport['"]\)/);
+  assert.match(emitGpui(ir), /let preferences = \("wide",\)/);
+});
 
 test('a single root preference publisher lowers natively on the shared web hosts', () => {
   const ir = produceProgram(preferenceSource());

@@ -884,7 +884,8 @@ String protoPreference(BuildContext context, String key) {
       TargetPlatform.macOS || TargetPlatform.windows || TargetPlatform.linux => 'fine',
       _ => 'coarse',
     },
-    'preference.viewport' => media.size.width >= 768 ? 'wide' : 'compact',
+    'preference.viewport' when media.size.width.isFinite && media.size.width >= 0 =>
+      media.size.width >= 768 ? 'wide' : 'compact',
     _ => 'unknown',
   };
 }

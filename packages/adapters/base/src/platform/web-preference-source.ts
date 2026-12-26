@@ -1,3 +1,4 @@
+import { readWebViewportWidth } from './web-viewport-source';
 import { acquireWebColorSchemeSignals } from './web-color-scheme-signals';
 
 /** Bounded draft preference inputs. This does not describe material rendering support. */
@@ -15,14 +16,9 @@ type Query = { value: string; media: MediaQueryList };
 const sources = new WeakMap<Document, ReturnType<typeof createDocumentSource>>();
 
 function queries(doc: Document, key: WebPreferenceKey): Query[] {
-  if (key === 'preference.viewport') return [];
+  const [feature, values] = WEB_PREFERENCE_QUERIES[key];
   const view = doc.defaultView;
-  if (typeof view?.matchMedia !== 'function') return [];
-  const [feature, values] = WEB_PREFERENCE_QUERIES[key] as readonly [
-    string | undefined,
-    readonly string[],
-  ];
-  if (!feature) return [];
+  if (!feature || typeof view?.matchMedia !== 'function') return [];
   try {
     return values.map((value) => ({ value, media: view.matchMedia(`(${feature}: ${value})`) }));
   } catch {
@@ -61,11 +57,20 @@ function readDocumentMarker(doc: Document, key: WebPreferenceKey): string | unde
   if (theme === 'light' || root?.classList?.contains('light')) return 'light';
   return undefined;
 }
-function sampleKey(doc: Document, key: WebPreferenceKey, entries: readonly Query[]): string {
+function sampleKey(
+  doc: Document,
+  key: WebPreferenceKey,
+  entries: readonly Query[],
+  observingResize = false
+): string {
   if (key === 'preference.viewport') {
-    const width = doc.defaultView?.innerWidth;
-    if (typeof width !== 'number' || !Number.isFinite(width) || width < 0) return 'unknown';
-    return width >= 768 ? 'wide' : 'compact';
+    if (!observingResize) return 'unknown';
+    try {
+      const width = readWebViewportWidth(doc, 'viewport.width');
+      return typeof width !== 'number' ? 'unknown' : width >= 768 ? 'wide' : 'compact';
+    } catch {
+      return 'unknown';
+    }
   }
   return readDocumentMarker(doc, key) ?? sample(entries);
 }
@@ -138,7 +143,7 @@ function createDocumentSource(doc: Document) {
           pending = false;
           const changed = new Set<WebPreferenceKey>();
           for (const [activeKey, active] of observed) {
-            const next = sampleKey(doc, activeKey, active.entries);
+            const next = sampleKey(doc, activeKey, active.entries, !!active.cleanup);
             if (next !== active.value) {
               active.value = next;
               changed.add(activeKey);
@@ -168,6 +173,7 @@ function createDocumentSource(doc: Document) {
           ) {
             view.addEventListener('resize', state.onChange);
             state.cleanup = () => view.removeEventListener('resize', state.onChange);
+            state.value = sampleKey(doc, key, state.entries, true);
           }
         } catch {}
         continue;
@@ -239,7 +245,9 @@ function createDocumentSource(doc: Document) {
   return {
     read(key: WebPreferenceKey) {
       const state = observed.get(key);
-      return state ? sampleKey(doc, key, state.entries) : sampleKey(doc, key, queries(doc, key));
+      return state
+        ? sampleKey(doc, key, state.entries, !!state.cleanup)
+        : sampleKey(doc, key, queries(doc, key));
     },
     subscribe(keys: readonly WebPreferenceKey[], invalidate: () => void) {
       const listener = {
