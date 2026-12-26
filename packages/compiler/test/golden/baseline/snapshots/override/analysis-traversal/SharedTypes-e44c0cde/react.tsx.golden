@@ -74,9 +74,7 @@ export interface SharedTypesHandle extends SharedTypesProjection {
     accept(value: Data8): ActionDispatch<void>;
 }
 const SharedTypes = forwardRef<SharedTypesHandle, SharedTypesProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     function accept(value: Data8): ActionDispatch<void> {
         if (!$owner.active())
             return disposed;

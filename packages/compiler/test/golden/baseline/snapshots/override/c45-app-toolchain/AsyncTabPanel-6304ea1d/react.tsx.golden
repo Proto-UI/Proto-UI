@@ -113,7 +113,6 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((props
     const context_c45_workspace_context = useRequiredContext(WORKSPACE_CTX, "AsyncTabPanel.c45-workspace-context");
     const context_c45_workspace_contextValue = useContextSnapshot(context_c45_workspace_context);
     const $owner = useRetainedInputs({
-        className: props.className,
         context_c45_workspace_context: context_c45_workspace_context
     });
     const [panel, set_panel] = useState<Data7>(() => init_panel());

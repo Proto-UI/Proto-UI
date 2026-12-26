@@ -1,11 +1,11 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch, keyFacts, pointerFacts } from "@proto.ui/compiler/support/elements";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { createNativeContext, createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 const SAMPLEId = Symbol();
-const SAMPLE = createNativeContext<string, typeof SAMPLEId>(SAMPLEId, "sample", $contextValue => readText($contextValue, "Context \"sample\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const SAMPLE = createTextContext(SAMPLEId, "sample");
 export { SAMPLE as SAMPLE };
 const ELIGIBLEId = Symbol();
 const ELIGIBLE = createNativeContext<boolean, typeof ELIGIBLEId>(ELIGIBLEId, "eligible", $contextValue => readBool($contextValue, "Context \"eligible\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
@@ -134,7 +134,6 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>((props, r
     const context_sample = useRequiredContext(SAMPLE, "NativeInputs.sample");
     const context_sampleValue = useContextSnapshot(context_sample);
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_point: readCallback(props.onPoint, "NativeInputs.onPoint"),
         $signal_keys: readCallback(props.onKeys, "NativeInputs.onKeys"),
         $signal_entry: readCallback(props.onEntry, "NativeInputs.onEntry"),

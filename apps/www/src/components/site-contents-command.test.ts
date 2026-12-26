@@ -207,7 +207,7 @@ describe('Docs Contents actual family Button command', () => {
           await settle();
           expect(button.getAttribute('aria-expanded')).toBe('false');
         }
-        const tokens = runtime === 'wc' ? button.className : button.getAttribute('data-pui-style')!;
+        const tokens = button.getAttribute('data-pui-style') ?? button.className;
         // The opener is keyboard-focused: public Luma focus paint legitimately
         // replaces its resting transparent border, without losing secondary fill.
         if (family === 'shadcn') {

@@ -1,13 +1,13 @@
 import { type ActionDispatch, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const SYNC_TONEId = Symbol();
-const SYNC_TONE = createNativeContext<string, typeof SYNC_TONEId>(SYNC_TONEId, "tone", $contextValue => readText($contextValue, "Context \"tone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const SYNC_TONE = createTextContext(SYNC_TONEId, "tone");
 export { SYNC_TONE as SYNC_TONE };
 const BRANCH_CHOICEId = Symbol();
-const BRANCH_CHOICE = createNativeContext<string, typeof BRANCH_CHOICEId>(BRANCH_CHOICEId, "branch-choice", $contextValue => readText($contextValue, "Context \"branch-choice\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const BRANCH_CHOICE = createTextContext(BRANCH_CHOICEId, "branch-choice");
 export { BRANCH_CHOICE as BRANCH_CHOICE };
 export interface OwnerProps {
     readonly first?: string;
@@ -49,7 +49,6 @@ const SyncLeaf = forwardRef<SyncLeafHandle, SyncLeafProps>((props_2, ref) => {
     const id = Object.hasOwn(props_2, "id") ? readText(props_2.id, "SyncLeaf.id") : "";
     const $owner_2 = useRetainedInputs({
         id: id,
-        className: props_2.className,
         context_tone: context_tone,
         context_branch_choice: context_branch_choice
     });
@@ -91,7 +90,6 @@ const SyncBranch = forwardRef<SyncBranchHandle, SyncBranchProps>((props_3, ref_2
     const id_2 = Object.hasOwn(props_3, "id") ? readText(props_3.id, "SyncBranch.id") : "";
     const $owner_3 = useRetainedInputs({
         id: id_2,
-        className: props_3.className,
         context_tone_2: context_tone_2
     });
     const [choice, set_choice] = useState<string>(() => id_2);

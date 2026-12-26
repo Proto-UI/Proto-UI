@@ -88,7 +88,8 @@ describe('LucideIconGallery lifecycle and modal behavior', () => {
     runGalleryScript(loadShape);
     const card = document.querySelector<HTMLElement>('[data-icon-card]')!;
     expect(card).toBeInstanceOf(BaseButton);
-    const status = document.querySelector('[data-visible-count]')?.parentElement;
+    const status = document.querySelector('pui-lucide-gallery-status');
+    expect(status?.firstElementChild).toBe(document.querySelector('[data-visible-count]'));
     expect(status).toBeInstanceOf(BaseLiveRegionRoot);
     expect(status?.getAttribute('role')).toBe('status');
     expect(status?.getAttribute('aria-live')).toBe('polite');

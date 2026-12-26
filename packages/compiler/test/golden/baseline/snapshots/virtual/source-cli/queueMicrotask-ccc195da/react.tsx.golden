@@ -37,7 +37,6 @@ const queueMicrotask = forwardRef<queueMicrotaskHandle, queueMicrotaskProps>((pr
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "queueMicrotask.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "queueMicrotask.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "queueMicrotask.disabled") : false,
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "queueMicrotask.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "queueMicrotask.styleProjection")
     }), ($before, $after) => {

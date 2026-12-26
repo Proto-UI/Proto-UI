@@ -25,7 +25,6 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_early: readCallback(props.onEarly, "Panel.onEarly"),
         $signal__: readCallback(props["on "], "Panel.on ")
     });

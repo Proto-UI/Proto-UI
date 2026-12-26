@@ -100,7 +100,6 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
         material: material,
         variant: variant,
         preferenceSource: props.preferenceSource,
-        className: props.className,
         materialProvider: props.materialProvider,
         $signal_motion: readCallback(props.onMotion, "GlassButton.onMotion"),
         $signal_sample: readCallback(props.onSample, "GlassButton.onSample")

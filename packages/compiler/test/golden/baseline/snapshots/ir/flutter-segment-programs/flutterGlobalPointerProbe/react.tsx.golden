@@ -50,7 +50,6 @@ const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, Fl
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_seen: readCallback(props.onSeen, "FlutterGlobalPointerProbe.onSeen")
     });
     const [count, set_count] = useState<number>(() => 0);

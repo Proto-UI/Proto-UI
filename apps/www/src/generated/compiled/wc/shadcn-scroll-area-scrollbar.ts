@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readEnum, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
     readonly root: {};
     readonly viewport: {};
@@ -121,14 +121,14 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
     #view: ShadcnScrollAreaScrollbarView | undefined;
     #open(): ShadcnScrollAreaScrollbarView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "scrollbar">("scrollbar", false);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "vertical", ["horizontal", "vertical"]),
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnScrollAreaScrollbar.styleProfile"),
             preferenceSource: this.#in_preferenceSource,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         const $owner = new LiveInputs($readInputs);
         const $initialInputs = $readInputs();

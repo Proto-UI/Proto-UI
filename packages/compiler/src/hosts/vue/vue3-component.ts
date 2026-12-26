@@ -216,9 +216,9 @@ export function assembleVue3Module(
   }
 
   const setupBody: ts.Statement[] = [
+    ...(vueInst ? [variable(vueInst.text, call(vue('getCurrentInstance')))] : []),
     ...(vueInst && propTick && lastVnodeProps
       ? [
-          variable(vueInst.text, call(vue('getCurrentInstance'))),
           variable(lastVnodeProps.text, vnodePropsExpr(), undefined, true),
           variable(propTick.text, call(vue('shallowRef'), [f.createNumericLiteral(0)])),
         ]

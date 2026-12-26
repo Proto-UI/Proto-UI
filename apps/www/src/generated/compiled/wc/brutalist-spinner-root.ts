@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/spinner/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 type BrutalistSpinnerRootSize = ("sm" | "md" | "lg");
 class BrutalistSpinnerRoot extends HTMLElement {
     constructor() {
@@ -41,7 +41,7 @@ class BrutalistSpinnerRoot extends HTMLElement {
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
-        const $admitInputs = fallbackInputs(($prev?: unknown) => ({
+        const $admitInputs = retainInputs(($prev?: unknown) => ({
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "md", ["sm", "md", "lg"])
         }));
         let $stale = false;

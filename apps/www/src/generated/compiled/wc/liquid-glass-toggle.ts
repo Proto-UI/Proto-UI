@@ -8,7 +8,7 @@ import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } fr
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type LiquidGlassToggleMaterial = ("auto" | "opaque");
 type LiquidGlassToggleSize = ("sm" | "default" | "lg");
@@ -282,7 +282,7 @@ class LiquidGlassToggle extends HTMLElement {
     #view: LiquidGlassToggleView | undefined;
     #open(): LiquidGlassToggleView {
         const $host = this;
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             active: this.#in_active as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_active, "LiquidGlassToggle.active")),
             defaultActive: this.#in_defaultActive as unknown === undefined ? false : readBool(this.#in_defaultActive, "LiquidGlassToggle.defaultActive"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "LiquidGlassToggle.disabled"),

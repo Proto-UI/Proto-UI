@@ -7,7 +7,7 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readFallbackBool, readObject, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readFallbackBool, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
     readonly root: {
         readonly checked: () => boolean;
@@ -324,7 +324,7 @@ class BrutalistCheckboxRoot extends HTMLElement {
     #open(): BrutalistCheckboxRootView {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true);
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             checked: this.#in_checked as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_checked, "BrutalistCheckboxRoot.checked")),
             defaultChecked: readFallbackBool(this.#has_defaultChecked, this.#in_defaultChecked, prevProp($prev, "defaultChecked"), false),
             disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),

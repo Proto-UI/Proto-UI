@@ -40,7 +40,6 @@ const Picker = forwardRef<PickerHandle, PickerProps>((props, ref) => {
         accept: accept,
         multiple: multiple,
         disabled: disabled,
-        className: props.className,
         $signal_selected: readCallback(props.onSelected, "Picker.onSelected")
     });
     const [$nativeControl] = useState(() => createFilePicker(true));

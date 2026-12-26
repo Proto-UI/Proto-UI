@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { createElement, useRef, useState } from "react";
 export interface PanelProps {
@@ -16,9 +16,7 @@ function depthOf(n: number): number {
     return depth(n);
 }
 function Panel(props: PanelProps) {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = usePublishedInputs(undefined);
     const [a, set_a] = useState<number>(() => 1);
     const aRef = useRef(a);
     function inc(): ActionDispatch<void> {

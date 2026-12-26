@@ -52,9 +52,7 @@ export interface NestedTaggedProbeHandle extends NestedTaggedProbeProjection {
     apply(next: Data2): ActionDispatch<void>;
 }
 const NestedTaggedProbe = forwardRef<NestedTaggedProbeHandle, NestedTaggedProbeProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [outcome, set_outcome] = useState<Data2>(() => init_outcome());
     const outcomeRef = useRef(outcome);
     function apply(next: Data2): ActionDispatch<void> {

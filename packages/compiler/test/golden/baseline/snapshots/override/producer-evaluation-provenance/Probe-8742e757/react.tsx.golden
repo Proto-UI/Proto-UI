@@ -30,9 +30,7 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<Evaluation_familyParts, "root">("root", true));
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     function exercise(): ActionDispatch<number> {
         return dispatchAction($owner, (): ActionResult<number> => {
             let pendingEffect: [

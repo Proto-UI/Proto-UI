@@ -85,12 +85,12 @@ class ShadcnSelectSeparator extends HTMLElement {
     #view: ShadcnSelectSeparatorView | undefined;
     #open(): ShadcnSelectSeparatorView {
         const $part_fam_0 = new PartParticipant<Base_selectParts, "separator">("separator", false);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         const $owner = new LiveInputs(() => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnSelectSeparator.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         $owner.read();
         const $bindView = bindViewEpoch((_root_2, $signal) => {
@@ -110,7 +110,7 @@ class ShadcnSelectSeparator extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes($tw.get(shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04())) ?? "");
+            this.#hostRoot.classes($tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? "");
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
         };
         return this.#view = {

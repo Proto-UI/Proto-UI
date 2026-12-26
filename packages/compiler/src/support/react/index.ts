@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { PublishedInputs, type InputLease } from '../actions.ts';
 import { MissingProviderError } from '../context.ts';
-import { HostValueError } from '../values.ts';
+import { HostValueError, readText } from '../values.ts';
 
 export * from '../values.ts';
 export * from '../actions.ts';
@@ -32,7 +32,16 @@ export const InputRejectionContext = /* @__PURE__ */ createContext<(err: HostVal
   (err) => console.error(err)
 );
 
-/** Validate fixed-instance or fallback props and keep the last accepted snapshot. */
+export function useFallbackInputs<I>(read: (prev?: I) => I): I {
+  const committed = useRef<I | undefined>(undefined);
+  const next = read(committed.current);
+  useIns(() => {
+    committed.current = next;
+  }, [next]);
+  return next;
+}
+
+/** Validate fixed-instance props and keep the last accepted snapshot. */
 export function useFixedInputs<P, I>(
   props: P,
   read: (p: P, prev?: I) => I,
@@ -154,6 +163,15 @@ export type NativeContext<T, Id extends symbol> = Context<CV<T, Id> | null> & {
   createProvider: (init: T) => CV<T, Id> & { subscribe: Sub; publish: (next: T) => void };
 };
 
+export function createTextContext<Id extends symbol>(id: Id, name: string) {
+  return createNativeContext(
+    id,
+    name,
+    (v) => readText(v, `Context ${JSON.stringify(name)}`),
+    (a, b) => a === b
+  );
+}
+
 export function createNativeContext<T, Id extends symbol>(
   id: Id,
   debugName: string,
@@ -224,43 +242,23 @@ export function useOptionalContext<T, Id extends symbol>(
 ): OptionalContextSource<T> {
   const src = useContext(key);
   const matched = src?.[CH] === key[CH] ? src : undefined;
-  const held = useRef<{
-    src: CV<T, Id> | undefined;
-    val: T | undefined;
-    hasVal: boolean;
-    snap: { readonly kind: 'none' } | { readonly kind: 'some'; readonly value: T };
-    wrapper: OptionalContextSource<T>;
-  } | null>(null);
+  const held = useRef<{ src: typeof matched; wrapper: OptionalContextSource<T> } | null>(null);
   if (!held.current || held.current.src !== matched) {
-    const readSnap = (raw: () => T) => {
-      const next = raw();
-      if (held.current && held.current.hasVal && key.same(held.current.val as T, next)) {
-        return held.current.snap;
-      }
-      const wrapped = Object.freeze({ kind: 'some' as const, value: next });
-      if (held.current) {
-        held.current.val = next;
-        held.current.hasVal = true;
-        held.current.snap = wrapped;
-      }
-      return wrapped;
-    };
-    const wrapper: OptionalContextSource<T> = matched
-      ? {
-          [SN]: () => readSnap(matched[SN]),
-          getSnapshot: () => Object.freeze({ kind: 'some' as const, value: matched.getSnapshot() }),
-          subscribe: matched.subscribe,
-        }
-      : {
-          [SN]: () => OPTION_NONE,
-          getSnapshot: () => OPTION_NONE,
-        };
+    let snap: { readonly kind: 'some'; readonly value: T } | undefined;
+    const wrap = (value: T) => Object.freeze({ kind: 'some' as const, value });
+    const none = () => OPTION_NONE;
     held.current = {
       src: matched,
-      val: undefined,
-      hasVal: false,
-      snap: OPTION_NONE,
-      wrapper,
+      wrapper: matched
+        ? {
+            [SN]: () => {
+              const value = matched[SN]();
+              return snap && key.same(snap.value, value) ? snap : (snap = wrap(value));
+            },
+            getSnapshot: () => wrap(matched.getSnapshot()),
+            subscribe: matched.subscribe,
+          }
+        : { [SN]: none, getSnapshot: none },
     };
   }
   return held.current.wrapper;

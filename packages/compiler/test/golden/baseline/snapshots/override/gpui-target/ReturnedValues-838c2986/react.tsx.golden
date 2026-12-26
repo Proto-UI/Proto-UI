@@ -24,7 +24,6 @@ export interface ReturnedValuesHandle extends ReturnedValuesProjection {
 }
 const ReturnedValues = forwardRef<ReturnedValuesHandle, ReturnedValuesProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_changed: readCallback(props.onChanged, "ReturnedValues.onChanged")
     });
     const [count, set_count] = useState<number>(() => 0);

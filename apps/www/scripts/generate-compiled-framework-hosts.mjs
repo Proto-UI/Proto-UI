@@ -88,8 +88,8 @@ async function reactHooks() {
     stdin: {
       resolveDir: repo,
       contents: `
-      export {useFixedInputs,useInputPublication} from './packages/compiler/src/support/react/index.ts';
-      export {useRetainedHandle,useRetainedInputs} from './packages/compiler/src/support/react/earlier.ts';
+      export {useFallbackInputs,useInputPublication} from './packages/compiler/src/support/react/index.ts';
+      export {usePublishedInputs,useRetainedHandle,useRetainedInputs} from './packages/compiler/src/support/react/earlier.ts';
       export {useCreatedActions} from './packages/compiler/src/support/react/retained.ts';`,
     },
     plugins: [

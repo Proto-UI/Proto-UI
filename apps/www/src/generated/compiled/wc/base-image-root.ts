@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
-import { fallbackInputs, prevProp, readCallback, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readFallbackEnum, readFallbackText, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type BaseImageRootA11yMode = ("informative" | "decorative");
 type BaseImageRootFit = ("contain" | "cover" | "fill");
 interface BaseImageRootEvents {
@@ -153,7 +153,7 @@ class BaseImageRoot extends HTMLElement {
     #view: BaseImageRootView | undefined;
     #open(): BaseImageRootView {
         const $host = this;
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             source: readFallbackText(this.#has_source, this.#in_source, prevProp($prev, "source"), ""),
             a11yMode: readFallbackEnum(this.#has_a11yMode, this.#in_a11yMode, prevProp($prev, "a11yMode"), "informative", ["informative", "decorative"]),
             alternativeText: readFallbackText(this.#has_alternativeText, this.#in_alternativeText, prevProp($prev, "alternativeText"), ""),

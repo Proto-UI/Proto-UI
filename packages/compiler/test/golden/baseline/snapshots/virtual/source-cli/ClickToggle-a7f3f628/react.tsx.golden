@@ -37,7 +37,6 @@ const ClickToggle = forwardRef<ClickToggleHandle, ClickToggleProps>((props, ref)
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "ClickToggle.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "ClickToggle.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "ClickToggle.disabled") : false,
-        className: props.className,
         $signal_click: readCallback(props.onClick, "ClickToggle.onClick"),
         styleProjection: readCallback(props.styleProjection, "ClickToggle.styleProjection")
     }), ($before, $after) => {

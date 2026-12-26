@@ -31,36 +31,28 @@ import {
 export function hasFallbackInput(state: VueHostState, name: string) {
   const camel = vueProp(name);
   const kebab = eventPropName(name, 'kebab-case');
+  const keys = [...new Set([camel, kebab, name])].map((k) => f.createStringLiteral(k));
   const hasProp = id(state.imports.add('@proto.ui/compiler/support/values', 'hasVueProp'));
   if (state.legacy) {
-    return call(hasProp, [
-      member(member(state.vm, '$options'), 'propsData'),
-      f.createStringLiteral(name),
-      f.createStringLiteral(camel),
-      f.createStringLiteral(kebab),
-    ]);
+    return call(hasProp, [member(member(state.vm, '$options'), 'propsData'), ...keys]);
   }
   state.vueInst ??= id(state.names.take('$vueInst'));
+  const present = call(hasProp, [
+    f.createPropertyAccessChain(
+      f.createPropertyAccessChain(
+        state.vueInst,
+        f.createToken(ts.SyntaxKind.QuestionDotToken),
+        'vnode'
+      ),
+      undefined,
+      'props'
+    ),
+    ...keys,
+  ]);
+  if (!state.hasOwner) return present;
   state.propTick ??= id(state.names.take('$propTick'));
   return f.createParenthesizedExpression(
-    f.createBinaryExpression(
-      member(state.propTick, 'value'),
-      ts.SyntaxKind.CommaToken,
-      call(hasProp, [
-        f.createPropertyAccessChain(
-          f.createPropertyAccessChain(
-            state.vueInst,
-            f.createToken(ts.SyntaxKind.QuestionDotToken),
-            'vnode'
-          ),
-          undefined,
-          'props'
-        ),
-        f.createStringLiteral(name),
-        f.createStringLiteral(camel),
-        f.createStringLiteral(kebab),
-      ])
-    )
+    f.createBinaryExpression(member(state.propTick, 'value'), ts.SyntaxKind.CommaToken, present)
   );
 }
 
@@ -269,7 +261,7 @@ export function createPublicOwner(state: VueHostState): VuePublicOwner {
         id(
           imports.add(
             '@proto.ui/compiler/support/values',
-            fallback ? 'fallbackInputs' : 'acceptedInputs'
+            fallback ? (check ? 'fallbackInputs' : 'retainInputs') : 'acceptedInputs'
           )
         ),
         check ? [read, check] : [read]

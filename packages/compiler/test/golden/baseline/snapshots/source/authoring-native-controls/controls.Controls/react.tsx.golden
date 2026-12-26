@@ -2,7 +2,7 @@ import { type ActionDispatch, type ActionResult, committed, deferAction, dispatc
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFilePicker, createImageView, createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
-import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs, useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
@@ -149,7 +149,6 @@ const Single = forwardRef<SingleHandle, SingleProps>((props_2, ref) => {
         placeholder: placeholder,
         maxLength: maxLength,
         fieldName: fieldName,
-        className: props_2.className,
         $signal_edited: readCallback(props_2.onEdited, "Single.onEdited")
     });
     const [focused, set_focused] = useState<boolean>(() => false);
@@ -250,7 +249,6 @@ const Multi = forwardRef<MultiHandle, MultiProps>((props_3, ref_2) => {
         placeholder: placeholder_2,
         maxLength: maxLength_2,
         fieldName: fieldName_2,
-        className: props_3.className,
         $signal_edited_2: readCallback(props_3.onEdited, "Multi.onEdited")
     });
     const [focused_2, set_focused_2] = useState<boolean>(() => false);
@@ -331,12 +329,11 @@ function Picture(props_4: PictureProps) {
     const description = Object.hasOwn(props_4, "description") ? readText(props_4.description, "Picture.description") : "";
     const decorative = Object.hasOwn(props_4, "decorative") ? readBool(props_4.decorative, "Picture.decorative") : false;
     const fit = Object.hasOwn(props_4, "fit") ? readEnum(props_4.fit, ["contain", "cover", "fill"], "Picture.fit") : "contain";
-    const $owner_4 = useRetainedInputs({
+    const $owner_4 = usePublishedInputs({
         uri: uri,
         description: description,
         decorative: decorative,
         fit: fit,
-        className: props_4.className,
         $signal_status: readCallback(props_4.onStatus, "Picture.onStatus")
     });
     const [$nativeControl_3] = useState(() => createImageView());
@@ -379,7 +376,6 @@ const Picker = forwardRef<PickerHandle, PickerProps>((props_5, ref_3) => {
         accept: accept,
         multiple: multiple,
         disabled: disabled_3,
-        className: props_5.className,
         $signal_selected: readCallback(props_5.onSelected, "Picker.onSelected")
     });
     const [$nativeControl_4] = useState(() => createFilePicker(true));
@@ -430,7 +426,6 @@ export interface CountdownHandle extends CountdownProjection {
 }
 const Countdown = forwardRef<CountdownHandle, CountdownProps>((props_6, ref_4) => {
     const $owner_6 = useRetainedInputs({
-        className: props_6.className,
         $signal_elapsed: readCallback(props_6.onElapsed, "Countdown.onElapsed")
     });
     const [remaining, set_remaining] = useState<number>(() => 0);

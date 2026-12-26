@@ -232,7 +232,6 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props, r
     const recordId = Object.hasOwn(props, "recordId") ? readText(props.recordId, "RecordEditor.recordId") : "";
     const $owner = useRetainedInputs({
         recordId: recordId,
-        className: props.className,
         context_c45_workspace_context: context_c45_workspace_context
     });
     const [mode, set_mode] = useState<string>(() => "idle");

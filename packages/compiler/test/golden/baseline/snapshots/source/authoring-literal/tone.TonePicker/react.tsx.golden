@@ -38,7 +38,6 @@ export interface TonePickerHandle extends TonePickerProjection {
 }
 const TonePicker = forwardRef<TonePickerHandle, TonePickerProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_picked: readCallback(props.onPicked, "TonePicker.onPicked")
     });
     const [tone, set_tone] = useState<Data0>(() => "warm");

@@ -2,7 +2,7 @@
 // packages/prototypes/shadcn/src/surface/root.proto.ts
 import{LiveInputs,committed,deferAction,disposed,observeNativeAction}from"@proto.ui/compiler/support/actions";import{bindViewEpoch}from"@proto.ui/compiler/support/elements";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
-import{fallbackInputs,hasVueProp,prevProp,readEnum,readFallbackBool,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";
+import{hasVueProp,prevProp,readEnum,readFallbackBool,readFallbackEnum,readText,retainInputs}from"@proto.ui/compiler/support/values";
 function bind(runtime,dom){const{defineComponent,getCurrentInstance,h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,
 shallowRef,watch}=runtime,$tw=new Map([["default","rounded-xl"],["none","rounded-none"],["sm","rounded-sm"],["md","rounded-md"],["lg",
 "rounded-lg"],["xl","rounded-xl"],["full","rounded-full"]]),$tw_2=new Map([["transparent","bg-transparent text-foreground"],["outlin\
@@ -12,44 +12,43 @@ ceRoot",props:{variant:{type:null,default:void 0},radius:{type:null,default:void
 default:void 0},transitionState:{type:null,default:void 0},fade:{type:null,default:void 0},hovered:{type:null,default:void 0},focusVisible:{
 type:null,default:void 0},pressed:{type:null,default:void 0},current:{type:null,default:void 0},actionProfile:{type:String,default:"\
 none"},preferenceSource:{type:null,default:void 0}},setup(props,{slots:$slots}){const $vueInst=getCurrentInstance();let $lastVnodeProps=$vueInst?.
-vnode.props;const $propTick=shallowRef(0),$owner=new LiveInputs(fallbackInputs($prev=>({variant:readFallbackEnum(($propTick.value,hasVueProp(
-$vueInst?.vnode.props,"variant","variant","variant")),props.variant,prevProp($prev,"variant"),"outline",["transparent","outline","se\
-condary","muted","accent","solid","scrim"]),radius:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"radius","radi\
-us","radius")),props.radius,prevProp($prev,"radius"),"default",["default","none","sm","md","lg","xl","full"]),border:readFallbackEnum(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"border","border","border")),props.border,prevProp($prev,"border"),"all",["all","b\
-ottom","none"]),elevation:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"elevation","elevation","elevation")),props.
-elevation,prevProp($prev,"elevation"),"none",["none","raised"]),transitionState:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.
-vnode.props,"transitionState","transitionState","transition-state")),props.transitionState,prevProp($prev,"transitionState"),"entere\
-d",["closed","preparing","entering","entered","leaving"]),fade:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,"f\
-ade","fade","fade")),props.fade,prevProp($prev,"fade"),!1),hovered:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,
-"hovered","hovered","hovered")),props.hovered,prevProp($prev,"hovered"),!1),focusVisible:readFallbackBool(($propTick.value,hasVueProp(
-$vueInst?.vnode.props,"focusVisible","focusVisible","focus-visible")),props.focusVisible,prevProp($prev,"focusVisible"),!1),pressed:readFallbackBool(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"pressed","pressed","pressed")),props.pressed,prevProp($prev,"pressed"),!1),current:readFallbackBool(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"current","current","current")),props.current,prevProp($prev,"current"),!1),actionProfile:props.
-actionProfile===void 0?"none":readEnum(props.actionProfile,["none","vega","nova","maia","lyra","mira","luma","sera","rhea","new-york\
--v4","new-york"],"ShadcnSurfaceRoot.actionProfile"),preferenceSource:props.preferenceSource})));$owner.read();const preference_reducedMotion=shallowRef(
-"unknown"),preference_colorScheme=shallowRef("unknown"),$preferences=new PreferenceObserver(["preference.reducedMotion","preference.\
-colorScheme"]);watch(()=>[props.preferenceSource],()=>$preferences.update(props.preferenceSource),{immediate:!0});function publishPreferences(value0,value1){
-if(!$owner.active())return disposed;readText(value0,"ShadcnSurfaceRoot.publishPreferences.value0"),readText(value1,"ShadcnSurfaceRoo\
-t.publishPreferences.value1");const $run=()=>(preference_reducedMotion.value=value0,preference_colorScheme.value=value1,committed);return deferAction?
-deferAction($owner,$run):$run()}const $viewEpoch=bindViewEpoch((_root,$signal)=>{$preferences.attach(_root,$signal,$preferenceValues=>{
-observeNativeAction(publishPreferences($preferenceValues[0],$preferenceValues[1]))},$owner.read().preferenceSource)}),$bindView=shallowRef(
-null);return onMounted(()=>{$viewEpoch($bindView.value)}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==
-$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(
-()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{$viewEpoch(null),$owner.release()}),()=>{const $renderInputs=$owner.read(),$t=[];if($renderInputs.
-actionProfile!=="none"&&($renderInputs.fade||(preference_reducedMotion.value==="no-preference"?$t.push("transition-[color,background\
--color,border-color,box-shadow,transform,opacity]"):$t.push("transition-none"))),$renderInputs.variant==="scrim"&&$t.push("bg-black/\
-80"),$renderInputs.fade&&($t.push("surface-fade"),$renderInputs.transitionState==="closed"||$renderInputs.transitionState==="prepari\
-ng"||$renderInputs.transitionState==="leaving"?$t.push("opacity-0"):($renderInputs.transitionState==="entering"||$renderInputs.transitionState===
-"entered")&&$t.push("opacity-100")),$renderInputs.actionProfile==="none"){const $m=$tw.get($renderInputs.radius);$m&&$t.push($m),$renderInputs.
-border==="all"?$t.push("border","border-border"):$renderInputs.border==="bottom"?$t.push("border-b","border-border"):$renderInputs.border===
-"none"&&$t.push("border-0")}const $m_2=$tw_2.get($renderInputs.variant);return $m_2&&$t.push(...$m_2.split(" ")),$renderInputs.elevation===
-"raised"&&$t.push("shadow-sm"),$renderInputs.actionProfile==="none"?($renderInputs.focusVisible&&$t.push(..."forced-colors-focus-out\
-line ring-2 ring-ring ring-offset-2 ring-offset-background".split(" ")),$renderInputs.hovered&&($renderInputs.variant==="solid"?$t.push(
-"bg-primary/80"):$renderInputs.variant==="secondary"&&$t.push("bg-secondary/80")),($renderInputs.variant==="outline"||$renderInputs.
-variant==="transparent")&&($renderInputs.hovered||$renderInputs.current)&&($t.push("bg-muted","text-foreground"),preference_colorScheme.
-value==="dark"&&$t.push("bg-muted/50"))):$renderInputs.actionProfile==="vega"?($renderInputs.pressed&&preference_reducedMotion.value!==
-"reduce"&&$t.push("translate-y-px"),$t.push(..."border border-transparent bg-clip-padding outline-none rounded-md".split(" ")),$renderInputs.
+vnode.props;const $propTick=shallowRef(0),$owner=new LiveInputs(retainInputs($prev=>({variant:readFallbackEnum(($propTick.value,hasVueProp(
+$vueInst?.vnode.props,"variant")),props.variant,prevProp($prev,"variant"),"outline",["transparent","outline","secondary","muted","ac\
+cent","solid","scrim"]),radius:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"radius")),props.radius,prevProp($prev,
+"radius"),"default",["default","none","sm","md","lg","xl","full"]),border:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.
+props,"border")),props.border,prevProp($prev,"border"),"all",["all","bottom","none"]),elevation:readFallbackEnum(($propTick.value,hasVueProp(
+$vueInst?.vnode.props,"elevation")),props.elevation,prevProp($prev,"elevation"),"none",["none","raised"]),transitionState:readFallbackEnum(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"transitionState","transition-state")),props.transitionState,prevProp($prev,"trans\
+itionState"),"entered",["closed","preparing","entering","entered","leaving"]),fade:readFallbackBool(($propTick.value,hasVueProp($vueInst?.
+vnode.props,"fade")),props.fade,prevProp($prev,"fade"),!1),hovered:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,
+"hovered")),props.hovered,prevProp($prev,"hovered"),!1),focusVisible:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,
+"focusVisible","focus-visible")),props.focusVisible,prevProp($prev,"focusVisible"),!1),pressed:readFallbackBool(($propTick.value,hasVueProp(
+$vueInst?.vnode.props,"pressed")),props.pressed,prevProp($prev,"pressed"),!1),current:readFallbackBool(($propTick.value,hasVueProp($vueInst?.
+vnode.props,"current")),props.current,prevProp($prev,"current"),!1),actionProfile:props.actionProfile===void 0?"none":readEnum(props.
+actionProfile,["none","vega","nova","maia","lyra","mira","luma","sera","rhea","new-york-v4","new-york"],"ShadcnSurfaceRoot.actionPro\
+file"),preferenceSource:props.preferenceSource})));$owner.read();const preference_reducedMotion=shallowRef("unknown"),preference_colorScheme=shallowRef(
+"unknown"),$preferences=new PreferenceObserver(["preference.reducedMotion","preference.colorScheme"]);watch(()=>[props.preferenceSource],
+()=>$preferences.update(props.preferenceSource),{immediate:!0});function publishPreferences(value0,value1){if(!$owner.active())return disposed;
+readText(value0,"ShadcnSurfaceRoot.publishPreferences.value0"),readText(value1,"ShadcnSurfaceRoot.publishPreferences.value1");const $run=()=>(preference_reducedMotion.
+value=value0,preference_colorScheme.value=value1,committed);return deferAction?deferAction($owner,$run):$run()}const $viewEpoch=bindViewEpoch(
+(_root,$signal)=>{$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0],
+$preferenceValues[1]))},$owner.read().preferenceSource)}),$bindView=shallowRef(null);return onMounted(()=>{$viewEpoch($bindView.value)}),
+onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,
+$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{$viewEpoch(
+null),$owner.release()}),()=>{const $renderInputs=$owner.read(),$t=[];if($renderInputs.actionProfile!=="none"&&($renderInputs.fade||
+(preference_reducedMotion.value==="no-preference"?$t.push("transition-[color,background-color,border-color,box-shadow,transform,opac\
+ity]"):$t.push("transition-none"))),$renderInputs.variant==="scrim"&&$t.push("bg-black/80"),$renderInputs.fade&&($t.push("surface-fa\
+de"),$renderInputs.transitionState==="closed"||$renderInputs.transitionState==="preparing"||$renderInputs.transitionState==="leaving"?
+$t.push("opacity-0"):($renderInputs.transitionState==="entering"||$renderInputs.transitionState==="entered")&&$t.push("opacity-100")),
+$renderInputs.actionProfile==="none"){const $m=$tw.get($renderInputs.radius);$m&&$t.push($m),$renderInputs.border==="all"?$t.push("b\
+order","border-border"):$renderInputs.border==="bottom"?$t.push("border-b","border-border"):$renderInputs.border==="none"&&$t.push("\
+border-0")}const $m_2=$tw_2.get($renderInputs.variant);return $m_2&&$t.push(...$m_2.split(" ")),$renderInputs.elevation==="raised"&&
+$t.push("shadow-sm"),$renderInputs.actionProfile==="none"?($renderInputs.focusVisible&&$t.push(..."forced-colors-focus-outline ring-\
+2 ring-ring ring-offset-2 ring-offset-background".split(" ")),$renderInputs.hovered&&($renderInputs.variant==="solid"?$t.push("bg-pr\
+imary/80"):$renderInputs.variant==="secondary"&&$t.push("bg-secondary/80")),($renderInputs.variant==="outline"||$renderInputs.variant===
+"transparent")&&($renderInputs.hovered||$renderInputs.current)&&($t.push("bg-muted","text-foreground"),preference_colorScheme.value===
+"dark"&&$t.push("bg-muted/50"))):$renderInputs.actionProfile==="vega"?($renderInputs.pressed&&preference_reducedMotion.value!=="redu\
+ce"&&$t.push("translate-y-px"),$t.push(..."border border-transparent bg-clip-padding outline-none rounded-md".split(" ")),$renderInputs.
 focusVisible?$t.push(..."forced-colors-focus-outline border-ring ring-3 ring-ring/50".split(" ")):$renderInputs.variant==="outline"&&
 $renderInputs.border==="all"?$t.push("border-border"):$renderInputs.border==="bottom"&&$t.push("border-b","border-border"),$renderInputs.
 hovered&&($renderInputs.variant==="solid"?$t.push("bg-primary/80"):$renderInputs.variant==="secondary"?$t.push("bg-[color-mix(in_okl\

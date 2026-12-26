@@ -29,8 +29,7 @@ const DeliveryBadge = forwardRef<DeliveryBadgeHandle, DeliveryBadgeProps>((props
     const caption = Object.hasOwn(props, "caption") ? readText(props.caption, "DeliveryBadge.caption") : missingInput("DeliveryBadge.caption");
     const $owner = useRetainedInputs({
         connected: connected,
-        caption: caption,
-        className: props.className
+        caption: caption
     });
     const $handle = useRef<DeliveryBadgeHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({

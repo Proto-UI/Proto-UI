@@ -4,7 +4,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readEnum, readFallbackBool, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnSeparatorRootOrientation = ("horizontal" | "vertical");
 type ShadcnSeparatorRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
@@ -119,14 +119,14 @@ class ShadcnSeparatorRoot extends HTMLElement {
     }
     #view: ShadcnSeparatorRootView | undefined;
     #open(): ShadcnSeparatorRootView {
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "horizontal", ["horizontal", "vertical"]),
             decorative: readFallbackBool(this.#has_decorative, this.#in_decorative, prevProp($prev, "decorative"), true),
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnSeparatorRoot.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         })));
         $owner.read();
         let $stale = false;
@@ -143,7 +143,7 @@ class ShadcnSeparatorRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(["block shrink-0 bg-border", $renderInputs.orientation === "horizontal" ? "h-px w-full" : $renderInputs.orientation === "vertical" ? shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "new-york-v4" ? "h-full w-px" : "w-px self-stretch" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["block shrink-0 bg-border", $renderInputs.orientation === "horizontal" ? "h-px w-full" : $renderInputs.orientation === "vertical" ? shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "new-york-v4" ? "h-full w-px" : "w-px self-stretch" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnSeparatorRoot.styleProjection")?.(Object.freeze({
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative

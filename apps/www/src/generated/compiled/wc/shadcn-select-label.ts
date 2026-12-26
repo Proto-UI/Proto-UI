@@ -92,12 +92,12 @@ class ShadcnSelectLabel extends HTMLElement {
     #open(): ShadcnSelectLabelView {
         const $part_fam_0 = new PartParticipant<Base_selectParts, "label">("label", false);
         const $part_fam_1 = new PartParticipant<Base_select_group_scopeParts, "label">("label", false);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         const $owner = new LiveInputs(() => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnSelectLabel.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         let $renderInputs = $owner.read();
         $owner.read();
@@ -137,7 +137,7 @@ class ShadcnSelectLabel extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes($tw.get(shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04())) ?? "");
+            this.#hostRoot.classes($tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? "");
         };
         return this.#view = {
             root: this,

@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, ownMember, prevProp, readBool, readCallback, readFallbackBool, readFallbackText, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ownMember, prevProp, readBool, readCallback, readFallbackBool, readFallbackText, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface BaseSelectableRowEvents {
     readonly selectionChange: globalThis.CustomEvent<Data0>;
     readonly activate: globalThis.CustomEvent<Data0>;
@@ -193,7 +193,7 @@ class BaseSelectableRow extends HTMLElement {
     #view: BaseSelectableRowView | undefined;
     #open(): BaseSelectableRowView {
         const $host = this;
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             itemKey: readFallbackText(this.#has_itemKey, this.#in_itemKey, prevProp($prev, "itemKey"), ""),
             selected: readFallbackBool(this.#has_selected, this.#in_selected, prevProp($prev, "selected"), false),
             disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),

@@ -161,7 +161,7 @@ test('external binding table names are aliased or rejected instead of shadowing 
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   const extern = 'fixture.context-turn';
   const esmTargets = [
-    ['react', emitReact, 'waitTurnExtern', /const LEVEL = createNativeContext/],
+    ['react', emitReact, 'waitTurnExtern', /const LEVEL = createTextContext/],
     ['vue3', emitVue3, 'waitTurn', /const LEVEL: InjectionKey<\(\) => string> = Symbol\("level"\)/],
     ['vue2', emitVue2, 'waitTurn', /const LEVEL = Symbol\("level"\)/],
     [
