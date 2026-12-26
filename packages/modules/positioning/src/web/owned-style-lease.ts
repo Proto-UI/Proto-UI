@@ -36,6 +36,16 @@ export function ownStyles(target: HTMLElement) {
     isCurrent,
     write(name: string, value: string): boolean {
       if (lost) return false;
+      const held = fields.get(name);
+      // 仅跳过本租约已持有的相同写入。等值的新租约仍须接管所有权。
+      if (
+        held &&
+        held.written === value &&
+        !held.writtenPriority &&
+        currentOwners.get(name) === held &&
+        matches(name, held)
+      )
+        return true;
       // setProperty can synchronously invoke a custom element's style callback.
       // Publish the browser-normalized claim first, so reentrant retirement
       // recognizes and restores the write before that callback returns.
@@ -129,6 +139,14 @@ export function ownStyles(target: HTMLElement) {
       }
       if (failure) throw failure.error;
       return restored ? result : undefined;
+    },
+    /** 发布已求解的坐标时原地交接，避免回滚到普通文档流。 */
+    release(name: string) {
+      const record = fields.get(name);
+      if (!record || currentOwners.get(name) !== record) return;
+      revision++;
+      currentOwners.delete(name);
+      fields.delete(name);
     },
     restore() {
       if (fields.size) revision++;

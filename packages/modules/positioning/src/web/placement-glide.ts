@@ -34,6 +34,28 @@ export class PlacementGlide {
 
   constructor(readonly surface: HTMLElement) {}
 
+  get positioned(): boolean {
+    return this.#written !== null;
+  }
+
+  /** 固定定位的锚点平移立即生效，换边弹簧只保留相对锚点的位移。 */
+  follow(anchor: { x: number; y: number }, current: () => boolean): void {
+    const last = this.#solved;
+    const { style } = this.surface;
+    const [left, top] = this.#written ?? [];
+    if (!last?.boxed || style.left !== left || style.top !== top || !current()) return;
+    const dx = anchor.x - last.anchor.x;
+    const dy = anchor.y - last.anchor.y;
+    if (!dx && !dy) return;
+    const x = last.x + dx;
+    const y = last.y + dy;
+    this.#solved = { ...last, x, y, anchor };
+    if (dx) style.setProperty('left', `${x + this.#x.position}px`);
+    if (!current()) return;
+    if (dy) style.setProperty('top', `${y + this.#y.position}px`);
+    if (current()) this.drawn();
+  }
+
   /** Side and alignment that were seen. */
   get placement(): string | undefined {
     return this.#shown ? this.#solved?.placement : undefined;
