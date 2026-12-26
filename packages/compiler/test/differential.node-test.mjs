@@ -49,8 +49,6 @@ const useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.deriv
     }`,
       `const row = (v: Renderer, ...kids: string[]) => v.el('i', {}, [kids.length === 2 ? 'two' : 'one']);`
     ),
-    // #2504 binds the rest parameter; reading its length is not supported yet.
-    expect: 'declined',
   },
   {
     name: 'two closures of one helper keep their own captures',
