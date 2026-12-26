@@ -54,11 +54,16 @@ criteria:
       contracts: [C-CORE-SYNTAX-0003]
   - id: P-SHADCN-INPUT-VISUAL-SURFACE
     text:
-      en: Root must project the base-nova subset h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none. The previous h-9, rounded-md, px-3 and shadow-xs are superseded. Retained selection:bg-primary selection:text-primary-foreground is an explicit existing Proto UI extension, not part of this base-nova source.
-      zh-CN: Root 必须投射 base-nova 子集 h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none；旧 h-9、rounded-md、px-3 与 shadow-xs 被替换。保留的 selection:bg-primary selection:text-primary-foreground 是既有 Proto UI 扩展，不是本 base-nova 源码内容。
+      en: Root must project the base-nova subset h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none, and apply text-sm (lyra text-xs, mira text-xs leading-relaxed) when preference.viewport is wide (C-RULE-PREFERENCES-0001-VIEWPORT, >= 768 logical px), retaining the base text size when preference.viewport is compact or unknown. The previous h-9, rounded-md, px-3 and shadow-xs are superseded. Retained selection:bg-primary selection:text-primary-foreground is an explicit existing Proto UI extension, not part of this base-nova source.
+      zh-CN: Root 必须投射 base-nova 子集 h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none，并在 preference.viewport 为 wide（C-RULE-PREFERENCES-0001-VIEWPORT，>= 768 逻辑像素）时应用 text-sm（lyra 为 text-xs，mira 为 text-xs leading-relaxed），compact 或 unknown 时保留基础字号；旧 h-9、rounded-md、px-3 与 shadow-xs 被替换。保留的 selection:bg-primary selection:text-primary-foreground 是既有 Proto UI 扩展，不是本 base-nova 源码内容。
     dependsOn:
       contracts:
-        [C-RULE-INTENT-FEEDBACK-STYLE-0001, C-PROTOTYPE-STYLE-CLOSURE-0001, C-FEEDBACK-STYLE-0004]
+        [
+          C-RULE-INTENT-FEEDBACK-STYLE-0001,
+          C-PROTOTYPE-STYLE-CLOSURE-0001,
+          C-FEEDBACK-STYLE-0004,
+          { id: C-RULE-PREFERENCES-0001, since: 0.4.0-alpha.0 },
+        ]
   - id: P-SHADCN-INPUT-SELECTION-PRESENTATION
     text:
       en: Native text selection retains the existing primary background and primary-foreground ink as an explicit Proto UI extension. It changes only the static native selection surface and adds no selection API or editor ownership.
@@ -67,18 +72,23 @@ criteria:
       contracts: [C-FEEDBACK-STYLE-0004]
   - id: P-SHADCN-INPUT-STATE-PRESENTATION
     text:
-      en: Inherited focusVisible drives border-ring ring-ring/50 ring-3. Inherited disabled drives pointer-events-none cursor-not-allowed opacity-50 bg-input/50. Host dark colorScheme drives bg-input/30; dark and disabled together drive bg-input/80, which must override either condition alone. No second state truth or ARIA-derived invalid state is introduced.
-      zh-CN: 继承的 focusVisible 驱动 border-ring ring-ring/50 ring-3；继承的 disabled 驱动 pointer-events-none cursor-not-allowed opacity-50 bg-input/50；host dark colorScheme 驱动 bg-input/30，dark 与 disabled 同时成立时驱动 bg-input/80，必须覆盖任一单独条件。不增加第二状态 truth 或从 ARIA 伪造的 invalid state。
+      en: Inherited focusVisible drives border-ring ring-ring/50 ring-3. Inherited disabled drives pointer-events-none cursor-not-allowed opacity-50 bg-input/50. Host preference.colorScheme dark drives bg-input/30; dark and disabled together drive bg-input/80, which must override either condition alone. No second state truth or ARIA-derived invalid state is introduced.
+      zh-CN: 继承的 focusVisible 驱动 border-ring ring-ring/50 ring-3；继承的 disabled 驱动 pointer-events-none cursor-not-allowed opacity-50 bg-input/50；host preference.colorScheme 为 dark 时驱动 bg-input/30，dark 与 disabled 同时成立时驱动 bg-input/80，必须覆盖任一单独条件。不增加第二状态 truth 或从 ARIA 伪造的 invalid state。
     dependsOn:
-      contracts: [C-RULE-WHEN-0002, C-RULE-INTENT-FEEDBACK-STYLE-0001]
+      contracts:
+        [
+          C-RULE-WHEN-0002,
+          C-RULE-INTENT-FEEDBACK-STYLE-0001,
+          { id: C-RULE-PREFERENCES-0001, since: 0.4.0-alpha.0 },
+        ]
     references:
       prototypes:
         - id: P-BASE-INPUT
           anchors: [P-BASE-INPUT-A11Y-AND-FOCUS]
   - id: P-SHADCN-INPUT-CONTENTLESS
     text:
-      zh-CN: 投射 renderer 必须返回 null；caller children 不得成为第二个编辑面或额外 physical control。
-      en: The projection renderer must return null; caller children must not become a second editing surface or additional physical control.
+      zh-CN: 投射 renderer 必须返回 renderer.nativeControl()；caller children 不得成为第二个编辑面或额外 physical control。
+      en: The projection renderer must return renderer.nativeControl(); caller children must not become a second editing surface or additional physical control.
     references:
       prototypes:
         - id: P-BASE-INPUT
@@ -98,15 +108,17 @@ criteria:
 openQuestions:
   - id: P-SHADCN-INPUT-Q-UPSTREAM-DIFFERENCES
     question:
-      zh-CN: 相对固定 Shadcn Input baseline，placeholder、responsive text size、aria-invalid、data-slot 与 className forwarding 等差异应维持为有意偏离还是另行补足？
-      en: Against the pinned Shadcn Input baseline, should differences in placeholder, responsive text size, aria-invalid, data-slot, and className forwarding remain intentional deviations or be addressed separately?
+      zh-CN: 相对固定 Shadcn Input baseline，file pseudo-elements、aria-invalid、data-slot 与 className forwarding 等差异应维持为有意偏离还是另行补足？
+      en: Against the pinned Shadcn Input baseline, should differences in file pseudo-elements, aria-invalid, data-slot, and className forwarding remain intentional deviations or be addressed separately?
     context:
-      en: 'C-FEEDBACK-STYLE-0004 permits only the static selection: pseudo-element variant. Placeholder, responsive text, file pseudo-elements, aria-invalid, data-slot and className forwarding remain outside this bounded projection; arbitrary input type and validation remain excluded by Base. Geometry, transition and disabled palette may converge through the existing style/state channels. Retained selection styling is explicitly a Proto UI extension. No full upstream parity or current browser acceptance is claimed.'
-      zh-CN: 'C-FEEDBACK-STYLE-0004 仅允许静态 selection: pseudo-element variant。placeholder、responsive text、file pseudo-elements、aria-invalid、data-slot 与 className forwarding 仍在本限定投射外；arbitrary input type 与 validation 仍由 Base 边界排除。几何、transition 与 disabled 配色通过既有 style/state 通路收敛；保留的 selection 样式明确是 Proto UI 扩展。不宣称完整上游一致或当前浏览器验收通过。'
+      en: 'C-FEEDBACK-STYLE-0004 permits only the static selection: pseudo-element variant. Placeholder color and responsive text sizing now use governed style tokens and preference.viewport (C-RULE-PREFERENCES-0001-VIEWPORT). File pseudo-elements, aria-invalid, data-slot and className forwarding remain outside this bounded projection; arbitrary input type and validation remain excluded by Base. Geometry, transition and disabled palette converge through the existing style/state channels. Retained selection styling is explicitly a Proto UI extension. No full upstream parity or current browser acceptance is claimed.'
+      zh-CN: 'C-FEEDBACK-STYLE-0004 仅允许静态 selection: pseudo-element variant。placeholder 颜色与响应式字号现通过受治理样式词表与 preference.viewport（C-RULE-PREFERENCES-0001-VIEWPORT）表达。file pseudo-elements、aria-invalid、data-slot 与 className forwarding 仍在本限定投射外；arbitrary input type 与 validation 仍由 Base 边界排除。几何、transition 与 disabled 配色通过既有 style/state 通路收敛；保留的 selection 样式明确是 Proto UI 扩展。不宣称完整上游一致或当前浏览器验收通过。'
 
     blocks: [activation:P-SHADCN-INPUT]
 sources:
   - path: packages/prototypes/shadcn/src/input/root.proto.ts
+  - path: packages/prototypes/shadcn/src/input/paint.ts
+  - path: packages/prototypes/shadcn/src/input/visual04.ts
   - path: packages/prototypes/shadcn/src/input/types.ts
   - path: packages/prototypes/shadcn/test/input.test.ts
   - path: https://ui.shadcn.com/r/styles/base-nova/input.json
@@ -122,6 +134,7 @@ dependsOn:
       C-RULE-WHEN-0002,
       C-RULE-INTENT-FEEDBACK-STYLE-0001,
       C-FEEDBACK-STYLE-0004,
+      { id: C-RULE-PREFERENCES-0001, since: 0.4.0-alpha.0 },
     ]
   decisions: [D-PROTOTYPE-ENTITY-NAMING-0001]
 inherits:
@@ -137,4 +150,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: revised
     summary: Migrated only the draft visual reference from historical new-york to content-pinned base-nova; retained Base ownership and explicit selection extension; validation remains pending.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Ported Shadcn Input Root to 0.4 authoring with preference.viewport (C-RULE-PREFERENCES-0001-VIEWPORT) and preference.colorScheme rules.
 tags: [prototype, shadcn, input, root, upstream-derived, delta, compatibility, visual]

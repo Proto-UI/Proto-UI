@@ -30,11 +30,7 @@ const SURFACE_TOKENS = [
   'selection:text-primary-foreground',
 ];
 
-const WEB_STATE_TOKENS = [
-  'data-[disabled]:pointer-events-none',
-  'data-[disabled]:cursor-not-allowed',
-  'data-[disabled]:opacity-50',
-];
+const DISABLED_TOKENS = ['pointer-events-none', 'cursor-not-allowed', 'opacity-50'];
 
 async function flush(): Promise<void> {
   for (let index = 0; index < 4; index += 1) await Promise.resolve();
@@ -143,30 +139,38 @@ describe('prototypes/shadcn: input', () => {
     el.remove();
   });
 
-  it('lowers disabled affordance and applies profile-qualified focus paint at runtime', async () => {
+  it('applies disabled affordance and profile-qualified focus paint at runtime', async () => {
     // T-SHADCN-INPUT-0001-CASE-STATE-PRESENTATION
     const el = document.createElement('shadcn-input-root');
     document.body.appendChild(el);
     await flush();
 
     const target = control(el);
-    for (const token of WEB_STATE_TOKENS) {
+    for (const token of DISABLED_TOKENS) {
+      expect(styleContains(target, token), `at rest ${token}`).toBe(false);
+    }
+    setElementProps(el, { disabled: true });
+    await flush();
+    for (const token of DISABLED_TOKENS) {
       expect(
         styleContains(target, token),
         `${token} :: ${target.getAttribute('data-pui-style')}`
       ).toBe(true);
     }
-    // The private profile selector keeps focus/theme palette Rules at runtime;
-    // only the profile-independent disabled affordance lowers to Web tokens.
+    setElementProps(el, { disabled: false });
+    await flush();
+    for (const token of DISABLED_TOKENS) {
+      expect(styleContains(target, token), `re-enabled ${token}`).toBe(false);
+    }
     const focusTokens = ['border-ring', 'ring-ring/50', 'ring-3'];
     for (const token of focusTokens) {
       expect(styleContains(target, token), `at rest ${token}`).toBe(false);
       expect(styleContains(target, `data-[focus-visible]:${token}`), token).toBe(false);
     }
     const matches = target.matches.bind(target);
-    const matchesSpy = vi.spyOn(target, 'matches').mockImplementation(
-      (selector) => selector === ':focus-visible' || matches(selector)
-    );
+    const matchesSpy = vi
+      .spyOn(target, 'matches')
+      .mockImplementation((selector) => selector === ':focus-visible' || matches(selector));
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     target.focus();
     await flush();
@@ -181,7 +185,49 @@ describe('prototypes/shadcn: input', () => {
   });
 
   it('emits base-nova geometry and the combined dark-disabled palette through the real CSS path', async () => {
+    // Wait for prior test elements to finish their microtask teardown so the
+    // shared document color-scheme hub reconnects cleanly under our observer.
+    await flush();
     const previousTheme = document.documentElement.dataset.theme;
+    // happy-dom 15.11 holds MutationObserver listener callbacks behind a WeakRef
+    // without a strong owner, so V8 GC can drop notifications mid-test. Keep a
+    // deterministic attribute observer on documentElement for this test.
+    const rootObservers = new Set<MutationCallback>();
+    const OriginalMutationObserver = window.MutationObserver;
+    class StableRootMutationObserver {
+      private readonly cb: MutationCallback;
+      private observingRoot = false;
+      private inner: MutationObserver | undefined;
+      constructor(cb: MutationCallback) {
+        this.cb = cb;
+      }
+      observe(target: Node, options?: MutationObserverInit) {
+        if (target === document.documentElement) {
+          this.observingRoot = true;
+          rootObservers.add(this.cb);
+          return;
+        }
+        this.inner = new OriginalMutationObserver(this.cb);
+        this.inner.observe(target, options);
+      }
+      disconnect() {
+        if (this.observingRoot) {
+          this.observingRoot = false;
+          rootObservers.delete(this.cb);
+        }
+        this.inner?.disconnect();
+      }
+      takeRecords(): MutationRecord[] {
+        return this.inner?.takeRecords() ?? [];
+      }
+    }
+    vi.stubGlobal('MutationObserver', StableRootMutationObserver);
+    const setRootTheme = (theme: 'light' | 'dark') => {
+      document.documentElement.dataset.theme = theme;
+      queueMicrotask(() => {
+        for (const cb of [...rootObservers]) cb([], {} as MutationObserver);
+      });
+    };
     document.documentElement.dataset.theme = 'light';
     const el = document.createElement('shadcn-input-root');
     document.body.appendChild(el);
@@ -209,14 +255,23 @@ describe('prototypes/shadcn: input', () => {
       expectPalette('bg-transparent', 'background-color: transparent;');
       setElementProps(el, { disabled: true });
       await flush();
-      expectPalette('bg-input/50', 'background-color: color-mix(in oklab, var(--pui-input) 50%, transparent);');
-      document.documentElement.dataset.theme = 'dark';
+      expectPalette(
+        'bg-input/50',
+        'background-color: color-mix(in oklab, var(--pui-input) 50%, transparent);'
+      );
+      setRootTheme('dark');
       await vi.waitFor(() => expect(styleContains(target, 'bg-input/80')).toBe(true));
-      expectPalette('bg-input/80', 'background-color: color-mix(in oklab, var(--pui-input) 80%, transparent);');
+      expectPalette(
+        'bg-input/80',
+        'background-color: color-mix(in oklab, var(--pui-input) 80%, transparent);'
+      );
       setElementProps(el, { disabled: false });
       await flush();
-      expectPalette('bg-input/30', 'background-color: color-mix(in oklab, var(--pui-input) 30%, transparent);');
-      document.documentElement.dataset.theme = 'light';
+      expectPalette(
+        'bg-input/30',
+        'background-color: color-mix(in oklab, var(--pui-input) 30%, transparent);'
+      );
+      setRootTheme('light');
       await vi.waitFor(() => expect(styleContains(target, 'bg-transparent')).toBe(true));
       expectPalette('bg-transparent', 'background-color: transparent;');
 
@@ -232,6 +287,8 @@ describe('prototypes/shadcn: input', () => {
       }
     } finally {
       el.remove();
+      await flush();
+      vi.unstubAllGlobals();
       if (previousTheme === undefined) delete document.documentElement.dataset.theme;
       else document.documentElement.dataset.theme = previousTheme;
     }

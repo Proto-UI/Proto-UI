@@ -544,6 +544,7 @@ const PREFERENCE_ALLOWED: Readonly<Record<AuthoringPreferenceKey, readonly strin
   'preference.colorScheme': ['light', 'dark', 'unknown'],
   'styleSupport.backdropBlur4px': ['supported', 'unsupported', 'unknown'],
   'preference.controlProfile': ['coarse', 'fine', 'unknown'],
+  'preference.viewport': ['compact', 'wide', 'unknown'],
 };
 
 export function normalizePreferenceValue<K extends AuthoringPreferenceKey>(

@@ -88,7 +88,7 @@ export function setupShadcnStyleScope<
 >(def: DefHandle<Props, Exposes>) {
   declareChoice(def);
   def.context.provide(SHADCN_STYLE_SCOPE, { style: null });
-  def.context.provide(SHADCN_STYLE_SCOPE_04, {
+  def.context.provide(SHADCN_STYLE_SCOPE_04 as never, {
     [CONTEXT_ENVELOPE]: 1,
     value: 'inherit',
   });
@@ -113,7 +113,7 @@ export function setupShadcnStyleScope<
         | undefined
     )?.value;
     if (current03 !== next || current04 !== next04) {
-      run.context.update(SHADCN_STYLE_SCOPE_04, {
+      run.context.update(SHADCN_STYLE_SCOPE_04 as never, {
         [CONTEXT_ENVELOPE]: 1,
         value: next04,
       });

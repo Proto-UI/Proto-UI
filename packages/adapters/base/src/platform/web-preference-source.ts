@@ -1,3 +1,4 @@
+import { readWebViewportWidth } from './web-viewport-source';
 import { acquireWebColorSchemeSignals } from './web-color-scheme-signals';
 
 /** Bounded draft preference inputs. This does not describe material rendering support. */
@@ -8,15 +9,16 @@ export const WEB_PREFERENCE_QUERIES = {
   'preference.forcedColors': ['forced-colors', ['none', 'active']],
   'preference.colorScheme': ['prefers-color-scheme', ['light', 'dark']],
   'preference.controlProfile': ['pointer', ['coarse', 'fine']],
+  'preference.viewport': [undefined, ['compact', 'wide']],
 } as const;
 type WebPreferenceKey = keyof typeof WEB_PREFERENCE_QUERIES;
 type Query = { value: string; media: MediaQueryList };
 const sources = new WeakMap<Document, ReturnType<typeof createDocumentSource>>();
 
 function queries(doc: Document, key: WebPreferenceKey): Query[] {
-  const view = doc.defaultView;
-  if (typeof view?.matchMedia !== 'function') return [];
   const [feature, values] = WEB_PREFERENCE_QUERIES[key];
+  const view = doc.defaultView;
+  if (!feature || typeof view?.matchMedia !== 'function') return [];
   try {
     return values.map((value) => ({ value, media: view.matchMedia(`(${feature}: ${value})`) }));
   } catch {
@@ -55,7 +57,21 @@ function readDocumentMarker(doc: Document, key: WebPreferenceKey): string | unde
   if (theme === 'light' || root?.classList?.contains('light')) return 'light';
   return undefined;
 }
-function sampleKey(doc: Document, key: WebPreferenceKey, entries: readonly Query[]): string {
+function sampleKey(
+  doc: Document,
+  key: WebPreferenceKey,
+  entries: readonly Query[],
+  observingResize = false
+): string {
+  if (key === 'preference.viewport') {
+    if (!observingResize) return 'unknown';
+    try {
+      const width = readWebViewportWidth(doc, 'viewport.width');
+      return typeof width !== 'number' ? 'unknown' : width >= 768 ? 'wide' : 'compact';
+    } catch {
+      return 'unknown';
+    }
+  }
   return readDocumentMarker(doc, key) ?? sample(entries);
 }
 export function readWebPreference(doc: Document | undefined, key: string): string | undefined {
@@ -71,6 +87,7 @@ function createDocumentSource(doc: Document) {
     listenedMedia: MediaQueryList[];
     signals?: { release(): void };
     observer?: MutationObserver;
+    cleanup?: () => void;
     value: string;
     onChange: () => void;
   };
@@ -84,6 +101,9 @@ function createDocumentSource(doc: Document) {
     for (const [key, state] of observed) {
       if (needed.has(key)) continue;
       observed.delete(key);
+      try {
+        state.cleanup?.();
+      } catch {}
       for (const media of state.listenedMedia) {
         try {
           media.removeEventListener('change', state.onChange);
@@ -123,7 +143,7 @@ function createDocumentSource(doc: Document) {
           pending = false;
           const changed = new Set<WebPreferenceKey>();
           for (const [activeKey, active] of observed) {
-            const next = sampleKey(doc, activeKey, active.entries);
+            const next = sampleKey(doc, activeKey, active.entries, !!active.cleanup);
             if (next !== active.value) {
               active.value = next;
               changed.add(activeKey);
@@ -143,6 +163,21 @@ function createDocumentSource(doc: Document) {
         });
       };
       observed.set(key, state);
+      if (key === 'preference.viewport') {
+        const view = doc.defaultView;
+        try {
+          if (
+            view &&
+            typeof view.addEventListener === 'function' &&
+            typeof view.removeEventListener === 'function'
+          ) {
+            view.addEventListener('resize', state.onChange);
+            state.cleanup = () => view.removeEventListener('resize', state.onChange);
+            state.value = sampleKey(doc, key, state.entries, true);
+          }
+        } catch {}
+        continue;
+      }
       if (key === 'preference.colorScheme') {
         // Root markers and the dark query ride the shared document color-scheme
         // signals so a document running both colorScheme and preference.colorScheme
@@ -210,7 +245,9 @@ function createDocumentSource(doc: Document) {
   return {
     read(key: WebPreferenceKey) {
       const state = observed.get(key);
-      return state ? sampleKey(doc, key, state.entries) : sampleKey(doc, key, queries(doc, key));
+      return state
+        ? sampleKey(doc, key, state.entries, !!state.cleanup)
+        : sampleKey(doc, key, queries(doc, key));
     },
     subscribe(keys: readonly WebPreferenceKey[], invalidate: () => void) {
       const listener = {

@@ -74,6 +74,8 @@ export type PreferenceValues = Readonly<{
   'styleSupport.backdropBlur4px': 'supported' | 'unsupported' | 'unknown';
   /** Which drawing of a control fits: for a finger (`coarse`) or for a pointer (`fine`). */
   'preference.controlProfile': 'coarse' | 'fine' | 'unknown';
+  /** Layout width tier used by responsive style rules: `wide` is at least 768 CSS px. */
+  'preference.viewport': 'compact' | 'wide' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',

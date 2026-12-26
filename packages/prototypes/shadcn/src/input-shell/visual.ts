@@ -2,6 +2,7 @@ import { tw, type DefHandle, type State } from '@proto.ui/core';
 import { SHADCN_STYLE_IDS, setupShadcnStyleScope, setupShadcnStyleSelection } from '../style-scope';
 import { setupCommandInputMode, setupCommandMenuInputMode } from '../command/visual';
 import type { InputShellProps, InputShellControlProps } from './types';
+import { INPUT_SHELL_CONTROL_PROFILES } from './paint';
 
 /** MIT shadcn-ui/ui@3d98900 style-*.css .cn-input-group and
  * .cn-command-input-group, plus independent new-york-v4/ui/input-group.tsx.
@@ -188,18 +189,6 @@ export function setupInputShellPaint(def: DefHandle<InputShellProps>) {
   return style;
 }
 
-const CONTROL_PROFILES = {
-  vega: 'h-9 px-2.5 py-1 text-base',
-  nova: 'h-8 px-2.5 py-1 text-base',
-  maia: 'h-9 px-3 py-1 text-base',
-  lyra: 'h-8 px-2.5 py-1 text-xs',
-  mira: 'h-7 px-2 py-0.5 text-sm',
-  luma: 'h-9 px-3 py-1 text-base',
-  sera: 'h-10 px-0 py-1 text-base',
-  rhea: 'h-8 px-2.5 py-1 text-base',
-  'new-york-v4': 'h-9 px-3 py-1 text-base',
-} as const;
-
 export function setupInputShellControlPaint(
   def: DefHandle<InputShellControlProps>,
   disabled: State<boolean>
@@ -215,7 +204,7 @@ export function setupInputShellControlPaint(
   for (const id of SHADCN_STYLE_IDS) {
     def.rule({
       when: (w) => w.state(style).eq(id),
-      intent: (i) => i.feedback.style.use(tw(CONTROL_PROFILES[id])),
+      intent: (i) => i.feedback.style.use(tw(INPUT_SHELL_CONTROL_PROFILES[id])),
     });
     def.rule({
       when: (w) => w.all(w.state(style).eq(id), w.meta('viewport.width').gte(768)),

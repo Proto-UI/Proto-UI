@@ -7,17 +7,16 @@ export const PREFERENCE_QUERIES = {
   // No media query. The document answers once, for its lifetime.
   'styleSupport.backdropBlur4px': [undefined, ['supported', 'unsupported']],
   'preference.controlProfile': ['pointer', ['coarse', 'fine']],
+  // Derived from the document's layout viewport width rather than a media feature.
+  'preference.viewport': [undefined, ['compact', 'wide']],
 } as const;
 
-export const PREFERENCE_VALUES = {
-  'preference.reducedMotion': PREFERENCE_QUERIES['preference.reducedMotion'][1],
-  'preference.reducedTransparency': PREFERENCE_QUERIES['preference.reducedTransparency'][1],
-  'preference.contrast': PREFERENCE_QUERIES['preference.contrast'][1],
-  'preference.forcedColors': PREFERENCE_QUERIES['preference.forcedColors'][1],
-  'preference.colorScheme': PREFERENCE_QUERIES['preference.colorScheme'][1],
-  'styleSupport.backdropBlur4px': PREFERENCE_QUERIES['styleSupport.backdropBlur4px'][1],
-  'preference.controlProfile': PREFERENCE_QUERIES['preference.controlProfile'][1],
-} as const;
+export const PREFERENCE_VALUES = /* @__PURE__ */ (() =>
+  Object.fromEntries(
+    Object.entries(PREFERENCE_QUERIES).map(([key, [, values]]) => [key, values])
+  ) as {
+    readonly [Key in PreferenceKey]: (typeof PREFERENCE_QUERIES)[Key][1];
+  })();
 
 export type PreferenceKey = keyof typeof PREFERENCE_QUERIES;
 export type PreferenceValue<Key extends PreferenceKey = PreferenceKey> =
@@ -34,17 +33,17 @@ export interface WebPreferenceSource {
   ): () => void;
 }
 
-type Query = { readonly value: string; readonly media: MediaQueryList };
+type Query = { readonly value: PreferenceValue; readonly media: MediaQueryList };
 type Listener = { readonly keys: readonly PreferenceKey[]; readonly invalidate: () => void };
 type Observed = {
   entries: readonly Query[];
-  observer?: MutationObserver;
+  cleanup?: () => void;
   value: PreferenceValue;
   onChange: () => void;
 };
 
 export function isPreferenceKey(key: string): key is PreferenceKey {
-  return Object.prototype.hasOwnProperty.call(PREFERENCE_QUERIES, key);
+  return Object.hasOwn(PREFERENCE_QUERIES, key);
 }
 
 export function normalizePreference<Key extends PreferenceKey>(
@@ -63,20 +62,17 @@ export const normalizePreferenceValue = normalizePreference;
 
 /** Whether the browser of this document blurs a backdrop; `unknown` when it cannot say. */
 export function supportsBackdropBlur(doc: Document | undefined): boolean | 'unknown' {
-  const css = (doc?.defaultView as (Window & { CSS?: typeof CSS }) | null | undefined)?.CSS;
-  if (typeof css?.supports !== 'function') return 'unknown';
   try {
-    return css.supports('backdrop-filter', 'blur(4px)');
+    return doc?.defaultView?.CSS?.supports('backdrop-filter', 'blur(4px)') ?? 'unknown';
   } catch {
     return 'unknown';
   }
 }
 
 function queries(doc: Document, key: PreferenceKey): Query[] {
-  const view = doc.defaultView;
-  if (typeof view?.matchMedia !== 'function') return [];
   const [feature, values] = PREFERENCE_QUERIES[key];
-  if (!feature) return [];
+  const view = doc.defaultView;
+  if (!feature || typeof view?.matchMedia !== 'function') return [];
   try {
     const entries = values.map((value) => ({
       value,
@@ -114,13 +110,18 @@ function readDocumentMarker(doc: Document, key: PreferenceKey): PreferenceValue 
   return undefined;
 }
 
-function sample(key: PreferenceKey, entries: readonly Query[], doc?: Document): PreferenceValue {
+function sample(key: PreferenceKey, entries: readonly Query[], doc: Document): PreferenceValue {
   if (key === 'styleSupport.backdropBlur4px')
     return normalizePreference(key, supportsBackdropBlur(doc));
-  const explicit = doc && readDocumentMarker(doc, key);
-  if (explicit) return explicit;
-  let match: string | undefined;
+  let match: PreferenceValue | undefined;
   try {
+    if (key === 'preference.viewport') {
+      const width = doc.defaultView?.innerWidth ?? -1;
+      if (!Number.isFinite(width) || width < 0) return 'unknown';
+      return width >= 768 ? 'wide' : 'compact';
+    }
+    const explicit = readDocumentMarker(doc, key);
+    if (explicit) return explicit;
     for (const { media, value } of entries) {
       const matches = media.matches;
       if (matches === false) continue;
@@ -130,154 +131,138 @@ function sample(key: PreferenceKey, entries: readonly Query[], doc?: Document): 
   } catch {
     return 'unknown';
   }
-  return normalizePreference(key, match);
+  return match ?? 'unknown';
 }
 
-class DocumentPreferenceSource {
-  readonly #doc: Document;
-  readonly #listeners = new Set<Listener>();
-  readonly #observed = new Map<PreferenceKey, Observed>();
-  #generation = 0;
-  #pending = false;
+function createDocumentSource(doc: Document) {
+  const listeners = new Set<Listener>();
+  const observed = new Map<PreferenceKey, Observed>();
+  let generation = 0;
+  let pending = false;
 
-  constructor(doc: Document) {
-    this.#doc = doc;
+  function read(key: PreferenceKey): PreferenceValue {
+    const state = observed.get(key);
+    if (key === 'preference.viewport' && !state?.cleanup) return 'unknown';
+    return sample(key, state?.entries ?? queries(doc, key), doc);
   }
 
-  get(key: PreferenceKey): PreferenceValue {
-    if (!isPreferenceKey(key)) return 'unknown';
-    const state = this.#observed.get(key);
-    return state
-      ? sample(key, state.entries, this.#doc)
-      : sample(key, queries(this.#doc, key), this.#doc);
-  }
-
-  subscribe(
-    keys: readonly PreferenceKey[],
-    invalidate: () => void,
-    signal?: AbortSignal
-  ): () => void {
-    if (signal?.aborted) return () => {};
-    const listener: Listener = { keys: [...new Set(keys)].filter(isPreferenceKey), invalidate };
-    this.#listeners.add(listener);
-    this.#reconcile();
-    let live = true;
-    const unsubscribe = () => {
-      if (!live) return;
-      live = false;
-      signal?.removeEventListener('abort', unsubscribe);
-      if (!this.#listeners.delete(listener)) return;
-      if (!this.#listeners.size) {
-        ++this.#generation;
-        this.#pending = false;
+  function flush(current: number) {
+    if (current !== generation) return;
+    pending = false;
+    const changed = new Set<PreferenceKey>();
+    for (const [key, state] of observed) {
+      if (!state.entries.length && !state.cleanup) continue;
+      const next = read(key);
+      if (next !== state.value) {
+        state.value = next;
+        changed.add(key);
       }
-      this.#reconcile();
-    };
+    }
+    for (const listener of [...listeners]) {
+      if (!listeners.has(listener) || !listener.keys.some((key) => changed.has(key))) continue;
+      try {
+        listener.invalidate();
+      } catch (error) {
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
+    }
+  }
+
+  function reconcile() {
+    const needed = new Set([...listeners].flatMap((listener) => listener.keys));
+    for (const [key, state] of observed) {
+      if (needed.has(key)) continue;
+      observed.delete(key);
+      try {
+        state.cleanup?.();
+      } catch {}
+      for (const { media } of state.entries) media.removeEventListener('change', state.onChange);
+    }
+    for (const key of needed) {
+      if (observed.has(key)) continue;
+      const current = generation;
+      const state: Observed = {
+        entries: queries(doc, key),
+        value: 'unknown',
+        onChange() {
+          if (observed.get(key) !== state || pending) return;
+          pending = true;
+          queueMicrotask(() => flush(current));
+        },
+      };
+      observed.set(key, state);
+      const markers = MARKERS[key];
+      const view = doc.defaultView;
+      try {
+        if (key === 'preference.viewport' && typeof view?.removeEventListener === 'function') {
+          view.addEventListener('resize', state.onChange);
+          state.cleanup = () => view.removeEventListener('resize', state.onChange);
+        } else if (markers && doc.documentElement) {
+          const Observer = view?.MutationObserver ?? globalThis.MutationObserver;
+          const observer = new Observer(state.onChange);
+          state.cleanup = () => observer.disconnect();
+          observer.observe(doc.documentElement, {
+            attributes: true,
+            attributeFilter: [...markers],
+          });
+        }
+      } catch {
+        state.cleanup?.();
+        state.cleanup = undefined;
+      }
+      try {
+        for (const { media } of state.entries) media.addEventListener('change', state.onChange);
+      } catch {
+        // A partially observed alternative set cannot establish a live preference.
+        for (const { media } of state.entries) media.removeEventListener('change', state.onChange);
+        state.entries = [];
+      }
+      state.value = read(key);
+    }
+  }
+
+  function subscribe(keys: readonly PreferenceKey[], invalidate: () => void, signal?: AbortSignal) {
+    if (signal?.aborted) return () => {};
+    const listener = { keys: keys.filter(isPreferenceKey), invalidate };
+    listeners.add(listener);
+    reconcile();
+    function unsubscribe() {
+      if (!listeners.delete(listener)) return;
+      signal?.removeEventListener('abort', unsubscribe);
+      if (!listeners.size) {
+        ++generation;
+        pending = false;
+      }
+      reconcile();
+    }
     signal?.addEventListener('abort', unsubscribe, { once: true });
     if (signal?.aborted) unsubscribe();
     return unsubscribe;
   }
-
-  #reconcile(): void {
-    const needed = new Set([...this.#listeners].flatMap((l) => l.keys));
-    for (const [key, state] of this.#observed) {
-      if (needed.has(key)) continue;
-      this.#observed.delete(key);
-      state.observer?.disconnect();
-      for (const { media } of state.entries) media.removeEventListener('change', state.onChange);
-    }
-    for (const key of needed) {
-      if (this.#observed.has(key)) continue;
-      const entries = queries(this.#doc, key);
-      let observer: MutationObserver | undefined;
-      const state: Observed = {
-        entries,
-        value: 'unknown',
-        onChange: () => {},
-      };
-      const current = this.#generation;
-      state.onChange = () => {
-        if (current !== this.#generation || this.#observed.get(key) !== state || this.#pending)
-          return;
-        this.#pending = true;
-        queueMicrotask(() => {
-          if (current !== this.#generation) return;
-          this.#pending = false;
-          const changed = new Set<PreferenceKey>();
-          for (const [k, active] of this.#observed) {
-            if (!active.entries.length && !active.observer) continue;
-            const next = sample(k, active.entries, this.#doc);
-            if (next !== active.value) {
-              active.value = next;
-              changed.add(k);
-            }
-          }
-          for (const listener of [...this.#listeners]) {
-            if (!this.#listeners.has(listener) || !listener.keys.some((k) => changed.has(k)))
-              continue;
-            try {
-              listener.invalidate();
-            } catch (error) {
-              queueMicrotask(() => {
-                throw error;
-              });
-            }
-          }
-        });
-      };
-      const markers = MARKERS[key];
-      if (markers && this.#doc.documentElement) {
-        const Observer =
-          this.#doc.defaultView?.MutationObserver ??
-          (typeof MutationObserver !== 'undefined' ? MutationObserver : undefined);
-        if (Observer) {
-          try {
-            observer = new Observer(state.onChange);
-            observer.observe(this.#doc.documentElement, {
-              attributes: true,
-              attributeFilter: [...markers],
-            });
-          } catch {
-            observer?.disconnect();
-            observer = undefined;
-          }
-        }
-      }
-      state.observer = observer;
-      this.#observed.set(key, state);
-      try {
-        for (const { media } of entries) media.addEventListener('change', state.onChange);
-      } catch {
-        // A partially observed alternative set cannot establish a live preference.
-        state.entries = [];
-        for (const { media } of entries) media.removeEventListener('change', state.onChange);
-        state.value = sample(key, [], this.#doc);
-        continue;
-      }
-      state.value = sample(key, entries, this.#doc);
-    }
-  }
+  return { read, subscribe };
 }
 
-const sources = new WeakMap<Document, DocumentPreferenceSource>();
+const sources = new WeakMap<Document, ReturnType<typeof createDocumentSource>>();
 
 export function createDefaultWebPreferenceSource(
   getter?: (key: string) => unknown,
-  doc = typeof document === 'undefined' ? undefined : document
+  doc: Document | undefined = globalThis.document
 ): WebPreferenceSource | undefined {
   if (!doc) return undefined;
   let source = sources.get(doc);
-  if (!source) sources.set(doc, (source = new DocumentPreferenceSource(doc)));
-  const own = source;
+  if (!source) sources.set(doc, (source = createDocumentSource(doc)));
+  const { read, subscribe } = source;
   return {
     get: (key) => {
       try {
-        return normalizePreference(key, getter ? getter(key) : own.get(key));
+        return normalizePreference(key, getter ? getter(key) : read(key));
       } catch {
         return 'unknown' as PreferenceValue<typeof key>;
       }
     },
-    subscribe: own.subscribe.bind(own),
+    subscribe,
   };
 }
 
@@ -383,10 +368,7 @@ export class PreferenceObserver {
   #sync(): void {
     if (!this.#publish || !this.#signal || this.#signal.aborted) return;
     const gen = this.#generation;
-    const active = this.#bound;
-    const next = this.#keys.map((key) =>
-      active ? normalizePreference(key, active.get(key)) : ('unknown' as const)
-    );
+    const next = this.#keys.map((key) => this.get(key));
     if (gen !== this.#generation) return;
     // Even an all-unknown first snapshot must replace a retained owner's prior values.
     const last = this.#last;

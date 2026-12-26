@@ -102,6 +102,8 @@ const gpuiPreferences: ReadonlyMap<string, Expr> = new Map([
   ['preference.reducedMotion', rCall('p::reduced_motion', [gpuiCx])],
   // GPUI runs on desktop systems only.
   ['preference.controlProfile', rStr('fine')],
+  // Desktop windows use the wide layout tier until a host reports otherwise.
+  ['preference.viewport', rStr('wide')],
   [
     'preference.colorScheme',
     rMethod(rField(rPath('self'), 'color_scheme'), 'read', [rPath('window'), gpuiCx]),

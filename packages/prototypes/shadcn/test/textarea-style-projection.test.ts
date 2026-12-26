@@ -162,6 +162,26 @@ describe('production shared Textarea paint', () => {
     await flush();
     expect(tokens(c)).not.toContain('ring-ring/30');
   });
+  it('withdraws wide text on compact or unknown widths without replacing the editor', async () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    const control = el(textarea.name, { styleProfile: 'rhea' });
+    try {
+      document.body.append(control);
+      await flush();
+      const editor = control.querySelector('textarea');
+      for (const width of [767, 768, NaN, 800, 0]) {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+        window.dispatchEvent(new Event('resize'));
+        await flush();
+        expect(control.querySelector('textarea')).toBe(editor);
+        expect(tokens(control).split(/\s+/)).toContain(width >= 768 ? 'text-sm' : 'text-base');
+        if (!(width >= 768)) expect(tokens(control)).not.toContain('text-sm');
+      }
+    } finally {
+      if (original) Object.defineProperty(window, 'innerWidth', original);
+      else Reflect.deleteProperty(window, 'innerWidth');
+    }
+  });
   it('keeps absent-width-source fallback safe and rejects unsupported profiles', async () => {
     const session = createRuntimeSession(textarea, {
       prototypeName: textarea.name,
@@ -201,6 +221,6 @@ describe('production shared Textarea paint', () => {
           ]);
         },
       })
-    ).toThrow(/Unknown|Unsupported/);
+    ).toThrow(/expected enum|Unknown|Unsupported/);
   });
 });

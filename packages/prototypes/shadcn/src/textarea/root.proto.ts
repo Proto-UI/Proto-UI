@@ -1,19 +1,14 @@
-import { definePrototype } from '@proto.ui/core';
-import { asTextareaRoot } from '@proto.ui/prototypes-base/textarea';
-import { setupTextareaVisual } from './visual';
-import type { ShadcnTextareaRootExposes, ShadcnTextareaRootProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asTextareaRoot } from '@proto.ui/prototypes-base/textarea/root/proto';
+import { setupTextareaVisual04 } from './visual04';
 
-export const ShadcnTextareaRoot = definePrototype<
-  ShadcnTextareaRootProps,
-  ShadcnTextareaRootExposes
->({
+export const ShadcnTextareaRoot = definePrototype({
   name: 'shadcn-textarea-root',
-  modules: asTextareaRoot.modules,
   setup(def) {
-    const inherited = asTextareaRoot();
-    const state = inherited.stateHandles;
-    if (!state) throw new Error('[shadcn-textarea-root] Missing Base Textarea state handles.');
-    setupTextareaVisual(def, state);
-    return inherited.render;
+    const state = asTextareaRoot();
+    setupTextareaVisual04(def, state);
+    return (renderer) => renderer.nativeControl();
   },
 });
+
+export default ShadcnTextareaRoot;
