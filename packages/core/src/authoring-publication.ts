@@ -15,6 +15,7 @@ export type Dispatch = Outcome | { status: 'queued'; completion: Promise<Outcome
 export function createQueue() {
   type Job = (release: Effect) => void;
   const pending: Job[] = [];
+  const reserved: Job[] = [];
   let cursor = 0;
   let active = false;
   let draining = false;
@@ -22,13 +23,20 @@ export function createQueue() {
     active = false;
     if (!draining) drain();
   }
+  function take(): Job | undefined {
+    if (reserved.length > 0) return reserved.shift();
+    if (cursor < pending.length) return pending[cursor++];
+    return undefined;
+  }
   function drain() {
     if (draining || active) return;
     draining = true;
     try {
-      while (!active && cursor < pending.length) {
+      while (!active) {
+        const job = take();
+        if (!job) break;
         active = true;
-        pending[cursor++]!(release);
+        job(release);
       }
     } finally {
       if (cursor === pending.length) {
@@ -40,6 +48,17 @@ export function createQueue() {
   }
   function enqueue(enter: Job) {
     pending.push(enter);
+    drain();
+  }
+  // Publication-time observer reservations run before actions queued by effects.
+  function reserve(next: () => Outcome) {
+    reserved.push((done) => {
+      try {
+        observeDelivery(next());
+      } finally {
+        done();
+      }
+    });
     drain();
   }
   function dispatch(next: () => Outcome): Dispatch {
@@ -66,7 +85,7 @@ export function createQueue() {
       }),
     };
   }
-  return { dispatch, enqueue, isActive: () => active };
+  return { dispatch, enqueue, reserve, isActive: () => active };
 }
 
 export function deliver(effects: readonly Effect[], value?: unknown): Outcome {

@@ -189,7 +189,6 @@ function isOpaqueIdentity(value: object): boolean {
   if (proto !== Object.prototype && proto !== null) return true;
   return Object.getOwnPropertySymbols(value).length > 0;
 }
-
 /**
  * Structural equality for Proto composite values (records, lists, Presence, Result)
  * and IEEE language equality for scalars; handles compare by identity.
@@ -204,7 +203,6 @@ function isOpaqueIdentity(value: object): boolean {
 export function equals<Value>(left: Value, right: Value): boolean {
   return equalValues(left, right, (a, b) => !isOpaqueIdentity(a) && !isOpaqueIdentity(b));
 }
-
 export { createAnatomyFamily };
 export type {
   Accessible,
@@ -372,11 +370,9 @@ function assertContextKey(key: unknown, op: string): asserts key is HostKey {
   )
     throw new TypeError(`[Authoring] ${op} requires a key from createContextKey`);
 }
-
 export function createContextKey<T>(debugName: string): ContextKey<T> {
   return createHandle({ __brand: 'ContextKey' as const, debugName }) as ContextKey<T>;
 }
-
 interface Installation {
   def: Definition;
   hooks: Map<object, unknown>;
@@ -405,7 +401,6 @@ function requireSetup(name: string): Installation {
   if (!installation) throw new Error(`[Authoring] ${name} requires setup`);
   return installation;
 }
-
 export function asFocusable(): Focusable {
   const owner = requireSetup('asFocusable');
   if (owner.traits.has('asFocusable')) return owner.traits.get('asFocusable') as Focusable;
@@ -901,7 +896,7 @@ function createAuthoringOwner(
   let bridgeSeq = 0;
   const pendingObservers: Signal[] = [];
   let lifecycleCleanupDepth = 0;
-  const { dispatch: rawDispatch, enqueue, isActive } = createQueue();
+  const { dispatch: rawDispatch, enqueue, reserve, isActive } = createQueue();
   let dispatchDepth = 0;
   function drainObservers() {
     try {
@@ -1309,6 +1304,7 @@ function createAuthoringOwner(
       preparing = false;
     }
     for (const [key, next] of writes) cells.set(key, next);
+    const inputChanged = Array.from(inputs.values()).some(({ key }) => changedKeys.includes(key));
     for (const [index, observer] of observers.entries()) {
       const next = watched[index]!;
       if (!initial && !unchanged(observer.last, next)) {
@@ -1320,6 +1316,8 @@ function createAuthoringOwner(
         if (focusObservation) {
           if (!deferredFocusObservers.includes(observer.signal))
             deferredFocusObservers.push(observer.signal);
+        } else if (inputChanged) {
+          reserve(() => runSegment<[], void>(undefined, observer.signal, []));
         } else {
           pendingObservers.push(observer.signal);
         }
@@ -2824,7 +2822,8 @@ function createAuthoringOwner(
         claimExposeName(name);
         actions.get(action);
         def.expose.method(name, (...args: A) => {
-          const result = dispatch(() => runSegment(undefined, action, snapshot(args) as A));
+          const captured = snapshot(args) as A;
+          const result = dispatch(() => runSegment(undefined, action, captured));
           if (result.status !== 'committed') return result;
           if (!alive && typeof result.value === 'boolean') return false;
           return result.value !== undefined ? result.value : result;

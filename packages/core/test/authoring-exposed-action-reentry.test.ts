@@ -106,3 +106,38 @@ it('runs an exposed action reentered by a value subscriber after the current pub
     node.dispose();
   }
 });
+
+it('snapshots exposed action arguments before a queued reentrant call executes', () => {
+  const Counter = definePrototype({
+    name: 'exposed-action-arg-snapshot',
+    setup(def) {
+      const value = def.state.define<number>('value', { initialize: () => 0 });
+      const set = def.action<[{ value: number }], boolean>('set', (run, arg) => {
+        run.set(value, arg.value);
+        return true;
+      });
+      def.expose.state('value', value);
+      def.expose.action('set', set);
+      return (r) => r.el('div');
+    },
+  });
+  const node = mount(Counter);
+  try {
+    const seen: number[] = [];
+    node.exposedValues.value.subscribe((event) => {
+      if (event.type === 'next' && event.next === 1) {
+        const arg = { value: 2 };
+        node.exposedMethods.set(arg);
+        arg.value = 3;
+      }
+    });
+    node.exposedValues.value.subscribe((event) => {
+      if (event.type === 'next') seen.push(event.next);
+    });
+    expect(node.exposedMethods.set({ value: 1 })).toBe(true);
+    expect(seen).toEqual([1, 2]);
+    expect(node.exposedValues.value.get()).toBe(2);
+  } finally {
+    node.dispose();
+  }
+});

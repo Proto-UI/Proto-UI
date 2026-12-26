@@ -371,6 +371,23 @@ it('scalar Slider preview cannot survive a reentrant refusal that disables the c
   expect(commits).toEqual([]);
 });
 
+it('controlled Slider syncs owner acceptance before a nested request from valueChange', async () => {
+  const f = await fixture('base', false, { value: 25 });
+  const ex = f.root.getExposes();
+  const changes: number[] = [];
+  f.root.addEventListener('valueChange', (event: CustomEvent) => {
+    changes.push(event.detail.value);
+    if (event.detail.value !== 75) return;
+    setElementProps(f.root, { value: 75 });
+    ex.requestValue(50);
+  });
+  expect(ex.beginInteraction()).toBe(true);
+  ex.requestValue(75);
+  await flush();
+  expect(ex.displayPercentage.get()).toBe(50);
+  expect(changes).toEqual([75, 50]);
+});
+
 it('scalar Slider stops the old request when a display observer cancels synchronously', async () => {
   const f = await fixture('base', false, { value: 25 });
   const changes: number[] = [];
