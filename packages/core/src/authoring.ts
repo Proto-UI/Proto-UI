@@ -911,12 +911,12 @@ function createAuthoringOwner(
       throw error;
     }
   }
-  function dispatch(next: () => Outcome, direct = false) {
-    if (!direct && bridged && isActive()) return next();
+  function dispatch(next: () => Outcome) {
+    if (bridged && isActive()) return next();
     dispatchDepth++;
     let result: ReturnType<typeof rawDispatch>;
     try {
-      result = direct ? next() : rawDispatch(next);
+      result = rawDispatch(next);
     } finally {
       dispatchDepth--;
     }
@@ -2824,7 +2824,7 @@ function createAuthoringOwner(
         claimExposeName(name);
         actions.get(action);
         def.expose.method(name, (...args: A) => {
-          const result = dispatch(() => runSegment(undefined, action, snapshot(args) as A), true);
+          const result = dispatch(() => runSegment(undefined, action, snapshot(args) as A));
           if (result.status !== 'committed') return result;
           if (!alive && typeof result.value === 'boolean') return false;
           return result.value !== undefined ? result.value : result;

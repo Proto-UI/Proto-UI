@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { quantize } from '../src/progress/range';
+import { quantize, snapToGrid } from '../src/progress/range';
 import { meterRoot } from '../src/meter';
 import { sliderRoot } from '../src/slider';
 import { numberFieldRoot } from '../src/number-field';
@@ -31,6 +31,30 @@ it.each([
     expect(quantize(value, min, max, step)).toBe(expected);
   }
 );
+it.each([
+  [-1.8, 0, 1, -2],
+  [-0.18, 0, 0.1, -0.2],
+  [-0.5, 0, 1, 0],
+  [-1.5, 0, 1, -1],
+  [-2.5, 0, 1, -2],
+  [0.5, 0, 1, 1],
+  [-0.05, 0, 0.1, 0],
+])('rounds signed grid indexes with upward midpoint ties for %s', (value, min, step, expected) => {
+  expect(snapToGrid(value, min, step)).toBe(expected);
+});
+it.each([
+  [0, -1e16, 0, 1.1, 0],
+  [0, -1e16, 1e16, 1.1, 0],
+])(
+  'keeps a large finite decimal grid at zero for value=%s min=%s max=%s step=%s',
+  (value, min, max, step, expected) => {
+    expect(quantize(value, min, max, step)).toBe(expected);
+  }
+);
+it('keeps a large finite non-integer grid origin from rounding', () => {
+  const min = 1e13 + 0.5;
+  expect(quantize(min, min, min + 10, 1)).toBe(min);
+});
 it.each([
   [6.24, 0, 10, 0.5, 6],
   [-2.25, -3, 3, 0.5, -2],

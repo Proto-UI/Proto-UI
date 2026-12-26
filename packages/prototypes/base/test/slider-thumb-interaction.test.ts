@@ -419,6 +419,18 @@ for (const action of ['reset', 'commit', 'replace', 'external-truth'])
     off();
   });
 
+it('track pointer start revokes its seek when the focus callback resets the Root', async () => {
+  const f = await fixture('base', false, { defaultValue: 25 });
+  const changes: number[] = [];
+  f.root.addEventListener('valueChange', (event: CustomEvent) => changes.push(event.detail.value));
+  f.thumb.addEventListener('focus', () => f.root.getExposes().resetValue());
+  f.track.dispatchEvent(pointer('pointerdown', { clientX: 160 }));
+  await flush();
+  expect(f.root.getExposes().value.get()).toBe(25);
+  expect(f.root.getExposes().dragging.get()).toBe(false);
+  expect(changes).toEqual([]);
+});
+
 it('scalar controlled Slider preserves Field change reporting after synchronous owner acceptance', async () => {
   const f = await fixture('base', true, { value: 25 });
   const owner = f.root.parentElement;

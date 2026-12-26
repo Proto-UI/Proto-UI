@@ -27,18 +27,20 @@ export function percentage(value: number, min: number, max: number): number {
   }
   return clamp(((value - min) / span) * 100, 0, 100);
 }
-/** The nearest integer of a nonnegative number; a midpoint goes up. */
+/** Signed nearest integer, with midpoint ties going up as Math.round does. */
 function nearest(value: number): number {
   const below = value - (value % 1);
-  return value - below >= 0.5 ? below + 1 : below;
-}
-function nearestSigned(value: number): number {
-  return value < 0 ? -nearest(-value) : nearest(value);
+  const fraction = value - below;
+  if (fraction >= 0.5) return below + 1;
+  if (fraction < -0.5) return below - 1;
+  return below;
 }
 function isWhole(value: number): boolean {
-  const distance = value - nearestSigned(value);
-  // Relative, so that a step of 1e-7 is not taken for zero.
-  const allowed = (value < 0 ? -value : value) * 1e-12;
+  const distance = value - nearest(value);
+  // Relative so a small step is not taken for zero, capped so a large grid
+  // cannot absorb a representable fraction into a rounded integer.
+  const relative = (value < 0 ? -value : value) * 1e-12;
+  const allowed = relative < 1e-6 ? relative : 1e-6;
   return distance <= allowed && distance >= -allowed;
 }
 /**
@@ -62,11 +64,23 @@ function gridScale(min: number, step: number): number {
 }
 function gridValue(min: number, step: number, index: number): number {
   const scale = gridScale(min, step);
-  const count = nearestSigned(min * scale) + index * nearestSigned(step * scale);
-  // An endless fraction such as 1/3, or a grid beyond exact integers, has no such power.
-  const exact = isWhole(min * scale) && isWhole(step * scale) && count < 9e15 && count > -9e15;
+  const minScaled = min * scale;
+  const stepScaled = step * scale;
+  const safe =
+    isFiniteNumber(minScaled) &&
+    isFiniteNumber(stepScaled) &&
+    minScaled < 9e15 &&
+    minScaled > -9e15 &&
+    stepScaled < 9e15 &&
+    stepScaled > -9e15;
+  if (safe) {
+    const count = nearest(minScaled) + index * nearest(stepScaled);
+    // An endless fraction such as 1/3, or a grid beyond exact integers, has no such power.
+    if (isWhole(minScaled) && isWhole(stepScaled) && count < 9e15 && count > -9e15)
+      return count / scale + 0;
+  }
   // Adding zero turns negative zero into zero.
-  return (exact ? count / scale : min + index * step) + 0;
+  return min + index * step + 0;
 }
 export function snapToGrid(bounded: number, min: number, step: number): number {
   if (!(step > 0) || !isFiniteNumber(step)) return bounded;
@@ -83,7 +97,7 @@ export function snapToGrid(bounded: number, min: number, step: number): number {
   const phaseDifference = valuePhase - minPhase;
   const remainder = phaseDifference < 0 ? phaseDifference + step : phaseDifference;
   if (remainder === 0) return bounded;
-  // Like the nonnegative grid index, midpoint ties go upward.
+  // Like the nearest grid index, midpoint ties go upward.
   return remainder < step / 2 ? bounded - remainder : bounded + (step - remainder);
 }
 export function quantize(value: number, min: number, max: number, step: number) {

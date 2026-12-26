@@ -20,6 +20,8 @@ export const asSliderTrack: AsHook<SliderPartHookResult> = defineAsHook<SliderPa
     const accepted = def.state.define<boolean>('accepted', { initialize: () => false });
     /** The Root session this Track's accepted pointer belongs to. */
     const acceptedSession = def.state.define<number>('acceptedSession', { initialize: () => 0 });
+    const pendingSeek = def.state.define<boolean>('pendingSeek', { initialize: () => false });
+    const pendingPosition = def.state.define<number>('pendingPosition', { initialize: () => 0 });
 
     const requestAt = (run: ActionContext, position: number) => {
       const root = run.get(context);
@@ -32,6 +34,20 @@ export const asSliderTrack: AsHook<SliderPartHookResult> = defineAsHook<SliderPa
       const roots = run.anatomy.order.partsOf(SLIDER_FAMILY, 'root');
       if (roots.length === 1) roots.at(0).call('requestValue', next);
     };
+    const seekPending = def.action('seekPending', (run) => {
+      if (!run.get(pendingSeek)) return;
+      const position = run.get(pendingPosition);
+      run.set(pendingSeek, false);
+      const root = run.get(context);
+      if (
+        run.get(accepted) &&
+        run.get(acceptedSession) === root.session &&
+        root.interactionPhase === 'active'
+      ) {
+        requestAt(run, position);
+      } else run.set(accepted, false);
+    });
+    def.observe([pendingSeek], seekPending);
     const onAxis = def.action<[AxisSample], void>('onAxis', (run, sample) => {
       const roots = run.anatomy.order.partsOf(SLIDER_FAMILY, 'root');
       if (sample.phase === 'cancel') {
@@ -51,10 +67,16 @@ export const asSliderTrack: AsHook<SliderPartHookResult> = defineAsHook<SliderPa
         run.set(accepted, true);
         roots.at(0).call('beginInteraction');
         thumbs.at(0).focusSelf({ reason: 'pointer' });
-        requestAt(run, position);
+        run.set(pendingPosition, position);
+        run.set(pendingSeek, true);
         return;
       }
-      if (!run.get(accepted)) return;
+      const root = run.get(context);
+      if (!run.get(accepted) || run.get(acceptedSession) !== root.session) return;
+      if (root.interactionPhase !== 'active') {
+        run.set(accepted, false);
+        return;
+      }
       requestAt(run, position);
       if (sample.phase !== 'end') return;
       run.set(accepted, false);
