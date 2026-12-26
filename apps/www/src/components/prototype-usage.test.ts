@@ -1455,7 +1455,6 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
       const labelText = 'value: ' + label + ' end ';
       expect(section.title).toBe(label);
       expect(section.getAttribute('aria-label')).toBe('Search area');
-      expect(section.textContent).toBe(mixed + labelText + mixedLabelText);
       expect(section.querySelector('span')?.textContent).toBe(labelText);
       await vi.waitFor(() => {
         const input = container.querySelector('input')!;
@@ -1465,6 +1464,8 @@ describe('Usage app-file AST emission and adapter consumer bindings', () => {
         expect(input.readOnly).toBe(true);
         expect(input.maxLength).toBe(120);
       });
+      // Vue 2 在挂载后才提交 Input，届时再检查包含它的整段文本。
+      expect(section.textContent).toBe(mixed + labelText + mixedLabelText);
     } finally {
       unmount();
     }
