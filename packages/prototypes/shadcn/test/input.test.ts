@@ -30,11 +30,7 @@ const SURFACE_TOKENS = [
   'selection:text-primary-foreground',
 ];
 
-const WEB_STATE_TOKENS = [
-  'data-[disabled]:pointer-events-none',
-  'data-[disabled]:cursor-not-allowed',
-  'data-[disabled]:opacity-50',
-];
+const DISABLED_TOKENS = ['pointer-events-none', 'cursor-not-allowed', 'opacity-50'];
 
 async function flush(): Promise<void> {
   for (let index = 0; index < 4; index += 1) await Promise.resolve();
@@ -143,30 +139,38 @@ describe('prototypes/shadcn: input', () => {
     el.remove();
   });
 
-  it('lowers disabled affordance and applies profile-qualified focus paint at runtime', async () => {
+  it('applies disabled affordance and profile-qualified focus paint at runtime', async () => {
     // T-SHADCN-INPUT-0001-CASE-STATE-PRESENTATION
     const el = document.createElement('shadcn-input-root');
     document.body.appendChild(el);
     await flush();
 
     const target = control(el);
-    for (const token of WEB_STATE_TOKENS) {
+    for (const token of DISABLED_TOKENS) {
+      expect(styleContains(target, token), `at rest ${token}`).toBe(false);
+    }
+    setElementProps(el, { disabled: true });
+    await flush();
+    for (const token of DISABLED_TOKENS) {
       expect(
         styleContains(target, token),
         `${token} :: ${target.getAttribute('data-pui-style')}`
       ).toBe(true);
     }
-    // The private profile selector keeps focus/theme palette Rules at runtime;
-    // only the profile-independent disabled affordance lowers to Web tokens.
+    setElementProps(el, { disabled: false });
+    await flush();
+    for (const token of DISABLED_TOKENS) {
+      expect(styleContains(target, token), `re-enabled ${token}`).toBe(false);
+    }
     const focusTokens = ['border-ring', 'ring-ring/50', 'ring-3'];
     for (const token of focusTokens) {
       expect(styleContains(target, token), `at rest ${token}`).toBe(false);
       expect(styleContains(target, `data-[focus-visible]:${token}`), token).toBe(false);
     }
     const matches = target.matches.bind(target);
-    const matchesSpy = vi.spyOn(target, 'matches').mockImplementation(
-      (selector) => selector === ':focus-visible' || matches(selector)
-    );
+    const matchesSpy = vi
+      .spyOn(target, 'matches')
+      .mockImplementation((selector) => selector === ':focus-visible' || matches(selector));
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     target.focus();
     await flush();
@@ -209,13 +213,22 @@ describe('prototypes/shadcn: input', () => {
       expectPalette('bg-transparent', 'background-color: transparent;');
       setElementProps(el, { disabled: true });
       await flush();
-      expectPalette('bg-input/50', 'background-color: color-mix(in oklab, var(--pui-input) 50%, transparent);');
+      expectPalette(
+        'bg-input/50',
+        'background-color: color-mix(in oklab, var(--pui-input) 50%, transparent);'
+      );
       document.documentElement.dataset.theme = 'dark';
       await vi.waitFor(() => expect(styleContains(target, 'bg-input/80')).toBe(true));
-      expectPalette('bg-input/80', 'background-color: color-mix(in oklab, var(--pui-input) 80%, transparent);');
+      expectPalette(
+        'bg-input/80',
+        'background-color: color-mix(in oklab, var(--pui-input) 80%, transparent);'
+      );
       setElementProps(el, { disabled: false });
       await flush();
-      expectPalette('bg-input/30', 'background-color: color-mix(in oklab, var(--pui-input) 30%, transparent);');
+      expectPalette(
+        'bg-input/30',
+        'background-color: color-mix(in oklab, var(--pui-input) 30%, transparent);'
+      );
       document.documentElement.dataset.theme = 'light';
       await vi.waitFor(() => expect(styleContains(target, 'bg-transparent')).toBe(true));
       expectPalette('bg-transparent', 'background-color: transparent;');
