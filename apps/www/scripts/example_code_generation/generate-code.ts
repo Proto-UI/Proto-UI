@@ -3,6 +3,13 @@ import {
   factory as f,
   numberExpression,
 } from '../../../../packages/cli/src/services/emission/typescript-printer.js';
+import {
+  escapeMarkup,
+  markupAttribute,
+  markupElement,
+  printMarkup,
+  printMarkupList,
+} from '../../src/components/example-markup.js';
 import type { DemoChild, DemoSpec } from '../../src/components/PrototypePreviewer/demo-types.js';
 import { generatePrototypeMapping, getPrefix, resolveImportPath } from './generate-prototype.js';
 import { formatSource, namedImport, printStatements } from './source.js';
@@ -10,21 +17,6 @@ import { formatSource, namedImport, printStatements } from './source.js';
 type Components = ReadonlyMap<string, string>;
 type HostImports = { components: Components; path: string };
 type Target = { runtime: 'wc' } | { runtime: 'react' | 'vue'; components: Components };
-
-const markupPrinter = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
-const markupFile = f.createSourceFile(
-  [],
-  f.createToken(ts.SyntaxKind.EndOfFileToken),
-  ts.NodeFlags.None
-);
-
-function printMarkup(node: ts.JsxChild | ts.JsxAttributes): string {
-  return markupPrinter.printNode(ts.EmitHint.Unspecified, node, markupFile);
-}
-
-function escapeMarkup(value: string) {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
 
 function jsonExpression(value: unknown): ts.Expression {
   if (value === null) return f.createNull();
@@ -64,7 +56,8 @@ function attributes(runtime: Target['runtime'], props: Record<string, unknown>) 
         if (bound) name = ':' + name;
         const text = typeof value === 'string' ? value : JSON.stringify(value);
         const singleQuote = bound && text.includes('"') && !text.includes("'");
-        initializer = f.createStringLiteral(escapeMarkup(text), singleQuote);
+        result.push(markupAttribute(name, text, singleQuote));
+        continue;
       }
     }
     result.push(f.createJsxAttribute(f.createIdentifier(name), initializer));
@@ -82,15 +75,6 @@ export function propsToReactProps(props: Record<string, unknown>): string {
 
 export function propsToHtmlAttrs(props: Record<string, unknown>): string {
   return printMarkup(attributes('wc', props));
-}
-
-function element(name: string, attrs: ts.JsxAttributes, children: ts.JsxChild[]) {
-  const tag = f.createIdentifier(name);
-  return f.createJsxElement(
-    f.createJsxOpeningElement(tag, undefined, attrs),
-    children,
-    f.createJsxClosingElement(tag)
-  );
 }
 
 function componentName(id: string, target: Target): string {
@@ -147,7 +131,7 @@ function renderElement(
     return f.createJsxSelfClosingElement(f.createIdentifier(tag), undefined, attrs);
   }
   if (block && children.length) children.push(f.createJsxText('\n' + '  '.repeat(depth)));
-  return element(tag, attrs, children);
+  return markupElement(tag, attrs, children);
 }
 
 // CLI examples consume one host facade. Standalone examples import each family separately.
@@ -168,13 +152,16 @@ function buildImports(components: Components, path?: string): ts.ImportDeclarati
 export function generateVueCode(demo: DemoSpec, host?: HostImports): Promise<string> {
   const components = host?.components ?? generatePrototypeMapping(demo.root);
   const imports = printStatements(buildImports(components, host?.path));
-  const script = element('script', attributes('vue', { setup: true, lang: 'ts' }), [
+  const script = markupElement('script', attributes('vue', { setup: true, lang: 'ts' }), [
     f.createJsxText(imports),
   ]);
-  const template = element('template', f.createJsxAttributes([]), [
+  const template = markupElement('template', f.createJsxAttributes([]), [
     renderTree(demo.root, { runtime: 'vue', components }),
   ]);
-  return formatSource([printMarkup(script), printMarkup(template)].join('\n\n'), 'demo.vue');
+  return formatSource(
+    printMarkupList([script, f.createJsxText('\n\n', true), template]),
+    'demo.vue'
+  );
 }
 
 export function generateWebComponentCode(demo: DemoSpec): string {
