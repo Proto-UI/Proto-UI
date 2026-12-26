@@ -8,15 +8,21 @@ export const WEB_PREFERENCE_QUERIES = {
   'preference.forcedColors': ['forced-colors', ['none', 'active']],
   'preference.colorScheme': ['prefers-color-scheme', ['light', 'dark']],
   'preference.controlProfile': ['pointer', ['coarse', 'fine']],
+  'preference.viewport': [undefined, ['compact', 'wide']],
 } as const;
 type WebPreferenceKey = keyof typeof WEB_PREFERENCE_QUERIES;
 type Query = { value: string; media: MediaQueryList };
 const sources = new WeakMap<Document, ReturnType<typeof createDocumentSource>>();
 
 function queries(doc: Document, key: WebPreferenceKey): Query[] {
+  if (key === 'preference.viewport') return [];
   const view = doc.defaultView;
   if (typeof view?.matchMedia !== 'function') return [];
-  const [feature, values] = WEB_PREFERENCE_QUERIES[key];
+  const [feature, values] = WEB_PREFERENCE_QUERIES[key] as readonly [
+    string | undefined,
+    readonly string[],
+  ];
+  if (!feature) return [];
   try {
     return values.map((value) => ({ value, media: view.matchMedia(`(${feature}: ${value})`) }));
   } catch {
@@ -56,6 +62,11 @@ function readDocumentMarker(doc: Document, key: WebPreferenceKey): string | unde
   return undefined;
 }
 function sampleKey(doc: Document, key: WebPreferenceKey, entries: readonly Query[]): string {
+  if (key === 'preference.viewport') {
+    const width = doc.defaultView?.innerWidth;
+    if (typeof width !== 'number' || !Number.isFinite(width) || width < 0) return 'unknown';
+    return width >= 768 ? 'wide' : 'compact';
+  }
   return readDocumentMarker(doc, key) ?? sample(entries);
 }
 export function readWebPreference(doc: Document | undefined, key: string): string | undefined {
@@ -71,6 +82,7 @@ function createDocumentSource(doc: Document) {
     listenedMedia: MediaQueryList[];
     signals?: { release(): void };
     observer?: MutationObserver;
+    cleanup?: () => void;
     value: string;
     onChange: () => void;
   };
@@ -84,6 +96,9 @@ function createDocumentSource(doc: Document) {
     for (const [key, state] of observed) {
       if (needed.has(key)) continue;
       observed.delete(key);
+      try {
+        state.cleanup?.();
+      } catch {}
       for (const media of state.listenedMedia) {
         try {
           media.removeEventListener('change', state.onChange);
@@ -143,6 +158,20 @@ function createDocumentSource(doc: Document) {
         });
       };
       observed.set(key, state);
+      if (key === 'preference.viewport') {
+        const view = doc.defaultView;
+        try {
+          if (
+            view &&
+            typeof view.addEventListener === 'function' &&
+            typeof view.removeEventListener === 'function'
+          ) {
+            view.addEventListener('resize', state.onChange);
+            state.cleanup = () => view.removeEventListener('resize', state.onChange);
+          }
+        } catch {}
+        continue;
+      }
       if (key === 'preference.colorScheme') {
         // Root markers and the dark query ride the shared document color-scheme
         // signals so a document running both colorScheme and preference.colorScheme

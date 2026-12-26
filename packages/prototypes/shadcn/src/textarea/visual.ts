@@ -56,7 +56,7 @@ export function setupTextareaVisual<
       intent: (i) => i.feedback.style.use(tw(TEXTAREA_SURFACE[profile])),
     });
     def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.meta('viewport.width').gte(768)),
+      when: (w) => w.all(w.state(style).eq(profile), w.meta('preference.viewport').eq('wide')),
       intent: (i) =>
         i.feedback.style.use(
           tw(

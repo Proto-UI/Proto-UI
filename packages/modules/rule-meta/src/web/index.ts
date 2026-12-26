@@ -7,6 +7,8 @@ export const PREFERENCE_QUERIES = {
   // No media query. The document answers once, for its lifetime.
   'styleSupport.backdropBlur4px': [undefined, ['supported', 'unsupported']],
   'preference.controlProfile': ['pointer', ['coarse', 'fine']],
+  // Derived from the document's layout viewport width rather than a media feature.
+  'preference.viewport': [undefined, ['compact', 'wide']],
 } as const;
 
 export const PREFERENCE_VALUES = {
@@ -17,6 +19,7 @@ export const PREFERENCE_VALUES = {
   'preference.colorScheme': PREFERENCE_QUERIES['preference.colorScheme'][1],
   'styleSupport.backdropBlur4px': PREFERENCE_QUERIES['styleSupport.backdropBlur4px'][1],
   'preference.controlProfile': PREFERENCE_QUERIES['preference.controlProfile'][1],
+  'preference.viewport': PREFERENCE_QUERIES['preference.viewport'][1],
 } as const;
 
 export type PreferenceKey = keyof typeof PREFERENCE_QUERIES;
@@ -39,6 +42,7 @@ type Listener = { readonly keys: readonly PreferenceKey[]; readonly invalidate: 
 type Observed = {
   entries: readonly Query[];
   observer?: MutationObserver;
+  cleanup?: () => void;
   value: PreferenceValue;
   onChange: () => void;
 };
@@ -73,6 +77,7 @@ export function supportsBackdropBlur(doc: Document | undefined): boolean | 'unkn
 }
 
 function queries(doc: Document, key: PreferenceKey): Query[] {
+  if (key === 'preference.viewport') return [];
   const view = doc.defaultView;
   if (typeof view?.matchMedia !== 'function') return [];
   const [feature, values] = PREFERENCE_QUERIES[key];
@@ -114,9 +119,16 @@ function readDocumentMarker(doc: Document, key: PreferenceKey): PreferenceValue 
   return undefined;
 }
 
+function sampleViewport(doc?: Document): PreferenceValue {
+  const width = doc?.defaultView?.innerWidth;
+  if (typeof width !== 'number' || !Number.isFinite(width) || width < 0) return 'unknown';
+  return width >= 768 ? 'wide' : 'compact';
+}
+
 function sample(key: PreferenceKey, entries: readonly Query[], doc?: Document): PreferenceValue {
   if (key === 'styleSupport.backdropBlur4px')
     return normalizePreference(key, supportsBackdropBlur(doc));
+  if (key === 'preference.viewport') return sampleViewport(doc);
   const explicit = doc && readDocumentMarker(doc, key);
   if (explicit) return explicit;
   let match: string | undefined;
@@ -184,6 +196,9 @@ class DocumentPreferenceSource {
       if (needed.has(key)) continue;
       this.#observed.delete(key);
       state.observer?.disconnect();
+      try {
+        state.cleanup?.();
+      } catch {}
       for (const { media } of state.entries) media.removeEventListener('change', state.onChange);
     }
     for (const key of needed) {
@@ -205,7 +220,7 @@ class DocumentPreferenceSource {
           this.#pending = false;
           const changed = new Set<PreferenceKey>();
           for (const [k, active] of this.#observed) {
-            if (!active.entries.length && !active.observer) continue;
+            if (!active.entries.length && !active.observer && !active.cleanup) continue;
             const next = sample(k, active.entries, this.#doc);
             if (next !== active.value) {
               active.value = next;
@@ -244,7 +259,24 @@ class DocumentPreferenceSource {
         }
       }
       state.observer = observer;
+      if (key === 'preference.viewport') {
+        const view = this.#doc.defaultView;
+        if (
+          view &&
+          typeof view.addEventListener === 'function' &&
+          typeof view.removeEventListener === 'function'
+        ) {
+          try {
+            view.addEventListener('resize', state.onChange);
+            state.cleanup = () => view.removeEventListener('resize', state.onChange);
+          } catch {}
+        }
+      }
       this.#observed.set(key, state);
+      if (key === 'preference.viewport') {
+        state.value = sample(key, entries, this.#doc);
+        continue;
+      }
       try {
         for (const { media } of entries) media.addEventListener('change', state.onChange);
       } catch {

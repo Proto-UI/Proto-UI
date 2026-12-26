@@ -888,6 +888,7 @@ String protoPreference(BuildContext context, String key) {
       TargetPlatform.linux => 'fine',
       _ => 'coarse',
     },
+    'preference.viewport' => media.size.width >= 768 ? 'wide' : 'compact',
     _ => 'unknown',
   };
 }

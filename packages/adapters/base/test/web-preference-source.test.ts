@@ -81,17 +81,44 @@ describe('bounded Web preference source', () => {
   it.each(Object.entries(WEB_PREFERENCE_QUERIES))(
     'requires an explicit matching alternative for %s',
     (key, [feature, values]) => {
+      if (key === 'preference.viewport') return;
       const h = host();
       const f = bind(h, [key as keyof typeof WEB_PREFERENCE_QUERIES]);
       expect(f.getter(key)).toBe('unknown');
       for (const value of values) {
-        h.set(feature, value);
+        h.set(feature as string, value);
         expect(f.getter(key)).toBe(value);
       }
-      h.set(feature, undefined);
+      h.set(feature as string, undefined);
       expect(f.getter(key)).toBe('unknown');
     }
   );
+  it('derives preference.viewport from layout width and follows resize', async () => {
+    const listeners = new Set<() => void>();
+    const view = {
+      innerWidth: 767,
+      addEventListener: vi.fn((event: string, fn: () => void) => {
+        if (event === 'resize') listeners.add(fn);
+      }),
+      removeEventListener: vi.fn((event: string, fn: () => void) => {
+        if (event === 'resize') listeners.delete(fn);
+      }),
+    };
+    const doc = { defaultView: view } as unknown as Document;
+    const getter = createDefaultWebMetaGetter(doc);
+    const source = createDefaultWebPreferenceSource(getter, doc)!;
+    const listener = vi.fn();
+    const off = source.subscribe(['preference.viewport'], listener);
+    cleanups.push(off);
+    expect(getter('preference.viewport')).toBe('compact');
+    view.innerWidth = 768;
+    for (const fn of listeners) fn();
+    await Promise.resolve();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(getter('preference.viewport')).toBe('wide');
+    off();
+    expect(listeners.size).toBe(0);
+  });
   it('is lazy, shares per-query resources and isolates disposer identities', () => {
     const h = host();
     const getter = createDefaultWebMetaGetter(h.doc);

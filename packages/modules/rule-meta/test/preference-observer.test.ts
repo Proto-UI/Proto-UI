@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PreferenceObserver, type WebPreferenceSource } from '../src/web';
+import {
+  createDefaultWebPreferenceSource,
+  PreferenceObserver,
+  type WebPreferenceSource,
+} from '../src/web';
 
 const reducedMotion = (value: 'reduce' | 'no-preference'): WebPreferenceSource => ({
   get: () => value,
@@ -7,6 +11,31 @@ const reducedMotion = (value: 'reduce' | 'no-preference'): WebPreferenceSource =
 });
 
 describe('PreferenceObserver lifecycle', () => {
+  it('derives default preference.viewport from layout width and follows resize', async () => {
+    const listeners = new Set<() => void>();
+    const view = {
+      innerWidth: 400,
+      addEventListener: (event: string, fn: () => void) => {
+        if (event === 'resize') listeners.add(fn);
+      },
+      removeEventListener: (event: string, fn: () => void) => {
+        if (event === 'resize') listeners.delete(fn);
+      },
+    };
+    const doc = { defaultView: view } as unknown as Document;
+    const source = createDefaultWebPreferenceSource(undefined, doc)!;
+    const listener = vi.fn();
+    const off = source.subscribe(['preference.viewport'], listener);
+    expect(source.get('preference.viewport')).toBe('compact');
+    view.innerWidth = 1024;
+    for (const fn of listeners) fn();
+    await Promise.resolve();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(source.get('preference.viewport')).toBe('wide');
+    off();
+    expect(listeners.size).toBe(0);
+  });
+
   it('reads only a mounted lease and replaces retained permission on an unknown remount', () => {
     const key = 'preference.reducedTransparency';
     const observer = new PreferenceObserver([key]);

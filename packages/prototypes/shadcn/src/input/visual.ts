@@ -68,7 +68,7 @@ export function setupInputVisual<Props extends ShadcnStyleProps, Exposes = Recor
       intent: (i) => i.feedback.style.use(tw(INPUT_FOCUS[profile])),
     });
     def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.meta('viewport.width').gte(768)),
+      when: (w) => w.all(w.state(style).eq(profile), w.meta('preference.viewport').eq('wide')),
       intent: (i) =>
         i.feedback.style.use(
           tw(
