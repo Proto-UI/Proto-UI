@@ -260,7 +260,6 @@ function lowerViewChildren(
   raw: ts.Expression,
   rEnv: StaticEnv
 ): IR.ViewNode[] {
-  const { host } = ctx;
   const expr = unwrap(raw);
   if (expr.kind === ts.SyntaxKind.NullKeyword) return [];
   if (ts.isConditionalExpression(expr) && isViewChildrenExpression(expr))
