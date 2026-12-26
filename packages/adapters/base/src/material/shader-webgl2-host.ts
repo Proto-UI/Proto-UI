@@ -234,7 +234,7 @@ function createWebShaderResources(
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, input.texture);
     gl.uniform1i(compiled.input, 0);
-    if (multiplier) gl.uniform4fv(compiled.tint!, new Float32Array(multiplier));
+    if (multiplier) gl.uniform4f(compiled.tint!, ...multiplier);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     check();
   }

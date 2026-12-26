@@ -283,17 +283,31 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
     expect(copy.textContent).toBe('Copy card');
   });
 
-  it('marks hovered/focused card dismissed on Escape, restores focus to trigger, and toggles inert/aria-hidden', () => {
+  it('tracks card visibility on focus, hover and pinning and restores focus on Escape', () => {
     const { root, trigger, card, copy } = mountWikiTerm();
 
     // Hidden card starts inert and aria-hidden.
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(card.getAttribute('aria-hidden')).toBe('true');
     expect(card.hasAttribute('inert')).toBe(true);
+    expect(card.inert).toBe(true);
+
+    // Keyboard focus reveals the card without pinning it.
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+    expect(root.dataset.pinned).not.toBe('true');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(card.getAttribute('aria-hidden')).toBeNull();
+    expect(card.inert).toBe(false);
+    trigger.blur();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(card.getAttribute('aria-hidden')).toBe('true');
     expect(card.inert).toBe(true);
 
     // Opening via trigger click reveals the card to assistive tech and keyboard navigation.
     trigger.click();
     expect(root.dataset.pinned).toBe('true');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(card.getAttribute('aria-hidden')).toBeNull();
     expect(card.hasAttribute('inert')).toBe(false);
     expect(card.inert).toBe(false);
@@ -325,10 +339,12 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
 
     // Hover-only dismissal clears dismissed once pointer leaves.
     root.dispatchEvent(new Event('pointerenter'));
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(card.getAttribute('aria-hidden')).toBeNull();
     expect(card.hasAttribute('inert')).toBe(false);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(root.dataset.dismissed).toBe('true');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(card.getAttribute('aria-hidden')).toBe('true');
     expect(card.hasAttribute('inert')).toBe(true);
     root.dispatchEvent(new Event('pointerleave'));
@@ -339,6 +355,7 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
     // Re-opening via click restores interactive accessibility on the card.
     trigger.click();
     expect(root.dataset.pinned).toBe('true');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(card.getAttribute('aria-hidden')).toBeNull();
     expect(card.hasAttribute('inert')).toBe(false);
     expect(card.inert).toBe(false);
