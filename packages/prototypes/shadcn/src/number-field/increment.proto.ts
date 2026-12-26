@@ -1,15 +1,13 @@
-import type { NumberFieldStepExposes } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype } from '@proto.ui/core';
-import { asNumberFieldIncrement } from '@proto.ui/prototypes-base/number-field';
-import type { ShadcnNumberFieldPartProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asNumberFieldIncrement } from '@proto.ui/prototypes-base/number-field/increment/proto';
 import { setupNumberFieldStepVisual } from './step-visual';
 
-export default definePrototype<ShadcnNumberFieldPartProps, NumberFieldStepExposes>({
+const numberFieldIncrement = definePrototype({
   name: 'shadcn-number-field-increment',
-  modules: asNumberFieldIncrement.modules,
   setup(def) {
     const inherited = asNumberFieldIncrement();
-    setupNumberFieldStepVisual(def, inherited.stateHandles!);
-    return inherited.render;
+    setupNumberFieldStepVisual(def, inherited);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+export default numberFieldIncrement;

@@ -1,8 +1,14 @@
-import type { Prototype } from '@proto.ui/core';
+import fieldErrorProto from './error.proto';
+import fieldValidityProto from './validity.proto';
 import type {
   FieldDescriptionExposes,
   FieldDescriptionProps,
+  FieldErrorExposes,
+  FieldErrorProps,
+  FieldValidityExposes,
+  FieldValidityProps,
 } from '@proto.ui/prototypes-base/field';
+import type { Prototype } from '@proto.ui/core';
 import fieldDescriptionProto from './description.proto';
 
 export { default as fieldRoot, default as duostrapFieldRoot } from './root.proto';
@@ -11,8 +17,12 @@ export { default as fieldControl, default as duostrapFieldControl } from './cont
 export const fieldDescription: Prototype<FieldDescriptionProps, FieldDescriptionExposes> =
   fieldDescriptionProto as Prototype<FieldDescriptionProps, FieldDescriptionExposes>;
 export { fieldDescription as duostrapFieldDescription };
-export { default as fieldError, default as duostrapFieldError } from './error.proto';
-export { default as fieldValidity, default as duostrapFieldValidity } from './validity.proto';
+export const fieldError: Prototype<FieldErrorProps, FieldErrorExposes> =
+  fieldErrorProto as Prototype<FieldErrorProps, FieldErrorExposes>;
+export { fieldError as duostrapFieldError };
+export const fieldValidity: Prototype<FieldValidityProps, FieldValidityExposes> =
+  fieldValidityProto as Prototype<FieldValidityProps, FieldValidityExposes>;
+export { fieldValidity as duostrapFieldValidity };
 export type {
   FieldRootProps,
   FieldRootExposes,

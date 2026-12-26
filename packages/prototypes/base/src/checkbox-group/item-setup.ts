@@ -1,109 +1,131 @@
-import { type DefHandle, type RunHandle, type RendererHandle } from '@proto.ui/core';
-import { asAccessible, asFocusable, asTrigger, asControlLabel } from '@proto.ui/hooks';
-import { CHECKBOX_GROUP_CONTEXT, CHECKBOX_GROUP_FAMILY, groupRequest } from './shared';
-import type { CheckboxGroupItemProps, CheckboxGroupItemExposes } from './types';
-export function setupCheckboxGroupItem(
-  def: DefHandle<CheckboxGroupItemProps, CheckboxGroupItemExposes>,
-  all = false
-) {
+import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  asTrigger,
+  list,
+  type ActionContext,
+  type Definition,
+  type Focusable,
+  type PressCommitFacts,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import { CHECKBOX_GROUP_CONTEXT, CHECKBOX_GROUP_FAMILY } from './authoring';
+
+export interface CheckboxGroupItemHookResult {
+  readonly checked: StateHandle<boolean>;
+  readonly indeterminate: StateHandle<boolean>;
+  readonly disabled: StateHandle<boolean>;
+  readonly readOnly: StateHandle<boolean>;
+  readonly focused: Focusable['focused'];
+  readonly focusVisible: Focusable['focusVisible'];
+}
+
+export function setupCheckboxGroupItem(def: Definition, all: boolean): CheckboxGroupItemHookResult {
   def.anatomy.claim(CHECKBOX_GROUP_FAMILY, { role: all ? 'all' : 'item' });
   asTrigger();
-  def.props.define({
-    value: { type: 'string', empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
+  const props = def.props.define({
+    value: { type: 'string', default: '', empty: 'fallback' },
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
   });
-  def.props.setDefaults({ value: '', disabled: false });
-  const checked = def.state.bool('checked', false),
-    indeterminate = def.state.bool('indeterminate', false),
-    disabled = def.state.bool('disabled', false),
-    readOnly = def.state.bool('readOnly', false),
-    mixed = def.state.string('mixed', 'false');
-  const focus = asFocusable<CheckboxGroupItemProps>();
-  focus.configure({ disabled: false });
-  for (const [key, state] of Object.entries({
-    checked,
-    indeterminate,
-    disabled,
-    readOnly,
-    focused: focus.focused,
-    focusVisible: focus.focusVisible,
-  }))
-    def.expose.state(key as 'checked', state);
+  const checked = def.state.define<boolean>('checked', { initialize: () => false });
+  const indeterminate = def.state.define<boolean>('indeterminate', { initialize: () => false });
+  const disabled = def.state.define<boolean>('disabled', {
+    initialize: (read) => read.get(props.disabled),
+  });
+  const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
+  const context = def.context.consumeOptional(CHECKBOX_GROUP_CONTEXT);
+  const sync = def.action('syncGroupItem', (run) => {
+    const group = run.get(context);
+    run.set(
+      checked,
+      group.kind === 'some' &&
+        (all ? group.value.checked : list.contains(group.value.value, run.get(props.value)))
+    );
+    run.set(indeterminate, all && group.kind === 'some' && group.value.indeterminate);
+    run.set(disabled, run.get(props.disabled) || (group.kind === 'some' && group.value.disabled));
+    run.set(readOnly, group.kind === 'some' && group.value.readOnly);
+  });
+  def.observe([context, props.value, props.disabled], sync);
+  def.lifecycle.onCreated(sync);
+  const focus = asFocusable();
+  focus.configure({ disabled });
+  def.expose.state('checked', checked);
+  def.expose.state('indeterminate', indeterminate);
+  def.expose.state('disabled', disabled);
+  def.expose.state('readOnly', readOnly);
+  def.expose.state('focused', focus.focused);
+  def.expose.state('focusVisible', focus.focusVisible);
+  def.expose.method('focusSelf', focus.focusSelf);
+  const snapshot = def.action('groupItem', (run) => ({
+    value: run.get(props.value),
+    disabled: run.get(props.disabled),
+  }));
+  def.expose.action('__groupItem', snapshot);
+  if (!all) {
+    // Root 订阅成员挂载和移除。这里只报告已连接成员的属性变化。
+    const notify = def.action('groupItemsChanged', (run) => {
+      if (run.get(context).kind === 'none') return;
+      const roots = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'root');
+      if (roots.length === 0) return;
+      const id = run.anatomy.order.idOfSelf(CHECKBOX_GROUP_FAMILY);
+      if (id !== '')
+        roots.at(0).call('__itemsChanged', id, run.get(props.value), run.get(props.disabled));
+    });
+    def.observe([props.value, props.disabled], notify);
+  }
+  def.observe(
+    focus.focused,
+    def.action('groupFocus', (run) => {
+      const roots = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('__focus');
+    })
+  );
+  const request = (run: ActionContext) => {
+    if (run.get(disabled) || run.get(readOnly)) return;
+    const roots = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'root');
+    if (roots.length === 0) return;
+    if (all) roots.at(0).call('requestAll');
+    else roots.at(0).call('requestToggle', run.get(props.value));
+  };
+  const activate = def.action('activate', (run) => request(run));
+  const mixed = def.derive<'mixed' | 'true' | 'false'>('mixed', (read) =>
+    read.get(indeterminate) ? 'mixed' : read.get(checked) ? 'true' : 'false'
+  );
   const a11y = asAccessible();
   a11y.role('checkbox');
   a11y.nameFromContent();
   a11y.state('checked', mixed);
   a11y.state('disabled', disabled);
   a11y.state('readOnly', readOnly);
-  a11y.action('activate');
-  let current: RunHandle<CheckboxGroupItemProps> | null = null;
-  const readGroupContext = (run: RunHandle<CheckboxGroupItemProps>) => {
-    try {
-      return run.context.read(CHECKBOX_GROUP_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-      throw error;
+  a11y.action('activate', activate);
+  asControlLabel().target(
+    def.action('activateLabel', (run) => {
+      if (run.get(disabled)) return;
+      run.focusSelf({ reason: 'pointer' });
+      request(run);
+    })
+  );
+  def.event.on(
+    'press.commit',
+    def.action<[PressCommitFacts], void>('commit', (run, facts) => {
+      if (facts.key !== 'Enter') request(run);
+    })
+  );
+  def.event.onGlobal(
+    'key.down',
+    def.action('groupSpace', () => undefined),
+    {
+      preventDefault: (read, event) =>
+        !read.get(disabled) && read.get(focus.focused) && event.key === ' ',
     }
+  );
+  return {
+    checked,
+    indeterminate,
+    disabled,
+    readOnly,
+    focused: focus.focused,
+    focusVisible: focus.focusVisible,
   };
-  const sync = (run: RunHandle<CheckboxGroupItemProps>) => {
-    current = run;
-    const ctx = readGroupContext(run);
-    checked.set(
-      ctx ? (all ? ctx.checked : ctx.value.includes(run.props.get().value ?? '')) : false,
-      'reason: group item selection'
-    );
-    indeterminate.set(!!ctx && all && ctx.indeterminate, 'reason: group mixed selection');
-    mixed.set(indeterminate.get() ? 'mixed' : String(checked.get()), 'reason: group item aria');
-    disabled.set(!!ctx?.disabled || !!run.props.get().disabled, 'reason: group item disabled');
-    readOnly.set(!!ctx?.readOnly, 'reason: group item readonly');
-    focus.setDisabled(disabled.get());
-  };
-  def.expose.method('__groupItem', () => ({
-    value: current?.props.get().value ?? '',
-    disabled: !!current?.props.get().disabled,
-  }));
-  def.expose.method('focusSelf', (options) => {
-    if (!disabled.get()) focus.focusSelf(options);
-  });
-  const activate = (run: RunHandle<CheckboxGroupItemProps>) => {
-    if (!disabled.get() && !readOnly.get())
-      groupRequest(run, all ? 'requestAll' : 'requestToggle', run.props.get().value ?? '');
-  };
-  focus.focused.watch((run, event) => {
-    if (event.type === 'next') groupRequest(run, '__focus');
-  });
-  def.context.subscribe(CHECKBOX_GROUP_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted((run) => {
-    sync(run);
-    groupRequest(run, '__itemsChanged');
-  });
-  def.lifecycle.onUpdated((run) => {
-    sync(run);
-    groupRequest(run, '__itemsChanged');
-  });
-  def.props.watchAll((run) => {
-    sync(run);
-    groupRequest(run, '__itemsChanged');
-  });
-  def.lifecycle.onUnmounted(() => {
-    current = null;
-  });
-  def.event.on('press.commit', (run, event) => {
-    if (event.key !== 'Enter') activate(run);
-  });
-  def.event.onGlobal('key.down', (_run, event) => {
-    if (event.key === ' ' && focus.focused.get() && !disabled.get())
-      event.control.requestDefaultActionPrevention({
-        reason: 'checkbox-group.space',
-        source: 'base-checkbox-group',
-      });
-  });
-  asControlLabel().target<CheckboxGroupItemProps>((run, request) => {
-    if (!disabled.get() && request.isCurrent()) {
-      focus.focusSelf({ reason: 'pointer' });
-      if (request.isCurrent()) activate(run);
-    }
-  });
-  return (r: RendererHandle<any>) => r.slot();
 }
