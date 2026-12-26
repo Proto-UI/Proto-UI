@@ -9,84 +9,86 @@ shallowRef,watch}=runtime;function sameData0(a,b){return a.kind==="omitted"?b.ki
 function init_active(active_3,defaultActive_2){const controlled=active_3;return controlled.kind==="present"?controlled.value:defaultActive_2}
 function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.key===" "}const $tokens=["group/brutalist-to\
 ggle","rounded-base","border-2","border-black","bg-secondary-background","text-foreground","inline-flex","shrink-0","items-center","\
-justify-center","gap-2","font-heading","font-bold","whitespace-nowrap","select-none","cursor-pointer","transition-[color,background-\
-color,border-color,box-shadow,transform,opacity]","duration-150","h-11","min-w-11","px-4","text-sm","h-9","min-w-9","px-2.5","text-[\
-0.8rem]","h-10","min-w-10","px-3","bg-main","text-main-foreground","shadow-[inset_0_0_0_2px_#000]","bg-transparent","bg-muted","outl\
-ine-none","ring-2","ring-ring","ring-offset-2","ring-offset-background","pointer-events-none","opacity-50"],$groups=[0,1,2,3,4,5,6,7,
-8,9,10,11,12,13,14,15,16,17,18,19,20,21,18,19,20,21,18,19,20,4,5,22,4,4,23,24,25,26,27,28,29];return defineComponent({name:"Brutalis\
-tToggle",props:{active:{type:null,default:void 0},defaultActive:{type:null,default:!1},disabled:{type:null,default:!1},variant:{type:null,
-default:void 0},size:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},preferenceSource:{type:null,default:void 0},
-styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},emits:{activeChange:_v=>!0},setup(props,{
-slots:$slots,emit:$emit,expose:$expose}){const $vueInst=getCurrentInstance();let $lastVnodeProps=$vueInst?.vnode.props;const $propTick=shallowRef(
-0),$readInputs=retainInputs($prev=>({active:props.active===void 0?omittedInput:presentInput(readBool(props.active,"BrutalistToggle.a\
-ctive")),defaultActive:props.defaultActive===void 0?!1:readBool(props.defaultActive,"BrutalistToggle.defaultActive"),disabled:props.
-disabled===void 0?!1:readBool(props.disabled,"BrutalistToggle.disabled"),variant:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.
-vnode.props,"variant")),props.variant,prevProp($prev,"variant"),"default",["default","outline"]),size:readFallbackEnum(($propTick.value,
-hasVueProp($vueInst?.vnode.props,"size")),props.size,prevProp($prev,"size"),"default",["default","sm","lg"]),puiTriggerParent:props.
-puiTriggerParent,preferenceSource:props.preferenceSource})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,
-focusVisible=!1,preference_reducedMotion=shallowRef("unknown"),active=init_active($initialInputs.active,$initialInputs.defaultActive),
-disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=shallowRef(Object.freeze({"st_focused:10":focused,"st_focusVisible:\
-11":focusVisible})),stateCell_2=shallowRef(Object.freeze({"st_active:1":active,"st_disabled:4":disabled,"st_hovered:6":hovered,"st_p\
-ressed:8":pressed})),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget(),$preferences=new PreferenceObserver(["preferenc\
-e.reducedMotion"]);watch(()=>[props.preferenceSource],()=>$preferences.update(props.preferenceSource),{immediate:!0}),watch($readInputs,
-($after,$before)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.active,previous_2=$before.disabled,changed=!sameData0(
-previous,$after.active),changed_2=previous_2!==$after.disabled;changed&&observeCallback(syncActive()),changed_2&&observeCallback(syncDisabled())})));
-function clearTransient($dispatch=dispatchAction){return $dispatch($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:6"],pressed_2=stateCell_2.
-value["st_pressed:8"];hovered_2=!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_active:1":stateCell_2.value["st_active:1"],"st_\
-disabled:4":stateCell_2.value["st_disabled:4"],"st_hovered:6":hovered_2,"st_pressed:8":pressed_2})})}function syncActive(){return dispatchAction(
-$owner,$inputs=>{let active_3=stateCell_2.value["st_active:1"];const controlled=$inputs.active;controlled.kind==="present"&&(active_3=
-controlled.value),stateCell_2.value=Object.freeze({"st_active:1":active_3,"st_disabled:4":stateCell_2.value["st_disabled:4"],"st_hov\
-ered:6":stateCell_2.value["st_hovered:6"],"st_pressed:8":stateCell_2.value["st_pressed:8"]})})}function syncDisabled(){return dispatchAction(
-$owner,$inputs=>{let disabled_3=stateCell_2.value["st_disabled:4"],hovered_2=stateCell_2.value["st_hovered:6"],pressed_2=stateCell_2.
-value["st_pressed:8"];const next=$inputs.disabled;disabled_3=next,next&&(hovered_2=!1,pressed_2=!1),stateCell_2.value=Object.freeze(
-{"st_active:1":stateCell_2.value["st_active:1"],"st_disabled:4":disabled_3,"st_hovered:6":hovered_2,"st_pressed:8":pressed_2})})}function activate(){
-return dispatchAction($owner,$inputs=>{let pressed_2=stateCell_2.value["st_pressed:8"],active_3=stateCell_2.value["st_active:1"],pendingEffect;
-if(stateCell_2.value["st_disabled:4"])return;pressed_2=!1;const next=!active_3;return $inputs.active.kind==="omitted"&&(active_3=next),
-pendingEffect=[Object.freeze({active:next})],stateCell_2.value=Object.freeze({"st_active:1":active_3,"st_disabled:4":stateCell_2.value["\
-st_disabled:4"],"st_hovered:6":stateCell_2.value["st_hovered:6"],"st_pressed:8":pressed_2}),sendSignals($owner,pendingEffect===void 0?
-void 0:()=>{$emit("activeChange",pendingEffect[0])})})}function onKeyDown(){return dispatchAction($owner,()=>{})}function onPointerEnter(){
-return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:6"];stateCell_2.value["st_disabled:4"]||(hovered_2=!0,
-stateCell_2.value=Object.freeze({"st_active:1":stateCell_2.value["st_active:1"],"st_disabled:4":stateCell_2.value["st_disabled:4"],"\
-st_hovered:6":hovered_2,"st_pressed:8":stateCell_2.value["st_pressed:8"]}))})}function onPointerDown(){return dispatchAction($owner,
-()=>{let pressed_2=stateCell_2.value["st_pressed:8"];stateCell_2.value["st_disabled:4"]||(pressed_2=!0,stateCell_2.value=Object.freeze(
-{"st_active:1":stateCell_2.value["st_active:1"],"st_disabled:4":stateCell_2.value["st_disabled:4"],"st_hovered:6":stateCell_2.value["\
-st_hovered:6"],"st_pressed:8":pressed_2}))})}function onPointerUp(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["\
-st_pressed:8"];pressed_2=!1,stateCell_2.value=Object.freeze({"st_active:1":stateCell_2.value["st_active:1"],"st_disabled:4":stateCell_2.
-value["st_disabled:4"],"st_hovered:6":stateCell_2.value["st_hovered:6"],"st_pressed:8":pressed_2})})}function publishFocus(value0,value1){
-return $owner.active()?(readBool(value0,"BrutalistToggle.publishFocus.value0"),readBool(value1,"BrutalistToggle.publishFocus.value1"),
-dispatchAction($owner,()=>{let focused_2=stateCell.value["st_focused:10"],focusVisible_2=stateCell.value["st_focusVisible:11"];focused_2=
-value0,focusVisible_2=value1,stateCell.value=Object.freeze({"st_focused:10":focused_2,"st_focusVisible:11":focusVisible_2})})):disposed}
-function publishPreferences(value0){return $owner.active()?(readText(value0,"BrutalistToggle.publishPreferences.value0"),dispatchAction(
-$owner,()=>{let preference_reducedMotion_2=preference_reducedMotion.value;preference_reducedMotion_2=value0,preference_reducedMotion.
-value=preference_reducedMotion_2})):disposed}const $labelParticipant=createLabelParticipant();watch(()=>[props.instanceAssociations,
-props.instanceAssociations?.controlLabel],()=>$labelParticipant.update(props.instanceAssociations),{immediate:!0});const $viewEpoch=bindViewEpoch(
-(_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>{const $inputs=$owner.
-read();return!(stateCell_2.value["st_disabled:4"]||$inputs.disabled)},$triggerRoute),$preferences.attach(_root,$signal,$preferenceValues=>{
-observeNativeAction(publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource),_root.ownerDocument.defaultView?.addEventListener(
-"keydown",sample=>{const snap=stateCell_2.value["st_disabled:4"],snap_2=stateCell.value["st_focused:10"],facts=keyFacts(sample);if(!$signal.
-aborted){if(preventDefault(snap_2,snap,facts)&&sample.cancelable){if($signal.aborted)return;sample.preventDefault()}$signal.aborted||
-observeNativeAction(onKeyDown())}},{signal:$signal}),_root.addEventListener("pointerenter",()=>{observeNativeAction(onPointerEnter())},
-{signal:$signal}),_root.addEventListener("pointerleave",()=>{observeNativeAction(clearTransient())},{signal:$signal}),_root.addEventListener(
-"pointercancel",()=>{observeNativeAction(clearTransient())},{signal:$signal}),_root.addEventListener("pointerdown",()=>{observeNativeAction(
-onPointerDown())},{signal:$signal}),_root.addEventListener("pointerup",()=>{observeNativeAction(onPointerUp())},{signal:$signal}),$triggerRoute.
-attach(_root,$signal,$owner.read().puiTriggerParent,!0,{cancel:[()=>{observeNativeAction(clearTransient())}],commit:[()=>{observeNativeAction(
-activate())}]},()=>!stateCell_2.value["st_disabled:4"]),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{
-!cur()||!$owner.active()||stateCell_2.value["st_disabled:4"]||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmati\
-c"}),!(!cur()||!$owner.active())&&(stateCell_2.value["st_disabled:4"]||observeNativeAction(activate())))},$triggerRoute)},()=>observeCallback(
-clearTransient(dispatchViewCleanup))),$bindView=shallowRef(null);return onMounted(()=>{$viewEpoch($bindView.value)}),onBeforeUpdate(
-()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),
-onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{try{$viewEpoch(null)}finally{
-$owner.release()}}),$expose({get active(){return $owner.read(),stateCell_2.value["st_active:1"]},get disabled(){return $owner.read(),
-stateCell_2.value["st_disabled:4"]},get hovered(){return $owner.read(),stateCell_2.value["st_hovered:6"]},get focused(){return $owner.
-read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:11"]},get pressed(){
-return $owner.read(),stateCell_2.value["st_pressed:8"]},focusSelf(options){$focusTarget.focusSelf(options)}}),()=>{const $renderInputs=$owner.
-read(),$t=[];$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15),preference_reducedMotion.value==="no-preference"&&$t.push(16,17),$renderInputs.
-size==="default"?$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,26,27,28,21):$renderInputs.size==="sm"?$t.push(0,1,2,3,4,5,6,7,8,9,10,
-11,12,13,14,15,22,23,24,25):$renderInputs.size==="lg"&&$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,18,19,20,21),$renderInputs.variant===
-"outline"&&!stateCell_2.value["st_active:1"]?$t.push(32):stateCell_2.value["st_active:1"]&&($t.push(29,30),stateCell_2.value["st_pre\
-ssed:8"]||$t.push(31)),stateCell_2.value["st_active:1"]?stateCell_2.value["st_pressed:8"]&&$t.push(3,31):stateCell_2.value["st_hover\
-ed:6"]&&!stateCell_2.value["st_pressed:8"]?$t.push(33,5,3):stateCell_2.value["st_pressed:8"]&&$t.push(29,30,3),stateCell.value["st_f\
-ocusVisible:11"]&&$t.push(34,35,36,37,38),stateCell_2.value["st_disabled:4"]&&$t.push(39,40);const $merged=new Map;for(const $i of $t)
+justify-center","gap-2","font-heading","font-bold","whitespace-nowrap","select-none","cursor-pointer","shadow-[4px_4px_0_0_#000]","t\
+ransition-all","duration-200","ease-[cubic-bezier(0.34,1.8,0.64,1)]","h-11","min-w-11","px-4","text-sm","h-9","min-w-9","px-2.5","te\
+xt-[0.8rem]","h-10","min-w-10","px-3","bg-main","text-main-foreground","translate-x-0.5","translate-y-0.5","shadow-[2px_2px_0_0_#000\
+]","duration-100","ease-out","relative","hit-envelope-translate-1","bg-transparent","translate-x-1","translate-y-1","shadow-[0_0_0_0\
+_#000]","bg-muted","outline-none","ring-2","ring-ring","ring-offset-2","ring-offset-background","pointer-events-none","opacity-50"],
+$groups=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,20,21,22,23,20,21,22,4,5,24,25,16,18,19,26,27,4,24,25,16,4,28,
+29,30,31,32,33,34];return defineComponent({name:"BrutalistToggle",props:{active:{type:null,default:void 0},defaultActive:{type:null,
+default:!1},disabled:{type:null,default:!1},variant:{type:null,default:void 0},size:{type:null,default:void 0},puiTriggerParent:{type:null,
+default:void 0},preferenceSource:{type:null,default:void 0},styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,
+default:void 0}},emits:{activeChange:_v=>!0},setup(props,{slots:$slots,emit:$emit,expose:$expose}){const $vueInst=getCurrentInstance();
+let $lastVnodeProps=$vueInst?.vnode.props;const $propTick=shallowRef(0),$readInputs=retainInputs($prev=>({active:props.active===void 0?
+omittedInput:presentInput(readBool(props.active,"BrutalistToggle.active")),defaultActive:props.defaultActive===void 0?!1:readBool(props.
+defaultActive,"BrutalistToggle.defaultActive"),disabled:props.disabled===void 0?!1:readBool(props.disabled,"BrutalistToggle.disabled"),
+variant:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"variant")),props.variant,prevProp($prev,"variant"),"defa\
+ult",["default","outline"]),size:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"size")),props.size,prevProp($prev,
+"size"),"default",["default","sm","lg"]),puiTriggerParent:props.puiTriggerParent,preferenceSource:props.preferenceSource})),$owner=new LiveInputs(
+$readInputs),$initialInputs=$readInputs(),focused=!1,focusVisible=!1,preference_reducedMotion=shallowRef("unknown"),active=init_active(
+$initialInputs.active,$initialInputs.defaultActive),disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=shallowRef(Object.
+freeze({"st_focused:10":focused,"st_focusVisible:11":focusVisible})),stateCell_2=shallowRef(Object.freeze({"st_active:1":active,"st_\
+disabled:4":disabled,"st_hovered:6":hovered,"st_pressed:8":pressed})),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget(),
+$preferences=new PreferenceObserver(["preference.reducedMotion"]);watch(()=>[props.preferenceSource],()=>$preferences.update(props.preferenceSource),
+{immediate:!0}),watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.active,previous_2=$before.
+disabled,changed=!sameData0(previous,$after.active),changed_2=previous_2!==$after.disabled;changed&&observeCallback(syncActive()),changed_2&&
+observeCallback(syncDisabled())})));function clearTransient($dispatch=dispatchAction){return $dispatch($owner,()=>{let hovered_2=stateCell_2.
+value["st_hovered:6"],pressed_2=stateCell_2.value["st_pressed:8"];hovered_2=!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_act\
+ive:1":stateCell_2.value["st_active:1"],"st_disabled:4":stateCell_2.value["st_disabled:4"],"st_hovered:6":hovered_2,"st_pressed:8":pressed_2})})}
+function syncActive(){return dispatchAction($owner,$inputs=>{let active_3=stateCell_2.value["st_active:1"];const controlled=$inputs.
+active;controlled.kind==="present"&&(active_3=controlled.value),stateCell_2.value=Object.freeze({"st_active:1":active_3,"st_disabled\
+:4":stateCell_2.value["st_disabled:4"],"st_hovered:6":stateCell_2.value["st_hovered:6"],"st_pressed:8":stateCell_2.value["st_pressed\
+:8"]})})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=stateCell_2.value["st_disabled:4"],hovered_2=stateCell_2.
+value["st_hovered:6"],pressed_2=stateCell_2.value["st_pressed:8"];const next=$inputs.disabled;disabled_3=next,next&&(hovered_2=!1,pressed_2=
+!1),stateCell_2.value=Object.freeze({"st_active:1":stateCell_2.value["st_active:1"],"st_disabled:4":disabled_3,"st_hovered:6":hovered_2,
+"st_pressed:8":pressed_2})})}function activate(){return dispatchAction($owner,$inputs=>{let pressed_2=stateCell_2.value["st_pressed:\
+8"],active_3=stateCell_2.value["st_active:1"],pendingEffect;if(stateCell_2.value["st_disabled:4"])return;pressed_2=!1;const next=!active_3;
+return $inputs.active.kind==="omitted"&&(active_3=next),pendingEffect=[Object.freeze({active:next})],stateCell_2.value=Object.freeze(
+{"st_active:1":active_3,"st_disabled:4":stateCell_2.value["st_disabled:4"],"st_hovered:6":stateCell_2.value["st_hovered:6"],"st_pres\
+sed:8":pressed_2}),sendSignals($owner,pendingEffect===void 0?void 0:()=>{$emit("activeChange",pendingEffect[0])})})}function onKeyDown(){
+return dispatchAction($owner,()=>{})}function onPointerEnter(){return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st\
+_hovered:6"];stateCell_2.value["st_disabled:4"]||(hovered_2=!0,stateCell_2.value=Object.freeze({"st_active:1":stateCell_2.value["st_\
+active:1"],"st_disabled:4":stateCell_2.value["st_disabled:4"],"st_hovered:6":hovered_2,"st_pressed:8":stateCell_2.value["st_pressed:\
+8"]}))})}function onPointerDown(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:8"];stateCell_2.value["\
+st_disabled:4"]||(pressed_2=!0,stateCell_2.value=Object.freeze({"st_active:1":stateCell_2.value["st_active:1"],"st_disabled:4":stateCell_2.
+value["st_disabled:4"],"st_hovered:6":stateCell_2.value["st_hovered:6"],"st_pressed:8":pressed_2}))})}function onPointerUp(){return dispatchAction(
+$owner,()=>{let pressed_2=stateCell_2.value["st_pressed:8"];pressed_2=!1,stateCell_2.value=Object.freeze({"st_active:1":stateCell_2.
+value["st_active:1"],"st_disabled:4":stateCell_2.value["st_disabled:4"],"st_hovered:6":stateCell_2.value["st_hovered:6"],"st_pressed\
+:8":pressed_2})})}function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"BrutalistToggle.publishFocus.value0"),
+readBool(value1,"BrutalistToggle.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.value["st_focused:10"],focusVisible_2=stateCell.
+value["st_focusVisible:11"];focused_2=value0,focusVisible_2=value1,stateCell.value=Object.freeze({"st_focused:10":focused_2,"st_focu\
+sVisible:11":focusVisible_2})})):disposed}function publishPreferences(value0){return $owner.active()?(readText(value0,"BrutalistTogg\
+le.publishPreferences.value0"),dispatchAction($owner,()=>{let preference_reducedMotion_2=preference_reducedMotion.value;preference_reducedMotion_2=
+value0,preference_reducedMotion.value=preference_reducedMotion_2})):disposed}const $labelParticipant=createLabelParticipant();watch(
+()=>[props.instanceAssociations,props.instanceAssociations?.controlLabel],()=>$labelParticipant.update(props.instanceAssociations),{
+immediate:!0});const $viewEpoch=bindViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(
+publishFocus(focused_2,visible)),()=>{const $inputs=$owner.read();return!(stateCell_2.value["st_disabled:4"]||$inputs.disabled)},$triggerRoute),
+$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource),
+_root.ownerDocument.defaultView?.addEventListener("keydown",sample=>{const snap=stateCell_2.value["st_disabled:4"],snap_2=stateCell.
+value["st_focused:10"],facts=keyFacts(sample);if(!$signal.aborted){if(preventDefault(snap_2,snap,facts)&&sample.cancelable){if($signal.
+aborted)return;sample.preventDefault()}$signal.aborted||observeNativeAction(onKeyDown())}},{signal:$signal}),_root.addEventListener(
+"pointerenter",()=>{observeNativeAction(onPointerEnter())},{signal:$signal}),_root.addEventListener("pointerleave",()=>{observeNativeAction(
+clearTransient())},{signal:$signal}),_root.addEventListener("pointercancel",()=>{observeNativeAction(clearTransient())},{signal:$signal}),
+_root.addEventListener("pointerdown",()=>{observeNativeAction(onPointerDown())},{signal:$signal}),_root.addEventListener("pointerup",
+()=>{observeNativeAction(onPointerUp())},{signal:$signal}),$triggerRoute.attach(_root,$signal,$owner.read().puiTriggerParent,!0,{cancel:[
+()=>{observeNativeAction(clearTransient())}],commit:[()=>{observeNativeAction(activate())}]},()=>!stateCell_2.value["st_disabled:4"]),
+$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st_disable\
+d:4"]||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.value["s\
+t_disabled:4"]||observeNativeAction(activate())))},$triggerRoute)},()=>observeCallback(clearTransient(dispatchViewCleanup))),$bindView=shallowRef(
+null);return onMounted(()=>{$viewEpoch($bindView.value)}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==
+$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(
+()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{try{$viewEpoch(null)}finally{$owner.release()}}),$expose({get active(){return $owner.read(),
+stateCell_2.value["st_active:1"]},get disabled(){return $owner.read(),stateCell_2.value["st_disabled:4"]},get hovered(){return $owner.
+read(),stateCell_2.value["st_hovered:6"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.
+read(),stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:8"]},focusSelf(options){
+$focusTarget.focusSelf(options)}}),()=>{const $renderInputs=$owner.read(),$t=[];$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16),preference_reducedMotion.
+value==="no-preference"&&$t.push(17,18,19),$renderInputs.size==="default"?$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,28,29,30,
+23):$renderInputs.size==="sm"?$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,24,25,26,27):$renderInputs.size==="lg"&&$t.push(0,1,2,
+3,4,5,6,7,8,9,10,11,12,13,14,15,16,20,21,22,23),$renderInputs.variant==="outline"&&!stateCell_2.value["st_active:1"]?$t.push(40):stateCell_2.
+value["st_active:1"]&&($t.push(31,32),stateCell_2.value["st_pressed:8"]||$t.push(33,34,35,36,37,38,39)),stateCell_2.value["st_active\
+:1"]?stateCell_2.value["st_pressed:8"]&&$t.push(31,32,3,41,42,43,36,37,38,39):stateCell_2.value["st_hovered:6"]&&!stateCell_2.value["\
+st_pressed:8"]?$t.push(44,5,3,33,34,35,36,37,38,39):stateCell_2.value["st_pressed:8"]&&$t.push(31,32,3,41,42,43,36,37,38,39),stateCell.
+value["st_focusVisible:11"]&&$t.push(45,46,47,48,49),stateCell_2.value["st_disabled:4"]&&$t.push(50,51);const $merged=new Map;for(const $i of $t)
 $merged.set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,class:[...$merged.values()].join(" "),style:readCallback(props.styleProjection,
 "BrutalistToggle.styleProjection")?.(Object.freeze({active:stateCell_2.value["st_active:1"],disabled:stateCell_2.value["st_disabled:\
 4"],hovered:stateCell_2.value["st_hovered:6"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_focusVisible\
