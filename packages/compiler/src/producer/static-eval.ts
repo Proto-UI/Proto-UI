@@ -184,7 +184,7 @@ export function keyOf(
 }
 
 /** What a name holds, read through its declaration, never its type; undefined when it can change or is not readable. */
-export function symVal(
+function symVal(
   host: ProducerHost,
   sym: ts.Symbol,
   env: StaticEnv,
