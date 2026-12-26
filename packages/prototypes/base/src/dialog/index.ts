@@ -4,7 +4,15 @@ import dialogTitleProto, { asDialogTitle as asDialogTitleProto } from './title.p
 import dialogDescriptionProto, {
   asDialogDescription as asDialogDescriptionProto,
 } from './description.proto';
+import dialogTriggerProto, { asDialogTrigger as asDialogTriggerProto } from './trigger.proto';
+import dialogCloseProto, { asDialogClose as asDialogCloseProto } from './close.proto';
 import type {
+  DialogTriggerProps,
+  DialogTriggerExposes,
+  DialogTriggerAsHookContract,
+  DialogCloseProps,
+  DialogCloseExposes,
+  DialogCloseAsHookContract,
   DialogDescriptionAsHookContract,
   DialogDescriptionExposes,
   DialogDescriptionProps,
@@ -42,7 +50,15 @@ export type { DialogContextValue } from './shared';
 
 export { DIALOG_CONTEXT, DIALOG_FAMILY } from './shared';
 export { asDialogRoot, default as dialogRoot } from './root.proto';
-export { asDialogTrigger, default as dialogTrigger } from './trigger.proto';
+export const asDialogTrigger = asDialogTriggerProto as unknown as AsHookCaller<
+  DialogTriggerProps,
+  DialogTriggerExposes,
+  DialogTriggerAsHookContract
+>;
+export const dialogTrigger = dialogTriggerProto as Prototype<
+  DialogTriggerProps,
+  DialogTriggerExposes
+>;
 export { asDialogMask, default as dialogMask } from './overlay.proto';
 export { asDialogContent, default as dialogContent } from './content.proto';
 export const asDialogTitle: AsHookCaller<
@@ -67,6 +83,11 @@ export const asDialogDescription: AsHookCaller<
 >;
 export const dialogDescription: Prototype<DialogDescriptionProps, DialogDescriptionExposes> =
   dialogDescriptionProto as Prototype<DialogDescriptionProps, DialogDescriptionExposes>;
-export { asDialogClose, default as dialogClose } from './close.proto';
+export const asDialogClose = asDialogCloseProto as unknown as AsHookCaller<
+  DialogCloseProps,
+  DialogCloseExposes,
+  DialogCloseAsHookContract
+>;
+export const dialogClose = dialogCloseProto as Prototype<DialogCloseProps, DialogCloseExposes>;
 
 export default dialogRoot;

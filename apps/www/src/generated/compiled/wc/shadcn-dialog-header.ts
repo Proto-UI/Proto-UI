@@ -7,7 +7,10 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readEnum } from "@proto.ui/compiler/support/values";
 interface Base_dialogParts {
-    readonly root: {};
+    readonly root: {
+        readonly toggle: (a0: string, a1: string) => void;
+        readonly close: (a0: string, a1: string) => void;
+    };
     readonly trigger: {};
     readonly mask: {};
     readonly content: {};
