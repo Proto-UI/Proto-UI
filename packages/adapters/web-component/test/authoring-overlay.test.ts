@@ -170,7 +170,7 @@ it('asks its owner for each dismissal and stays open until the owner closes it',
   await flush();
   expect(asked).toHaveLength(4);
   await view.set({ open: false });
-  expect(phases.at(-1)).toBe('absent');
+  await vi.waitFor(() => expect(phases.at(-1)).toBe('absent'));
   escape(view.outside);
   await flush();
   expect(asked).toHaveLength(4);

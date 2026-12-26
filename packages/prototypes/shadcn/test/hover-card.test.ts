@@ -99,6 +99,43 @@ describe('prototypes/shadcn: hover-card', () => {
     expect(styleContains(content, 'zoom-out-95')).toBe(true);
   });
 
+  it('schedules explicit zero-duration transitions through a 0ms delay', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const root = document.createElement('shadcn-hover-card-root') as any;
+    const trigger = document.createElement('shadcn-hover-card-trigger') as any;
+    const content = document.createElement('shadcn-hover-card-content') as any;
+    setElementProps(root, { open: false, openDelay: 0, closeDelay: 0 });
+    setElementProps(content, { enterDuration: 0, leaveDuration: 0 });
+    const events: string[] = [];
+    for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
+      content.addEventListener(name, () => events.push(name));
+    }
+    root.append(trigger, content);
+    document.body.appendChild(root);
+    await flush();
+
+    setElementProps(root, { open: true, openDelay: 0, closeDelay: 0 });
+    await flush();
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(events).toEqual(['beforeEnter', 'afterEnter']);
+
+    setElementProps(root, { open: false, openDelay: 0, closeDelay: 0 });
+    await flush();
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave']);
+
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('closed');
+    expect(content.getExposes().isPresent.get()).toBe(false);
+    expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave']);
+  });
+
   it('completes transitions through a 0ms delay under reduced motion', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const media = vi.spyOn(window, 'matchMedia').mockImplementation(

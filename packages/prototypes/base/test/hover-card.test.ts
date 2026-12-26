@@ -358,6 +358,46 @@ describe('prototypes/base: hover-card', () => {
     ]);
   });
 
+  it('schedules explicit zero-duration transitions through a 0ms delay', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { root, content } = createHoverCard({
+      open: false,
+      openDelay: 0,
+      closeDelay: 0,
+    });
+    setElementProps(content, { enterDuration: 0, leaveDuration: 0 });
+    const events: string[] = [];
+    for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
+      content.addEventListener(name, () => events.push(name));
+    }
+    await flushViewReconciliation();
+
+    setElementProps(root, { open: true, openDelay: 0, closeDelay: 0 });
+    await flushViewReconciliation();
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(events).toEqual(['beforeEnter', 'afterEnter']);
+
+    setElementProps(root, { open: false, openDelay: 0, closeDelay: 0 });
+    await flushViewReconciliation();
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(content.hasAttribute('data-pui-view-detached')).toBe(false);
+    expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave']);
+
+    await advance(0);
+    await afterTwoHostFrames();
+    await flushViewReconciliation();
+    expect(content.getExposes().transitionState.get()).toBe('closed');
+    expect(content.getExposes().isPresent.get()).toBe(false);
+    expect(content.hasAttribute('data-pui-view-detached')).toBe(true);
+    expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave']);
+  });
+
   it('completes transitions through a 0ms delay under reduced motion', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const media = vi.spyOn(window, 'matchMedia').mockImplementation(
