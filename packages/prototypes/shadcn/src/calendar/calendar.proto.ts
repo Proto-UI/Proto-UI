@@ -1,5 +1,5 @@
 import { CALENDAR_ROOT_PROFILE } from './root-profile';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
 import {
   asCalendarRoot,
   asCalendarCaption,
@@ -9,8 +9,6 @@ import {
   asCalendarRow,
   asCalendarDay,
   asCalendarHeading,
-  asCalendarPrevious,
-  asCalendarNext,
   type CalendarRootProps,
   type CalendarRootExposes,
   type CalendarCaptionProps,
@@ -40,10 +38,11 @@ import {
   CALENDAR_CELL_RADIUS,
   CALENDAR_CAPTION_SIZE,
   setupCalendarDayVisual,
-  setupCalendarNavVisual,
   type ShadcnCalendarButtonVariant,
   type ShadcnCalendarNavProps,
 } from './visual';
+import calendarPreviousProto from './previous.proto';
+import calendarNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/calendar';
 export type { ShadcnCalendarButtonVariant };
 export type ShadcnCalendarRootProps = CalendarRootProps & ShadcnStyleProps;
@@ -201,31 +200,13 @@ export const calendarHeading = definePrototype<ShadcnCalendarHeadingProps, Calen
 });
 export { calendarHeading as shadcnCalendarHeading };
 
-export const calendarPrevious = definePrototype<
-  ShadcnCalendarPreviousProps,
-  CalendarPreviousExposes
->({
-  name: 'shadcn-calendar-previous',
-  modules: asCalendarPrevious.modules,
-  setup(def) {
-    const behavior = asCalendarPrevious();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state) throw new Error('[shadcn-calendar] Navigation state unavailable.');
-    setupCalendarNavVisual(def, state);
-    return behavior.render;
-  },
-});
+export const calendarPrevious: Prototype<ShadcnCalendarPreviousProps, CalendarPreviousExposes> =
+  calendarPreviousProto as unknown as Prototype<
+    ShadcnCalendarPreviousProps,
+    CalendarPreviousExposes
+  >;
 export { calendarPrevious as shadcnCalendarPrevious };
 
-export const calendarNext = definePrototype<ShadcnCalendarNextProps, CalendarNextExposes>({
-  name: 'shadcn-calendar-next',
-  modules: asCalendarNext.modules,
-  setup(def) {
-    const behavior = asCalendarNext();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state) throw new Error('[shadcn-calendar] Navigation state unavailable.');
-    setupCalendarNavVisual(def, state);
-    return behavior.render;
-  },
-});
+export const calendarNext: Prototype<ShadcnCalendarNextProps, CalendarNextExposes> =
+  calendarNextProto as unknown as Prototype<ShadcnCalendarNextProps, CalendarNextExposes>;
 export { calendarNext as shadcnCalendarNext };

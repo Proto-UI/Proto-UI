@@ -20,7 +20,7 @@ import type {
   CalendarNextProps,
   CalendarNextExposes,
 } from '@proto.ui/prototypes-base/calendar';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
 import {
   asCalendarRoot,
   asCalendarCaption,
@@ -30,10 +30,10 @@ import {
   asCalendarRow,
   asCalendarDay,
   asCalendarHeading,
-  asCalendarPrevious,
-  asCalendarNext,
 } from '@proto.ui/prototypes-base/calendar';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
+import calendarPreviousProto from './previous.proto';
+import calendarNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/calendar';
 
 // Apple-inspired composition, not a public Apple Calendar implementation.
@@ -269,122 +269,10 @@ export const calendarHeading = definePrototype<CalendarHeadingProps, CalendarHea
 });
 export { calendarHeading as liquidGlassCalendarHeading };
 
-export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarPreviousExposes>({
-  name: 'liquid-glass-calendar-previous',
-  modules: asCalendarPrevious.modules,
-  setup(def) {
-    const behavior = asCalendarPrevious();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state) throw new Error('Calendar navigation state unavailable');
-    def.feedback.style.use(
-      tw(
-        'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 p-0 text-sm font-medium select-none cursor-pointer shadow-xs transition-all'
-      )
-    );
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.hovered).eq(false),
-          w.state(state.pressed).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-background text-primary-ink')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.hovered).eq(true),
-          w.state(state.pressed).eq(false),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-muted text-primary-ink shadow-sm')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.hovered).eq(true),
-          w.state(state.pressed).eq(false),
-          w.state(state.focusVisible).eq(false),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-border')),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-primary/15 text-primary-ink shadow-none')),
-    });
-    def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-    });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(COMMAND_DISABLED, 'bg-muted/60 text-muted-foreground/50 border-border/50')
-        ),
-    });
-    return behavior.render;
-  },
-});
+export const calendarPrevious: Prototype<CalendarPreviousProps, CalendarPreviousExposes> =
+  calendarPreviousProto as unknown as Prototype<CalendarPreviousProps, CalendarPreviousExposes>;
 export { calendarPrevious as liquidGlassCalendarPrevious };
 
-export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExposes>({
-  name: 'liquid-glass-calendar-next',
-  modules: asCalendarNext.modules,
-  setup(def) {
-    const behavior = asCalendarNext();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state) throw new Error('Calendar navigation state unavailable');
-    def.feedback.style.use(
-      tw(
-        'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 p-0 text-sm font-medium select-none cursor-pointer shadow-xs transition-all'
-      )
-    );
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.hovered).eq(false),
-          w.state(state.pressed).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-background text-primary-ink')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.hovered).eq(true),
-          w.state(state.pressed).eq(false),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-muted text-primary-ink shadow-sm')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.hovered).eq(true),
-          w.state(state.pressed).eq(false),
-          w.state(state.focusVisible).eq(false),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-border')),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-primary/15 text-primary-ink shadow-none')),
-    });
-    def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-    });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(COMMAND_DISABLED, 'bg-muted/60 text-muted-foreground/50 border-border/50')
-        ),
-    });
-    return behavior.render;
-  },
-});
+export const calendarNext: Prototype<CalendarNextProps, CalendarNextExposes> =
+  calendarNextProto as unknown as Prototype<CalendarNextProps, CalendarNextExposes>;
 export { calendarNext as liquidGlassCalendarNext };

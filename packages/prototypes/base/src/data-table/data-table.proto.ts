@@ -23,12 +23,13 @@ import type {
 } from './types';
 export type * from './types';
 import {
-  createAnatomyFamily,
   createContextKey,
   defineAsHook,
   definePrototype,
   tw,
+  type AsHookCaller,
   type DefHandle,
+  type Prototype,
   type RunHandle,
 } from '@proto.ui/core';
 import {
@@ -38,11 +39,16 @@ import {
   asFocusable,
   asTrigger,
 } from '@proto.ui/hooks';
-import { asButton } from '../button';
 import { callOwner } from '../collection-controls/shared';
 import { tableRoot, tableRow, tableCell, tableHeaderCell, tableCaption } from '../table';
+import { DATA_TABLE_CONTEXT as AUTHORING_DATA_TABLE_CONTEXT, DATA_TABLE_FAMILY } from './authoring';
+import dataTablePreviousProto, {
+  asDataTablePrevious as asDataTablePreviousProto,
+} from './previous.proto';
+import dataTableNextProto, { asDataTableNext as asDataTableNextProto } from './next.proto';
 import { dataView, type DataRecord, type SortDirection } from './model';
 export * from './model';
+export { DATA_TABLE_FAMILY };
 // These hooks inherit the actual passive Table setups; data operations do not change Table ownership.
 const tableRootBehavior = defineAsHook({
   name: 'as-data-table-structure-root',
@@ -64,27 +70,19 @@ const tableCaptionBehavior = defineAsHook({
   name: 'as-data-table-structure-caption',
   setup: tableCaption.setup,
 });
-export const DATA_TABLE_FAMILY = createAnatomyFamily('base-data-table', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    row: { cardinality: { min: 0, max: '*' } },
-    header: { cardinality: { min: 0, max: '*' } },
-    cell: { cardinality: { min: 0, max: '*' } },
-    previous: { cardinality: { min: 0, max: 1 } },
-    next: { cardinality: { min: 0, max: 1 } },
-  },
-});
-export const DATA_TABLE_CONTEXT = createContextKey<{
-  revision: number;
-  sortKey: string;
-  sortDirection: SortDirection;
-  selectedKeys: string[];
-  disabled: boolean;
-  readOnly: boolean;
-  page: number;
-  pageCount: number;
-  columnVisibility: Record<string, boolean>;
-}>('base-data-table');
+export const DATA_TABLE_CONTEXT = AUTHORING_DATA_TABLE_CONTEXT as unknown as ReturnType<
+  typeof createContextKey<{
+    revision: number;
+    sortKey: string;
+    sortDirection: SortDirection;
+    selectedKeys: string[];
+    disabled: boolean;
+    readOnly: boolean;
+    page: number;
+    pageCount: number;
+    columnVisibility: Record<string, boolean>;
+  }>
+>;
 export const DATA_TABLE_ROW_CONTEXT = createContextKey<{ rowKey: string }>('base-data-table-row');
 function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
   tableRootBehavior();
@@ -494,55 +492,28 @@ export const dataTableCaption = definePrototype({
   name: 'base-data-table-caption',
   setup: setupCaption,
 });
-function pageControl(delta: number) {
-  return (def: DefHandle<DataTablePreviousProps, DataTablePreviousExposes>) => {
-    const button = asButton();
-    const focus = asFocusable();
-    def.anatomy.claim(DATA_TABLE_FAMILY, { role: delta < 0 ? 'previous' : 'next' });
-    const isDisabled = (run: RunHandle<DataTablePreviousProps>) =>
-      !!run.props.get().disabled || run.context.read(DATA_TABLE_CONTEXT).disabled;
-    const sync = (run: RunHandle<DataTablePreviousProps>) => {
-      const disabled = isDisabled(run);
-      const states = button.stateHandles!;
-      states.disabled.set(disabled, 'data table page control availability');
-      focus.setDisabled(disabled);
-      if (disabled) {
-        states.hovered.set(false, 'data table page control disabled');
-        states.pressed.set(false, 'data table page control disabled');
-      }
-    };
-    def.context.subscribe(DATA_TABLE_CONTEXT, sync);
-    def.lifecycle.onCreated(sync);
-    def.lifecycle.onMounted(sync);
-    def.props.watchAll(sync);
-    def.event.on('press.commit', (run) => {
-      if (isDisabled(run)) return;
-      const c = run.context.read(DATA_TABLE_CONTEXT);
-      callOwner(run, DATA_TABLE_FAMILY, 'requestPage', c.page + delta);
-    });
-  };
-}
-export const asDataTablePrevious = defineAsHook<
+export const asDataTablePrevious: AsHookCaller<
   DataTablePreviousProps,
   DataTablePreviousExposes,
   DataTablePreviousAsHookContract
->({
-  name: 'as-data-table-previous',
-  setup: pageControl(-1),
-});
-export const dataTablePrevious = definePrototype({
-  name: 'base-data-table-previous',
-  setup: pageControl(-1),
-});
-export const asDataTableNext = defineAsHook<
+> = asDataTablePreviousProto as unknown as AsHookCaller<
+  DataTablePreviousProps,
+  DataTablePreviousExposes,
+  DataTablePreviousAsHookContract
+>;
+export const dataTablePrevious: Prototype<DataTablePreviousProps, DataTablePreviousExposes> =
+  dataTablePreviousProto as unknown as Prototype<DataTablePreviousProps, DataTablePreviousExposes>;
+export const asDataTableNext: AsHookCaller<
   DataTableNextProps,
   DataTableNextExposes,
   DataTableNextAsHookContract
->({ name: 'as-data-table-next', setup: pageControl(1) });
-export const dataTableNext = definePrototype({
-  name: 'base-data-table-next',
-  setup: pageControl(1),
-});
+> = asDataTableNextProto as unknown as AsHookCaller<
+  DataTableNextProps,
+  DataTableNextExposes,
+  DataTableNextAsHookContract
+>;
+export const dataTableNext: Prototype<DataTableNextProps, DataTableNextExposes> =
+  dataTableNextProto as unknown as Prototype<DataTableNextProps, DataTableNextExposes>;
 
 export { asDataTableHeaderRow, dataTableHeaderRow } from './header-row.proto';
 export type {

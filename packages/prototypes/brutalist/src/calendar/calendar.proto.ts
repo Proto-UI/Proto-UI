@@ -20,7 +20,7 @@ import type {
   CalendarNextProps,
   CalendarNextExposes,
 } from '@proto.ui/prototypes-base/calendar';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
 import {
   asCalendarRoot,
   asCalendarCaption,
@@ -30,11 +30,11 @@ import {
   asCalendarRow,
   asCalendarDay,
   asCalendarHeading,
-  asCalendarPrevious,
-  asCalendarNext,
 } from '@proto.ui/prototypes-base/calendar';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
 import { setupBrutalistFlatMotion } from '../motion';
+import calendarPreviousProto from './previous.proto';
+import calendarNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/calendar';
 
 // Visual recipe: neobrutalism-components Calendar at 3306a802.
@@ -241,116 +241,10 @@ export const calendarHeading = definePrototype<CalendarHeadingProps, CalendarHea
 });
 export { calendarHeading as brutalistCalendarHeading };
 
-export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarPreviousExposes>({
-  name: 'brutalist-calendar-previous',
-  modules: asCalendarPrevious.modules,
-  setup(def) {
-    const behavior = asCalendarPrevious();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state) throw new Error('Calendar navigation state unavailable');
-    def.feedback.style.use(
-      tw(
-        'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-base border-2 border-border p-0 text-sm font-sans font-medium select-none cursor-pointer'
-      )
-    );
-    setupBrutalistFlatMotion(def);
-    def.rule({
-      when: (w) =>
-        w.any(
-          w.state(state.disabled).eq(true),
-          w.all(w.state(state.hovered).eq(false), w.state(state.pressed).eq(false))
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-secondary-background text-foreground')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.hovered).eq(true),
-          w.state(state.pressed).eq(false),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground')),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.pressed).eq(true),
-          w.state(state.disabled).eq(false),
-          w.not(w.meta('preference.reducedMotion').eq('reduce'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('translate-y-px')),
-    });
-    def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline')),
-    });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS, 'cursor-default')),
-    });
-    return behavior.render;
-  },
-});
+export const calendarPrevious: Prototype<CalendarPreviousProps, CalendarPreviousExposes> =
+  calendarPreviousProto as unknown as Prototype<CalendarPreviousProps, CalendarPreviousExposes>;
 export { calendarPrevious as brutalistCalendarPrevious };
 
-export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExposes>({
-  name: 'brutalist-calendar-next',
-  modules: asCalendarNext.modules,
-  setup(def) {
-    const behavior = asCalendarNext();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state) throw new Error('Calendar navigation state unavailable');
-    def.feedback.style.use(
-      tw(
-        'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-base border-2 border-border p-0 text-sm font-sans font-medium select-none cursor-pointer'
-      )
-    );
-    setupBrutalistFlatMotion(def);
-    def.rule({
-      when: (w) =>
-        w.any(
-          w.state(state.disabled).eq(true),
-          w.all(w.state(state.hovered).eq(false), w.state(state.pressed).eq(false))
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-secondary-background text-foreground')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.hovered).eq(true),
-          w.state(state.pressed).eq(false),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground')),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.pressed).eq(true),
-          w.state(state.disabled).eq(false),
-          w.not(w.meta('preference.reducedMotion').eq('reduce'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('translate-y-px')),
-    });
-    def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline')),
-    });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS, 'cursor-default')),
-    });
-    return behavior.render;
-  },
-});
+export const calendarNext: Prototype<CalendarNextProps, CalendarNextExposes> =
+  calendarNextProto as unknown as Prototype<CalendarNextProps, CalendarNextExposes>;
 export { calendarNext as brutalistCalendarNext };

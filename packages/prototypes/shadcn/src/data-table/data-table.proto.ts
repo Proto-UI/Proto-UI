@@ -1,12 +1,10 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
 import {
   asDataTableRoot,
   asDataTableRow,
   asDataTableCell,
   asDataTableHeader,
   asDataTableCaption,
-  asDataTablePrevious,
-  asDataTableNext,
   type DataTableRootProps,
   type DataTableRootExposes,
   type DataTableRowProps,
@@ -27,8 +25,10 @@ import {
   setupShadcnStyleSelection,
   type ShadcnStyleProps,
 } from '../style-scope';
-import { setupCollectionActionVisual, setupCollectionHover } from '../toolbar/action-visual';
+import { setupCollectionHover } from '../toolbar/action-visual';
 import { setupDataTableText, setupDataTableCell } from './visual';
+import dataTablePreviousProto from './previous.proto';
+import dataTableNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/data-table';
 export type ShadcnDataTableRootProps = DataTableRootProps & ShadcnStyleProps;
 export type ShadcnDataTableRowProps = DataTableRowProps & ShadcnStyleProps;
@@ -168,49 +168,15 @@ export const dataTableCaption = definePrototype<
 });
 export { dataTableCaption as shadcnDataTableCaption };
 
-export const dataTablePrevious = definePrototype<
-  ShadcnDataTablePreviousProps,
-  DataTablePreviousExposes
->({
-  name: 'shadcn-data-table-previous',
-  modules: asDataTablePrevious.modules,
-  setup(def) {
-    const behavior = asDataTablePrevious();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state) throw new Error('[shadcn-data-table] Previous state unavailable.');
-    setupCollectionActionVisual(def, state, 'outline');
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(false),
-      intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
-    });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('cursor-default')),
-    });
-    return behavior.render;
-  },
-});
+export const dataTablePrevious: Prototype<ShadcnDataTablePreviousProps, DataTablePreviousExposes> =
+  dataTablePreviousProto as unknown as Prototype<
+    ShadcnDataTablePreviousProps,
+    DataTablePreviousExposes
+  >;
 export { dataTablePrevious as shadcnDataTablePrevious };
 
-export const dataTableNext = definePrototype<ShadcnDataTableNextProps, DataTableNextExposes>({
-  name: 'shadcn-data-table-next',
-  modules: asDataTableNext.modules,
-  setup(def) {
-    const behavior = asDataTableNext();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state) throw new Error('[shadcn-data-table] Next state unavailable.');
-    setupCollectionActionVisual(def, state, 'outline');
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(false),
-      intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
-    });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('cursor-default')),
-    });
-    return behavior.render;
-  },
-});
+export const dataTableNext: Prototype<ShadcnDataTableNextProps, DataTableNextExposes> =
+  dataTableNextProto as unknown as Prototype<ShadcnDataTableNextProps, DataTableNextExposes>;
 export { dataTableNext as shadcnDataTableNext };
 
 export {

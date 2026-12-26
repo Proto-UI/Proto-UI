@@ -14,24 +14,16 @@ import type {
   DataTableNextProps,
   DataTableNextExposes,
 } from '@proto.ui/prototypes-base/data-table';
-import { definePrototype, tw, type DefHandle } from '@proto.ui/core';
+import { definePrototype, tw, type DefHandle, type Prototype } from '@proto.ui/core';
 import {
   asDataTableRoot,
   asDataTableRow,
   asDataTableCell,
   asDataTableHeader,
   asDataTableCaption,
-  asDataTablePrevious,
-  asDataTableNext,
 } from '@proto.ui/prototypes-base/data-table';
-import {
-  duostrapButtonRestFill,
-  duostrapButtonInteractiveFill,
-  duostrapButtonFlatFill,
-  duostrapButtonPressedFill,
-  duostrapButtonRaised,
-  duostrapButtonPressed,
-} from '../button/paint';
+import dataTablePreviousProto from './previous.proto';
+import dataTableNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/data-table';
 
 function setupPointerHover(def: DefHandle<any, any>) {
@@ -186,156 +178,12 @@ export { dataTableCaption as duostrapDataTableCaption };
 
 // These are standalone Proto paging commands, not a fabricated Bootstrap
 // .pagination ul/li topology. Consume passive .btn paint, not another Button.
-export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTablePreviousExposes>({
-  name: 'duostrap-data-table-previous',
-  modules: asDataTablePrevious.modules,
-  setup(def) {
-    const behavior = asDataTablePrevious();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state)
-      throw new Error('[duostrap-data-table] Required inherited Button states unavailable.');
-    def.feedback.style.use(
-      tw(
-        'inline-flex shrink-0 items-center justify-center rounded-[4px] border px-[12px] py-[4px] text-[14px] font-normal leading-[20px] select-none min-w-0 max-w-full whitespace-normal wrap-anywhere text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]'
-      )
-    );
-    def.feedback.style.use(tw(duostrapButtonRaised));
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(false),
-      intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(false),
-          w.state(state.hovered).eq(false),
-          w.not(w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(false),
-          w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.any(
-          w.state(state.disabled).eq(true),
-          w.all(
-            w.state(state.pressed).eq(true),
-            w.state(state.hovered).eq(false),
-            w.not(w.state(state.focused).eq(true))
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(true),
-          w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill.default)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
-    });
-    def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw('outline-none ring-2 ring-ring forced-colors-focus-outline')),
-    });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-65 cursor-default shadow-none')),
-    });
-    return behavior.render;
-  },
-});
+export const dataTablePrevious: Prototype<DataTablePreviousProps, DataTablePreviousExposes> =
+  dataTablePreviousProto as unknown as Prototype<DataTablePreviousProps, DataTablePreviousExposes>;
 export { dataTablePrevious as duostrapDataTablePrevious };
 
-export const dataTableNext = definePrototype<DataTableNextProps, DataTableNextExposes>({
-  name: 'duostrap-data-table-next',
-  modules: asDataTableNext.modules,
-  setup(def) {
-    const behavior = asDataTableNext();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state)
-      throw new Error('[duostrap-data-table] Required inherited Button states unavailable.');
-    def.feedback.style.use(
-      tw(
-        'inline-flex shrink-0 items-center justify-center rounded-[4px] border px-[12px] py-[4px] text-[14px] font-normal leading-[20px] select-none min-w-0 max-w-full whitespace-normal wrap-anywhere text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]'
-      )
-    );
-    def.feedback.style.use(tw(duostrapButtonRaised));
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(false),
-      intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(false),
-          w.state(state.hovered).eq(false),
-          w.not(w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(false),
-          w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.any(
-          w.state(state.disabled).eq(true),
-          w.all(
-            w.state(state.pressed).eq(true),
-            w.state(state.hovered).eq(false),
-            w.not(w.state(state.focused).eq(true))
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(true),
-          w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill.default)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
-    });
-    def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw('outline-none ring-2 ring-ring forced-colors-focus-outline')),
-    });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-65 cursor-default shadow-none')),
-    });
-    return behavior.render;
-  },
-});
+export const dataTableNext: Prototype<DataTableNextProps, DataTableNextExposes> =
+  dataTableNextProto as unknown as Prototype<DataTableNextProps, DataTableNextExposes>;
 export { dataTableNext as duostrapDataTableNext };
 
 export { dataTableHeaderRow, duostrapDataTableHeaderRow } from './header-row.proto';

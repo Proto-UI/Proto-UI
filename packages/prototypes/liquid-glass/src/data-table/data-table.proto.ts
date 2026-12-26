@@ -14,23 +14,17 @@ import type {
   DataTableNextProps,
   DataTableNextExposes,
 } from '@proto.ui/prototypes-base/data-table';
-import { definePrototype, tw, type DefHandle } from '@proto.ui/core';
+import { definePrototype, tw, type DefHandle, type Prototype } from '@proto.ui/core';
 import {
   asDataTableRoot,
   asDataTableRow,
   asDataTableCell,
   asDataTableHeader,
   asDataTableCaption,
-  asDataTablePrevious,
-  asDataTableNext,
 } from '@proto.ui/prototypes-base/data-table';
-import {
-  COMMAND_DISABLED,
-  COMMAND_FOCUS,
-  COMMAND_FOCUS_INSET,
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+import { COMMAND_FOCUS_INSET } from '../interactive-surface';
+import dataTablePreviousProto from './previous.proto';
+import dataTableNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/data-table';
 
 export interface LiquidGlassDataTableControlProps {
@@ -42,11 +36,6 @@ export interface LiquidGlassDataTableControlProps {
 export type LiquidGlassDataTablePreviousProps = DataTablePreviousProps &
   LiquidGlassDataTableControlProps;
 export type LiquidGlassDataTableNextProps = DataTableNextProps & LiquidGlassDataTableControlProps;
-
-const CONTROL_FILLS = {
-  regular: 'bg-secondary text-secondary-foreground',
-  prominent: 'bg-primary text-primary-foreground',
-} as const;
 
 function setupPointerHover(def: DefHandle<any, any>) {
   const hovered = def.state.bool('dataTablePointerHover', false);
@@ -226,108 +215,17 @@ export const dataTableCaption = definePrototype<DataTableCaptionProps, DataTable
 });
 export { dataTableCaption as liquidGlassDataTableCaption };
 
-function setupLiquidGlassPageControl(
-  def: DefHandle<LiquidGlassDataTablePreviousProps, DataTablePreviousExposes>,
-  behavior: ReturnType<typeof asDataTablePrevious>
-) {
-  def.props.define({
-    variant: { type: 'enum', options: ['regular', 'prominent'], empty: 'fallback' },
-    material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
-  });
-  def.props.setDefaults({ variant: 'regular', material: 'auto' });
-  const states = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-  if (!states)
-    throw new Error('[liquid-glass-data-table] Required inherited state is unavailable.');
-  const { hovered, pressed, focusVisible, disabled } = states;
-
-  def.feedback.style.use(
-    tw(
-      'min-w-0 max-w-full inline-flex shrink-0 min-h-9 items-center justify-center gap-2 rounded-full border border-border px-4 py-1.5 text-sm font-medium whitespace-nowrap select-none shadow-sm'
-    )
-  );
-  (Object.keys(CONTROL_FILLS) as Array<keyof typeof CONTROL_FILLS>).forEach((variant) => {
-    def.rule({
-      when: (w) => w.prop('variant').eq(variant),
-      intent: (i) => i.feedback.style.use(tw(CONTROL_FILLS[variant])),
-    });
-  });
-  def.rule({
-    when: (w) => w.state(disabled).eq(false),
-    intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
-  });
-  def.rule({
-    when: (w) =>
-      w.all(
-        w.state(hovered).eq(true),
-        w.state(pressed).eq(false),
-        w.state(disabled).eq(false),
-        w.state(focusVisible).eq(false)
-      ),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
-  });
-  def.feedback.material.declare({
-    version: 2,
-    shape: { kind: 'rounded-rect', geometry: 'style' },
-    source: { kind: 'in-app-backdrop' },
-    fallback: { fill: 'style', foreground: 'style' },
-  });
-  for (const variant of ['regular', 'prominent'] as const) {
-    for (const phase of [false, true]) {
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.prop('variant').eq(variant),
-            w.prop('material').eq('auto'),
-            w.state(disabled).eq(false),
-            w.state(pressed).eq(phase)
-          ),
-        intent: (i) =>
-          i.feedback.material.use({
-            intent: 'liquid-glass',
-            variant: 'regular',
-            ...(variant === 'prominent' ? { tint: 'style-fill' as const } : {}),
-            deformation: { kind: 'press', phase: phase ? 'pressed' : 'rest', contact: 'pointer' },
-          }),
-      });
-    }
-  }
-  def.rule({
-    when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
-  });
-  def.rule({
-    when: (w) => w.state(focusVisible).eq(true),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-  });
-  def.rule({
-    when: (w) => w.state(disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED)),
-  });
-}
-
-export const dataTablePrevious = definePrototype<
+export const dataTablePrevious: Prototype<
   LiquidGlassDataTablePreviousProps,
   DataTablePreviousExposes
->({
-  name: 'liquid-glass-data-table-previous',
-  modules: asDataTablePrevious.modules,
-  setup(def) {
-    const behavior = asDataTablePrevious();
-    setupLiquidGlassPageControl(def, behavior);
-    return behavior.render;
-  },
-});
+> = dataTablePreviousProto as unknown as Prototype<
+  LiquidGlassDataTablePreviousProps,
+  DataTablePreviousExposes
+>;
 export { dataTablePrevious as liquidGlassDataTablePrevious };
 
-export const dataTableNext = definePrototype<LiquidGlassDataTableNextProps, DataTableNextExposes>({
-  name: 'liquid-glass-data-table-next',
-  modules: asDataTableNext.modules,
-  setup(def) {
-    const behavior = asDataTableNext();
-    setupLiquidGlassPageControl(def, behavior);
-    return behavior.render;
-  },
-});
+export const dataTableNext: Prototype<LiquidGlassDataTableNextProps, DataTableNextExposes> =
+  dataTableNextProto as unknown as Prototype<LiquidGlassDataTableNextProps, DataTableNextExposes>;
 export { dataTableNext as liquidGlassDataTableNext };
 
 export { dataTableHeaderRow, liquidGlassDataTableHeaderRow } from './header-row.proto';

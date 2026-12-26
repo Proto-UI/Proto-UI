@@ -253,6 +253,18 @@
       "@proto.ui/prototypes-base/drawer/close/proto": [
         "packages/prototypes/base/src/drawer/close.proto.ts"
       ],
+      "@proto.ui/prototypes-base/data-table/previous/proto": [
+        "packages/prototypes/base/src/data-table/previous.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/data-table/next/proto": [
+        "packages/prototypes/base/src/data-table/next.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/calendar/previous/proto": [
+        "packages/prototypes/base/src/calendar/previous.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/calendar/next/proto": [
+        "packages/prototypes/base/src/calendar/next.proto.ts"
+      ],
       "@proto.ui/prototypes-base/dialog/authoring": [
         "packages/prototypes/base/src/dialog/authoring.ts"
       ],
