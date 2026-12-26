@@ -201,6 +201,7 @@ export async function compileFrameworkHosts() {
       if (outputs.has(name)) throw new Error(`Duplicate host entry ${name}`);
       outputs.set(name, banner + `// ${source}\n` + factory(js));
       const meta = {
+        trigger: ir.capabilities.some((cap) => cap.kind === 'trigger'),
         facts: ir.projections.map((p) => p.name),
         events: ir.signals.map((s) => s.name),
         associations: code.includes('instanceAssociations'),

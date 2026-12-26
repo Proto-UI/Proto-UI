@@ -7,7 +7,7 @@ import {
   type DemoRenderResult,
 } from './demo-types';
 import { findPreviewMaterialProvider } from './preview-material-provider';
-import { groupedTriggerIds, planCompiledHosts } from './renderers/compiled-framework';
+import { planCompiledHosts } from './renderers/compiled-framework';
 import { renderDemoReact } from './renderers/react';
 import {
   EMPTY_DEMO_RENDER,
@@ -142,7 +142,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
     // demo therefore needs neither an adapter module nor a prototype lookup.
     const ids = new Set<string>();
     collectPrototypeIds(opt.demo.root, ids);
-    const plan = await planCompiledHosts(opt.runtime, [...ids], groupedTriggerIds(opt.demo.root));
+    const plan = await planCompiledHosts(opt.runtime, [...ids], opt.demo.root);
     if (!ownsLease(opt, lease)) return abandonLease(lease);
     const prepareFramework = async (runtime: object, dom?: object) => {
       const compiled = await plan.load(runtime, dom);

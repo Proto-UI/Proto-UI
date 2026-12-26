@@ -5,6 +5,7 @@ import type { DemoInstance } from './shared';
 type Framework = Exclude<RuntimeId, 'wc'>;
 type Factory = (runtime: any, dom?: any) => any;
 export type HostEntry = {
+  trigger: boolean;
   facts: string[];
   events: string[];
   associations: boolean;
@@ -19,37 +20,49 @@ const registries = {
 
 // Never share constructors (or React hook bindings) across runtime instances.
 const caches = new WeakMap<object, Map<HostEntry, CompiledHost>>();
-// An adapter trigger and its physical button must share one logical tree.
-// Boxes are transparent to the tree. Slots declare their possible IDs up front.
-export function groupedTriggerIds(root: DemoChild) {
+
+// Only a known non-trigger separates logical trigger groups. Adapter-only
+// prototypes have no compiler metadata, so keep an adjacent trigger on that
+// same adapter tree. Plain boxes do not introduce a logical parent.
+export function groupedTriggerIds(
+  root: DemoChild,
+  registry: ReadonlyMap<string, Pick<HostEntry, 'trigger'>>
+) {
   const grouped = new Set<string>();
+  function pair(parent: string, child: string) {
+    const outer = registry.get(parent)?.trigger;
+    const inner = registry.get(child)?.trigger;
+    if (outer === false || inner === false) return;
+    if (outer) grouped.add(parent);
+    if (inner) grouped.add(child);
+  }
   function visit(node: DemoChild, parent?: string) {
     if (typeof node === 'string' || node.kind === 'text') return;
-    const ids =
-      node.kind === 'proto' ? [node.prototypeId] : (node.dynamicChildren?.prototypeIds ?? []);
-    const candidates = parent ? [parent, ...ids] : ids;
-    if (
-      candidates.some((id) =>
-        /-(trigger|close|close-icon|action|cancel|submit|reset|increment|decrement|field-control|field-switch|field-checkbox)$/.test(
-          id
+    if (node.kind === 'proto') {
+      if (parent) pair(parent, node.prototypeId);
+      parent = node.prototypeId;
+    } else if (node.dynamicChildren) {
+      const ids = node.dynamicChildren.prototypeIds;
+      for (const id of ids) {
+        if (parent) pair(parent, id);
+        // Declared dynamic IDs can also be nested in either direction.
+        if (
+          ids.length > 1 &&
+          registry.get(id)?.trigger &&
+          ids.some((other) => other !== id && registry.get(other)?.trigger !== false)
         )
-      ) ||
-      (parent && /-(button|toggle)$/.test(parent) && ids.some((id) => /-(button|toggle)$/.test(id)))
-    ) {
-      for (const id of candidates) if (/-(button|toggle)$/.test(id)) grouped.add(id);
+          grouped.add(id);
+      }
     }
-    for (const child of node.children ?? [])
-      visit(child, node.kind === 'proto' ? node.prototypeId : parent);
+    for (const child of node.children ?? []) visit(child, parent);
   }
   visit(root);
   return grouped;
 }
-export async function planCompiledHosts(
-  host: Framework,
-  ids: readonly string[],
-  grouped = new Set<string>()
-) {
+
+export async function planCompiledHosts(host: Framework, ids: readonly string[], root?: DemoChild) {
   const registry = ids.length ? (await registries[host]()).default : new Map<string, HostEntry>();
+  const grouped = root ? groupedTriggerIds(root, registry) : new Set<string>();
   return {
     compiledOnly: ids.length > 0 && ids.every((id) => !grouped.has(id) && registry.has(id)),
     async load(runtime: object, dom?: object) {

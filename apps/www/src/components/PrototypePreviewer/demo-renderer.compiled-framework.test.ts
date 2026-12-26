@@ -224,32 +224,38 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
     });
   });
 
-it('keeps physical triggers in adapter groups across boxes and declared slots', () => {
-  const ids = groupedTriggerIds({
-    kind: 'box',
-    children: [
-      {
-        kind: 'proto',
-        prototypeId: 'base-field-select-trigger',
-        children: [{ kind: 'box', children: [{ kind: 'proto', prototypeId: 'base-button' }] }],
-      },
-      {
-        kind: 'proto',
-        prototypeId: 'brutalist-dialog-close',
-        children: [
-          {
-            kind: 'box',
-            ref: 'slot',
-            dynamicChildren: { prototypeIds: ['brutalist-toggle', 'brutalist-text-root'] },
-          },
-        ],
-      },
-      {
-        kind: 'proto',
-        prototypeId: 'duostrap-field-root',
-        children: [{ kind: 'proto', prototypeId: 'duostrap-button' }],
-      },
-    ],
-  });
-  expect([...ids]).toEqual(['base-button', 'brutalist-toggle']);
+it('uses capabilities across boxes and declared slots regardless of prototype names', () => {
+  const registry = new Map([
+    ['plain-close', { trigger: false }],
+    ['unknown-name', { trigger: true }],
+    ['leaf', { trigger: true }],
+    ['label', { trigger: false }],
+    ['base-button', { trigger: true }],
+  ]);
+  const ids = groupedTriggerIds(
+    {
+      kind: 'box',
+      children: [
+        {
+          kind: 'proto',
+          prototypeId: 'adapter-a',
+          children: [{ kind: 'box', children: [{ kind: 'proto', prototypeId: 'unknown-name' }] }],
+        },
+        {
+          kind: 'proto',
+          prototypeId: 'adapter-b',
+          children: [
+            { kind: 'box', ref: 'slot', dynamicChildren: { prototypeIds: ['leaf', 'label'] } },
+          ],
+        },
+        {
+          kind: 'proto',
+          prototypeId: 'plain-close',
+          children: [{ kind: 'proto', prototypeId: 'base-button' }],
+        },
+      ],
+    },
+    registry
+  );
+  expect([...ids]).toEqual(['unknown-name', 'leaf']);
 });
