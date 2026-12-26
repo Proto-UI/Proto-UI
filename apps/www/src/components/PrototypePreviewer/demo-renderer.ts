@@ -119,16 +119,15 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         ),
       };
     }
-    if (
-      opt.automaticMaterialScene !== false &&
-      !stages.length &&
-      hasLiquidSurface(opt.demo.root) &&
-      !findPreviewMaterialProvider(opt.host)
-    ) {
-      const { createPreviewMaterialScene } = await import('./preview-material-scene');
-      if (!ownsLease(opt, lease)) return abandonLease(lease);
-      // A host can inherit a provider during the import without losing its lease.
-      if (!findPreviewMaterialProvider(opt.host)) {
+    const automaticScene =
+      opt.automaticMaterialScene !== false && !stages.length && hasLiquidSurface(opt.demo.root);
+    for (;;) {
+      if (automaticScene && !scene && !findPreviewMaterialProvider(opt.host)) {
+        // Keep the browser canvas runtime and its CSS out of previews that inherit a scene.
+        const { createPreviewMaterialScene } = await import('./preview-material-scene');
+        if (!ownsLease(opt, lease)) return abandonLease(lease);
+        // A host can inherit a provider during the import without losing its lease.
+        if (findPreviewMaterialProvider(opt.host)) continue;
         scene = createPreviewMaterialScene(opt.host, { presentation: 'preview' });
         const original = lease;
         lease = {
@@ -147,8 +146,13 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         original.commit(() => retiringScene.dispose());
         opt = { ...opt, host: scene.mount };
       }
+      if (opt.runtime !== 'wc') break;
+      const view = await renderDemoWc(opt, lease);
+      // An empty result on a live lease returns scene selection to us before
+      // any WC mounts. A superseded generation must never create a backdrop.
+      if (view !== EMPTY_DEMO_RENDER || !lease.isCurrent()) return view;
+      if (!ownsLease(opt, lease)) return abandonLease(lease);
     }
-    if (opt.runtime === 'wc') return await renderDemoWc(opt, lease);
     // Dynamic slots declare their complete set of IDs up front. A compiled-only
     // demo therefore needs neither an adapter module nor a prototype lookup.
     const ids = new Set<string>();
