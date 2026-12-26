@@ -113,6 +113,7 @@ const bundlePath = import.meta.env.BASE_URL.replace(/\/$/, '') + '/pagefind/';
     private cleanup?: () => void;
     private refreshCommands?: () => unknown;
     connectedCallback() {
+      if (!this.isConnected) return;
       if (this.cleanup) {
         this.refreshCommands?.();
         return;

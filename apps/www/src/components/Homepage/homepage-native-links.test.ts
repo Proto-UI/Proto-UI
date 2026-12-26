@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
+import { BrutalistSurfaceRoot } from '../../generated/compiled/wc/brutalist-surface-root';
+import { BrutalistTextRoot } from '../../generated/compiled/wc/brutalist-text-root';
+import { renderDemo } from '../PrototypePreviewer/demo-renderer';
+import type { DemoSetupContext } from '../PrototypePreviewer/demo-types';
 import { createHomepageContent } from './homepage-runtime-client';
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import SiteLinkSurface from '@proto.ui/prototypes-brutalist/text';
-
-const Surface = AdaptToWebComponent(SiteLinkSurface, {
-  registerAs: 'test-home-staged-link-surface',
-});
 
 describe('Homepage native-link Prototype ownership', () => {
   it('materializes current paint before a staged generation activates without input', async () => {
@@ -40,33 +38,43 @@ describe('Homepage native-link Prototype ownership', () => {
       throw new Error('Expected public Text');
     expect(textNode.prototypeId).toBe('brutalist-text-root');
     expect(textNode.props).toMatchObject({ decoration: 'underline', weight: 'semibold' });
-    const surface = new Surface();
-    setElementProps(surface, textNode.props!);
-    link.append(surface);
-    const project = vi.fn((_ref: string, props: Record<string, unknown>) =>
-      setElementProps(surface, props)
-    );
-    const cleanup = content.setup?.({
-      host: root,
-      refs: { 'home-link-0': link, 'home-link-glyph-0': document.createElement('span') },
-      api: {
-        call() {},
-        getExposes() {
-          return undefined;
-        },
-        setProps: project,
-      },
-    });
-    for (let index = 0; index < 12; index++) await Promise.resolve();
-    expect(project).not.toHaveBeenCalled();
-    active = true;
-    for (let index = 0; index < 12; index++) await Promise.resolve();
-    expect(project).not.toHaveBeenCalled();
-    expect(surface.getAttribute('data-pui-style')?.split(' ')).toEqual(
-      expect.arrayContaining(['underline', 'font-semibold'])
-    );
-    if (typeof cleanup === 'function') cleanup();
-    document.body.replaceChildren();
+    const setup = content.setup!;
+    const project = vi.fn<DemoSetupContext['api']['setProps']>();
+    content.setup = (context) => {
+      project.mockImplementation((ref, props) => context.api.setProps(ref, props));
+      return setup({ ...context, api: { ...context.api, setProps: project } });
+    };
+    const host = document.createElement('div');
+    root.append(host);
+    const view = await renderDemo({ runtime: 'wc', demo: content, host });
+    try {
+      const native = host.querySelector('a')!;
+      const surface = native.querySelector<BrutalistSurfaceRoot>(
+        '[data-demo-ref="home-link-surface-0"]'
+      )!;
+      const text = surface.querySelector<BrutalistTextRoot>('[data-demo-ref="home-link-text-0"]')!;
+      expect(surface).toBeInstanceOf(BrutalistSurfaceRoot);
+      expect(text).toBeInstanceOf(BrutalistTextRoot);
+      expect(native.querySelector('[data-pui-root], [role="button"]')).toBeNull();
+      expect(native.getAttribute('aria-current')).toBe('page');
+      expect(project).not.toHaveBeenCalled();
+      active = true;
+      await Promise.resolve();
+      expect(project).not.toHaveBeenCalled();
+      expect([...text.classList]).toEqual(expect.arrayContaining(['underline', 'font-semibold']));
+      const child = text.firstChild;
+      native.dispatchEvent(new Event('pointerenter'));
+      await Promise.resolve();
+      expect(surface.hovered).toBe(true);
+      expect(host.querySelector('a')).toBe(native);
+      expect(native.firstElementChild).toBe(surface);
+      expect(surface.firstElementChild).toBe(text);
+      expect(text.firstChild).toBe(child);
+      expect(native.textContent).toBe('Docs');
+    } finally {
+      await view.destroy();
+      root.remove();
+    }
   });
   it('puts a real passive visual Prototype inside the native anchor', () => {
     document.body.innerHTML =

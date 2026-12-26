@@ -86,6 +86,20 @@ describe('documentation language selector', () => {
     expect(localStorage.getItem('preferred-locale')).toBe('zh-cn');
     expect(setItem).toHaveBeenCalledTimes(1);
   });
+
+  it('withdraws locale activation before swap and binds the retained owner on page load', () => {
+    window.eval(inlineScript);
+    const select = document.querySelector<HTMLElement>('[data-language-select-root]')!;
+    const change = new CustomEvent('valueChange', { detail: { value: 'zh-cn' } });
+    document.dispatchEvent(new Event('astro:before-swap'));
+    select.dispatchEvent(change);
+    expect(window.location.pathname).toBe('/en/docs/');
+    expect(localStorage.getItem('preferred-locale')).toBeNull();
+    document.dispatchEvent(new Event('astro:page-load'));
+    select.dispatchEvent(change);
+    expect(window.location.pathname).toBe('/zh-cn/docs/');
+    expect(localStorage.getItem('preferred-locale')).toBe('zh-cn');
+  });
 });
 
 it('renders a genuine native Select recovery path rather than changing control semantics to links', () => {

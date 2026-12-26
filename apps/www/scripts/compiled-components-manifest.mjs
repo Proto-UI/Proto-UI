@@ -21,12 +21,10 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  */
 
 /**
- * Prototypes that are 0.4-authoring clean (0-diagnostic analysis + IR production)
- * and guarded against regressions, while Web Components host-lowering currently
- * fails closed on HTMLElement IDL member collisions ("draggable" on SwitchRoot,
- * "hidden" on CollapsibleContent and TabsContent, "ariaLabel" on FieldsetRoot,
- * TextareaRoot, NativeFileInput, ProgressRoot and MeterRoot, "inputMode" on InputRoot) or
- * non-element root capabilities (BrutalistImageRoot, LiquidGlassInputRoot, LiquidGlassTextareaRoot).
+ * These entries have no standalone file in COMPILED_WC_DIR. The disk freshness
+ * check covers their source and IR. Host admission depends on the actual root,
+ * including native-control inputs and accessible projections such as hidden.
+ * The linked groups below may consume such entries through Vite only.
  * @type {readonly Omit<CompiledWcEntry, 'surface'>[]}
  */
 export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
@@ -245,6 +243,13 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
     source: 'packages/prototypes/duostrap/src/meter/root.proto.ts',
     exportName: 'default',
     componentName: 'DuostrapMeterRoot',
+  },
+  // Registration requires a host material sink for the in-app backdrop.
+  {
+    id: 'liquid-glass-surface-root',
+    source: 'packages/prototypes/liquid-glass/src/surface/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassSurfaceRoot',
   },
 ]);
 
@@ -488,7 +493,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'previewer-wc',
   },
 
-  // ── Live: Styled Toggles across 3 families (3) ─────────────────────────────
+  // Styled toggles
   {
     id: 'shadcn-toggle',
     source: 'packages/prototypes/shadcn/src/toggle/toggle.proto.ts',
@@ -685,7 +690,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'previewer-wc',
   },
 
-  // ── Live: Wave 4B & 4C display/layout roots (14) ──────────────────────────
+  // Display and layout roots
   ...[
     ['shadcn-text-root', 'shadcn/src/text/root.proto.ts', 'ShadcnTextRoot'],
     ['shadcn-live-region-root', 'shadcn/src/live-region/root.proto.ts', 'ShadcnLiveRegionRoot'],
@@ -712,7 +717,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: `packages/prototypes/${relativeSource}`,
     exportName: 'default',
     componentName,
-    surface: 'previewer-wc',
+    surface: /** @type {const} */ ('previewer-wc'),
   })),
 
   {
@@ -799,10 +804,10 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: `packages/prototypes/${relativeSource}`,
     exportName: 'default',
     componentName,
-    surface: 'compiled-interactive-ready',
+    surface: /** @type {const} */ ('compiled-interactive-ready'),
   })),
 
-  // ── Staged: compiled & drift-guarded (0 B production bundle leak) (46) ─────
+  // Standalone outputs can also supply the types for linked groups.
   {
     id: 'base-checkbox-indicator',
     source: 'packages/prototypes/base/src/checkbox/indicator.proto.ts',
@@ -845,8 +850,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     componentName: 'ShadcnCardRoot',
     surface: 'library-card',
   },
-  // Site-shell Buttons run as compiled WCs (wc-site-<family>-button) on all 4 families;
-  // base-button and Select parts remain staged until their live cutover prerequisites land:
+  // The site shell registers the four styled Buttons as wc-site-<family>-button.
   {
     id: 'base-button',
     source: 'packages/prototypes/base/src/button/button.proto.ts',
@@ -882,9 +886,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     componentName: 'LiquidGlassButton',
     surface: 'site-native-controls',
   },
-  // Staged compiled Select bridge parts (23) proven 0-diagnostic alongside all manifest roots.
-  // Not live yet: Select roots/triggers/items/values still need cross-component shared Context
-  // and closed-world source-clean alignment/field helpers (PUI_TEXT_API / PUI_BOOL_CONDITION).
+  // Select bridge parts. The site has no complete compiled Select group.
   {
     id: 'base-select-group',
     source: 'packages/prototypes/base/src/select/group.proto.ts',
@@ -1061,7 +1063,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'compiled-interactive-ready',
   },
 
-  // Partial multi-part families staged until all sibling parts lower cleanly on WC:
+  // Multi-part families
   {
     id: 'base-switch-thumb',
     source: 'packages/prototypes/base/src/switch/thumb.proto.ts',
@@ -1378,7 +1380,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'compiled-interactive-ready',
   },
   ...[
-    // Wave 2K, 2M-A & 2M-B: All 5 libraries Progress & Meter compound parts (36)
+    // Progress and Meter parts
     ['base-progress-label', 'base/src/progress/label.proto.ts', 'BaseProgressLabel'],
     ['base-progress-track', 'base/src/progress/track.proto.ts', 'BaseProgressTrack'],
     ['base-progress-indicator', 'base/src/progress/indicator.proto.ts', 'BaseProgressIndicator'],
@@ -1443,3 +1445,50 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: /** @type {const} */ ('compiled-interactive-ready'),
   })),
 ]);
+
+const entries = new Map();
+const names = new Set();
+const exportsBySource = new Set();
+for (const entry of [...COMPILED_WC_ENTRIES, ...IR_ONLY_PROTOTYPE_ENTRIES]) {
+  const binding = `${entry.source}#${entry.exportName}`;
+  if (entries.has(entry.id) || names.has(entry.componentName) || exportsBySource.has(binding))
+    throw new Error(`Duplicate website component ${entry.id} (${entry.componentName}, ${binding})`);
+  entries.set(entry.id, entry);
+  names.add(entry.componentName);
+  exportsBySource.add(binding);
+}
+
+// All parts are planned together. A declaration used across libraries, such as
+// the Base anatomy family, must have one identity across those libraries too.
+// The Shadcn Tabs trigger still uses the legacy decoration API.
+export const LINKED_WC_ENTRIES = Object.freeze(
+  [
+    ...['base', 'shadcn', 'brutalist', 'duostrap'].flatMap((family) => [
+      `${family}-checkbox-root`,
+      `${family}-checkbox-indicator`,
+    ]),
+    ...['brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [
+      `${family}-tabs-root`,
+      `${family}-tabs-list`,
+      `${family}-tabs-trigger`,
+      `${family}-tabs-content`,
+    ]),
+    'shadcn-style-scope',
+    'shadcn-button',
+    'shadcn-toggle',
+    'shadcn-image-root',
+    'shadcn-input-shell-root',
+    'shadcn-label-root',
+    'shadcn-separator-root',
+    ...['shadcn', 'brutalist'].flatMap((family) => [
+      `${family}-card-root`,
+      `${family}-card-header`,
+      `${family}-card-content`,
+      `${family}-card-footer`,
+    ]),
+  ].map((id) => {
+    const entry = entries.get(id);
+    if (!entry) throw new Error(`Unknown linked website component ${id}`);
+    return entry;
+  })
+);

@@ -65,6 +65,15 @@ vi.mock('./demo-renderer', async (original) => {
   return {
     ...current,
     renderDemo: async (options: Parameters<typeof current.renderDemo>[0]) => {
+      // Compiled WC surfaces already have a constructor. Fault the incoming
+      // surface's own mount at the same point in the post-render handoff.
+      if (
+        control.failLoad &&
+        options.runtime === 'wc' &&
+        options.demo.root.kind === 'proto' &&
+        options.demo.root.prototypeId === 'brutalist-surface-root'
+      )
+        throw new Error('post-render compiled surface creation failed');
       const result = await current.renderDemo(options);
       if (
         options.demo.root.kind !== 'box' ||
@@ -115,7 +124,10 @@ afterEach(async () => {
 
 describe('generic preview post-render preparation cleanup', () => {
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as RuntimeId[]) {
-    for (const fault of ['theme', 'surface-load'] as const) {
+    for (const fault of [
+      'theme',
+      runtime === 'wc' ? 'surface-creation' : 'surface-load',
+    ] as const) {
       it(`${runtime}: releases the real mounted demo when latest-family ${fault} fails`, async () => {
         const cleanup = vi.fn();
         const listener = vi.fn();
@@ -167,7 +179,7 @@ describe('generic preview post-render preparation cleanup', () => {
         expect(listener).toHaveBeenCalledTimes(1);
         root.dataset.siteLibraryFamily = 'brutalist';
         control.failTheme = fault === 'theme';
-        control.failLoad = fault === 'surface-load';
+        control.failLoad = fault !== 'theme';
         release();
         await vi.waitFor(() =>
           expect(isPreviewErrorSurface(root.querySelector('.host'))).toBe(true)

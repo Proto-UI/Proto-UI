@@ -46,6 +46,20 @@
   display: contents;
 }
 
+/* Compiled Buttons use light DOM. Keep authored boxes, hidden names, and
+ * decorated content intact when a preview projects a plain slot container. */
+.pui-runtime-preview-surface
+  :is(
+    wc-base-button,
+    wc-shadcn-button,
+    wc-brutalist-button,
+    wc-duostrap-button,
+    wc-liquid-glass-button
+  ).inline-flex[data-demo-owner][role='button']
+  > div:has(> [data-demo-owner]):not([data-demo-owner], [class], [style], [role], [hidden]) {
+  display: contents;
+}
+
 /* Select's long-value demonstrations opt in; other preview shells keep their
  * defaults. The existing real Surface consumes this layout variable. */
 @media (max-width: 640px) {

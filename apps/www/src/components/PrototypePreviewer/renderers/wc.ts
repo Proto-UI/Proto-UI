@@ -5,25 +5,31 @@ import {
   setElementProps,
 } from '@proto.ui/adapter-web-component';
 import type { InstanceAssociations } from '@proto.ui/core';
-import type { createDemoAssociationScope } from '../demo-associations';
 import { createDynamicCommitQueue } from '../demo-dynamic-commit-queue';
 import { createDemoPublicInstances } from '../demo-public-instances';
 import { ownedDemoRefs } from '../demo-ref-observer';
 import type {
   DemoChild,
+  DemoNode,
   DemoPublicInstance,
   DemoRenderOptions,
   DemoRenderResult,
   DemoRuntimeApi,
 } from '../demo-types';
 import { getPrototype } from '../registry';
+import { findPreviewMaterialProvider } from '../preview-material-provider';
 import type { HostMountLease } from '../runtimes/host-mount';
 import {
   applyCompiledPreviewWcProps,
   clearCompiledPreviewWcSurface,
+  ensurePreviewAdapterRegistered,
   ensurePreviewWcRegistered,
   getCompiledPreviewWcExposes,
   isCompiledPreviewWc,
+  isShadcnPreviewProvider,
+  usesCompiledWc,
+  wcChildComposition,
+  type WcComposition,
 } from '../wc-registry';
 import {
   attachCardDensityBridge,
@@ -46,6 +52,7 @@ import {
   sameAuthoredChildData,
   sameNonObjectSnapshot,
   type DemoInstance,
+  type DemoRenderContext,
 } from './shared';
 
 const wcSurfaceProps = new WeakMap<HTMLElement, Record<string, unknown>>();
@@ -53,91 +60,92 @@ const wcRawProps = new WeakMap<HTMLElement, Record<string, unknown>>();
 const compiledWcIds = new WeakMap<HTMLElement, string>();
 const compiledWcAssociations = new WeakMap<HTMLElement, InstanceAssociations | undefined>();
 const compiledWcPublicInstances = new WeakMap<HTMLElement, DemoPublicInstance>();
+const childCompositions = new WeakMap<HTMLElement, WcComposition>();
+
+function createDemoWcElement(
+  node: Exclude<DemoNode, { kind: 'text' }>,
+  parent: HTMLElement,
+  instances: HTMLElement[],
+  associations: DemoRenderContext['associations'],
+  owner: string
+) {
+  // Authored ancestors can be detached while their children are constructed,
+  // or projected into a portal before a keyed slot is filled.
+  const scope = childCompositions.get(parent) ?? {
+    material: !!findPreviewMaterialProvider(parent),
+  };
+  const compiled = node.kind === 'proto' && usesCompiledWc(node, scope);
+  const tag =
+    node.kind === 'box'
+      ? (node.tag ?? 'div')
+      : compiled
+        ? ensurePreviewWcRegistered(node.prototypeId)
+        : ensurePreviewAdapterRegistered(node.prototypeId, getPrototype(node.prototypeId));
+  const el = parent.ownerDocument.createElement(tag);
+  if (node.children?.length || (node.kind === 'box' && node.dynamicChildren)) {
+    childCompositions.set(el, wcChildComposition(node, scope, compiled));
+  }
+  if (node.kind === 'box') {
+    for (const [name, value] of Object.entries(node.attrs ?? {})) el.setAttribute(name, value);
+    if (node.className) el.className = node.className;
+  }
+  if (node.ref) el.setAttribute('data-demo-ref', node.ref);
+  el.setAttribute('data-demo-owner', owner);
+  if (node.kind === 'box') return el;
+
+  instances.push(el);
+  const surface = { surfaceClassName: node.className, surfaceStyle: node.surfaceStyle };
+  const props = { ...node.props };
+  const resolved = associations.resolve(node.associations);
+  wcSurfaceProps.set(el, surface);
+  wcRawProps.set(el, props);
+  if (compiled) {
+    compiledWcIds.set(el, node.prototypeId);
+    compiledWcAssociations.set(el, resolved);
+    applyCompiledPreviewWcProps(el, node.prototypeId, props, surface, resolved);
+  } else {
+    // Shared compiler products already own their Context responses. Only a
+    // mixed Adapter provider needs a DOM bridge for its compiled descendants.
+    if (isShadcnPreviewProvider(node.prototypeId)) {
+      attachShadcnStyleScopeBridge(el, props);
+    }
+    if (node.prototypeId === 'shadcn-card-root') {
+      attachCardDensityBridge(el, 'shadcn-card-density-04', props);
+    }
+    setElementAssociations(el, resolved ?? {});
+    setElementProps(el, { ...props, ...surface });
+  }
+  return el;
+}
 
 export function renderDemoNodeWc(
   node: DemoChild,
   parent: HTMLElement,
   instances: HTMLElement[],
-  associations: ReturnType<typeof createDemoAssociationScope>,
+  associations: DemoRenderContext['associations'],
   owner: string,
   isCurrent: () => boolean
 ) {
   if (!isCurrent()) return;
   if (typeof node === 'string') {
-    parent.appendChild(document.createTextNode(node));
+    parent.appendChild(parent.ownerDocument.createTextNode(node));
     return;
   }
   if (node.kind === 'text') {
-    parent.appendChild(document.createTextNode(node.text));
+    parent.appendChild(parent.ownerDocument.createTextNode(node.text));
     return;
   }
-  if (node.kind === 'box') {
-    const el = document.createElement(node.tag ?? 'div');
-    for (const [name, value] of Object.entries(node.attrs ?? {})) {
-      el.setAttribute(name, value);
-    }
-    if (node.className) el.className = node.className;
-    if (node.ref) el.setAttribute('data-demo-ref', node.ref);
-    // An initially open portal can leave the preview during connection. Mark
-    // authored native refs before that move, just like prototype instances.
-    el.setAttribute('data-demo-owner', owner);
-    parent.appendChild(el);
-    const kids = node.children ?? [];
-    for (const child of kids)
-      renderDemoNodeWc(child, el, instances, associations, owner, isCurrent);
-    return;
-  }
-
-  const compiled = isCompiledPreviewWc(node.prototypeId);
-  const wcName = compiled
-    ? ensurePreviewWcRegistered(node.prototypeId)
-    : ensurePreviewWcRegistered(node.prototypeId, getPrototype(node.prototypeId));
-
-  const el = document.createElement(wcName);
-  instances.push(el);
-  if (node.ref) el.setAttribute('data-demo-ref', node.ref);
-  el.setAttribute('data-demo-owner', owner);
-  const surfaceProps = {
-    surfaceClassName: node.className,
-    surfaceStyle: node.surfaceStyle,
-  };
-  wcSurfaceProps.set(el, surfaceProps);
-  wcRawProps.set(el, { ...(node.props ?? {}) });
-  if (compiled) {
-    const resolvedAssociations = associations.resolve(node.associations);
-    compiledWcIds.set(el, node.prototypeId);
-    compiledWcAssociations.set(el, resolvedAssociations);
-    if (node.prototypeId === 'brutalist-card-root') {
-      attachCardDensityBridge(el, 'brutalist-card-density', node.props ?? {});
-    }
-    applyCompiledPreviewWcProps(
-      el,
-      node.prototypeId,
-      node.props ?? {},
-      surfaceProps,
-      resolvedAssociations
-    );
-  } else {
-    if (node.prototypeId === 'shadcn-style-scope') {
-      attachShadcnStyleScopeBridge(el, node.props ?? {});
-    } else if (node.prototypeId === 'shadcn-card-root') {
-      attachCardDensityBridge(el, 'shadcn-card-density-04', node.props ?? {});
-    }
-    setElementAssociations(el, associations.resolve(node.associations) ?? {});
-    setElementProps(el, {
-      ...(node.props ?? {}),
-      ...surfaceProps,
-    });
-  }
-
+  const el = createDemoWcElement(node, parent, instances, associations, owner);
+  if (!isCurrent()) return;
+  if (node.kind === 'box') parent.appendChild(el);
   // Materialize authored children before connecting the custom element so the
   // Web Component adapter can project slots or reject contentless children.
   const kids = node.children ?? [];
   for (const child of kids) renderDemoNodeWc(child, el, instances, associations, owner, isCurrent);
-  if (isCurrent()) parent.appendChild(el);
+  if (node.kind === 'proto' && isCurrent()) parent.appendChild(el);
 }
 
-/** Website onX convention over the WC Adapter's outward CustomEvent carrier. */
+/** Both native products and the WC Adapter deliver outward CustomEvents. */
 export function createWcDemoCallbacks(isCurrent: () => boolean) {
   type Binding = { callback: (payload: unknown) => void; listener: EventListener };
   const bindings = new Map<HTMLElement, Map<string, Binding>>();
@@ -379,7 +387,6 @@ export async function renderDemoWc(
       Object.assign(current, patch);
       const compiledId = compiledWcIds.get(el);
       if (compiledId) {
-        updateCardDensityBridge(el, current);
         applyCompiledPreviewWcProps(
           el,
           compiledId,
@@ -456,60 +463,14 @@ export async function renderDemoWc(
     runCleanupSteps(steps);
   }
 
-  function createOwned(authored: DemoChild): WcOwnedNode {
+  function createOwned(authored: DemoChild, parent: HTMLElement): WcOwnedNode {
     const document = host.ownerDocument;
     if (typeof authored === 'string' || authored.kind === 'text')
       return { authored, node: document.createTextNode(textValue(authored)), children: [] };
-    const isCompiled = authored.kind === 'proto' && isCompiledPreviewWc(authored.prototypeId);
-    const element =
-      authored.kind === 'box'
-        ? document.createElement(authored.tag ?? 'div')
-        : document.createElement(
-            isCompiled
-              ? ensurePreviewWcRegistered(authored.prototypeId)
-              : ensurePreviewWcRegistered(authored.prototypeId, getPrototype(authored.prototypeId))
-          );
+    const element = createDemoWcElement(authored, parent, instances, associations, owner);
     const record: WcOwnedNode = { authored, node: element, children: [] };
-    element.setAttribute('data-demo-owner', owner);
-    if (authored.ref) element.setAttribute('data-demo-ref', authored.ref);
-    if (authored.kind === 'box') {
-      for (const [name, value] of Object.entries(authored.attrs ?? {}))
-        element.setAttribute(name, value);
-      if (authored.className) element.className = authored.className;
-    } else {
-      instances.push(element);
-      const surface = { surfaceClassName: authored.className, surfaceStyle: authored.surfaceStyle };
-      wcSurfaceProps.set(element, surface);
-      wcRawProps.set(element, { ...(authored.props ?? {}) });
-      if (isCompiled) {
-        const resolvedAssociations = associations.resolve(authored.associations);
-        compiledWcIds.set(element, authored.prototypeId);
-        compiledWcAssociations.set(element, resolvedAssociations);
-        if (authored.prototypeId === 'brutalist-card-root') {
-          attachCardDensityBridge(element, 'brutalist-card-density', authored.props ?? {});
-        }
-        applyCompiledPreviewWcProps(
-          element,
-          authored.prototypeId,
-          authored.props ?? {},
-          surface,
-          resolvedAssociations
-        );
-      } else {
-        if (authored.prototypeId === 'shadcn-style-scope') {
-          attachShadcnStyleScopeBridge(element, authored.props ?? {});
-        } else if (authored.prototypeId === 'shadcn-card-root') {
-          attachCardDensityBridge(element, 'shadcn-card-density-04', authored.props ?? {});
-        }
-        setElementAssociations(element, associations.resolve(authored.associations) ?? {});
-        setElementProps(element, { ...(authored.props ?? {}), ...surface });
-      }
-    }
-    element.setAttribute('data-demo-owner', owner);
-    if (authored.ref) element.setAttribute('data-demo-ref', authored.ref);
-    else element.removeAttribute('data-demo-ref');
     for (const child of authored.children ?? []) {
-      const rendered = createOwned(child);
+      const rendered = createOwned(child, element);
       record.children.push(rendered);
       element.appendChild(rendered.node);
     }
@@ -560,10 +521,15 @@ export async function renderDemoWc(
     }
   }
 
-  function patchOwned(record: WcOwnedNode, next: DemoChild, current: () => boolean): WcOwnedNode {
+  function patchOwned(
+    record: WcOwnedNode,
+    next: DemoChild,
+    current: () => boolean,
+    parent: HTMLElement
+  ): WcOwnedNode {
     if (!current()) return record;
     if (kind(record.authored) !== kind(next)) {
-      const replacement = createOwned(next);
+      const replacement = createOwned(next, parent);
       retireOwned(record);
       return replacement;
     }
@@ -604,20 +570,22 @@ export async function renderDemoWc(
             : next.surfaceStyle,
       };
       const previousProps = wcRawProps.get(element) ?? {};
-      const nextAssociations: InstanceAssociations = associations.resolve(next.associations) ?? {};
+      const compiledId = compiledWcIds.get(element);
+      const resolved = associations.resolve(next.associations);
       const needsUpdate =
-        !sameRef ||
-        !sameNonObjectSnapshot(previousProps, props) ||
-        // Public Adapter handles can change the same owner outside this API.
-        // Restoring authored values after such a write still needs a render.
-        !sameNonObjectSnapshot(getElementProps(element) ?? {}, props) ||
-        !sameNonObjectSnapshot(previousSurface ?? {}, surface) ||
-        !sameNonObjectSnapshot(previous.associations ?? {}, next.associations ?? {}) ||
-        !Object.is(
-          getElementAssociations(element).controlLabel ?? null,
-          nextAssociations.controlLabel ?? null
-        ) ||
-        !sameAuthoredChildData(previous.children ?? [], next.children ?? []);
+        !compiledId &&
+        (!sameRef ||
+          !sameNonObjectSnapshot(previousProps, props) ||
+          // Public Adapter handles can change the same owner outside this API.
+          // Restoring authored values after such a write still needs a render.
+          !sameNonObjectSnapshot(getElementProps(element) ?? {}, props) ||
+          !sameNonObjectSnapshot(previousSurface ?? {}, surface) ||
+          !sameNonObjectSnapshot(previous.associations ?? {}, next.associations ?? {}) ||
+          !Object.is(
+            getElementAssociations(element).controlLabel ?? null,
+            resolved?.controlLabel ?? null
+          ) ||
+          !sameAuthoredChildData(previous.children ?? [], next.children ?? []));
       callbacks.patch(element, {
         ...props,
         ...Object.fromEntries(
@@ -629,14 +597,11 @@ export async function renderDemoWc(
       if (!current()) return record;
       wcRawProps.set(element, props);
       wcSurfaceProps.set(element, surface);
-      const compiledId = compiledWcIds.get(element);
       if (compiledId) {
-        const resolvedAssociations = associations.resolve(next.associations);
-        compiledWcAssociations.set(element, resolvedAssociations);
-        updateCardDensityBridge(element, props);
-        applyCompiledPreviewWcProps(element, compiledId, props, surface, resolvedAssociations);
+        compiledWcAssociations.set(element, resolved);
+        applyCompiledPreviewWcProps(element, compiledId, props, surface, resolved);
       } else {
-        setElementAssociations(element, nextAssociations);
+        setElementAssociations(element, resolved ?? {});
         if (!current()) return record;
         setElementProps(element, { ...props, ...surface });
         updateShadcnStyleScopeBridge(element, props);
@@ -661,7 +626,7 @@ export async function renderDemoWc(
       const key = childKey(child, index),
         old = oldChildren.get(key);
       if (old) oldChildren.delete(key);
-      children.push(old ? patchOwned(old, child, current) : createOwned(child));
+      children.push(old ? patchOwned(old, child, current, element) : createOwned(child, element));
     }
     for (const old of oldChildren.values()) retireOwned(old);
     if (!current()) return record;
@@ -701,7 +666,9 @@ export async function renderDemoWc(
           const record = old.get(entry.identity);
           next.set(
             entry.identity,
-            record ? patchOwned(record, entry.node, current) : createOwned(entry.node)
+            record
+              ? patchOwned(record, entry.node, current, parent)
+              : createOwned(entry.node, parent)
           );
         }
         for (const [identity, record] of old) if (!next.has(identity)) retireOwned(record);

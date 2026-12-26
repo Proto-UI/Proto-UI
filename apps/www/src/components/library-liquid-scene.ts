@@ -7,21 +7,24 @@ import {
   type MaterialPaletteSnapshot,
 } from '@proto.ui/adapter-base/web-material';
 import { THEME } from '../../../../packages/prototypes/liquid-glass/src/theme';
+import {
+  createPreviewMaterialSink,
+  registerPreviewMaterialProvider,
+} from './PrototypePreviewer/preview-material-provider';
 
 export const LIQUID_CARD_CANDIDATE_TAG = 'wc-library-liquid-optical-surface';
 const records = new WeakMap<HTMLElement, ReturnType<typeof createScene>>();
-const providers = new WeakMap<HTMLElement, ReturnType<typeof createScene>>();
 const scopes = new WeakMap<ParentNode, () => void>();
 export type LibraryLiquidCandidateHarness = Pick<
   ReturnType<typeof createScene>,
   'state' | 'sourceEnabled'
 >;
-const familyIsDark = (owner: HTMLElement) => {
+const familyIsDark = (owner: HTMLElement, scheme: MediaQueryList) => {
   for (let node: HTMLElement | null = owner; node; node = node.parentElement) {
     if (node.classList.contains('dark') || node.dataset.theme === 'dark') return true;
     if (node.classList.contains('light') || node.dataset.theme === 'light') return false;
   }
-  return owner.ownerDocument.defaultView!.matchMedia('(prefers-color-scheme: dark)').matches;
+  return scheme.matches;
 };
 
 /** The source is this visible Canvas, drawn from deterministic first-party
@@ -78,7 +81,8 @@ function createScene(owner: HTMLElement) {
     throw new Error('library-liquid-scene-ownership-invalid');
   const source = createCanvasBackdropLease(owner, canvas);
   const preferences = createWebMaterialPreferences(win);
-  let dark = familyIsDark(owner),
+  const systemScheme = win.matchMedia('(prefers-color-scheme: dark)');
+  let dark = familyIsDark(owner, systemScheme),
     retired = false,
     available = true,
     signature = '';
@@ -124,7 +128,7 @@ function createScene(owner: HTMLElement) {
   }
   function draw(force = false) {
     if (retired || !available || owner.ownerDocument !== document || !owner.isConnected) return;
-    const nextDark = familyIsDark(owner);
+    const nextDark = familyIsDark(owner, systemScheme);
     if (nextDark !== dark) {
       source.revoke();
       dark = nextDark;
@@ -160,15 +164,26 @@ function createScene(owner: HTMLElement) {
   resize?.observe(target);
   stops.push(() => resize?.disconnect());
   const mutation = new win.MutationObserver(schedule);
-  mutation.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class', 'data-theme', 'style'],
-  });
+  for (let node: HTMLElement | null = owner; node; node = node.parentElement) {
+    mutation.observe(node, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme', 'style'],
+    });
+  }
   stops.push(() => mutation.disconnect());
+  systemScheme.addEventListener('change', schedule);
+  stops.push(() => systemScheme.removeEventListener('change', schedule));
   win.addEventListener('resize', schedule);
   stops.push(() => win.removeEventListener('resize', schedule));
   try {
     draw();
+    // The candidate can already be connected when Astro re-enters this page.
+    // Rebind its current feedback frame without replacing the host or its children.
+    stops.push(
+      registerPreviewMaterialProvider(target, (host, effects) =>
+        host === target ? createWebMaterialSink(host, effects, options) : null
+      )
+    );
   } catch (error) {
     retired = true;
     for (const stop of stops.splice(0)) {
@@ -189,9 +204,7 @@ function createScene(owner: HTMLElement) {
     owner,
     target,
     source,
-    sink(host: HTMLElement, effects: EffectsPort) {
-      return host === target ? createWebMaterialSink(host, effects, options) : null;
-    },
+    users: 0,
     state() {
       return {
         ...metadata(),
@@ -216,11 +229,9 @@ function createScene(owner: HTMLElement) {
       for (const stop of stops.splice(0)) stop();
       source.dispose();
       paletteListeners.clear();
-      if (providers.get(target!) === record) providers.delete(target!);
       if (records.get(owner) === record) records.delete(owner);
     },
   };
-  providers.set(target, record);
   return record;
 }
 
@@ -231,6 +242,7 @@ export function initLibraryLiquidScenes(scope: ParentNode = document) {
     try {
       const record = records.get(owner) ?? createScene(owner);
       records.set(owner, record);
+      record.users++;
       owned.push(record);
     } catch (error) {
       owner.dataset.libraryLiquidState = 'unavailable';
@@ -238,8 +250,9 @@ export function initLibraryLiquidScenes(scope: ParentNode = document) {
     }
   }
   const release = () => {
-    for (const record of owned) record.dispose();
+    if (scopes.get(scope) !== release) return;
     scopes.delete(scope);
+    for (const record of owned) if (--record.users === 0) record.dispose();
   };
   scopes.set(scope, release);
   return release;
@@ -248,15 +261,9 @@ export function createLibraryLiquidMaterialSink(
   host: HTMLElement,
   effects: EffectsPort
 ): VisualFeedbackSink | null {
-  let record = providers.get(host);
-  if (!record) {
-    const owner = host.closest<HTMLElement>('[data-library-liquid-scene]');
-    if (owner && !records.has(owner)) {
-      record = createScene(owner);
-      records.set(owner, record);
-    }
-  }
-  return record?.sink(host, effects) ?? null;
+  if (host.localName !== LIQUID_CARD_CANDIDATE_TAG || !host.closest('[data-library-liquid-scene]'))
+    return null;
+  return createPreviewMaterialSink(host, effects);
 }
 /** Candidate-route harness only. It never exists on the default Library route. */
 export function installLibraryLiquidCandidateHarness(scope: ParentNode = document) {

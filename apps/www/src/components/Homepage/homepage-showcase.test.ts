@@ -11,7 +11,6 @@ import {
 } from '../PrototypePreviewer/projection-composition';
 import { createHomepageShowcase, HOMEPAGE_SHOWCASE_ID } from './homepage-showcase';
 import { HOMEPAGE_GALLERY_IDS } from './homepage-layout-evidence';
-import { PREVIEW_SURFACE_ID } from './homepage-live-preview';
 import type { RuntimeId } from '../PrototypePreviewer/runtimes/registry';
 
 function mount(runtime: RuntimeId, locale = 'en') {
@@ -170,9 +169,11 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       expect(() => assertRecipe([...recipe, sceneId])).toThrow();
     }
     expect(ids.has(`${family}-label-root`)).toBe(true);
-    expect(
-      [...ids].every((id) => id.startsWith(`${family}-`) || id === PREVIEW_SURFACE_ID(family))
-    ).toBe(true);
+    expect([...ids].filter((id) => !id.startsWith(`${family}-`)).sort()).toEqual([
+      'lucide-arrow-right-icon',
+      'lucide-layout-grid-icon',
+      'lucide-plus-icon',
+    ]);
     expect(ids.has(`${family}-hover-card-root`)).toBe(true);
     expect(ids.has(`${family}-card-root`)).toBe(family === 'shadcn' || family === 'brutalist');
     const composition = createProjectionComposition({

@@ -1,5 +1,6 @@
 ---
 import StaticLucideIcon from './StaticLucideIcon.astro';
+import { compiledLucideExports } from './StaticLucideIcon.manifest';
 import { LUCIDE_ICON_MANIFEST } from '@proto.ui/prototypes-lucide/manifest';
 
 type Locale = 'en' | 'zh-cn';
@@ -44,12 +45,12 @@ const copy =
 
 const icons = [...LUCIDE_ICON_MANIFEST].sort((a, b) => a.name.localeCompare(b.name));
 const initialLimit = 120;
-const iconIndex = icons.map((icon) => [
-  icon.name,
-  icon.importPath,
-  icon.asHookExport,
-  icon.renderExport,
-]);
+const iconIndex = icons.map((icon) => {
+  const entry: string[] = [icon.name, icon.importPath, icon.asHookExport, icon.renderExport];
+  const component = compiledLucideExports.get(icon.name);
+  if (component) entry.push(component);
+  return entry;
+});
 const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c');
 ---
 
@@ -67,21 +68,23 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
       />
     </label>
 
-    <p class="lucide-gallery__summary">
+    <pui-lucide-gallery-status class="lucide-gallery__summary">
       {copy.listSummaryPrefix}
       <strong data-visible-count>{icons.length}</strong>
       {copy.listSummarySuffix}
-    </p>
+    </pui-lucide-gallery-status>
   </div>
 
   <div class="lucide-gallery__grid" data-icon-grid>
     {
-      icons.slice(0, initialLimit).map((icon) => (
-        <button
-          type="button"
+      icons.slice(0, initialLimit).map((icon, index) => (
+        <pui-lucide-gallery-button
           class="lucide-card"
+          role="button"
+          tabindex="0"
           data-icon-card
           data-icon-name={icon.name}
+          data-icon-component={iconIndex[index]?.[4]}
           data-import-path={icon.importPath}
           data-as-hook-export={icon.asHookExport}
           data-render-export={icon.renderExport}
@@ -91,21 +94,28 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
           <span class="lucide-card__preview" data-icon-preview aria-hidden="true">
             <span class="lucide-card__placeholder">{icon.name}</span>
           </span>
-        </button>
+        </pui-lucide-gallery-button>
       ))
     }
   </div>
 
   <script is:inline type="application/json" data-icon-index set:html={serializedIconIndex} />
-  <button type="button" class="lucide-gallery__load-more" data-load-more>
+  <pui-lucide-gallery-button
+    class="lucide-gallery__load-more"
+    role="button"
+    tabindex="0"
+    data-load-more
+  >
     {copy.loadMore}
-  </button>
+  </pui-lucide-gallery-button>
 
   <p class="lucide-gallery__empty" data-empty hidden>{copy.empty}</p>
 
   <div class="lucide-modal" data-icon-modal hidden>
-    <button class="lucide-modal__backdrop" type="button" data-modal-close aria-label={copy.close}
-    ></button>
+    <pui-lucide-gallery-button
+      class="lucide-modal__backdrop"
+      data-modal-close
+      aria-label={copy.close}></pui-lucide-gallery-button>
 
     <section
       class="lucide-modal__panel"
@@ -116,9 +126,13 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     >
       <header class="lucide-modal__header">
         <h3 id={`lucide-modal-title-${locale}`} data-modal-title></h3>
-        <button type="button" class="lucide-modal__close" data-modal-close aria-label={copy.close}
-          ><StaticLucideIcon name="x" size="1.25rem" /></button
+        <pui-lucide-gallery-button
+          class="lucide-modal__close"
+          data-modal-close
+          aria-label={copy.close}
         >
+          <StaticLucideIcon name="x" size="1.25rem" />
+        </pui-lucide-gallery-button>
       </header>
 
       <div class="lucide-modal__body">
@@ -128,22 +142,20 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
       </div>
 
       <footer class="lucide-modal__actions">
-        <button
-          type="button"
+        <pui-lucide-gallery-button
           data-modal-copy-kind="asHook"
           data-label={copy.copyAsHook}
           data-copied-label={copy.copied}
         >
           {copy.copyAsHook}
-        </button>
-        <button
-          type="button"
+        </pui-lucide-gallery-button>
+        <pui-lucide-gallery-button
           data-modal-copy-kind="render"
           data-label={copy.copyRender}
           data-copied-label={copy.copied}
         >
           {copy.copyRender}
-        </button>
+        </pui-lucide-gallery-button>
       </footer>
     </section>
   </div>
@@ -152,12 +164,22 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
 <script>
   import { loadLucideIconShape } from '@proto.ui/prototypes-lucide/loaders';
   import type { LucideIconName } from '@proto.ui/prototypes-lucide';
+  import { BaseButton } from '../generated/compiled/wc/base-button';
+  import { BaseLiveRegionRoot } from '../generated/compiled/wc/base-live-region-root';
+  import { createCompiledLucideIcon } from './StaticLucideIcon.client';
+
+  const buttonTag = 'pui-lucide-gallery-button';
+  const statusTag = 'pui-lucide-gallery-status';
+  if (!customElements.get(buttonTag)) customElements.define(buttonTag, class extends BaseButton {});
+  if (!customElements.get(statusTag)) {
+    customElements.define(statusTag, class extends BaseLiveRegionRoot {});
+  }
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
   type ShapeTag = 'path' | 'circle' | 'line' | 'rect' | 'polyline' | 'ellipse' | 'polygon';
   type ShapeAttrs = Record<string, string | number | boolean | null | undefined>;
   type CopyKind = 'asHook' | 'render';
-  type IconIndexEntry = [string, string, string, string];
+  type IconIndexEntry = [string, string, string, string, string?];
   const PAGE_SIZE = 120;
 
   interface ShapeNode {
@@ -316,39 +338,26 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     return `import { definePrototype } from '@proto.ui/core';\nimport { ${asHookExport}, ${renderExport} } from '${importPath}';\n\nconst iconLikeTrigger = definePrototype({\n  name: 'my-trigger',\n  setup() {\n    ${asHookExport}();\n    return (renderer) => [\n      renderer.r.slot(),\n      ${renderExport}(renderer, { size: 16 }),\n    ];\n  },\n});`;
   }
 
-  function flashCopied(button: HTMLButtonElement): void {
-    const normal = button.dataset.label || button.textContent || 'Copy';
-    const copied = button.dataset.copiedLabel || 'Copied';
-    button.textContent = copied;
-    window.setTimeout(() => {
-      button.textContent = normal;
-    }, 1400);
-  }
-
-  async function copySnippet(
-    card: HTMLElement,
-    button: HTMLButtonElement,
-    kind: CopyKind
-  ): Promise<void> {
-    const text = snippetForCard(card, kind);
-    try {
-      await navigator.clipboard.writeText(text);
-      flashCopied(button);
-    } catch {
-      button.textContent = button.dataset.label || button.textContent || 'Copy';
-    }
-  }
-
   async function fillPreview(
     preview: HTMLElement,
     iconName: LucideIconName,
     size: number,
-    isCurrent?: () => boolean
+    componentName: string | undefined,
+    isCurrent: () => boolean
   ): Promise<boolean> {
-    const shapeFactory = await getShapeFactory(iconName);
-    if (isCurrent && !isCurrent()) return false;
-    preview.textContent = '';
-    if (!shapeFactory) {
+    let icon: Element | undefined;
+    if (componentName) {
+      try {
+        icon = await createCompiledLucideIcon(preview.ownerDocument, iconName, componentName, size);
+      } catch (error) {
+        if (isCurrent()) console.error('[LucideIconGallery] failed to load icon:', iconName, error);
+      }
+    } else {
+      const shapeFactory = await getShapeFactory(iconName);
+      if (shapeFactory && isCurrent()) icon = createIconSvg(shapeFactory, size);
+    }
+    if (!isCurrent()) return false;
+    if (!icon) {
       preview.textContent = iconName;
       preview.dataset.iconError = 'true';
       preview.title = document.documentElement.lang.startsWith('zh')
@@ -358,11 +367,12 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     }
     delete preview.dataset.iconError;
     preview.removeAttribute('title');
-    preview.appendChild(createIconSvg(shapeFactory, size));
+    preview.replaceChildren(icon);
     return true;
   }
 
-  async function ensureIconLoaded(card: HTMLElement): Promise<void> {
+  async function ensureIconLoaded(card: HTMLElement, signal: AbortSignal): Promise<void> {
+    if (signal.aborted) return;
     if (card.dataset.iconLoaded === '1' || card.dataset.iconLoading === '1') return;
 
     const iconName = card.dataset.iconName as LucideIconName | undefined;
@@ -370,8 +380,14 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     if (!iconName || !(preview instanceof HTMLElement)) return;
 
     card.dataset.iconLoading = '1';
-    const ok = await fillPreview(preview, iconName, 20, () => card.isConnected);
-    if (!card.isConnected) {
+    const ok = await fillPreview(
+      preview,
+      iconName,
+      20,
+      card.dataset.iconComponent,
+      () => !signal.aborted && card.isConnected
+    );
+    if (signal.aborted || !card.isConnected) {
       delete card.dataset.iconLoading;
       return;
     }
@@ -380,13 +396,13 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     delete card.dataset.iconLoading;
   }
 
-  function createIconCard(entry: IconIndexEntry): HTMLButtonElement {
-    const [name, importPath, asHookExport, renderExport] = entry;
-    const card = document.createElement('button');
-    card.type = 'button';
+  function createIconCard(entry: IconIndexEntry): HTMLElement {
+    const [name, importPath, asHookExport, renderExport, componentName] = entry;
+    const card = document.createElement(buttonTag);
     card.className = 'lucide-card';
     card.dataset.iconCard = '';
     card.dataset.iconName = name;
+    if (componentName) card.dataset.iconComponent = componentName;
     card.dataset.importPath = importPath;
     card.dataset.asHookExport = asHookExport;
     card.dataset.renderExport = renderExport;
@@ -411,21 +427,22 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     const indexElement = root.querySelector<HTMLScriptElement>('[data-icon-index]');
     const empty = root.querySelector<HTMLElement>('[data-empty]');
     const count = root.querySelector<HTMLElement>('[data-visible-count]');
-    const loadMore = root.querySelector<HTMLButtonElement>('[data-load-more]');
+    const loadMore = root.querySelector<HTMLElement>('[data-load-more]');
 
     if (!input || !grid || !indexElement || !loadMore) return;
     const entries = JSON.parse(indexElement.textContent || '[]') as IconIndexEntry[];
     let filtered = entries;
     let visibleLimit = PAGE_SIZE;
 
-    const render = (): void => {
-      const visible = filtered.slice(0, visibleLimit);
-      grid.replaceChildren(...visible.map(createIconCard));
+    const render = (retained = 0): void => {
+      const visible = Math.min(visibleLimit, filtered.length);
+      const cards = filtered.slice(retained, visible).map(createIconCard);
+      if (retained) grid.append(...cards);
+      else grid.replaceChildren(...cards);
       if (empty instanceof HTMLElement) empty.hidden = filtered.length > 0;
-      if (count instanceof HTMLElement)
-        count.textContent = `${visible.length} / ${filtered.length}`;
-      loadMore.hidden = visible.length >= filtered.length;
-      initLazyLoad(root);
+      if (count instanceof HTMLElement) count.textContent = `${visible} / ${filtered.length}`;
+      loadMore.hidden = visible >= filtered.length;
+      initLazyLoad(root, signal);
     };
 
     const applySearch = (): void => {
@@ -438,16 +455,18 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     input.addEventListener('input', applySearch, { signal });
     loadMore.addEventListener(
       'click',
-      () => {
+      (event) => {
+        if (!(event instanceof CustomEvent) || event.target !== loadMore) return;
         visibleLimit += PAGE_SIZE;
-        render();
+        render(grid.childElementCount);
       },
       { signal }
     );
-    render();
+    if (input.value) applySearch();
+    else render(grid.childElementCount);
   }
 
-  function initLazyLoad(root: HTMLElement): void {
+  function initLazyLoad(root: HTMLElement, signal: AbortSignal): void {
     disconnectLazyObserver(root);
 
     const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-icon-card]'));
@@ -455,7 +474,7 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
 
     if (typeof IntersectionObserver === 'undefined') {
       cards.forEach((card) => {
-        void ensureIconLoaded(card);
+        void ensureIconLoaded(card, signal);
       });
       return;
     }
@@ -466,7 +485,7 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
           if (!entry.isIntersecting) return;
           const card = entry.target;
           observer.unobserve(card);
-          if (card instanceof HTMLElement) void ensureIconLoaded(card);
+          if (card instanceof HTMLElement) void ensureIconLoaded(card, signal);
         });
       },
       { rootMargin: '220px 0px' }
@@ -490,6 +509,28 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
 
     let activeCard: HTMLElement | null = null;
     let openEpoch = 0;
+    const copies = new Map<HTMLElement, { timer?: number }>();
+    const resetCopy = (button: HTMLElement) => {
+      const request = copies.get(button);
+      if (!request) return;
+      window.clearTimeout(request.timer);
+      button.textContent = button.dataset.label!;
+      copies.delete(button);
+    };
+    const copySnippet = async (card: HTMLElement, button: HTMLElement, kind: CopyKind) => {
+      resetCopy(button);
+      const request: { timer?: number } = {};
+      copies.set(button, request);
+      try {
+        await navigator.clipboard.writeText(snippetForCard(card, kind));
+      } catch {
+        if (copies.get(button) === request) resetCopy(button);
+        return;
+      }
+      if (copies.get(button) !== request || signal.aborted) return;
+      button.textContent = button.dataset.copiedLabel!;
+      request.timer = window.setTimeout(() => resetCopy(button), 1400);
+    };
 
     const onDocumentKeydown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape' && !modal.hidden) {
@@ -499,6 +540,7 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
 
     const close = (restoreFocus = true): void => {
       openEpoch += 1;
+      for (const button of copies.keys()) resetCopy(button);
       document.removeEventListener('keydown', onDocumentKeydown);
       if (modal.hidden) return;
       modal.hidden = true;
@@ -515,6 +557,7 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
       if (!iconName) return;
 
       const epoch = ++openEpoch;
+      for (const button of copies.keys()) resetCopy(button);
       activeCard = card;
       modal.hidden = false;
       document.body.style.overflow = 'hidden';
@@ -532,55 +575,38 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
         preview.textContent = '';
         delete preview.dataset.iconError;
         preview.removeAttribute('title');
-        const ok = await fillPreview(
+        await fillPreview(
           preview,
           iconName,
           48,
-          () => epoch === openEpoch && !modal.hidden
+          card.dataset.iconComponent,
+          () => !signal.aborted && epoch === openEpoch && !modal.hidden
         );
-        if (epoch !== openEpoch || modal.hidden) return;
-        if (!ok) {
-          preview.textContent = iconName;
-          preview.dataset.iconError = 'true';
-          preview.title = document.documentElement.lang.startsWith('zh')
-            ? '图标加载失败'
-            : 'Icon unavailable';
-        }
       }
     };
 
     root.addEventListener(
       'click',
-      (event: MouseEvent) => {
-        const target = event.target;
-        if (!(target instanceof Element)) return;
-
-        const card = target.closest('[data-icon-card]');
-        if (card instanceof HTMLElement && root.contains(card)) {
-          void open(card);
-        }
+      (event) => {
+        const card = event.target;
+        if (!(event instanceof CustomEvent) || !(card instanceof BaseButton)) return;
+        if (card.hasAttribute('data-icon-card') && root.contains(card)) void open(card);
       },
       { signal }
     );
 
     modal.addEventListener(
       'click',
-      (event: MouseEvent) => {
+      (event) => {
         const target = event.target;
-        if (!(target instanceof Element)) return;
-
-        const closeBtn = target.closest('[data-modal-close]');
-        if (closeBtn && modal.contains(closeBtn)) {
+        if (!(event instanceof CustomEvent) || !(target instanceof BaseButton)) return;
+        if (target.hasAttribute('data-modal-close')) {
           close();
           return;
         }
-
-        const copyBtn = target.closest('button[data-modal-copy-kind]');
-        if (copyBtn && copyBtn instanceof HTMLButtonElement) {
-          if (!(activeCard instanceof HTMLElement)) return;
-          const kind: CopyKind = copyBtn.dataset.modalCopyKind === 'render' ? 'render' : 'asHook';
-          void copySnippet(activeCard, copyBtn, kind);
-        }
+        const kind = target.dataset.modalCopyKind;
+        if (activeCard && (kind === 'asHook' || kind === 'render'))
+          void copySnippet(activeCard, target, kind);
       },
       { signal }
     );
@@ -754,6 +780,10 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     padding: 1rem;
   }
 
+  .lucide-modal[hidden] {
+    display: none;
+  }
+
   .lucide-modal__backdrop {
     position: absolute;
     inset: 0;
@@ -788,6 +818,8 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
   }
 
   .lucide-modal__close {
+    display: grid;
+    place-items: center;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.5rem;
     background: var(--sl-color-bg);
@@ -836,7 +868,8 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     gap: 0.5rem;
   }
 
-  .lucide-modal__actions button {
+  .lucide-modal__actions [data-modal-copy-kind] {
+    text-align: center;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.55rem;
     background: var(--sl-color-bg);
@@ -850,7 +883,7 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
       background-color var(--site-motion-feedback) var(--site-motion-ease);
   }
 
-  .lucide-modal__actions button:hover {
+  .lucide-modal__actions [data-modal-copy-kind]:hover {
     border-color: var(--sl-color-accent);
     background: color-mix(in oklch, var(--sl-color-accent) 12%, var(--sl-color-bg));
   }

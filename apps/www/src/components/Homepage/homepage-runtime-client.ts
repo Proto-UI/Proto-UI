@@ -9,7 +9,7 @@ import {
   headerSelectControlProps,
   headerIconButtonLayout,
 } from '../site-header-control-recipes';
-import { homeActionIcon, appendHomeActionGlyph } from './home-action-icons';
+import { homeActionIcon, prepareHomeActionGlyph } from './home-action-icons';
 import {
   linkSurfaceProps,
   navbarLinkContext,
@@ -36,7 +36,12 @@ import {
   type SharedBaseFamilyId,
 } from '../PrototypePreviewer/projection-families';
 import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from '../adapter-preference';
-import type { DemoNode, DemoSpec, DemoSetupContext } from '../PrototypePreviewer/demo-types';
+import {
+  collectPrototypeIds,
+  type DemoNode,
+  type DemoSpec,
+  type DemoSetupContext,
+} from '../PrototypePreviewer/demo-types';
 import {
   PROJECTION_FOCUS_KEYS,
   type ProjectionCompositionControls,
@@ -109,7 +114,7 @@ function bindThemeButton(
     if (isActive()) provider()?.toggle();
   };
   const listener = (event: Event) => {
-    if (window && event instanceof window.CustomEvent) onClick();
+    if (window && event instanceof window.CustomEvent && event.target === button) onClick();
   };
   if (runtime === 'wc') button.addEventListener('click', listener);
   else context.api.setProps('home-theme', { onClick });
@@ -140,6 +145,7 @@ export function createHomepageContent(
 ): DemoSpec {
   if (group.locale) return createHomepageLocaleSelect(group.locale, family, runtime, isActive).demo;
   const children: DemoNode[] = group.links.map((link, index) => {
+    const actionIcon = homeActionIcon(link.dataset.homeActionIcon);
     const announcement =
       (siteLinkAppearance(link) === 'pill' || siteLinkAppearance(link) === 'text') &&
       !!link.closest('.homepage-hero__eyebrow');
@@ -242,12 +248,24 @@ export function createHomepageContent(
                       link.textContent?.trim() || link.getAttribute('aria-label') || 'Link',
                     ],
                   },
-                  ...(homeActionIcon(link.dataset.homeActionIcon)
+                  ...(actionIcon
                     ? [
                         {
                           kind: 'box' as const,
                           tag: 'span' as const,
                           ref: `home-action-glyph-${index}`,
+                          attrs: { 'aria-hidden': 'true' },
+                          children:
+                            actionIcon === 'arrow-right'
+                              ? [
+                                  {
+                                    kind: 'proto' as const,
+                                    prototypeId: 'lucide-arrow-right-icon',
+                                    rootTag: 'span' as const,
+                                    props: { size: 18 },
+                                  },
+                                ]
+                              : [],
                         },
                       ]
                     : []),
@@ -316,7 +334,10 @@ export function createHomepageContent(
         if (isActive()) group.disclosure?.toggle();
       };
       const onMenuClick = (event: Event) => {
-        if (event instanceof (context.host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent))
+        if (
+          event.target === menuButton &&
+          event instanceof (context.host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)
+        )
           toggleMenu();
       };
       if (menuButton) {
@@ -334,7 +355,7 @@ export function createHomepageContent(
         if (icon !== 'none') appendSiteLinkGlyph(context.refs[`home-link-glyph-${index}`]!, icon);
         const actionIcon = homeActionIcon(group.links[index]!.dataset.homeActionIcon);
         if (icon === 'none' && actionIcon)
-          appendHomeActionGlyph(context.refs[`home-action-glyph-${index}`]!, actionIcon);
+          prepareHomeActionGlyph(context.refs[`home-action-glyph-${index}`]!, actionIcon);
         return bindNativeLinkFacts(
           link,
           (facts) => {
@@ -562,20 +583,20 @@ export function initHomepageRuntime(root: HTMLElement): HomepageHandle | undefin
         const family = requireSiteLibraryFamily(request.selection.projectionFamilyId);
         const component = desiredComponent;
         const work = groups.map(async (group) => {
-          const ids = [
-            ...(group.locale
-              ? createHomepageLocaleSelect(group.locale, family, runtime, () => false).prototypeIds
-              : []),
-            ...(group.links.length ? [`${family}-surface-root`] : []),
-            ...(group.links.some((link) => siteLinkIcon(link) === 'none')
-              ? [`${family}-text-root`]
-              : []),
-            ...(group.theme || group.menu
-              ? [resolveProjectionPart(family, 'button', 'root').prototypeId]
-              : []),
-          ];
           if (!group.links.length && !group.theme && !group.menu && !group.runtime && !group.locale)
             throw new Error('[HomepageRuntime] action groups must not be empty.');
+          const content = createHomepageContent(
+            group,
+            runtime,
+            () =>
+              !destroyed &&
+              controller.getSnapshot().phase === 'ready' &&
+              controller.getSnapshot().generation === request.generation,
+            family
+          );
+          const used = new Set<string>();
+          collectPrototypeIds(content.root, used);
+          const ids = [...used];
           return materializeProjectionCandidate(request, {
             mount: group.mount,
             ownerId: group.ownerId,
@@ -584,15 +605,7 @@ export function initHomepageRuntime(root: HTMLElement): HomepageHandle | undefin
             controlIds: group.runtime ? ['runtime', 'family'] : [],
             sealOutgoingPortals,
             content: {
-              demo: createHomepageContent(
-                group,
-                runtime,
-                () =>
-                  !destroyed &&
-                  controller.getSnapshot().phase === 'ready' &&
-                  controller.getSnapshot().generation === request.generation,
-                family
-              ),
+              demo: content,
               recipe: { id: group.ownerId, prototypeIds: ids, rootPrototypeId: ids[0] ?? null },
             },
           });

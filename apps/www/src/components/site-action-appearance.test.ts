@@ -1,17 +1,30 @@
 import { SHADCN_STYLE_TOKENS } from '../../../../packages/cli/src/generated/shadcn-style-tokens';
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import shadcnSurface from '@proto.ui/prototypes-shadcn/surface';
-import shadcnText from '@proto.ui/prototypes-shadcn/text';
-import shadcnButton from '@proto.ui/prototypes-shadcn/button';
-import brutalistButton from '@proto.ui/prototypes-brutalist/button';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
+import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
+import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
+import { BrutalistButton } from '../generated/compiled/wc/brutalist-button';
 import { shadcnActionAppearance } from '@proto.ui/prototypes-shadcn/surface';
 import { brutalistActionAppearance } from '@proto.ui/prototypes-brutalist/surface';
 import { renderProtoStyleTokenCss } from '../../../../packages/cli/src/services/proto-style-css';
 import { linkSurfaceLayout, linkSurfaceProps, linkTextProps } from './site-link-recipes';
+import { initSiteNativeControls } from './site-native-controls';
+import { registerSiteControls } from './site-shadcn-controls';
 
 const owned: HTMLElement[] = [];
+beforeAll(() => {
+  registerSiteControls();
+  initSiteNativeControls(document.createElement('div'))();
+});
+function mount<C extends CustomElementConstructor>(tag: string, Product: C): InstanceType<C> {
+  const host = document.createElement(tag);
+  owned.push(host);
+  document.body.append(host);
+  expect(host).toBeInstanceOf(Product);
+  return host as InstanceType<C>;
+}
+
 const flush = async () => {
   for (let i = 0; i < 25; i++) await Promise.resolve();
 };
@@ -20,20 +33,16 @@ afterEach(async () => {
   await flush();
 });
 
-for (const [family, prototype, appearance, sizeToken, height] of [
-  ['shadcn', shadcnButton, shadcnActionAppearance, 'min-h-8', '2rem'],
-  ['brutalist', brutalistButton, brutalistActionAppearance, 'min-h-10', '2.5rem'],
+for (const [family, Button, appearance, sizeToken, height] of [
+  ['shadcn', ShadcnButton, shadcnActionAppearance, 'min-h-8', '2rem'],
+  ['brutalist', BrutalistButton, brutalistActionAppearance, 'min-h-10', '2.5rem'],
 ] as const) {
   describe(`${family} public passive action appearance`, () => {
     it('matches the real default wrapped Button geometry without taking its semantics', async () => {
-      if (!customElements.get(prototype.name)) AdaptToWebComponent(prototype);
-      const button = document.createElement(prototype.name);
-      owned.push(button);
-      document.body.append(button);
-      setElementProps(button, { size: 'default', wrap: true });
+      const button = mount(`wc-site-${family}-button`, Button);
+      button.setProps({ size: 'default', wrap: true });
       await flush();
-      const tokens = (button.getAttribute('data-pui-style') ?? '').split(/\s+/);
-      expect(tokens).toContain(sizeToken);
+      expect(button.classList.contains(sizeToken)).toBe(true);
       const css = renderProtoStyleTokenCss([sizeToken]);
       expect(css).toContain(`min-height: ${height}`);
       const recipe = appearance();
@@ -118,15 +127,10 @@ it('keeps public profile semantics passive and gives the authored hero the expli
 });
 
 it('projects opt-in family action paint without changing default Surface/Text recipes', async () => {
-  for (const prototype of [shadcnSurface, shadcnText]) {
-    if (!customElements.get(prototype.name)) AdaptToWebComponent(prototype);
-  }
-  const surface = document.createElement(shadcnSurface.name);
-  const text = document.createElement(shadcnText.name);
-  owned.push(surface, text);
-  document.body.append(surface, text);
+  const surface = mount('wc-site-shadcn-surface', ShadcnSurfaceRoot);
+  const text = mount('wc-site-shadcn-text', ShadcnTextRoot);
   await flush();
-  const tokens = (node: HTMLElement) => (node.getAttribute('data-pui-style') ?? '').split(/\s+/);
+  const tokens = (node: HTMLElement) => [...node.classList];
   expect(tokens(surface)).toContain('rounded-xl');
   expect(tokens(text)).toContain('leading-normal');
   for (const profile of ['rhea', 'luma'] as const) {
@@ -136,8 +140,8 @@ it('projects opt-in family action paint without changing default Surface/Text re
       hovered: true,
       focusVisible: true,
     });
-    setElementProps(surface, recipe.surface);
-    setElementProps(text, recipe.text);
+    surface.setProps(recipe.surface);
+    text.setProps(recipe.text);
     await flush();
     expect(tokens(surface)).toContain(
       profile === 'rhea' ? 'rounded-[var(--pui-radius-2xl)]' : 'rounded-[var(--pui-radius-4xl)]'
@@ -152,8 +156,8 @@ it('projects opt-in family action paint without changing default Surface/Text re
     expect(tokens(text)).not.toContain('leading-normal');
     expect(surface.getAttribute('role')).not.toBe('button');
   }
-  setElementProps(surface, {});
-  setElementProps(text, {});
+  surface.setProps({});
+  text.setProps({});
   await flush();
   expect(tokens(surface)).toContain('rounded-xl');
   expect(tokens(surface)).not.toContain('rounded-[var(--pui-radius-4xl)]');
@@ -162,14 +166,10 @@ it('projects opt-in family action paint without changing default Surface/Text re
 });
 
 it('keeps ordinary pressed navigation stationary while preserving explicit action feedback', async () => {
-  if (!customElements.get(shadcnSurface.name)) AdaptToWebComponent(shadcnSurface);
-  const surface = document.createElement(shadcnSurface.name);
-  owned.push(surface);
-  document.body.append(surface);
-  const tokens = () => (surface.getAttribute('data-pui-style') ?? '').split(/\s+/);
+  const surface = mount('wc-site-shadcn-surface', ShadcnSurfaceRoot);
+  const tokens = () => [...surface.classList];
   for (const kind of ['sidebar', 'toc', 'nav', 'text'] as const) {
-    setElementProps(
-      surface,
+    surface.setProps(
       linkSurfaceProps('shadcn', kind, 'minimal', {
         hovered: true,
         pressed: true,
@@ -183,15 +183,15 @@ it('keeps ordinary pressed navigation stationary while preserving explicit actio
     expect(tokens()).toContain('forced-colors-focus-outline');
   }
   for (const styleProfile of ['rhea', 'luma'] as const) {
-    setElementProps(surface, shadcnActionAppearance({ styleProfile, pressed: true }).surface);
+    surface.setProps(shadcnActionAppearance({ styleProfile, pressed: true }).surface);
     await flush();
     expect(tokens()).toContain('translate-y-px');
     expect(tokens()).not.toContain('shadow-none');
-    setElementProps(surface, shadcnActionAppearance({ styleProfile, pressed: false }).surface);
+    surface.setProps(shadcnActionAppearance({ styleProfile, pressed: false }).surface);
     await flush();
     expect(tokens()).not.toContain('translate-y-px');
   }
-  setElementProps(surface, { pressed: true, elevation: 'raised' });
+  surface.setProps({ pressed: true, elevation: 'raised' });
   await flush();
   expect(tokens()).toContain('shadow-sm');
   expect(tokens()).not.toContain('translate-y-px');
@@ -200,15 +200,12 @@ it('keeps ordinary pressed navigation stationary while preserving explicit actio
 
 for (const styleProfile of ['rhea', 'luma'] as const) {
   it(`ships every public ${styleProfile} Button size and wrap branch in the actual generated preset`, async () => {
-    if (!customElements.get(shadcnButton.name)) AdaptToWebComponent(shadcnButton);
-    const button = document.createElement(shadcnButton.name);
-    owned.push(button);
-    document.body.append(button);
+    const button = mount('wc-site-shadcn-button', ShadcnButton);
     for (const size of ['default', 'sm', 'lg', 'icon', 'icon-compact'] as const) {
       for (const wrap of [false, true]) {
-        setElementProps(button, { styleProfile, size, wrap });
+        button.setProps({ styleProfile, size, wrap });
         await flush();
-        const active = (button.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+        const active = [...button.classList];
         expect(active.length).toBeGreaterThan(0);
         expect(
           active.filter((token) => !SHADCN_STYLE_TOKENS.includes(token)),

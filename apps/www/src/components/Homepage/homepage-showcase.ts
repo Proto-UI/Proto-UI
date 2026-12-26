@@ -377,7 +377,8 @@ export function createHomepageShowcase(
             const element = refs[ref]!;
             const CustomEventType = element.ownerDocument.defaultView!.CustomEvent;
             const listener = (event: Event) => {
-              if (event instanceof CustomEventType) deliver(event.detail);
+              if (event instanceof CustomEventType && event.target === element)
+                deliver(event.detail);
             };
             element.addEventListener(event, listener);
             cleanups.push(() => element.removeEventListener(event, listener));

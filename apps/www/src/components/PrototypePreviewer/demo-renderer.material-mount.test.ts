@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
+import { LiquidGlassButton } from '../../generated/compiled/wc/liquid-glass-button';
 import { renderDemo } from './demo-renderer';
 import type { DemoSpec } from './demo-types';
 import { loadPrototypes } from './prototype-modules';
@@ -53,6 +54,37 @@ function demo(boxed = true): DemoSpec {
     root: boxed ? { kind: 'box', children: [button('one'), button('two')] } : button('one'),
   };
 }
+it.each([false, true])(
+  'WC chooses the active material sink per Button instance (scene first=%s)',
+  async (sceneFirst) => {
+    const scene = scope();
+    const plain = document.createElement('div');
+    document.body.append(plain);
+    for (const host of sceneFirst ? [scene.host, plain] : [plain, scene.host]) {
+      const result = await renderDemo({
+        runtime: 'wc',
+        automaticMaterialScene: false,
+        host,
+        demo: demo(false),
+      });
+      cleanups.push(result.destroy);
+    }
+    const native = plain.querySelector<HTMLElement>('[data-demo-ref="one"]')!;
+    const material = scene.host.querySelector<HTMLElement>('[data-demo-ref="one"]')!;
+    expect(native).toBeInstanceOf(LiquidGlassButton);
+    expect(native.getAttribute('role')).toBe('button');
+    expect(material.localName).not.toBe(native.localName);
+    await vi.waitFor(() => expect(scene.allocations).toHaveLength(1));
+    const allocation = scene.allocations[0]!;
+    expect(allocation.host).toBe(material);
+    await vi.waitFor(() => expect(allocation.frames[0]?.material.slot?.version).toBe(2));
+    releaseHostMount(scene.host);
+    await vi.waitFor(() => expect(allocation.release).toHaveBeenCalledTimes(1));
+    expect(allocation.release).toHaveBeenCalledWith(allocation.frames[0]!.view);
+    expect(native.isConnected).toBe(true);
+  }
+);
+
 describe('Vue2 formal Previewer material mount ancestry', () => {
   it.each([false, true])(
     'acquires each real Button sink at its first connected commit (boxed=%s)',

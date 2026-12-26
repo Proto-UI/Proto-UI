@@ -1,3 +1,5 @@
+import type { FocusRequestOptions } from '@proto.ui/core';
+import type { BaseButton } from '../generated/compiled/wc/base-button';
 import { isPreviewCandidate, readPreviewSource } from './documentation-image-source';
 import { imageContainRect, imageOriginTransform } from './documentation-image-geometry';
 import {
@@ -14,7 +16,7 @@ import {
 } from './documentation-image-controls';
 
 type Enhancement = {
-  trigger: PreviewControl;
+  trigger: BaseButton;
   original: Element;
   surface: PreviewControl;
   mediaSurface: PreviewControl;
@@ -94,7 +96,7 @@ function isExcludedPreviewMutation(record: MutationRecord): boolean {
 }
 
 /** Media selection/loading is application data. PUI owns modal presence,
- * dismissal, keyboard activation, focus scope/restoration and transition clocks.
+ * dismissal, keyboard activation, the focus scope and transition clocks.
  */
 export function mountDocumentationImagePreview(host: HTMLElement): () => void {
   registerPreviewControls();
@@ -138,6 +140,7 @@ export function mountDocumentationImagePreview(host: HTMLElement): () => void {
   let image: HTMLImageElement;
   let status: HTMLElement;
   let activeItem: Enhancement | null = null;
+  let openedFromFocus = false;
   let sourceSize = { width: 0, height: 0 };
   let originWasUnavailable = false;
 
@@ -292,11 +295,15 @@ export function mountDocumentationImagePreview(host: HTMLElement): () => void {
     status = doc.createElement('p');
     status.className = 'docs-image-status';
     status.hidden = true;
-    status.setAttribute('role', 'status');
+    const statusRegion = makePreviewControl(family, 'liveRegion', {
+      politeness: 'polite',
+      atomic: true,
+    });
     const statusText = makePreviewControl(family, 'text', { size: 'base', tone: 'inherit' });
     statusText.dataset.docsImageStatusText = '';
     statusText.textContent = labels.error;
-    status.append(statusText);
+    statusRegion.append(statusText);
+    status.append(statusRegion);
     contentSurface.append(title, description, image, status, close);
     root.append(mask, content);
     host.append(root);
@@ -304,18 +311,49 @@ export function mountDocumentationImagePreview(host: HTMLElement): () => void {
     bindPreviewSurface(content, contentSurface, 'transitionState', renderOptions.signal);
     motion();
     theme();
+    // The compiled thumbnail is outside the adapter's logical focus registry.
+    // Use Dialog's accepted dismissal reason, including Escape and outside press.
+    let returnReason: FocusRequestOptions['reason'];
+    root.addEventListener(
+      'openChange',
+      (event) => {
+        if (event.target !== root || !(event instanceof CustomEvent)) return;
+        returnReason = event.detail.open ? undefined : (event.detail.focusReason ?? 'programmatic');
+      },
+      renderOptions
+    );
     content.addEventListener(
       'beforeLeave',
-      () => {
-        openRequest++;
+      (event) => {
+        if (event.target !== content) return;
+        const request = ++openRequest;
         geometry();
+        if (!openedFromFocus || !activeItem) return;
+        const { trigger, media } = activeItem;
+        // Dialog deactivates its trap after starting the leave. Hand focus back
+        // after that dispatch, independently of the visual transition duration.
+        queueMicrotask(() => {
+          if (
+            epoch !== generation ||
+            request !== openRequest ||
+            !returnReason ||
+            root.getExposes?.().open?.get?.() ||
+            !trigger.isConnected ||
+            !trigger.contains(media)
+          )
+            return;
+          const focused = doc.activeElement;
+          if (!focused || focused === doc.body || content.contains(focused))
+            trigger.focusSelf({ reason: returnReason, preventScroll: true });
+        });
       },
       renderOptions
     );
     content.addEventListener(
       'afterLeave',
-      () => {
-        if (epoch !== generation || root.getExposes?.().open?.get?.()) return;
+      (event) => {
+        if (event.target !== content || epoch !== generation || root.getExposes?.().open?.get?.())
+          return;
         restoreOrigin();
         activeItem = null;
         image.removeAttribute('src');
@@ -364,6 +402,7 @@ export function mountDocumentationImagePreview(host: HTMLElement): () => void {
     releaseSource();
     restoreOrigin();
     activeItem = item;
+    openedFromFocus = doc.activeElement === item.trigger;
     sourceSize = { width: source.width, height: source.height };
     originWasUnavailable = false;
     const previousImage = image;
@@ -447,7 +486,7 @@ export function mountDocumentationImagePreview(host: HTMLElement): () => void {
             legacy.querySelector('a,button,input,select,textarea'))
         )
           continue;
-        const trigger = makePreviewControl(family, 'imageTrigger');
+        const trigger = makePreviewControl(family, 'imageTrigger') as BaseButton;
         const surface = makePreviewControl(family, 'surface', {
           variant: 'transparent',
           radius: 'sm',
@@ -490,9 +529,9 @@ export function mountDocumentationImagePreview(host: HTMLElement): () => void {
         trigger.addEventListener(
           'click',
           (event) => {
-            if (event instanceof CustomEvent) void open(item);
+            if (event.target === trigger && event instanceof CustomEvent) void open(item);
           },
-          renderOptions
+          { signal: binding.signal }
         );
       }
     }

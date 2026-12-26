@@ -1,0 +1,104 @@
+import { stripTypeScriptTypes } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { COMPILED_WC_DIR, LINKED_WC_ENTRIES } from './compiled-components-manifest.mjs';
+
+const root = fileURLToPath(new URL('../../..', import.meta.url));
+const generator = new URL('./generate-compiled-components.mjs', import.meta.url);
+const virtual = 'virtual:proto-ui/wc/';
+const shared = `\0${virtual}shared/`;
+const normalize = (file) => file.split(path.sep).join('/');
+
+/** Keep the public path and types of each checked-in part. Additional Content
+ * modules exist only in the linked graph and have explicit virtual entries. */
+export function compiledWcPlugin() {
+  const components = new Map();
+  const virtualIds = new Map();
+  for (const entry of LINKED_WC_ENTRIES) {
+    if ('surface' in entry) {
+      components.set(normalize(path.resolve(root, COMPILED_WC_DIR, `${entry.id}.ts`)), entry.id);
+    } else {
+      const specifier = virtual + entry.id;
+      const id = `\0${specifier}.js`;
+      virtualIds.set(specifier, id);
+      components.set(id, entry.id);
+    }
+  }
+
+  let pending;
+  let server;
+  const watched = new Set();
+  const loaded = new Set();
+
+  async function compile() {
+    const { planWebsiteComponents } = await import(generator.href);
+    const { parts, modules } = await planWebsiteComponents((file) =>
+      watched.add(normalize(file))
+    ).finally(() => {
+      // Vite treats load-hook addWatchFile paths as browser imports. The compiler
+      // also tracks absent resolution candidates, so watch the closure directly.
+      server?.watcher.add([...watched]);
+    });
+    const imports = new Map();
+    const declarations = new Map();
+    for (const module of modules) {
+      const id = `${shared}${module.name}.js`;
+      imports.set(module.specifier, id);
+      declarations.set(id, module.text);
+    }
+    return { parts, imports, declarations };
+  }
+
+  async function graph() {
+    const current = (pending ??= compile());
+    try {
+      const result = await current;
+      return current === pending ? result : graph();
+    } catch (error) {
+      if (current === pending) pending = undefined;
+      throw error;
+    }
+  }
+
+  return {
+    name: 'proto-ui-compiled-wc',
+    enforce: 'pre',
+    configureServer(value) {
+      server = value;
+    },
+    async resolveId(source, importer) {
+      if (virtualIds.has(source)) return virtualIds.get(source);
+      if (!components.has(importer) || !source.startsWith('./')) return null;
+      return (await graph()).imports.get(source) ?? null;
+    },
+    async load(id) {
+      const part = components.get(id);
+      if (!part && !id.startsWith(shared)) return null;
+      loaded.add(id);
+      try {
+        const { parts, declarations } = await graph();
+        const text = part ? parts.get(part)?.() : declarations.get(id);
+        if (text === undefined) this.error(`Missing compiled website module ${id}`);
+        // Vite's TypeScript transform excludes null-prefixed virtual IDs.
+        return id.startsWith('\0') ? stripTypeScriptTypes(text) : text;
+      } finally {
+        if (!server && this.meta.watchMode) {
+          for (const file of watched) this.addWatchFile(file);
+        }
+      }
+    },
+    watchChange(file) {
+      if (!watched.has(normalize(file))) return;
+      pending = undefined;
+      watched.clear();
+      if (!server) return;
+      // Custom-element constructors cannot be redefined in an existing document.
+      const seen = new Set();
+      for (const id of loaded) {
+        const mod = server.moduleGraph.getModuleById(id);
+        if (mod) server.moduleGraph.invalidateModule(mod, seen);
+      }
+      server.ws.send({ type: 'full-reload' });
+    },
+  };
+}

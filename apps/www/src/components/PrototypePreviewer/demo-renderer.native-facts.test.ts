@@ -422,7 +422,7 @@ describe.each(['apps/www/package.json', 'packages/adapters/react/package.json'])
       const host = document.createElement('div');
       document.body.append(host);
       const owner = createCopyController({ readText: () => 'source', writeText: async () => {} });
-      const demo = createCopyCommandDemo(host, owner, 'react', 'shadcn', () => true);
+      const demo = createCopyCommandDemo(host, owner, 'shadcn', () => true);
       // Do not let the later Copy effect repair the initial renderer mistake.
       demo.setup = ({ refs, api }) => {
         expect(

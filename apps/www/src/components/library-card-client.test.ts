@@ -1,5 +1,6 @@
 import { initLibraryLiquidCardCandidate } from './library-liquid-card-client';
 import { describe, it, expect } from 'vitest';
+import { setElementProps } from '@proto.ui/adapter-web-component';
 import { initLibraryCards } from './library-card-client';
 import { snapshotLibraryPart } from './library-card-snapshot';
 import { renderSnapshotTokenCss } from './snapshot-prototype-style';
@@ -64,6 +65,12 @@ it('hands the serialized Library style contribution to the live Surface before n
   expect(rendered.hasAttribute('data-library-style-seed')).toBe(false);
   expect(rendered.firstElementChild).toBe(child);
   expect(link.getAttribute('href')).toBe('/liquid-glass/');
+  setElementProps(rendered, { ...props, radius: 'none' });
+  link.dispatchEvent(new Event('pointerleave'));
+  await flush();
+  expect(rendered.getAttribute('data-pui-style')).toContain('rounded-none');
+  expect(rendered.getAttribute('data-pui-style')).not.toContain('rounded-full');
+  expect(rendered.firstElementChild).toBe(child);
   release();
   owner.remove();
   await flush();
@@ -128,6 +135,72 @@ it('retains the serialized public Rhea action through native facts, cleanup and 
   await flush();
 });
 describe('real library card enhancement', () => {
+  it.each(['shadcn', 'brutalist'] as const)(
+    'publishes live %s card density to every section without reseeding on reconnect',
+    async (family) => {
+      const owner = document.createElement('article');
+      const release = initLibraryCards(owner);
+      const card = document.createElement(`wc-library-${family}-card`) as
+        | ShadcnCardRoot
+        | BrutalistCardRoot;
+      card.dataset.libraryProps = JSON.stringify(
+        family === 'shadcn' ? { styleProfile: 'luma', size: 'default' } : { size: 'default' }
+      );
+      const parts = ['header', 'content', 'footer'].map((part) => {
+        const section = document.createElement(`wc-library-${family}-${part}`);
+        card.append(section);
+        return section;
+      });
+      const anchor = document.createElement('a');
+      anchor.href = '/docs/';
+      anchor.textContent = 'Documentation';
+      parts[1]!.append(anchor);
+      owner.append(card);
+      const assertSections = async (padding: string) => {
+        await flush();
+        for (const section of parts) {
+          expect(paintedClasses(section).filter((token) => token.startsWith('px-'))).toEqual([
+            padding,
+          ]);
+          expect(section.parentElement).toBe(card);
+        }
+        expect(card.querySelector('[data-pui-root]')).toBeNull();
+        expect(card.querySelector('a')).toBe(anchor);
+        expect(anchor.getAttribute('href')).toBe('/docs/');
+      };
+      const html = document.documentElement;
+      const previousTheme = html.getAttribute('data-theme');
+      try {
+        document.body.append(owner);
+        await assertSections('px-6');
+        card.size = 'sm';
+        await assertSections('px-4');
+        owner.remove();
+        await flush();
+        document.body.append(owner);
+        await assertSections('px-4');
+        card.size = 'default';
+        if (family === 'shadcn') {
+          expect(card).toBeInstanceOf(ShadcnCardRoot);
+          (card as ShadcnCardRoot).styleProfile = 'rhea';
+          await assertSections('px-5');
+          html.dataset.theme = 'dark';
+          await expect.poll(() => paintedClasses(card)).toContain('ring-foreground/10');
+          html.dataset.theme = 'light';
+          await expect.poll(() => paintedClasses(card)).toContain('ring-foreground/5');
+          expect(paintedClasses(card)).not.toContain('ring-foreground/10');
+          (card as ShadcnCardRoot).styleProfile = 'luma';
+        } else expect(card).toBeInstanceOf(BrutalistCardRoot);
+        await assertSections('px-6');
+      } finally {
+        release();
+        owner.remove();
+        if (previousTheme === null) html.removeAttribute('data-theme');
+        else html.setAttribute('data-theme', previousTheme);
+        await flush();
+      }
+    }
+  );
   it.each(Object.keys(libraryCardPrototypes) as LibraryPart[])(
     'keeps server/client tokens and exact native children for %s',
     async (part) => {
@@ -256,7 +329,55 @@ it('observes native focus and pointer state without owning navigation, and relea
   owner.remove();
 });
 
-it('keeps the candidate native action recipe when projecting native facts', async () => {
+it('preserves live compiled action inputs across overlapping scopes and stale releases', async () => {
+  const owner = document.createElement('article');
+  const link = document.createElement('a');
+  link.href = '/brutalist/';
+  link.dataset.libraryAction = '';
+  const surface = document.createElement('wc-library-brutalist-surface') as BrutalistSurfaceRoot;
+  surface.dataset.libraryPart = 'brutalist-surface';
+  surface.dataset.libraryProps = JSON.stringify(librarySurfaceProps);
+  const child = document.createTextNode('Browse');
+  surface.append(child);
+  link.append(surface);
+  owner.append(link);
+  document.body.append(owner);
+  const outer = initLibraryCards(document);
+  const inner = initLibraryCards(owner);
+  const live = link.querySelector<BrutalistSurfaceRoot>('[data-library-part]')!;
+  try {
+    expect(live).toBeInstanceOf(BrutalistSurfaceRoot);
+    live.radius = 'full';
+    live.variant = 'transparent';
+    outer();
+    link.dispatchEvent(new Event('pointerenter'));
+    await flush();
+    expect(live.hovered).toBe(true);
+    expect(live.variant).toBe('transparent');
+    expect(paintedClasses(live)).toContain('rounded-full');
+    inner();
+    expect(live.hovered).toBe(false);
+    const again = initLibraryCards(owner);
+    try {
+      inner();
+      link.dispatchEvent(new Event('pointerenter'));
+      expect(live.hovered).toBe(true);
+      expect(live.firstChild).toBe(child);
+    } finally {
+      again();
+    }
+    expect(live.radius).toBe('full');
+    expect(live.variant).toBe('transparent');
+    expect(live.hovered).toBe(false);
+  } finally {
+    outer();
+    inner();
+    owner.remove();
+    await flush();
+  }
+});
+
+it('keeps the candidate native action recipe when the ordinary gallery registers first', async () => {
   const owner = document.createElement('article'),
     link = document.createElement('a');
   link.href = '/liquid-glass/';
@@ -273,6 +394,7 @@ it('keeps the candidate native action recipe when projecting native facts', asyn
   link.append(surface);
   owner.append(link);
   document.body.append(owner);
+  const releaseGallery = initLibraryCards(owner);
   const release = initLibraryLiquidCardCandidate(owner);
   await flush();
   const rendered = link.querySelector<HTMLElement>('wc-library-liquid-optical-surface')!;
@@ -287,6 +409,7 @@ it('keeps the candidate native action recipe when projecting native facts', asyn
   expect(rendered.hasAttribute('role')).toBe(false);
   expect(link.getAttribute('href')).toBe('/liquid-glass/');
   release();
+  releaseGallery();
   owner.remove();
   await flush();
 });

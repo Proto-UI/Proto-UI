@@ -24,7 +24,6 @@ export function contentsCommandParticipant(header: HTMLElement) {
   const fallback = root?.querySelector<HTMLButtonElement>('[data-site-contents-fallback]');
   if (!root || !mount || !fallback) return null;
   const document = root.ownerDocument;
-  const view = document.defaultView!;
   const navigation = siteContentsNavigation(document)!;
   const owner = `site-contents-${++serial}`;
   const label = root.dataset.contentsLabel || 'Page contents';
@@ -55,7 +54,7 @@ export function contentsCommandParticipant(header: HTMLElement) {
       subscribers.forEach((paint) => paint());
     },
     async materialize(request: ProjectionScopeMaterializeRequest, namespace = 'docs') {
-      const { projectionFamilyId: family, runtimeId: runtime } = request.selection;
+      const { projectionFamilyId: family } = request.selection;
       if (family !== 'shadcn' && family !== 'brutalist' && family !== 'duostrap')
         throw new Error('Contents command family is unavailable');
       const origin = document.activeElement;
@@ -108,14 +107,14 @@ export function contentsCommandParticipant(header: HTMLElement) {
               button.title = label;
               let live = true;
               let queued = false;
+              const canActivate = () => live && button.isConnected && isActive();
               const activate = () => {
-                // Leave the WC dispatch stack before focusing or updating peers.
+                if (!canActivate()) return;
+                // Leave the dispatch stack before focusing or updating peers.
+                // A lock or a replacement during dispatch revokes the request.
                 queueMicrotask(() => {
-                  if (live && isActive()) navigation.toggle();
+                  if (canActivate()) navigation.toggle();
                 });
-              };
-              const click = (event: Event) => {
-                if (event instanceof view.CustomEvent) activate();
               };
               const paint = () => {
                 if (queued) return;
@@ -126,7 +125,7 @@ export function contentsCommandParticipant(header: HTMLElement) {
                   context.api.setProps('contents-command', {
                     ...props,
                     disabled,
-                    ...(runtime === 'wc' ? {} : { onClick: activate }),
+                    onClick: activate,
                   });
                 });
               };
@@ -134,13 +133,11 @@ export function contentsCommandParticipant(header: HTMLElement) {
                 if (document.activeElement !== button)
                   context.api.call('contents-command', 'focusSelf');
               });
-              if (runtime === 'wc') button.addEventListener('click', click);
               subscribers.add(paint);
               paint();
               return () => {
                 live = false;
                 subscribers.delete(paint);
-                button.removeEventListener('click', click);
                 unbind();
               };
             },

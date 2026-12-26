@@ -1,6 +1,15 @@
 import { setElementProps } from '@proto.ui/adapter-web-component';
 import type { RuntimeAPI } from './ids';
-import { ensurePreviewWcRegistered } from '../wc-registry';
+import { findPreviewMaterialProvider } from '../preview-material-provider';
+import { createWcDemoCallbacks } from '../renderers/wc';
+import { revokeFailedDemoRender, runCleanupSteps } from '../renderers/shared';
+import {
+  applyCompiledPreviewWcProps,
+  clearCompiledPreviewWcSurface,
+  ensurePreviewAdapterRegistered,
+  ensurePreviewWcRegistered,
+  usesCompiledWc,
+} from '../wc-registry';
 import { claimHostMount, releaseHostMount } from './host-mount';
 
 export const runtime: RuntimeAPI = {
@@ -9,17 +18,46 @@ export const runtime: RuntimeAPI = {
 
   async mount(host, prototype, options) {
     const lease = claimHostMount(host);
-
-    // 为预览器中的 WC 添加前缀，避免与其他 runtime 冲突
-    const wcName = ensurePreviewWcRegistered(prototype.name, prototype as any);
-
-    const el = document.createElement(wcName);
-    // 传递 props
-    if (options?.props) {
-      setElementProps(el, options.props);
+    try {
+      const id = prototype.name;
+      const compiled = usesCompiledWc(
+        { kind: 'proto', prototypeId: id },
+        { material: !!findPreviewMaterialProvider(host) }
+      );
+      const tag = compiled
+        ? ensurePreviewWcRegistered(id)
+        : ensurePreviewAdapterRegistered(id, prototype);
+      const el = host.ownerDocument.createElement(tag);
+      const callbacks = createWcDemoCallbacks(lease.isCurrent);
+      if (
+        !lease.commit(() =>
+          runCleanupSteps([
+            () => callbacks.dispose(),
+            () => clearCompiledPreviewWcSurface(el),
+            () => el.remove(),
+          ])
+        )
+      )
+        return;
+      const props = { ...options?.props };
+      callbacks.patch(el, props);
+      if (!lease.isCurrent()) return;
+      if (compiled) {
+        const { surfaceClassName, surfaceStyle, instanceAssociations } = props;
+        applyCompiledPreviewWcProps(
+          el,
+          id,
+          props,
+          { surfaceClassName, surfaceStyle },
+          instanceAssociations
+        );
+      } else {
+        setElementProps(el, props);
+      }
+      if (lease.isCurrent()) host.appendChild(el);
+    } catch (error) {
+      revokeFailedDemoRender(lease, error);
     }
-    if (!lease.commit(() => el.remove())) return;
-    host.appendChild(el);
   },
   unmount(host) {
     releaseHostMount(host);

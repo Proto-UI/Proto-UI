@@ -495,6 +495,9 @@ describe('Homepage page-owned runtime', () => {
       const before = toggle.mock.calls.length;
       if (runtime === 'wc') {
         button.dispatchEvent(new MouseEvent('click'));
+        const nested = document.createElement('span');
+        button.append(nested);
+        nested.dispatchEvent(new CustomEvent('click', { bubbles: true }));
         expect(toggle).toHaveBeenCalledTimes(before);
         button.dispatchEvent(new CustomEvent('click'));
       } else setProps.mock.calls[0]![1].onClick();

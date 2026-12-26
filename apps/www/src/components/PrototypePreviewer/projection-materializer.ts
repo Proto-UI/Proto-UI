@@ -1,6 +1,7 @@
 import { loadDemo } from './demo-modules';
 import { prepareDemoRuntime, renderDemo } from './demo-renderer';
-import { collectPrototypeIds, type DemoSpec } from './demo-types';
+import type { DemoSpec } from './demo-types';
+import { previewPrototypeIds } from './wc-registry';
 import {
   createProjectionComposition,
   PROJECTION_FOCUS_KEYS,
@@ -399,8 +400,7 @@ async function prepareProjectionCandidate(
     eventGateOpen: false,
   });
 
-  const prototypeIds = new Set<string>();
-  collectPrototypeIds(composition.demo.root, prototypeIds);
+  const prototypeIds = previewPrototypeIds(composition.demo.root, runtimeId);
   await Promise.all([loadPrototypes(Array.from(prototypeIds)), prepareDemoRuntime(runtimeId)]);
   // Shared dependency completion can otherwise start every independent
   // framework render in the same foreground turn.

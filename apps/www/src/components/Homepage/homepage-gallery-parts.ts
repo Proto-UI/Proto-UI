@@ -1,12 +1,12 @@
 import { shadcnCheckboxDemoChildren } from '../PrototypePreviewer/shadcn-checkbox-composition';
 import {
   appendHomepageGalleryActivityBars,
-  appendHomepageGalleryGlyph,
   appendHomepageGalleryMiniBars,
   appendHomepageGalleryQrMatrix,
   appendHomepageGallerySampleBars,
   homepageBarHeight,
   homepageGalleryIcon,
+  prepareHomepageGalleryGlyph,
   renderHomepageGalleryAreaChart,
   type GalleryCardOptions,
   type HomepageGalleryIcon,
@@ -49,7 +49,7 @@ export function createHomepageGalleryParts(
   const icon = (name: HomepageGalleryIcon, size = 16, ref?: string): DemoNode => {
     const slotRef = ref ?? `gallery-icon-${registeredIcons.length}-${name}`;
     registeredIcons.push({ ref: slotRef, name, size });
-    return homepageGalleryIcon(name, slotRef);
+    return homepageGalleryIcon(name, slotRef, size);
   };
   const box = (
     className: string,
@@ -1170,7 +1170,10 @@ export function createHomepageGalleryParts(
         if (runtime === 'wc') {
           const node = context.refs[ref]!;
           const listener = (event: Event) => {
-            if (event instanceof context.host.ownerDocument.defaultView!.CustomEvent)
+            if (
+              event.target === node &&
+              event instanceof node.ownerDocument.defaultView!.CustomEvent
+            )
               deliver(event.detail);
           };
           node.addEventListener(name, listener);
@@ -1221,7 +1224,7 @@ export function createHomepageGalleryParts(
       };
       for (const entry of registeredIcons) {
         const slot = context.refs[entry.ref];
-        if (slot) appendHomepageGalleryGlyph(slot, entry.name, entry.size);
+        if (slot) prepareHomepageGalleryGlyph(slot, entry.name, entry.size);
       }
       const chartSlot = context.refs['gallery-rhythm-bars'];
       if (chartSlot) appendHomepageGallerySampleBars(chartSlot);

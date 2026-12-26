@@ -1,4 +1,5 @@
 ---
+import { compiledLucideExports } from './StaticLucideIcon.manifest';
 import { LUCIDE_FILE_TEXT_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/file-text';
 import { LUCIDE_FILE_COG_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/file-cog';
 import { LUCIDE_FILE_BRACES_SHAPE_FACTORY } from '@proto.ui/prototypes-lucide/icons/file-braces';
@@ -63,6 +64,7 @@ const factories = {
 } satisfies Record<PreviewIconName, (svg: never) => unknown>;
 
 const { name, size = '1.65rem', inline = false } = Astro.props as Props;
+const componentName = compiledLucideExports.get(name);
 const shape = (tag: ShapeTag) => (attrs: ShapeAttrs) => ({ tag, attrs });
 const svgFactories = {
   path: shape('path'),
@@ -80,25 +82,62 @@ const nodes = (Array.isArray(generatedNodes) ? generatedNodes : [generatedNodes]
 }>;
 ---
 
-<svg
+<span
   class:list={['static-lucide-icon', { 'static-lucide-icon--inline': inline }]}
   style={{ '--static-lucide-icon-size': size }}
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
+  data-static-lucide={componentName ? name : undefined}
+  data-static-lucide-export={componentName}
   aria-hidden="true"
-  focusable="false"
 >
-  {
-    nodes.map((node) => {
-      const Shape = node.tag;
-      return <Shape {...node.attrs} />;
-    })
-  }
-</svg>
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    {
+      nodes.map((node) => {
+        const Shape = node.tag;
+        return <Shape {...node.attrs} />;
+      })
+    }
+  </svg>
+</span>
+
+<script>
+  import { createCompiledLucideIcon } from './StaticLucideIcon.client';
+
+  const requested = new WeakMap<HTMLElement, number>();
+  let page = 0;
+  const enhance = () => {
+    const epoch = page;
+    for (const host of document.querySelectorAll<HTMLElement>('[data-static-lucide]')) {
+      if (requested.get(host) === epoch) continue;
+      const original = host.firstElementChild;
+      const { staticLucide, staticLucideExport } = host.dataset;
+      if (!staticLucide || !staticLucideExport || original?.localName !== 'svg') continue;
+      requested.set(host, epoch);
+      void createCompiledLucideIcon(host.ownerDocument, staticLucide, staticLucideExport)
+        .then((icon) => {
+          if (epoch !== page || !host.isConnected || original.parentElement !== host) return;
+          icon.style.display = 'contents';
+          original.replaceWith(icon);
+        })
+        .catch((error) => {
+          if (epoch === page) console.error('[StaticLucideIcon]', staticLucide, error);
+        });
+    }
+  };
+  enhance();
+  document.addEventListener('astro:page-load', enhance);
+  document.addEventListener('astro:before-swap', () => {
+    page++;
+  });
+</script>
 
 <style>
   .static-lucide-icon {
@@ -110,5 +149,10 @@ const nodes = (Array.isArray(generatedNodes) ? generatedNodes : [generatedNodes]
   .static-lucide-icon--inline {
     display: inline-block;
     vertical-align: -0.125em;
+  }
+  .static-lucide-icon :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 </style>
