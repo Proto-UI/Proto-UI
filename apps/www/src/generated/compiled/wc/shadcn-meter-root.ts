@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, obser
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { checkConstrainedNumber, fallbackInputs, omittedInput, presentInput, prevProp, readCallback, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
     readonly root: {};
     readonly label: {};
@@ -354,10 +354,10 @@ class ShadcnMeterRoot extends HTMLElement {
     #open(): ShadcnMeterRootView {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_meterParts, "root">("root", true);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_value, "ShadcnMeterRoot.value")),
             min: readFallbackNumber(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
             max: readFallbackNumber(this.#has_max, this.#in_max, prevProp($prev, "max"), 100),
@@ -367,7 +367,7 @@ class ShadcnMeterRoot extends HTMLElement {
             high: this.#in_high as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_high, "ShadcnMeterRoot.high")),
             optimum: this.#in_optimum as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_optimum, "ShadcnMeterRoot.optimum")),
             styleProfile: readFallbackEnum(this.#has_styleProfile, this.#in_styleProfile, prevProp($prev, "styleProfile"), "inherit", ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"]),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         const $owner = new LiveInputs($readInputs);
         let $renderInputs = $owner.read();
@@ -457,7 +457,7 @@ class ShadcnMeterRoot extends HTMLElement {
         };
         this.#provide1 = () => {
             const $inputs = $owner.read();
-            return shadcnStyleScope($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
+            return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx());
         };
         this.#provide0 = () => {
             const $inputs = $owner.read();
