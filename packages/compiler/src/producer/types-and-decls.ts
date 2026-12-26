@@ -8,7 +8,7 @@ import { PROTO_TARGETS } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import { TF, fail, pick, rejectAnatomy, type ProducerHost } from './context.ts';
 
-export function handleKindOf(host: ProducerHost, type: ts.Type): string | undefined {
+function handleKindOf(host: ProducerHost, type: ts.Type): string | undefined {
   const prop = host.checker
     .getPropertiesOfType(type)
     .find((item) => String(item.escapedName).startsWith('__@kind@'));
@@ -82,7 +82,7 @@ export function internNumberList(host: ProducerHost, source: IR.SourceSpan): IR.
   return internType(host, 'number-list', () => ({ kind: 'number-list', source }));
 }
 
-export function lowerObjectFields(
+function lowerObjectFields(
   host: ProducerHost,
   type: ts.Type,
   node: ts.Node,

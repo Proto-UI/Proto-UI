@@ -902,7 +902,7 @@ export function defOf(host: ProducerHost, comp: CompBuilder): object {
   );
 }
 
-export function defCall(
+function defCall(
   host: ProducerHost,
   comp: CompBuilder,
   path: string,
