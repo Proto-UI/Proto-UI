@@ -15,8 +15,9 @@ import {
 import { programRecords } from './frontend/program.ts';
 import type { ProgramRecord } from './frontend/types.ts';
 import {
-  collectSpecifiers,
   containsAccessor,
+  moduleSites,
+  type SetupBindings,
   transpileSetupModule,
 } from './producer/setup-modules.ts';
 
@@ -89,6 +90,12 @@ console = new Proxy({}, { get: () => () => undefined });
   code.prototype = Object.getPrototypeOf(code); Function = eval = code; }
 `;
 
+interface CompiledModule {
+  readonly fn: unknown;
+  readonly specifiers: ReadonlyMap<string, ts.StringLiteral>;
+  readonly sites: readonly ts.StringLiteral[];
+}
+
 export class SetupRun {
   /** Wall time, so it only ends a setup that never returns: a loaded machine can hold a valid one for seconds. */
   static limitMs = 30_000;
@@ -112,10 +119,7 @@ export class SetupRun {
     { exports: Record<string, unknown>; done?: boolean }
   >();
   private readonly transpiled: NonNullable<ProgramRecord['commonJsEs2022']>;
-  private readonly compiled = new Map<
-    ts.SourceFile,
-    { fn: unknown; specifiers: Map<string, ts.StringLiteral> }
-  >();
+  private readonly compiled = new Map<ts.SourceFile, CompiledModule>();
   private readonly ctx: vm.Context;
   private readonly globals: Set<string>;
   /** Realm-local errors distinguish author failures from compiler faults. */
@@ -332,7 +336,7 @@ export class SetupRun {
       let entry = this.compiled.get(sf);
       if (!entry && !isTrustedRuntimeImplementationSource(sf) && containsAccessor(sf))
         entry = this.compileModule(sf);
-      for (const ms of (entry?.specifiers ?? collectSpecifiers(sf)).values()) {
+      for (const ms of entry?.sites ?? moduleSites(sf)) {
         const dep = this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
         if (
           dep &&
@@ -345,11 +349,12 @@ export class SetupRun {
     visit(root);
   }
 
-  private compileModule(sf: ts.SourceFile) {
+  private compileModule(sf: ts.SourceFile): CompiledModule {
     const existing = this.compiled.get(sf);
     if (existing) return existing;
-    const specifiers = collectSpecifiers(sf);
-    const js = transpileSetupModule(sf, this.tagger, this.transpiled);
+    const bindings: SetupBindings = { specifiers: new Map() };
+    const sites = moduleSites(sf, bindings);
+    const js = transpileSetupModule(sf, this.tagger(bindings.aliases), this.transpiled);
     const fn: unknown = vm.runInContext(
       `(function (exports, require, module) {${js}\n})`,
       this.ctx,
@@ -357,7 +362,7 @@ export class SetupRun {
         filename: sf.fileName,
       }
     );
-    const entry = { fn, specifiers };
+    const entry = { fn, specifiers: bindings.specifiers, sites };
     this.compiled.set(sf, entry);
     return entry;
   }
@@ -389,6 +394,7 @@ export class SetupRun {
     this.mods.set(sf, mod);
     const require = this.fn((spec: string) => {
       const ms = specifiers.get(spec);
+      const request = ms?.text ?? spec;
       const dep = ms && this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
       if (
         dep?.fileName !== undefined &&
@@ -397,7 +403,7 @@ export class SetupRun {
       )
         return this.library;
       if (!dep || dep.isDeclarationFile)
-        throw this.raise('Error', `The compiler cannot run module ${spec}.`);
+        throw this.raise('Error', `The compiler cannot run module ${request}.`);
       const out = this.loadModule(dep),
         m = this.mods.get(dep)!;
       // An import cycle: until that module finishes, an export it has not set yet throws, as an ES binding would.
@@ -409,7 +415,7 @@ export class SetupRun {
                 return o[k as string];
               return this.refuse(
                 ms,
-                `${k} is read before ${spec} finishes initializing, in an import cycle.`
+                `${k} is read before ${request} finishes initializing, in an import cycle.`
               );
             },
           });
@@ -486,9 +492,10 @@ export class SetupRun {
     return [...out];
   }
 
-  private readonly tagger =
-    (ctx: ts.TransformationContext) =>
-    (sf: ts.SourceFile): ts.SourceFile => {
+  private tagger(
+    aliases?: ReadonlyMap<ts.StringLiteral, string>
+  ): ts.TransformerFactory<ts.SourceFile> {
+    return (ctx) => (sf) => {
       const hook = (name: string, id: number, ...a: ts.Expression[]) =>
         f.createCallExpression(f.createIdentifier(name), undefined, [
           f.createNumericLiteral(id),
@@ -546,6 +553,10 @@ export class SetupRun {
       const each = <T extends ts.Node>(x: T) => ts.visitEachChild(x, visit, ctx, nodes)!,
         sub = (x: ts.Node) => ts.visitNode(x, visit) as ts.Expression;
       const visit = (n: ts.Node): ts.Node => {
+        if (aliases && ts.isStringLiteral(n)) {
+          const alias = aliases.get(n);
+          if (alias !== undefined) return f.createStringLiteral(alias);
+        }
         if (
           (ts.isGetAccessor(n) || ts.isSetAccessor(n) || ts.isAutoAccessorPropertyDeclaration(n)) &&
           authoredAccessor(n)
@@ -616,4 +627,5 @@ export class SetupRun {
       };
       return f.updateSourceFile(sf, nodes(sf.statements, visit) as ts.NodeArray<ts.Statement>);
     };
+  }
 }
