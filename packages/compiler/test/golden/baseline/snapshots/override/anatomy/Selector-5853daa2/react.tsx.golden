@@ -13,8 +13,9 @@ interface SameParts_2 {
 const SameDomain = createContext<PartDomain<SameParts> | undefined>(undefined);
 const SameDomain_2 = createContext<PartDomain<SameParts_2> | undefined>(undefined);
 export interface SelectorProps {
+    readonly className?: string;
 }
-function Selector(_props: SelectorProps) {
+function Selector(props: SelectorProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $part_fam_0.attach(_root, $signal, {});
         $part_fam_1.attach(_root, $signal, {});
@@ -24,11 +25,14 @@ function Selector(_props: SelectorProps) {
     const [$part_fam_1] = useState(() => new PartParticipant<SameParts_2, "member">("member", false));
     const $inj_part_fam_1 = useContext(SameDomain_2);
     useLayoutEffect(() => $part_fam_1.bind($inj_part_fam_1), [$inj_part_fam_1]);
-    useRetainedInputs(undefined);
+    useRetainedInputs({
+        className: props.className
+    });
     return createElement(SameDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("div", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }));
 }
 export { Selector };

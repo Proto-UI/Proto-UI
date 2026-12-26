@@ -8,6 +8,7 @@ export interface PickerProps {
     readonly accept?: string;
     readonly multiple?: boolean;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onSelected?: (value: Data1) => void;
     readonly ref?: Ref<PickerHandle>;
 }
@@ -39,6 +40,7 @@ const Picker = forwardRef<PickerHandle, PickerProps>((props, ref) => {
         accept: accept,
         multiple: multiple,
         disabled: disabled,
+        className: props.className,
         $signal_selected: readCallback(props.onSelected, "Picker.onSelected")
     });
     const [$nativeControl] = useState(() => createFilePicker(true));
@@ -65,7 +67,8 @@ const Picker = forwardRef<PickerHandle, PickerProps>((props, ref) => {
         }
     }), [$owner], createElement("input", {
         ref: $bindView,
-        type: "file"
+        type: "file",
+        className: props.className
     }));
 });
 export { Picker };

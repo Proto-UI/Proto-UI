@@ -1,6 +1,7 @@
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { createElement, useState } from "react";
 export interface PanelProps {
+    readonly className?: string;
     readonly onBase?: (value: string) => void;
     readonly onSub?: (value: string) => void;
 }
@@ -14,10 +15,12 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function Panel(_props: PanelProps) {
-    readCallback(_props.onBase, "Panel.onBase");
-    readCallback(_props.onSub, "Panel.onSub");
+function Panel(props: PanelProps) {
+    readCallback(props.onBase, "Panel.onBase");
+    readCallback(props.onSub, "Panel.onSub");
     const [a] = useState<number>(() => 1);
-    return createElement("i", null, depthOf(3) > 2 ? "deep" : "shallow");
+    return createElement("i", {
+        className: props.className
+    }, depthOf(3) > 2 ? "deep" : "shallow");
 }
 export { Panel };

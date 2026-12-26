@@ -4,6 +4,7 @@ import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface PanelProps {
     readonly base?: number;
+    readonly className?: string;
     readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
     readonly ref?: Ref<PanelHandle>;
 }
@@ -17,7 +18,8 @@ export interface PanelHandle extends PanelProjection {
 const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     const base = Object.hasOwn(props, "base") ? readNumber(props.base, "Panel.base") : 1;
     const $owner = useRetainedInputs({
-        base: base
+        base: base,
+        className: props.className
     });
     const [first, set_first] = useState<number>(() => 0);
     const firstRef = useRef(first);
@@ -48,6 +50,7 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
         },
         apply: apply
     }), [$owner], createElement("span", {
+        className: props.className,
         style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             first: first,
             second: second

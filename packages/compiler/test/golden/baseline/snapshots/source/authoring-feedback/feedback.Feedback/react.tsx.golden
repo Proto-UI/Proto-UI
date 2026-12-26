@@ -3,9 +3,11 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type ReactNode, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface FeedbackProps {
+    readonly className?: string;
 }
 export interface WrapperProps {
     readonly label?: string;
+    readonly className?: string;
     readonly ref?: Ref<WrapperHandle>;
     readonly children?: ReactNode;
 }
@@ -14,15 +16,19 @@ export interface FixedProps {
     readonly strokeWidth?: number;
     readonly stroke?: string;
     readonly fill?: string;
+    readonly className?: string;
 }
 export interface DynamicProps {
     readonly name?: "curve" | "ring";
+    readonly className?: string;
 }
 export interface OnlyContentProps {
     readonly children?: ReactNode;
 }
-function Feedback(_props: FeedbackProps) {
-    return createElement("div", null, createElement(Wrapper, { key: "w" }), createElement(Fixed, { key: "f" }), createElement(Dynamic, { key: "d" }), createElement(OnlyContent, { key: "c" }));
+function Feedback(props: FeedbackProps) {
+    return createElement("div", {
+        className: props.className
+    }, createElement(Wrapper, { key: "w" }), createElement(Fixed, { key: "f" }), createElement(Dynamic, { key: "d" }), createElement(OnlyContent, { key: "c" }));
 }
 export { Feedback };
 export interface WrapperProjection {
@@ -30,10 +36,11 @@ export interface WrapperProjection {
 export interface WrapperHandle extends WrapperProjection {
     toggle(): ActionDispatch<void>;
 }
-const Wrapper = forwardRef<WrapperHandle, WrapperProps>((props, ref) => {
-    const label = Object.hasOwn(props, "label") ? readText(props.label, "Wrapper.label") : "before";
+const Wrapper = forwardRef<WrapperHandle, WrapperProps>((props_2, ref) => {
+    const label = Object.hasOwn(props_2, "label") ? readText(props_2.label, "Wrapper.label") : "before";
     const $owner_2 = useRetainedInputs({
-        label: label
+        label: label,
+        className: props_2.className
     });
     const [active, set_active] = useState<boolean>(() => false);
     const activeRef = useRef(active);
@@ -52,15 +59,15 @@ const Wrapper = forwardRef<WrapperHandle, WrapperProps>((props, ref) => {
     return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
         toggle: toggle
     }), [$owner_2], createElement("section", {
-        className: active ? "active" : ""
-    }, label, createElement("div", null, props.children), "after"));
+        className: [active ? "active" : "", props_2.className].filter(Boolean).join(" ")
+    }, label, createElement("div", null, props_2.children), "after"));
 });
 export { Wrapper };
-function Fixed(props_2: FixedProps) {
-    const size = Object.hasOwn(props_2, "size") ? readNumber(props_2.size, "Fixed.size") : 24;
-    const strokeWidth = Object.hasOwn(props_2, "strokeWidth") ? readNumber(props_2.strokeWidth, "Fixed.strokeWidth") : 2;
-    const stroke = Object.hasOwn(props_2, "stroke") ? readText(props_2.stroke, "Fixed.stroke") : "currentColor";
-    const fill = Object.hasOwn(props_2, "fill") ? readText(props_2.fill, "Fixed.fill") : "none";
+function Fixed(props_3: FixedProps) {
+    const size = Object.hasOwn(props_3, "size") ? readNumber(props_3.size, "Fixed.size") : 24;
+    const strokeWidth = Object.hasOwn(props_3, "strokeWidth") ? readNumber(props_3.strokeWidth, "Fixed.strokeWidth") : 2;
+    const stroke = Object.hasOwn(props_3, "stroke") ? readText(props_3.stroke, "Fixed.stroke") : "currentColor";
+    const fill = Object.hasOwn(props_3, "fill") ? readText(props_3.fill, "Fixed.fill") : "none";
     return createElement("svg", {
         viewBox: "0 0 24 24",
         width: size,
@@ -75,8 +82,8 @@ function Fixed(props_2: FixedProps) {
     }));
 }
 export { Fixed };
-function Dynamic(props_3: DynamicProps) {
-    const name = Object.hasOwn(props_3, "name") ? readEnum(props_3.name, ["curve", "ring"], "Dynamic.name") : "curve";
+function Dynamic(props_4: DynamicProps) {
+    const name = Object.hasOwn(props_4, "name") ? readEnum(props_4.name, ["curve", "ring"], "Dynamic.name") : "curve";
     return createElement("svg", {
         viewBox: "0 0 24 24",
         width: 18,
@@ -105,7 +112,7 @@ function Dynamic(props_3: DynamicProps) {
     })(name));
 }
 export { Dynamic };
-function OnlyContent(props_4: OnlyContentProps) {
-    return props_4.children;
+function OnlyContent(props_5: OnlyContentProps) {
+    return props_5.children;
 }
 export { OnlyContent };

@@ -17,6 +17,7 @@ interface RowsParts {
 const RowsDomain = createContext<PartDomain<RowsParts> | undefined>(undefined);
 export interface RowProps {
     readonly label?: string;
+    readonly className?: string;
     readonly onRelabel?: (value: string) => void;
     readonly styleProjection?: (projection: RowProjection) => CSSProperties;
     readonly ref?: Ref<RowHandle>;
@@ -45,6 +46,7 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "Row.label") : "";
     const $owner = useRetainedInputs({
         label: label,
+        className: props.className,
         $signal_relabel: readCallback(props.onRelabel, "Row.onRelabel")
     });
     const [disabled, set_disabled] = useState<boolean>(() => false);
@@ -122,6 +124,7 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
         locate: locate
     }), [$owner], createElement("span", {
         ref: $bindView,
+        className: props.className,
         style: readCallback(props.styleProjection, "Row.styleProjection")?.(Object.freeze({
             noticed: noticed,
             label: label,

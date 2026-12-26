@@ -5,6 +5,7 @@ const SHAREDId = Symbol();
 const SHARED = createNativeContext<Data6, typeof SHAREDId>(SHAREDId, "shared", $contextValue => readData6($contextValue, "Context \"shared\""), ($contextLeft, $contextRight) => sameData6($contextLeft, $contextRight));
 export { SHARED as SHARED };
 export interface SharedReadersProps {
+    readonly className?: string;
 }
 type Data0 = {
     readonly value: number;
@@ -75,9 +76,11 @@ function readData6($v: unknown, $o: string): Data6 {
 function sameData6(a: Data6, b: Data6): boolean {
     return sameData5(a.a, b.a) && sameData5(a.b, b.b);
 }
-function SharedReaders(_props: SharedReadersProps) {
+function SharedReaders(props: SharedReadersProps) {
     const context_shared = useRequiredContext(SHARED, "SharedReaders.shared");
     const context_sharedValue = useContextSnapshot(context_shared);
-    return createElement("div", null);
+    return createElement("div", {
+        className: props.className
+    });
 }
 export { SharedReaders };

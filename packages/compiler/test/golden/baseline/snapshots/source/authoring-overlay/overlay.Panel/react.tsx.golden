@@ -26,10 +26,12 @@ const Floating_partsDomain = createContext<PartDomain<Floating_partsParts> | und
 export interface PanelProps {
     readonly destination?: string;
     readonly exitMs?: number;
+    readonly className?: string;
     readonly onPositioned?: (value: Data2) => void;
     readonly children?: ReactNode;
 }
 export interface LabelProps {
+    readonly className?: string;
 }
 type Data2 = {
     readonly align: string;
@@ -105,6 +107,7 @@ function Panel(props: PanelProps) {
     const $owner = useRetainedInputs({
         destination: destination,
         exitMs: exitMs,
+        className: props.className,
         $signal_positioned: readCallback(props.onPositioned, "Panel.onPositioned"),
         context_open: context_open
     });
@@ -151,13 +154,15 @@ function Panel(props: PanelProps) {
         }
     }), $portalOwner ? createPortal(createElement("section", {
         ref: $bindView,
-        className: "layer"
+        className: ["layer", props.className].filter(Boolean).join(" ")
     }, ...(context_openValue || $presence.keepsContent(context_openValue) ? [createElement(Label, { key: "caption" }), props.children] : [])), $overlay.target($portalOwner)) : null);
 }
 export { Panel };
-function Label(_props: LabelProps) {
+function Label(props_2: LabelProps) {
     const context_caption = useRequiredContext(Caption, "Label.caption");
     const context_captionValue = useContextSnapshot(context_caption);
-    return createElement("i", null, context_captionValue);
+    return createElement("i", {
+        className: props_2.className
+    }, context_captionValue);
 }
 export { Label };

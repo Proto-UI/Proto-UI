@@ -4,11 +4,14 @@ import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { createElement, useInsertionEffect, useState } from "react";
 export interface PanelProps {
+    readonly className?: string;
 }
-function Panel(_props: PanelProps) {
+function Panel(props: PanelProps) {
     const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeCallback(disposed(dispatchViewCleanup))));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const $owner = useRetainedInputs(undefined);
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     function created(): ActionDispatch<void> {
         return dispatchAction($owner, () => {
             return;
@@ -23,7 +26,8 @@ function Panel(_props: PanelProps) {
         observeNativeAction(created());
     });
     return createElement("div", {
-        ref: $bindView.view
+        ref: $bindView.view,
+        className: props.className
     });
 }
 export { Panel };

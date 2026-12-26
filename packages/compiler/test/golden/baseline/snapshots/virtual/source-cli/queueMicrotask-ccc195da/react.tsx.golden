@@ -7,6 +7,7 @@ export interface queueMicrotaskProps {
     readonly active?: boolean;
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onActiveChange?: (value: Data1) => void;
     readonly styleProjection?: (projection: queueMicrotaskProjection) => CSSProperties;
     readonly ref?: Ref<queueMicrotaskHandle>;
@@ -36,6 +37,7 @@ const queueMicrotask = forwardRef<queueMicrotaskHandle, queueMicrotaskProps>((pr
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "queueMicrotask.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "queueMicrotask.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "queueMicrotask.disabled") : false,
+        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "queueMicrotask.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "queueMicrotask.styleProjection")
     }), ($before, $after) => {
@@ -78,7 +80,7 @@ const queueMicrotask = forwardRef<queueMicrotaskHandle, queueMicrotaskProps>((pr
         activate: activate
     }), [$owner], createElement("button", {
         type: "button",
-        className: "authoring-toggle",
+        className: ["authoring-toggle", props.className].filter(Boolean).join(" "),
         style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled

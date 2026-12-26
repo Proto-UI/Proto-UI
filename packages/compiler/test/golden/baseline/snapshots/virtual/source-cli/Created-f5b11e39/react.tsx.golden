@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface CreatedProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: CreatedProjection) => CSSProperties;
     readonly ref?: Ref<CreatedHandle>;
 }
@@ -12,8 +13,10 @@ export interface CreatedProjection {
 export interface CreatedHandle extends CreatedProjection {
     canonical(a0: string, a1: string): ActionDispatch<void>;
 }
-const Created = forwardRef<CreatedHandle, CreatedProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [phase, set_phase] = useState<string>(() => "idle");
     const phaseRef = useRef(phase);
     function act(a0: string, a1: string): ActionDispatch<void> {
@@ -37,7 +40,8 @@ const Created = forwardRef<CreatedHandle, CreatedProps>((_props, ref) => {
         },
         canonical: act
     }), [$owner], createElement("div", {
-        style: readCallback(_props.styleProjection, "Created.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "Created.styleProjection")?.(Object.freeze({
             phase: phase
         }))
     }, phase));

@@ -2,6 +2,7 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface LabelProps {
+    readonly className?: string;
     readonly instanceAssociations?: InstanceAssociations;
 }
 function Label(props: LabelProps) {
@@ -12,7 +13,8 @@ function Label(props: LabelProps) {
     const [$labelParticipant] = useState(() => createLabelParticipant());
     useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
     return createElement("span", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }, "Enable alerts");
 }
 export { Label };

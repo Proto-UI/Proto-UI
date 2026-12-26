@@ -16,6 +16,7 @@ export interface ParityProps {
     readonly state_distinct_false: boolean;
     readonly opaque_same_true: boolean;
     readonly opaque_distinct_false: boolean;
+    readonly className?: string;
 }
 function Parity(props: ParityProps) {
     const a = Object.hasOwn(props, "a") ? readNumber(props.a, "Parity.a") : missingInput("Parity.a");
@@ -35,6 +36,8 @@ function Parity(props: ParityProps) {
     const opaque_distinct_false = Object.hasOwn(props, "opaque_distinct_false") ? readBool(props.opaque_distinct_false, "Parity.opaque_distinct_false") : missingInput("Parity.opaque_distinct_false");
     const [s1] = useState<number>(() => 0);
     const [s2] = useState<number>(() => 0);
-    return createElement("div", null);
+    return createElement("div", {
+        className: props.className
+    });
 }
 export { Parity };

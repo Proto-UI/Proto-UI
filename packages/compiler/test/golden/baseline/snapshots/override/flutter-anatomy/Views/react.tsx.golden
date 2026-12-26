@@ -1,10 +1,12 @@
 import { type AriaAttributes, type ReactNode, createElement, useState } from "react";
 export interface ViewsProps {
+    readonly className?: string;
     readonly children?: ReactNode;
 }
 function Views(props: ViewsProps) {
     const [orientation] = useState<string>(() => "vertical");
     return createElement("div", {
+        className: props.className,
         role: "tablist",
         "aria-orientation": orientation || undefined as AriaAttributes["aria-orientation"]
     }, props.children);

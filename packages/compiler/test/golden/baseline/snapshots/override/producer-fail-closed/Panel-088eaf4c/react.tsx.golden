@@ -6,6 +6,7 @@ import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
 import { createElement, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface PanelProps {
+    readonly className?: string;
     readonly instanceAssociations?: InstanceAssociations;
 }
 function Panel(props: PanelProps) {
@@ -34,7 +35,9 @@ function Panel(props: PanelProps) {
         });
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const $owner = useRetainedInputs(undefined);
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);
     const [focusVisible, set_focusVisible] = useState<boolean>(() => false);
@@ -69,6 +72,7 @@ function Panel(props: PanelProps) {
     useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
     return createElement("div", {
         ref: $bindView,
+        className: props.className,
         tabIndex: 0,
         role: "heading",
         "aria-label": "Control",

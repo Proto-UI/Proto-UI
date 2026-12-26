@@ -1,7 +1,10 @@
 import { createElement } from "react";
 export interface PanelProps {
+    readonly className?: string;
 }
-function Panel(_props: PanelProps) {
-    return createElement("div", null, 2 + 2 === 4 && 2 === 2 ? "shared" : "wrong");
+function Panel(props: PanelProps) {
+    return createElement("div", {
+        className: props.className
+    }, 2 + 2 === 4 && 2 === 2 ? "shared" : "wrong");
 }
 export { Panel };

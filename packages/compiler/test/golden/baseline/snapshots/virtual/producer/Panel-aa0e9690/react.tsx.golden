@@ -8,11 +8,13 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEf
 export interface PanelProps {
     readonly label?: string;
     readonly size?: number;
+    readonly className?: string;
     readonly onMade?: (value: string) => void;
     readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
     readonly ref?: Ref<PanelHandle>;
 }
 export interface KidProps {
+    readonly className?: string;
 }
 function mark(n_2: number): string {
     if (n_2 > 0) {
@@ -44,6 +46,7 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     const $owner = useRetainedInputs({
         label: label,
         size: size,
+        className: props.className,
         $signal_made: readCallback(props.onMade, "Panel.onMade")
     });
     const [n] = useState<number>(() => 0);
@@ -70,6 +73,7 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
         on: on
     }), [$owner], createElement("span", {
         ref: $bindView,
+        className: props.className,
         style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             bagged: a
         })),
@@ -83,7 +87,9 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     }, mark(1))));
 });
 export { Panel };
-function Kid(_props: KidProps) {
-    return createElement("i", null, "k");
+function Kid(props_2: KidProps) {
+    return createElement("i", {
+        className: props_2.className
+    }, "k");
 }
 export { Kid };

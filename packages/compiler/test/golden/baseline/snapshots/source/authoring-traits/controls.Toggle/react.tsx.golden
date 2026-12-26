@@ -11,6 +11,7 @@ export interface ToggleProps {
     readonly focusDisabled?: boolean;
     readonly active?: boolean;
     readonly puiTriggerParent?: TriggerRoute;
+    readonly className?: string;
     readonly onRequest?: (value: boolean) => void;
     readonly styleProjection?: (projection: ToggleProjection) => CSSProperties;
     readonly instanceAssociations?: InstanceAssociations;
@@ -93,6 +94,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         focusDisabled: focusDisabled,
         active: active_2,
         puiTriggerParent: puiTriggerParent,
+        className: props.className,
         $signal_request: readCallback(props.onRequest, "Toggle.onRequest")
     };
     const $owner = useRetainedInputs($published);
@@ -205,7 +207,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
     }), [$owner], createElement("button", {
         ref: $bindView.view,
         type: "button",
-        className: mergeTwTokensV0(["bg-gray-500", "base", ...(focused ? ["bg-blue-500", "focused"] : []), ...(focusVisible ? ["bg-green-500", "visible"] : []), ...(active ? ["bg-red-500", "active"] : [])]).tokens.join(" "),
+        className: [mergeTwTokensV0(["bg-gray-500", "base", ...(focused ? ["bg-blue-500", "focused"] : []), ...(focusVisible ? ["bg-green-500", "visible"] : []), ...(active ? ["bg-red-500", "active"] : [])]).tokens.join(" "), props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "Toggle.styleProjection")?.(Object.freeze({
             focused: focused,
             focusVisible: focusVisible,

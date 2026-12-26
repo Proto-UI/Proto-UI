@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ListenerErrorsProps {
+    readonly className?: string;
     readonly onFirst?: (value: number) => void;
     readonly onSecond?: (value: number) => void;
     readonly styleProjection?: (projection: ListenerErrorsProjection) => CSSProperties;
@@ -15,10 +16,11 @@ export interface ListenerErrorsHandle extends ListenerErrorsProjection {
     increment(amount: number): ActionDispatch<number>;
     announce(amount: number): ActionDispatch<number>;
 }
-const ListenerErrors = forwardRef<ListenerErrorsHandle, ListenerErrorsProps>((_props, ref) => {
+const ListenerErrors = forwardRef<ListenerErrorsHandle, ListenerErrorsProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_first: readCallback(_props.onFirst, "ListenerErrors.onFirst"),
-        $signal_second: readCallback(_props.onSecond, "ListenerErrors.onSecond")
+        className: props.className,
+        $signal_first: readCallback(props.onFirst, "ListenerErrors.onFirst"),
+        $signal_second: readCallback(props.onSecond, "ListenerErrors.onSecond")
     });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
@@ -63,7 +65,8 @@ const ListenerErrors = forwardRef<ListenerErrorsHandle, ListenerErrorsProps>((_p
         increment: increment,
         announce: announce
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "ListenerErrors.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "ListenerErrors.styleProjection")?.(Object.freeze({
             current: count
         }))
     }));

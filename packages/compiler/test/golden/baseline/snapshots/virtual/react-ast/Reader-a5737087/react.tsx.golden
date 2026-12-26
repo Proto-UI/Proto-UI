@@ -5,10 +5,13 @@ const LEVELId = Symbol();
 const LEVEL = createNativeContext<number, typeof LEVELId>(LEVELId, "level", $contextValue => readNumber($contextValue, "Context \"level\""), ($contextLeft, $contextRight) => Object.is($contextLeft, $contextRight));
 export { LEVEL as LEVEL };
 export interface ReaderProps {
+    readonly className?: string;
 }
-function Reader(_props: ReaderProps) {
+function Reader(props: ReaderProps) {
     const context_level = useRequiredContext(LEVEL, "Reader.level");
     const context_levelValue = useContextSnapshot(context_level);
-    return createElement("span", null, context_levelValue === 1 ? "one" : "many");
+    return createElement("span", {
+        className: props.className
+    }, context_levelValue === 1 ? "one" : "many");
 }
 export { Reader };

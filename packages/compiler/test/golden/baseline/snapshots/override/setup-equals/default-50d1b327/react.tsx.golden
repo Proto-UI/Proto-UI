@@ -6,6 +6,7 @@ export interface ParityProps {
     readonly different_false: boolean;
     readonly nested_true: boolean;
     readonly nested_different_false: boolean;
+    readonly className?: string;
 }
 function Parity(props: ParityProps) {
     const same_true = Object.hasOwn(props, "same_true") ? readBool(props.same_true, "Parity.same_true") : missingInput("Parity.same_true");
@@ -13,6 +14,8 @@ function Parity(props: ParityProps) {
     const different_false = Object.hasOwn(props, "different_false") ? readBool(props.different_false, "Parity.different_false") : missingInput("Parity.different_false");
     const nested_true = Object.hasOwn(props, "nested_true") ? readBool(props.nested_true, "Parity.nested_true") : missingInput("Parity.nested_true");
     const nested_different_false = Object.hasOwn(props, "nested_different_false") ? readBool(props.nested_different_false, "Parity.nested_different_false") : missingInput("Parity.nested_different_false");
-    return createElement("div", null);
+    return createElement("div", {
+        className: props.className
+    });
 }
 export { Parity };

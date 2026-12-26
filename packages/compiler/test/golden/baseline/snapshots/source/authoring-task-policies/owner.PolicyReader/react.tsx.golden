@@ -9,6 +9,7 @@ const POLICY_ZONEId = Symbol();
 const POLICY_ZONE = createNativeContext<string, typeof POLICY_ZONEId>(POLICY_ZONEId, "policy-zone", $contextValue => readText($contextValue, "Context \"policy-zone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { POLICY_ZONE as POLICY_ZONE };
 export interface PolicyReaderProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: PolicyReaderProjection) => CSSProperties;
     readonly ref?: Ref<PolicyReaderHandle>;
 }
@@ -34,10 +35,11 @@ export interface PolicyReaderHandle extends PolicyReaderProjection {
     restartOrdered(id: string): ActionDispatch<void>;
     submit(id: string): ActionDispatch<void>;
 }
-const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, ref) => {
+const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((props, ref) => {
     const context_policy_zone = useRequiredContext(POLICY_ZONE, "PolicyReader.policy-zone");
     const context_policy_zoneValue = useContextSnapshot(context_policy_zone);
     const $owner = useRetainedInputs({
+        className: props.className,
         context_policy_zone: context_policy_zone
     });
     const [orderedLog, set_orderedLog] = useState<string>(() => "");
@@ -142,7 +144,8 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         restartOrdered: restartOrdered,
         submit: submit
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "PolicyReader.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "PolicyReader.styleProjection")?.(Object.freeze({
             orderedLog: orderedLog,
             parallelLog: parallelLog
         }))

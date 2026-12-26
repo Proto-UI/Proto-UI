@@ -12,6 +12,7 @@ interface Evaluation_familyParts {
 }
 const Evaluation_familyDomain = createContext<PartDomain<Evaluation_familyParts> | undefined>(undefined);
 export interface ProbeProps {
+    readonly className?: string;
     readonly ref?: Ref<ProbeHandle>;
 }
 type Data1 = () => Evaluation_familyParts["member"];
@@ -23,13 +24,15 @@ export interface ProbeProjection {
 export interface ProbeHandle extends ProbeProjection {
     exercise(): ActionDispatch<number>;
 }
-const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
+const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $part_fam_0.attach(_root, $signal, {});
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<Evaluation_familyParts, "root">("root", true));
-    const $owner = useRetainedInputs(undefined);
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     function exercise(): ActionDispatch<number> {
         return dispatchAction($owner, (): ActionResult<number> => {
             let pendingEffect: [
@@ -57,7 +60,8 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
     }), [$owner], createElement(Evaluation_familyDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("span", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     })));
 });
 export { Probe };

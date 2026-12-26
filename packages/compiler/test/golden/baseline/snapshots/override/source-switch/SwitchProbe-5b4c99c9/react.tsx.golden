@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { ownMember, readCallback, readEnum, readObject } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface SwitchProbeProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: SwitchProbeProjection) => CSSProperties;
     readonly ref?: Ref<SwitchProbeHandle>;
 }
@@ -34,8 +35,10 @@ export interface SwitchProbeProjection {
 export interface SwitchProbeHandle extends SwitchProbeProjection {
     choose(input: Data1): ActionDispatch<string>;
 }
-const SwitchProbe = forwardRef<SwitchProbeHandle, SwitchProbeProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const SwitchProbe = forwardRef<SwitchProbeHandle, SwitchProbeProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [log, set_log] = useState<string>(() => "");
     const logRef = useRef(log);
     function choose(input: Data1): ActionDispatch<string> {
@@ -77,7 +80,8 @@ const SwitchProbe = forwardRef<SwitchProbeHandle, SwitchProbeProps>((_props, ref
         },
         choose: choose
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "SwitchProbe.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "SwitchProbe.styleProjection")?.(Object.freeze({
             log: log
         }))
     }, log));

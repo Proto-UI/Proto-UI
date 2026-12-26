@@ -5,6 +5,7 @@ import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface LifecycleCounterProps {
+    readonly className?: string;
     readonly onEnded?: (value: string) => void;
     readonly styleProjection?: (projection: LifecycleCounterProjection) => CSSProperties;
     readonly ref?: Ref<LifecycleCounterHandle>;
@@ -14,11 +15,12 @@ export interface LifecycleCounterProjection {
 }
 export interface LifecycleCounterHandle extends LifecycleCounterProjection {
 }
-const LifecycleCounter = forwardRef<LifecycleCounterHandle, LifecycleCounterProps>((_props, ref) => {
+const LifecycleCounter = forwardRef<LifecycleCounterHandle, LifecycleCounterProps>((props, ref) => {
     const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeCallback(unmounted(dispatchViewCleanup))));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        $signal_ended: readCallback(_props.onEnded, "LifecycleCounter.onEnded")
+        className: props.className,
+        $signal_ended: readCallback(props.onEnded, "LifecycleCounter.onEnded")
     });
     const [count, set_count] = useState<string>(() => "initial");
     const countRef = useRef(count);
@@ -46,7 +48,8 @@ const LifecycleCounter = forwardRef<LifecycleCounterHandle, LifecycleCounterProp
         }
     }), [$owner], createElement("span", {
         ref: $bindView.view,
-        style: readCallback(_props.styleProjection, "LifecycleCounter.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "LifecycleCounter.styleProjection")?.(Object.freeze({
             count: count
         }))
     }, count));

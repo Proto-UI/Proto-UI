@@ -4,6 +4,7 @@ import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface LatchedVersionProps {
     readonly initial?: number;
+    readonly className?: string;
     readonly styleProjection?: (projection: LatchedVersionProjection) => CSSProperties;
     readonly ref?: Ref<LatchedVersionHandle>;
 }
@@ -16,7 +17,8 @@ export interface LatchedVersionHandle extends LatchedVersionProjection {
 const LatchedVersion = forwardRef<LatchedVersionHandle, LatchedVersionProps>((props, ref) => {
     const initial = Object.hasOwn(props, "initial") ? readNumber(props.initial, "LatchedVersion.initial") : 0;
     const $owner = useRetainedInputs({
-        initial: initial
+        initial: initial,
+        className: props.className
     });
     const [count] = useState<number>(() => initial);
     function verify(expected: number): ActionDispatch<void> {
@@ -43,6 +45,7 @@ const LatchedVersion = forwardRef<LatchedVersionHandle, LatchedVersionProps>((pr
         },
         verify: verify
     }), [$owner], createElement("span", {
+        className: props.className,
         style: readCallback(props.styleProjection, "LatchedVersion.styleProjection")?.(Object.freeze({
             count: count
         }))

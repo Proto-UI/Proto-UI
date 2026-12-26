@@ -2,6 +2,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface BidiTextProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: BidiTextProjection) => CSSProperties;
     readonly ref?: Ref<BidiTextHandle>;
 }
@@ -10,8 +11,10 @@ export interface BidiTextProjection {
 }
 export interface BidiTextHandle extends BidiTextProjection {
 }
-const BidiText = forwardRef<BidiTextHandle, BidiTextProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const BidiText = forwardRef<BidiTextHandle, BidiTextProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const $handle = useRef<BidiTextHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         get label(): string {
@@ -19,7 +22,8 @@ const BidiText = forwardRef<BidiTextHandle, BidiTextProps>((_props, ref) => {
             return "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c";
         }
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "BidiText.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "BidiText.styleProjection")?.(Object.freeze({
             label: "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"
         }))
     }, "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"));

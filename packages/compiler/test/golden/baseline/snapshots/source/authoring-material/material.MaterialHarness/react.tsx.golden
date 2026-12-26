@@ -8,11 +8,13 @@ import { ownMember, readCallback, readEnum, readNumber, readObject, readText, re
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface MaterialHarnessProps {
+    readonly className?: string;
 }
 export interface GlassButtonProps {
     readonly material?: "auto" | "opaque";
     readonly variant?: "regular" | "prominent" | "conflict" | "clear";
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
     readonly materialProvider?: MaterialHostProvider;
     readonly onMotion?: (value: string) => void;
     readonly onSample?: (value: Data4) => void;
@@ -21,25 +23,30 @@ export interface GlassButtonProps {
 }
 export interface PressMaterialButtonProps {
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
     readonly materialProvider?: MaterialHostProvider;
 }
 export interface BlurPanelProps {
     readonly mode?: "auto" | "opaque";
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
     readonly materialProvider?: MaterialHostProvider;
     readonly onSample?: (value: Data4) => void;
 }
 export interface SceneSurfaceProps {
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
     readonly materialProvider?: MaterialHostProvider;
     readonly onSample?: (value: Data4) => void;
 }
 export interface GlassInputProps {
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
     readonly materialProvider?: MaterialHostProvider;
 }
 export interface GlassTextareaProps {
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
     readonly materialProvider?: MaterialHostProvider;
 }
 type Data0 = readonly string[];
@@ -70,8 +77,10 @@ type Data4 = {
 function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ decision: readText(ownMember(o, "decision", $o), $o + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", $o), $o + ".diagnostics"), effectiveMotion: readData3(ownMember(o, "effectiveMotion", $o), $o + ".effectiveMotion"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), requestedIntent: readData3(ownMember(o, "requestedIntent", $o), $o + ".requestedIntent"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), selectedBackend: readData3(ownMember(o, "selectedBackend", $o), $o + ".selectedBackend"), selectedProfile: readData3(ownMember(o, "selectedProfile", $o), $o + ".selectedProfile") }))(readObject($v, $o));
 }
-function MaterialHarness(_props: MaterialHarnessProps) {
-    return createElement("div", null, createElement(GlassButton, { key: "glass" }), createElement(PressMaterialButton, { key: "press" }), createElement(BlurPanel, { key: "blur" }), createElement(SceneSurface, { key: "scene" }), createElement(GlassInput, { key: "glass-input" }), createElement(GlassTextarea, { key: "glass-textarea" }));
+function MaterialHarness(props: MaterialHarnessProps) {
+    return createElement("div", {
+        className: props.className
+    }, createElement(GlassButton, { key: "glass" }), createElement(PressMaterialButton, { key: "press" }), createElement(BlurPanel, { key: "blur" }), createElement(SceneSurface, { key: "scene" }), createElement(GlassInput, { key: "glass-input" }), createElement(GlassTextarea, { key: "glass-textarea" }));
 }
 export { MaterialHarness };
 export interface GlassButtonProjection {
@@ -81,7 +90,7 @@ export interface GlassButtonProjection {
 }
 export interface GlassButtonHandle extends GlassButtonProjection {
 }
-const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref) => {
+const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props_2, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
         $preferences.attach(_root_2, $signal_2, $preferenceValues => {
             observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2], $preferenceValues[3]));
@@ -123,15 +132,16 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
         }, $inputs_2.preferenceSource, $inputs_2.materialProvider);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const material = Object.hasOwn(props, "material") ? readEnum(props.material, ["auto", "opaque"], "GlassButton.material") : "auto";
-    const variant = Object.hasOwn(props, "variant") ? readEnum(props.variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant") : "regular";
+    const material = Object.hasOwn(props_2, "material") ? readEnum(props_2.material, ["auto", "opaque"], "GlassButton.material") : "auto";
+    const variant = Object.hasOwn(props_2, "variant") ? readEnum(props_2.variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant") : "regular";
     const $owner_2 = useRetainedInputs({
         material: material,
         variant: variant,
-        preferenceSource: props.preferenceSource,
-        materialProvider: props.materialProvider,
-        $signal_motion: readCallback(props.onMotion, "GlassButton.onMotion"),
-        $signal_sample: readCallback(props.onSample, "GlassButton.onSample")
+        preferenceSource: props_2.preferenceSource,
+        className: props_2.className,
+        materialProvider: props_2.materialProvider,
+        $signal_motion: readCallback(props_2.onMotion, "GlassButton.onMotion"),
+        $signal_sample: readCallback(props_2.onSample, "GlassButton.onSample")
     });
     const [preference_reducedMotion, set_preference_reducedMotion] = useState<string>(() => "unknown");
     const preference_reducedMotionRef = useRef(preference_reducedMotion);
@@ -146,13 +156,13 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
     const [decision, set_decision] = useState<string>(() => "removed");
     const decisionRef = useRef(decision);
     const [$preferences] = useState(() => new PreferenceObserver(["preference.reducedMotion", "preference.reducedTransparency", "preference.contrast", "preference.forcedColors"]));
-    useLayoutEffect(() => $preferences.update(props.preferenceSource), [props.preferenceSource]);
+    useLayoutEffect(() => $preferences.update(props_2.preferenceSource), [props_2.preferenceSource]);
     const [$geometry] = useState(() => new ViewGeometry());
     const [$material] = useState(() => new MaterialSurface());
     useLayoutEffect(() => {
-        $material.update(props.preferenceSource, props.materialProvider);
-    }, [props.preferenceSource, props.materialProvider]);
-    const $rendered: readonly unknown[] = [material === "auto" && variant === "regular" && !pressed, material === "auto" && variant === "regular" && pressed, material === "auto" && variant === "prominent", material === "auto" && variant === "clear", material === "auto" && variant === "conflict", material === "auto" && variant === "conflict", "glass-root", props.preferenceSource, props.materialProvider];
+        $material.update(props_2.preferenceSource, props_2.materialProvider);
+    }, [props_2.preferenceSource, props_2.materialProvider]);
+    const $rendered: readonly unknown[] = [material === "auto" && variant === "regular" && !pressed, material === "auto" && variant === "regular" && pressed, material === "auto" && variant === "prominent", material === "auto" && variant === "clear", material === "auto" && variant === "conflict", material === "auto" && variant === "conflict", "glass-root", props_2.preferenceSource, props_2.materialProvider];
     useInsertionEffect(() => {
         $geometry.land();
     });
@@ -241,8 +251,8 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
     }), [$owner_2], createElement("button", {
         ref: $bindView,
         type: "button",
-        className: ["glass-root", preference_reducedMotion === "reduce" ? "reduced-motion" : "", variant === "regular" || variant === "conflict" ? "surface-regular" : variant === "prominent" ? "surface-prominent" : variant === "clear" ? "surface-clear" : "", pressed && preference_reducedMotion === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "),
-        style: readCallback(props.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
+        className: [["glass-root", preference_reducedMotion === "reduce" ? "reduced-motion" : "", variant === "regular" || variant === "conflict" ? "surface-regular" : variant === "prominent" ? "surface-prominent" : variant === "clear" ? "surface-clear" : "", pressed && preference_reducedMotion === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), props_2.className].filter(Boolean).join(" "),
+        style: readCallback(props_2.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
             reducedMotion: preference_reducedMotion,
             pressed: pressed,
             decision: decision
@@ -250,7 +260,7 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
     }, preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass"));
 });
 export { GlassButton };
-function PressMaterialButton(props_2: PressMaterialButtonProps) {
+function PressMaterialButton(props_3: PressMaterialButtonProps) {
     const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
         bindPress(_root_3, $signal_3, { start: [() => {
                     observeNativeAction(pressStart_2());
@@ -275,17 +285,18 @@ function PressMaterialButton(props_2: PressMaterialButtonProps) {
     }));
     useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
     const $owner_3 = useRetainedInputs({
-        preferenceSource: props_2.preferenceSource,
-        materialProvider: props_2.materialProvider
+        preferenceSource: props_3.preferenceSource,
+        className: props_3.className,
+        materialProvider: props_3.materialProvider
     });
     const [pressed_2, set_pressed_2] = useState<boolean>(() => false);
     const pressedRef_2 = useRef(pressed_2);
     const [$geometry_2] = useState(() => new ViewGeometry());
     const [$material_2] = useState(() => new MaterialSurface());
     useLayoutEffect(() => {
-        $material_2.update(props_2.preferenceSource, props_2.materialProvider);
-    }, [props_2.preferenceSource, props_2.materialProvider]);
-    const $rendered_2: readonly unknown[] = [!pressed_2, pressed_2, "press-root", props_2.preferenceSource, props_2.materialProvider];
+        $material_2.update(props_3.preferenceSource, props_3.materialProvider);
+    }, [props_3.preferenceSource, props_3.materialProvider]);
+    const $rendered_2: readonly unknown[] = [!pressed_2, pressed_2, "press-root", props_3.preferenceSource, props_3.materialProvider];
     useInsertionEffect(() => {
         $geometry_2.land();
     });
@@ -317,11 +328,11 @@ function PressMaterialButton(props_2: PressMaterialButtonProps) {
     return createElement("button", {
         ref: $bindView_2,
         type: "button",
-        className: "press-root"
+        className: ["press-root", props_3.className].filter(Boolean).join(" ")
     }, "Press");
 }
 export { PressMaterialButton };
-function BlurPanel(props_3: BlurPanelProps) {
+function BlurPanel(props_4: BlurPanelProps) {
     const [$bindView_3] = useState(() => bindViewEpoch((_root_4, $signal_4) => {
         $geometry_3.attach(_root_4, $signal_4, undefined);
         const $inputs_4 = $owner_4.read();
@@ -338,19 +349,20 @@ function BlurPanel(props_3: BlurPanelProps) {
         }, $inputs_4.preferenceSource, $inputs_4.materialProvider);
     }));
     useInsertionEffect(() => () => $bindView_3(null), [$bindView_3]);
-    const mode = Object.hasOwn(props_3, "mode") ? readEnum(props_3.mode, ["auto", "opaque"], "BlurPanel.mode") : "auto";
+    const mode = Object.hasOwn(props_4, "mode") ? readEnum(props_4.mode, ["auto", "opaque"], "BlurPanel.mode") : "auto";
     const $owner_4 = useRetainedInputs({
         mode: mode,
-        preferenceSource: props_3.preferenceSource,
-        materialProvider: props_3.materialProvider,
-        $signal_sample_2: readCallback(props_3.onSample, "BlurPanel.onSample")
+        preferenceSource: props_4.preferenceSource,
+        className: props_4.className,
+        materialProvider: props_4.materialProvider,
+        $signal_sample_2: readCallback(props_4.onSample, "BlurPanel.onSample")
     });
     const [$geometry_3] = useState(() => new ViewGeometry());
     const [$material_3] = useState(() => new MaterialSurface());
     useLayoutEffect(() => {
-        $material_3.update(props_3.preferenceSource, props_3.materialProvider);
-    }, [props_3.preferenceSource, props_3.materialProvider]);
-    const $rendered_3: readonly unknown[] = [mode === "auto", "blur-panel", props_3.preferenceSource, props_3.materialProvider];
+        $material_3.update(props_4.preferenceSource, props_4.materialProvider);
+    }, [props_4.preferenceSource, props_4.materialProvider]);
+    const $rendered_3: readonly unknown[] = [mode === "auto", "blur-panel", props_4.preferenceSource, props_4.materialProvider];
     useInsertionEffect(() => {
         $geometry_3.land();
     });
@@ -370,11 +382,11 @@ function BlurPanel(props_3: BlurPanelProps) {
     }
     return createElement("div", {
         ref: $bindView_3,
-        className: "blur-panel"
+        className: ["blur-panel", props_4.className].filter(Boolean).join(" ")
     }, "Blur");
 }
 export { BlurPanel };
-function SceneSurface(props_4: SceneSurfaceProps) {
+function SceneSurface(props_5: SceneSurfaceProps) {
     const [$bindView_4] = useState(() => bindViewEpoch((_root_5, $signal_5) => {
         $geometry_4.attach(_root_5, $signal_5, undefined);
         const $inputs_5 = $owner_5.read();
@@ -391,16 +403,17 @@ function SceneSurface(props_4: SceneSurfaceProps) {
     }));
     useInsertionEffect(() => () => $bindView_4(null), [$bindView_4]);
     const $owner_5 = useRetainedInputs({
-        preferenceSource: props_4.preferenceSource,
-        materialProvider: props_4.materialProvider,
-        $signal_sample_3: readCallback(props_4.onSample, "SceneSurface.onSample")
+        preferenceSource: props_5.preferenceSource,
+        className: props_5.className,
+        materialProvider: props_5.materialProvider,
+        $signal_sample_3: readCallback(props_5.onSample, "SceneSurface.onSample")
     });
     const [$geometry_4] = useState(() => new ViewGeometry());
     const [$material_4] = useState(() => new MaterialSurface());
     useLayoutEffect(() => {
-        $material_4.update(props_4.preferenceSource, props_4.materialProvider);
-    }, [props_4.preferenceSource, props_4.materialProvider]);
-    const $rendered_4: readonly unknown[] = [true, "surface-regular", props_4.preferenceSource, props_4.materialProvider];
+        $material_4.update(props_5.preferenceSource, props_5.materialProvider);
+    }, [props_5.preferenceSource, props_5.materialProvider]);
+    const $rendered_4: readonly unknown[] = [true, "surface-regular", props_5.preferenceSource, props_5.materialProvider];
     useInsertionEffect(() => {
         $geometry_4.land();
     });
@@ -420,11 +433,11 @@ function SceneSurface(props_4: SceneSurfaceProps) {
     }
     return createElement("section", {
         ref: $bindView_4,
-        className: "surface-regular"
+        className: ["surface-regular", props_5.className].filter(Boolean).join(" ")
     }, "Scene");
 }
 export { SceneSurface };
-function GlassInput(props_5: GlassInputProps) {
+function GlassInput(props_6: GlassInputProps) {
     const [$bindView_5] = useState(() => bindViewEpoch((_root_6, $signal_6) => {
         $nativeControl.attach(_root_6, $signal_6);
         $geometry_5.attach(_root_6, $signal_6, undefined);
@@ -440,8 +453,9 @@ function GlassInput(props_5: GlassInputProps) {
     }));
     useInsertionEffect(() => () => $bindView_5(null), [$bindView_5]);
     const $owner_6 = useRetainedInputs({
-        preferenceSource: props_5.preferenceSource,
-        materialProvider: props_5.materialProvider
+        preferenceSource: props_6.preferenceSource,
+        className: props_6.className,
+        materialProvider: props_6.materialProvider
     });
     const [$nativeControl] = useState(() => createTextControl(true));
     useLayoutEffect(() => {
@@ -450,9 +464,9 @@ function GlassInput(props_5: GlassInputProps) {
     const [$geometry_5] = useState(() => new ViewGeometry());
     const [$material_5] = useState(() => new MaterialSurface());
     useLayoutEffect(() => {
-        $material_5.update(props_5.preferenceSource, props_5.materialProvider);
-    }, [props_5.preferenceSource, props_5.materialProvider]);
-    const $rendered_5: readonly unknown[] = [true, props_5.preferenceSource, props_5.materialProvider];
+        $material_5.update(props_6.preferenceSource, props_6.materialProvider);
+    }, [props_6.preferenceSource, props_6.materialProvider]);
+    const $rendered_5: readonly unknown[] = [true, props_6.preferenceSource, props_6.materialProvider];
     useInsertionEffect(() => {
         $geometry_5.land();
     });
@@ -461,11 +475,11 @@ function GlassInput(props_5: GlassInputProps) {
     });
     return createElement("input", {
         ref: $bindView_5,
-        className: "glass-native"
+        className: ["glass-native", props_6.className].filter(Boolean).join(" ")
     });
 }
 export { GlassInput };
-function GlassTextarea(props_6: GlassTextareaProps) {
+function GlassTextarea(props_7: GlassTextareaProps) {
     const [$bindView_6] = useState(() => bindViewEpoch((_root_7, $signal_7) => {
         $nativeControl_2.attach(_root_7, $signal_7);
         $geometry_6.attach(_root_7, $signal_7, undefined);
@@ -481,8 +495,9 @@ function GlassTextarea(props_6: GlassTextareaProps) {
     }));
     useInsertionEffect(() => () => $bindView_6(null), [$bindView_6]);
     const $owner_7 = useRetainedInputs({
-        preferenceSource: props_6.preferenceSource,
-        materialProvider: props_6.materialProvider
+        preferenceSource: props_7.preferenceSource,
+        className: props_7.className,
+        materialProvider: props_7.materialProvider
     });
     const [$nativeControl_2] = useState(() => createTextControl(true));
     useLayoutEffect(() => {
@@ -491,9 +506,9 @@ function GlassTextarea(props_6: GlassTextareaProps) {
     const [$geometry_6] = useState(() => new ViewGeometry());
     const [$material_6] = useState(() => new MaterialSurface());
     useLayoutEffect(() => {
-        $material_6.update(props_6.preferenceSource, props_6.materialProvider);
-    }, [props_6.preferenceSource, props_6.materialProvider]);
-    const $rendered_6: readonly unknown[] = [true, props_6.preferenceSource, props_6.materialProvider];
+        $material_6.update(props_7.preferenceSource, props_7.materialProvider);
+    }, [props_7.preferenceSource, props_7.materialProvider]);
+    const $rendered_6: readonly unknown[] = [true, props_7.preferenceSource, props_7.materialProvider];
     useInsertionEffect(() => {
         $geometry_6.land();
     });
@@ -503,7 +518,7 @@ function GlassTextarea(props_6: GlassTextareaProps) {
     return createElement("textarea", {
         ref: $bindView_6,
         defaultValue: "textarea",
-        className: "glass-native"
+        className: ["glass-native", props_7.className].filter(Boolean).join(" ")
     });
 }
 export { GlassTextarea };

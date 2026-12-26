@@ -14,6 +14,7 @@ interface RowsParts {
 }
 const RowsDomain = createContext<PartDomain<RowsParts> | undefined>(undefined);
 export interface ListProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: ListProjection) => CSSProperties;
     readonly ref?: Ref<ListHandle>;
     readonly children?: ReactNode;
@@ -36,7 +37,9 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<RowsParts, "root">("root", true));
-    const $owner = useRetainedInputs(undefined);
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
     const [first, set_first] = useState<string>(() => "");
@@ -125,6 +128,7 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
         value: $part_fam_0.domain
     }, createElement("div", {
         ref: $bindView,
+        className: props.className,
         style: readCallback(props.styleProjection, "List.styleProjection")?.(Object.freeze({
             count: count,
             first: first,

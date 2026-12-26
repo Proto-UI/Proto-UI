@@ -5,6 +5,7 @@ export interface PanelProps {
     readonly rightBrand?: string;
     readonly leftName?: string;
     readonly rightName?: string;
+    readonly className?: string;
 }
 type Data0 = {
     readonly __brand: string;
@@ -35,6 +36,8 @@ function Panel(props: PanelProps) {
     const rightBrand = Object.hasOwn(props, "rightBrand") ? readText(props.rightBrand, "Panel.rightBrand") : "ContextKey";
     const leftName = Object.hasOwn(props, "leftName") ? readText(props.leftName, "Panel.leftName") : "same";
     const rightName = Object.hasOwn(props, "rightName") ? readText(props.rightName, "Panel.rightName") : "same";
-    return createElement("span", null, tagEq(leftBrand, rightBrand, leftName, rightName), ",", nestedEq(leftBrand, rightBrand, leftName, rightName));
+    return createElement("span", {
+        className: props.className
+    }, tagEq(leftBrand, rightBrand, leftName, rightName), ",", nestedEq(leftBrand, rightBrand, leftName, rightName));
 }
 export { Panel };

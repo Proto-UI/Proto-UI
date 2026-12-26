@@ -7,6 +7,7 @@ import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface AuthoringTransitionProps {
     readonly appear?: boolean;
+    readonly className?: string;
     readonly onBeforeEnter?: (value: Data0) => void;
     readonly onAfterEnter?: (value: Data0) => void;
     readonly onBeforeLeave?: (value: Data0) => void;
@@ -45,6 +46,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
     const appear = Object.hasOwn(props, "appear") ? readBool(props.appear, "AuthoringTransition.appear") : false;
     const $owner = useRetainedInputs({
         appear: appear,
+        className: props.className,
         $signal_beforeEnter: readCallback(props.onBeforeEnter, "AuthoringTransition.onBeforeEnter"),
         $signal_afterEnter: readCallback(props.onAfterEnter, "AuthoringTransition.onAfterEnter"),
         $signal_beforeLeave: readCallback(props.onBeforeLeave, "AuthoringTransition.onBeforeLeave"),
@@ -222,7 +224,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
         leave: leave,
         complete: complete
     }), [$owner], createElement("div", {
-        className: (present(phase) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"])).join(" "),
+        className: [(present(phase) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"])).join(" "), props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "AuthoringTransition.styleProjection")?.(Object.freeze({
             phase: phase,
             present: present(phase),

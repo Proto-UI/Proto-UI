@@ -12,6 +12,7 @@ export interface LifecycleProbeProps {
     readonly initial?: boolean;
     readonly disabled?: boolean;
     readonly fixed?: boolean;
+    readonly className?: string;
     readonly onRequest?: (value: boolean) => void;
     readonly onEntry?: (value: string) => void;
     readonly onSample?: (value: Data2) => void;
@@ -81,6 +82,7 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>((pr
         initial: Object.hasOwn(props, "initial") ? readBool(props.initial, "LifecycleProbe.initial") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "LifecycleProbe.disabled") : false,
         fixed: props.fixed === undefined ? omittedInput : presentInput(readBool(props.fixed, "LifecycleProbe.fixed")),
+        className: props.className,
         $signal_request: readCallback(props.onRequest, "LifecycleProbe.onRequest"),
         $signal_entry: readCallback(props.onEntry, "LifecycleProbe.onEntry"),
         $signal_sample: readCallback(props.onSample, "LifecycleProbe.onSample"),
@@ -278,6 +280,7 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>((pr
     }), [$owner], createElement("button", {
         ref: $bindView.view,
         type: "button",
+        className: props.className,
         style: $published.styleProjection?.(Object.freeze({
             active: active,
             pressed: pressed,

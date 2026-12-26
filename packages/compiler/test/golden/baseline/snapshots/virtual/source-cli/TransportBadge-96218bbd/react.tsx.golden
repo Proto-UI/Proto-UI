@@ -4,6 +4,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from 
 export interface TransportBadgeProps {
     readonly label?: string;
     readonly tone?: string;
+    readonly className?: string;
     readonly styleProjection?: (projection: TransportBadgeProjection) => CSSProperties;
     readonly ref?: Ref<TransportBadgeHandle>;
 }
@@ -33,7 +34,8 @@ const TransportBadge = forwardRef<TransportBadgeHandle, TransportBadgeProps>((pr
     const tone = Object.hasOwn(props, "tone") ? readText(props.tone, "TransportBadge.tone") : "offline";
     const $owner = useRetainedInputs({
         label: label,
-        tone: tone
+        tone: tone,
+        className: props.className
     });
     const $handle = useRef<TransportBadgeHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
@@ -46,7 +48,7 @@ const TransportBadge = forwardRef<TransportBadgeHandle, TransportBadgeProps>((pr
             return $inputs.tone;
         }
     }), [$owner], createElement("span", {
-        className: badgeStyle(tone).join(" "),
+        className: [badgeStyle(tone).join(" "), props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "TransportBadge.styleProjection")?.(Object.freeze({
             label: label,
             tone: tone

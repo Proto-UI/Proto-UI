@@ -5,6 +5,7 @@ export interface FixedProps {
     readonly strokeWidth?: number;
     readonly stroke?: string;
     readonly fill?: string;
+    readonly className?: string;
 }
 function Fixed(props: FixedProps) {
     const size = Object.hasOwn(props, "size") ? readNumber(props.size, "Fixed.size") : 24;

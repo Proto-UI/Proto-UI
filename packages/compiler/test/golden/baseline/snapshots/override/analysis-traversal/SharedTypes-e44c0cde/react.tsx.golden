@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { ownMember, readNumber, readObject } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef } from "react";
 export interface SharedTypesProps {
+    readonly className?: string;
     readonly ref?: Ref<SharedTypesHandle>;
 }
 type Data0 = {
@@ -72,8 +73,10 @@ export interface SharedTypesProjection {
 export interface SharedTypesHandle extends SharedTypesProjection {
     accept(value: Data8): ActionDispatch<void>;
 }
-const SharedTypes = forwardRef<SharedTypesHandle, SharedTypesProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const SharedTypes = forwardRef<SharedTypesHandle, SharedTypesProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     function accept(value: Data8): ActionDispatch<void> {
         if (!$owner.active())
             return disposed;
@@ -88,6 +91,8 @@ const SharedTypes = forwardRef<SharedTypesHandle, SharedTypesProps>((_props, ref
     const $handle = useRef<SharedTypesHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         accept: accept
-    }), [$owner], createElement("span", null));
+    }), [$owner], createElement("span", {
+        className: props.className
+    }));
 });
 export { SharedTypes };

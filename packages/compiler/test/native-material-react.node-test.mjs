@@ -191,7 +191,11 @@ test('bounded root material and material-rule native lowering', async (t) => {
         const facts = unit.bodies.get(blurIr.id);
         assert.equal(facts.realizations.get('material')?.role, 'translated', target.id);
         assert.equal(facts.realizations.get('material-rule')?.role, 'translated', target.id);
-        assert.deepEqual(facts.reservedProps, ['preferenceSource', 'materialProvider'], target.id);
+        assert.deepEqual(
+          facts.reservedProps,
+          target.id === 'react' ? ['preferenceSource', 'materialProvider', 'className'] : ['preferenceSource', 'materialProvider'],
+          target.id
+        );
         assert.equal(localModuleBlocker(unit), undefined, target.id);
 
         const generated = target.emit(blurIr);

@@ -2,6 +2,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface CaseLabelProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: CaseLabelProjection) => CSSProperties;
     readonly ref?: Ref<CaseLabelHandle>;
 }
@@ -14,8 +15,10 @@ export interface CaseLabelProjection {
 }
 export interface CaseLabelHandle extends CaseLabelProjection {
 }
-const CaseLabel = forwardRef<CaseLabelHandle, CaseLabelProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const CaseLabel = forwardRef<CaseLabelHandle, CaseLabelProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const $handle = useRef<CaseLabelHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         get value(): string {
@@ -27,7 +30,8 @@ const CaseLabel = forwardRef<CaseLabelHandle, CaseLabelProps>((_props, ref) => {
             return matches();
         }
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "CaseLabel.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "CaseLabel.styleProjection")?.(Object.freeze({
             value: "\u00E9i\u0307\uFB01\uFF41",
             matches: matches()
         }))

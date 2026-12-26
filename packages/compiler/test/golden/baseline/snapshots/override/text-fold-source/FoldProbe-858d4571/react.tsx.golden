@@ -2,9 +2,12 @@ import { readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface FoldProbeProps {
     readonly value?: string;
+    readonly className?: string;
 }
 function FoldProbe(props: FoldProbeProps) {
     const value = Object.hasOwn(props, "value") ? readText(props.value, "FoldProbe.value") : "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3";
-    return createElement("span", null, "a|b|ei|ffi a|\u03BF\u03C2", " / ", value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
+    return createElement("span", {
+        className: props.className
+    }, "a|b|ei|ffi a|\u03BF\u03C2", " / ", value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
 }
 export { FoldProbe };

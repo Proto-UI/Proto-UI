@@ -1,8 +1,10 @@
 import { createElement } from "react";
 export interface SampleProps {
+    readonly className?: string;
 }
-function Sample(_props: SampleProps) {
+function Sample(props: SampleProps) {
     return createElement("div", {
+        className: props.className,
         tabIndex: 0
     }, "ok");
 }

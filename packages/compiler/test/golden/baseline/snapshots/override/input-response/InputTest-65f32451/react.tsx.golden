@@ -3,6 +3,7 @@ import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createElement, useInsertionEffect, useState } from "react";
 export interface InputTestProps {
+    readonly className?: string;
 }
 type Data0 = {
     readonly altKey: boolean;
@@ -16,7 +17,7 @@ type Data0 = {
 function preventDefault(facts: Data0): boolean {
     return facts.key.includes(" ");
 }
-function InputTest(_props: InputTestProps) {
+function InputTest(props: InputTestProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         _root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
             const facts = keyFacts(sample);
@@ -33,7 +34,9 @@ function InputTest(_props: InputTestProps) {
         }, { signal: $signal });
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const $owner = useRetainedInputs(undefined);
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [enabled] = useState<boolean>(() => true);
     function run(): ActionDispatch<void> {
         if (!$owner.active())
@@ -47,7 +50,8 @@ function InputTest(_props: InputTestProps) {
     }
     return createElement("button", {
         ref: $bindView,
-        type: "button"
+        type: "button",
+        className: props.className
     }, "Test");
 }
 export { InputTest };

@@ -12,15 +12,18 @@ export { WORKSPACE_CTX as WORKSPACE_CTX };
 export interface RecordsWorkspaceProps {
     readonly initialSelected?: string;
     readonly initialTab?: string;
+    readonly className?: string;
     readonly styleProjection?: (projection: RecordsWorkspaceProjection) => CSSProperties;
     readonly ref?: Ref<RecordsWorkspaceHandle>;
 }
 export interface AsyncTabPanelProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: AsyncTabPanelProjection) => CSSProperties;
     readonly ref?: Ref<AsyncTabPanelHandle>;
 }
 export interface RecordEditorProps {
     readonly recordId?: string;
+    readonly className?: string;
     readonly styleProjection?: (projection: RecordEditorProjection) => CSSProperties;
     readonly ref?: Ref<RecordEditorHandle>;
 }
@@ -298,7 +301,8 @@ const RecordsWorkspace = forwardRef<RecordsWorkspaceHandle, RecordsWorkspaceProp
     const initialTab = Object.hasOwn(props, "initialTab") ? readText(props.initialTab, "RecordsWorkspace.initialTab") : "overview";
     const $owner = useRetainedInputs({
         initialSelected: initialSelected,
-        initialTab: initialTab
+        initialTab: initialTab,
+        className: props.className
     });
     const [rows, set_rows] = useState<Data4>(() => init_rows());
     const rowsRef = useRef(rows);
@@ -414,6 +418,7 @@ const RecordsWorkspace = forwardRef<RecordsWorkspaceHandle, RecordsWorkspaceProp
     }), [$owner], createElement(WORKSPACE_CTX.Provider, {
         value: contextValue
     }, createElement("div", {
+        className: props.className,
         style: readCallback(props.styleProjection, "RecordsWorkspace.styleProjection")?.(Object.freeze({
             rows: rows,
             selectedId: selectedId,
@@ -466,10 +471,11 @@ export interface AsyncTabPanelHandle extends AsyncTabPanelProjection {
     reload(): ActionDispatch<void>;
     cancel(): ActionDispatch<void>;
 }
-const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_props, ref_2) => {
+const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((props_2, ref_2) => {
     const context_c45_workspace_context = useRequiredContext(WORKSPACE_CTX, "AsyncTabPanel.c45-workspace-context");
     const context_c45_workspace_contextValue = useContextSnapshot(context_c45_workspace_context);
     const $owner_2 = useRetainedInputs({
+        className: props_2.className,
         context_c45_workspace_context: context_c45_workspace_context
     });
     const [panel, set_panel] = useState<Data11>(() => init_panel());
@@ -547,7 +553,8 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
         reload: reload,
         cancel: cancel
     }), [$owner_2], createElement("section", {
-        style: readCallback(_props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
+        className: props_2.className,
+        style: readCallback(props_2.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
             panel: panel,
             label: label(panel)
         }))
@@ -687,12 +694,13 @@ export interface RecordEditorHandle extends RecordEditorProjection {
     submitSave(): ActionDispatch<void>;
     cancelPending(): ActionDispatch<void>;
 }
-const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props_2, ref_3) => {
+const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props_3, ref_3) => {
     const context_c45_workspace_context_2 = useRequiredContext(WORKSPACE_CTX, "RecordEditor.c45-workspace-context");
     const context_c45_workspace_context_2Value = useContextSnapshot(context_c45_workspace_context_2);
-    const recordId = Object.hasOwn(props_2, "recordId") ? readText(props_2.recordId, "RecordEditor.recordId") : "";
+    const recordId = Object.hasOwn(props_3, "recordId") ? readText(props_3.recordId, "RecordEditor.recordId") : "";
     const $owner_3 = useRetainedInputs({
         recordId: recordId,
+        className: props_3.className,
         context_c45_workspace_context_2: context_c45_workspace_context_2
     });
     const [mode, set_mode] = useState<string>(() => "idle");
@@ -954,7 +962,8 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props_2,
         submitSave: submitSave,
         cancelPending: cancelPending
     }), [$owner_3], createElement("section", {
-        style: readCallback(props_2.styleProjection, "RecordEditor.styleProjection")?.(Object.freeze({
+        className: props_3.className,
+        style: readCallback(props_3.styleProjection, "RecordEditor.styleProjection")?.(Object.freeze({
             mode: mode,
             committed: committed,
             draftTitle: draftTitle,

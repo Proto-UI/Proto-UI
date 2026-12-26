@@ -7,6 +7,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEf
 export interface ChoiceProps {
     readonly label?: string;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly styleProjection?: (projection: ChoiceProjection) => CSSProperties;
     readonly ref?: Ref<ChoiceHandle>;
 }
@@ -30,7 +31,8 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props, ref) => {
     const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Choice.disabled") : false;
     const $owner = useRetainedInputs({
         label: label,
-        disabled: disabled
+        disabled: disabled,
+        className: props.className
     });
     const [checked, set_checked] = useState<boolean>(() => false);
     const checkedRef = useRef(checked);
@@ -73,6 +75,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props, ref) => {
         }
     }), [$owner], createElement("div", {
         ref: $bindView,
+        className: props.className,
         style: readCallback(props.styleProjection, "Choice.styleProjection")?.(Object.freeze({
             checked: checked,
             mounts: mounts

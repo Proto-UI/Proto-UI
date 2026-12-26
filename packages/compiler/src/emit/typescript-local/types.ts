@@ -32,7 +32,7 @@ export const TRAIT_PROP_TYPES = {
   puiTriggerParent: ['traits', 'TriggerRoute'],
   preferenceSource: ['preferences', 'WebPreferenceSource'],
   materialProvider: ['material', 'MaterialHostProvider'],
-} as const satisfies Record<Exclude<ReservedHostProp, 'renderItem'>, readonly [string, string]>;
+} as const satisfies Record<Exclude<ReservedHostProp, 'renderItem' | 'className'>, readonly [string, string]>;
 export type TraitProp = keyof typeof TRAIT_PROP_TYPES;
 
 export const exprStmt = (value: ts.Expression) => f.createExpressionStatement(value);
@@ -301,6 +301,8 @@ export interface LocalHost {
     effect: ts.Expression,
     onRender?: boolean
   ): readonly ts.Statement[];
+  /** Merge an optional consumer class name with the authored root classes. */
+  rootClassName?(styleClassName: ts.Expression | undefined): ts.Expression;
   styleProjection(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */

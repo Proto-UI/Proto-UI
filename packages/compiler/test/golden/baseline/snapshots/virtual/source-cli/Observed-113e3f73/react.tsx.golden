@@ -7,6 +7,7 @@ import { type Ref, createElement, forwardRef, useRef, useState } from "react";
 const ACTIVEId = Symbol();
 const ACTIVE = createNativeContext<Data0, typeof ACTIVEId>(ACTIVEId, "active", $contextValue => readData0($contextValue, "Context \"active\""), ($contextLeft, $contextRight) => sameData0($contextLeft, $contextRight));
 export interface ObservedProps {
+    readonly className?: string;
     readonly onChanged?: (value: boolean) => void;
     readonly onReady?: (value: string) => void;
     readonly ref?: Ref<ObservedHandle>;
@@ -25,10 +26,11 @@ export interface ObservedProjection {
 export interface ObservedHandle extends ObservedProjection {
     toggle(): ActionDispatch<void>;
 }
-const Observed = forwardRef<ObservedHandle, ObservedProps>((_props, ref) => {
+const Observed = forwardRef<ObservedHandle, ObservedProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_changed: readCallback(_props.onChanged, "Observed.onChanged"),
-        $signal_ready: readCallback(_props.onReady, "Observed.onReady")
+        className: props.className,
+        $signal_changed: readCallback(props.onChanged, "Observed.onChanged"),
+        $signal_ready: readCallback(props.onReady, "Observed.onReady")
     });
     const [active, set_active] = useState<boolean>(() => false);
     const activeRef = useRef(active);
@@ -59,7 +61,8 @@ const Observed = forwardRef<ObservedHandle, ObservedProps>((_props, ref) => {
     }), [$owner], createElement(ACTIVE.Provider, {
         value: contextValue
     }, createElement("button", {
-        type: "button"
+        type: "button",
+        className: props.className
     }, "Toggle")));
 });
 export { Observed };

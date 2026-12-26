@@ -1,5 +1,6 @@
 import { createElement } from "react";
 export interface PProps {
+    readonly className?: string;
 }
 function fmt(x: string): string {
     return "a" + x;
@@ -7,7 +8,9 @@ function fmt(x: string): string {
 function fmt_2(x: string): string {
     return "b" + x;
 }
-function P(_props: PProps) {
-    return createElement("div", null, fmt("!"), fmt_2("!"));
+function P(props: PProps) {
+    return createElement("div", {
+        className: props.className
+    }, fmt("!"), fmt_2("!"));
 }
 export { P };

@@ -5,6 +5,7 @@ import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface NativeTaskCounterProps {
+    readonly className?: string;
     readonly onFinished?: (value: string) => void;
     readonly styleProjection?: (projection: NativeTaskCounterProjection) => CSSProperties;
     readonly ref?: Ref<NativeTaskCounterHandle>;
@@ -19,13 +20,14 @@ export interface NativeTaskCounterProjection {
 export interface NativeTaskCounterHandle extends NativeTaskCounterProjection {
     begin(): ActionDispatch<void>;
 }
-const NativeTaskCounter = forwardRef<NativeTaskCounterHandle, NativeTaskCounterProps>((_props, ref) => {
+const NativeTaskCounter = forwardRef<NativeTaskCounterHandle, NativeTaskCounterProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $loadTasks.bindView($signal);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        $signal_finished: readCallback(_props.onFinished, "NativeTaskCounter.onFinished")
+        className: props.className,
+        $signal_finished: readCallback(props.onFinished, "NativeTaskCounter.onFinished")
     });
     const [status, set_status] = useState<string>(() => "idle");
     const statusRef = useRef(status);
@@ -69,7 +71,8 @@ const NativeTaskCounter = forwardRef<NativeTaskCounterHandle, NativeTaskCounterP
     }), [$owner], createElement("button", {
         ref: $bindView,
         type: "button",
-        style: readCallback(_props.styleProjection, "NativeTaskCounter.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "NativeTaskCounter.styleProjection")?.(Object.freeze({
             status: status
         })),
         onClick: () => {

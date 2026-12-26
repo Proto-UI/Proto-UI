@@ -5,6 +5,7 @@ import { ownMember, readBool, readCallback, readNumber, readObject, readText } f
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface ExactProps {
+    readonly className?: string;
     readonly onSampled?: (value: Data0) => void;
     readonly ref?: Ref<ExactHandle>;
 }
@@ -25,7 +26,7 @@ export interface ExactProjection {
 export interface ExactHandle extends ExactProjection {
     advance(): ActionDispatch<void>;
 }
-const Exact = forwardRef<ExactHandle, ExactProps>((_props, ref) => {
+const Exact = forwardRef<ExactHandle, ExactProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $geometry.attach(_root, $signal, $sample => {
             observeNativeAction(measure($sample));
@@ -34,7 +35,8 @@ const Exact = forwardRef<ExactHandle, ExactProps>((_props, ref) => {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        $signal_sampled: readCallback(_props.onSampled, "Exact.onSampled")
+        className: props.className,
+        $signal_sampled: readCallback(props.onSampled, "Exact.onSampled")
     });
     const [revision, set_revision] = useState<number>(() => 0);
     const revisionRef = useRef(revision);
@@ -82,7 +84,8 @@ const Exact = forwardRef<ExactHandle, ExactProps>((_props, ref) => {
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         advance: advance
     }), [$owner], createElement("section", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }, revision === 1 ? "one" : "other"));
 });
 export { Exact };

@@ -2,6 +2,7 @@ import { readEnum } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface DynamicProps {
     readonly name?: "curve" | "ring";
+    readonly className?: string;
 }
 function Dynamic(props: DynamicProps) {
     const name = Object.hasOwn(props, "name") ? readEnum(props.name, ["curve", "ring"], "Dynamic.name") : "curve";

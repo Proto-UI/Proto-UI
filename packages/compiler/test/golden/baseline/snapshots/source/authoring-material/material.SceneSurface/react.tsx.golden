@@ -8,6 +8,7 @@ import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface SceneSurfaceProps {
     readonly preferenceSource?: WebPreferenceSource;
+    readonly className?: string;
     readonly materialProvider?: MaterialHostProvider;
     readonly onSample?: (value: Data4) => void;
 }
@@ -57,6 +58,7 @@ function SceneSurface(props: SceneSurfaceProps) {
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
         preferenceSource: props.preferenceSource,
+        className: props.className,
         materialProvider: props.materialProvider,
         $signal_sample: readCallback(props.onSample, "SceneSurface.onSample")
     });
@@ -85,7 +87,7 @@ function SceneSurface(props: SceneSurfaceProps) {
     }
     return createElement("section", {
         ref: $bindView,
-        className: "surface-regular"
+        className: ["surface-regular", props.className].filter(Boolean).join(" ")
     }, "Scene");
 }
 export { SceneSurface };

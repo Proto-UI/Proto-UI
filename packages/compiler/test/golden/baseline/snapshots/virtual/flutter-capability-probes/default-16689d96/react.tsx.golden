@@ -7,18 +7,22 @@ interface Wave9_probe_familyParts {
 }
 const Wave9_probe_familyDomain = createContext<PartDomain<Wave9_probe_familyParts> | undefined>(undefined);
 export interface SampleProps {
+    readonly className?: string;
 }
-function Sample(_props: SampleProps) {
+function Sample(props: SampleProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $part_fam_0.attach(_root, $signal, {});
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<Wave9_probe_familyParts, "root">("root", true));
-    useRetainedInputs(undefined);
+    useRetainedInputs({
+        className: props.className
+    });
     return createElement(Wave9_probe_familyDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("div", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     }, "ok"));
 }
 export { Sample };

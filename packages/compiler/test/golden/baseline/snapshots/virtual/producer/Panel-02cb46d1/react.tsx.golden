@@ -8,6 +8,7 @@ export interface PanelProps {
     readonly optA?: string;
     readonly optB?: string;
     readonly ok?: boolean;
+    readonly className?: string;
 }
 type Data0 = {
     readonly kind: "omitted";
@@ -63,6 +64,8 @@ function Panel(props: PanelProps) {
     const optA = props.optA === undefined ? omittedInput : presentInput(readText(props.optA, "Panel.optA"));
     const optB = props.optB === undefined ? omittedInput : presentInput(readText(props.optB, "Panel.optB"));
     const ok = Object.hasOwn(props, "ok") ? readBool(props.ok, "Panel.ok") : true;
-    return createElement("span", null, recEq(leftNum, rightNum, leftText, rightText), ",", presEq(optA, optB), ",", resEq(leftNum, rightNum, leftText, ok));
+    return createElement("span", {
+        className: props.className
+    }, recEq(leftNum, rightNum, leftText, rightText), ",", presEq(optA, optB), ",", resEq(leftNum, rightNum, leftText, ok));
 }
 export { Panel };

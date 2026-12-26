@@ -3,6 +3,7 @@ import { createElement } from "react";
 export interface PanelProps {
     readonly label?: string;
     readonly fallback?: string;
+    readonly className?: string;
 }
 type Data2 = {
     readonly kind: "busy";
@@ -27,7 +28,7 @@ function Panel(props: PanelProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "Panel.label") : "";
     const fallback = Object.hasOwn(props, "fallback") ? readText(props.fallback, "Panel.fallback") : "Idle";
     return createElement("span", {
-        className: "chip"
+        className: ["chip", props.className].filter(Boolean).join(" ")
     }, describe(levelOf(label), fallback));
 }
 export { Panel };

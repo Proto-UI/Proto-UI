@@ -13,6 +13,7 @@ const OutcomeId = Symbol();
 const Outcome = createNativeContext<Data3, typeof OutcomeId>(OutcomeId, "outcome", $contextValue => readData3($contextValue, "Context \"outcome\""), ($contextLeft, $contextRight) => sameData3($contextLeft, $contextRight));
 export { Outcome as Outcome };
 export interface InputProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: InputProjection) => CSSProperties;
     readonly ref?: Ref<InputHandle>;
 }
@@ -57,7 +58,7 @@ export interface InputProjection {
 export interface InputHandle extends InputProjection {
     probe(): ActionDispatch<void>;
 }
-const Input = forwardRef<InputHandle, InputProps>((_props, ref) => {
+const Input = forwardRef<InputHandle, InputProps>((props, ref) => {
     const context_flag = useRequiredContext(Flag, "Input.flag");
     const context_flagValue = useContextSnapshot(context_flag);
     const context_maybe = useRequiredContext(Maybe, "Input.maybe");
@@ -65,6 +66,7 @@ const Input = forwardRef<InputHandle, InputProps>((_props, ref) => {
     const context_outcome = useRequiredContext(Outcome, "Input.outcome");
     const context_outcomeValue = useContextSnapshot(context_outcome);
     const $owner = useRetainedInputs({
+        className: props.className,
         context_flag: context_flag,
         context_maybe: context_maybe,
         context_outcome: context_outcome
@@ -106,7 +108,8 @@ const Input = forwardRef<InputHandle, InputProps>((_props, ref) => {
         },
         probe: probe
     }), [$owner], createElement("div", {
-        style: readCallback(_props.styleProjection, "Input.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "Input.styleProjection")?.(Object.freeze({
             out: out
         }))
     }));

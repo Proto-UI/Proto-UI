@@ -9,6 +9,7 @@ interface FParts {
 }
 const FDomain = createContext<PartDomain<FParts> | undefined>(undefined);
 export interface PanelProps {
+    readonly className?: string;
     readonly onNs?: (value: string) => void;
     readonly onMethod?: (value: string) => void;
     readonly onMore?: (value: string) => void;
@@ -34,17 +35,18 @@ export interface PanelProjection {
 }
 export interface PanelHandle extends PanelProjection {
 }
-const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
+const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $part_fam_0.attach(_root, $signal, {});
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<FParts, "root">("root", true));
     const $owner = useRetainedInputs({
-        $signal_ns: readCallback(_props.onNs, "Panel.onNs"),
-        $signal_method: readCallback(_props.onMethod, "Panel.onMethod"),
-        $signal_more: readCallback(_props.onMore, "Panel.onMore"),
-        $signal_hook: readCallback(_props.onHook, "Panel.onHook")
+        className: props.className,
+        $signal_ns: readCallback(props.onNs, "Panel.onNs"),
+        $signal_method: readCallback(props.onMethod, "Panel.onMethod"),
+        $signal_more: readCallback(props.onMore, "Panel.onMore"),
+        $signal_hook: readCallback(props.onHook, "Panel.onHook")
     });
     const [a] = useState<number>(() => 1);
     const $handle = useRef<PanelHandle | null>(null);
@@ -57,7 +59,8 @@ const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
         value: $part_fam_0.domain
     }, createElement("i", {
         ref: $bindView,
-        style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             ma: m(a)
         }))
     }, depthOf(3) > 2 ? "deep" : "shallow")));

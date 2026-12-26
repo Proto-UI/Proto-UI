@@ -12,6 +12,7 @@ export interface ChangedProps {
     readonly initial?: boolean;
     readonly disabled?: boolean;
     readonly fixed?: boolean;
+    readonly className?: string;
     readonly onRequest?: (value: boolean) => void;
     readonly onEntry?: (value: string) => void;
     readonly onSample?: (value: Data2) => void;
@@ -71,6 +72,7 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
         initial: Object.hasOwn(props, "initial") ? readBool(props.initial, "Changed.initial") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Changed.disabled") : false,
         fixed: props.fixed === undefined ? omittedInput : presentInput(readBool(props.fixed, "Changed.fixed")),
+        className: props.className,
         $signal_request: readCallback(props.onRequest, "Changed.onRequest"),
         $signal_entry: readCallback(props.onEntry, "Changed.onEntry"),
         $signal_sample: readCallback(props.onSample, "Changed.onSample"),
@@ -269,6 +271,7 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
     }), [$owner], createElement("button", {
         ref: $bindView.view,
         type: "button",
+        className: props.className,
         style: $published.styleProjection?.(Object.freeze({
             active: active,
             pressed: pressed,

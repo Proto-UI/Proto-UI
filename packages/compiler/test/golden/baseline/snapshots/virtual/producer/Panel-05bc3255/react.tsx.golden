@@ -1,5 +1,6 @@
 import { createElement } from "react";
 export interface PanelProps {
+    readonly className?: string;
 }
 function label(): string {
     const switchValue: string = "primary";
@@ -15,7 +16,9 @@ function label(): string {
         }
     }
 }
-function Panel(_props: PanelProps) {
-    return createElement("div", null, label());
+function Panel(props: PanelProps) {
+    return createElement("div", {
+        className: props.className
+    }, label());
 }
 export { Panel };

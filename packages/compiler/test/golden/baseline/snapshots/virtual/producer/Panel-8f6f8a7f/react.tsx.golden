@@ -2,20 +2,23 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface PanelProps {
+    readonly className?: string;
     readonly onAnnounced?: (value: string) => void;
     readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
     readonly ref?: Ref<PanelHandle>;
 }
 export interface InnerProps {
+    readonly className?: string;
 }
 export interface PanelProjection {
     readonly count: number;
 }
 export interface PanelHandle extends PanelProjection {
 }
-const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
+const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_announced: readCallback(_props.onAnnounced, "Panel.onAnnounced")
+        className: props.className,
+        $signal_announced: readCallback(props.onAnnounced, "Panel.onAnnounced")
     });
     const [count] = useState<number>(() => 0);
     const $handle = useRef<PanelHandle | null>(null);
@@ -25,13 +28,16 @@ const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
             return count;
         }
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             count: count
         }))
     }, createElement(Inner, { key: "inner" })));
 });
 export { Panel };
-function Inner(_props_2: InnerProps) {
-    return createElement("i", null, "inner");
+function Inner(props_2: InnerProps) {
+    return createElement("i", {
+        className: props_2.className
+    }, "inner");
 }
 export { Inner };

@@ -3,6 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface BadgeProps {
+    readonly className?: string;
     readonly onChanged?: (value: number) => void;
     readonly ref?: Ref<BadgeHandle>;
 }
@@ -11,9 +12,10 @@ export interface BadgeProjection {
 export interface BadgeHandle extends BadgeProjection {
     act(): ActionDispatch<void>;
 }
-const Badge = forwardRef<BadgeHandle, BadgeProps>((_props, ref) => {
+const Badge = forwardRef<BadgeHandle, BadgeProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_changed: readCallback(_props.onChanged, "Badge.onChanged")
+        className: props.className,
+        $signal_changed: readCallback(props.onChanged, "Badge.onChanged")
     });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
@@ -30,6 +32,8 @@ const Badge = forwardRef<BadgeHandle, BadgeProps>((_props, ref) => {
     const $handle = useRef<BadgeHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         act: act
-    }), [$owner], createElement("span", null));
+    }), [$owner], createElement("span", {
+        className: props.className
+    }));
 });
 export { Badge };

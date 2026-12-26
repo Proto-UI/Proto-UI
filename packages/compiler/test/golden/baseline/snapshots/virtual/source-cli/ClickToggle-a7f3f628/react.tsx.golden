@@ -7,6 +7,7 @@ export interface ClickToggleProps {
     readonly active?: boolean;
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onClick?: (value: Data1) => void;
     readonly styleProjection?: (projection: ClickToggleProjection) => CSSProperties;
     readonly ref?: Ref<ClickToggleHandle>;
@@ -36,6 +37,7 @@ const ClickToggle = forwardRef<ClickToggleHandle, ClickToggleProps>((props, ref)
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "ClickToggle.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "ClickToggle.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "ClickToggle.disabled") : false,
+        className: props.className,
         $signal_click: readCallback(props.onClick, "ClickToggle.onClick"),
         styleProjection: readCallback(props.styleProjection, "ClickToggle.styleProjection")
     }), ($before, $after) => {
@@ -78,7 +80,7 @@ const ClickToggle = forwardRef<ClickToggleHandle, ClickToggleProps>((props, ref)
         activate: activate
     }), [$owner], createElement("button", {
         type: "button",
-        className: "authoring-toggle",
+        className: ["authoring-toggle", props.className].filter(Boolean).join(" "),
         style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled

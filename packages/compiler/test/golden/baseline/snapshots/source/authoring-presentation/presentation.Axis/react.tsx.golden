@@ -8,6 +8,7 @@ import { createElement, useInsertionEffect, useLayoutEffect, useState } from "re
 export interface AxisProps {
     readonly reverse?: boolean;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly onDragged?: (value: Data0) => void;
 }
 type Data0 = {
@@ -43,6 +44,7 @@ function Axis(props: AxisProps) {
     const $owner = useRetainedInputs({
         reverse: reverse,
         disabled: disabled,
+        className: props.className,
         $signal_dragged: readCallback(props.onDragged, "Axis.onDragged")
     });
     const [$geometry] = useState(() => new ViewGeometry());
@@ -65,7 +67,8 @@ function Axis(props: AxisProps) {
         $geometry.commitRender($rendered);
     });
     return createElement("section", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     });
 }
 export { Axis };

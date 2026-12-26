@@ -7,6 +7,7 @@ export interface LedgerProps {
     readonly next: string;
     readonly locked: boolean;
     readonly initial: string;
+    readonly className?: string;
     readonly onChanged?: (value: string) => void;
     readonly styleProjection?: (projection: LedgerProjection) => CSSProperties;
     readonly ref?: Ref<LedgerHandle>;
@@ -33,6 +34,7 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
         next: next,
         locked: locked,
         initial: initial,
+        className: props.className,
         $signal_changed: readCallback(props.onChanged, "Ledger.onChanged")
     });
     const [value, set_value] = useState<string>(() => initial);
@@ -152,7 +154,7 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
         guarded: guarded
     }), [$owner], createElement("button", {
         type: "button",
-        className: tone.join(" "),
+        className: [tone.join(" "), props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "Ledger.styleProjection")?.(Object.freeze({
             value: value,
             count: count

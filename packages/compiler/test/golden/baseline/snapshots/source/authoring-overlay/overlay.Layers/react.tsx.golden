@@ -25,21 +25,26 @@ const Caption = createNativeContext<string, typeof CaptionId>(CaptionId, "captio
 export { Caption as Caption };
 const Floating_partsDomain = createContext<PartDomain<Floating_partsParts> | undefined>(undefined);
 export interface LayersProps {
+    readonly className?: string;
 }
 export interface TriggerProps {
     readonly label?: string;
     readonly puiTriggerParent?: TriggerRoute;
+    readonly className?: string;
 }
 export interface GroupProps {
     readonly label?: string;
+    readonly className?: string;
     readonly ref?: Ref<GroupHandle>;
     readonly children?: ReactNode;
 }
 export interface LabelProps {
+    readonly className?: string;
 }
 export interface PanelProps {
     readonly destination?: string;
     readonly exitMs?: number;
+    readonly className?: string;
     readonly onPositioned?: (value: Data2) => void;
     readonly children?: ReactNode;
 }
@@ -47,11 +52,13 @@ export interface DialogProps {
     readonly destination?: string;
     readonly exitMs?: number;
     readonly focusDismiss?: boolean;
+    readonly className?: string;
     readonly children?: ReactNode;
 }
 export interface SearchProps {
     readonly item?: string;
     readonly query?: string;
+    readonly className?: string;
 }
 type Data2 = {
     readonly align: string;
@@ -67,11 +74,13 @@ type Data2 = {
 function readData2($v: unknown, $o: string): Data2 {
     return (o => Object.freeze({ align: readText(ownMember(o, "align", $o), $o + ".align"), anchored: readBool(ownMember(o, "anchored", $o), $o + ".anchored"), availableHeight: readNumber(ownMember(o, "availableHeight", $o), $o + ".availableHeight"), availableWidth: readNumber(ownMember(o, "availableWidth", $o), $o + ".availableWidth"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), placement: readText(ownMember(o, "placement", $o), $o + ".placement"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
 }
-function Layers(_props: LayersProps) {
-    return createElement("div", null, createElement(Group, { key: "group" }), createElement(Panel, { key: "panel" }), createElement(Dialog, { key: "dialog" }), createElement(Search, { key: "filter" }));
+function Layers(props: LayersProps) {
+    return createElement("div", {
+        className: props.className
+    }, createElement(Group, { key: "group" }), createElement(Panel, { key: "panel" }), createElement(Dialog, { key: "dialog" }), createElement(Search, { key: "filter" }));
 }
 export { Layers };
-function Trigger(props: TriggerProps) {
+function Trigger(props_2: TriggerProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
         $triggerRoute.attach(_root_2, $signal_2, $owner_2.read().puiTriggerParent, true, { commit: [() => {
                     observeNativeAction(activate());
@@ -82,11 +91,12 @@ function Trigger(props: TriggerProps) {
     const [$part_fam_0] = useState(() => new PartParticipant<Floating_partsParts, "opener">("opener", false));
     const $inj_part_fam_0 = useContext(Floating_partsDomain);
     useLayoutEffect(() => $part_fam_0.bind($inj_part_fam_0), [$inj_part_fam_0]);
-    const label = Object.hasOwn(props, "label") ? readText(props.label, "Trigger.label") : "Open";
-    const puiTriggerParent = props.puiTriggerParent;
+    const label = Object.hasOwn(props_2, "label") ? readText(props_2.label, "Trigger.label") : "Open";
+    const puiTriggerParent = props_2.puiTriggerParent;
     const $owner_2 = useRetainedInputs({
         label: label,
-        puiTriggerParent: puiTriggerParent
+        puiTriggerParent: puiTriggerParent,
+        className: props_2.className
     });
     const [$triggerRoute] = useState(() => new TriggerRoute());
     function activate(): ActionDispatch<void> {
@@ -99,7 +109,8 @@ function Trigger(props: TriggerProps) {
     }
     return createElement("button", {
         ref: $bindView,
-        type: "button"
+        type: "button",
+        className: props_2.className
     }, label);
 }
 export { Trigger };
@@ -109,15 +120,16 @@ export interface GroupHandle extends GroupProjection {
     open(): ActionDispatch<void>;
     close(why: string): ActionDispatch<void>;
 }
-const Group = forwardRef<GroupHandle, GroupProps>((props_2, ref) => {
+const Group = forwardRef<GroupHandle, GroupProps>((props_3, ref) => {
     const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
         $part_fam_0_2.attach(_root_3, $signal_3, { open: () => observeNativeAction(open()), close: (a0: string) => observeNativeAction(close(a0)) });
     }));
     useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
     const [$part_fam_0_2] = useState(() => new PartParticipant<Floating_partsParts, "root">("root", true));
-    const label_2 = Object.hasOwn(props_2, "label") ? readText(props_2.label, "Group.label") : "outer";
+    const label_2 = Object.hasOwn(props_3, "label") ? readText(props_3.label, "Group.label") : "outer";
     const $owner_3 = useRetainedInputs({
-        label: label_2
+        label: label_2,
+        className: props_3.className
     });
     const [open_2, set_open] = useState<boolean>(() => false);
     const openRef = useRef(open_2);
@@ -155,19 +167,22 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_2, ref) => {
     }, createElement(Caption.Provider, {
         value: contextValue
     }, createElement("div", {
-        ref: $bindView_2
+        ref: $bindView_2,
+        className: props_3.className
     }, createElement("span", {
         className: "reason"
-    }, reason), createElement(Trigger, { key: "trigger", label: label_2 }), props_2.children)))));
+    }, reason), createElement(Trigger, { key: "trigger", label: label_2 }), props_3.children)))));
 });
 export { Group };
-function Label(_props_2: LabelProps) {
+function Label(props_4: LabelProps) {
     const context_caption = useRequiredContext(Caption, "Label.caption");
     const context_captionValue = useContextSnapshot(context_caption);
-    return createElement("i", null, context_captionValue);
+    return createElement("i", {
+        className: props_4.className
+    }, context_captionValue);
 }
 export { Label };
-function Panel(props_3: PanelProps) {
+function Panel(props_5: PanelProps) {
     const [$bindView_3] = useState(() => bindViewEpoch((_root_5, $signal_5) => {
         $geometry.attach(_root_5, $signal_5, undefined);
         $overlay.attach($geometry, _root_5, $overlay.owner as HTMLElement, $signal_5, () => {
@@ -222,12 +237,13 @@ function Panel(props_3: PanelProps) {
     useLayoutEffect(() => $part_fam_0_3.bind($inj_part_fam_0_2), [$inj_part_fam_0_2]);
     const context_open = useRequiredContext(Open, "Panel.open");
     const context_openValue = useContextSnapshot(context_open);
-    const destination = Object.hasOwn(props_3, "destination") ? readText(props_3.destination, "Panel.destination") : "";
-    const exitMs = Object.hasOwn(props_3, "exitMs") ? readNumber(props_3.exitMs, "Panel.exitMs") : 0;
+    const destination = Object.hasOwn(props_5, "destination") ? readText(props_5.destination, "Panel.destination") : "";
+    const exitMs = Object.hasOwn(props_5, "exitMs") ? readNumber(props_5.exitMs, "Panel.exitMs") : 0;
     const $owner_5 = useRetainedInputs({
         destination: destination,
         exitMs: exitMs,
-        $signal_positioned: readCallback(props_3.onPositioned, "Panel.onPositioned"),
+        className: props_5.className,
+        $signal_positioned: readCallback(props_5.onPositioned, "Panel.onPositioned"),
         context_open: context_open
     });
     const [$geometry] = useState(() => new ViewGeometry());
@@ -273,11 +289,11 @@ function Panel(props_3: PanelProps) {
         }
     }), $portalOwner ? createPortal(createElement("section", {
         ref: $bindView_3,
-        className: "layer"
-    }, ...(context_openValue || $presence.keepsContent(context_openValue) ? [createElement(Label, { key: "caption" }), props_3.children] : [])), $overlay.target($portalOwner)) : null);
+        className: ["layer", props_5.className].filter(Boolean).join(" ")
+    }, ...(context_openValue || $presence.keepsContent(context_openValue) ? [createElement(Label, { key: "caption" }), props_5.children] : [])), $overlay.target($portalOwner)) : null);
 }
 export { Panel };
-function Dialog(props_4: DialogProps) {
+function Dialog(props_6: DialogProps) {
     const [$bindView_4] = useState(() => bindViewEpoch((_root_6, $signal_6) => {
         $geometry_2.attach(_root_6, $signal_6, undefined);
         $overlay_2.attach($geometry_2, _root_6, $overlay_2.owner as HTMLElement, $signal_6, () => {
@@ -321,13 +337,14 @@ function Dialog(props_4: DialogProps) {
     useLayoutEffect(() => $part_fam_0_4.bind($inj_part_fam_0_3), [$inj_part_fam_0_3]);
     const context_open_2 = useRequiredContext(Open, "Dialog.open");
     const context_open_2Value = useContextSnapshot(context_open_2);
-    const destination_2 = Object.hasOwn(props_4, "destination") ? readText(props_4.destination, "Dialog.destination") : "";
-    const exitMs_2 = Object.hasOwn(props_4, "exitMs") ? readNumber(props_4.exitMs, "Dialog.exitMs") : 0;
-    const focusDismiss = Object.hasOwn(props_4, "focusDismiss") ? readBool(props_4.focusDismiss, "Dialog.focusDismiss") : false;
+    const destination_2 = Object.hasOwn(props_6, "destination") ? readText(props_6.destination, "Dialog.destination") : "";
+    const exitMs_2 = Object.hasOwn(props_6, "exitMs") ? readNumber(props_6.exitMs, "Dialog.exitMs") : 0;
+    const focusDismiss = Object.hasOwn(props_6, "focusDismiss") ? readBool(props_6.focusDismiss, "Dialog.focusDismiss") : false;
     const $owner_6 = useRetainedInputs({
         destination: destination_2,
         exitMs: exitMs_2,
         focusDismiss: focusDismiss,
+        className: props_6.className,
         context_open_2: context_open_2
     });
     const [$geometry_2] = useState(() => new ViewGeometry());
@@ -362,18 +379,18 @@ function Dialog(props_4: DialogProps) {
         }
     }), $portalOwner_2 ? createPortal(createElement("section", {
         ref: $bindView_4,
-        className: "layer"
-    }, ...(context_open_2Value || $presence_2.keepsContent(context_open_2Value) ? [createElement(Label, { key: "caption" }), props_4.children] : [])), $overlay_2.target($portalOwner_2)) : null);
+        className: ["layer", props_6.className].filter(Boolean).join(" ")
+    }, ...(context_open_2Value || $presence_2.keepsContent(context_open_2Value) ? [createElement(Label, { key: "caption" }), props_6.children] : [])), $overlay_2.target($portalOwner_2)) : null);
 }
 export { Dialog };
 function matches(item_2: string, query_2: string): boolean {
     return item_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
 }
-function Search(props_5: SearchProps) {
-    const item = Object.hasOwn(props_5, "item") ? readText(props_5.item, "Search.item") : "";
-    const query = Object.hasOwn(props_5, "query") ? readText(props_5.query, "Search.query") : "";
+function Search(props_7: SearchProps) {
+    const item = Object.hasOwn(props_7, "item") ? readText(props_7.item, "Search.item") : "";
+    const query = Object.hasOwn(props_7, "query") ? readText(props_7.query, "Search.query") : "";
     return createElement("span", {
-        className: matches(item, query) ? "match" : ""
+        className: [matches(item, query) ? "match" : "", props_7.className].filter(Boolean).join(" ")
     }, matches(item, query) ? item : "");
 }
 export { Search };

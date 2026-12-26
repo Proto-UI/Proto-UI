@@ -5,6 +5,7 @@ import { createElement } from "react";
 export interface PanelProps {
     readonly value?: string;
     readonly fallback?: string;
+    readonly className?: string;
     readonly onChange?: (value: string) => void;
 }
 type Data0 = {
@@ -29,10 +30,13 @@ function Panel(props: PanelProps) {
     const $published = {
         value: value,
         fallback: fallback,
+        className: props.className,
         $signal_change: readCallback(props.onChange, "Panel.onChange")
     };
     useRetainedInputs($published);
     const [localCell, local] = useInputState($published, () => initialize_local(value, fallback), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !($before.value.value === $after.value.value)) ? $after.value.value : $local);
-    return createElement("span", null, local);
+    return createElement("span", {
+        className: props.className
+    }, local);
 }
 export { Panel };

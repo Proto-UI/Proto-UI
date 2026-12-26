@@ -24,9 +24,11 @@ const selectionId = Symbol();
 const selection = createNativeContext<string, typeof selectionId>(selectionId, "current choice", $contextValue => readText($contextValue, "Context \"current choice\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 const SelectorDomain = createContext<PartDomain<SelectorParts> | undefined>(undefined);
 export interface SelectorProps {
+    readonly className?: string;
 }
 export interface GroupProps {
     readonly wrap?: boolean;
+    readonly className?: string;
     readonly styleProjection?: (projection: GroupProjection) => CSSProperties;
     readonly ref?: Ref<GroupHandle>;
     readonly children?: ReactNode;
@@ -34,10 +36,12 @@ export interface GroupProps {
 export interface ChoiceProps {
     readonly label?: string;
     readonly disabled?: boolean;
+    readonly className?: string;
     readonly styleProjection?: (projection: ChoiceProjection) => CSSProperties;
     readonly ref?: Ref<ChoiceHandle>;
 }
 export interface IndicatorProps {
+    readonly className?: string;
 }
 type Data4 = {};
 type Data5 = {
@@ -55,8 +59,10 @@ function readData5($v: unknown, $o: string): Data5 {
 type Data0 = readonly (() => SelectorParts["choice"])[];
 type Data1 = () => SelectorParts["choice"];
 type Data3 = () => SelectorParts["root"];
-function Selector(_props: SelectorProps) {
-    return createElement("div", null, createElement(Group, { key: "owner" }), createElement(Choice, { key: "choice" }), createElement(Indicator, { key: "indicator" }));
+function Selector(props: SelectorProps) {
+    return createElement("div", {
+        className: props.className
+    }, createElement(Group, { key: "owner" }), createElement(Choice, { key: "choice" }), createElement(Indicator, { key: "indicator" }));
 }
 export { Selector };
 function focusValue(value_0: Data1, value_1: Data4): Data1 {
@@ -71,15 +77,16 @@ export interface GroupHandle extends GroupProjection {
     navigate(key: string): ActionDispatch<void>;
     discard(): ActionDispatch<void>;
 }
-const Group = forwardRef<GroupHandle, GroupProps>((props, ref) => {
+const Group = forwardRef<GroupHandle, GroupProps>((props_2, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
         $part_fam_0.attach(_root_2, $signal_2, { reconcile: () => observeNativeAction(reconcile()), navigate: (a0: string) => observeNativeAction(navigate(a0)) }, $d => [$d.subscribe("choice", $p => observeNativeAction(sub_choice($p)))]);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<SelectorParts, "root">("root", true));
-    const wrap = Object.hasOwn(props, "wrap") ? readBool(props.wrap, "Group.wrap") : true;
+    const wrap = Object.hasOwn(props_2, "wrap") ? readBool(props_2.wrap, "Group.wrap") : true;
     const $owner_2 = useRetainedInputs({
-        wrap: wrap
+        wrap: wrap,
+        className: props_2.className
     });
     const [active, set_active] = useState<string>(() => "");
     const activeRef = useRef(active);
@@ -193,11 +200,12 @@ const Group = forwardRef<GroupHandle, GroupProps>((props, ref) => {
         value: contextValue
     }, createElement("section", {
         ref: $bindView,
-        style: readCallback(props.styleProjection, "Group.styleProjection")?.(Object.freeze({
+        className: props_2.className,
+        style: readCallback(props_2.styleProjection, "Group.styleProjection")?.(Object.freeze({
             active: active,
             orderChanges: orderChanges
         }))
-    }, props.children))));
+    }, props_2.children))));
 });
 export { Group };
 export interface ChoiceProjection {
@@ -210,7 +218,7 @@ export interface ChoiceHandle extends ChoiceProjection {
     mark(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
-const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
+const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
     const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
         $focusTarget.attach(_root_3, $signal_3, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
             const $inputs_3 = $owner_3.read();
@@ -236,11 +244,12 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
     useLayoutEffect(() => $part_fam_0_2.bind($inj_part_fam_0), [$inj_part_fam_0]);
     const context_current_choice = useRequiredContext(selection, "Choice.current choice");
     const context_current_choiceValue = useContextSnapshot(context_current_choice);
-    const label = Object.hasOwn(props_2, "label") ? readText(props_2.label, "Choice.label") : "";
-    const disabled = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Choice.disabled") : false;
+    const label = Object.hasOwn(props_3, "label") ? readText(props_3.label, "Choice.label") : "";
+    const disabled = Object.hasOwn(props_3, "disabled") ? readBool(props_3.disabled, "Choice.disabled") : false;
     const $owner_3 = useRetainedInputs({
         label: label,
         disabled: disabled,
+        className: props_3.className,
         context_current_choice: context_current_choice
     });
     const [focused, set_focused] = useState<boolean>(() => false);
@@ -344,7 +353,8 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
     }), [$owner_3], createElement("button", {
         ref: $bindView_2,
         type: "button",
-        style: readCallback(props_2.styleProjection, "Choice.styleProjection")?.(Object.freeze({
+        className: props_3.className,
+        style: readCallback(props_3.styleProjection, "Choice.styleProjection")?.(Object.freeze({
             marks: marks,
             index: index,
             label: label,
@@ -355,7 +365,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
     }, label));
 });
 export { Choice };
-function Indicator(_props_2: IndicatorProps) {
+function Indicator(props_4: IndicatorProps) {
     const [$bindView_3] = useState(() => bindViewEpoch((_root_4, $signal_4) => {
         $part_fam_0_3.attach(_root_4, $signal_4, {});
     }));
@@ -366,10 +376,12 @@ function Indicator(_props_2: IndicatorProps) {
     const context_current_choice_2 = useRequiredContext(selection, "Indicator.current choice");
     const context_current_choice_2Value = useContextSnapshot(context_current_choice_2);
     useRetainedInputs({
+        className: props_4.className,
         context_current_choice_2: context_current_choice_2
     });
     return createElement("span", {
-        ref: $bindView_3
+        ref: $bindView_3,
+        className: props_4.className
     }, context_current_choice_2Value);
 }
 export { Indicator };

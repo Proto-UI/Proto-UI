@@ -5,6 +5,7 @@ export interface OtherProps {
     readonly strokeWidth?: number;
     readonly stroke?: string;
     readonly fill?: string;
+    readonly className?: string;
 }
 function Other(props: OtherProps) {
     const size = Object.hasOwn(props, "size") ? readNumber(props.size, "Other.size") : 24;

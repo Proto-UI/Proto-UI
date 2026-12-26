@@ -6,13 +6,16 @@ import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { readText } from "@proto.ui/compiler/support/values";
 import { createElement, useRef, useState } from "react";
 export interface LabelProps {
+    readonly className?: string;
 }
 export type ReadLabelResult = string;
 type loadView = {
     "st_label:1": string;
 };
-function Label(_props: LabelProps) {
-    const $owner = useRetainedInputs(undefined);
+function Label(props: LabelProps) {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [label, set_label] = useState<string>(() => "");
     const labelRef = useRef(label);
     function load(_$view: loadView, $task: TaskControl<loadView, void>): TaskExit<loadView, void> {
@@ -44,6 +47,8 @@ function Label(_props: LabelProps) {
     useCreatedActions($owner, () => {
         observeNativeAction(refresh());
     });
-    return useRetainedView($owner, createElement("span", null, label));
+    return useRetainedView($owner, createElement("span", {
+        className: props.className
+    }, label));
 }
 export { Label };

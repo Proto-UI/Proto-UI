@@ -4,11 +4,13 @@ import { readBool } from "@proto.ui/compiler/support/values";
 import { createElement, useRef, useState } from "react";
 export interface PanelProps {
     readonly locked?: boolean;
+    readonly className?: string;
 }
 function Panel(props: PanelProps) {
     const locked = Object.hasOwn(props, "locked") ? readBool(props.locked, "Panel.locked") : false;
     const $owner = useRetainedInputs({
-        locked: locked
+        locked: locked,
+        className: props.className
     });
     const [shown, set_shown] = useState<string>(() => "idle");
     const shownRef = useRef(shown);
@@ -30,7 +32,7 @@ function Panel(props: PanelProps) {
     }
     return createElement("button", {
         type: "button",
-        className: "go",
+        className: ["go", props.className].filter(Boolean).join(" "),
         onClick: () => {
             if (!$owner.active())
                 return;

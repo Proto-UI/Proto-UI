@@ -5,6 +5,7 @@ import { HostValueError, omittedInput, presentInput, readBool, readCallback } fr
 import { type Ref, createElement, forwardRef, useRef } from "react";
 export interface ToggleProps {
     readonly active?: boolean;
+    readonly className?: string;
     readonly onActiveChange?: (value: Data1) => void;
     readonly ref?: Ref<ToggleHandle>;
 }
@@ -19,6 +20,7 @@ export interface ToggleHandle extends ToggleProjection {
 const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "Toggle.active")),
+        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "Toggle.onActiveChange")
     }), ($before, $after) => {
         if ($before.active.kind !== $after.active.kind)
@@ -39,6 +41,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         activate: activate
     }), [$owner], createElement("button", {
         type: "button",
+        className: props.className,
         onClick: () => {
             if (!$owner.active())
                 return;

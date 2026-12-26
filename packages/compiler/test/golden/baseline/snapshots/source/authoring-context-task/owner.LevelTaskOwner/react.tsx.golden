@@ -9,9 +9,11 @@ const LEVELId = Symbol();
 const LEVEL = createNativeContext<string, typeof LEVELId>(LEVELId, "level", $contextValue => readText($contextValue, "Context \"level\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { LEVEL as LEVEL };
 export interface LevelTaskOwnerProps {
+    readonly className?: string;
     readonly ref?: Ref<LevelTaskOwnerHandle>;
 }
 export interface LevelTaskProps {
+    readonly className?: string;
     readonly styleProjection?: (projection: LevelTaskProjection) => CSSProperties;
     readonly ref?: Ref<LevelTaskHandle>;
 }
@@ -21,8 +23,10 @@ export interface LevelTaskOwnerProjection {
 export interface LevelTaskOwnerHandle extends LevelTaskOwnerProjection {
     select(next: string): ActionDispatch<void>;
 }
-const LevelTaskOwner = forwardRef<LevelTaskOwnerHandle, LevelTaskOwnerProps>((_props, ref) => {
-    const $owner = useRetainedInputs(undefined);
+const LevelTaskOwner = forwardRef<LevelTaskOwnerHandle, LevelTaskOwnerProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        className: props.className
+    });
     const [value, set_value] = useState<string>(() => "first");
     const valueRef = useRef(value);
     function select(next: string): ActionDispatch<void> {
@@ -40,7 +44,9 @@ const LevelTaskOwner = forwardRef<LevelTaskOwnerHandle, LevelTaskOwnerProps>((_p
         select: select
     }), [$owner], createElement(LEVEL.Provider, {
         value: contextValue
-    }, createElement("div", null, createElement(LevelTask, { key: "stable" }))));
+    }, createElement("div", {
+        className: props.className
+    }, createElement(LevelTask, { key: "stable" }))));
 });
 export { LevelTaskOwner };
 type checkView = {
@@ -53,10 +59,11 @@ export interface LevelTaskProjection {
 export interface LevelTaskHandle extends LevelTaskProjection {
     start(): ActionDispatch<void>;
 }
-const LevelTask = forwardRef<LevelTaskHandle, LevelTaskProps>((_props_2, ref_2) => {
+const LevelTask = forwardRef<LevelTaskHandle, LevelTaskProps>((props_2, ref_2) => {
     const context_level = useRequiredContext(LEVEL, "LevelTask.level");
     const context_levelValue = useContextSnapshot(context_level);
     const $owner_2 = useRetainedInputs({
+        className: props_2.className,
         context_level: context_level
     });
     const [log, set_log] = useState<string>(() => "");
@@ -99,7 +106,8 @@ const LevelTask = forwardRef<LevelTaskHandle, LevelTaskProps>((_props_2, ref_2) 
         start: start
     }), [$owner_2], createElement("button", {
         type: "button",
-        style: readCallback(_props_2.styleProjection, "LevelTask.styleProjection")?.(Object.freeze({
+        className: props_2.className,
+        style: readCallback(props_2.styleProjection, "LevelTask.styleProjection")?.(Object.freeze({
             log: log
         })),
         onClick: () => {

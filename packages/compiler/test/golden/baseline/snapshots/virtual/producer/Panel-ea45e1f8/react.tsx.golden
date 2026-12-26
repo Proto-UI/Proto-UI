@@ -1,7 +1,10 @@
 import { createElement } from "react";
 export interface PanelProps {
+    readonly className?: string;
 }
-function Panel(_props: PanelProps) {
-    return createElement("span", null, -1 + -1 === -2 ? "matched" : "wrong", true ? "on" : "off", false ? "on" : "off", true ? "on" : "off", true ? "on" : "off", true ? "on" : "off");
+function Panel(props: PanelProps) {
+    return createElement("span", {
+        className: props.className
+    }, -1 + -1 === -2 ? "matched" : "wrong", true ? "on" : "off", false ? "on" : "off", true ? "on" : "off", true ? "on" : "off", true ? "on" : "off");
 }
 export { Panel };

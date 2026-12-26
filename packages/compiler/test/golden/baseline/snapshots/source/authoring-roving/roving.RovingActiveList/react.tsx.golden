@@ -8,6 +8,7 @@ import { type CSSProperties, type ReactNode, type Ref, createElement, forwardRef
 export interface RovingActiveListProps {
     readonly orientation?: "horizontal" | "vertical" | "both";
     readonly loop?: boolean;
+    readonly className?: string;
     readonly styleProjection?: (projection: RovingActiveListProjection) => CSSProperties;
     readonly ref?: Ref<RovingActiveListHandle>;
     readonly children?: ReactNode;
@@ -37,7 +38,8 @@ const RovingActiveList = forwardRef<RovingActiveListHandle, RovingActiveListProp
     const loop_2 = Object.hasOwn(props, "loop") ? readBool(props.loop, "RovingActiveList.loop") : false;
     const $owner = useRetainedInputs({
         orientation: orientation_2,
-        loop: loop_2
+        loop: loop_2,
+        className: props.className
     });
     const [orientation, set_orientation] = useState<string>(() => orientation_2);
     const orientationRef = useRef(orientation);
@@ -118,6 +120,7 @@ const RovingActiveList = forwardRef<RovingActiveListHandle, RovingActiveListProp
         focusSelected: focusSelected
     }), [$owner], createElement("div", {
         ref: $bindView,
+        className: props.className,
         style: readCallback(props.styleProjection, "RovingActiveList.styleProjection")?.(Object.freeze({
             orientation: orientation,
             loop: loop

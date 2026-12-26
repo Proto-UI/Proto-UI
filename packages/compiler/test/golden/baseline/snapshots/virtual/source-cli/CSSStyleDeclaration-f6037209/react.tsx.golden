@@ -4,6 +4,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from 
 export interface CSSStyleDeclarationProps {
     readonly label?: string;
     readonly tone?: string;
+    readonly className?: string;
     readonly styleProjection?: (projection: CSSStyleDeclarationProjection) => CSSProperties;
     readonly ref?: Ref<CSSStyleDeclarationHandle>;
 }
@@ -33,7 +34,8 @@ const CSSStyleDeclaration = forwardRef<CSSStyleDeclarationHandle, CSSStyleDeclar
     const tone = Object.hasOwn(props, "tone") ? readText(props.tone, "CSSStyleDeclaration.tone") : "offline";
     const $owner = useRetainedInputs({
         label: label,
-        tone: tone
+        tone: tone,
+        className: props.className
     });
     const $handle = useRef<CSSStyleDeclarationHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
@@ -46,7 +48,7 @@ const CSSStyleDeclaration = forwardRef<CSSStyleDeclarationHandle, CSSStyleDeclar
             return $inputs.tone;
         }
     }), [$owner], createElement("span", {
-        className: badgeStyle(tone).join(" "),
+        className: [badgeStyle(tone).join(" "), props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "CSSStyleDeclaration.styleProjection")?.(Object.freeze({
             label: label,
             tone: tone

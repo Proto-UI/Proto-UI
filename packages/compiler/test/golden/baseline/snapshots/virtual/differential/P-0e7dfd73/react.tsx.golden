@@ -3,6 +3,7 @@ import { createElement, useState } from "react";
 export interface PProps {
     readonly label?: string;
     readonly size?: number;
+    readonly className?: string;
 }
 function init_n(size_2: number): number {
     return size_2 + 1;
@@ -12,6 +13,7 @@ function P(props: PProps) {
     const size = Object.hasOwn(props, "size") ? readNumber(props.size, "P.size") : 1;
     const [n] = useState<number>(() => init_n(size));
     return createElement("div", {
+        className: props.className,
         tabIndex: 0
     }, label + ":" + (n > 2 ? "big" : "small"), createElement("span", null, label));
 }

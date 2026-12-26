@@ -10,6 +10,7 @@ export interface RovingItemProps {
     readonly disabled?: boolean;
     readonly selected?: boolean;
     readonly active?: boolean;
+    readonly className?: string;
     readonly styleProjection?: (projection: RovingItemProjection) => CSSProperties;
     readonly ref?: Ref<RovingItemHandle>;
 }
@@ -44,7 +45,8 @@ const RovingItem = forwardRef<RovingItemHandle, RovingItemProps>((props, ref) =>
         label: label,
         disabled: disabled,
         selected: selected,
-        active: active
+        active: active,
+        className: props.className
     });
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);
@@ -97,6 +99,7 @@ const RovingItem = forwardRef<RovingItemHandle, RovingItemProps>((props, ref) =>
         }
     }), [$owner], createElement("div", {
         ref: $bindView,
+        className: props.className,
         style: readCallback(props.styleProjection, "RovingItem.styleProjection")?.(Object.freeze({
             focused: focused,
             focusVisible: focusVisible,

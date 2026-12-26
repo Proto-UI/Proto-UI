@@ -341,7 +341,8 @@ const flutter = {
 export type ReservedHostProp = Extract<
   (typeof web | typeof webWithRenderer | typeof gpui | typeof flutter)[CapabilityKind],
   { readonly reservedProps: readonly string[] }
->['reservedProps'][number];
+>['reservedProps'][number] | 'className';
+export type RootHostProp = ReservedHostProp | 'className';
 export type CapabilityImplementation = Implementation &
   CapabilityTargetBinding &
   Partial<DomControlRealization> & {
@@ -371,6 +372,8 @@ export interface TargetDescription {
   readonly slotRootOwner?: true;
   /** The component is an element of its own, which a root that adds nothing to it becomes. */
   readonly hostRoot?: true;
+  /** Host-level props accepted on every element-rooted component and merged into its root. */
+  readonly rootProps?: readonly RootHostProp[];
   readonly realizations: Realizations;
 }
 
@@ -384,6 +387,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   react: describe({
     name: 'react',
     composedRootInput: 'verified-trigger',
+    rootProps: ['className'],
     realizations: webWithRenderer,
     language: 'typescript',
     publication: 'deferred',

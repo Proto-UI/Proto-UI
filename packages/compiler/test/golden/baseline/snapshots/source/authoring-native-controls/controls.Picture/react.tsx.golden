@@ -9,6 +9,7 @@ export interface PictureProps {
     readonly description?: string;
     readonly decorative?: boolean;
     readonly fit?: "contain" | "cover" | "fill";
+    readonly className?: string;
     readonly onStatus?: (value: string) => void;
 }
 function Picture(props: PictureProps) {
@@ -27,6 +28,7 @@ function Picture(props: PictureProps) {
         description: description,
         decorative: decorative,
         fit: fit,
+        className: props.className,
         $signal_status: readCallback(props.onStatus, "Picture.onStatus")
     });
     const [$nativeControl] = useState(() => createImageView());
@@ -45,7 +47,8 @@ function Picture(props: PictureProps) {
         });
     }
     return createElement("img", {
-        ref: $bindView
+        ref: $bindView,
+        className: props.className
     });
 }
 export { Picture };

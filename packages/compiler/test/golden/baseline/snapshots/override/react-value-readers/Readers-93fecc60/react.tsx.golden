@@ -11,6 +11,7 @@ const RESULTId = Symbol();
 const RESULT = createNativeContext<Data5, typeof RESULTId>(RESULTId, "result", $contextValue => readData5($contextValue, "Context \"result\""), ($contextLeft, $contextRight) => sameData5($contextLeft, $contextRight));
 export { RESULT as RESULT };
 export interface ReadersProps {
+    readonly className?: string;
 }
 type Data0 = {
     readonly label: string;
@@ -72,13 +73,15 @@ function caption(record: Data1, presence: Data2, result: Data5): string {
     const t = result;
     return r.details.label + "|" + (p.kind === "present" ? p.value.details.label : "omitted") + "|" + (t.kind === "ok" ? t.value.details.label : t.error);
 }
-function Readers(_props: ReadersProps) {
+function Readers(props: ReadersProps) {
     const context_record = useRequiredContext(RECORD, "Readers.record");
     const context_recordValue = useContextSnapshot(context_record);
     const context_presence = useRequiredContext(PRESENCE, "Readers.presence");
     const context_presenceValue = useContextSnapshot(context_presence);
     const context_result = useRequiredContext(RESULT, "Readers.result");
     const context_resultValue = useContextSnapshot(context_result);
-    return createElement("span", null, caption(context_recordValue, context_presenceValue, context_resultValue));
+    return createElement("span", {
+        className: props.className
+    }, caption(context_recordValue, context_presenceValue, context_resultValue));
 }
 export { Readers };

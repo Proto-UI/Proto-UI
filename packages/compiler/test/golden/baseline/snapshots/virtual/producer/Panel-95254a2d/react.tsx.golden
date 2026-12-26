@@ -3,6 +3,7 @@ import { createElement } from "react";
 export interface PanelProps {
     readonly value?: string;
     readonly second?: string;
+    readonly className?: string;
 }
 function select(value_2: string, prefix: string): string {
     return prefix + value_2;
@@ -13,6 +14,8 @@ function select_2(second_2: string, prefix: string): string {
 function Panel(props: PanelProps) {
     const value = Object.hasOwn(props, "value") ? readText(props.value, "Panel.value") : "";
     const second = Object.hasOwn(props, "second") ? readText(props.second, "Panel.second") : "right";
-    return createElement("span", null, select(value, "1:"), "|", select_2(second, "2:"));
+    return createElement("span", {
+        className: props.className
+    }, select(value, "1:"), "|", select_2(second, "2:"));
 }
 export { Panel };

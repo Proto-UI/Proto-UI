@@ -4,6 +4,7 @@ import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface CountdownProps {
+    readonly className?: string;
     readonly onElapsed?: (value: number) => void;
     readonly styleProjection?: (projection: CountdownProjection) => CSSProperties;
     readonly ref?: Ref<CountdownHandle>;
@@ -25,9 +26,10 @@ export interface CountdownHandle extends CountdownProjection {
     resume(): ActionDispatch<void>;
     stop(): ActionDispatch<void>;
 }
-const Countdown = forwardRef<CountdownHandle, CountdownProps>((_props, ref) => {
+const Countdown = forwardRef<CountdownHandle, CountdownProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_elapsed: readCallback(_props.onElapsed, "Countdown.onElapsed")
+        className: props.className,
+        $signal_elapsed: readCallback(props.onElapsed, "Countdown.onElapsed")
     });
     const [remaining, set_remaining] = useState<number>(() => 0);
     const remainingRef = useRef(remaining);
@@ -149,7 +151,8 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>((_props, ref) => {
         resume: resume,
         stop: stop
     }), [$owner], createElement("span", {
-        style: readCallback(_props.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
+        className: props.className,
+        style: readCallback(props.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
             remaining: remaining,
             fired: fired,
             status: status

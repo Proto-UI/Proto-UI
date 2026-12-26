@@ -146,6 +146,17 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
 
   const reservedProps = new Map<string, ts.Expression>();
   for (const name of info.reservedProps) {
+    if (name === 'className') {
+      reservedProps.set(
+        name,
+        host.input({
+          name,
+          type: f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+          optional: true,
+        })
+      );
+      continue;
+    }
     if (name !== 'preferenceSource' || !Object.hasOwn(TRAIT_PROP_TYPES, name)) continue;
     const [module, symbol] = TRAIT_PROP_TYPES[name as TraitProp];
     const type = f.createTypeReferenceNode(
