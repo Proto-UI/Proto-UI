@@ -508,7 +508,6 @@ export function createStaticUtilities({
     'slide-in-from-top': ['--pui-slide-anchor: 0 100%;'],
     'slide-in-from-left': ['--pui-slide-anchor: 100% 0;'],
     'slide-in-from-right': ['--pui-slide-anchor: -100% 0;'],
-    'transition-[translate,width,height]': ['transition-property: translate, width, height;'],
     'duration-500': ['transition-duration: 500ms;', '--pui-animation-duration: 500ms;'],
     'ease-[cubic-bezier(0.326,0.677,0.114,1)]': [
       'transition-timing-function: cubic-bezier(0.326, 0.677, 0.114, 1);',
@@ -560,6 +559,10 @@ export function createStaticUtilities({
       'transition-property: transform, opacity, height, visibility;',
       'transition-duration: 350ms;',
       'transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);',
+    ],
+    'transition-[translate,width,height]': ['transition-property: translate, width, height;'],
+    'ease-[cubic-bezier(0.32,0.72,0,1)]': [
+      'transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);',
     ],
     'transition-[height]': [
       'transition-property: height;',

@@ -16,9 +16,7 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
     def.props.setDefaults({ material: 'auto' });
 
     def.feedback.style.use(
-      tw(
-        'rounded-[38px] bg-background text-foreground px-4 pb-4 flex flex-col gap-4 outline-none transition-none'
-      )
+      tw('rounded-[38px] bg-background text-foreground px-4 pb-4 flex flex-col gap-4 outline-none')
     );
 
     const side = def.state.string('drawerMotionSide', '');
@@ -40,11 +38,14 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
         intent: (i) => i.feedback.style.use(edge),
       });
     }
-    // Base 管理挂载和四个阶段。位移与玻璃共享同一次样式提交，避免两个投影争用填色。
+    // Base 负责松手吸附和中途接管。这里只在进出场时移动锚点，拖动直接跟手。
+    def.rule({
+      when: (w) => w.state(stateHandles.dragging).eq(true),
+      intent: (i) => i.feedback.style.use(tw('transition-none')),
+    });
     for (const [phase, motion] of [
-      ['entering', tw('animate-slide-in')],
-      ['leaving', tw('animate-slide-out transition-[translate,width,height]')],
-      ['entered', tw('transition-[translate,width,height]')],
+      ['entering', tw('animate-slide-in transition-none')],
+      ['leaving', tw('animate-slide-out transition-none')],
     ] as const) {
       def.rule({
         when: (w) =>

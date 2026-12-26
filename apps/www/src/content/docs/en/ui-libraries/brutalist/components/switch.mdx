@@ -1,6 +1,6 @@
 ---
 title: 'Brutalist Switch'
-description: 'A mechanical Brutalist-styled switch with a 2px-bordered capsule track, circular thumb, size variants, and field compositions.'
+description: 'A paper-cut Brutalist switch with a rounded-square hard-shadow track, a hard-shadow paper thumb, size variants, and field compositions.'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -13,7 +13,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
-Switch toggles a setting between on and off states. Its Brutalist presentation pairs a 2px black-bordered capsule track with a white circular thumb and no drop shadow for crisp, mechanical feedback.
+Switch toggles a setting between on and off states. Its paper-cut presentation pairs a `rounded-base` 2px-bordered track on a 4px hard black shadow with a matching white rounded-square paper thumb that casts its own 2px hard shadow.
 
 ## Preview
 
@@ -40,8 +40,8 @@ Replace `wc` with `react`, `vue`, or `vue2`, or import directly from `@proto.ui/
   label="Brutalist Switch usage example"
 />
 
-- **Geometry & colors**: The default track measures `24×48px` with a `16px` white circular thumb (`20px` travel); `size="sm"` measures `20×36px` with a `12px` thumb (`12px` travel). The track switches from neutral (off) to main blue (on).
-- **State & motion**: Transitions run for `150ms` and turn off automatically under `prefers-reduced-motion: reduce`. Pressing does not shift the track or add shadow; keyboard focus displays an offset ring.
+- **Geometry & colors**: The default track measures `24×48px` with a `16px` white rounded-square thumb (`20px` travel); `size="sm"` measures `20×36px` with a `12px` thumb (`12px` travel). The track switches from neutral (off) to main blue (on).
+- **State & motion**: Hover half-presses the track and press sinks it fully into its shadow before a 200ms spring rebound, while the Thumb slides `20px` on a `150ms` curve; both disable transitions under `prefers-reduced-motion: reduce`. Keyboard focus displays an offset ring.
 - **Interaction notes**: Supports click, `Space` key toggling, and controlled mode via `checked`. Pointer dragging is not yet enabled (`draggable` remains `false`).
 
 ## Examples

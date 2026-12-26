@@ -53,22 +53,25 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       functions: ctx.fns,
       props: ctx.props,
       states: ctx.states,
-      domainStates: new Map(ctx.domainBindings.map((binding) => [binding.id, binding])),
+      domainStates: ctx.domainStates,
       captures: ctx.captures,
       consumes: ctx.ctxs,
       signals: ctx.sigs,
       externs: unit.externs,
       families: unit.families,
+      recordFields: unit.recordFields,
+      partTypes: unit.partTypes,
       claimedFamilies: ctx.claimedFams,
       fail,
       checkType: (type, source) => unit.checkPrior(type, ir.types.length, source),
       checkBinding: unit.checkBinding,
-      uniqueBindings: unit.uniqueBindings,
+      checkDeclaration: unit.checkDeclaration,
     });
 
     validatePrivatePublisherCalls(body, privatePublishers, fail);
     // Geometry selectors and child enum inputs need a finite range for every returned value.
-    const choiceKeys = textChoices(ir.types, body);
+    let choices: ((id: string) => ReadonlySet<string> | undefined) | undefined;
+    const choiceKeys = (id: string) => (choices ??= textChoices(ir.types, body))(id);
     validatePostBehaviorCapabilities(ctx, choiceKeys);
     validateBodyViewNodes(unit, ctx, bodies, nodes, choiceKeys);
     collectReachedExterns(body, unit.externs, unit.externalCount, reached);

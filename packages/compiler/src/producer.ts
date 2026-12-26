@@ -89,11 +89,11 @@ import {
   externOf,
   familyOf,
   internNumberList,
-  internParts,
+  internPart,
   internPresence,
   internRecord,
+  internTagged,
   internTextList,
-  internType,
   lowerType,
   lowerTypeArg,
 } from './producer/types-and-decls.ts';
@@ -278,14 +278,18 @@ class ModuleProducer implements ProducerHost {
     bindConstants(this, st, env, evaluate);
   }
 
-  internType(key: string, create: () => IR.DataType): IR.DataRef {
-    return internType(this, key, create);
-  }
   internRecord(fields: readonly IR.DataField[], source: IR.SourceSpan): IR.DataRef {
     return internRecord(this, fields, source);
   }
-  internParts(family: string, role: string, at: ts.Node): IR.DataRef {
-    return internParts(this, family, role, at);
+  internTagged(
+    discriminant: string,
+    cases: readonly IR.TaggedCase[],
+    source: IR.SourceSpan
+  ): IR.DataRef {
+    return internTagged(this, discriminant, cases, source);
+  }
+  internPart(kind: 'part' | 'parts', family: string, role: string, at: ts.Node): IR.DataRef {
+    return internPart(this, kind, family, role, at);
   }
   internPresence(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef {
     return internPresence(this, value, source);

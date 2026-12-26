@@ -6,6 +6,7 @@ import {
   type PresentationCompletionConfig,
   type PresentationOwnerRef,
   type RunHandle,
+  type State,
 } from '@proto.ui/core';
 import { createTransitionMachine, type TransitionMachineDriver } from './machine';
 import type {
@@ -123,16 +124,19 @@ export const asTransition = defineAsHook<
 
     const presentation = def.feedback.presence.owner();
     let completion: PresentationCompletionConfig = 'timer';
+    let leaveSource: State<number> | undefined;
     def.expose.method('getPresentationOwner', () => presentation.ref);
     def.expose.method('configurePresentation', (config: TransitionConfig) => {
       appearDefault.setDefault(appearDefault.get());
       const policy = snapshotPresentationCompletionConfig(config.completion ?? completion);
       const enter = config.enterDuration ?? enterDurationDefault.get();
-      const leave = config.leaveDuration ?? leaveDurationDefault.get();
+      const source = config.leaveDuration ?? leaveSource ?? leaveDurationDefault.get();
+      const leave = typeof source === 'number' ? source : source.get();
       if (![enter, leave].every((value) => Number.isFinite(value) && value >= 0))
         throw new Error('[asTransition] durations must be finite non-negative numbers.');
       if (policy !== 'timer' && (enter >= policy.timeoutMs || leave >= policy.timeoutMs))
         throw new Error('[asTransition] presentation duration must be shorter than timeoutMs.');
+      leaveSource = typeof source === 'number' ? undefined : source;
       completion = policy;
     });
     let currentRun: RunHandle<TransitionProps> | null = null;
@@ -174,8 +178,12 @@ export const asTransition = defineAsHook<
         // P-BASE-TRANSITION-REDUCED-MOTION
         if (currentRun?.meta?.get('reducedMotion') === 'reduce') return 0;
         const propKey = state === 'entering' ? 'enterDuration' : 'leaveDuration';
-        const fallback =
+        let fallback =
           state === 'entering' ? enterDurationDefault.get() : leaveDurationDefault.get();
+        if (state === 'leaving' && leaveSource) {
+          const value = leaveSource.get();
+          if (Number.isFinite(value) && value >= 0) fallback = value;
+        }
         if (!currentRun?.props.isProvided(propKey)) return fallback;
         const raw = currentRun.props.getRaw()[propKey];
         if (raw === undefined || raw === null) return fallback;
@@ -393,7 +401,7 @@ export const asTransition = defineAsHook<
         enterDurationDefault.setDefault(config.enterDuration);
         configured = true;
       }
-      if (typeof config.leaveDuration !== 'undefined') {
+      if (typeof config.leaveDuration === 'number') {
         if (!Number.isFinite(config.leaveDuration) || config.leaveDuration < 0) {
           throw new Error('[asTransition] leaveDuration must be a finite non-negative number.');
         }

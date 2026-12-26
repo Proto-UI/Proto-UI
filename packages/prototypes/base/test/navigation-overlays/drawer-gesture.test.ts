@@ -343,14 +343,23 @@ describe('Drawer Handle normalized input', () => {
   });
 });
 
-it('keeps extent geometry in the shared layout owner on all four edges', async () => {
+// 两组断言读取同一份完整的文档和 Shadow 样式产物。
+async function collectDrawerStyles() {
   const collected = await collectProtoStyleTokens(
     path.resolve(process.cwd(), 'packages/prototypes/base/src/drawer')
   );
   if (!collected.every((token): token is string => typeof token === 'string')) {
     throw new Error('Drawer collector returned a non-string token');
   }
-  const tokens = collected;
+  return {
+    tokens: collected,
+    sheets: [renderProtoStyleTokenCss(collected), renderProtoShadowStyleTokenCss(collected)],
+  };
+}
+const drawerStyles = await collectDrawerStyles();
+
+it('keeps extent geometry in the shared layout owner on all four edges', async () => {
+  const { tokens, sheets } = drawerStyles;
   const recipes = ['content-start', 'bottom-1', 'right-1'];
   for (const recipe of recipes) expect(tokens).toContain(recipe);
   expect(tokens).not.toContain('overflow-y-auto');
@@ -358,7 +367,7 @@ it('keeps extent geometry in the shared layout owner on all four edges', async (
   expect(
     tokens.some((token) => token.startsWith('translate-') && token.includes('offset-percentage'))
   ).toBe(false);
-  for (const css of [renderProtoStyleTokenCss(tokens), renderProtoShadowStyleTokenCss(tokens)]) {
+  for (const css of sheets) {
     expect(css.match(/Unsupported Proto UI style tokens:[\s\S]*?\*\//)?.[0]).toBeUndefined();
     expect(css).not.toContain('0.85');
     expect(css).not.toContain('--proto-ui-available-region');
@@ -380,4 +389,12 @@ it('releases a detached contact and removes continuous state projection on dispo
   expect(events).toEqual([]);
   expect(p.content.style.getPropertyValue('--pui-offset-percentage')).toBe('');
   expect(p.handle.style.touchAction).toBe('');
+});
+
+it('lowers the release curve for both document and shadow layout axes', () => {
+  for (const css of drawerStyles.sheets) {
+    expect(css).toContain('transition-property: translate, width, height;');
+    expect(css).toContain('transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);');
+    expect(css).toContain('transition-duration: 380ms;');
+  }
 });

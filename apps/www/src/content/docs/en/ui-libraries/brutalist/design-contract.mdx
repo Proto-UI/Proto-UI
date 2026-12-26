@@ -22,7 +22,7 @@ The package theme sets `--pui-font-sans` and `--pui-font-heading` to `"DM Sans",
 ## Geometry and nested surfaces
 
 - Standard controls and panels: 5px `rounded-base` corners with a 2px black border
-- Switch track/thumb and Scroll Area thumb: pill or circular geometry; Checkbox remains square
+- Switch track and thumb: rounded-base square-ish track with a matching rounded-base paper thumb; Scroll Area thumb keeps its governed geometry and Checkbox remains square
 - Tabs List and nested Tabs Trigger each keep their own corner radius, separated by inset padding
 - Card Header, Content, Footer, and Tabs Content do not add extra inner borders by default
 - Scroll Area Root applies rounded overflow clipping while the viewport stays square and the host controls scrollbar geometry
@@ -40,8 +40,9 @@ Brutalist assigns shadow depth and press behavior by component category rather t
 | Raised panel — Card, Dialog / Alert Dialog / Command Dialog / Drawer Content, Calendar | 4px 4px hard black shadow | Static surface with no press displacement |
 | Anchored content panel — Dropdown / Context / Menubar / Navigation Menu Content, Autocomplete / Combobox / Select Content, Popover | 3px 3px hard foreground shadow | No hover or press motion; positioned by the overlay |
 | Anchored content exception — Hover Card Content | No hard shadow | Keeps its 200ms enter/leave transition and overlay positioning |
-| Flat selection control — Toggle, Tabs Trigger | No shadow, no offset | Toggle keeps `border-black` on hover/press and preserves its 2px inset active frame while pressed; unselected Tabs Trigger gains hover fill and border while selected triggers keep their color pair |
-| Binary capsule control — Switch | No shadow on Root or Thumb | No hover shift; press keeps fill and geometry while the Thumb slides 20px with a 150ms transition |
+| Flat selection control — Tabs Trigger | No shadow, no offset | Unselected trigger gains hover fill and border while selected triggers keep their color pair and black border |
+| Latching paper-cut action control — Toggle | 4px 4px hard black shadow | Hover half-presses (`+2px, +2px` offset, 2px shadow, muted fill); active without press locks at that half-press offset with a 2px hard shadow as a non-color cue; press bottoms out (`+4px, +4px`) and clears the shadow |
+| Paper-cut switch track control — Switch | Root: 4px 4px hard black shadow; Thumb: 2px 2px hard black shadow | Hover half-presses and press bottoms out the track along the shadow axis; checked swaps track fill to main while the Thumb slides 20px (12px for `sm`) with a 150ms transition |
 | Editable surface — Input, Textarea, Number Field, Input OTP | Input / Textarea: no shadow; Number Field / Input OTP controls: 2px 2px border-colored shadow | No lift or press sink; displays focus ring and state styling |
 | Passive label — Badge, Text, Label, Kbd | No shadow | No interaction motion |
 | Loading placeholder — Skeleton | No shadow | Static placeholder with no pulse animation |
@@ -51,7 +52,7 @@ Brutalist assigns shadow depth and press behavior by component category rather t
 
 Grouping surfaces (Toolbar Root, Toggle Group Root, Toast Root) keep a 3px 3px foreground shadow as passive containers without press displacement.
 
-Raised controls sink in 100ms and spring back in 200ms with one small overshoot, and the hard shadow shortens with the travel. Flat controls change color over 150ms. Menu and list options change at once, so the highlight keeps up with the pointer. With reduced motion, every control goes straight to its end state. Switch handles its 150ms Thumb transition independently. Toggle keeps its 2px inset active marker through press so active state never relies on color alone.
+Raised controls sink in 100ms and spring back in 200ms with one small overshoot, and the hard shadow shortens with the travel. Flat controls change color over 150ms. Menu and list options change at once, so the highlight keeps up with the pointer. With reduced motion, every control goes straight to its end state. Switch's Thumb slides independently on its 150ms curve while the track travels on press. Toggle keeps its half-pressed offset and 2px hard shadow as an active latch cue at rest, and pressing pushes it all the way down before it springs back to the latch position.
 
 ## Palette and dark mode
 

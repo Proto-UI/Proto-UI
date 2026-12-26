@@ -17,11 +17,8 @@ export interface CheckedComponent {
   readonly reachedExterns: readonly ReachedExtern[];
 }
 
-interface ComponentPass {
-  readonly id: string;
-  readonly requires: readonly LoweringFact[];
-  readonly produces: LoweringFact;
-  readonly run: (input: CheckedComponent) => ComponentIR;
+interface ComponentPass<Context> extends PassTrace {
+  readonly run: (input: CheckedComponent, context: Context) => ComponentIR;
 }
 
 export interface PassTrace {
@@ -30,44 +27,54 @@ export interface PassTrace {
   readonly produces: LoweringFact;
 }
 
-export function runComponentPasses(
-  ir: ComponentIR,
-  passes: readonly ComponentPass[]
-): CheckedComponent & { readonly passes: readonly PassTrace[] } {
+/** Bind prerequisites, validators and the matching operations together before any rewrite. */
+export function planComponentPasses<Context = void>(passes: readonly ComponentPass<Context>[]) {
   const available = new Set<LoweringFact>(['semantic']);
   const ids = new Set<string>();
-  for (const pass of passes) {
-    if (ids.has(pass.id)) throw new Error(`Duplicate compiler pass: ${pass.id}.`);
-    if (available.has(pass.produces))
-      throw new Error(`Compiler pass ${pass.id} would overwrite fact ${pass.produces}.`);
-    const missing = pass.requires.filter((fact) => !available.has(fact));
-    if (missing.length) throw new Error(`Compiler pass ${pass.id} requires ${missing.join(', ')}.`);
-    if (available.has('host-analysis'))
-      throw new Error(`Compiler pass ${pass.id} would invalidate identity-bound host analysis.`);
-    ids.add(pass.id);
-    available.add(pass.produces);
-  }
-  let expanded = false,
-    realized = false;
-  const check = (component: ComponentIR): CheckedComponent => {
-    const expressionTypes = new Map<Expr, ValueType>();
-    const reachedExterns = validateComponent(component, { expanded, realized, expressionTypes });
-    return { ir: component, expressionTypes, reachedExterns };
-  };
-  let current = check(ir);
   const trace: PassTrace[] = [];
-  for (const pass of passes) {
-    const result = pass.run(current);
-    expanded ||= pass.produces === 'expanded';
-    realized ||= pass.produces === 'segments';
-    current = check(result);
-    trace.push(
-      Object.freeze({
-        id: pass.id,
-        requires: Object.freeze([...pass.requires]),
-        produces: pass.produces,
-      })
-    );
-  }
-  return { ...current, passes: Object.freeze(trace) };
+  const steps = passes.map(({ id, requires, produces, run }) => {
+    if (ids.has(id)) throw new Error(`Duplicate compiler pass: ${id}.`);
+    if (available.has(produces))
+      throw new Error(`Compiler pass ${id} would overwrite fact ${produces}.`);
+    const inputs = Object.freeze([...requires]);
+    const missing = inputs.filter((fact) => !available.has(fact));
+    if (missing.length) throw new Error(`Compiler pass ${id} requires ${missing.join(', ')}.`);
+    if (available.has('host-analysis'))
+      throw new Error(`Compiler pass ${id} would invalidate identity-bound host analysis.`);
+    ids.add(id);
+    available.add(produces);
+    trace.push(Object.freeze({ id, requires: inputs, produces }));
+    return {
+      run,
+      produces,
+      expanded: available.has('expanded'),
+      realized: available.has('segments'),
+    };
+  });
+  const checkedTrace = Object.freeze(trace);
+  return (
+    ir: ComponentIR,
+    context: Context
+  ): CheckedComponent & { readonly passes: readonly PassTrace[] } => {
+    let current = check(ir);
+    for (const step of steps) {
+      // Calling run as a method would expose the validation flags through `this`.
+      const run = step.run;
+      current = check(run(current, context), step);
+    }
+    return { ...current, passes: checkedTrace };
+  };
+}
+
+function check(
+  ir: ComponentIR,
+  stage?: { expanded: boolean; realized: boolean }
+): CheckedComponent {
+  const expressionTypes = new Map<Expr, ValueType>();
+  const reachedExterns = validateComponent(ir, {
+    expanded: stage?.expanded ?? false,
+    realized: stage?.realized ?? false,
+    expressionTypes,
+  });
+  return { ir, expressionTypes, reachedExterns };
 }

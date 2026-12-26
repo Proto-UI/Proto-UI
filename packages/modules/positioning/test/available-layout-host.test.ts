@@ -1,8 +1,5 @@
+import { webMotionScales } from '@proto.ui/module-base';
 import { afterEach, expect, it, vi } from 'vitest';
-import {
-  publishPresentationScale,
-  releasePresentationScale,
-} from '@proto.ui/module-base/web/presentation-scale';
 import type { AvailableLayoutSnapshot, AvailableSpaceRect } from '@proto.ui/core';
 import { createWebAvailableSpaceHost } from '../src/web/available-space-host';
 const layout = (patch: Partial<AvailableLayoutSnapshot> = {}): AvailableLayoutSnapshot => ({
@@ -164,23 +161,6 @@ it('restores an original display owner exactly without changing hidden or inert'
   expect(target.style.getPropertyPriority('display')).toBe('important');
   expect(target.hidden).toBe(true);
   expect(target.inert).toBe(true);
-});
-it('keeps the resting box during a live uniform press and rejects stale or replaced scale', () => {
-  const { target, lease } = fixture();
-  const owner = {};
-  target.style.setProperty('scale', '1.0087');
-  publishPresentationScale(target, owner, '1.0087');
-  releasePresentationScale(target, {});
-  lease.requestUpdate();
-  expect(lease.getLayoutStatus?.()).toBe('ready');
-  expect(target.style.getPropertyValue('translate')).toBe('0px -100%');
-  target.style.setProperty('scale', '1.1');
-  lease.requestUpdate();
-  expect(lease.getLayoutStatus?.()).toBe('unsupported-transform');
-  target.style.setProperty('scale', '1.0087');
-  releasePresentationScale(target, owner);
-  lease.requestUpdate();
-  expect(lease.getLayoutStatus?.()).toBe('unsupported-transform');
 });
 it.each(['rotate', 'scale', 'transform'])(
   'rejects unsupported target %s on each apply',
@@ -352,4 +332,29 @@ it('provides updateLayout and getLayoutStatus on the inert fallback lease for vi
   expect(lease.getLayoutStatus?.()).toBe('disabled');
   expect(() => lease.updateLayout?.({ status: 'disabled' })).not.toThrow();
   lease.dispose();
+});
+
+it('rejects a matching stylesheet scale once the inline press projection is removed', () => {
+  const { target, lease } = fixture();
+  const sheet = document.createElement('style');
+  sheet.textContent = '.external-scale { scale: 1.0087; }';
+  document.body.append(sheet);
+  target.classList.add('external-scale');
+  webMotionScales.set(target, '1.0087');
+  expect(getComputedStyle(target).getPropertyValue('scale')).toBe('1.0087');
+  lease.requestUpdate();
+  expect(lease.getLayoutStatus?.()).toBe('unsupported-transform');
+  sheet.remove();
+});
+
+it('keeps the layout box for a live press scale and rejects external takeover', () => {
+  const { target, lease } = fixture(layout({ displacement: 0.25 }));
+  target.style.setProperty('scale', '1.0087');
+  webMotionScales.set(target, '1.0087');
+  lease.requestUpdate();
+  expect(lease.getLayoutStatus?.()).toBe('ready');
+  expect(target.style.getPropertyValue('translate')).toBe('0px -75%');
+  target.style.setProperty('scale', '2');
+  lease.requestUpdate();
+  expect(lease.getLayoutStatus?.()).toBe('unsupported-transform');
 });

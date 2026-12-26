@@ -107,7 +107,7 @@ export function materializeBodyDeclarations(ir: ComponentIR): ComponentIR {
 }
 
 /** Binding identity survives lowering; generated implementation IDs cannot shadow authored IDs. */
-function allocateNames(body: ComponentBody): (base: string) => string {
+export function allocateBindingId(body: ComponentBody): (base: string) => string {
   const ids = new Set<string>();
   const add = (binding: Binding) => ids.add(binding.id);
   body.props.forEach(add);
@@ -146,7 +146,7 @@ function lowerBody<T extends ComponentBody>(body: T): Omit<T, 'domains'> {
   const fields: InitialField[] = [];
   const behaviors: Behavior[] = [...body.behaviors];
   const capabilities = [...body.capabilities];
-  const allocate = allocateNames(body);
+  const allocate = allocateBindingId(body);
 
   const addState = (binding: Binding, value: LiteralValue): void => {
     const init = allocate(`${binding.id}:initialize`);

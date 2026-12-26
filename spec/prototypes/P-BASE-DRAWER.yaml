@@ -15,6 +15,10 @@ criteria:
     text:
       zh-CN: Draft 准入需要精确 head 的浏览器/native 证据和独立审查。
       en: Draft admission requires exact-head browser/native evidence and independent review.
+  - id: P-BASE-DRAWER-RELEASE
+    text:
+      zh-CN: 手势跟随期间不插值。恢复静止位置、切换档位和受控拒绝从当前预览平滑过渡到实际选中值。再次按下从当前显示进度接管。拖关获准后保留预览，离场只走剩余距离，隐藏后清理。减少动态效果时立即恢复。
+      en: Track without interpolation. Settle a release, snap change or controlled refusal from the preview to the accepted selection. A new contact takes over at displayed progress. Retain an accepted drag dismissal preview until hidden and animate only the remaining exit distance. Reduced motion settles immediately.
 dependsOn:
   contracts:
     - C-PROPS-0001

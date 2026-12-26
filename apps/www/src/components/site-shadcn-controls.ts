@@ -294,6 +294,11 @@ function initializeButton(button: CompiledSiteButton): void {
     button.dataset.variant,
     button.dataset.size
   );
+  if (family === 'liquid-glass' && button.hasAttribute('data-site-glass')) {
+    // Translucent glass pills (e.g. the code disclosure pill) keep the real optical
+    // material instead of the opaque chrome fill used by site chrome buttons.
+    props.material = 'auto';
+  }
   const header = button.closest('[data-site-header]');
   if (header && family !== 'liquid-glass')
     // Preserve the authored command purpose separately from the public family

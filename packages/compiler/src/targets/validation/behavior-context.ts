@@ -4,21 +4,23 @@
  */
 import {
   lookupDataType,
-  type AnatomyFamilyIR,
   type Behavior,
   type Binding,
   type ComponentBody,
   type ComponentIR,
   type DataType,
   type Expr,
-  type ExternIR,
   type InputBinding,
   type SourceSpan,
   type Stmt,
   type ValueType,
 } from '../../ir.ts';
+import type { UnitValidationContext } from './types-and-bindings.ts';
 
-export interface BehaviorValidationContext {
+export interface BehaviorValidationContext extends Pick<
+  UnitValidationContext,
+  'externs' | 'families' | 'recordFields' | 'partTypes' | 'checkBinding' | 'checkDeclaration'
+> {
   expanded?: boolean;
   realized?: boolean;
   expressionTypes?: Map<Expr, ValueType>;
@@ -30,13 +32,9 @@ export interface BehaviorValidationContext {
   readonly captures: ReadonlyMap<string, Binding>;
   readonly consumes: ReadonlyMap<string, Binding>;
   readonly signals: ReadonlyMap<string, Binding>;
-  readonly externs: ReadonlyMap<string, ExternIR>;
-  readonly families: ReadonlyMap<string, AnatomyFamilyIR>;
   readonly claimedFamilies: ReadonlySet<string>;
   fail(code: string, source: SourceSpan | undefined, detail: string, path?: string[]): never;
   checkType(type: ValueType, source: SourceSpan): void;
-  checkBinding(binding: Binding): void;
-  uniqueBindings(bindings: readonly Binding[]): void;
 }
 
 export interface CheckedPath {
@@ -68,9 +66,6 @@ export interface BehaviorCheckState {
   /** The behavior being checked. */
   behavior: Behavior;
 }
-
-export const typesOf = (params: readonly Binding[]): ValueType[] =>
-  params.map((param) => param.type);
 
 export function createBehaviorCheckState(
   ir: ComponentIR,
@@ -285,6 +280,19 @@ export function literalText(
   return value.value.value;
 }
 
+/** Check the indexed operands lowering consumes, including positions skipped by array methods. */
+export function forEachArgument<T>(
+  state: BehaviorCheckState,
+  args: readonly T[],
+  src: SourceSpan,
+  visit: (arg: T, index: number) => void
+): void {
+  for (let i = 0; i < args.length; i++) {
+    if (!Object.hasOwn(args, i)) state.fail('ir-shape', src, `Missing argument ${i}.`);
+    visit(args[i]!, i);
+  }
+}
+
 export function checkArity(
   state: BehaviorCheckState,
   actual: number,
@@ -319,7 +327,7 @@ export function roleOf(
 }
 
 export function bindLocal(state: BehaviorCheckState, binding: Binding, scope: BehaviorScope): void {
-  state.context.checkBinding(binding);
+  // let, await and match check the binding before checking its value, then introduce it here.
   if (scope.locals.has(binding.id) || state.effectSlots.has(binding.id))
     state.fail('ir-shape', binding.source, `Duplicate local ${binding.id}.`);
   scope.locals.set(binding.id, binding.type);

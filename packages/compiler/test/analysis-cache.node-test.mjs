@@ -81,6 +81,30 @@ test('analysis cache reuses unchanged content and recomputes after nested in-pla
   assert.equal(analyzeComponent(ir, 'vue2'), updated);
 });
 
+test('equal view replacement cannot keep a detached tag alive in any target', () => {
+  const ir = localComponent();
+  const original = ir.view;
+  const react = emitReact(ir);
+  const vue = analyzeComponent(ir, 'vue2');
+  ir.view = structuredClone(original);
+  assert.equal(analyzeComponent(ir, 'vue2'), vue);
+  original.tag = original.tag === 'section' ? 'main' : 'section';
+  assert.equal(emitReact(ir), react);
+  assert.deepEqual(analyzeComponent(ir, 'vue2').ir.view, ir.view);
+});
+
+test('each target tracks the actual view it retained across equal replacements', () => {
+  const ir = localComponent();
+  const vue = analyzeComponent(ir, 'vue2');
+  const detached = (ir.view = structuredClone(ir.view));
+  const expected = emitReact(ir);
+  ir.view = structuredClone(detached);
+  detached.tag = detached.tag === 'section' ? 'main' : 'section';
+  assert.equal(analyzeComponent(ir, 'vue2'), vue);
+  assert.equal(emitReact(ir), expected);
+  assert.deepEqual(analyzeComponent(ir, 'react').ir.view, ir.view);
+});
+
 test('reused IR with a post-emission forward type reference fails like a fresh clone', () => {
   const ir = localComponent();
   const emitted = emitReact(ir);

@@ -38,20 +38,30 @@ export const enclosingFunction = (node: ts.Node): ts.Node | undefined => {
   return undefined;
 };
 
-export const targetSymbol = (checker: ts.TypeChecker, id: ts.Identifier) =>
-  unalias(
-    checker,
-    ts.isShorthandPropertyAssignment(id.parent)
-      ? checker.getShorthandAssignmentValueSymbol(id.parent)
-      : checker.getSymbolAtLocation(id)
-  );
+// In `({ value = fallback } = input)`, only `value` names the shorthand binding.
+export const shorthandOf = (node: ts.Node) => {
+  const parent = node.parent;
+  return parent && ts.isShorthandPropertyAssignment(parent) && parent.name === node
+    ? parent
+    : undefined;
+};
+
+export const lexicalSymbol = (checker: ts.TypeChecker, node: ts.Node) => {
+  const shorthand = shorthandOf(node);
+  return shorthand
+    ? checker.getShorthandAssignmentValueSymbol(shorthand)
+    : checker.getSymbolAtLocation(node);
+};
+
+export const targetSymbol = (checker: ts.TypeChecker, node: ts.Node) =>
+  unalias(checker, lexicalSymbol(checker, node));
 
 const isRuntimeHandleType = (type: ts.Type, checker: ts.TypeChecker): boolean => {
   const symbol = type.aliasSymbol ?? type.getSymbol();
   return (
     /(?:Handle|Handles)(?:<|$)/.test(checker.typeToString(type)) &&
     symbol?.declarations?.some((decl) =>
-      isTrustedRuntimeImplementationSource(decl.getSourceFile().fileName)
+      isTrustedRuntimeImplementationSource(decl.getSourceFile())
     ) === true
   );
 };
@@ -72,7 +82,7 @@ export const isAuthHandle = (type: ts.Type, checker: ts.TypeChecker) => {
           prop.declarations?.some(
             (decl) =>
               isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) ||
-              isTrustedRuntimeImplementationSource(decl.getSourceFile().fileName)
+              isTrustedRuntimeImplementationSource(decl.getSourceFile())
           ) === true
       )
   );
@@ -122,17 +132,42 @@ export function staticPropertyName(name: ts.PropertyName): string | undefined {
   return undefined;
 }
 
-export function getAuthoringExports(program: ts.Program): Map<ts.Symbol, string> {
-  const map = new Map<ts.Symbol, string>(),
-    checker = program.getTypeChecker();
-  const authFile = program.getSourceFile(AUTHORING_DECLARATIONS),
-    authMod = authFile && checker.getSymbolAtLocation(authFile);
-  if (authMod)
-    for (const sym of checker.getExportsOfModule(authMod)) {
+function buildAuthoringIndex(checker: ts.TypeChecker, module: ts.Symbol | undefined) {
+  const bySymbol = new Map<ts.Symbol, string>();
+  if (module)
+    for (const sym of checker.getExportsOfModule(module)) {
       const target = unalias(checker, sym);
-      if (target) map.set(target, sym.name);
+      if (target) bySymbol.set(target, sym.name);
     }
-  return map;
+  // Several aliases can resolve to the same symbol. Only its final name is visible.
+  const names = new Set(bySymbol.values());
+  const lookup = Object.freeze({
+    get: (symbol: ts.Symbol) => bySymbol.get(symbol),
+    nameOf: (expr: ts.Expression) => authoringName(checker, bySymbol, expr, names),
+  });
+  return { module, bySymbol, lookup, bindings: new WeakMap<ts.Expression, ts.Node | null>() };
+}
+
+const authoringIndexes = new WeakMap<ts.TypeChecker, ReturnType<typeof buildAuthoringIndex>>();
+
+function authoringIndex(program: ts.Program) {
+  const checker = program.getTypeChecker();
+  const file = program.getSourceFile(AUTHORING_DECLARATIONS);
+  const module = file && checker.getSymbolAtLocation(file);
+  const cached = authoringIndexes.get(checker);
+  if (cached && cached.module === module) return cached;
+  const index = buildAuthoringIndex(checker, module);
+  authoringIndexes.set(checker, index);
+  return index;
+}
+
+/** Setup discovery and production share the same checker-bound queries. */
+export function getAuthoringLookup(program: ts.Program) {
+  return authoringIndex(program).lookup;
+}
+
+export function getAuthoringExports(program: ts.Program): Map<ts.Symbol, string> {
+  return new Map(authoringIndex(program).bySymbol);
 }
 
 // The source gate runs before setup. Follow immutable bindings, including the value of a
@@ -141,6 +176,21 @@ export function sourceBinding(
   checker: ts.TypeChecker,
   expression: ts.Expression,
   key?: string
+): ts.Node | undefined {
+  // Programs can share parsed expressions while resolving imports differently. Keep only
+  // finished root reads on this checker. Nested reads depend on the active path.
+  const bindings = key === undefined ? authoringIndexes.get(checker)?.bindings : undefined;
+  const cached = bindings?.get(expression);
+  if (cached !== undefined) return cached ?? undefined;
+  const result = resolveSourceBinding(checker, expression, key);
+  bindings?.set(expression, result ?? null);
+  return result;
+}
+
+function resolveSourceBinding(
+  checker: ts.TypeChecker,
+  expression: ts.Expression,
+  key: string | undefined
 ): ts.Node | undefined {
   const active = new Set<ts.Node>();
   function declaration(sym?: ts.Symbol): ts.Node | undefined {
@@ -244,18 +294,26 @@ export function getAuthoringName(
   authExports: ReadonlyMap<ts.Symbol, string>,
   expr: ts.Expression
 ): string | undefined {
+  return authoringName(checker, authExports, expr);
+}
+
+function authoringName(
+  checker: ts.TypeChecker,
+  authExports: ReadonlyMap<ts.Symbol, string>,
+  expr: ts.Expression,
+  names?: ReadonlySet<string>
+): string | undefined {
   const d = sourceBinding(checker, expr);
   if (!d || !(ts.isFunctionDeclaration(d) || ts.isVariableDeclaration(d)) || !d.name)
     return undefined;
-  const symbol = checker.getSymbolAtLocation(d.name);
-  if (isCanonicalTsPath(d.getSourceFile().fileName, AUTHORING_DECLARATIONS))
+  const file = d.getSourceFile();
+  if (isCanonicalTsPath(file.fileName, AUTHORING_DECLARATIONS)) {
+    const symbol = checker.getSymbolAtLocation(d.name);
     return symbol && authExports.get(symbol);
-  const name = ts.isIdentifier(d.name) ? d.name.text : undefined;
-  if (
-    !isTrustedRuntimeImplementationSource(d.getSourceFile().fileName) ||
-    name === undefined ||
-    ![...authExports.values()].includes(name)
-  )
-    return undefined;
-  return name;
+  }
+  if (!ts.isIdentifier(d.name) || !isTrustedRuntimeImplementationSource(file)) return undefined;
+  const name = d.name.text;
+  if (names) return names.has(name) ? name : undefined;
+  for (const candidate of authExports.values()) if (candidate === name) return name;
+  return undefined;
 }
