@@ -50,11 +50,7 @@ test('setup member calls retain their receiver through parentheses and type wrap
 function runnable(source) {
   const program = programFor(source),
     checker = program.getTypeChecker();
-  const run = new SetupRun(
-    checker,
-    (node) => checker.getSymbolAtLocation(node),
-    () => undefined
-  );
+  const run = new SetupRun(program, (node) => checker.getSymbolAtLocation(node));
   return { run, invoke: run.exportsOf(program.getSourceFile(fileName)).invoke };
 }
 
@@ -204,6 +200,31 @@ test('each compilation gets fresh module state while imports within one run shar
     assert.equal(result.diagnostics[0].capabilityKey, 'producer/setup');
     assert.match(result.diagnostics[0].message, message);
     assert.deepEqual(compile(), first);
+  }
+});
+
+test('a shared setup module keeps its own capture sites after a different entry runs first', () => {
+  const entry = fileURLToPath(new URL('./fixtures/setup-forward.ts', import.meta.url));
+  const program = createProtoProgram({
+    rootNames: [entry, fileName],
+    sourceOverrides: {
+      [entry]: `export function extra() { return 'other'; } export { default } from './setup-call.proto.ts';`,
+      [fileName]: `import { definePrototype } from '@proto.ui/core/authoring';
+        const label = 'ready';
+        export default definePrototype({ name: 'shared-entry', setup(def) {
+          def.expose.event<string>(label);
+          return view => view.el('span', {}, [label]);
+        } });`,
+    },
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+  });
+  for (const source of [entry, fileName, fileName, entry]) {
+    const result = produceComponentIR(program, { fileName: source, publicName: 'Panel' });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    assert.deepEqual(
+      result.component.signals.map((signal) => signal.name),
+      ['ready']
+    );
   }
 });
 
