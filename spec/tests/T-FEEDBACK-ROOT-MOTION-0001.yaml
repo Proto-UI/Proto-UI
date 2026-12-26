@@ -4,8 +4,8 @@ title: Painted root size and its answer to the pointer
 status: draft
 since: 0.4.0-alpha.0
 lifecycleRationale:
-  en: Model, DOM and four-host Chromium tests; the pull is held to a recording; no native host.
-summary: Checks the spring, its interruption, the px growth, the settled cases and the four Web hosts.
+  en: Model, DOM, Chromium and Flutter tests cover motion. GPUI still omits it.
+summary: Checks the spring, its interruption, the px growth, settling, the four Web hosts and Flutter.
 cases:
   - id: T-FEEDBACK-ROOT-MOTION-0001-CASE-SPRING
     title: The spring matches its shared table and does not depend on the frame rate
@@ -18,20 +18,21 @@ cases:
     covers:
       - C-FEEDBACK-ROOT-MOTION-0001-OWNER
       - C-FEEDBACK-ROOT-MOTION-0001-SIZE
+      - C-FEEDBACK-ROOT-MOTION-0001-OPACITY
       - C-FEEDBACK-ROOT-MOTION-0001-INTERRUPT
       - C-FEEDBACK-ROOT-MOTION-0001-INVALID
       - C-FEEDBACK-ROOT-MOTION-0001-SETTLE
       - C-FEEDBACK-ROOT-MOTION-0001-RELEASE
     expectation: one-owner-of-the-painted-size
   - id: T-FEEDBACK-ROOT-MOTION-0001-CASE-HOSTS
-    title: Four Web hosts move the size, native hosts warn and unusable constants are errors
+    title: Four Web hosts and Flutter move the size, GPUI warns and unusable constants are errors
     covers:
       - C-FEEDBACK-ROOT-MOTION-0001-SIZE
       - C-FEEDBACK-ROOT-MOTION-0001-INTERRUPT
       - C-FEEDBACK-ROOT-MOTION-0001-INVALID
       - C-FEEDBACK-ROOT-MOTION-0001-PAINT
       - C-FEEDBACK-ROOT-MOTION-0001-HOST
-    expectation: web-hosts-move-native-hosts-warn
+    expectation: web-and-flutter-move-gpui-warns
   - id: T-FEEDBACK-ROOT-MOTION-0001-CASE-TOUCH
     title: The root gives way to the pointer that holds it and shines there
     covers:
@@ -68,6 +69,16 @@ implementations:
     path: packages/compiler/test/root-motion-hosts.node-test.mjs
     required: true
     consumesCases:
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-HOSTS
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-TOUCH
+  - id: root-motion-flutter
+    kind: runtime-test
+    status: passing
+    path: packages/compiler/test/flutter-capability-probes.node-test.mjs
+    required: true
+    consumesCases:
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-SPRING
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-ROOT
       - T-FEEDBACK-ROOT-MOTION-0001-CASE-HOSTS
       - T-FEEDBACK-ROOT-MOTION-0001-CASE-TOUCH
 exercises:

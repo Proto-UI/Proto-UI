@@ -268,7 +268,7 @@ const flutter = {
     metadata: ['material'],
     callback: 'none',
   },
-  motion: omitted('The size does not change.'),
+  motion: native,
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
     ...native,

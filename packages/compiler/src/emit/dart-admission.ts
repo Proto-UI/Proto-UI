@@ -75,6 +75,7 @@ const ADMITTED_CAPABILITIES = new Set([
   'image-view',
   'material',
   'material-rule',
+  'motion',
   'overlay',
   'preferences',
   'presence',

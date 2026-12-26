@@ -1,4 +1,4 @@
-// The size of a held part: every Web host moves it with one spring, native hosts say they do not.
+// The size of a held part: every Web host moves it with one spring, Flutter paints it and GPUI warns.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -274,17 +274,18 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
     });
 });
 
-test('a native host without the spring compiles the part and says what is missing', () => {
-  for (const emit of [emitGpui, emitFlutter]) {
-    const warnings = [];
-    const code = emit(component(BY_FACTOR), { onWarning: (warning) => warnings.push(warning) });
-    assert.ok(code.length > 0);
-    assert.deepEqual(
-      warnings.map(({ code, category }) => [code, category]),
-      [['host-unexpressed', 'host-limit']]
-    );
-    assert.match(warnings[0].message, /without its motion/);
-  }
+test('Flutter paints the root and GPUI reports the omitted motion', () => {
+  const warnings = [];
+  const options = { onWarning: (warning) => warnings.push(warning) };
+  const part = component(BY_FACTOR);
+  assert.match(emitFlutter(part, options), /ProtoRootMotion\(/);
+  assert.deepEqual(warnings, []);
+  assert.ok(emitGpui(part, options).length > 0);
+  assert.deepEqual(
+    warnings.map(({ code, category }) => [code, category]),
+    [['host-unexpressed', 'host-limit']]
+  );
+  assert.match(warnings[0].message, /without its motion/);
 });
 
 test('a leave until the motion settles needs a motion', () => {

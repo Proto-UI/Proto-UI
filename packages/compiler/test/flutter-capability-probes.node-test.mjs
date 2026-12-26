@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -1208,5 +1216,487 @@ Future<void> pumpFrames(WidgetTester tester) async {
     '-r',
     'expanded',
     'test/editing_contract_test.dart',
+  ]);
+});
+
+const motionSource = (
+  size,
+  { mode = 'transition', style = '', touch = true } = {}
+) => `import { definePrototype, tw } from "@proto.ui/core/authoring";
+export default definePrototype({
+  name: "motion-probe",
+  setup(def) {
+    const p = def.props.define({
+      factor: { type: "number", default: 1 },
+      level: { type: "number", default: 1 },
+      alpha: { type: "number", default: 1 },
+      period: { type: "number", default: 0.37 },
+      ratio: { type: "number", default: 0.34 },
+      shown: { type: "boolean", default: true },
+    });
+    ${style ? `def.rule({ when: () => true, style: tw("${style}") });` : ''}
+    def.view.presence({ mode: "${mode}", present: p.shown, until: "motion" });
+    def.view.motion({ ${size}, response: p.period, damping: p.ratio, opacity: p.alpha${touch ? ', pull: 1, light: p.level' : ''} });
+    return view => view.el("div", {}, [view.slot()]);
+  },
+});`;
+
+test('Flutter emits root motion inputs and keeps a leaving child until the spring settles', (t) => {
+  const warnings = [];
+  const dart = emitFlutter(produce(t, motionSource('grow: p.factor, growAcross: 4'), 'GrowProbe'), {
+    onWarning: (warning) => warnings.push(warning),
+  });
+  assert.deepEqual(warnings, []);
+  assert.match(dart, /ProtoRootMotion\(/);
+  assert.match(dart, /grow: widget.factor/);
+  assert.match(dart, /growAcross: 4/);
+  assert.match(dart, /present: widget.shown/);
+  assert.doesNotMatch(dart, /ProtoPresenceTransition/);
+  const immediate = emitFlutter(
+    produce(t, motionSource('scale: p.factor', { mode: 'immediate' }), 'ImmediateProbe')
+  );
+  assert.match(immediate, /widget\.shown\s*\?/);
+  assert.doesNotMatch(immediate, /present: widget.shown|ProtoPresenceTransition/);
+});
+
+test('Flutter root motion follows the shared spring table, contact and preferences in the SDK', (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const dart = emitFlutter(produce(t, motionSource('scale: p.factor'), 'MotionProbe'));
+  writeFileSync(path.join(env.dir, 'lib/motion_probe.dart'), dart);
+  const immediate = emitFlutter(
+    produce(t, motionSource('scale: p.factor', { mode: 'immediate' }), 'ImmediateProbe')
+  );
+  writeFileSync(path.join(env.dir, 'lib/immediate_probe.dart'), immediate);
+  const styled = emitFlutter(
+    produce(
+      t,
+      motionSource('scale: p.factor', { style: 'opacity-50 bg-primary shadow-lg' }),
+      'StyledProbe'
+    )
+  );
+  writeFileSync(path.join(env.dir, 'lib/styled_probe.dart'), styled);
+  const fade = motionSource('scale: p.factor', { style: 'opacity-50', touch: false });
+  writeFileSync(
+    path.join(env.dir, 'lib/fade_probe.dart'),
+    emitFlutter(produce(t, fade, 'FadeProbe'))
+  );
+  const samples = JSON.parse(
+    readFileSync(path.join(repository, 'packages/core/test/fixtures/spring-values.json'), 'utf8')
+  );
+  const frames = samples
+    .filter((s) => s.start.velocity === 0 && s.seconds > 0 && s.seconds <= 0.25)
+    .map(
+      (s) =>
+        `(${s.start.position}, ${s.target}, ${s.spring.response}, ${s.spring.damping}, ${s.seconds * 1000000}, ${s.position})`
+    );
+  writeFileSync(
+    path.join(env.dir, 'test/motion_test.dart'),
+    String.raw`import "dart:ui" as ui;
+import "package:flutter/rendering.dart" show RenderTransform, TransformLayer, RenderRepaintBoundary;
+import "package:flutter/widgets.dart";
+import "package:ledger_probe/immediate_probe.dart";
+import "package:ledger_probe/styled_probe.dart";
+import "package:ledger_probe/fade_probe.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:ledger_probe/motion_probe.dart";
+import "package:ledger_probe/proto_support.dart";
+
+const box = SizedBox(key: ValueKey("body"), width: 100, height: 40, child: RepaintBoundary());
+Widget host(Widget child, {bool reduce = false, bool contrast = false}) => MediaQuery(
+  data: MediaQueryData(disableAnimations: reduce, highContrast: contrast),
+  child: Directionality(textDirection: TextDirection.ltr, child: Center(child: RepaintBoundary(child: child))),
+);
+final root = find.byType(ProtoRootMotion);
+final body = find.byKey(box.key!);
+Finder under(Type type) => find.descendant(of: root, matching: find.byType(type));
+// 两层独立绘制边界让缩放矩阵以根的左上角为原点，直接读取实际合成层。
+Matrix4 matrix(WidgetTester t) {
+  final transform = t.renderObject<RenderTransform>(find.descendant(
+    of: root, matching: find.byElementPredicate((e) =>
+        e is RenderObjectElement && e.renderObject is RenderTransform),
+  ));
+  return (transform.debugLayer as TransformLayer?)?.transform ?? Matrix4.identity();
+}
+double pull(WidgetTester t) => MatrixUtils.transformPoint(matrix(t), const Offset(50, 20)).dx - 50;
+
+CustomPainter? spot(WidgetTester t) => t.widget<CustomPaint>(under(CustomPaint)).painter;
+
+void main() {
+  testWidgets('immediate presence removes the moving root on the same frame', (t) async {
+    await t.pumpWidget(host(const ImmediateProbe(child: box)));
+    expect(body, findsOneWidget);
+    await t.pumpWidget(host(const ImmediateProbe(shown: false, alpha: 0, factor: 0.5, child: box)));
+    expect(body, findsNothing);
+    expect(root, findsNothing);
+  });
+
+  testWidgets('paint changes while descendant semantics and hits keep their bounds', (t) async {
+    var hits = 0;
+    final target = find.bySemanticsLabel('control');
+    Widget scene(double scale) => host(MotionProbe(factor: scale, child: SizedBox(
+      width: 100, height: 40, child: Align(alignment: Alignment.centerLeft,
+        child: Semantics(container: true, label: 'control', child: Listener(
+          behavior: HitTestBehavior.opaque, onPointerDown: (_) => hits++,
+          child: const RepaintBoundary(child: SizedBox(width: 12, height: 16)),
+        )),
+      ),
+    )));
+    Rect bounds() {
+      var node = t.getSemantics(target);
+      var rect = node.rect;
+      while (node.parent != null) {
+        if (node.transform != null) rect = MatrixUtils.transformRect(node.transform!, rect);
+        node = node.parent!;
+      }
+      return rect;
+    }
+    await t.pumpWidget(scene(1));
+    final initial = bounds();
+    final point = t.getCenter(target);
+    expect(initial.size, t.getSize(target) * t.view.devicePixelRatio);
+    await t.pumpWidget(scene(1.6));
+    await t.pumpAndSettle();
+    expect(matrix(t)[0], 1.6);
+    expect(bounds(), initial);
+    final held = await t.startGesture(point);
+    expect(hits, 1);
+    await held.moveBy(const Offset(64, 0));
+    await t.pumpAndSettle();
+    expect(pull(t), greaterThan(0));
+    expect(bounds(), initial);
+    expect(t.getCenter(target), point);
+    await held.up();
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('without light only the root theme yields its fade', (t) async {
+    Widget scene(double alpha) => host(TokenTheme(
+      style: (tokens, child) => Opacity(opacity: 0.5, child: child),
+      child: FadeProbe(alpha: alpha, child: const TokenStyle(tokens: ['opacity-50'], child: box)),
+    ));
+    for (final alpha in [0.5, 0.8, 1.0]) {
+      await t.pumpWidget(scene(alpha));
+      await t.pumpAndSettle();
+      final opacity = t.widgetList<Opacity>(find.ancestor(of: body, matching: find.byType(Opacity)))
+        .fold<double>(1, (value, layer) => value * layer.opacity);
+      expect(opacity, (alpha == 1 ? 0.5 : alpha) * 0.5);
+    }
+  });
+
+  testWidgets('themed opacity under a root decoration yields during active and settled fades', (t) async {
+    Widget scene(double alpha) => host(TokenTheme(
+      style: (tokens, child) => DecoratedBox(
+        decoration: const BoxDecoration(color: Color(0xff000000)),
+        child: Opacity(opacity: 0.5, child: child),
+      ),
+      child: FadeProbe(alpha: alpha, child: box),
+    ));
+    double effective() => t.widgetList<Opacity>(find.ancestor(of: body, matching: find.byType(Opacity)))
+      .fold<double>(1, (value, layer) => value * layer.opacity);
+    await t.pumpWidget(scene(1));
+    expect(effective(), 0.5);
+    await t.pumpWidget(scene(0.5));
+    await t.pump(const Duration(milliseconds: 40));
+    final active = t.widget<Opacity>(under(Opacity).first).opacity;
+    expect(active, inExclusiveRange(0.5, 1));
+    expect(effective(), active);
+    await t.pumpAndSettle();
+    expect(effective(), 0.5);
+    await t.pumpWidget(scene(1));
+    await t.pumpAndSettle();
+    expect(effective(), 0.5);
+  });
+
+  testWidgets('an opaque theme wrapper cannot silently multiply a motion fade', (t) async {
+    await t.pumpWidget(host(TokenTheme(
+      style: (tokens, child) => Builder(builder: (_) => Opacity(opacity: 0.5, child: child)),
+      child: const FadeProbe(alpha: 0.5, child: box),
+    )));
+    expect(t.takeException(), isA<FlutterError>().having(
+      (error) => error.toString(), 'diagnostic', contains('TokenTheme must expose root opacity')));
+  });
+
+  testWidgets('growth release selects its spring by layout without pointer contact', (t) async {
+    Future<double> release(double width, {bool reference = false}) async {
+      final long = reference && width >= 120;
+      Widget scene(double grow) => host(ProtoRootMotion(
+        grow: grow, pull: reference ? null : 1,
+        response: long ? 0.38 : 0.42, damping: long ? 0.6 : 0.36,
+        child: SizedBox(width: width, height: 40, child: const RepaintBoundary()),
+      ));
+      await t.pumpWidget(scene(16));
+      await t.pumpWidget(scene(0));
+      await t.pump(const Duration(milliseconds: 100));
+      final extra = (matrix(t)[0] - 1) * width;
+      await t.pumpWidget(const SizedBox());
+      return extra;
+    }
+    for (final width in [119.0, 120.0, 240.0]) {
+      final expected = await release(width, reference: true);
+      expect(expected, isNot(0));
+      expect(await release(width), closeTo(expected, 1e-7));
+    }
+  });
+
+  testWidgets('underdamped growth paints nothing below zero and resumes on the same spring', (t) async {
+    final boundary = GlobalKey();
+    Widget scene(double grow) => host(RepaintBoundary(key: boundary,
+      child: ProtoRootMotion(grow: grow, response: 0.42, damping: 0.2,
+        child: const RepaintBoundary(child: ColoredBox(color: Color(0xff000000),
+          child: SizedBox.square(dimension: 100))),
+      ),
+    ));
+    await t.pumpWidget(scene(400));
+    expect(matrix(t)[0], 5);
+    await t.pumpWidget(scene(0));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(matrix(t)[0], closeTo(1.912920, 1e-5));
+    for (var i = 0; i < 3; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+      final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await t.runAsync(() => render.toImage());
+      final bytes = await t.runAsync(() => image!.toByteData(format: ui.ImageByteFormat.rawRgba));
+      image!.dispose();
+      expect(bytes!.getUint8((50 * 100 + 50) * 4 + 3), 0, reason: 'collapsed growth');
+    }
+    await t.pump(const Duration(milliseconds: 50));
+    expect(matrix(t)[0], closeTo(0.178443, 1e-5));
+    await t.pumpAndSettle();
+    expect(matrix(t)[0], 1);
+  });
+
+  testWidgets('light follows rounded static and animated decorations without a resolver', (t) async {
+    final boundary = GlobalKey();
+    const decoration = BoxDecoration(color: Color(0xff000000),
+      borderRadius: BorderRadius.all(Radius.circular(20)));
+    const part = StyledProbe(child: SizedBox(width: 44, height: 20));
+    for (final animated in [false, true]) {
+      final theme = animated
+        ? TokenTheme.animated(animated: (_, transition, child) => AnimatedContainer(
+            duration: transition.duration, decoration: decoration, padding: const EdgeInsets.symmetric(horizontal: 78, vertical: 50), child: child), child: part)
+        : TokenTheme(style: (_, child) => Container(decoration: decoration, padding: const EdgeInsets.symmetric(horizontal: 78, vertical: 50), child: child), child: part);
+      await t.pumpWidget(host(RepaintBoundary(key: boundary, child: theme)));
+      final held = await t.startGesture(t.getCenter(root));
+      await t.pump();
+      final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await t.runAsync(() => render.toImage());
+      final bytes = await t.runAsync(() => image!.toByteData(format: ui.ImageByteFormat.rawRgba));
+      final width = image!.width;
+      image.dispose();
+      int red(int x) => bytes!.getUint8((60 * width + x) * 4);
+      expect(width, 200);
+      expect(red(140), greaterThan(10), reason: 'light reaches beyond the content slot');
+      expect(red(100), greaterThan(red(140)), reason: 'peak stays at the root contact');
+      expect(bytes!.getUint8((width + 1) * 4 + 3), 0, reason: 'transparent corner');
+      await held.up();
+      await t.pumpAndSettle();
+    }
+  });
+
+  testWidgets('opaque light leaves the theme shadow intact and reaches inside the padding', (t) async {
+    final boundary = GlobalKey();
+    const fill = Color(0xff000000);
+    const shadow = BoxShadow(color: Color(0xff00ff00), offset: Offset(0, 6));
+    Widget scene(double? level) => host(RepaintBoundary(key: boundary,
+      child: Padding(padding: const EdgeInsets.all(10), child: TokenTheme(
+        style: (tokens, child) => Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: tokens.contains('bg-primary') ? fill : null,
+            boxShadow: tokens.contains('shadow-lg') ? const [shadow] : null,
+          ), child: child),
+        surface: (tokens) => const TokenSurface(fill: fill, radius: 0,
+          scheme: Brightness.dark, contentTokens: ['opacity-50']),
+        child: level == null
+            ? const TokenStyle(tokens: ['opacity-50', 'bg-primary', 'shadow-lg'], child: box)
+            : StyledProbe(level: level, child: box),
+      )),
+    ));
+    Future<void> check({bool pressed = false}) async {
+      final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await t.runAsync(() => render.toImage());
+      final bytes = await t.runAsync(() => image!.toByteData(format: ui.ImageByteFormat.rawRgba));
+      final width = image!.width;
+      image.dispose();
+      int green(int y) => bytes!.getUint8((y * width + width ~/ 2) * 4 + 1);
+      expect(green(69), 255, reason: 'shadow below the 56px root');
+      expect(green(14), pressed ? greaterThan(10) : equals(0), reason: 'top padding');
+    }
+    await t.pumpWidget(scene(null));
+    await check();
+    await t.pumpWidget(scene(0));
+    await check();
+    await t.pumpWidget(scene(1));
+    await check();
+    final held = await t.startGesture(t.getTopLeft(root) + const Offset(58, 4));
+    await t.pump();
+    await check(pressed: true);
+    await held.up();
+    await t.pumpAndSettle();
+    await check();
+  });
+
+  testWidgets('fade replaces only authored root opacity and restores the whole surface', (t) async {
+    final boundary = GlobalKey();
+    const ink = Color(0xffff0000);
+    const fill = Color(0xff000000);
+    Widget scene(double alpha, {bool dark = true}) => host(RepaintBoundary(key: boundary,
+      child: TokenTheme(
+        style: (tokens, child) => Opacity(opacity: tokens.contains('opacity-50') ? 0.5 : 1,
+          child: tokens.contains('bg-primary') ? ColoredBox(color: fill, child: child) : child),
+        surface: (tokens) => TokenSurface(fill: fill, radius: 0,
+          scheme: dark ? Brightness.dark : Brightness.light,
+          contentTokens: tokens.where((v) => v != 'bg-primary').toList()),
+        child: StyledProbe(alpha: alpha, child: const SizedBox(width: 100, height: 40,
+          child: Row(children: [
+            ColoredBox(color: ink, child: SizedBox(width: 48, height: 40)),
+            Opacity(opacity: 0.4, child: ColoredBox(color: ink, child: SizedBox(width: 4, height: 40))),
+          ]),
+        )),
+      ),
+    ));
+    Future<List<int>> pixels() async {
+      final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await t.runAsync(() => render.toImage());
+      final bytes = await t.runAsync(() => image!.toByteData(format: ui.ImageByteFormat.rawRgba));
+      final offset = image!.width * 20 * 4;
+      image.dispose();
+      return bytes!.buffer.asUint8List(offset, 400);
+    }
+    for (final alpha in [1.0, 0.5, 0.8, 1.0]) {
+      await t.pumpWidget(scene(alpha));
+      await t.pumpAndSettle();
+      final row = await pixels();
+      final expected = (alpha == 1 ? 0.5 : alpha) * 255;
+      expect(row[40 * 4], closeTo(expected, 2));
+      expect(row[50 * 4], closeTo(expected * 0.4, 2));
+      expect(row[55 * 4 + 3], closeTo(expected, 2));
+    }
+    final gesture = await t.startGesture(t.getCenter(find.byKey(boundary)));
+    await t.pump();
+    final row = await pixels();
+    expect(row[55 * 4 + 1], greaterThan(5));
+    expect(row[40 * 4 + 1], 0);
+    await t.pumpWidget(scene(1, dark: false));
+    expect(t.widgetList<Opacity>(under(Opacity)).map((o) => o.opacity), contains(0.75));
+    await gesture.up();
+    await t.pumpAndSettle();
+  });
+
+  testWidgets("elapsed time determines scale with no change to layout", (t) async {
+    for (final (from, to, response, damping, us, expected) in <(double,double,double,double,int,double)>[${frames.join(',\n')}]) {
+      Widget sample(double value) => host(MotionProbe(factor: value, period: response, ratio: damping, child: box));
+      await t.pumpWidget(sample(from));
+      expect(matrix(t)[0], from);
+      await t.pumpWidget(sample(to));
+      await t.pump(Duration(microseconds: us));
+      expect(matrix(t)[0], closeTo(expected, 1e-7));
+      expect(t.getSize(body), const Size(100, 40));
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('retargeting keeps velocity and invalid runtime inputs snap', (t) async {
+    await t.pumpWidget(host(const MotionProbe(child: box)));
+    await t.pumpWidget(host(const MotionProbe(factor: 1.5, child: box)));
+    await t.pump(const Duration(milliseconds: 50));
+    final rising = matrix(t)[0];
+    await t.pumpWidget(host(const MotionProbe(ratio: 1, child: box)));
+    expect(matrix(t)[0], rising);
+    await t.pump(const Duration(milliseconds: 5));
+    expect(matrix(t)[0], greaterThan(rising));
+    await t.pumpWidget(host(const MotionProbe(factor: -5, period: 0, child: box)));
+    expect(matrix(t)[0], 1);
+    expect(t.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets("growth uses actual sides on first paint and settles back", (t) async {
+    Widget grow(double along, double? across) => host(ProtoRootMotion(grow: along, growAcross: across, response: 0.3, damping: 1, child: box));
+    Size painted() {
+      expect(t.getRect(body), const Rect.fromLTWH(350, 280, 100, 40));
+      final paint = matrix(t);
+      return Size(100 * paint[0], 40 * paint[5]);
+    }
+    await t.pumpWidget(grow(20, 4));
+    expect(painted(), const Size(120, 44));
+    await t.pumpWidget(grow(0, 0));
+    await t.pump(const Duration(milliseconds: 60));
+    expect(painted().width, inExclusiveRange(100, 120));
+    await t.pumpAndSettle();
+    expect(painted(), const Size(100, 40));
+    await t.pumpWidget(grow(20, null));
+    await t.pumpAndSettle();
+    expect(painted(), const Size(120, 48));
+  });
+
+  testWidgets("only the holding pointer pulls, stretches and lights the body", (t) async {
+    await t.pumpWidget(host(const MotionProbe(child: box)));
+    final start = t.getCenter(body);
+    expect(spot(t), isNull);
+    final first = await t.startGesture(start);
+    await t.pump();
+    final initial = spot(t)!;
+    final second = await t.startGesture(start);
+    await second.moveBy(const Offset(20, 0));
+    await second.up();
+    await t.pumpAndSettle();
+    expect(pull(t), 0);
+    expect(spot(t), isNotNull);
+    await first.moveBy(const Offset(70, 0));
+    await t.pumpAndSettle();
+    expect(pull(t), closeTo(82 * (50 * 0.000094 + 20 * 0.00041), 1e-7));
+    expect(matrix(t)[0], greaterThan(1));
+    expect(matrix(t)[0] * matrix(t)[5], closeTo(1, 1e-8));
+    expect(spot(t)!.shouldRepaint(initial), isTrue);
+    expect(t.renderObject(under(CustomPaint)), paints..rrect());
+    await first.cancel();
+    await t.pumpAndSettle();
+    expect(spot(t), isNull);
+    expect(pull(t), 0);
+    expect(matrix(t)[0], 1);
+  });
+
+  testWidgets("reduced motion snaps size, keeps fade and light, contrast hides light", (t) async {
+    await t.pumpWidget(host(const MotionProbe(child: box)));
+    final held = await t.startGesture(t.getCenter(body));
+    await held.moveBy(const Offset(35, 0));
+    await t.pumpAndSettle();
+    expect(pull(t), greaterThan(0));
+    const target = MotionProbe(factor: 1.2, alpha: 0.4, child: box);
+    await t.pumpWidget(host(target, reduce: true));
+    expect(matrix(t)[0], 1.2);
+    expect(pull(t), 0);
+    expect(spot(t), isNotNull);
+    await t.pump(const Duration(milliseconds: 50));
+    expect(t.widget<Opacity>(under(Opacity).first).opacity, inExclusiveRange(0.4, 1));
+    await t.pumpWidget(host(target, reduce: true, contrast: true));
+    expect(spot(t), isNull);
+    await held.up();
+    await t.pumpAndSettle();
+    expect(t.widget<Opacity>(under(Opacity).first).opacity, 0.4);
+    await t.pumpWidget(host(const MotionProbe(alpha: 0, shown: false, child: box), reduce: true));
+    expect(body, findsOneWidget);
+    await t.pumpAndSettle();
+    expect(body, findsNothing);
+  });
+}
+`
+  );
+  const files = [
+    'lib/motion_probe.dart',
+    'lib/immediate_probe.dart',
+    'lib/styled_probe.dart',
+    'lib/fade_probe.dart',
+    'lib/proto_support.dart',
+    'test/motion_test.dart',
+  ];
+  env.ok(env.dart, ['analyze', '--fatal-infos', ...files]);
+  env.ok(flutter, [
+    '--suppress-analytics',
+    'test',
+    '--reporter',
+    'expanded',
+    'test/motion_test.dart',
   ]);
 });

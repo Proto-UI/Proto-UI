@@ -342,6 +342,7 @@ function applyFlutterCapabilityWrapper(
         };
         break;
       }
+      if (cap.mode === 'transition' && cap.policies?.until === 'motion') break;
       state.tree = call(name(host.support('ProtoPresenceTransition')), [
         named('present', capInputExpr(lowered, cap, 'present') ?? { kind: 'bool', value: true }),
         named(

@@ -54,6 +54,7 @@ class ProtoGlass extends StatefulWidget {
     required this.fallback,
     this.tint,
     this.pressed = false,
+    this.motionLight = false,
     this.onRefusal,
     this.onNotice,
     this.child,
@@ -72,6 +73,9 @@ class ProtoGlass extends StatefulWidget {
 
   /// Whether the press candidate holds now. Lights the glass under the finger without moving it.
   final bool pressed;
+
+  /// 由根动效统一绘制光斑，避免在玻璃与普通填充之间切换时重复叠加。
+  final bool motionLight;
 
   /// Null once the part shows glass. It runs after the frame that shows something else than the
   /// last one.
@@ -146,6 +150,19 @@ class _ProtoGlassState extends State<ProtoGlass> {
           ProtoGlassNotice.contrastUnknown,
       });
     }
+    final surface = _GlassSurface(
+      shader: shader,
+      variant: widget.variant,
+      scheme: widget.scheme,
+      radius: widget.radius,
+      fallback: widget.fallback,
+      tint: widget.tint,
+      pressed: widget.pressed && !widget.motionLight,
+      spot: _contact,
+      backdropKey: BackdropGroup.of(context)?.backdropKey,
+      child: widget.child,
+    );
+    if (widget.motionLight) return surface;
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (event) => _contact = event.localPosition,
@@ -153,18 +170,7 @@ class _ProtoGlassState extends State<ProtoGlass> {
         if (!widget.pressed) return;
         setState(() => _contact = event.localPosition);
       },
-      child: _GlassSurface(
-        shader: shader,
-        variant: widget.variant,
-        scheme: widget.scheme,
-        radius: widget.radius,
-        fallback: widget.fallback,
-        tint: widget.tint,
-        pressed: widget.pressed,
-        spot: _contact,
-        backdropKey: BackdropGroup.of(context)?.backdropKey,
-        child: widget.child,
-      ),
+      child: surface,
     );
   }
 
