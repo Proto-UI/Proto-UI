@@ -284,11 +284,17 @@ export function createHomepageShowcase(
                 ],
               },
               {
-                kind: 'box',
+                kind: 'proto',
+                prototypeId: `${family}-live-region-root`,
                 ref: 'settings-feedback',
-                className: 'home-settings__feedback',
-                attrs: { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' },
-                children: [copy.unchanged],
+                props: { politeness: 'polite', atomic: true },
+                children: [
+                  {
+                    kind: 'box',
+                    className: 'home-settings__feedback',
+                    children: [copy.unchanged],
+                  },
+                ],
               },
             ],
           },
