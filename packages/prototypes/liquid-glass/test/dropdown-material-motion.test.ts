@@ -227,6 +227,8 @@ const expectOpenMaterial = (frame: VisualFeedbackFrame) => {
   expect(frame.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
   expect(frame.style.tokens).toContain('bg-secondary');
   expect(frame.style.tokens).toContain('text-secondary-foreground');
+  expect(frame.style.tokens).toContain('transition-none');
+  expect(frame.style.tokens).toContain('origin-[var(--proto-ui-transform-origin)]');
 };
 
 describe('Liquid Dropdown finite entry and material rest', () => {

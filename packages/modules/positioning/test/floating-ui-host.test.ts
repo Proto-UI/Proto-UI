@@ -88,21 +88,65 @@ describe('module-positioning: Floating UI host', () => {
     lease.dispose();
   });
 
-  it('pins the configured strategy inside the viewport before computePosition yields', () => {
+  it('pins near the anchor and restores authored visibility only after publishing', async () => {
     const anchor = document.createElement('button');
     const floating = document.createElement('div');
     document.body.append(anchor, floating);
     setRect(anchor, rect(100, 100, 50, 20));
     setRect(floating, rect(0, 0, 40, 10));
+    floating.style.setProperty('visibility', 'visible', 'important');
+    const lease = createFloatingUiAnchoredPositionHost().attach({
+      anchor,
+      floating,
+      config: { ...baseConfig, side: 'top', align: 'end', alignOffset: 3 },
+    });
+    expect(floating.style.position).toBe('fixed');
+    expect(floating.style.top).toBe('86px');
+    expect(floating.style.left).toBe('113px');
+    expect(floating.style.visibility).toBe('hidden');
+    await flush();
+    expect(floating.style.top).toBe('86px');
+    expect(floating.style.left).toBe('113px');
+    expect(floating.style.visibility).toBe('visible');
+    expect(floating.style.getPropertyPriority('visibility')).toBe('important');
+    lease.dispose();
+  });
+
+  it('follows each scroll synchronously and shares one calibration without uncapping the panel', async () => {
+    const pane = document.createElement('div');
+    pane.style.overflow = 'auto';
+    const anchor = document.createElement('button');
+    const floating = document.createElement('div');
+    pane.append(anchor);
+    document.body.append(pane, floating);
+    setRect(anchor, rect(100, 100, 50, 20));
+    setRect(floating, rect(0, 0, 80, 40));
+    const onResolved = vi.fn();
     const lease = createFloatingUiAnchoredPositionHost().attach({
       anchor,
       floating,
       config: baseConfig,
+      onResolved,
     });
-    expect(floating.style.position).toBe('fixed');
-    expect(floating.style.top).toBe('0px');
-    expect(floating.style.left).toBe('0px');
-    lease.dispose();
+    try {
+      await flush();
+      onResolved.mockClear();
+      const remove = vi.spyOn(floating.style, 'removeProperty');
+      const write = vi.spyOn(floating.style, 'setProperty');
+      for (const y of [95, 85, 68]) {
+        setRect(anchor, rect(100, y, 50, 20));
+        pane.dispatchEvent(new Event('scroll'));
+        expect(floating.style.top).toBe(`${y + 24}px`);
+        expect(floating.style.visibility).toBe('');
+      }
+      await flush();
+      expect(onResolved).toHaveBeenCalledOnce();
+      expect(remove).not.toHaveBeenCalled();
+      expect(write.mock.calls.map(([name]) => name)).not.toContain('--proto-ui-anchor-width');
+      expect(floating.style.top).toBe('92px');
+    } finally {
+      lease.dispose();
+    }
   });
 
   it('keeps the available height during floating content scroll and tracks a newly scrollable anchor pane', async () => {
