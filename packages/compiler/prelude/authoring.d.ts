@@ -614,6 +614,7 @@ export interface ViewDefinition {
       light?: NumIn;
       opacity?: NumIn;
       stretch?: NumIn;
+      hoverLight?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */

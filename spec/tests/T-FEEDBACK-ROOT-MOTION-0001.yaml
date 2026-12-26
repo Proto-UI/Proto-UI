@@ -78,6 +78,7 @@ implementations:
     consumesCases:
       - T-FEEDBACK-ROOT-MOTION-0001-CASE-HOSTS
       - T-FEEDBACK-ROOT-MOTION-0001-CASE-TOUCH
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-HOVER
   - id: root-motion-flutter
     kind: runtime-test
     status: passing

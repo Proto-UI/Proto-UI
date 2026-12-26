@@ -334,6 +334,19 @@ it('provides updateLayout and getLayoutStatus on the inert fallback lease for vi
   lease.dispose();
 });
 
+it('rejects a matching stylesheet scale once the inline press projection is removed', () => {
+  const { target, lease } = fixture();
+  const sheet = document.createElement('style');
+  sheet.textContent = '.external-scale { scale: 1.0087; }';
+  document.body.append(sheet);
+  target.classList.add('external-scale');
+  webMotionScales.set(target, '1.0087');
+  expect(getComputedStyle(target).getPropertyValue('scale')).toBe('1.0087');
+  lease.requestUpdate();
+  expect(lease.getLayoutStatus?.()).toBe('unsupported-transform');
+  sheet.remove();
+});
+
 it('keeps the layout box for a live press scale and rejects external takeover', () => {
   const { target, lease } = fixture(layout({ displacement: 0.25 }));
   target.style.setProperty('scale', '1.0087');

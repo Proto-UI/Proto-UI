@@ -407,10 +407,11 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       expect(content.exposes.open.get()).toBe(true);
       expect(content.material()).toEqual({ slot, candidates: [candidate] });
       if (parts.name === 'Drawer') {
-        // Drive the actual zero-duration Base scheduler; combined animated
-        // presence/material remains outside this source fixture's acceptance.
         expect(content.exposes.transitionState.get()).toBe('entering');
-        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(250);
+        expect(content.exposes.transitionState.get()).toBe('entering');
+        expect(content.material().candidates).toEqual([candidate]);
+        await vi.advanceTimersByTimeAsync(250);
         expect(content.exposes.transitionState.get()).toBe('entered');
         content.set({ material: 'opaque' });
         expect(content.material()).toEqual({ slot, candidates: [] });
@@ -455,11 +456,14 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
         await vi.advanceTimersByTimeAsync(0);
         expect(content.exposes.transitionState.get()).toBe('closed');
       }
-      expect(content.material().candidates).toEqual([]);
       if (parts.name === 'Drawer') {
-        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(499);
+        expect(content.exposes.transitionState.get()).toBe('leaving');
+        expect(content.material().candidates).toEqual([candidate]);
+        await vi.advanceTimersByTimeAsync(1);
         expect(content.exposes.transitionState.get()).toBe('closed');
       }
+      expect(content.material().candidates).toEqual([]);
       root.set({ open: true });
       expect(content.material().candidates).toEqual([candidate]);
       if (parts.name === 'AlertDialog' && extra) {
@@ -490,7 +494,7 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       expect(root.exposes.open.get()).toBe(false);
       expect(trigger.material().candidates).toEqual([triggerCandidate]);
       if (parts.name === 'Drawer') {
-        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(500);
         expect(content.exposes.transitionState.get()).toBe('closed');
         expect(content.material().candidates).toEqual([]);
       }

@@ -195,14 +195,29 @@ const dialogCommands = [
   ...['base', 'shadcn'].map((library) => `${library}/dialog/trigger`),
   ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/dialog/close`),
 ];
+const alertDialogTriggers = ['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+  (library) => `${library}/alert-dialog/trigger`
+);
+const alertDialogCommands = [
+  ...alertDialogTriggers,
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/alert-dialog/action`,
+    `${library}/alert-dialog/cancel`,
+  ]),
+];
+const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+  (library) => `${library}/tooltip/trigger`
+);
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: [
+      'liquid-glass/alert-dialog/trigger motion',
       'liquid-glass/autocomplete/trigger motion',
       'liquid-glass/button/button motion',
       'liquid-glass/combobox/trigger motion',
       'liquid-glass/dropdown/trigger motion',
+      'liquid-glass/popover/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/slider/thumb motion',
       'liquid-glass/switch/thumb motion',
@@ -214,9 +229,13 @@ const targets = {
     compiles: gpui,
     rejects: {
       'host-lowering': [
+        ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
         ...dialogCommands,
+        ...tooltipTriggers,
+        'liquid-glass/popover/close',
+        'liquid-glass/popover/trigger',
         ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
@@ -264,10 +283,12 @@ const targets = {
         ),
       }),
     warns: [
+      'liquid-glass/alert-dialog/trigger motion',
       'liquid-glass/autocomplete/trigger motion',
       'liquid-glass/button/button motion',
       'liquid-glass/combobox/trigger motion',
       'liquid-glass/dropdown/trigger motion',
+      'liquid-glass/popover/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/slider/thumb motion',
       'liquid-glass/switch/thumb motion',
@@ -278,9 +299,13 @@ const targets = {
     ],
     rejects: {
       'host-lowering': [
+        ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
         ...dialogCommands,
+        ...tooltipTriggers,
+        'liquid-glass/popover/close',
+        'liquid-glass/popover/trigger',
         ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
@@ -345,6 +370,7 @@ const targets = {
         ...checkboxGroupParts,
         ...searchButtons,
         ...searchChips,
+        ...tooltipTriggers,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
@@ -460,8 +486,11 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/content`
       ),
-      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/popover/close`),
-      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/popover/trigger`),
+      ...alertDialogCommands,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/popover/close`,
+        `${library}/popover/trigger`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/list`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
@@ -511,6 +540,9 @@ const targets = {
         `${library}/textarea/root minLength`,
         `${library}/textarea/root wrap`,
       ]),
+      ...alertDialogTriggers.map((id) => `${id} hasPopup`),
+      ...tooltipTriggers.map((id) => `${id} describedBy`),
+      'liquid-glass/popover/trigger hasPopup',
       'base/dialog/trigger hasPopup',
       'shadcn/dialog/trigger hasPopup',
       'shadcn/input-shell/control labelledBy',
@@ -662,7 +694,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 559;
+const partCount = 579;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

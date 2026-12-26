@@ -172,8 +172,6 @@ function bindDocument(
   type Ticket = { look: string; colors: string; key: string; image: HTMLImageElement };
   let painted: Ticket | null = null;
   let pending: Ticket | null = null;
-  /** Whether the backdrop, or what makes it unavailable, can lie outside the scene. */
-  let elsewhere = false;
   /** The other glass that this one refracts. */
   let under: Element | null = null;
   /** How much of the style fill lies over the glass. */
@@ -325,7 +323,7 @@ function bindDocument(
     const round = corners.every(
       (corner) => corner === corners[0] && /^\d+(\.\d+)?px$/.test(corner)
     );
-    const rect = host.getBoundingClientRect();
+    const shown = host.getBoundingClientRect();
     const dpr = window!.devicePixelRatio;
     const colors = JSON.stringify([fill, foreground]);
     // Nobody asks for glass now, so what lies behind the part does not matter.
@@ -340,16 +338,17 @@ function bindDocument(
     }
     const source: CanvasBackdropFrame | null = options.source.current();
     const variant = (candidate?.intent === 'liquid-glass' && candidate.variant) || 'regular';
-    const view = lensView(candidate, rect.width / (host.offsetWidth || rect.width));
+    const view = lensView(candidate, shown.width / (host.offsetWidth || shown.width));
     const place = inspectCanvasBackdrop(
       host,
       source,
-      glassReach(rect.width, rect.height, variant, view),
+      ({ width, height }) => glassReach(width, height, variant, view),
       // The lens is there only while a hand holds it. Glass that stays never lies over other glass.
-      variant === 'lens'
+      variant === 'lens',
+      source?.scope ?? options.source.scope
     );
+    const rect = place.valid ? place.target : shown;
     under = place.valid ? place.glass : null;
-    elsewhere = !place.valid || place.covered;
     const newest =
       !!source && Number.isSafeInteger(source.revision) && source.revision >= revisions.source;
     if (newest) revisions.source = source.revision;
@@ -723,7 +722,7 @@ function bindDocument(
         () => refresh(),
         () => ownStyle,
         () => ownTokens,
-        () => (elsewhere ? null : (options.source.current()?.scope ?? null))
+        () => options.source.current()?.scope ?? options.source.scope ?? null
       )
     );
     disposers.push(watchPaintedGlass((changed) => changed === under && refresh()));

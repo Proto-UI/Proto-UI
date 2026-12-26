@@ -1,5 +1,6 @@
-import { createContextKey } from '@proto.ui/core';
-import { ALERT_DIALOG_FAMILY } from './authoring';
+import type { ContextKey } from '@proto.ui/types';
+import type { AnatomyFamily } from '@proto.ui/core';
+import { ALERT_DIALOG_FAMILY as commandFamily, ALERT_DIALOG_COMMAND_CONTEXT } from './command';
 
 export type AlertDialogOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
 
@@ -62,6 +63,7 @@ export function requestAlertDialogOpen(
   }
 }
 
-export { ALERT_DIALOG_FAMILY };
+export const ALERT_DIALOG_FAMILY = commandFamily as unknown as AnatomyFamily;
 
-export const ALERT_DIALOG_CONTEXT = createContextKey<AlertDialogContextValue>('base-alert-dialog');
+export const ALERT_DIALOG_CONTEXT =
+  ALERT_DIALOG_COMMAND_CONTEXT as unknown as ContextKey<AlertDialogContextValue>;

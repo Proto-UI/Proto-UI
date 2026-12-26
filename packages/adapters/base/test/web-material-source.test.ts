@@ -50,6 +50,23 @@ describe('visible in-app canvas backdrop lease', () => {
     lease.dispose();
   });
 
+  it('admits a partly visible slide only against a fixed canvas covering the viewport', () => {
+    const { canvas, host, lease } = fixture();
+    const inspect = () => inspectCanvasBackdrop(host, lease.current()).reason;
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(rect(40, 220, 100, 40));
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(400);
+    const height = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(240);
+    expect(inspect()).toBe('source-bounds-unavailable');
+    canvas.style.position = 'fixed';
+    expect(inspect()).toBe('visible-app-canvas');
+    height.mockReturnValue(241);
+    expect(inspect()).toBe('source-bounds-unavailable');
+    height.mockReturnValue(240);
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(rect(40, 240, 100, 40));
+    expect(inspect()).toBe('source-bounds-unavailable');
+    lease.dispose();
+  });
+
   it('retains independent snapshot bytes across canvas redraw and revocation', () => {
     const { canvas, lease } = fixture();
     const canvasPixels = new Uint8ClampedArray(400 * 240 * 4).fill(255);
@@ -251,6 +268,66 @@ describe('visible in-app canvas backdrop lease', () => {
       bounds: [0.1, 0.125, 0.25, 1 / 6],
     });
   });
+  it('keeps the anchored glass in layout coordinates through growth, reversal and a moved anchor', () => {
+    const { host, lease } = fixture();
+    Object.assign(host.style, {
+      position: 'fixed',
+      boxSizing: 'border-box',
+      width: '100px',
+      height: '40px',
+      transform: 'none',
+      transformOrigin: '25px 40px',
+    });
+    host.style.setProperty('--proto-ui-transform-origin', '25px 100%');
+    // Happy DOM 没有把独立 scale 映射到计算样式。
+    Object.defineProperty(getComputedStyle(host), 'scale', { get: () => host.style.scale });
+    const sample = (scale: number, left = 40) => {
+      host.style.scale = String(scale);
+      vi.mocked(host.getBoundingClientRect).mockReturnValue(
+        rect(left + 25 * (1 - scale), 30 + 40 * (1 - scale), 100 * scale, 40 * scale)
+      );
+      return inspectCanvasBackdrop(host, lease.current());
+    };
+    for (const scale of [0.01, 0.4, 1.015, 1, 0.5]) {
+      expect(sample(scale)).toMatchObject({
+        valid: true,
+        scale: [1, 1],
+        bounds: [0.1, 0.125, 0.25, 1 / 6],
+      });
+    }
+    expect(sample(0.5, 80)).toMatchObject({ target: { left: 80, width: 100 } });
+    expect(inspectCanvasBackdrop(host, lease.current(), 0, true)).toMatchObject({
+      target: { width: 50 },
+    });
+    host.style.removeProperty('--proto-ui-transform-origin');
+    expect(sample(0.5)).toMatchObject({ target: { width: 50 } });
+    lease.dispose();
+  });
+
+  it('bounds flat paint discovery to the leased scene even during resize or withdrawal', () => {
+    const { host, lease, scope } = fixture();
+    const page = document.createElement('main');
+    page.style.backgroundColor = 'rgb(255, 255, 255)';
+    const measurePage = vi
+      .spyOn(page, 'getBoundingClientRect')
+      .mockReturnValue(rect(0, 0, 800, 600));
+    document.body.append(page);
+    page.append(scope);
+    vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(40, 220, 100, 40));
+    expect(inspectCanvasBackdrop(host, lease.current()).reason).toBe('source-bounds-unavailable');
+    lease.revoke();
+    const inspect = () => inspectCanvasBackdrop(host, lease.current(), 0, false, lease.scope);
+    expect(inspect().reason).toBe('source-scope-unavailable');
+    expect(measurePage).not.toHaveBeenCalled();
+    const card = document.createElement('section');
+    card.style.backgroundColor = 'rgb(255, 255, 255)';
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(rect(0, 200, 200, 100));
+    scope.append(card);
+    card.append(host);
+    expect(inspect().reason).toBe('flat-boxes');
+    lease.dispose();
+  });
+
   it('withdraws before callbacks and recovers at a new revision', () => {
     const { host, lease } = fixture(),
       listener = vi.fn(() => lease.current());

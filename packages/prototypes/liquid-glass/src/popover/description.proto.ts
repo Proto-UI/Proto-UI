@@ -8,7 +8,7 @@ const popoverDescription = definePrototype({
     asPopoverDescription();
     def.rule({
       when: () => true,
-      style: tw(TYPE_SUBHEAD, 'font-sans text-muted-foreground'),
+      style: tw(TYPE_SUBHEAD, 'font-sans text-secondary-foreground'),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

@@ -1,7 +1,11 @@
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import tooltipTriggerProto, { asTooltipTrigger as asTooltipTrigger04 } from './trigger.proto';
 import tooltipRootProto from './root.proto';
 import tooltipContentProto, { asTooltipContent as asTooltipContentProto } from './content.proto';
 import type {
+  TooltipTriggerProps,
+  TooltipTriggerExposes,
+  TooltipTriggerAsHookContract,
   TooltipContentAsHookContract,
   TooltipContentExposes,
   TooltipContentProps,
@@ -34,7 +38,16 @@ export type {
 export { TOOLTIP_CONTEXT, TOOLTIP_FAMILY, TOOLTIP_GROUP_CONTEXT } from './shared';
 export { asTooltipGroup, default as tooltipGroup } from './group.proto';
 export { asTooltipRoot, default as tooltipRoot } from './root.proto';
-export { asTooltipTrigger, useTooltipTrigger, default as tooltipTrigger } from './trigger.proto';
+export { useTooltipTrigger } from './shared';
+export const asTooltipTrigger = asTooltipTrigger04 as unknown as AsHookCaller<
+  TooltipTriggerProps,
+  TooltipTriggerExposes,
+  TooltipTriggerAsHookContract
+>;
+export const tooltipTrigger = tooltipTriggerProto as Prototype<
+  TooltipTriggerProps,
+  TooltipTriggerExposes
+>;
 export const asTooltipContent: AsHookCaller<
   TooltipContentProps,
   TooltipContentExposes,

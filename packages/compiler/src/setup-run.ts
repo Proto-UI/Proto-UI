@@ -12,6 +12,11 @@ import {
   isTrustedRuntimeImplementationSource,
   unwrap,
 } from './frontend.ts';
+import {
+  collectSpecifiers,
+  containsAccessor,
+  transpileSetupModule,
+} from './producer/setup-modules.ts';
 
 const f = ts.factory;
 /** The name JavaScript gives a function where it is written, which the hook around it would hide; null when a computed key gives it. */
@@ -313,51 +318,56 @@ export class SetupRun {
     throw error;
   }
 
-  private compileModule(
-    sf: ts.SourceFile,
-    seen = new Set<ts.SourceFile>()
-  ): {
-    fn: unknown;
-    specifiers: Map<string, ts.StringLiteral>;
-  } {
+  // An elided import never executes, but its authored accessors must still refuse setup.
+  // Walk static dependencies in source order and let the tagger report the original site.
+  private checkUnloaded(root: ts.SourceFile): void {
+    const seen = new Set<ts.SourceFile>();
+    const visit = (sf: ts.SourceFile): void => {
+      if (seen.has(sf)) return;
+      seen.add(sf);
+      let entry = this.compiled.get(sf);
+      if (!entry && !isTrustedRuntimeImplementationSource(sf) && containsAccessor(sf))
+        entry = this.compileModule(sf);
+      for (const ms of (entry?.specifiers ?? collectSpecifiers(sf)).values()) {
+        const dep = this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
+        if (
+          dep &&
+          !dep.isDeclarationFile &&
+          !isCanonicalTsPath(dep.fileName, AUTHORING_DECLARATIONS)
+        )
+          visit(dep);
+      }
+    };
+    visit(root);
+  }
+
+  private compileModule(sf: ts.SourceFile) {
     const existing = this.compiled.get(sf);
     if (existing) return existing;
-    seen.add(sf);
-    const specifiers = new Map<string, ts.StringLiteral>();
-    for (const statement of sf.statements) {
-      if (
-        (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
-        statement.moduleSpecifier &&
-        ts.isStringLiteral(statement.moduleSpecifier) &&
-        !specifiers.has(statement.moduleSpecifier.text)
-      ) {
-        specifiers.set(statement.moduleSpecifier.text, statement.moduleSpecifier);
+    const specifiers = collectSpecifiers(sf);
+    const js = transpileSetupModule(sf, this.tagger);
+    const fn: unknown = vm.runInContext(
+      `(function (exports, require, module) {${js}\n})`,
+      this.ctx,
+      {
+        filename: sf.fileName,
       }
-    }
-    const js = ts.transpileModule(
-      ts.createPrinter().printFile(ts.transform(sf, [this.tagger]).transformed[0]!),
-      { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }
-    ).outputText;
-    const fn = vm.runInContext(`(function (exports, require, module) {${js}\n})`, this.ctx, {
-      filename: sf.fileName,
-    });
+    );
     const entry = { fn, specifiers };
     this.compiled.set(sf, entry);
-    for (const ms of specifiers.values()) {
-      const dep = this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
-      if (
-        dep &&
-        !dep.isDeclarationFile &&
-        !isCanonicalTsPath(dep.fileName, AUTHORING_DECLARATIONS) &&
-        !seen.has(dep)
-      ) {
-        this.compileModule(dep, seen);
-      }
-    }
     return entry;
   }
 
   exportsOf(sf: ts.SourceFile): Record<string, unknown> {
+    try {
+      return this.loadModule(sf);
+    } finally {
+      // A refused accessor also takes precedence when evaluation failed.
+      this.checkUnloaded(sf);
+    }
+  }
+
+  private loadModule(sf: ts.SourceFile): Record<string, unknown> {
     const done = this.mods.get(sf);
     if (done) return done.exports;
     const { fn, specifiers } = this.compileModule(sf);
@@ -377,7 +387,7 @@ export class SetupRun {
         return this.library;
       if (!dep || dep.isDeclarationFile)
         throw this.raise('Error', `The compiler cannot run module ${spec}.`);
-      const out = this.exportsOf(dep),
+      const out = this.loadModule(dep),
         m = this.mods.get(dep)!;
       // An import cycle: until that module finishes, an export it has not set yet throws, as an ES binding would.
       return m.done

@@ -1,28 +1,13 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asAlertDialogCancel,
-  type AlertDialogCancelProps,
-  type AlertDialogCancelExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
-import { setupPanelCommand } from '../glass-command';
-import { asHeldDialogPart } from '../held-panel.proto';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asAlertDialogCancel } from '@proto.ui/prototypes-base/alert-dialog/authoring';
+import { setupAlertCommand } from './command-paint';
 
-export default definePrototype<AlertDialogCancelProps, AlertDialogCancelExposes>({
+const alertDialogCancel = definePrototype({
   name: 'liquid-glass-alert-dialog-cancel',
-  modules: asAlertDialogCancel.modules,
   setup(def) {
-    const behavior = asAlertDialogCancel();
-    asHeldDialogPart();
-    const state = behavior.getState!;
-    setupPanelCommand(
-      def,
-      {
-        pressed: state('pressed')!,
-        disabled: state('disabled')!,
-        focusVisible: state('focusVisible')!,
-      },
-      { alert: true }
-    );
-    return behavior.render;
+    setupAlertCommand(def, asAlertDialogCancel());
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogCancel;

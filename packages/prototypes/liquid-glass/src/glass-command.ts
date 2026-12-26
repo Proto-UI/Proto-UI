@@ -8,16 +8,13 @@ import {
 import { FINE_SIZES } from './button-sizes';
 import { pointerForm } from './control-profile';
 import { HELD_GROWTH, PRESS, RELEASE } from './held-button';
-import { COMMAND_DISABLED, COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS } from './interactive-surface';
+import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS } from './interactive-surface';
 import {
   EDGE,
   FILL_DESTRUCTIVE,
   FILL_DESTRUCTIVE_STRONG,
   FILL_DISABLED,
   FILL_DISABLED_GLASS,
-  FILL_FLAT,
-  FILL_FLAT_DESTRUCTIVE,
-  FILL_FLAT_PRESSED,
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
   FILL_REGULAR,
@@ -27,32 +24,21 @@ import {
 } from './overlay-surface';
 
 export type CommandRole = 'regular' | 'prominent' | 'destructive';
-export type CommandState = Readonly<{
-  pressed: ObservedStateHandle<boolean, any>;
-  disabled: State<boolean>;
+export type GlassCommandState = Readonly<{
+  pressed?: ObservedStateHandle<boolean, any>;
+  disabled: ObservedStateHandle<boolean, any>;
   focusVisible: State<boolean>;
 }>;
-
-/** Without `pressed` the part follows the pointer itself: its Base does not track a press. */
-export type GlassCommandState = Omit<CommandState, 'pressed' | 'disabled'> &
-  Readonly<{
-    pressed?: CommandState['pressed'];
-    disabled: ObservedStateHandle<boolean, any>;
-  }>;
 
 const GLASS: Record<CommandRole, { fill: string; strong: string }> = {
   regular: { fill: FILL_REGULAR, strong: FILL_REGULAR },
   prominent: { fill: FILL_PROMINENT, strong: FILL_PROMINENT_STRONG },
   destructive: { fill: FILL_DESTRUCTIVE, strong: FILL_DESTRUCTIVE_STRONG },
 };
-const FLAT: Record<CommandRole, { fill: string; pressed: string; strong: string }> = {
-  regular: { fill: FILL_FLAT, pressed: FILL_FLAT_PRESSED, strong: FILL_FLAT },
-  prominent: { fill: FILL_PROMINENT, pressed: 'bg-primary/80', strong: FILL_PROMINENT_STRONG },
-  destructive: {
-    fill: FILL_FLAT_DESTRUCTIVE,
-    pressed: FILL_FLAT_PRESSED,
-    strong: FILL_FLAT_DESTRUCTIVE,
-  },
+const PANEL_FILL = {
+  regular: { fill: 'bg-border text-foreground', strong: 'bg-border text-foreground' },
+  prominent: { fill: 'bg-primary text-black', strong: FILL_PROMINENT_STRONG },
+  destructive: { fill: 'bg-destructive text-black', strong: FILL_DESTRUCTIVE_STRONG },
 };
 
 /** The glass draws its own edge. Without it the shape needs a line. */
@@ -67,7 +53,7 @@ function setupEdge(def: DefHandle<any, any>) {
   });
 }
 
-/** Edge for more contrast, and the choice of the role: the same for glass and flat. */
+/** Edge for more contrast, and the choice of the role: shared by triggers and panel commands. */
 function setupRole(
   def: DefHandle<any, any>,
   prop: 'prominence' | 'variant',
@@ -195,46 +181,22 @@ export function setupPanelCommand(
   {
     prop,
     roles = ['regular', 'prominent'],
-    alert = false,
   }: {
-    prop?: 'prominence' | 'variant';
+    prop: 'prominence' | 'variant';
     roles?: readonly CommandRole[];
-    alert?: boolean;
   }
 ): void {
   // 白色面板上的透明玻璃没有提亮空间。中性着色给光斑留出可见的亮度差。
-  def.feedback.style.use(tw(PANEL_COMMAND, 'bg-border text-foreground'));
+  def.feedback.style.use(tw(PANEL_COMMAND));
   pointerForm(def, PANEL_COMMAND_FINE);
-  if (prop) {
-    def.props.define({ [prop]: { type: 'enum', empty: 'fallback', options: [...roles] } });
-    def.props.setDefaults({ [prop]: alert ? 'prominent' : 'regular' });
-    for (const role of roles) {
-      if (role === 'regular') continue;
-      const when = (w: Condition) => {
-        const selected = w.prop(prop).eq(role);
-        return alert && role === 'prominent'
-          ? w.all(selected, w.meta('preference.controlProfile').eq('fine'))
-          : selected;
-      };
-      const fill = role === 'prominent' ? 'bg-primary text-black' : 'bg-destructive text-black';
-      def.rule({ when, intent: (i) => i.feedback.style.use(tw(fill)) });
-      def.rule({
-        when: (w) => w.all(when(w), w.meta('preference.contrast').eq('more')),
-        intent: (i) => i.feedback.style.use(tw(GLASS[role].strong)),
-      });
-    }
-  }
-  setupEdge(def);
+  setupRole(def, prop, roles, PANEL_FILL);
   def.rule({
     when: (w) => w.state(focusVisible).eq(true),
     intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
   });
   def.rule({
     when: (w) => w.state(disabled).eq(true),
-    intent: (i) =>
-      i.feedback.style.use(
-        tw(alert ? COMMAND_DISABLED : COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED)
-      ),
+    intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED)),
   });
   def.feedback.material.declare({
     version: 2,
@@ -286,30 +248,4 @@ export function setupPanelCommand(
       if (event.type === 'next') refresh();
     });
   }
-}
-
-/** Popover 仍使用平面按钮。 */
-export function setupFlatCommand(
-  def: DefHandle<any, any>,
-  { pressed, disabled, focusVisible }: CommandState,
-  prop: 'prominence' | 'variant',
-  roles: readonly CommandRole[] = ['regular', 'prominent']
-): void {
-  def.feedback.style.use(tw(PANEL_COMMAND));
-  pointerForm(def, PANEL_COMMAND_FINE);
-  setupRole(def, prop, roles, FLAT);
-  for (const role of roles)
-    def.rule({
-      when: (w) =>
-        w.all(w.prop(prop).eq(role), w.state(pressed).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(FLAT[role].pressed)),
-    });
-  def.rule({
-    when: (w) => w.state(focusVisible).eq(true),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-  });
-  def.rule({
-    when: (w) => w.state(disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED)),
-  });
 }

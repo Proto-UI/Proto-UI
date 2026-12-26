@@ -33,6 +33,43 @@ const STYLE_CSS_LANES: ReadonlyArray<{
   },
 ];
 
+describe.each(STYLE_CSS_LANES)('$target edge motion', ({ render, target }) => {
+  it('slides the box once without taking the layout translate or the held scale', () => {
+    const css = render([
+      'animate-slide-in',
+      'animate-slide-out',
+      'slide-in-from-bottom',
+      'slide-in-from-top',
+      'slide-in-from-left',
+      'slide-in-from-right',
+      'duration-500',
+      'transition-[translate,width,height]',
+    ]);
+    for (const direction of ['in', 'out']) {
+      const animation = `animation-name: pui-slide-${direction};`;
+      expect(css).toContain(animation);
+      if (target === 'shadow-split') {
+        const token = `animate-slide-${direction}`;
+        const boundary = `:host([data-pui-split-root-style~="${token}"])`;
+        expect(css.split(`${boundary} {`)[1]?.split('}')[0]).toContain(animation);
+        expect(
+          css
+            .split(`${boundary} > [data-pui-split-surface][data-pui-style~="${token}"] {`)[1]
+            ?.split('}')[0]
+        ).toContain('animation-name: none;');
+      }
+      const frames = css.split(`@keyframes pui-slide-${direction} {`)[1]?.split('\n  }')[0];
+      expect(frames).toContain('offset-anchor: var(--pui-slide-anchor');
+      expect(frames).not.toMatch(/(?:translate|transform|scale):/);
+    }
+    for (const anchor of ['0 -100%', '0 100%', '100% 0', '-100% 0'])
+      expect(css).toContain(`--pui-slide-anchor: ${anchor};`);
+    expect(css).toContain('transition-property: translate, width, height;');
+    expect(css).toContain('--pui-animation-duration: 500ms;');
+    expect(render(['duration-500'])).not.toContain('@keyframes pui-slide');
+  });
+});
+
 describe('zero-specificity theme cascade', () => {
   for (const { target, render } of STYLE_CSS_LANES) {
     it(`${target} places dark-only paint after defaults and before state recipes`, () => {

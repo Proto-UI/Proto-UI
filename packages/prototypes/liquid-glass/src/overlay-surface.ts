@@ -27,9 +27,8 @@ export const FILL_PROMINENT = 'bg-primary text-primary-foreground';
 export const FILL_PROMINENT_STRONG = 'bg-primary-strong text-strong-foreground';
 export const FILL_DESTRUCTIVE = 'bg-destructive text-destructive-foreground';
 export const FILL_DESTRUCTIVE_STRONG = 'bg-destructive-strong text-strong-foreground';
-/** Flat commands. A destructive one has red text on the same gray, as in Apple's alert. */
+/** Popover 的平面操作。 */
 export const FILL_FLAT = 'bg-fill text-foreground';
-export const FILL_FLAT_DESTRUCTIVE = 'bg-fill text-destructive-ink';
 export const FILL_FLAT_PRESSED = 'bg-fill-pressed';
 export const FILL_DISABLED = 'bg-disabled-fill text-disabled-fill-foreground';
 /** A disabled glass command keeps its glass and grays only its label. */

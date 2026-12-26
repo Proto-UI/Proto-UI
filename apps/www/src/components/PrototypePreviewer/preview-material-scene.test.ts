@@ -145,6 +145,39 @@ describe('bounded visible Previewer source layout', () => {
     expect(roundedPaint).toHaveLength(0);
   });
 
+  it('scopes viewport paint to an opted-in preview and retires it with the scene', async () => {
+    const preview = createPreviewMaterialScene(document.body, { presentation: 'preview' });
+    cleanups.push(() => preview.dispose());
+    const marker = document.createElement('div');
+    const panel = document.createElement('div');
+    preview.mount.append(marker);
+    preview.overlayMount.append(panel);
+    const local = findPreviewMaterialProvider(panel);
+    expect(local).toBeTruthy();
+    expect(preview.overlayMount.querySelector('canvas')).toBeNull();
+    marker.setAttribute('data-viewport-backdrop', '');
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const canvas = preview.overlayMount.querySelector('canvas')!;
+    expect(canvas.hidden).toBe(true);
+    expect(findPreviewMaterialProvider(panel)).not.toBe(local);
+    expect(findPreviewMaterialProvider(marker)).toBe(local);
+    rects.set(canvas, rect(0, 0, 402, 874));
+    panel.setAttribute('data-is-present', '');
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(canvas.hidden).toBe(false);
+    expect(canvas.width).toBe(402);
+    expect(canvas.height).toBe(874);
+    panel.removeAttribute('data-is-present');
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(canvas.hidden).toBe(true);
+    marker.remove();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(canvas.isConnected).toBe(false);
+    expect(findPreviewMaterialProvider(panel)).toBe(local);
+    preview.dispose();
+    expect(findPreviewMaterialProvider(panel)).toBeNull();
+  });
+
   it('owns scene spacing without a second centered preview reserve or outside overrides', () => {
     const parent = document.createElement('div');
     parent.style.setProperty('--runtime-box-content-min', '10rem');
@@ -199,6 +232,37 @@ describe('bounded visible Previewer source layout', () => {
     popup.remove();
     resize();
     expect(s.scope.style.minHeight).toBe('104px');
+    expect(s.lease.current()?.height).toBe(104);
+  });
+  it('reserves the settled popup once across placement and spring reversal', async () => {
+    const s = scene();
+    const popup = document.createElement('div');
+    const initial = s.lease.current();
+    rects.set(popup, rect(32, 400, 200, 300));
+    s.overlayMount.append(popup);
+    // 让挂载通知先送达，再在同一绘制帧内完成定位。
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(s.lease.current()).toBe(initial);
+    Object.assign(popup.style, {
+      position: 'fixed',
+      boxSizing: 'border-box',
+      width: '200px',
+      height: '300px',
+      transform: 'none',
+      transformOrigin: '100px 0px',
+    });
+    popup.style.setProperty('--proto-ui-transform-origin', '100px 0%');
+    // Happy DOM 没有把独立 scale 映射到计算样式。
+    Object.defineProperty(getComputedStyle(popup), 'scale', { get: () => popup.style.scale });
+    for (const scale of [0.25, 1.015, 1, 0.5]) {
+      popup.style.scale = String(scale);
+      rects.set(popup, rect(132 - 100 * scale, 80, 200 * scale, 300 * scale));
+      resize();
+      expect(s.lease.current()?.height).toBe(412);
+      expect(s.lease.current()?.revision).toBe(initial!.revision + 1);
+    }
+    popup.remove();
+    resize();
     expect(s.lease.current()?.height).toBe(104);
   });
   it.each([

@@ -20,10 +20,7 @@ export type TextControlRuntimeFacade = {
   declare<P extends PropsBaseType = PropsBaseType>(): TextControlHandle<P>;
 };
 export type MotionValues = Partial<Record<AuthoringMotionInput, number>> &
-  Record<'response' | 'damping', number> & {
-    /** declareRoot 帧可在悬停和按住时只绘制局部光斑，保留原有文字颜色。 */
-    hoverLight?: number;
-  };
+  Record<'response' | 'damping', number>;
 export type MotionRuntimeFacade = {
   motion?: { declareRoot(): (values: MotionValues) => void; settled(done: () => void): () => void };
 };

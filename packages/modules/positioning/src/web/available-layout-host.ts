@@ -92,7 +92,7 @@ export function createWebAvailableLayout(target: HTMLElement) {
       return;
     }
     const computed = view.getComputedStyle(target);
-    // Only untransformed fixed-coordinate compositions are currently realized.
+    // 只认可 RootMotion 仍在目标自身持有的等比缩放。样式表同值不能替代已撤销的写入。
     let element: Element | null = target;
     while (element) {
       const style = view.getComputedStyle(element);
@@ -100,12 +100,17 @@ export function createWebAvailableLayout(target: HTMLElement) {
         const token = style.getPropertyValue(name);
         return !!token && token !== 'none' && token !== 'normal';
       };
+      const scale = style.getPropertyValue('scale');
       const transformed =
         effect('transform') ||
         effect('rotate') ||
         (effect('scale') &&
-          style.getPropertyValue('scale') !== '1' &&
-          (element !== target || webMotionScales.get(target) !== style.getPropertyValue('scale')));
+          scale !== '1' &&
+          (element !== target ||
+            webMotionScales.get(target) !== scale ||
+            target.style.getPropertyValue('scale') !== scale ||
+            !Number.isFinite(Number(scale)) ||
+            Number(scale) <= 0));
       const ancestorBlock =
         element !== target &&
         (effect('translate') ||
