@@ -1,7 +1,11 @@
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import hoverCardRootProto, { asHoverCardRoot as asHoverCardRootProto } from './root.proto';
-import hoverCardTriggerProto, { asHoverCardTrigger as asHoverCardTriggerProto } from './trigger.proto';
-import hoverCardContentProto, { asHoverCardContent as asHoverCardContentProto } from './content.proto';
+import hoverCardTriggerProto, {
+  asHoverCardTrigger as asHoverCardTriggerProto,
+} from './trigger.proto';
+import hoverCardContentProto, {
+  asHoverCardContent as asHoverCardContentProto,
+} from './content.proto';
 import type {
   HoverCardContentAsHookContract,
   HoverCardContentExposes,

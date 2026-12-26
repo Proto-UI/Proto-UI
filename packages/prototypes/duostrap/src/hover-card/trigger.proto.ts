@@ -13,16 +13,16 @@ const hoverCardTrigger = definePrototype({
     const { disabled, hovered, focused, focusVisible } = behavior;
     def.rule({
       when: () => true,
-      style: tw('inline-flex items-center rounded-sm text-sm leading-5 cursor-pointer outline-none'),
+      style: tw(
+        'inline-flex items-center rounded-sm text-sm leading-5 cursor-pointer outline-none'
+      ),
     });
     def.rule({
-      when: (read) =>
-        read.get(disabled) || (!read.get(hovered) && !read.get(focused)),
+      when: (read) => read.get(disabled) || (!read.get(hovered) && !read.get(focused)),
       style: tw('text-[#08c] no-underline'),
     });
     def.rule({
-      when: (read) =>
-        !read.get(disabled) && (read.get(hovered) || read.get(focused)),
+      when: (read) => !read.get(disabled) && (read.get(hovered) || read.get(focused)),
       style: tw('text-foreground underline'),
     });
     def.rule({

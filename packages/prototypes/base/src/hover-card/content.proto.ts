@@ -124,8 +124,7 @@ export function setupHoverCardContent(
     initialize: (read) => read.get(open) && !read.get(props.appear),
   });
   const phase = def.state.define<TransitionState>('phase', {
-    initialize: (read) =>
-      read.get(open) && !read.get(props.appear) ? 'entered' : 'closed',
+    initialize: (read) => (read.get(open) && !read.get(props.appear) ? 'entered' : 'closed'),
   });
   const presenceTarget = def.state.define<boolean>('presenceTarget', {
     initialize: (read) => read.get(open),
@@ -229,9 +228,7 @@ export function setupHoverCardContent(
     if (run.get(presenceTarget) !== target) run.set(presenceTarget, target);
   });
   def.lifecycle.onUnmounted(reconcileTargetOnUnmount);
-  const transitionState = def.derive<TransitionState>('transitionState', (read) =>
-    read.get(phase)
-  );
+  const transitionState = def.derive<TransitionState>('transitionState', (read) => read.get(phase));
   const isPresent = def.derive<boolean>('isPresent', (read) => read.get(phase) !== 'closed');
   const side = def.derive<HoverCardSide>('side', (read) => read.get(props.side));
   def.expose.state('transitionState', transitionState);

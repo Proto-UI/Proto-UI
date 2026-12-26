@@ -3,11 +3,7 @@ import { setupHoverCardContent } from '@proto.ui/prototypes-base/hover-card/cont
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 import { HOVER_CARD_PANEL } from './recipes';
-import {
-  POPUP_CLOSE_TOKENS,
-  POPUP_OPEN_TOKENS,
-  POPUP_SIDE_TOKENS,
-} from '../popover/popup-paint';
+import { POPUP_CLOSE_TOKENS, POPUP_OPEN_TOKENS, POPUP_SIDE_TOKENS } from '../popover/popup-paint';
 
 const SIDES = ['top', 'bottom', 'left', 'right'] as const;
 

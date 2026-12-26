@@ -7,9 +7,7 @@ import type {
   HoverCardTriggerExposes,
   HoverCardTriggerProps,
 } from '@proto.ui/prototypes-base/hover-card';
-import hoverCardContentProto, {
-  type LiquidGlassHoverCardContentProps,
-} from './content.proto';
+import hoverCardContentProto, { type LiquidGlassHoverCardContentProps } from './content.proto';
 import hoverCardRootProto from './root.proto';
 import hoverCardTriggerProto from './trigger.proto';
 

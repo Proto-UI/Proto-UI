@@ -75,10 +75,7 @@ export const asHoverCardTrigger: AsHook<HoverCardTriggerHookResult> =
         run.set(disabled, nextDisabled);
         if (!nextDisabled) return;
         run.set(hovered, false);
-        if (
-          facts.kind === 'some' &&
-          (facts.value.triggerHovered || facts.value.triggerFocused)
-        ) {
+        if (facts.kind === 'some' && (facts.value.triggerHovered || facts.value.triggerFocused)) {
           clearRootTrigger(run, run.get(partId));
         }
       };

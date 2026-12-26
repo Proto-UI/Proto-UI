@@ -26,8 +26,7 @@ const hoverCardContent = definePrototype({
       ),
     });
     setupPopoverFade(def, behavior);
-    return (r) =>
-      r.el('div', {}, [r.el('div', { style: tw('px-[14px] py-[9px]') }, [r.slot()])]);
+    return (r) => r.el('div', {}, [r.el('div', { style: tw('px-[14px] py-[9px]') }, [r.slot()])]);
   },
 });
 
