@@ -66,12 +66,13 @@ describe('CodePanel client', () => {
 
   it('enhances each code scroller once near the viewport and drops pending work on disposal', () => {
     const enhance = vi.spyOn(scrollArea, 'enhanceCodeScrollArea').mockResolvedValue(undefined);
-    const callbacks: IntersectionObserverCallback[] = [];
+    type Notify = (entries: Pick<IntersectionObserverEntry, 'isIntersecting'>[]) => void;
+    const callbacks: Notify[] = [];
     const disconnect = vi.fn();
     vi.stubGlobal(
       'IntersectionObserver',
       class {
-        constructor(callback: IntersectionObserverCallback) {
+        constructor(callback: Notify) {
           callbacks.push(callback);
         }
         observe() {}
@@ -85,10 +86,7 @@ describe('CodePanel client', () => {
         shell.querySelector('[data-code-inner]')!.setAttribute('data-code-scroll-root', '');
       initCodePanels(document);
       const intersect = (index: number, isIntersecting: boolean) =>
-        callbacks[index]!(
-          [{ target: shells[index], isIntersecting } as IntersectionObserverEntry],
-          {} as IntersectionObserver
-        );
+        callbacks[index]!([{ isIntersecting }]);
       intersect(0, false);
       expect(enhance).not.toHaveBeenCalled();
       intersect(0, true);

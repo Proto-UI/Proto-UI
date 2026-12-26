@@ -213,9 +213,10 @@ for (const [family, demo, covered] of [
           expect(document.activeElement?.textContent).toBe('Apple');
           expect(popup().querySelectorAll('[role="option"]')).toHaveLength(6);
         });
-        const banana = Array.from(popup().querySelectorAll<HTMLElement>('[role="option"]')).find(
-          (item) => item.textContent === 'Banana'
-        )!;
+        const previousPopup = popup();
+        const banana = Array.from(
+          previousPopup.querySelectorAll<HTMLElement>('[role="option"]')
+        ).find((item) => item.textContent === 'Banana')!;
         banana.dispatchEvent(
           new PointerEvent('pointerdown', {
             pointerId: 1,
@@ -233,7 +234,6 @@ for (const [family, demo, covered] of [
         expect(trigger.textContent).toContain('Apple');
         api.setProps('fruitSelect', { value: 'banana' });
         await vi.waitFor(() => expect(trigger.textContent).toContain('Banana'));
-        const previousPopup = popup();
         const initial = expectRuntimeToolbar(root, family, runtime);
         const next = runtime === 'react' ? 'vue' : 'react';
         const nextTab = [...initial.tabs].find((tab) => tab.textContent === runtimeLabels[next])!;
@@ -248,7 +248,7 @@ for (const [family, demo, covered] of [
           { timeout: 8000 }
         );
         expect(expectRuntimeToolbar(root, family, next).tabs[0]).toBe(initial.tabs[0]);
-        expect(previousPopup?.isConnected ?? false).toBe(false);
+        expect(previousPopup.isConnected).toBe(false);
         expect(trigger.isConnected).toBe(false);
       }, 20_000);
     }

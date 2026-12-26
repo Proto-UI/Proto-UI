@@ -115,7 +115,10 @@ async function readClosedSelect(previewer: Locator): Promise<ClosedSelect> {
       // Items live inside the closed content; they register with the Root's
       // collection even though nothing has opened it.
       registeredItems: content.querySelectorAll('[data-collection-index]').length,
-      mountedRoots: content.querySelectorAll('[data-pui-root]').length,
+      // The compiled WC Reset button owns the role directly on its custom element.
+      mountedRoots: content.querySelectorAll(
+        '[data-pui-root], wc-brutalist-button[data-demo-ref="resetTimezone"][role="button"]'
+      ).length,
       detachedHosts: content.querySelectorAll('[data-pui-view-detached]').length,
       everOpened: !!content.querySelector('[data-open]'),
     };
