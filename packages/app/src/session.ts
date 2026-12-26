@@ -106,7 +106,7 @@ export class Session {
   readonly #refused = new Map<string, { result: Compiled; reason: string }>();
   /** Modules of shared declarations, and the units whose last output imports each. */
   readonly #shared = new Map<string, { state: UnitState; users: Set<string> }>();
-  /** Units whose file is not their newest output. It may import any shared module. */
+  /** A failed component may still import shared declarations through its last written output. */
   readonly #stale = new Set<string>();
   /** The record differs from the file on disk. A write that fails is tried again by the
    * next batch, or a later run would not know the files this one wrote. */
@@ -284,7 +284,6 @@ export class Session {
         const module = this.#shared.get(key);
         if (!module || module.users.size) return true;
         this.#refused.delete(key);
-        this.#stale.delete(key);
         compiled.delete(key);
         return false;
       });
@@ -487,7 +486,7 @@ export class Session {
           };
         }
       }
-      this.#stale.add(unit.key);
+      if (!base.shared) this.#stale.add(unit.key);
       return {
         value: {
           ...base,
@@ -524,6 +523,11 @@ export class Session {
         source: path.resolve(this.project.root, entry.source),
         output: outcome === 'deleted' ? this.#output(entry) : null,
       });
+    }
+    // A declaration whose first write failed may never have had a record to prune.
+    for (const [key, module] of this.#shared) {
+      if (!module.users.size && !this.#record.has(key) && !this.#refused.has(key))
+        this.#shared.delete(key);
     }
     await this.#save();
     return removed;
