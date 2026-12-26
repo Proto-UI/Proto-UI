@@ -906,13 +906,19 @@ function createElementClass<TProto extends Prototype<any, any>>(
             const acquisition = completedMountAcquisition;
             completedMountAcquisition = null;
             try {
-              schedule(() => {
+              const finish = () => {
                 try {
                   task();
                 } finally {
                   // Include the mounted callback's synchronous projection flush.
                   releaseAcquisition(acquisition);
                 }
+              };
+              schedule(() => {
+                // 同步移除可能先于挂载回调。让断开检查点先撤销旧视图，
+                // 仍执行 Runtime 的完成任务，按原有 epoch 判定结清挂载。
+                if (acquisition && !thisEl.isConnected) queueMicrotask(finish);
+                else finish();
               });
             } catch (error) {
               // Submission may throw before the callback runs, even after reentry.

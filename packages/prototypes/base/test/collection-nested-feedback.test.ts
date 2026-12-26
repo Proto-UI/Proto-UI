@@ -70,8 +70,10 @@ const hasDynamicLiquidFeedback = (family: string, component: string, part: strin
 const isAuthoring04 = (component: string) =>
   component === 'carousel' || component === 'message-scroller';
 const disabledTokens = (family: string, component: string, part: string): string[] => {
+  if (family === 'liquid-glass' && component === 'date-picker' && part === 'trigger')
+    return ['cursor-default', 'shadow-none', 'bg-secondary', 'text-disabled-foreground'];
   if (hasDynamicLiquidFeedback(family, component, part))
-    return component === 'carousel' || component === 'date-picker'
+    return component === 'carousel'
       ? [
           'pointer-events-none',
           'cursor-default',
@@ -201,14 +203,26 @@ for (const [family, modules] of Object.entries(families)) {
         // Carousel keeps its authored base cursor token; cursor utilities
         // occupy independent semantic groups. Pagination registers it only enabled.
         if (component === 'data-table') expect(tokens()).not.toContain('cursor-pointer');
+        if (component === 'date-picker') expect(tokens()).not.toContain('pointer-events-none');
         expect(tokens()).not.toContain('shadow-xs');
         expect(tokens()).not.toContain('opacity-50');
       };
-      const expectLiquidRest = () => {
+      const expectLiquidEnabled = (pressed: boolean) => {
         expect(tokens()).toContain('cursor-pointer');
-        expect(tokens()).toContain('shadow-sm');
-        for (const token of ['pointer-events-none', 'cursor-default', 'shadow-none', 'shadow-xs'])
+        for (const token of ['pointer-events-none', 'cursor-default', 'shadow-none'])
           expect(tokens()).not.toContain(token);
+        if (component === 'date-picker') {
+          // 日期触发器由玻璃材质响应按压，按下时保留普通命令的底色和前景色。
+          expect(tokens()).toEqual(
+            expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
+          );
+          expect(tokens()).not.toContain('text-disabled-foreground');
+          expect(tokens()).not.toContain('shadow-sm');
+          expect(tokens()).not.toContain('shadow-xs');
+        } else {
+          expect(tokens()).toContain(pressed ? 'shadow-xs' : 'shadow-sm');
+          if (!pressed) expect(tokens()).not.toContain('shadow-xs');
+        }
         if (component === 'carousel' || component === 'date-picker') {
           expect(tokens()).not.toContain('bg-muted');
           expect(tokens()).not.toContain('text-muted-foreground');
@@ -220,7 +234,11 @@ for (const [family, modules] of Object.entries(families)) {
         expect(exposed.focusVisible.get()).toBe(false);
         expect(control.hasAttribute('data-pressed')).toBe(false);
         expect(control.hasAttribute('data-focus-visible')).toBe(false);
-        for (const token of liquidFocusTokens) expect(tokens()).not.toContain(token);
+        for (const token of liquidFocusTokens) {
+          if (component === 'date-picker' && token === 'outline-none')
+            expect(tokens()).toContain(token);
+          else expect(tokens()).not.toContain(token);
+        }
       }
       for (const token of disabledTokens(family, component, part))
         expect(tokens()).toContain(token);
@@ -236,7 +254,7 @@ for (const [family, modules] of Object.entries(families)) {
       if (component === 'carousel') setElementProps(root, { disabled: false });
       await flush();
       expect(exposed.disabled.get()).toBe(false);
-      if (dynamicLiquid) expectLiquidRest();
+      if (dynamicLiquid) expectLiquidEnabled(false);
       exposed.focusSelf({ reason: 'keyboard' });
       await flush();
       expect(exposed.focusVisible.get()).toBe(true);
@@ -268,21 +286,19 @@ for (const [family, modules] of Object.entries(families)) {
       }
       if (dynamicLiquid) {
         expect(exposed.disabled.get()).toBe(false);
-        expect(tokens()).toContain('shadow-xs');
-        for (const token of ['pointer-events-none', 'cursor-default', 'shadow-none'])
-          expect(tokens()).not.toContain(token);
+        expectLiquidEnabled(true);
       }
       control.dispatchEvent(new Event('pointercancel'));
       await flush();
       expect(exposed.pressed.get()).toBe(false);
       expect(control.hasAttribute('data-pressed')).toBe(false);
-      if (dynamicLiquid) expectLiquidRest();
+      if (dynamicLiquid) expectLiquidEnabled(false);
       control.dispatchEvent(new Event('pointerdown'));
       await flush();
       if (dynamicLiquid) {
         expect(exposed.pressed.get()).toBe(true);
         expect(control.hasAttribute('data-pressed')).toBe(true);
-        expect(tokens()).toContain('shadow-xs');
+        expectLiquidEnabled(true);
       }
       setElementProps(control, { ...ownProps, disabled: true });
       await flush();
@@ -300,7 +316,7 @@ for (const [family, modules] of Object.entries(families)) {
         expect(exposed.disabled.get()).toBe(false);
         expect(exposed.pressed.get()).toBe(false);
         expect(control.getAttribute('aria-disabled')).not.toBe('true');
-        expectLiquidRest();
+        expectLiquidEnabled(false);
         exposed.focusSelf({ reason: 'keyboard' });
         await flush();
         expect(exposed.focusVisible.get()).toBe(true);
@@ -311,13 +327,12 @@ for (const [family, modules] of Object.entries(families)) {
         expect(exposed.disabled.get()).toBe(false);
         expect(exposed.pressed.get()).toBe(true);
         expect(control.hasAttribute('data-pressed')).toBe(true);
-        expect(tokens()).toContain('shadow-xs');
-        expect(tokens()).not.toContain('shadow-none');
+        expectLiquidEnabled(true);
         control.dispatchEvent(new Event('pointercancel'));
         await flush();
         expect(exposed.pressed.get()).toBe(false);
         expect(control.hasAttribute('data-pressed')).toBe(false);
-        expectLiquidRest();
+        expectLiquidEnabled(false);
       }
       if (component === 'date-picker' && part === 'day') {
         setElementProps(control, { ...ownProps, disabled: false });

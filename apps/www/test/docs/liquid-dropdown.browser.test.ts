@@ -17,8 +17,8 @@ import {
   applyColorScheme,
 } from '../helpers/browser-harness';
 
-const output =
-  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-liquid-dropdown');
+const route = '/en/ui-libraries/liquid-glass/dropdown-menu/';
+const output = process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-liquid-dropdown');
 const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const sourceTree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim();
 let browser: Browser;
@@ -31,7 +31,7 @@ beforeAll(async () => {
   const external = process.env.PROTO_UI_BROWSER_BASE_URL;
   if (external && !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(external).hostname))
     throw new Error('Only a loopback evidence server is allowed.');
-  baseUrl = await startServer('/');
+  baseUrl = await startServer(route);
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(baseUrl).hostname))
     throw new Error('Only a loopback evidence server is allowed.');
   browser = await chromium.launch({
@@ -168,13 +168,12 @@ for (const runtime of RUNTIMES)
         return request.abort();
       });
       try {
-        const response = await page.goto(`${baseUrl}/en/ui-libraries/liquid-glass/dropdown-menu/`, {
-          waitUntil: 'networkidle',
-        });
+        const response = await page.goto(`${baseUrl}${route}`, { waitUntil: 'domcontentloaded' });
         expect(response?.status()).toBe(200);
         const previewer = page.locator('[data-demo-id="demo-liquid-glass-dropdown-menu"]');
         await previewer.scrollIntoViewIfNeeded();
         stage = 'runtime-selection';
+        await previewer.locator('[data-projection-state="ready"]').waitFor({ timeout: 60_000 });
         await selectRuntime(page, previewer, runtime, '[aria-haspopup="menu"]', 1);
         await applyColorScheme(page, scheme);
         const trigger = previewer.getByRole('button', { name: 'Open', exact: true });
@@ -219,12 +218,14 @@ for (const runtime of RUNTIMES)
         await page.mouse.up();
         held = false;
         stage = 'open';
-        await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('true');
-        await expect.poll(() => page.getByRole('menu').isVisible()).toBe(true);
+        const menu = page.getByRole('menu');
+        await menu.waitFor({ state: 'visible' });
+        expect((await observe(trigger)).expanded).toBe('true');
         await capture('open');
         contentObservation = await observeContent(page);
         await page.keyboard.press('Escape');
-        await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false');
+        await menu.waitFor({ state: 'hidden' });
+        expect((await observe(trigger)).expanded).toBe('false');
         // The current public page keeps the disabled Trigger in its separate
         // opaque example. Select and prove this demo's actual runtime as well.
         stage = 'disabled-runtime-selection';

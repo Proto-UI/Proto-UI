@@ -131,12 +131,14 @@ function initCodePanel(shell: HTMLElement): void {
       ? new view.ResizeObserver(scheduleRefresh)
       : null;
   if (panel) observer?.observe(panel);
+  let visibility: IntersectionObserver | undefined;
   const dispose = () => {
     if (!alive) return;
     alive = false;
     panels.delete(shell);
     delete shell.dataset.codePanelInit;
     observer?.disconnect();
+    visibility?.disconnect();
     removal.disconnect();
     view.cancelAnimationFrame(first);
     view.cancelAnimationFrame(second);
@@ -151,10 +153,32 @@ function initCodePanel(shell: HTMLElement): void {
   removal.observe(shell.ownerDocument.body, { childList: true, subtree: true });
   shell.ownerDocument.addEventListener('astro:before-swap', dispose);
   panels.set(shell, dispose);
-  if (shell.querySelector('[data-code-scroll-root]')) {
-    void enhanceCodeScrollArea(shell).then(scheduleRefresh, () => {
-      // An unavailable enhancement leaves the original native source usable.
-    });
+  const scrollRoot = shell.querySelector<HTMLElement>('[data-code-scroll-root]');
+  if (scrollRoot) {
+    const enhance = () => {
+      void enhanceCodeScrollArea(shell).then(scheduleRefresh, () => {
+        // 增强不可用时保留原生滚动。
+      });
+    };
+    // 文件浏览器预渲染所有源文件，仅为接近视口的文件挂载滚动部件。
+    if (scrollRoot.dataset.codeScrollLimit === 'file' && view.IntersectionObserver) {
+      visibility = new view.IntersectionObserver(
+        (entries) => {
+          if (
+            !alive ||
+            !shell.isConnected ||
+            !visibility ||
+            !entries.some((entry) => entry.isIntersecting)
+          )
+            return;
+          visibility.disconnect();
+          visibility = undefined;
+          enhance();
+        },
+        { rootMargin: '360px 0px' }
+      );
+      visibility.observe(scrollRoot);
+    } else enhance();
   }
   scheduleRefresh();
 }

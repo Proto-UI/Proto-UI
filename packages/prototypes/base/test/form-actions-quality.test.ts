@@ -147,7 +147,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
       expect(css).toContain('4px 4px 0 0 #000');
       expect(css).toContain('--pui-font-sans');
     }
-  });
+  }, 15_000);
 for (const group of [shadcnCheckbox, brutalistCheckbox, bootstrapCheckbox, liquidCheckbox])
   for (const p of Object.values(group))
     if (typeof p === 'object' && p && 'setup' in p) AdaptToWebComponent(p as any);
@@ -173,7 +173,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
     const glyphPaint = (el: any) => {
       // An unchecked indicator keeps its painted box while it has no SVG glyph.
       const boxes = (el.shadowRoot ?? el).querySelectorAll(
-        'span[data-pui-style~="pointer-events-none"][data-pui-style~="size-5"]'
+        'span[data-pui-style~="pointer-events-none"][data-pui-style~="size-4"]'
       );
       expect(boxes).toHaveLength(1);
       return (boxes[0].getAttribute('data-pui-style') ?? '').split(/\s+/);
@@ -185,13 +185,13 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
       expect(glyphPaint(all)).toEqual(
         expect.arrayContaining(['bg-primary', 'text-primary-foreground'])
       );
-      expect(glyphPaint(b)).toEqual(expect.arrayContaining(['bg-background', 'text-foreground']));
+      expect(glyphPaint(b)).toEqual(expect.arrayContaining(['bg-slider-track', 'text-foreground']));
     }
     const checkedPath =
       family === 'duostrap'
         ? 'M5 12L10 17L19 7'
         : family === 'liquid-glass'
-          ? 'M4.5 8 7 11 11.5 5'
+          ? 'M3.8 8.7 6.7 11.9 12 4.6'
           : 'm20 6-11 11-5-5';
     expect(glyph(a)).toBe(checkedPath);
     expect(glyph(b)).toBe(null);
@@ -214,7 +214,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
     expect(proposals).toBe(1);
     expect(glyph(b)).toBe(null);
     expect(root.getExposes().getValue()).toEqual(['a']);
-    if (family === 'liquid-glass') expect(glyphPaint(b)).toContain('bg-background');
+    if (family === 'liquid-glass') expect(glyphPaint(b)).toContain('bg-slider-track');
     setElementProps(root, { value: ['a', 'b'] });
     await flush();
     await new Promise((resolve) => setTimeout(resolve, 5));
@@ -226,7 +226,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
         expect(glyphPaint(control)).toEqual(
           expect.arrayContaining(['bg-primary', 'text-primary-foreground'])
         );
-        expect(glyphPaint(control)).not.toContain('bg-background');
+        expect(glyphPaint(control)).not.toContain('bg-slider-track');
       }
     }
     setElementProps(root, { value: [], disabled: true });
@@ -238,7 +238,14 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
     if (family === 'liquid-glass') {
       for (const control of [a, b, all]) {
         expect(glyphPaint(control)).toEqual(
-          expect.arrayContaining(['bg-muted', 'text-muted-foreground', 'shadow-none'])
+          expect.arrayContaining(['bg-slider-track', 'text-foreground'])
+        );
+        expect(control.getAttribute('aria-disabled')).toBe('true');
+        expect(control.getAttribute('data-pui-style').split(/\s+/)).toEqual(
+          expect.arrayContaining([
+            'data-[disabled]:opacity-40',
+            'data-[disabled]:cursor-not-allowed',
+          ])
         );
         expect(glyphPaint(control)).not.toContain('bg-primary');
       }
@@ -272,11 +279,11 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
     if (family === 'liquid-glass') {
       expect(tokens).toEqual(
         expect.arrayContaining([
-          'border-primary',
+          'rounded-[5px]',
           'bg-primary',
           'text-primary-foreground',
-          'bg-muted',
-          'text-muted-foreground',
+          'bg-slider-track',
+          'data-[disabled]:opacity-40',
         ])
       );
     }

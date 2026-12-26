@@ -207,15 +207,21 @@ import { renderThemeCss } from '../../../../../../packages/prototypes/liquid-gla
           if (value) {
             const target = content().getBoundingClientRect();
             const source = scene.scope.getBoundingClientRect();
-            overlapping = document.createElement('div');
+            // 纯色矩形已经可参与折射。用未注册的画布验证无法采样的遮挡仍会被拒绝。
+            const overlay = document.createElement('canvas');
+            overlay.width = overlay.height = 20;
+            const paint = overlay.getContext('2d')!;
+            paint.fillStyle = 'red';
+            paint.fillRect(0, 0, overlay.width, overlay.height);
+            overlapping = overlay;
             Object.assign(overlapping.style, {
               position: 'absolute',
               left: `${target.left - source.left + 8}px`,
               top: `${target.top - source.top + 8}px`,
               width: '20px',
               height: '20px',
-              background: 'red',
-              zIndex: '3',
+              // 场景底图为 0，Portal 为 2，遮挡必须位于两者之间。
+              zIndex: '1',
             });
             scene.scope.append(overlapping);
           }

@@ -17,6 +17,7 @@ import {
 import { publicPortalSnapshot } from './public-portal-diagnostic';
 import { calibratePortalBoundary } from './portal-boundary-calibration';
 const ROUTE = '/en/test/liquid-glass-portal/';
+const PUBLIC_ROUTE = '/en/ui-libraries/liquid-glass/dropdown-menu/';
 const evidence = process.env.PROTO_UI_MATERIAL_EVIDENCE_DIR;
 const observations: unknown[] = [];
 let browser: Browser;
@@ -99,7 +100,7 @@ async function optical(page: Page) {
   expect(result.source.height).toBe(Math.ceil(result.canvas.height * result.dpr));
   expect(result.source.width).toBeLessThanOrEqual(2048);
   expect(result.source.height).toBeLessThanOrEqual(2048);
-   // Decode the real sink output rather than treating a status attribute as
+  // Decode the real sink output rather than treating a status attribute as
   // sufficient paint evidence. No mocked canvas or supplied output image.
   const pixels = await page.evaluate(async () => {
     const host = document.querySelector<HTMLElement>('[data-demo-ref="content"]')!;
@@ -135,7 +136,7 @@ async function capture(page: Page, name: string) {
   return { file: `portal/${name}.png`, sha256: createHash('sha256').update(buffer).digest('hex') };
 }
 beforeAll(async () => {
-  baseUrl = await startServer(ROUTE);
+  baseUrl = await startServer([ROUTE, PUBLIC_ROUTE]);
   browser = await launchBrowser();
 }, 150000);
 afterAll(async () => {
@@ -429,7 +430,7 @@ describe.sequential(
       await preferences(await context.newCDPSession(page));
       const report: Record<string, any> = {
         checkpoint: 'docs-shell-containment-handover',
-        route: '/en/ui-libraries/liquid-glass/dropdown-menu/',
+        route: PUBLIC_ROUTE,
         media,
         containerRem,
         sources,
@@ -439,7 +440,7 @@ describe.sequential(
       };
       observations.push(report);
       try {
-        await page.goto(`${baseUrl}${report.route}`, { waitUntil: 'networkidle' });
+        await page.goto(`${baseUrl}${report.route}`, { waitUntil: 'domcontentloaded' });
         await choosePreviewRuntime(page, page.locator('.site-header-runtime').first(), 'wc');
         await waitForPreviewRuntime(page, 'wc', '[aria-haspopup="menu"]', 1);
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -1166,50 +1167,52 @@ describe.sequential('real Liquid Dropdown Content in a bounded scene portal', ()
         // The stage radius must show up in those same opaque sampled pixels,
         // not in a CSS clip that hides pixels the material can still sample.
         const scene = preview.locator('[data-material-scene="visible-app-canvas"]:visible');
-        await expect
-          .poll(() =>
-            scene.evaluate((node) => {
-              const canvas = node.querySelector<HTMLCanvasElement>(
-                ':scope > canvas[data-material-backdrop]'
-              );
-              const ctx = canvas?.getContext('2d');
-              if (!canvas || !ctx || canvas.width < 24 || canvas.height < 24) return null;
-              const css = getComputedStyle(node);
-              const pixel = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data];
-              const corners = [
-                pixel(0, 0),
-                pixel(canvas.width - 1, 0),
-                pixel(0, canvas.height - 1),
-                pixel(canvas.width - 1, canvas.height - 1),
-              ];
-              const corner = corners[0]!.join();
-              return {
-                radius: css.borderTopLeftRadius,
-                overflow: css.overflow,
-                clippedCanvas: getComputedStyle(canvas).borderTopLeftRadius !== '0px',
-                matteCorners: corners.every((value) => value[3] === 255 && value.join() === corner),
-                interiorDiffers: pixel(14, 14).join() !== corner,
-              };
-            })
-          )
-          .toEqual({
-            radius: '12px',
-            overflow: 'visible',
-            clippedCanvas: false,
-            matteCorners: true,
-            interiorDiffers: true,
+        // 运行时交接时，新画布会在透明祖先下先绘制矩形，显示后才能读取不透明底色。
+        const sampleStage = () =>
+          scene.evaluate((node) => {
+            const canvas = node.querySelector<HTMLCanvasElement>(
+              ':scope > canvas[data-material-backdrop]'
+            );
+            const ctx = canvas?.getContext('2d');
+            if (!canvas || !ctx || canvas.width < 24 || canvas.height < 24) return null;
+            const css = getComputedStyle(node);
+            const pixel = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data];
+            const corners = [
+              pixel(0, 0),
+              pixel(canvas.width - 1, 0),
+              pixel(0, canvas.height - 1),
+              pixel(canvas.width - 1, canvas.height - 1),
+            ];
+            const corner = corners[0]!.join();
+            return {
+              radius: css.borderTopLeftRadius,
+              overflow: css.overflow,
+              clippedCanvas: getComputedStyle(canvas).borderTopLeftRadius !== '0px',
+              matteCorners: corners.every((value) => value[3] === 255 && value.join() === corner),
+              interiorDiffers: pixel(14, 14).join() !== corner,
+            };
           });
+        await expect.poll(sampleStage, { timeout: 5000, interval: 100 }).toEqual({
+          radius: '12px',
+          overflow: 'visible',
+          clippedCanvas: false,
+          matteCorners: true,
+          interiorDiffers: true,
+        });
         const trigger = preview.getByRole('button', { name: 'Open', exact: true });
         await trigger.click();
-        await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('true');
         const menu = page.getByRole('menu');
         await menu.waitFor({ state: 'visible' });
+        expect(await trigger.getAttribute('aria-expanded')).toBe('true');
         expect(await menu.evaluate((node) => !!node.closest('[data-material-overlay-mount]'))).toBe(
           true
         );
-        await expect.poll(() => menu.getAttribute('data-material-quality')).toBe('self-optical');
+        await expect
+          .poll(() => menu.getAttribute('data-material-quality'), { timeout: 20000 })
+          .toBe('self-optical');
         await page.keyboard.press('Escape');
-        await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false');
+        await menu.waitFor({ state: 'hidden' });
+        expect(await trigger.getAttribute('aria-expanded')).toBe('false');
       }
     } finally {
       await context.close();

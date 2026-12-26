@@ -79,7 +79,7 @@ describe('Base Accordion content layout across runtime hosts', () => {
         expect(content.hasAttribute('data-open'), name).toBe(false);
         expect(content.hasAttribute('data-hidden'), name).toBe(true);
         expect(content.getAttribute('aria-hidden'), name).toBe('true');
-        expect(content.getAttribute('data-pui-style'), name).toContain('data-[hidden]:hidden');
+        expect(content.getAttribute('data-pui-style'), name).toBe('hidden');
         expect(content.classList.contains('block'), name).toBe(false);
       };
       try {
