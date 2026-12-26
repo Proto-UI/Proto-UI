@@ -358,6 +358,13 @@ export class SetupRun {
     return entry;
   }
 
+  exportValue(exports: Record<string, unknown>, name: string): unknown {
+    const property = Object.getOwnPropertyDescriptor(exports, name);
+    // TypeScript implements forwarding exports with getters. Evaluate any such read under
+    // the same deadline and call cleanup as the module itself.
+    return property?.get ? this.call(this.member, exports, name) : property?.value;
+  }
+
   exportsOf(sf: ts.SourceFile): Record<string, unknown> {
     try {
       return this.loadModule(sf);

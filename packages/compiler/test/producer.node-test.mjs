@@ -452,6 +452,29 @@ test('immutable discriminator aliases retain the payload of each matched argumen
   }
 });
 
+test('a forwarding entry initializes its sibling exports before publishing the prototype', async (t) => {
+  const p = await project(t);
+  await p.write('entry.ts', `export { default } from './view.ts'; export { a } from './a.ts';`);
+  await p.write(
+    'view.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'forward', setup: () => r => r.el('span', {}, ['ready']) });`
+  );
+  await p.write('a.ts', `import { b } from './b.ts'; export const a: number = b;`);
+  await p.write('b.ts', `import { a } from './a.ts'; export const b: number = a;`);
+  const result = p.produce();
+  assert.equal(result.status, 'unavailable');
+  assert.ok(
+    result.diagnostics.some(
+      (d) =>
+        d.location.file.endsWith('b.ts') &&
+        d.message.includes('a is read before ./a.ts finishes initializing')
+    )
+  );
+  await p.write('b.ts', `export const b = 1;`);
+  assert.equal(await p.render(p.produce(), 'forward.ts', {}), '<span>ready</span>');
+});
+
 test('an eager imported constant must be initialized when the module reads it', async (t) => {
   const p = await project(t);
   await p.write(
@@ -1363,6 +1386,42 @@ test('multi-component production preserves unique child names, exported context 
       { name: 'SYNC_TONE', exportName: 'SYNC_TONE' },
       { name: 'BRANCH_CHOICE', exportName: 'BRANCH_CHOICE' },
     ]
+  );
+});
+
+test('live child aliases skip erased exports and occupied component ids', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'impl.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    const Panel_1 = definePrototype({ name: 'first', setup: () => view => view.el('i', {}, []) });
+    export const Leaf = definePrototype({ name: 'second', setup: () => view => view.el('span', {}, []) });
+    export default definePrototype({ name: 'owner', setup() {
+      return view => view.el('div', {}, [
+        view.child(Panel_1, { key: 'first', props: {} }),
+        view.child(Leaf, { key: 'second', props: {} }),
+      ]);
+    } });`
+  );
+  await p.write(
+    'entry.ts',
+    `export type { Leaf as TypePanel } from './impl';
+    export { default, Leaf as Panel } from './impl';`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { id, components, view } = result.component;
+  assert.equal(id, 'Panel');
+  assert.deepEqual(
+    components.map((child) => [child.name, child.id]),
+    [
+      ['Panel_1', 'Panel_1'],
+      ['Panel', 'Panel_2'],
+    ]
+  );
+  assert.deepEqual(
+    view.children.map((child) => child.component),
+    ['Panel_1', 'Panel_2']
   );
 });
 

@@ -378,6 +378,7 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
         cap.kind === 'presence' ||
         cap.kind === 'positioning' ||
         cap.kind === 'focusScope' ||
+        cap.kind === 'focusRoving' ||
         cap.kind === 'axis'
     )
   );
