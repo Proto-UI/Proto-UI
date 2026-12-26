@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -697,7 +698,8 @@ describe('compiled Web Components on the website', () => {
     expect(librarySource).not.toContain('@proto.ui/prototypes-shadcn');
     expect(librarySource).not.toContain('@proto.ui/prototypes-brutalist');
     expect(librarySource).not.toContain('@proto.ui/prototypes-duostrap');
-    expect(librarySource).not.toContain('./library-card-prototypes');
+    // LibraryPart is type-only. Check the executable module for runtime prototype imports.
+    expect(stripTypeScriptTypes(librarySource)).not.toContain('./library-card-prototypes');
 
     // 1. site-native-controls: all 3 families (shadcn, brutalist, duostrap) mount compiled WCs.
     for (const token of WEBSITE_SHADCN_THEME_TOKENS) {
