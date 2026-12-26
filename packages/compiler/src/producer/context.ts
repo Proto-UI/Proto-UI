@@ -473,9 +473,13 @@ export interface ProducerHost {
     evaluate: (e: ts.Expression) => StaticVal
   ): void;
 
-  internType(key: string, create: () => IR.DataType): IR.DataRef;
   internRecord(fields: readonly IR.DataField[], source: IR.SourceSpan): IR.DataRef;
-  internParts(family: string, role: string, at: ts.Node): IR.DataRef;
+  internTagged(
+    discriminant: string,
+    cases: readonly IR.TaggedCase[],
+    source: IR.SourceSpan
+  ): IR.DataRef;
+  internPart(kind: 'part' | 'parts', family: string, role: string, at: ts.Node): IR.DataRef;
   internPresence(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef;
   internTextList(source: IR.SourceSpan): IR.DataRef;
   internNumberList(source: IR.SourceSpan): IR.DataRef;
