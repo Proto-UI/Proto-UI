@@ -18,6 +18,10 @@ const { hasSidebar } = Astro.locals.starlightRoute;
 >
   <script>
     import '../../scripts/proto-concept';
+    import { initPreviewerBootstrap } from '../PrototypePreviewer/previewer-bootstrap';
+    // 模块脚本执行时正文已经解析。让首例与页头同时准备，独立嵌入仍由组件启动。
+    if (document.querySelector('.proto-previewer[data-lazy="auto"]'))
+      initPreviewerBootstrap(document);
   </script>
   <!-- Header owns the full-width chrome; reading content keeps its own canvas. -->
   <header class="bg-background sticky top-0 z-50 w-full"><slot name="header" /></header>
