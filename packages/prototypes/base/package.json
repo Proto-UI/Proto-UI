@@ -978,6 +978,48 @@
       "import": "./dist/menu-primitives/styled/index.js",
       "default": "./dist/menu-primitives/styled/index.js"
     },
+    "./autocomplete/empty/proto": {
+      "proto": "./src/autocomplete/empty.proto.ts",
+      "types": "./dist/autocomplete/empty.proto.d.ts",
+      "import": "./dist/autocomplete/empty.proto.js",
+      "default": "./dist/autocomplete/empty.proto.js"
+    },
+    "./autocomplete/trigger/proto": {
+      "proto": "./src/autocomplete/trigger.proto.ts",
+      "types": "./dist/autocomplete/trigger.proto.d.ts",
+      "import": "./dist/autocomplete/trigger.proto.js",
+      "default": "./dist/autocomplete/trigger.proto.js"
+    },
+    "./combobox/chip-remove/proto": {
+      "proto": "./src/combobox/chip-remove.proto.ts",
+      "types": "./dist/combobox/chip-remove.proto.d.ts",
+      "import": "./dist/combobox/chip-remove.proto.js",
+      "default": "./dist/combobox/chip-remove.proto.js"
+    },
+    "./combobox/chips/proto": {
+      "proto": "./src/combobox/chips.proto.ts",
+      "types": "./dist/combobox/chips.proto.d.ts",
+      "import": "./dist/combobox/chips.proto.js",
+      "default": "./dist/combobox/chips.proto.js"
+    },
+    "./combobox/empty/proto": {
+      "proto": "./src/combobox/empty.proto.ts",
+      "types": "./dist/combobox/empty.proto.d.ts",
+      "import": "./dist/combobox/empty.proto.js",
+      "default": "./dist/combobox/empty.proto.js"
+    },
+    "./combobox/trigger/proto": {
+      "proto": "./src/combobox/trigger.proto.ts",
+      "types": "./dist/combobox/trigger.proto.d.ts",
+      "import": "./dist/combobox/trigger.proto.js",
+      "default": "./dist/combobox/trigger.proto.js"
+    },
+    "./command/empty/proto": {
+      "proto": "./src/command/empty.proto.ts",
+      "types": "./dist/command/empty.proto.d.ts",
+      "import": "./dist/command/empty.proto.js",
+      "default": "./dist/command/empty.proto.js"
+    },
     "./input/root/proto": {
       "proto": "./src/input/root.proto.ts",
       "types": "./dist/input/root.proto.d.ts",
@@ -1040,7 +1082,9 @@
     "src/async-region/index.ts",
     "src/async-region/root.proto.ts",
     "src/async-region/types.ts",
+    "src/autocomplete/empty.proto.ts",
     "src/autocomplete/index.ts",
+    "src/autocomplete/trigger.proto.ts",
     "src/behaviors/command-substrate.ts",
     "src/behaviors/disclosure-content.ts",
     "src/behaviors/index.ts",
@@ -1089,7 +1133,12 @@
     "src/collapsible/trigger.proto.ts",
     "src/collapsible/types.ts",
     "src/collection-controls/shared.ts",
+    "src/combobox/chip-remove.proto.ts",
+    "src/combobox/chips.proto.ts",
+    "src/combobox/empty.proto.ts",
     "src/combobox/index.ts",
+    "src/combobox/trigger.proto.ts",
+    "src/command/empty.proto.ts",
     "src/command/index.ts",
     "src/context-menu/command.ts",
     "src/context-menu/content.proto.ts",
@@ -1291,10 +1340,12 @@
     "src/scroll-area/thumb.proto.ts",
     "src/scroll-area/types.ts",
     "src/scroll-area/viewport.proto.ts",
+    "src/search-primitives/authoring.ts",
     "src/search-primitives/chips-setup.ts",
     "src/search-primitives/completion.ts",
     "src/search-primitives/content-setup.ts",
     "src/search-primitives/family.ts",
+    "src/search-primitives/identities.ts",
     "src/search-primitives/item-setup.ts",
     "src/search-primitives/parts-setup.ts",
     "src/search-primitives/root-setup.ts",
