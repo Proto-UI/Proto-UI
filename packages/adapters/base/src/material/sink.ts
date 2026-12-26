@@ -592,7 +592,7 @@ function bindDocument(
     const [across, down] = [frame.dpr / drawn.width, frame.dpr / drawn.height];
     return {
       ...frame,
-      source: drawn,
+      source: { ...drawn, composed: true },
       bounds: [
         (target.left - drawn.left) * across,
         (target.top - drawn.top) * down,

@@ -123,3 +123,75 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
     await browser.close();
   }
 }, 120_000);
+
+it('shares a regional blur across parts without sampling a stale scene or crop', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const seen = await page.evaluate(() => {
+      const glass = (window as any).glass;
+      const program = glass.acquireGlassProgram(document, () => {});
+      const width = 480,
+        height = 96;
+      const pixels = new Uint8Array(width * height * 4);
+      for (let i = 0; i < pixels.length; i += 4) {
+        pixels[i + ((i / 4) % width < width / 2 ? 0 : 1)] = 255;
+        pixels[i + 3] = 255;
+      }
+      const scene = { width, height, pixels };
+      const crop = { ...scene, composed: true, pixels: new Uint8Array(pixels.length).fill(255) };
+      function draw(source: typeof scene, x = 32) {
+        return program.render({
+          source,
+          bounds: [x / width, 0.25, 79 / width, 0.5],
+          width: 79,
+          height: 48,
+          radius: 20,
+          dpr: 1,
+          variant: 'regular',
+          scheme: 'light',
+        });
+      }
+      const left = draw(scene);
+      const white = draw(crop);
+      const right = draw(scene, 360);
+      const again = draw({ ...crop, pixels: crop.pixels.slice() });
+      const first = glass.inspectGlassProgram(document);
+      const changed = draw({ ...crop, pixels });
+      const original = draw(scene);
+      const fresh = draw({ ...scene, pixels: crop.pixels });
+      const last = glass.inspectGlassProgram(document);
+      program.release();
+      return {
+        left,
+        white,
+        right,
+        again,
+        first,
+        changed,
+        original,
+        fresh,
+        last,
+        released: glass.inspectGlassProgram(document).parts,
+      };
+    });
+    expect(seen.first).toMatchObject({ paints: 4, blurs: 2, extensions: 1 });
+    expect(seen.last).toMatchObject({ paints: 7, blurs: 4, extensions: 1 });
+    expect(seen.released).toBe(0);
+    expect(seen.right.image).not.toBe(seen.left.image);
+    expect(seen.again).toEqual(seen.white);
+    expect(seen.original).toEqual(seen.left);
+    expect(seen.changed).toEqual(seen.left);
+    expect(seen.fresh).toEqual(seen.white);
+  } finally {
+    await browser.close();
+  }
+}, 120_000);
