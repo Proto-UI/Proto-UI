@@ -648,6 +648,18 @@
       "import": "./dist/calendar/index.js",
       "default": "./dist/calendar/index.js"
     },
+    "./calendar/caption/proto": {
+      "proto": "./src/calendar/caption.proto.ts",
+      "types": "./dist/calendar/caption.proto.d.ts",
+      "import": "./dist/calendar/caption.proto.js",
+      "default": "./dist/calendar/caption.proto.js"
+    },
+    "./calendar/weekdays/proto": {
+      "proto": "./src/calendar/weekdays.proto.ts",
+      "types": "./dist/calendar/weekdays.proto.d.ts",
+      "import": "./dist/calendar/weekdays.proto.js",
+      "default": "./dist/calendar/weekdays.proto.js"
+    },
     "./toggle-group": {
       "proto": "./src/toggle-group/index.ts",
       "types": "./dist/toggle-group/index.d.ts",
@@ -954,6 +966,12 @@
       "import": "./dist/virtual-list/index.js",
       "default": "./dist/virtual-list/index.js"
     },
+    "./virtual-list/content/proto": {
+      "proto": "./src/virtual-list/content.proto.ts",
+      "types": "./dist/virtual-list/content.proto.d.ts",
+      "import": "./dist/virtual-list/content.proto.js",
+      "default": "./dist/virtual-list/content.proto.js"
+    },
     "./date-picker": {
       "proto": "./src/date-picker/index.ts",
       "types": "./dist/date-picker/index.d.ts",
@@ -1095,8 +1113,10 @@
     "src/button/focus-retained-visibility.proto.ts",
     "src/button/index.ts",
     "src/button/types.ts",
+    "src/calendar/authoring.ts",
     "src/calendar/calendar.proto.ts",
     "src/calendar/caption-composition.ts",
+    "src/calendar/caption.proto.ts",
     "src/calendar/day-setup.ts",
     "src/calendar/index.ts",
     "src/calendar/model.ts",
@@ -1105,6 +1125,7 @@
     "src/calendar/selection.ts",
     "src/calendar/shared.ts",
     "src/calendar/types.ts",
+    "src/calendar/weekdays.proto.ts",
     "src/carousel/authoring.ts",
     "src/carousel/carousel.proto.ts",
     "src/carousel/index.ts",
@@ -1475,6 +1496,8 @@
     "src/tree/model.ts",
     "src/tree/tree.proto.ts",
     "src/tree/types.ts",
+    "src/virtual-list/authoring.ts",
+    "src/virtual-list/content.proto.ts",
     "src/virtual-list/index.ts",
     "src/virtual-list/model.ts",
     "src/virtual-list/types.ts",

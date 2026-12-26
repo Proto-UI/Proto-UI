@@ -20,12 +20,10 @@ import type {
   CalendarNextProps,
   CalendarNextExposes,
 } from '@proto.ui/prototypes-base/calendar';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
 import {
   asCalendarRoot,
-  asCalendarCaption,
   asCalendarGrid,
-  asCalendarWeekdays,
   asCalendarWeekday,
   asCalendarRow,
   asCalendarDay,
@@ -33,6 +31,8 @@ import {
   asCalendarPrevious,
   asCalendarNext,
 } from '@proto.ui/prototypes-base/calendar';
+import calendarCaptionProto from './caption.proto';
+import calendarWeekdaysProto from './weekdays.proto';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
 export type * from '@proto.ui/prototypes-base/calendar';
 
@@ -67,15 +67,8 @@ export const calendarRoot = definePrototype<LiquidGlassCalendarRootProps, Calend
 });
 export { calendarRoot as liquidGlassCalendarRoot };
 
-export const calendarCaption = definePrototype<CalendarCaptionProps, CalendarCaptionExposes>({
-  name: 'liquid-glass-calendar-caption',
-  modules: asCalendarCaption.modules,
-  setup(def) {
-    const behavior = asCalendarCaption();
-    def.feedback.style.use(tw('flex h-9 w-full items-center justify-between gap-2'));
-    return behavior.render;
-  },
-});
+export const calendarCaption: Prototype<CalendarCaptionProps, CalendarCaptionExposes> =
+  calendarCaptionProto as Prototype<CalendarCaptionProps, CalendarCaptionExposes>;
 export { calendarCaption as liquidGlassCalendarCaption };
 
 export const calendarGrid = definePrototype<CalendarGridProps, CalendarGridExposes>({
@@ -89,15 +82,8 @@ export const calendarGrid = definePrototype<CalendarGridProps, CalendarGridExpos
 });
 export { calendarGrid as liquidGlassCalendarGrid };
 
-export const calendarWeekdays = definePrototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>({
-  name: 'liquid-glass-calendar-weekdays',
-  modules: asCalendarWeekdays.modules,
-  setup(def) {
-    const behavior = asCalendarWeekdays();
-    def.feedback.style.use(tw('grid w-full grid-cols-7'));
-    return behavior.render;
-  },
-});
+export const calendarWeekdays: Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes> =
+  calendarWeekdaysProto as unknown as Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>;
 export { calendarWeekdays as liquidGlassCalendarWeekdays };
 
 export const calendarWeekday = definePrototype<CalendarWeekdayProps, CalendarWeekdayExposes>({
