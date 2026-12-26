@@ -1,4 +1,19 @@
 import { runAllSteps } from '@proto.ui/core/internal';
+import { TOUCH_LIGHT_MARK } from './touch-light';
+
+// 触光读取层叠样式时会临时移除再写回 color。只忽略它在声明列表中的位置变化，
+// 保留颜色值、优先级及其余声明的顺序，避免两个观察器反复触发对方。
+function inlineStyle(root: HTMLElement) {
+  if (!root.hasAttribute(TOUCH_LIGHT_MARK)) return root.getAttribute('style');
+  const { style } = root;
+  const values = [style.getPropertyValue('color'), style.getPropertyPriority('color')];
+  for (let i = 0; i < style.length; i++) {
+    const name = style.item(i);
+    if (name !== 'color')
+      values.push(name, style.getPropertyValue(name), style.getPropertyPriority(name));
+  }
+  return values.join('\0');
+}
 
 export function glassLevel(doc: Document) {
   const value = doc.documentElement?.dataset.glassLevel;
@@ -51,12 +66,12 @@ export function observeMaterialDocument(root: HTMLElement, invalidate: () => voi
   // surface observer for each boundary, including an outer shadow host's move.
   let connected = root.isConnected;
   let shadows: ShadowRoot[] | undefined;
-  let paintedStyle = root.getAttribute('style');
+  let paintedStyle = inlineStyle(root);
   const attributes = new Observer((records) => {
     if (
       (records.some((record) => record.type === 'childList') && moved()) ||
       records.some((record) => record.type === 'attributes' && record.attributeName !== 'style') ||
-      root.getAttribute('style') !== paintedStyle
+      inlineStyle(root) !== paintedStyle
     )
       invalidate();
   });
@@ -93,7 +108,7 @@ export function observeMaterialDocument(root: HTMLElement, invalidate: () => voi
   watch.listeners.set(invalidate, moved);
   return {
     painted() {
-      paintedStyle = root.getAttribute('style');
+      paintedStyle = inlineStyle(root);
       if (root.isConnected !== connected) moved();
     },
     stop() {
