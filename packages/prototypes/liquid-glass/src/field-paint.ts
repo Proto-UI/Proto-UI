@@ -31,12 +31,20 @@ type FieldPaintState = {
   row?: State<boolean>;
   /** What a row changes, when the field is not one line. */
   rowStyle?: string;
+  disabledStyle?: string;
 };
 
 /** Fill, focus ring, invalid and disabled look of every text field of the family. */
 export function setupFieldPaint(
   def: DefHandle<any, any>,
-  { focus, disabled, invalid, row, rowStyle = ROW_FIELD }: FieldPaintState,
+  {
+    focus,
+    disabled,
+    invalid,
+    row,
+    rowStyle = ROW_FIELD,
+    disabledStyle = FIELD_DISABLED,
+  }: FieldPaintState,
   /** The size, then tokens that replace those of the common field. */
   size: string,
   override = ''
@@ -78,7 +86,7 @@ export function setupFieldPaint(
   def.rule({
     when: (w) =>
       row ? w.all(w.state(disabled).eq(true), w.state(row).eq(false)) : w.state(disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw(FIELD_DISABLED)),
+    intent: (i) => i.feedback.style.use(tw(disabledStyle)),
   });
   if (row) {
     def.rule({

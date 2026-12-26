@@ -14,6 +14,7 @@ describe('governed material style provenance', () => {
         'text-center',
         'text-foreground',
         'selection:bg-primary',
+        'placeholder:text-placeholder',
       ],
       palette
     );
@@ -33,6 +34,12 @@ describe('governed material style provenance', () => {
     expect(resolveMaterialStyle(tokens, palette).provenance).toBe('unknown');
   });
   it('rejects selector-dependent provenance and competing paint', () => {
+    expect(
+      resolveMaterialStyle(
+        ['bg-background', 'text-foreground', 'placeholder:bg-secondary'],
+        palette
+      ).provenance
+    ).toBe('selector-dependent');
     expect(
       resolveMaterialStyle(['bg-background', 'text-foreground', 'hover:bg-secondary'], palette)
         .provenance

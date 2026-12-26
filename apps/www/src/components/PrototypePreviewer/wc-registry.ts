@@ -296,7 +296,12 @@ export function usesCompiledWc(
       : scope.readouts?.[part[1]!] === true;
   // 场景提供 VisualFeedbackSink，编译产物需要 MaterialHostProvider。两者帧协议不同，
   // 直接挂载会丢失折射和动态 provider 重绑。见 demo-renderer.material-mount.test.ts。
-  if (scope.material && (id === 'liquid-glass-button' || id === 'liquid-glass-toggle')) {
+  if (
+    scope.material &&
+    (id === 'liquid-glass-button' ||
+      id === 'liquid-glass-toggle' ||
+      id === 'liquid-glass-input-root')
+  ) {
     // ref 和动态插槽允许首次挂载后切回 auto。只有固定 opaque 不会申请光学采样。
     if (node.props?.material !== 'opaque' || node.ref !== undefined || scope.dynamic) return false;
   }

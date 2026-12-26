@@ -13,6 +13,7 @@ import fieldDescriptionProto from './description.proto';
 
 export { default as fieldRoot, default as liquidGlassFieldRoot } from './root.proto';
 export { default as fieldLabel, default as liquidGlassFieldLabel } from './label.proto';
+export type { LiquidGlassFieldControlProps } from './control.proto';
 export { default as fieldControl, default as liquidGlassFieldControl } from './control.proto';
 export const fieldDescription: Prototype<FieldDescriptionProps, FieldDescriptionExposes> =
   fieldDescriptionProto as Prototype<FieldDescriptionProps, FieldDescriptionExposes>;

@@ -7,10 +7,22 @@ export default definePrototype({
   name: 'liquid-glass-fieldset-rows',
   setup(def) {
     const contrast = def.meta.preference('preference.contrast');
+    const transparency = def.meta.preference('preference.reducedTransparency');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    const { translucent } = def.props.define({ translucent: { type: 'boolean', default: false } });
     def.context.provide(FIELDSET_ROWS, () => ({ rows: true }));
     def.rule({
       when: () => true,
       style: tw('flex w-full min-w-0 flex-col overflow-hidden', GROUP),
+    });
+    // 单层半透明底色允许编辑器采样，避免在玻璃上嵌套玻璃。
+    def.rule({
+      when: (read) =>
+        read.get(translucent) &&
+        read.get(contrast) !== 'more' &&
+        read.get(transparency) !== 'reduce' &&
+        read.get(forcedColors) !== 'active',
+      style: tw('bg-secondary/65'),
     });
     def.rule({
       when: (read) => read.get(contrast) === 'more',
