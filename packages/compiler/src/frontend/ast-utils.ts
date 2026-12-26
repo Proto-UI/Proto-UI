@@ -46,7 +46,7 @@ export const shorthandOf = (node: ts.Node) => {
     : undefined;
 };
 
-export const lexicalSymbol = (checker: ts.TypeChecker, node: ts.Node) => {
+const lexicalSymbol = (checker: ts.TypeChecker, node: ts.Node) => {
   const shorthand = shorthandOf(node);
   return shorthand
     ? checker.getShorthandAssignmentValueSymbol(shorthand)
