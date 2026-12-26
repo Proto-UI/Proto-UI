@@ -179,7 +179,7 @@ it('honors disabled file controls and commits Enter and Space once each', async 
   const files = document.querySelector<HTMLElement>('[data-code-files]')!;
   const collapse = document.querySelector<BaseButton>('[data-code-files-toggle="collapse"]')!;
   const expand = document.querySelector<BaseButton>('[data-code-files-toggle="expand"]')!;
-  const save = vi.spyOn(Storage.prototype, 'setItem');
+  const save = vi.spyOn(sessionStorage, 'setItem');
   collapse.disabled = true;
   await Promise.resolve();
   expect(collapse.tabIndex).toBe(-1);
@@ -195,11 +195,13 @@ it('honors disabled file controls and commits Enter and Space once each', async 
   collapse.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   expect(files.hidden).toBe(true);
   expect(document.activeElement).toBe(expand);
+  expect(sessionStorage.getItem('proto-ui:code-files:wide')).toBe('true');
   expand.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
   expect(files.hidden).toBe(true);
   expand.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
   expect(files.hidden).toBe(false);
   expect(document.activeElement).toBe(collapse);
+  expect(sessionStorage.getItem('proto-ui:code-files:wide')).toBe('false');
   expect(save.mock.calls).toEqual([
     ['proto-ui:code-files:wide', 'true'],
     ['proto-ui:code-files:wide', 'false'],
