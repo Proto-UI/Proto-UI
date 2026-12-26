@@ -79,6 +79,9 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       }
       document.body.append(root);
       roots.push(root);
+      const mounted = new Promise<void>((resolve) => {
+        root.addEventListener('previewer:mounted', () => resolve(), { once: true });
+      });
       initPreviewer({
         root,
         initialRuntime: runtime,
@@ -86,7 +89,8 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
         demoProps: {},
         demoId: `demo-${family}-button`,
       });
-      await vi.waitFor(() => expect(currentRuntime(root), root.textContent ?? '').toBe(runtime));
+      await mounted;
+      expect(currentRuntime(root), root.textContent ?? '').toBe(runtime);
       expect(root.querySelector('[data-runtime-tabs-mount], [role=tab]')).toBeNull();
       const shell = root.querySelector<HTMLElement>('.pui-runtime-preview-surface')!;
       expect(shell).not.toBeNull();
