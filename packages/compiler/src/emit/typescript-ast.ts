@@ -95,6 +95,18 @@ export function sourceFile(statements: readonly ts.Statement[], fileName: string
 }
 export const printFile = (file: ts.SourceFile): string => printer.printFile(file);
 
+/** Print a separate directive so the mapped program stays byte-for-byte unchanged. */
+export function printSourceMapDirective(url: string): string {
+  const anchor = f.createNotEmittedStatement(f.createEmptyStatement());
+  ts.addSyntheticLeadingComment(
+    anchor,
+    ts.SyntaxKind.SingleLineCommentTrivia,
+    `# sourceMappingURL=${url}`,
+    true
+  );
+  return printFile(sourceFile([anchor], 'source-map.ts'));
+}
+
 /**
  * Print a synthetic TypeScript SourceFile and emit a standard Source Map v3
  * plus structured authored-origin table without mutating default `printFile` output.
