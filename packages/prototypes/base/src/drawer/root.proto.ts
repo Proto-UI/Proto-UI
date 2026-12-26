@@ -1,4 +1,4 @@
-import type { RunHandle } from '@proto.ui/core';
+import type { ExposeMethod, RunHandle } from '@proto.ui/core';
 import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
 import { useOpenState } from '../tools';
 import {
@@ -28,7 +28,13 @@ function sameContext(a: DrawerContextValue, b: DrawerContextValue): boolean {
   );
 }
 
-function setupDrawerRoot(def: DefHandle<DrawerRootProps, DrawerRootExposes>): void {
+type RootCommands = {
+  requestFromCommand: ExposeMethod<
+    (open: boolean, reason: string, source: 'pointer' | 'keyboard') => void
+  >;
+};
+
+function setupDrawerRoot(def: DefHandle<DrawerRootProps, DrawerRootExposes & RootCommands>): void {
   def.anatomy.claim(DRAWER_FAMILY, { role: 'root' });
   const rootId = createDrawerRootId();
 
@@ -133,6 +139,13 @@ function setupDrawerRoot(def: DefHandle<DrawerRootProps, DrawerRootExposes>): vo
     contentId = null;
     generation++;
     syncContext(currentRun);
+  });
+  def.lifecycle.onMounted((run) => {
+    if (!dead) currentRun = run;
+  });
+  def.expose.method('requestFromCommand', (next, reason, source) => {
+    if (dead || !currentRun || currentRun.context.read(DRAWER_CONTEXT).disabled) return;
+    requestDrawerOpen(currentRun, next, reason, source);
   });
   def.lifecycle.onBeforeDispose(() => {
     dead = true;

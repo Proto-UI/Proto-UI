@@ -1,18 +1,13 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asDrawerTrigger,
-  type DrawerTriggerProps,
-  type DrawerTriggerExposes,
-} from '@proto.ui/prototypes-base/drawer';
-import { setupButtonVisual } from '../button/visual';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDrawerTrigger } from '@proto.ui/prototypes-base/drawer/trigger/proto';
+import { setupDrawerCommandPaint } from './command-paint';
 
-export default definePrototype<DrawerTriggerProps, DrawerTriggerExposes>({
+const drawerTrigger = definePrototype({
   name: 'duostrap-drawer-trigger',
   setup(def) {
-    const behavior = asDrawerTrigger();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('[duostrap-drawer-trigger] Base state handles required.');
-    setupButtonVisual(def, state);
-    return behavior.render;
+    setupDrawerCommandPaint(def, asDrawerTrigger());
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerTrigger;

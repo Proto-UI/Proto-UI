@@ -1,30 +1,24 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asDialogClose,
-  type DialogCloseProps,
-  type DialogCloseExposes,
-} from '@proto.ui/prototypes-base/dialog';
-import { setupPanelCommand } from '../glass-command';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDialogClose } from '@proto.ui/prototypes-base/dialog/authoring';
 import { asHeldDialogPart } from '../held-panel.proto';
+import { setupPanelCommand04 } from '../popover/command-paint';
 
-export type LiquidGlassDialogCloseProps = DialogCloseProps & {
-  prominence?: 'regular' | 'prominent' | 'destructive';
-};
-
-export default definePrototype<LiquidGlassDialogCloseProps, DialogCloseExposes>({
+const dialogClose = definePrototype({
   name: 'liquid-glass-dialog-close',
   setup(def) {
-    const behavior = asDialogClose();
+    const command = asDialogClose();
     asHeldDialogPart();
-    const state = behavior.getState!;
-    setupPanelCommand(
-      def,
-      {
-        pressed: state('pressed')!,
-        disabled: state('disabled')!,
-        focusVisible: state('focusVisible')!,
+    const props = def.props.define({
+      prominence: {
+        type: 'enum',
+        options: ['regular', 'prominent', 'destructive'],
+        default: 'regular',
+        empty: 'fallback',
       },
-      { prop: 'prominence', roles: ['regular', 'prominent', 'destructive'] }
-    );
+    });
+    setupPanelCommand04(def, command, props.prominence);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dialogClose;
