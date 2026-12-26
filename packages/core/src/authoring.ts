@@ -157,6 +157,7 @@ import type {
   WatchedHandle,
   WindowSample,
 } from './authoring-types.ts';
+import { registerAuthoringPrototype } from './internal/authoring-host.ts';
 import { bindings } from './authoring-bindings.ts';
 import { createHandle, isCoreHandle } from './handle.ts';
 import { inputValue, InputRejection } from './authoring-input.ts';
@@ -699,26 +700,7 @@ interface Declaration {
   setup(def: Definition): (renderer: Renderer) => AuthoringTemplateNode | null;
 }
 type Bridge = (spec: Prototype) => Prototype;
-const declarations = new WeakMap<Prototype, Declaration>();
-
-/** Bind host capabilities outside the shared authored module, including its children. */
-export function bindAuthoring(proto: Prototype, host: AuthoringHost): Prototype {
-  const bound = new WeakMap<Prototype, Prototype>();
-  function bind(source: Prototype): Prototype {
-    const saved = bound.get(source);
-    if (saved) return saved;
-    const decl = declarations.get(source);
-    if (!decl) throw new TypeError('[Authoring] expected an authored prototype');
-    const result: Prototype = {
-      name: decl.name,
-      ...(source.modules ? { modules: source.modules } : {}),
-      setup: (def) => installOwner(def, decl, bind, host),
-    };
-    bound.set(source, result);
-    return result;
-  }
-  return bind(proto);
-}
+export { bindAuthoring } from './internal/authoring-host.ts';
 
 export function definePrototype(decl: Declaration): Prototype {
   if (!decl.name.trim() || typeof decl.setup !== 'function')
@@ -729,7 +711,7 @@ export function definePrototype(decl: Declaration): Prototype {
     ...(discoveredModules.length > 0 ? { modules: discoveredModules } : {}),
     setup: (def) => installOwner(def, decl, (child) => child),
   };
-  declarations.set(proto, decl);
+  registerAuthoringPrototype(proto, (def, bind, host) => installOwner(def, decl, bind, host));
   return proto;
 }
 

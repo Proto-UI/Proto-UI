@@ -1,4 +1,8 @@
-import type { WebShaderHostOptions } from '@proto.ui/adapter-base';
+import {
+  resolveAdapterAuthoringPrototype,
+  type AdapterAuthoringOptions,
+  type WebShaderHostOptions,
+} from '@proto.ui/adapter-base';
 import { diagnoseHostProps } from './host-prop-diagnostics';
 import {
   notifyPortalSubtreeReadiness,
@@ -137,6 +141,8 @@ export type ReactAdapterProps<Props extends PropsBaseType> = Props &
 export interface ReactAdapterOptions<Props extends PropsBaseType> {
   /** Draft V2 host provider; one fresh sink per physical view. No provider means ordinary style. */
   createVisualSink?: (host: HTMLElement, effects: EffectsPort) => VisualFeedbackSink | null;
+  /** Bind raw 0.4 prototypes and their children. Explicit bindAuthoring hosts take precedence. */
+  authoring?: AdapterAuthoringOptions;
   residentMotion?: WebResidentMotionOptions;
   shader?: WebShaderHostOptions;
   schedule?: (task: () => void) => void;
@@ -239,6 +245,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
     overlayLayerScheduler: OverlayLayerScheduler,
     authoredChild: (declaration: Prototype) => ProtoReactComponent<Prototype>
   ): ProtoReactComponent<TProto> {
+    const runtimeProto = resolveAdapterAuthoringPrototype(proto, 'react', opt.authoring);
     type Props = ProtoAdapterProps<TProto>;
     const createVisualSink = opt.createVisualSink;
     const schedule = opt.schedule ?? ((task) => queueMicrotask(task));
@@ -681,7 +688,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         initialMount: 'eager' | 'manual'
       ) =>
         createReactHostSession({
-          proto,
+          proto: runtimeProto,
           schedule,
           rawPropsSource: rawPropsSourceRef.current as RawPropsSource<Props>,
           getInstanceAssociations: () => propsRef.current.instanceAssociations ?? {},

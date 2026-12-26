@@ -38,6 +38,7 @@ export function useShadowBrowserHarness() {
           export { AdaptToWebComponent as adapt } from './packages/adapters/web-component/src/adapt';
           export { getLogicalParent, getProtoParent } from './packages/adapters/web-component/src/platform/instance-tree';
           export { definePrototype as define, tw } from '@proto.ui/core';
+          export { definePrototype as author } from '@proto.ui/core/authoring';
           export { createRootStyleEffect, lowerRootStyleTokens, resolveRootStyleEntry } from '@proto.ui/core/internal';
           export { asTextControl, asFocusEntry, asFocusScope, asFocusable, asOverlay } from '@proto.ui/hooks';
           export { declareTextControl } from '@proto.ui/module-text-control';

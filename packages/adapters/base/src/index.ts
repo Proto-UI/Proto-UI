@@ -16,6 +16,7 @@ export * from './platform/layout-ready';
 export * from './platform/web-preferences';
 export * from './platform/web-color-scheme-source';
 export * from './public-types';
+export * from './authoring';
 export * from './types';
 export * from './platform/focus-entry';
 export * from './platform/focus-order';

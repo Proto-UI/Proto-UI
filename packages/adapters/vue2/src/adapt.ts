@@ -1,4 +1,8 @@
-import type { WebShaderHostOptions } from '@proto.ui/adapter-base';
+import {
+  resolveAdapterAuthoringPrototype,
+  type AdapterAuthoringOptions,
+  type WebShaderHostOptions,
+} from '@proto.ui/adapter-base';
 import {
   collectWebOwnedDecorationTargets,
   createWebOwnedDecorationStage,
@@ -123,6 +127,8 @@ export type Vue2AdapterProps<Props extends PropsBaseType> = Props &
 export interface Vue2AdapterOptions<Props extends PropsBaseType> {
   /** Draft V2 host provider; one fresh sink per physical view. No provider means ordinary style. */
   createVisualSink?: (host: HTMLElement, effects: EffectsPort) => VisualFeedbackSink | null;
+  /** Bind raw 0.4 prototypes and their children. Explicit bindAuthoring hosts take precedence. */
+  authoring?: AdapterAuthoringOptions;
   residentMotion?: WebResidentMotionOptions;
   shader?: WebShaderHostOptions;
   schedule?: (task: () => void) => void;
@@ -146,6 +152,7 @@ export interface Vue2AdapterOptions<Props extends PropsBaseType> {
 
 type Vue2InternalState<Props extends PropsBaseType> = {
   proto: Prototype<Props>;
+  runtimeProto: Prototype<Props>;
   initOptions: {
     ownedDecoration?: boolean;
     schedule: (task: () => void) => void;
@@ -285,6 +292,7 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
     overlayLayerScheduler: OverlayLayerScheduler,
     authoredChild: (declaration: Prototype) => ProtoVue2Component<Prototype>
   ): ProtoVue2Component<TProto> {
+    const runtimeProto = resolveAdapterAuthoringPrototype(proto, 'vue2', opt.authoring);
     type Props = ProtoAdapterProps<TProto>;
     const createVisualSink = opt.createVisualSink;
     const schedule = opt.schedule ?? ((task) => queueMicrotask(task));
@@ -375,6 +383,7 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
     const createState = (): Vue2InternalState<Props> => {
       const state = {
         proto,
+        runtimeProto,
         initOptions: {
           ownedDecoration,
           createVisualSink: createVisualSink,
@@ -495,7 +504,7 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
           initialMount: 'eager' | 'manual'
         ) =>
           createVue2HostSession({
-            proto,
+            proto: runtimeProto,
             schedule,
             rawPropsSource,
             getInstanceAssociations: () => readVue2InstanceAssociations(vm),
@@ -1150,7 +1159,7 @@ function initSession<Props extends PropsBaseType>(
       !rootEl.closest(`[${PUI_VIEW_DETACHED_ATTR}]`),
     createSession: (wiring) =>
       createVue2HostSession({
-        proto: targetProto,
+        proto: state.runtimeProto,
         schedule: targetOptions.schedule,
         rawPropsSource: state.rawPropsSource!,
         getInstanceAssociations: () => readVue2InstanceAssociations(vm),

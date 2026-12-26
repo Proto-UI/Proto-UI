@@ -247,11 +247,11 @@ describe('PrototypePreviewer demo-renderer / wc', () => {
     await settle();
 
     const trigger = host.querySelector('wc-shadcn-dialog-trigger') as HTMLElement | null;
-    const triggerButton = trigger?.querySelector('wc-shadcn-button') as HTMLElement | null;
+    const triggerButton = trigger?.querySelector('wc-adapter-shadcn-button') as HTMLElement | null;
     const content = host.querySelector('wc-shadcn-dialog-content') as HTMLElement | null;
     const mask = host.querySelector('wc-shadcn-dialog-mask') as HTMLElement | null;
     const close = host.querySelector('wc-shadcn-dialog-close') as HTMLElement | null;
-    const closeButton = close?.querySelector('wc-shadcn-button') as HTMLElement | null;
+    const closeButton = close?.querySelector('wc-adapter-shadcn-button') as HTMLElement | null;
     const closeIcon = host.querySelector('wc-shadcn-dialog-close-icon') as HTMLElement | null;
 
     expect(trigger).not.toBeNull();
