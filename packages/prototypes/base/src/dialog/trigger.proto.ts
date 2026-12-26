@@ -1,7 +1,13 @@
-import { definePrototype } from '@proto.ui/core/authoring';
-import { asDialogTrigger } from './authoring';
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { setupDialogCommand, type DialogCommand } from './command';
 
-export { asDialogTrigger };
+// P-BASE-DIALOG-TRIGGER-AUTHORING-ENTRIES
+export const asDialogTrigger: AsHook<DialogCommand> = defineAsHook<DialogCommand>({
+  name: 'as-dialog-trigger',
+  setup(def) {
+    return setupDialogCommand(def, 'trigger');
+  },
+});
 
 const dialogTrigger = definePrototype({
   name: 'base-dialog-trigger',
