@@ -381,6 +381,42 @@ describe('event route traversal work', () => {
     }
   );
 
+  it('在首次命中触发器时跳过其他根，并在解绑后重新解析同一事件的 Portal 父级', () => {
+    const tree = createInstanceTreeMarkers('@proto.ui/test/direct-trigger');
+    const proto = { name: 'direct-trigger', setup: () => undefined };
+    const root = document.createElement('div');
+    const source = document.createElement('button');
+    document.body.append(root, source);
+    cleanup.push(() => {
+      root.remove();
+      source.remove();
+    });
+    const owner = tree.markProtoInstance(root, proto);
+    tree.mergeLogicalTriggerGroup(owner, owner);
+    const hit = tree.markProtoInstance(source, proto);
+    tree.mergeLogicalTriggerGroup(hit, hit);
+    const resolve = vi.fn(tree.resolveLogicalTriggerEventRouteForTarget);
+    const router = createWebProtoEventRouter({
+      rootEl: root,
+      instanceToken: owner,
+      isEnabled: () => true,
+      isSemanticEventRouteCandidate: tree.isLogicalEventRouteCandidate,
+      resolveSemanticEventRoute: resolve,
+    });
+    cleanup.push(() => router.dispose());
+    const press = vi.fn();
+    router.rootTarget.addEventListener('press.commit', press);
+    const event = new MouseEvent('click', { bubbles: true, composed: true });
+    tree.setProtoParent(source, root);
+    resolve.mockClear();
+    source.dispatchEvent(event);
+    expect(resolve).not.toHaveBeenCalled();
+    expect(press).not.toHaveBeenCalled();
+    tree.unbindProtoInstance(hit, source);
+    source.dispatchEvent(event);
+    expect(press).toHaveBeenCalledOnce();
+  });
+
   it('rechecks Portal links synchronously even when the same Event is redispatched', () => {
     const tree = createInstanceTreeMarkers('@proto.ui/adapter-web-component/__proto_instance');
     const proto = { name: 'route-owner', setup: () => undefined };

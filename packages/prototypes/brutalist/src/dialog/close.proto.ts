@@ -1,12 +1,12 @@
-import { definePrototype } from '@proto.ui/core';
-import { asDialogClose } from '@proto.ui/prototypes-base/dialog';
-import type { BrutalistDialogCloseExposes, BrutalistDialogCloseProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDialogClose } from '@proto.ui/prototypes-base/dialog/authoring';
 
-const dialogClose = definePrototype<BrutalistDialogCloseProps, BrutalistDialogCloseExposes>({
+const dialogClose = definePrototype({
   name: 'brutalist-dialog-close',
   setup() {
     // P-BRUTALIST-DIALOG-CLOSE-BASE-INHERITANCE: inherit Base Dialog Close (close/disabled states) once.
     asDialogClose();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

@@ -285,6 +285,36 @@ describe('prototypes/base: dialog', () => {
     await Promise.resolve();
   });
 
+  it('区分相同请求原因下的键盘操作和程序调用，并在发布前清除按压状态', async () => {
+    const root = createDialogElement('base-dialog-root') as any;
+    const trigger = createDialogElement('base-dialog-trigger') as any;
+    const requests: unknown[] = [];
+    root.addEventListener('openChange', (event: CustomEvent) => {
+      requests.push({ ...event.detail, pressed: trigger.getExposes().pressed.get() });
+    });
+    setElementProps(root, { open: false });
+    root.append(trigger);
+    document.body.append(root);
+    await flushViewReconciliation();
+
+    root.getExposes().toggle('trigger.press');
+    trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(trigger.getExposes().pressed.get()).toBe(true);
+    trigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    trigger.click();
+    await flushViewReconciliation();
+    trigger.focus();
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    trigger.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    await flushViewReconciliation();
+    expect(requests).toEqual([
+      { open: true, reason: 'trigger.press', focusReason: 'programmatic', pressed: false },
+      { open: true, reason: 'trigger.press', focusReason: 'pointer', pressed: false },
+      { open: true, reason: 'trigger.press', focusReason: 'keyboard', pressed: false },
+    ]);
+    expect(root.getExposes().open.get()).toBe(false);
+  });
+
   it('Trigger and Close command surfaces prevent focused Space default actions', async () => {
     // T-BASE-DIALOG-TRIGGER-0001-CASE-COMMAND
     // T-BASE-DIALOG-CLOSE-0001-CASE-COMMAND

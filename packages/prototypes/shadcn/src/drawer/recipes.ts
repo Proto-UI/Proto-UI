@@ -1,5 +1,7 @@
-import { tw } from '@proto.ui/core';
-import type { OverlayRecipes } from '../dialog/style';
+import { tw, type StyleTokens } from '@proto.ui/core/authoring';
+import type { ShadcnStyleId } from '../style-scope/ids';
+
+type OverlayRecipes = { readonly [K in ShadcnStyleId]: StyleTokens };
 
 /** Modern CSS .cn-drawer-content/header/footer/handle at 3d98900e9b73,
  * composed with apps/v4/registry/bases/radix/ui/drawer.tsx (Vaul), not the

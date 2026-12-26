@@ -1,3 +1,4 @@
+import { memoizeToken } from './tokens.ts';
 import { isPlaceholderColorTokenV0 } from './placeholder.ts';
 
 const PREFIXES_V0 =
@@ -41,7 +42,13 @@ const EXACT_GROUPS_V0: ReadonlyMap<string, string> = /* @__PURE__ */ (() => {
   return map;
 })();
 
+const cachedGroup = /* @__PURE__ */ memoizeToken(classifyGroup);
+
 export function getSemanticGroupKeyV0(token: string): string {
+  return cachedGroup(token);
+}
+
+function classifyGroup(token: string): string {
   const exact = EXACT_GROUPS_V0.get(token);
   if (exact) return exact;
   if (/^font-(normal|medium|semibold|bold|black|\[100\])$/.test(token)) return 'font weight';

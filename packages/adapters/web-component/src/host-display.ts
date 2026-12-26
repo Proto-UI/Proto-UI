@@ -25,29 +25,23 @@ export function installDefaultHostDisplay(
   el: HTMLElement,
   { displayOwner = 'fallback' }: { displayOwner?: 'fallback' | 'presentation' } = {}
 ): HostDisplayController {
-  const doc = el.ownerDocument;
-  if (doc) ensureDefaultHostDisplayRule(doc);
-
+  const disconnect = () => {
+    if (el.classList.contains(HOST_DISPLAY_CLASS)) el.classList.remove(HOST_DISPLAY_CLASS);
+  };
   const sync = () => {
     ensureDefaultHostDisplayRule(el.ownerDocument);
     // A split recipe owns grid/inline-grid inside Shadow. Even a low-specificity
     // document rule on the host wins across that boundary. Keep view visibility
     // infrastructure, but do not compete with the presentation owner's display.
     if (displayOwner === 'presentation' || hasExplicitDisplayClass(el)) {
-      if (el.classList.contains(HOST_DISPLAY_CLASS)) el.classList.remove(HOST_DISPLAY_CLASS);
-      return;
+      return disconnect();
     }
     if (!el.classList.contains(HOST_DISPLAY_CLASS)) el.classList.add(HOST_DISPLAY_CLASS);
   };
 
   sync();
 
-  return {
-    sync,
-    disconnect() {
-      if (el.classList.contains(HOST_DISPLAY_CLASS)) el.classList.remove(HOST_DISPLAY_CLASS);
-    },
-  };
+  return { sync, disconnect };
 }
 
 function ensureDefaultHostDisplayRule(doc: Document) {
@@ -63,14 +57,10 @@ function ensureDefaultHostDisplayRule(doc: Document) {
 }
 
 function hasExplicitDisplayClass(el: HTMLElement): boolean {
-  for (const token of Array.from(el.classList)) {
-    if (token === HOST_DISPLAY_CLASS) continue;
-    if (isDisplayUtilityClass(token)) return true;
+  for (const token of el.classList) {
+    if (token !== HOST_DISPLAY_CLASS && isDisplayUtilityClass(token)) return true;
   }
-  for (const token of (el.getAttribute(PUI_STYLE_ATTR) ?? '').split(/\s+/)) {
-    if (token && isDisplayUtilityClass(token)) return true;
-  }
-  return false;
+  return el.getAttribute(PUI_STYLE_ATTR)?.split(/\s+/).some(isDisplayUtilityClass) ?? false;
 }
 
 function getOrCreateStyleElement(doc: Document): HTMLStyleElement {

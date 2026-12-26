@@ -33,6 +33,6 @@ const DISPLAY_TOKENS = new Set([
 ]);
 
 export function isDisplayUtilityClass(token: string): boolean {
-  const normalized = token.split(':').pop()?.replace(/^!/, '') ?? token;
+  const normalized = token.slice(token.lastIndexOf(':') + 1).replace(/^!/, '');
   return DISPLAY_TOKENS.has(normalized);
 }
