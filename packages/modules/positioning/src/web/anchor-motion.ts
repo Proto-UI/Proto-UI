@@ -48,7 +48,7 @@ export function observeAnchorMotion(
     remaining = SETTLE_FRAMES;
     schedule();
   };
-  const sample = (force: boolean) => {
+  const sample = (force: boolean, update = position) => {
     if (disposed) return;
     let a: DOMRect, f: DOMRect;
     try {
@@ -56,7 +56,7 @@ export function observeAnchorMotion(
       f = floating.getBoundingClientRect();
     } catch {
       // 显式更新仍由宿主处理测量失败和临时样式回滚。
-      if (force) position();
+      if (force) update();
       return;
     }
     // 浮层的 left/top 是求解输出，换侧滑动自身不能触发下一轮求解。
@@ -65,7 +65,7 @@ export function observeAnchorMotion(
     if (!force && last && next.every((value, i) => Object.is(value, last[i]))) return;
     previous = next;
     wake();
-    position();
+    update();
   };
   const animating = () => {
     for (const element of chain) {
@@ -134,8 +134,11 @@ export function observeAnchorMotion(
   return {
     refresh,
     wake,
-    invalidate() {
-      sample(true);
+    check() {
+      sample(false);
+    },
+    invalidate(update = position) {
+      sample(true, update);
     },
     dispose() {
       disposed = true;

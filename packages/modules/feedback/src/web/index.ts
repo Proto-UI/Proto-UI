@@ -9,6 +9,14 @@ import {
 import { runAllSteps } from '@proto.ui/core/internal';
 import { oklabToLinearSrgb } from '../motion/color';
 import {
+  resolveMaterialStyle,
+  type MaterialPaletteSnapshot,
+  type MaterialPaletteSource,
+} from '../material/style';
+import { glassLevel, observeMaterialDocument } from './material-document';
+import { materialGeometry } from './material-geometry';
+import { unlitForeground } from './touch-light';
+import {
   resolveMaterialPolicy,
   type MaterialBackend,
   type MaterialDecision,
@@ -19,6 +27,12 @@ import {
   type MaterialSourceFacts,
   type Rgba,
 } from '../material/shared-policy';
+
+export type {
+  MaterialPalette,
+  MaterialPaletteSnapshot,
+  MaterialPaletteSource,
+} from '../material/style';
 
 export {
   resolveMaterialPolicy,
@@ -45,6 +59,7 @@ export interface MaterialRealizationFrame {
   readonly slot: MaterialSlot;
   readonly candidate: MaterialCandidate;
   readonly policy: MaterialPolicyResult;
+  readonly scheme: 'light' | 'dark';
   readonly fallback: Readonly<{ fill: Rgba; foreground: Rgba }>;
   readonly geometry: MaterialPolicyInput['geometry'];
   readonly preferences: MaterialPolicyInput['preferences'];
@@ -52,6 +67,7 @@ export interface MaterialRealizationFrame {
 
 export interface MaterialHostProvider {
   readonly facts: MaterialProviderFacts;
+  readonly palette?: MaterialPaletteSource;
   sourceFacts?(slot: MaterialSourceRequest, root: HTMLElement): MaterialSourceFacts;
   commit(frame: MaterialRealizationFrame): void;
   release(root: HTMLElement): void;
@@ -200,32 +216,72 @@ export function parseOpaqueCssColor(raw: string): Rgba | null {
   return null;
 }
 
-function isAxisAlignedTransform(transform: string): boolean {
-  const v = transform.trim();
-  if (!v || v === 'none') return true;
-  const m2 = /^matrix\(([^)]+)\)$/.exec(v);
-  if (m2) {
-    const n = m2[1]!.split(',').map((s) => Number(s.trim()));
-    return (
-      n.length === 6 &&
-      n.every(Number.isFinite) &&
-      Math.abs(n[1]!) < 1e-6 &&
-      Math.abs(n[2]!) < 1e-6 &&
-      n[0]! !== 0 &&
-      n[3]! !== 0
-    );
+function paletteOf(provider?: MaterialHostProvider) {
+  try {
+    return provider?.palette;
+  } catch {
+    return undefined;
   }
-  const m3 = /^matrix3d\(([^)]+)\)$/.exec(v);
-  if (m3) {
-    const n = m3[1]!.split(',').map((s) => Number(s.trim()));
-    return (
-      n.length === 16 &&
-      n.every(Number.isFinite) &&
-      [1, 2, 3, 4, 6, 7, 8, 9, 11].every((i) => Math.abs(n[i]!) < 1e-6) &&
-      [0, 5, 10, 15].every((i) => n[i]! !== 0)
-    );
+}
+
+const unknownStyle: MaterialPolicyInput['finalStyle'] = {
+  provenance: 'unknown',
+  fill: null,
+  foreground: null,
+  competingPaint: [],
+};
+
+function colorMatches(css: string, expected: Rgba) {
+  return parseOpaqueCssColor(css)?.every((value, i) => Math.abs(value - expected[i]!) <= 1 / 255);
+}
+
+/** Computed paint may disprove a committed pair. Only the authored tokens and
+ * the current theme can supply it. Consumer classes never supply missing roles. */
+function ownedStyle(
+  view: MaterialView,
+  css: CSSStyleDeclaration | null,
+  palette: MaterialPaletteSnapshot | undefined,
+  candidates: readonly MaterialCandidate[]
+): MaterialPolicyInput['finalStyle'] {
+  const { root, style } = view;
+  if (!css || !palette || !style || !style.tokens.every((token) => root.classList?.contains(token)))
+    return unknownStyle;
+  if (
+    root.style.getPropertyValue('background-color') ||
+    (css.backgroundImage && css.backgroundImage !== 'none') ||
+    (css.backdropFilter && css.backdropFilter !== 'none') ||
+    (css.getPropertyValue('-webkit-backdrop-filter') || 'none') !== 'none'
+  )
+    return unknownStyle;
+  try {
+    const candidate = candidates.length === 1 ? candidates[0] : undefined;
+    const tinted = candidate?.intent === 'liquid-glass' && candidate.tint === 'style-fill';
+    const inactive = root.matches?.(':disabled, [aria-disabled="true"]');
+    const contrast = inactive ? 1 : tinted ? 3 : 4.5;
+    const resolved = resolveMaterialStyle(style.tokens, palette.colors, contrast);
+    if (
+      !resolved.fill ||
+      !resolved.foreground ||
+      !colorMatches(css.backgroundColor, resolved.fill) ||
+      !colorMatches(unlitForeground(root, css), resolved.foreground)
+    )
+      return unknownStyle;
+    return resolved;
+  } catch {
+    // A palette whose roles cannot be read cannot establish paint ownership.
+    return unknownStyle;
   }
-  return false;
+}
+
+function opaqueFallback(result: MaterialPolicyResult, reason: string): MaterialPolicyResult {
+  return Object.freeze({
+    ...result,
+    decision: 'opaque-fallback' as const,
+    selectedBackend: null,
+    selectedProfile: null,
+    effectiveMotion: null,
+    diagnostics: Object.freeze([...result.diagnostics, reason]),
+  });
 }
 
 function sameOpt<T>(a: Option<T>, b: Option<T>) {
@@ -265,11 +321,15 @@ interface MaterialView {
   readonly report?: (sample: MaterialSample) => void;
   preferenceSource?: MaterialPreferenceSource;
   provider?: MaterialHostProvider;
+  style?: { authored: string; tokens: readonly string[] };
+  document?: Document;
+  watch?: ReturnType<typeof observeMaterialDocument>;
   defaultDocument?: Document;
   defaults?: MaterialPreferenceSource;
 }
 
 type Subscription<T> = { readonly source: T; dispose?: () => void };
+type PaletteLease = Subscription<MaterialPaletteSource> & { revision: number };
 
 export class MaterialSurface {
   readonly #defaultPref?: (doc?: Document) => MaterialPreferenceSource | undefined;
@@ -277,9 +337,11 @@ export class MaterialSurface {
   #view?: MaterialView;
   #prefs?: Subscription<MaterialPreferenceSource>;
   #host?: Subscription<MaterialHostProvider>;
+  #palette?: PaletteLease;
   #activeProvider?: MaterialHostProvider;
   #syncing = false;
   #pending = false;
+  #syncFailure?: { error: unknown };
   #lastSample?: MaterialSample;
   #reservedBg?: SavedInline;
   #providerInline = new Map<string, SavedInline>();
@@ -323,13 +385,23 @@ export class MaterialSurface {
     this.#sync();
   }
 
+  /** Called after landing the author's merged classes and immediately before
+   * committing their geometry. That commit publishes both facts together. */
+  commitStyle(authored: string): void {
+    const view = this.#requested;
+    if (!view || view.style?.authored === authored) return;
+    const text = typeof authored === 'string' ? authored.trim() : '';
+    view.style = text ? { authored, tokens: text.split(/\s+/) } : undefined;
+  }
+
   update(preferenceSource?: MaterialPreferenceSource, provider?: MaterialHostProvider): void {
     const view = this.#requested;
     if (
       !view ||
       (view.preferenceSource === preferenceSource &&
         view.provider === provider &&
-        (preferenceSource || view.defaultDocument === view.root.ownerDocument))
+        this.#palette?.source === paletteOf(provider) &&
+        view.document === view.root.ownerDocument)
     )
       return;
     view.preferenceSource = preferenceSource;
@@ -338,6 +410,16 @@ export class MaterialSurface {
   }
 
   readonly #onAbort = () => this.#sync();
+
+  // Detach the old listener before disposal. A failing disposer must not strand
+  // its paint or prevent a replacement requested during cleanup from binding.
+  #retire(dispose?: () => void) {
+    try {
+      dispose?.();
+    } catch (error) {
+      this.#syncFailure ??= { error };
+    }
+  }
 
   #bindPrefs(view: MaterialView) {
     const document = view.preferenceSource ? undefined : view.root.ownerDocument;
@@ -349,7 +431,7 @@ export class MaterialSurface {
     if (source === this.#prefs?.source) return;
     const previous = this.#prefs;
     this.#prefs = undefined;
-    previous?.dispose?.();
+    this.#retire(previous?.dispose);
     if (!source || this.#pending) return;
     const lease: Subscription<MaterialPreferenceSource> = { source };
     try {
@@ -372,7 +454,7 @@ export class MaterialSurface {
     if (source === this.#host?.source) return;
     const previous = this.#host;
     this.#host = undefined;
-    previous?.dispose?.();
+    this.#retire(previous?.dispose);
     if (!source || this.#pending) return;
     const lease: Subscription<MaterialHostProvider> = { source };
     try {
@@ -386,6 +468,43 @@ export class MaterialSurface {
     this.#host = lease;
   }
 
+  #bindPalette(view: MaterialView) {
+    const source = paletteOf(view.provider);
+    if (source === this.#palette?.source) return;
+    const previous = this.#palette;
+    this.#palette = undefined;
+    this.#retire(previous?.dispose);
+    if (!source || this.#pending) return;
+    const lease: PaletteLease = { source, revision: 0 };
+    try {
+      lease.dispose = source.subscribe(() => {
+        if (this.#palette === lease) this.#sync();
+      });
+    } catch {
+      // Without invalidation a previously resolved theme could outlive its owner.
+      return;
+    }
+    if (typeof lease.dispose === 'function') this.#palette = lease;
+  }
+
+  #readPalette(): MaterialPaletteSnapshot | undefined {
+    const lease = this.#palette;
+    if (!lease) return;
+    try {
+      const { revision, colors, scheme } = lease.source.current();
+      if (!Number.isSafeInteger(revision) || revision < lease.revision) return;
+      lease.revision = revision;
+      if (!colors || typeof colors !== 'object' || Array.isArray(colors)) return;
+      return {
+        revision,
+        colors,
+        scheme: scheme === 'light' || scheme === 'dark' ? scheme : undefined,
+      };
+    } catch {
+      return undefined;
+    }
+  }
+
   #restoreBg(root: HTMLElement) {
     if (!this.#reservedBg) return;
     const [bv, bp, av, ap] = this.#reservedBg;
@@ -395,19 +514,30 @@ export class MaterialSurface {
   }
 
   #suspendOwned(root: HTMLElement) {
-    const suspended = new Map<string, [string, string]>();
     if (this.#reservedBg) this.#restoreBg(root);
     for (const [prop, [bv, bp, av, ap]] of this.#providerInline) {
       const [cv, cp] = inlinePair(root, prop);
       if (cv === av && cp === ap) {
-        suspended.set(prop, [cv, cp]);
         setInline(root, prop, bv, bp);
       } else {
         // A later commit must take a fresh baseline if the host reclaimed this property.
         this.#providerInline.delete(prop);
       }
     }
-    return suspended;
+  }
+
+  #resumeOwned(root: HTMLElement) {
+    for (const [prop, [bv, bp, av, ap]] of this.#providerInline) {
+      const [cv, cp] = inlinePair(root, prop);
+      if (cv === bv && cp === bp) {
+        setInline(root, prop, av, ap);
+      } else {
+        // A read callback reclaimed the suspended declaration. Each retry drops
+        // an entry, and only a completed sample can acquire paint again.
+        this.#providerInline.delete(prop);
+        this.#pending = true;
+      }
+    }
   }
 
   #releaseLease(root: HTMLElement) {
@@ -453,7 +583,8 @@ export class MaterialSurface {
         this.#pending = false;
         if (this.#requested?.signal.aborted) this.#requested = undefined;
         const view = this.#requested;
-        if (this.#view && this.#view !== view) this.#teardown(this.#view);
+        const previous = this.#view;
+        if (previous && previous !== view) this.#retire(() => this.#teardown(previous));
         if (!view || this.#pending) continue;
         if (!this.#view) {
           this.#view = view;
@@ -462,12 +593,28 @@ export class MaterialSurface {
             if (this.#view === view) this.#sync();
           });
         }
+        if (!this.#pending && view.document !== view.root.ownerDocument) {
+          view.watch?.stop();
+          const doc = (view.document = view.root.ownerDocument);
+          view.watch = observeMaterialDocument(view.root, () => {
+            if (this.#view === view && view.document === doc) this.#sync();
+          });
+          if (this.#activeProvider) this.#releaseLease(view.root);
+        }
         if (!this.#pending) this.#bindPrefs(view);
         if (!this.#pending) this.#bindProvider(view);
+        if (!this.#pending) this.#bindPalette(view);
         if (!this.#pending) this.#paint(view);
       } while (this.#pending);
+    } catch (error) {
+      this.#syncFailure ??= { error };
     } finally {
       this.#syncing = false;
+    }
+    const failure = this.#syncFailure;
+    if (failure) {
+      this.#syncFailure = undefined;
+      throw failure.error;
     }
   }
 
@@ -477,9 +624,10 @@ export class MaterialSurface {
     if (!frame || frame.root !== root) {
       this.#lastSample = undefined;
       if (this.#activeProvider) this.#releaseLease(root);
+      attachment.watch?.painted();
       return;
     }
-    const suspended = this.#suspendOwned(root);
+    this.#suspendOwned(root);
     let candidates: readonly MaterialCandidate[] = [];
     let readFailed = false;
     try {
@@ -487,27 +635,19 @@ export class MaterialSurface {
     } catch {
       readFailed = true;
     }
+    const palette = this.#readPalette();
+    const scheme = palette?.scheme;
     const view = root.ownerDocument.defaultView;
-    const css = root.isConnected && view ? view.getComputedStyle(root) : null;
+    const css =
+      palette && attachment.style && root.isConnected && view ? view.getComputedStyle(root) : null;
     const hidden = !css || css.display === 'none' || css.visibility === 'hidden';
-    const competingPaint: Array<'background-image' | 'backdrop'> = [];
-    if (css) {
-      const bgImg = css.backgroundImage?.trim().toLowerCase() ?? 'none';
-      if (bgImg && bgImg !== 'none') competingPaint.push('background-image');
-      const bd = (css.backdropFilter || css.getPropertyValue('-webkit-backdrop-filter') || 'none')
-        .trim()
-        .toLowerCase();
-      if (bd && bd !== 'none') competingPaint.push('backdrop');
-    }
-    const rawRadius = css ? parseFloat(css.borderTopLeftRadius || '0') : Number.NaN;
-    const rawDpr = view?.devicePixelRatio ?? 1;
-    const geometry = {
-      width: frame.measurable && !hidden ? frame.bounds.width : 0,
-      height: frame.measurable && !hidden ? frame.bounds.height : 0,
-      radius: Number.isFinite(rawRadius) && rawRadius >= 0 ? rawRadius : -1,
-      dpr: Number.isFinite(rawDpr) && rawDpr > 0 ? rawDpr : 1,
-      axisAligned: css ? isAxisAlignedTransform(css.transform || 'none') : false,
-    } as const;
+    const geometry = materialGeometry(
+      root,
+      css,
+      frame.bounds,
+      frame.measurable && !hidden,
+      view?.devicePixelRatio ?? NaN
+    );
     const prefSrc = this.#prefs?.source;
     const readPref = <K extends MaterialPrefKey>(k: K) => {
       try {
@@ -540,20 +680,21 @@ export class MaterialSurface {
     let result = resolveMaterialPolicy({
       slot,
       candidates: readFailed ? [] : candidates,
-      finalStyle: {
-        provenance: root.isConnected && css ? 'post-patch-complete' : 'unknown',
-        fill: css ? parseOpaqueCssColor(css.backgroundColor) : null,
-        foreground: css ? parseOpaqueCssColor(css.color) : null,
-        competingPaint,
-      },
+      finalStyle: ownedStyle(attachment, css, palette, candidates),
       geometry,
       preferences,
       source: sourceFacts,
       provider: providerFacts,
     });
-    for (const [p, [v, pri]] of suspended) setInline(root, p, v, pri);
+    this.#resumeOwned(root);
     if (this.#pending) return;
-    if (result.decision === 'eligible' && provider && result.fallback) {
+    // The page may limit a permitted draw, never admit one refused at screen density.
+    const level = glassLevel(root.ownerDocument);
+    if (result.requestedIntent && result.fallback) {
+      if (!scheme) result = opaqueFallback(result, 'scheme-missing');
+      if (level === 'off') result = opaqueFallback(result, 'glass-level-off');
+    }
+    if (result.decision === 'eligible' && provider && result.fallback && scheme) {
       if (this.#activeProvider && this.#activeProvider !== provider) this.#releaseLease(root);
       if (this.#pending) return;
       const [bv, bp] = inlinePair(root, 'background-color');
@@ -572,8 +713,9 @@ export class MaterialSurface {
           slot,
           candidate,
           policy: result,
+          scheme,
           fallback: result.fallback,
-          geometry,
+          geometry: level === 'light' && geometry.dpr > 1 ? { ...geometry, dpr: 1 } : geometry,
           preferences,
         });
         const nextOwned = new Map<string, SavedInline>();
@@ -601,19 +743,14 @@ export class MaterialSurface {
             setInline(root, prop as (typeof PAINT_PROPS)[number], beforeValue, beforePriority);
         }
         this.#releaseLease(root);
-        result = Object.freeze({
-          ...result,
-          decision: 'opaque-fallback' as const,
-          selectedBackend: null,
-          selectedProfile: null,
-          effectiveMotion: null,
-          diagnostics: Object.freeze([...result.diagnostics, 'provider-commit-failed']),
-        });
+        result = opaqueFallback(result, 'provider-commit-failed');
       }
     } else {
       this.#releaseLease(root);
     }
     if (this.#pending) return;
+    // Changes made by the consumer's report callback belong to the next sample.
+    attachment.watch?.painted();
     const sample: MaterialSample = Object.freeze({
       generation: frame.generation,
       revision: frame.revision,
@@ -634,11 +771,14 @@ export class MaterialSurface {
     view.signal.removeEventListener('abort', this.#onAbort);
     const prefs = this.#prefs;
     const host = this.#host;
-    this.#view = this.#prefs = this.#host = this.#lastSample = undefined;
+    const palette = this.#palette;
+    this.#view = this.#prefs = this.#host = this.#palette = this.#lastSample = undefined;
     runAllSteps([
+      () => view.watch?.stop(),
       () => this.#releaseLease(view.root),
       () => prefs?.dispose?.(),
       () => host?.dispose?.(),
+      () => palette?.dispose?.(),
       () => view.lifetime.abort(),
     ]);
   }

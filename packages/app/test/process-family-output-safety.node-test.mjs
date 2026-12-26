@@ -6,6 +6,7 @@ import {
   readFileSync,
   readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -246,6 +247,54 @@ function waitForEvent(timeoutMs, label) {
   });
   return { promise, resolve };
 }
+
+test('watch follows a linked source when a directory above its parent is replaced', async (t) => {
+  const target = '../releases/current/parts/badge.proto.ts';
+  const { root, at, put } = createProject(
+    t,
+    `{ target: 'react', components: [
+      { source: 'src/anchor.proto.ts', name: 'Anchor' },
+      { source: 'src/badge.proto.ts' }
+    ] }`,
+    {
+      'src/anchor.proto.ts': badge,
+      [target]: badge,
+      '../releases/next/parts/badge.proto.ts': badge.replace('shenko-status-online', 'next-online'),
+    }
+  );
+  symlinkSync(at(target), at('src/badge.proto.ts'));
+  let pending;
+  const watcher = await watch(await loadProject(root), {
+    onEvent: (event) => pending?.resolve(event),
+  });
+  t.after(() => watcher.close());
+  const output = () => readFileSync(at('src/generated/Badge.ts'), 'utf8');
+  assert.match(output(), /shenko-status-online/);
+
+  const expectWrite = async (source, change) => {
+    pending = waitForEvent(30_000, `rebuild of ${source}`);
+    change();
+    const event = await pending.promise;
+    assert.equal(event.type, 'built');
+    assert.equal(event.unit.source, at(source));
+    assert.equal(event.unit.status, 'written');
+  };
+  await expectWrite('src/badge.proto.ts', () => {
+    // Keep the old parts directory alive, with no change to the source symlink itself.
+    renameSync(at('../releases/current'), at('../releases/previous'));
+    renameSync(at('../releases/next'), at('../releases/current'));
+  });
+  assert.match(output(), /next-online/);
+  // Cross a separate batch so the swap's registration scan cannot discover this edit.
+  await expectWrite('src/anchor.proto.ts', () => {
+    put('src/anchor.proto.ts', badge.replace('shenko-status-online', 'anchor-online'));
+  });
+  await expectWrite('src/badge.proto.ts', () => {
+    put(`${target}.tmp`, badge.replace('shenko-status-online', 'edited-online'));
+    renameSync(at(`${target}.tmp`), at(target));
+  });
+  assert.match(output(), /edited-online/);
+});
 
 test('watch rebuilds when an unmanaged dangling symlink is removed before outDir is watched', async (t) => {
   const { root, at } = createProject(

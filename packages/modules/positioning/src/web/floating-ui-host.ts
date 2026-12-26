@@ -103,10 +103,19 @@ function observePositionScroll(reference: HTMLElement, floating: HTMLElement, up
     }
   };
   refresh();
+  const view = reference.ownerDocument.defaultView;
+  const viewportScroll = (event: Event) => {
+    // 文档滚动已由捕获监听处理，冒泡至 window 时不可再求解一次。
+    if (event.target === event.currentTarget) update();
+  };
+  view?.addEventListener('scroll', viewportScroll);
+  view?.visualViewport?.addEventListener('scroll', viewportScroll);
   return {
     refresh,
     dispose() {
       disposed = true;
+      view?.removeEventListener('scroll', viewportScroll);
+      view?.visualViewport?.removeEventListener('scroll', viewportScroll);
       for (const root of roots) root.removeEventListener('scroll', onScroll, true);
       roots.clear();
     },
@@ -413,24 +422,45 @@ function createEdgeSizeLease(connection: AnchoredPositionConnection, current: ()
 // the first await so focus cannot move the document.
 function pinAnchoredStrategy(
   floating: HTMLElement,
-  strategy: string,
-  styles: ReturnType<typeof ownStyles>
+  anchor: Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom' | 'width' | 'height'>,
+  config: AnchoredPositionConfig,
+  styles: ReturnType<typeof ownStyles>,
+  isCurrent: () => boolean
 ) {
-  // Preparation is still an owned geometry write. An equal value held by a
-  // prior lease must transfer ownership so its retirement cannot erase us.
-  if (floating.style.position !== strategy || hasOwnedStyle(floating, 'position'))
-    styles.write('position', strategy);
-  for (const name of ['top', 'left'] as const) {
-    if (floating.style[name] === '' || hasOwnedStyle(floating, name))
-      styles.write(name, floating.style[name] || '0px');
+  const { side, align, sideOffset, alignOffset } = config;
+  const vertical = side === 'top' || side === 'bottom';
+  const rtl =
+    vertical && floating.ownerDocument.defaultView?.getComputedStyle(floating).direction === 'rtl';
+  const fraction = align === 'center' ? 0.5 : (align === 'end') !== rtl ? 1 : 0;
+  const width = floating.offsetWidth;
+  const height = floating.offsetHeight;
+  const x = vertical
+    ? anchor.left + (anchor.width - width) * fraction + (rtl ? -alignOffset : alignOffset)
+    : side === 'left'
+      ? anchor.left - width - sideOffset
+      : anchor.right + sideOffset;
+  const y = !vertical
+    ? anchor.top + (anchor.height - height) * fraction + alignOffset
+    : side === 'top'
+      ? anchor.top - height - sideOffset
+      : anchor.bottom + sideOffset;
+  for (const [name, value] of [
+    ['visibility', 'hidden'],
+    ['position', config.strategy],
+    ['left', `${x}px`],
+    ['top', `${y}px`],
+  ]) {
+    if (!isCurrent() || !styles.write(name, value)) return false;
   }
+  return isCurrent();
 }
 
 function publishPlacement(
   floating: HTMLElement,
   result: Awaited<ReturnType<typeof computePosition>>,
   glide: PlacementGlide,
-  isCurrent: () => boolean
+  isCurrent: () => boolean,
+  pin: ReturnType<typeof ownStyles> | undefined
 ) {
   const { boxed, ...anchor } = result.middlewareData.anchorPlace as {
     x: number;
@@ -446,14 +476,20 @@ function publishPlacement(
     ['top', `${y}px`],
   ]) {
     if (!isCurrent()) return;
-    floating.style.setProperty(name, value);
+    if (pin) {
+      if (!pin.write(name, value)) return;
+    } else if (floating.style.getPropertyValue(name) !== value)
+      floating.style.setProperty(name, value);
   }
+  if (!isCurrent()) return;
+  // 保留最终坐标，待 side 和 align 也就绪后再恢复原有可见性。
+  for (const name of ['position', 'left', 'top']) pin?.release(name);
   glide.drawn();
   const resolved = fromPlacement(result.placement);
   if (!isCurrent()) return;
-  floating.dataset.side = resolved.side;
+  if (floating.dataset.side !== resolved.side) floating.dataset.side = resolved.side;
   if (!isCurrent()) return;
-  floating.dataset.align = resolved.align;
+  if (floating.dataset.align !== resolved.align) floating.dataset.align = resolved.align;
   if (isCurrent()) return { ...resolved, strategy: result.strategy };
 }
 
@@ -468,13 +504,14 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
       let sizingEpoch = 0;
       let sizing: ReturnType<typeof createEdgeSizeLease> | null = null;
       let sizeObservers: ResizeObserver[] = [];
-      let strategyPin: { target: HTMLElement; styles: ReturnType<typeof ownStyles> } | null = null;
+      let strategyPin: ReturnType<typeof ownStyles> | null = null;
+      let natural: Dimensions | undefined;
       let projectedSize: ReturnType<typeof ownStyles> | null = null;
       let glide: PlacementGlide | null = null;
       let scrollObservation: ReturnType<typeof observePositionScroll> | null = null;
       let motion: ReturnType<typeof observeAnchorMotion> | null = null;
       const invalidate = () => {
-        if (motion) motion.invalidate();
+        if (motion) motion.invalidate(position);
         else void position();
       };
       const retireProjectedSize = () => {
@@ -485,7 +522,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
       const retireStrategyPin = () => {
         const previous = strategyPin;
         strategyPin = null;
-        previous?.styles.restore();
+        previous?.restore();
       };
       const retireSizing = () => {
         sizingEpoch++;
@@ -505,7 +542,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         return resolveWebInputOriginAnchor(anchor);
       };
 
-      const position = async () => {
+      const position = async (moving = false) => {
         const current = connection;
         const { anchor, floating, config } = current;
         const version = ++generation;
@@ -515,7 +552,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           version === generation &&
           !!reference?.isLive() &&
           (!projectedSize || projectedSize.isCurrent()) &&
-          (!strategyPin || strategyPin.styles.isCurrent());
+          (!strategyPin || strategyPin.isCurrent());
         if (disposed) return;
         if (!reference || !isElement(floating)) {
           if (current.sizeMatch && version === generation) {
@@ -530,23 +567,37 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           }
           return;
         }
-        scrollObservation?.refresh();
-        motion?.refresh();
+        if (!moving) {
+          scrollObservation?.refresh();
+          motion?.refresh();
+        }
         if (sizing) retireProjectedSize();
         if (!isCurrent()) return;
         const ownProjection = projectedSize ?? ownStyles(floating);
         projectedSize = ownProjection;
-        if (!strategyPin || strategyPin.target !== floating) {
-          retireStrategyPin();
-          if (!isCurrent()) return;
-          strategyPin = { target: floating, styles: ownStyles(floating) };
-        }
-        pinAnchoredStrategy(floating, config.strategy, strategyPin.styles);
         if (glide?.surface !== floating) {
           glide?.dispose();
           glide = new PlacementGlide(floating);
         }
         const ownGlide = glide;
+        if (!ownGlide.positioned || floating.style.position !== config.strategy || strategyPin) {
+          const pin = (strategyPin ??= ownStyles(floating));
+          try {
+            if (
+              !pinAnchoredStrategy(
+                floating,
+                reference.reference.getBoundingClientRect(),
+                config,
+                pin,
+                isCurrent
+              )
+            )
+              return;
+          } catch {
+            if (isCurrent()) retireStrategyPin();
+            return;
+          }
+        }
         if (!isCurrent()) return;
         if (sizing) {
           const ownSizing = sizing;
@@ -585,12 +636,16 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
               if (isCurrent()) current.onSizeMatch?.(verified);
               return;
             }
-            // A completed solve replaces the temporary preparation. Restore
-            // its original fields before publishing coordinates synchronously;
-            // later disposal must not undo an already resolved placement.
-            retireStrategyPin();
-            const resolved = publishPlacement(floating, result, ownGlide, ownsSizing);
+            const resolved = publishPlacement(
+              floating,
+              result,
+              ownGlide,
+              ownsSizing,
+              strategyPin ?? undefined
+            );
             if (!resolved) return;
+            retireStrategyPin();
+            if (!ownsSizing()) return;
             // Installing fixed/absolute placement may itself alter containing
             // layout. Certify the resulting used boxes, not only the solve input.
             const placed = ownSizing.verify(available);
@@ -621,7 +676,19 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         let naturalDimensions: Dimensions | undefined;
         let failed = false;
         try {
-          naturalDimensions = ownProjection.withBaseline(
+          // 仅复用仍等于自然尺寸且没有溢出的盒。内容、上限或换边样式改变
+          // 实际尺寸时，仍须按作者样式重新测量，显式更新也始终重新测量。
+          if (
+            moving &&
+            natural &&
+            floating.offsetWidth === Math.round(natural.width) &&
+            floating.offsetHeight === Math.round(natural.height) &&
+            floating.scrollWidth <= floating.clientWidth &&
+            floating.scrollHeight <= floating.clientHeight
+          ) {
+            naturalDimensions = natural;
+          }
+          naturalDimensions ??= ownProjection.withBaseline(
             () => {
               const measured = domPlatform.getDimensions(floating);
               // The DOM provider is synchronous (CSS/offset dimensions). Its public
@@ -659,6 +726,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           if (failed && isCurrent()) retireStrategyPin();
           return;
         }
+        natural = naturalDimensions;
         let result: Awaited<ReturnType<typeof computePosition>>;
         try {
           result = await computePosition(reference.reference, floating, {
@@ -672,10 +740,16 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           return;
         }
         if (!isCurrent()) return;
+        const resolved = publishPlacement(
+          floating,
+          result,
+          ownGlide,
+          isCurrent,
+          strategyPin ?? undefined
+        );
+        if (!resolved) return;
         retireStrategyPin();
-        if (!isCurrent()) return;
-        const resolved = publishPlacement(floating, result, ownGlide, isCurrent);
-        if (resolved) current.onResolved?.(resolved);
+        if (isCurrent()) current.onResolved?.(resolved);
       };
 
       const retireAll = () => {
@@ -716,20 +790,57 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           if (connection.sizeMatch) void position();
           return;
         }
-        // 首次求解仍在 attach 内启动，后续失效会唤醒短时采样。
-        // 重入 restart 时新旧监听可能短暂共存，每次注册需要独立的回调身份。
-        const update = () => {
-          if (!disposed && epoch === restartEpoch) invalidate();
+        const live = () => !disposed && epoch === restartEpoch;
+        let queued: number | undefined;
+        const follow = () => {
+          if (!live()) return;
+          const version = generation;
+          const current = () =>
+            live() &&
+            version === generation &&
+            reference.isLive() &&
+            !strategyPin &&
+            !!projectedSize?.isCurrent();
+          // 仅视口固定定位与 client rect 共用坐标系。其余包含块仍由平台换算。
+          if (
+            current() &&
+            connection.config.strategy === 'fixed' &&
+            !floating.offsetParent &&
+            reference.element.ownerDocument === floating.ownerDocument
+          ) {
+            const active = referenceFor(connection.anchor, connection.config);
+            if (active) {
+              const { left: x, top: y } = active.reference.getBoundingClientRect();
+              glide?.follow({ x, y }, current);
+            }
+          }
+          if (!live() || generation !== version || queued === version) return;
+          queued = version;
+          queueMicrotask(() => {
+            if (!live() || generation !== version) return;
+            queued = undefined;
+            void position(true);
+          });
+        };
+        // 首次定位与显式更新同步启动。IntersectionObserver 在滚动后的回声
+        // 与运动采样共用上一次几何，避免对已跟随的锚点再次求解。
+        const update = (event?: Event) => {
+          if (!live()) return;
+          if (motion && !event && !sizing) motion.check();
+          else invalidate();
         };
         const stopAuto = autoUpdate(reference.reference, floating, update, {
           animationFrame: false,
+          ancestorScroll: reference.element.ownerDocument !== floating.ownerDocument,
         });
         if (disposed || epoch !== restartEpoch) {
           stopAuto();
           return;
         }
-        const ownMotion = observeAnchorMotion(reference.element, floating, position);
-        const stopRoot = observeRootSpace(reference.element.ownerDocument, update);
+        const ownMotion = observeAnchorMotion(reference.element, floating, follow);
+        const stopRoot = observeRootSpace(reference.element.ownerDocument, () => {
+          if (live()) invalidate();
+        });
         // autoUpdate records overflow ancestors only once. A scroller that
         // becomes overflow:auto after the popup opens (nested demo panes)
         // never notifies that list, so the fixed popper keeps its pre-scroll
@@ -738,7 +849,9 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         // release the available-size cap and clamp its native scroll offset.
         // Native scroll is not composed, so observe the relevant shadow roots
         // as well as the document; a composed event is handled only once.
-        const ownScroll = observePositionScroll(reference.element, floating, update);
+        const ownScroll = observePositionScroll(reference.element, floating, () =>
+          ownMotion.invalidate()
+        );
         const stopInvalidation =
           resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(retireAll);
         const teardown = () => {

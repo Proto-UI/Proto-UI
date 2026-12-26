@@ -137,7 +137,8 @@ describe('Positioning lease generation', () => {
     floating.style.top = '7px';
     const lease = createFloatingUiAnchoredPositionHost().attach({ anchor, floating, config });
     expect(floating.style.position).toBe('fixed');
-    expect(floating.style.top).toBe('7px');
+    expect(floating.style.top).toBe('4px');
+    expect(floating.style.visibility).toBe('hidden');
     expect(floating.style.left).toBe('0px');
     floating.style.setProperty('left', '19px', 'important');
     lease.dispose();
@@ -156,14 +157,16 @@ describe('Positioning lease generation', () => {
     const second = host.attach({ anchor, floating, config });
     first.dispose();
     expect(floating.style.position).toBe('fixed');
-    expect(floating.style.top).toBe('0px');
+    expect(floating.style.top).toBe('4px');
     expect(floating.style.left).toBe('0px');
+    expect(floating.style.visibility).toBe('hidden');
     pending[1].finish(23);
     await Promise.resolve();
     pending[0].finish(99);
     await Promise.resolve();
     expect(floating.style.left).toBe('23px');
     expect(floating.style.top).toBe('23px');
+    expect(floating.style.visibility).toBe('');
     second.dispose();
     // Preparation retirement does not remove an already resolved placement.
     expect(floating.style.left).toBe('23px');
