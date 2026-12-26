@@ -62,10 +62,17 @@ export function groupedTriggerIds(
   return grouped;
 }
 
-export async function planCompiledHosts(host: Framework, ids: readonly string[], root?: DemoChild) {
+export async function planCompiledHosts(
+  host: Framework,
+  ids: readonly string[],
+  root?: DemoChild,
+  material = false
+) {
   const registry = ids.length ? (await registries[host]()).default : new Map<string, HostEntry>();
   const grouped = root ? groupedTriggerIds(root, registry) : new Set<string>();
-  const isCompiled = (id: string) => !grouped.has(id) && registry.has(id);
+  // 预览场景通过 Adapter 的 VisualFeedbackSink 为输入框提供背景。
+  const isCompiled = (id: string) =>
+    !(material && id === 'liquid-glass-input-root') && !grouped.has(id) && registry.has(id);
   return {
     isCompiled,
     compiledOnly: ids.length > 0 && ids.every(isCompiled),
@@ -75,7 +82,7 @@ export async function planCompiledHosts(host: Framework, ids: readonly string[],
       if (!cache) caches.set(runtime, (cache = new Map()));
       await Promise.all(
         ids.map(async (id) => {
-          if (grouped.has(id)) return;
+          if (!isCompiled(id)) return;
           const entry = registry.get(id);
           if (!entry) return;
           if (!cache.has(entry)) {

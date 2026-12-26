@@ -105,7 +105,7 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-MATERIAL
     text: >-
-      def.meta.preference(key) returns a readonly preference handle for preference.reducedMotion, preference.reducedTransparency, preference.contrast or preference.forcedColors. An unobserved, conflicting or unobservable host query resolves to unknown; only affirmative single matches admit preference-gated optical realization. def.view.material({ source, content?, onSample? }) binds one version-2 optical slot to a plain HTML root and rejects empty owned-scene slots or missing sample actions. def.rule({ when, material }) declares constant liquid-glass or adaptive-blur candidates while its pure predicate holds; zero active candidates withdraw realization to opaque fallback and two or more active candidates fail closed with a conflict diagnostic. Realization verifies an opaque style-rule fallback across dynamic updates without measuring its own box or provider paint, refuses CSS backdrop-filter substitution for liquid-glass, honors reduced-motion downgrade to static, and releases leases and listeners immediately on override, conflict, replacement or unmount.
+      def.meta.preference(key) returns a readonly preference handle for preference.reducedMotion, preference.reducedTransparency, preference.contrast or preference.forcedColors. An unobserved, conflicting or unobservable host query resolves to unknown; only affirmative single matches admit preference-gated optical realization. def.view.material({ source, content?, onSample? }) binds one version-2 optical slot to an element or native-control root and rejects empty owned-scene slots or missing sample actions. On a native editor the slot replaces only the style fill, preserving the host editor and its opaque fallback. def.rule({ when, material }) declares constant liquid-glass or adaptive-blur candidates while its pure predicate holds; zero active candidates withdraw realization to opaque fallback and two or more active candidates fail closed with a conflict diagnostic. Realization verifies an opaque style-rule fallback across dynamic updates without measuring its own box or provider paint, refuses CSS backdrop-filter substitution for liquid-glass, honors reduced-motion downgrade to static, and releases leases and listeners immediately on override, conflict, replacement or unmount.
 
 
   - id: C-COMPILER-AUTHORING-0001-TEXT-SEARCH
@@ -236,4 +236,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Let a presence phase end when the declared motion of the part has come to rest.
+  - version: 0.4.0
+    change: revised
+    summary: Allow native controls to share the root material slot and styled fallback.
 tags: [compiler, authoring, language, migration, controlled, context, async]

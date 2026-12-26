@@ -172,7 +172,12 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
     // demo therefore needs neither an adapter module nor a prototype lookup.
     const ids = new Set<string>();
     collectPrototypeIds(opt.demo.root, ids);
-    const plan = await planCompiledHosts(opt.runtime, [...ids], opt.demo.root);
+    const plan = await planCompiledHosts(
+      opt.runtime,
+      [...ids],
+      opt.demo.root,
+      !!findPreviewMaterialProvider(opt.host)
+    );
     if (!ownsLease(opt, lease)) return abandonLease(lease);
     const prepareFramework = async (runtime: object, dom?: object) => {
       const [compiled, material] = await Promise.all([

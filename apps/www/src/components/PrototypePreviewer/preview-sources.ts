@@ -11,7 +11,7 @@ export async function previewSources(root: DemoChild, runtime: RuntimeId) {
   if (runtime === 'wc' || !ids.size) return { ids, compiledOnly: !ids.size };
 
   // Grouped triggers share their Adapter owner even when a standalone product exists.
-  const plan = await planCompiledHosts(runtime, [...ids], root);
+  const plan = await planCompiledHosts(runtime, [...ids], root, true);
   if (plan.compiledOnly) ids.clear();
   else for (const id of ids) if (plan.isCompiled(id)) ids.delete(id);
   return { ids, compiledOnly: plan.compiledOnly };

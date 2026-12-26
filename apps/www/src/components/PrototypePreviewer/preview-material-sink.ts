@@ -42,8 +42,26 @@ export const createPreviewMaterialSink: PreviewMaterialFactory = (host, effects)
   };
   const eligibleProvider = () =>
     host.isConnected && !isWebPortalMaterialSuspended(host) ? findProviderEntry(host) : null;
+  // WC 宿主只负责定位，编辑器持有圆角、底色和文字样式。首次提交可以早于子节点插入。
+  const nativeInput =
+    host.localName === 'wc-adapter-liquid-glass-input-root' ||
+    host.localName === 'wc-liquid-glass-field-control';
+  let pendingEditor: MutationObserver | undefined;
   const refresh = () => {
     if (retired || !current) return;
+    const surface = nativeInput
+      ? host.querySelector<HTMLInputElement>('input[part="control"]')
+      : host;
+    if (!surface) {
+      if (!pendingEditor) {
+        pendingEditor = new MutationObserver(refresh);
+        pendingEditor.observe(host, { childList: true });
+      }
+      ordinary(current);
+      return;
+    }
+    pendingEditor?.disconnect();
+    pendingEditor = undefined;
     if (rebinding) {
       dirty = true;
       return;
@@ -69,7 +87,7 @@ export const createPreviewMaterialSink: PreviewMaterialFactory = (host, effects)
         dirty = true;
         return;
       }
-      const acquired = next?.factory(host, effects) ?? null;
+      const acquired = next?.factory(surface, effects) ?? null;
       if (retired || operation !== generation || eligibleProvider() !== next) {
         acquired?.release(frame.view);
         attempted = false;
@@ -136,6 +154,7 @@ export const createPreviewMaterialSink: PreviewMaterialFactory = (host, effects)
       if (retired || (current && current.view !== view)) return;
       retired = true;
       generation++;
+      pendingEditor?.disconnect();
       offProjection();
       offSuspension();
       offProvider();

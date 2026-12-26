@@ -835,7 +835,7 @@ describe('Liquid draft controls: exact functional material ownership and complet
     }
   });
 
-  it('keeps structural, passive and editor parts without an optical surface', async () => {
+  it('gives only the single-line Input an optical surface among these parts', async () => {
     const f = feedbackFixture();
     try {
       const checkbox = await f.create(checkboxRoot);
@@ -850,7 +850,25 @@ describe('Liquid draft controls: exact functional material ownership and complet
       const textarea = await f.create(textareaRoot);
       const field = await f.create(fieldRoot);
       const multiline = await f.create(fieldTextarea, {}, field.target);
-      for (const part of [indicator, group, dot, separator, field, input, textarea, multiline])
+      expect(input.frame().material.candidates).toEqual([
+        { intent: 'liquid-glass', variant: 'regular' },
+      ]);
+      input.set({ material: 'opaque' });
+      expect(input.frame().material.candidates).toEqual([]);
+      input.set({ disabled: true });
+      expect(input.frame().material.candidates).toEqual([]);
+      input.set({});
+      for (const [key, value, normal] of [
+        ['preference.reducedTransparency', 'reduce', 'no-preference'],
+        ['preference.forcedColors', 'active', 'none'],
+        ['preference.contrast', 'more', 'no-preference'],
+      ] as const) {
+        f.preference(key, value);
+        expect(input.frame().material.candidates).toEqual([]);
+        f.preference(key, normal);
+        expect(input.frame().material.candidates).toHaveLength(1);
+      }
+      for (const part of [indicator, group, dot, separator, field, textarea, multiline])
         expect(part.frame().material).toEqual({ slot: null, candidates: [] });
       for (const contentless of [separator, input, textarea, multiline])
         expect(contentless.commits.at(-1)).toBeNull();

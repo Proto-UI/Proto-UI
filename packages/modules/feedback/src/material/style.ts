@@ -74,6 +74,8 @@ export function resolveMaterialStyle(
   const competingPaint: Array<'background-image' | 'backdrop' | 'coat'> = [];
   let provenance: 'post-patch-complete' | 'selector-dependent' | 'unknown' = 'post-patch-complete';
   for (const token of tokens) {
+    // 占位文字的颜色不会改变编辑器自身的底色或正文色。
+    if (/^placeholder:text-[a-z][a-z0-9-]*$/.test(token)) continue;
     if (/^selection:[^:]+$/.test(token)) continue;
     if (/^bg-(clip|origin)-/.test(token)) provenance = 'unknown';
     if (token.includes(':')) {

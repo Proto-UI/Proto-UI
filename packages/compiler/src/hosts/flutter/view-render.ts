@@ -16,10 +16,7 @@ import {
   type FlutterBodyContext,
 } from './ast.ts';
 
-function renderNativeControlNode(
-  ctx: FlutterBodyContext,
-  node: Extract<ViewNode, { kind: 'element' }>
-): Expr {
+function renderNativeControlNode(ctx: FlutterBodyContext): Expr {
   const { textCap, textCtrl, host, lowered } = ctx;
   const { fw } = ctx.lib;
   if (textCap && textCtrl) {
@@ -328,8 +325,6 @@ export function createFlutterViewRenderer(
     }
     if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
     const rules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
-    if (node.tag === 'native-control')
-      return styledWidget(node.style, rules, renderNativeControlNode(ctx, node), root);
     const restyled = styled || Boolean(node.style) || rules.length > 0;
     const flex = (tag: string) => (tag === 'div' || tag === 'section' ? 'Column' : 'Row');
     const collectItems = (child: ViewNode, cond: Expr | undefined): Expr[] => {
@@ -373,7 +368,10 @@ export function createFlutterViewRenderer(
         named('children', { kind: 'list', items: kids }),
       ]);
     };
-    const content: Expr = renderChildren(node.children, node.tag);
+    const content =
+      node.tag === 'native-control'
+        ? renderNativeControlNode(ctx)
+        : renderChildren(node.children, node.tag);
     let w: Expr = content;
     const matRules: readonly CapabilityUse<'material-rule'>[] =
       root && ctx.capOf('material')
@@ -392,6 +390,7 @@ export function createFlutterViewRenderer(
     } else {
       w = styledWidget(node.style, rules, w, root);
     }
+    if (node.tag === 'native-control') return w;
     if (root && controlLabel) {
       const disabled = node.disabled
         ? lowered.value(node.disabled)
