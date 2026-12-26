@@ -237,6 +237,9 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
     max-height: none;
   }
   [data-code-expanded='false']
+    [data-code-scroll-root][data-code-scroll-limit='preview']:not([data-code-scroll-ready])
+    .proto-previewer__code,
+  [data-code-expanded='false']
     [data-code-scroll-ready][data-code-scroll-limit='preview']
     [data-code-scroll-viewport] {
     max-height: 6rem;
@@ -281,6 +284,13 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
   }
   .code-panel__collapsed-guard[hidden] {
     display: none;
+  }
+  .proto-previewer
+    [data-site-control-family='liquid-glass']:is([data-code-toggle], [data-code-collapse]):not(
+      :focus-visible
+    ) {
+    outline: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    outline-offset: -1px;
   }
   .code-panel__collapse-bar {
     display: flex;

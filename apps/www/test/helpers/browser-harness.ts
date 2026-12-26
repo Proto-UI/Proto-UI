@@ -652,27 +652,16 @@ const RUNTIME_TABS_MARKERS =
   '[data-runtime-tabs-mount], [data-runtime-tabs-root], [data-runtime-tabs], [data-runtime-tab]';
 /** Keep matching local to the selected previewer; generic panels may contain demo Tabs. */
 function runtimeTabs(previewer: Locator, runtime?: RuntimeId): Locator {
-  const page = previewer.page();
-  const fixed = previewer.and(page.locator('[data-projection-mode="fixed-family"]'));
-  const generic = previewer.and(page.locator(':not([data-projection-mode="fixed-family"])'));
-  return fixed
-    .locator(
-      '[data-projection-scope][data-projection-state="ready"] [data-projection-control="runtime"][data-runtime-tabs] [role="tab"]'
-    )
-    .or(
-      generic.locator(
-        `[data-runtime-tabs-mount] [data-runtime-tabs-root] [data-runtime-tab${runtime ? `="${runtime}"` : ''}][role="tab"]`
-      )
-    );
+  return previewer.locator(
+    `[data-runtime-tabs-mount] [data-runtime-tabs-root] [data-runtime-tab${runtime ? `="${runtime}"` : ''}][role="tab"]`
+  );
 }
 
 /** Compatibility name: the keyboard entry anchor is the selected Runtime Tab or legacy Select. */
 export function runtimeSelectTrigger(previewer: Locator): Locator {
   const legacy = previewer
     .filter({ hasNot: previewer.page().locator(RUNTIME_TABS_MARKERS) })
-    .locator(
-      '[data-projection-control="runtime"] [role="combobox"], [data-adapter-select-root] [role="combobox"]'
-    );
+    .locator('[data-adapter-select-root] [role="combobox"]');
   return runtimeTabs(previewer).and(previewer.page().locator('[aria-selected="true"]')).or(legacy);
 }
 
@@ -752,58 +741,35 @@ async function waitForRuntimeAt(
       const root = roots[0]!;
       const hosts = root.querySelectorAll<HTMLElement>('.host');
       const host = hosts.length === 1 ? hosts[0] : null;
-      const scopes = host?.querySelectorAll<HTMLElement>('[data-projection-scope]') ?? [];
-      const scope = scopes.length === 1 ? scopes[0] : null;
-      const fixed = root.dataset.projectionMode === 'fixed-family';
-      const content = fixed ? scope?.querySelector<HTMLElement>('[data-projection-content]') : host;
-      if (!host || !content) return false;
-      if (fixed && (!scope || scope.dataset.projectionState !== 'ready')) return false;
-      const generation = scope?.closest<HTMLElement>('[data-projection-generation-state]');
-      if (fixed && generation && generation.dataset.projectionGenerationState !== 'active')
+      if (!host || host.querySelector('[data-projection-scope], [data-runtime-tabs-mount]'))
         return false;
-      if (!fixed && scopes.length) return false;
-
-      const tabsDeclared = root.querySelector(
-        '[data-runtime-tabs-mount], [data-runtime-tabs-root], [data-runtime-tabs], [data-runtime-tab]'
-      );
-      const controls = root.querySelectorAll<HTMLElement>(
-        fixed
-          ? '[data-projection-scope][data-projection-state="ready"] [data-projection-control="runtime"][data-runtime-tabs]'
-          : '[data-runtime-tabs-mount] [data-runtime-tabs-root]'
-      );
+      const content = host;
+      const mounts = root.querySelectorAll<HTMLElement>('[data-runtime-tabs-mount]');
       let control: HTMLElement | null = null;
       let trigger: HTMLElement | null = null;
-      if (tabsDeclared) {
+      if (mounts.length) {
+        if (mounts.length !== 1) return false;
+        const controls = mounts[0]!.querySelectorAll<HTMLElement>('[data-runtime-tabs-root]');
         if (controls.length !== 1) return false;
         control = controls[0]!;
         const selected = control.querySelectorAll<HTMLElement>(
-          fixed
-            ? '[role="tab"][aria-selected="true"]'
-            : '[data-runtime-tab][role="tab"][aria-selected="true"]'
+          '[data-runtime-tab][role="tab"][aria-selected="true"]'
         );
         if (selected.length !== 1) return false;
         trigger = selected[0]!;
-        if (
-          trigger.textContent?.trim() !== label ||
-          (!fixed && trigger.dataset.runtimeTab !== selectedRuntime)
-        )
+        if (trigger.textContent?.trim() !== label || trigger.dataset.runtimeTab !== selectedRuntime)
           return false;
-      } else if (fixed && root.dataset.projectionToolbar === 'false') {
-        // An explicitly toolbarless projection is driven by the real Header Select.
-      } else {
+        if (host.closest('[role="tabpanel"]')?.getAttribute('aria-labelledby') !== trigger.id)
+          return false;
+      } else if (root.querySelector('[data-adapter-select-root]')) {
         const legacy = root.querySelectorAll<HTMLElement>(
-          '[data-projection-control="runtime"] [role="combobox"], [data-adapter-select-root] [role="combobox"]'
+          '[data-adapter-select-root] [role="combobox"]'
         );
         if (legacy.length !== 1) return false;
         trigger = legacy[0]!;
-        control = trigger.closest<HTMLElement>(
-          '[data-projection-control="runtime"], [data-adapter-select-root]'
-        );
-        if (!fixed && control?.dataset.value !== selectedRuntime) return false;
+        control = trigger.closest<HTMLElement>('[data-adapter-select-root]');
+        if (control?.dataset.value !== selectedRuntime) return false;
       }
-      // Ready projected attributes describe the materialized scope; the public
-      // controller independently proves that this runtime was actually committed.
-      if (fixed && scope?.dataset.projectionRuntime !== selectedRuntime) return false;
       const committed = (
         root as HTMLElement & { __previewer__?: { getCurrentRuntime?: () => string | null } }
       ).__previewer__?.getCurrentRuntime?.();

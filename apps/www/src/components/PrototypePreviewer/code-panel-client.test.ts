@@ -1,3 +1,4 @@
+import * as scrollArea from './code-scroll-area-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readCopyText } from '../site-copy-client';
 import { createCopyController } from '../site-copy-controller';
@@ -61,6 +62,45 @@ describe('CodePanel client', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
+  });
+
+  it('enhances each code scroller once near the viewport and drops pending work on disposal', () => {
+    const enhance = vi.spyOn(scrollArea, 'enhanceCodeScrollArea').mockResolvedValue(undefined);
+    const callbacks: IntersectionObserverCallback[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        disconnect = disconnect;
+      }
+    );
+    try {
+      document.body.insertAdjacentHTML('beforeend', panelMarkup('second'));
+      const shells = document.querySelectorAll<HTMLElement>('[data-code-shell]');
+      for (const shell of shells)
+        shell.querySelector('[data-code-inner]')!.setAttribute('data-code-scroll-root', '');
+      initCodePanels(document);
+      const intersect = (index: number, isIntersecting: boolean) =>
+        callbacks[index]!(
+          [{ target: shells[index], isIntersecting } as IntersectionObserverEntry],
+          {} as IntersectionObserver
+        );
+      intersect(0, false);
+      expect(enhance).not.toHaveBeenCalled();
+      intersect(0, true);
+      intersect(0, true);
+      expect(enhance).toHaveBeenCalledWith(shells[0]);
+      document.dispatchEvent(new Event('astro:before-swap'));
+      intersect(1, true);
+      expect(enhance).toHaveBeenCalledTimes(1);
+      expect(disconnect).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('copies the exact raw source rather than highlighted text', async () => {
@@ -137,6 +177,40 @@ describe('CodePanel client', () => {
     refreshCodePanel(first);
     expect(first.dataset.codeExpanded).toBe('true');
     expect(second.dataset.codeExpanded).toBe('false');
+  });
+
+  it('measures the final collapsed height during a runtime change without finishing other animations', () => {
+    const shell = document.querySelector<HTMLElement>('[data-code-shell]')!;
+    setMeasurements(shell, { fullHeight: 244 });
+    const content = shell.querySelector<HTMLElement>('[data-code-content]')!;
+    content.insertAdjacentHTML(
+      'beforebegin',
+      '<div data-code-scroll-ready><div data-code-scroll-viewport></div></div>'
+    );
+    const viewport = shell.querySelector<HTMLElement>('[data-code-scroll-viewport]')!;
+    viewport.append(content);
+    let height = 244;
+    Object.defineProperties(viewport, {
+      clientHeight: { get: () => height },
+      scrollHeight: { value: 244 },
+    });
+    const other = vi.fn();
+    Object.defineProperty(viewport, 'getAnimations', {
+      value: () => [
+        {
+          transitionProperty: 'max-height',
+          finish: () => {
+            height = 96;
+          },
+        },
+        { transitionProperty: 'opacity', finish: other },
+      ],
+    });
+    shell.dataset.codeExpanded = 'true';
+    refreshCodePanel(shell, { reset: true });
+    expect(shell.dataset.codeExpanded).toBe('false');
+    expect(shell.dataset.codeCanCollapse).toBe('true');
+    expect(other).not.toHaveBeenCalled();
   });
 
   it('resets measurement after Previewer replaces highlighted code', () => {

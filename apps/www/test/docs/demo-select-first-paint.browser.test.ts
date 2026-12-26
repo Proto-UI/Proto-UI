@@ -87,8 +87,8 @@ type ClosedSelect = {
 
 async function readClosedSelect(previewer: Locator): Promise<ClosedSelect> {
   return previewer.evaluate((root) => {
-    const host = root.querySelector('[data-projection-content]') ?? root.querySelector('.host');
-    if (!host) throw new Error('The Select demo must render projected content.');
+    const host = root.querySelector('.host');
+    if (!host) throw new Error('The Select demo must render in its preview host.');
     const boundaries = host.querySelectorAll(
       '.pui-runtime-preview-surface[data-demo-ref="__website_runtime_preview_surface__"]'
     );

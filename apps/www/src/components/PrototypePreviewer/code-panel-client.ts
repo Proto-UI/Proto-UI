@@ -60,6 +60,13 @@ export function refreshCodePanel(shell: HTMLElement, options: RefreshCodePanelOp
     setExpanded(shell, false, true);
     // Runtime changes replace the pre, but keep the same viewport anatomy.
     if (scroller?.matches('[data-code-scroll-viewport]')) {
+      // Measure the new source against the collapsed viewport, even if the
+      // previous runtime was expanded when its highlighted code was replaced.
+      for (const animation of scroller.getAnimations?.() ?? []) {
+        if ('transitionProperty' in animation && animation.transitionProperty === 'max-height') {
+          animation.finish();
+        }
+      }
       scroller.scrollLeft = 0;
       scroller.scrollTop = 0;
     }
@@ -131,12 +138,14 @@ function initCodePanel(shell: HTMLElement): void {
       ? new view.ResizeObserver(scheduleRefresh)
       : null;
   if (panel) observer?.observe(panel);
+  let visibility: IntersectionObserver | undefined;
   const dispose = () => {
     if (!alive) return;
     alive = false;
     panels.delete(shell);
     delete shell.dataset.codePanelInit;
     observer?.disconnect();
+    visibility?.disconnect();
     removal.disconnect();
     view.cancelAnimationFrame(first);
     view.cancelAnimationFrame(second);
@@ -152,9 +161,26 @@ function initCodePanel(shell: HTMLElement): void {
   shell.ownerDocument.addEventListener('astro:before-swap', dispose);
   panels.set(shell, dispose);
   if (shell.querySelector('[data-code-scroll-root]')) {
-    void enhanceCodeScrollArea(shell).then(scheduleRefresh, () => {
-      // An unavailable enhancement leaves the original native source usable.
-    });
+    // Large docs pages include many hidden framework files. Keep their native
+    // source readable without blocking the interactive preview on every scrollbar.
+    const enhance = () => {
+      void enhanceCodeScrollArea(shell).then(scheduleRefresh, () => {
+        // An unavailable enhancement leaves the original native source usable.
+      });
+    };
+    if (typeof view.IntersectionObserver === 'undefined') enhance();
+    else {
+      visibility = new view.IntersectionObserver(
+        (entries) => {
+          if (!alive || !visibility || !entries.some((entry) => entry.isIntersecting)) return;
+          visibility.disconnect();
+          visibility = undefined;
+          enhance();
+        },
+        { rootMargin: '360px 0px' }
+      );
+      visibility.observe(shell);
+    }
   }
   scheduleRefresh();
 }
