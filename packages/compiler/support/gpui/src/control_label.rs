@@ -248,7 +248,19 @@ impl<E: Element> Element for Associated<E> {
     /// known here even when the label comes later in the tree.
     fn write_a11y_info(&self, node: &mut ak::Node) {
         self.element.write_a11y_info(node);
-        let reference = self.binding.as_ref().filter(|_| self.names);
+        let reference = self.binding.as_ref().filter(|_| {
+            if !self.names || !node.labelled_by().is_empty() {
+                return false;
+            }
+            // TextControlA11y resolves the editor's labelledBy into its label. Unlike
+            // a button's content-derived name, that explicit name takes precedence.
+            match node.role() {
+                ak::Role::TextInput | ak::Role::MultilineTextInput | ak::Role::SearchInput => {
+                    node.label().is_none_or(str::is_empty)
+                }
+                _ => true,
+            }
+        });
         if let Some(name) = reference.and_then(|(reference, _)| reference.name()) {
             node.set_label(name.to_string());
         }
