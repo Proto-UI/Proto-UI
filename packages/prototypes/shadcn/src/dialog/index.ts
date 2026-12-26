@@ -2,7 +2,7 @@ import type { Prototype } from '@proto.ui/core';
 import type { ShadcnStyleProps } from '../style-scope';
 import dialogCloseProto from './close.proto';
 import dialogContent from './content.proto';
-import dialogCloseIcon from './close-icon.proto';
+import dialogCloseIconProto from './close-icon.proto';
 import dialogDescriptionProto from './description.proto';
 import dialogMask from './overlay.proto';
 import dialogRoot from './root.proto';
@@ -46,6 +46,8 @@ export type {
 } from './types';
 
 const dialogClose = dialogCloseProto as Prototype<ShadcnDialogCloseProps, ShadcnDialogCloseExposes>;
+const dialogCloseIcon: Prototype<ShadcnDialogCloseProps, ShadcnDialogCloseExposes> =
+  dialogCloseIconProto as Prototype<ShadcnDialogCloseProps, ShadcnDialogCloseExposes>;
 const dialogTrigger = dialogTriggerProto as Prototype<
   ShadcnDialogTriggerProps,
   ShadcnDialogTriggerExposes
@@ -77,7 +79,7 @@ export { default as shadcnDialogContent } from './content.proto';
 export { dialogTitle as shadcnDialogTitle };
 export { dialogDescription as shadcnDialogDescription };
 export { dialogClose as shadcnDialogClose };
-export { default as shadcnDialogCloseIcon } from './close-icon.proto';
+export { dialogCloseIcon as shadcnDialogCloseIcon };
 export { dialogHeader as shadcnDialogHeader };
 export { dialogFooter as shadcnDialogFooter };
 export { default as componentPreset, shadcnDialogComponentPreset } from './preset';

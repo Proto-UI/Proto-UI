@@ -1,22 +1,21 @@
-import { definePrototype } from '@proto.ui/core';
-import { asDrawerClose, type DrawerCloseExposes } from '@proto.ui/prototypes-base/drawer';
-import { setupPanelCommand } from '../glass-command';
-import type { DrawerCloseProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDrawerClose } from '@proto.ui/prototypes-base/drawer/close/proto';
+import { setupPanelCommand04 } from '../popover/command-paint';
 
-export default definePrototype<DrawerCloseProps, DrawerCloseExposes>({
+const drawerClose = definePrototype({
   name: 'liquid-glass-drawer-close',
   setup(def) {
-    const behavior = asDrawerClose();
-    const state = behavior.getState!;
-    setupPanelCommand(
-      def,
-      {
-        pressed: state('pressed')!,
-        disabled: state('disabled')!,
-        focusVisible: state('focusVisible')!,
+    const props = def.props.define({
+      variant: {
+        type: 'enum',
+        options: ['regular', 'prominent'],
+        default: 'regular',
+        empty: 'fallback',
       },
-      { prop: 'variant' }
-    );
-    return behavior.render;
+    });
+    setupPanelCommand04(def, asDrawerClose(), props.variant);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerClose;

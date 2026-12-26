@@ -1,30 +1,21 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asDialogTrigger,
-  type DialogTriggerProps,
-  type DialogTriggerExposes,
-} from '@proto.ui/prototypes-base/dialog';
-import { setupGlassCommand } from '../glass-command';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDialogTrigger } from '@proto.ui/prototypes-base/dialog/authoring';
+import { setupGlassTrigger } from '../popover/command-paint';
 
-export type LiquidGlassDialogTriggerProps = DialogTriggerProps & {
-  prominence?: 'regular' | 'prominent';
-  /** Auto enhances only when all live preference/support inputs are affirmative. */
-  material?: 'auto' | 'opaque';
-};
-
-export default definePrototype<LiquidGlassDialogTriggerProps, DialogTriggerExposes>({
+const dialogTrigger = definePrototype({
   name: 'liquid-glass-dialog-trigger',
   setup(def) {
-    const behavior = asDialogTrigger();
-    const state = behavior.getState!;
-    setupGlassCommand(
-      def,
-      {
-        pressed: state('pressed')!,
-        disabled: state('disabled')!,
-        focusVisible: state('focusVisible')!,
+    const props = def.props.define({
+      prominence: {
+        type: 'enum',
+        options: ['regular', 'prominent'],
+        default: 'regular',
+        empty: 'fallback',
       },
-      'prominence'
-    );
+    });
+    setupGlassTrigger(def, asDialogTrigger(), props.prominence);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dialogTrigger;

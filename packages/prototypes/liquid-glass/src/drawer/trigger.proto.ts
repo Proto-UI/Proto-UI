@@ -1,22 +1,21 @@
-import { definePrototype } from '@proto.ui/core';
-import { asDrawerTrigger, type DrawerTriggerExposes } from '@proto.ui/prototypes-base/drawer';
-import { setupGlassCommand } from '../glass-command';
-import type { DrawerTriggerProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDrawerTrigger } from '@proto.ui/prototypes-base/drawer/trigger/proto';
+import { setupGlassTrigger } from '../popover/command-paint';
 
-export default definePrototype<DrawerTriggerProps, DrawerTriggerExposes>({
+const drawerTrigger = definePrototype({
   name: 'liquid-glass-drawer-trigger',
   setup(def) {
-    const behavior = asDrawerTrigger();
-    const state = behavior.getState!;
-    setupGlassCommand(
-      def,
-      {
-        pressed: state('pressed')!,
-        disabled: state('disabled')!,
-        focusVisible: state('focusVisible')!,
+    const props = def.props.define({
+      variant: {
+        type: 'enum',
+        options: ['regular', 'prominent'],
+        default: 'regular',
+        empty: 'fallback',
       },
-      'variant'
-    );
-    return behavior.render;
+    });
+    setupGlassTrigger(def, asDrawerTrigger(), props.variant);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerTrigger;

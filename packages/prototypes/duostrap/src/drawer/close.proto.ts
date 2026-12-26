@@ -1,18 +1,13 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asDrawerClose,
-  type DrawerCloseProps,
-  type DrawerCloseExposes,
-} from '@proto.ui/prototypes-base/drawer';
-import { setupButtonVisual } from '../button/visual';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDrawerClose } from '@proto.ui/prototypes-base/drawer/close/proto';
+import { setupDrawerCommandPaint } from './command-paint';
 
-export default definePrototype<DrawerCloseProps, DrawerCloseExposes>({
+const drawerClose = definePrototype({
   name: 'duostrap-drawer-close',
   setup(def) {
-    const behavior = asDrawerClose();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('[duostrap-drawer-close] Base state handles required.');
-    setupButtonVisual(def, state);
-    return behavior.render;
+    setupDrawerCommandPaint(def, asDrawerClose());
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerClose;
