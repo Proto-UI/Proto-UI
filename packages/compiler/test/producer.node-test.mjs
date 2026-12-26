@@ -1395,7 +1395,7 @@ test('live child aliases skip erased exports and occupied component ids', async 
     'impl.ts',
     `import { definePrototype } from '@proto.ui/core/authoring';
     const Panel_1 = definePrototype({ name: 'first', setup: () => view => view.el('i', {}, []) });
-    export const Leaf = definePrototype({ name: 'second', setup: () => view => view.el('b', {}, []) });
+    export const Leaf = definePrototype({ name: 'second', setup: () => view => view.el('span', {}, []) });
     export default definePrototype({ name: 'owner', setup() {
       return view => view.el('div', {}, [
         view.child(Panel_1, { key: 'first', props: {} }),
