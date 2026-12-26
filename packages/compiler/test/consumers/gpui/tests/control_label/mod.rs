@@ -188,6 +188,7 @@ fn a_label_names_a_root_that_declares_no_role() {
 
 #[test]
 fn an_editor_prefers_its_resolved_name_and_falls_back_to_the_associated_label() {
+    use super::text_control::find_a11y_node;
     use generated_gpui_consumer::official_input::{ContextScope, Part, PartProps};
     use proto_ui_gpui_support::text_control::TextInputHost;
 
@@ -214,15 +215,18 @@ fn an_editor_prefers_its_resolved_name_and_falls_back_to_the_associated_label() 
         button: Some(input.clone().into()),
     });
     let mut ui = VisualTestContext::from_window(window.into(), &cx);
-    assert_eq!(reported_name(&mut ui, &input).as_deref(), Some("Account"));
+    // 编辑器返回 AnyElement，实际的 TextInput 节点在窗口的可访问性树中。
+    ui.simulate_accessibility_activation();
+    ui.update(|window, _| window.activate_window());
+    assert_eq!(find_a11y_node(&mut ui, "TextInput")["label"], "Account");
 
     props.labelledBy = None;
     input.update(&mut ui, |view, cx| view.set_props(props.clone(), cx));
-    assert_eq!(reported_name(&mut ui, &input).as_deref(), Some("Alerts"));
+    assert_eq!(find_a11y_node(&mut ui, "TextInput")["label"], "Alerts");
 
     props.labelledBy = Some(Some("title".into()));
     input.update(&mut ui, |view, cx| view.set_props(props, cx));
-    assert_eq!(reported_name(&mut ui, &input).as_deref(), Some("Account"));
+    assert_eq!(find_a11y_node(&mut ui, "TextInput")["label"], "Account");
     drop((ui, input));
     cx.quit();
 }
