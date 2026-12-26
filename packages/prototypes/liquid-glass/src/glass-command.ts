@@ -191,7 +191,7 @@ export function setupGlassCommand(
 /** 面板内的操作沿用 Base 的 pressed 和 disabled 状态，面板继续独立处理整体微膨。 */
 export function setupPanelCommand(
   def: DefHandle<any, any>,
-  { pressed, disabled, focusVisible }: CommandState,
+  { pressed, disabled, focusVisible }: Required<GlassCommandState>,
   {
     prop,
     roles = ['regular', 'prominent'],
