@@ -37,12 +37,10 @@ export function setupCheckboxGroupItem(def: Definition, all: boolean): CheckboxG
   const context = def.context.consumeOptional(CHECKBOX_GROUP_CONTEXT);
   const sync = def.action('syncGroupItem', (run) => {
     const group = run.get(context);
-    run.set(
-      checked,
-      group.kind === 'some' &&
-        (all ? group.value.checked : list.contains(group.value.value, run.get(props.value)))
-    );
-    run.set(indeterminate, all && group.kind === 'some' && group.value.indeterminate);
+    const selected = group.kind === 'some' ? group.value.value : [];
+    const allChecked = group.kind === 'some' && group.value.checked;
+    run.set(checked, all ? allChecked : list.contains(selected, run.get(props.value)));
+    run.set(indeterminate, group.kind === 'some' && group.value.indeterminate && all);
     run.set(disabled, run.get(props.disabled) || (group.kind === 'some' && group.value.disabled));
     run.set(readOnly, group.kind === 'some' && group.value.readOnly);
   });
