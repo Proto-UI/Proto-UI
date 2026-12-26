@@ -381,6 +381,29 @@ const openShared = ({ files = {}, options = {} } = {}) =>
 const declarations = (program) => program.getSourceFile(AUTHORING_DECLARATIONS);
 const codes = (program) => analyzeProtoProgram(program).diagnostics.map((d) => d.code);
 
+test('one target cannot mutate the diagnostics, closure or eligibility of another', () => {
+  const invalid = path.join(repoRoot, 'invalid-condition.ts');
+  const program = openShared({ files: { [invalid]: 'export {}; if (1) {}' } });
+  const react = analyzeProtoProgram(program, { target: 'react' });
+  const diagnostic = react.diagnostics.find((d) => d.code === 'PUI_BOOL_CONDITION');
+  assert.ok(diagnostic?.location);
+  assert.throws(() => {
+    diagnostic.location.line = 99;
+  }, TypeError);
+  assert.throws(() => {
+    react.sourceClosure.rootNames.pop();
+  }, TypeError);
+  assert.throws(() => {
+    react.targets.gpui.compilable = true;
+  }, TypeError);
+
+  const gpui = analyzeProtoProgram(program, { target: 'gpui' });
+  assert.equal(gpui.diagnostics.find((d) => d.code === 'PUI_BOOL_CONDITION').location.line, 1);
+  assert.deepEqual(gpui.sourceClosure.rootNames, [invalid, sharedEntry].sort());
+  assert.deepEqual(gpui.targets.gpui, { compilable: false, reason: 'source-invalid' });
+  assert.notEqual(gpui.analysisConfigurationHash, react.analysisConfigurationHash);
+});
+
 test('Programs share a parsed compiler declaration only for the same text and parse options', () => {
   const first = openShared();
   assert.deepEqual(codes(first), []);
