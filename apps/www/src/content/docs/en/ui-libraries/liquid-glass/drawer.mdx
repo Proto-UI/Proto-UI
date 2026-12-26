@@ -51,7 +51,7 @@ DrawerRoot
 
 - **No glass-on-glass stacking**: `Content` and page-level `Trigger` declare v2 Liquid Glass material, while interior controls (`Close`, `Header`, `Footer`) remain clean non-glass surfaces inside the sheet.
 - **Prominence and fallbacks**: Use `variant="regular" | "prominent"` on `Trigger` and `Close` to separate primary from secondary actions. Pass `material="opaque"` on `Content` or `Trigger` to opt into the solid fallback, which also activates automatically under reduced transparency or unsupported hosts.
-- **Motion and snapping**: `Content` animates smoothly over 320ms enter / 240ms leave (respecting `prefers-reduced-motion`) over a soft `bg-black/30` scrim. Pass `(0, 1]` fractions in `snapPoints` on `Content` for multi-stop dragging and arrow-key resizing.
+- `Content` slides in and out over 500 ms by default. `Mask` fades with the panel and dims the light theme with 20% black. Reduced motion skips the animation. Pass fractions in `(0, 1]` to `snapPoints` on `Content` to resize the sheet by dragging the handle or pressing the arrow keys.
 - **Held state**: The sheet grows by 0.87 % while a finger holds the sheet or its `Handle`, as Apple's does. Reduced motion stops this.
 
 ## Examples
@@ -126,8 +126,8 @@ Exposes `open`, `snapPoint`, `dragging`, `dragProgress`, `offsetPercentage`, `ex
     },
     { name: 'dragDismissible', type: 'boolean', default: 'true' },
     { name: 'dragDismissThreshold', type: 'number', default: '0.25' },
-    { name: 'enterDuration', type: 'number', default: '320' },
-    { name: 'leaveDuration', type: 'number', default: '240' },
+    { name: 'enterDuration', type: 'number', default: '500' },
+    { name: 'leaveDuration', type: 'number', default: '500' },
   ]}
 />
 
@@ -141,7 +141,7 @@ Exposes `open`, `snapPoint`, `dragging`, `dragProgress`, `offsetPercentage`, `ex
     { name: 'Trigger / Close.disabled', type: 'boolean', default: 'false' },
     { name: 'Close.variant', type: "'regular' | 'prominent'", default: "'regular'" },
     { name: 'Mask.passthrough', type: 'boolean', default: 'false' },
-    { name: 'Mask.enterDuration / leaveDuration', type: 'number', default: '240 / 200' },
+    { name: 'Mask.enterDuration / leaveDuration', type: 'number', default: '500 / 500' },
     { name: 'Handle.disabled', type: 'boolean', default: 'false' },
     { name: 'Handle.a11yLabel', type: 'string', default: "'Resize drawer'" },
   ]}

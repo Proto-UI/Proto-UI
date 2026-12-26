@@ -42,13 +42,14 @@ const entries = (Object.keys(SITE_LINK_ICONS) as SiteLinkIcon[]).map((icon) => (
 }
 
 <script>
-  import { initSiteNativeControls } from '../site-native-controls';
+  import { enhanceDocumentation } from '../docs-preview-startup';
   let release = () => {};
-  const initialize = () => {
-    release();
-    release = initSiteNativeControls(document, { progressive: true });
-  };
-  initialize();
-  document.addEventListener('astro:page-load', initialize);
+  enhanceDocumentation(document, async () => {
+    const { initSiteNativeControls } = await import('../site-native-controls');
+    return (doc) => {
+      release();
+      release = initSiteNativeControls(doc, { progressive: true });
+    };
+  });
   document.addEventListener('astro:before-swap', () => release());
 </script>

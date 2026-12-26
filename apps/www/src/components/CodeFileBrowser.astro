@@ -208,9 +208,11 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
   set:html={'<style>@layer base { [data-code-file-browser] [data-code-file-panel][hidden] { display:block!important; } } [data-code-file-browser], [data-code-file-browser] [data-code-file-source] { height:auto!important; } [data-code-file-browser] [data-code-file-source] { --code-file-panel-height:auto; --code-file-panel-max-height:none; } [data-code-file-browser] [data-code-files] { max-height:13rem; } [data-code-file-browser] [data-code-files-toggle] { display:none!important; }</style>'}
 />
 <script>
-  import { initCodeFileBrowsers } from './code-file-browser-client';
-  initCodeFileBrowsers(document);
-  document.addEventListener('astro:page-load', () => initCodeFileBrowsers(document));
+  import { enhanceDocumentation } from './docs-preview-startup';
+  enhanceDocumentation(
+    document,
+    async () => (await import('./code-file-browser-client')).initCodeFileBrowsers
+  );
 </script>
 <style>
   .code-file-browser {

@@ -1,3 +1,14 @@
 [data-material-overlay-mount]:empty {
   opacity: 0;
 }
+
+/* 标签栏本身保留横向滚动。视口示例的面板挂载点需要完整的可见范围。 */
+.proto-previewer .proto-previewer__runtime-tabs:has([data-viewport-backdrop]) {
+  overflow: visible;
+}
+
+/* 只在视口画布可见时把这条层叠上下文链抬到粘性导航之上。 */
+:is(.docs-shell, .main-pane, [data-material-scene]):has([data-viewport-canvas]:not([hidden])) {
+  position: relative;
+  z-index: 11000;
+}

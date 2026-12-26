@@ -1,4 +1,5 @@
 import { PREFERRED_ADAPTER_KEY } from './adapter-preference-key';
+import { deferUntilFirstPreviewPaint } from './docs-preview-startup';
 import { headerButtonProps, headerIconButtonLayout } from './site-header-control-recipes';
 import { bindSiteSelectDismissal } from './site-select-dismissal';
 import {
@@ -527,6 +528,19 @@ export function initSiteControls(root: ParentNode = document): void {
   if (root instanceof HTMLElement && root.matches(siteButtonSelector)) seed(root);
   root.querySelectorAll<HTMLElement>(siteButtonSelector).forEach(seed);
 
+  // 页头的多个入口共享一次整族升级。预览器自己创建的局部 Select 仍同步初始化。
+  if (root instanceof Document && deferUntilFirstPreviewPaint(root, initSiteSelects)) return;
+  if (
+    root instanceof HTMLElement &&
+    root.isConnected &&
+    root.matches('[data-docs-site-header]') &&
+    deferUntilFirstPreviewPaint(root.ownerDocument, initSiteSelects)
+  )
+    return;
+  initSiteSelects(root);
+}
+
+function initSiteSelects(root: ParentNode): void {
   for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
     const selector = `wc-${family}-select-root[data-site-select-root]`;
     const self = root instanceof HTMLElement && root.matches(selector);

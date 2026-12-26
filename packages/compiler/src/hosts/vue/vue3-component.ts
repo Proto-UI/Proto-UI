@@ -46,6 +46,36 @@ export function vueInputFrame(
   };
 }
 
+function vue3PropPresence({
+  names,
+  vue,
+  hasOwner,
+  fallbackSource,
+  beforeUpdateGeometry,
+}: VueHostState) {
+  if (!fallbackSource) return [];
+  const { raw, tick, instance } = fallbackSource;
+  const current = variable(instance.text, call(vue('getCurrentInstance')));
+  if (!hasOwner) return [current];
+  const last = id(names.take('$lastVnodeProps'));
+  const next = id(names.take('$nextVnodeProps'));
+  beforeUpdateGeometry.unshift(
+    variable(next.text, raw),
+    f.createIfStatement(
+      f.createStrictInequality(next, last),
+      block([
+        stmt(f.createAssignment(last, next)),
+        stmt(f.createPostfixIncrement(member(tick, 'value'))),
+      ])
+    )
+  );
+  return [
+    current,
+    variable(last.text, raw, undefined, true),
+    variable(tick.text, call(vue('shallowRef'), [f.createNumericLiteral(0)])),
+  ];
+}
+
 export function assembleVue3Module(
   state: VueHostState,
   prepared: VuePreparedModule,
@@ -74,8 +104,6 @@ export function assembleVue3Module(
     usesWindowSlot,
     refreshTickRef,
     renderSteps,
-    vueInst,
-    propTick,
     anatomyProvides,
   } = state;
   const {
@@ -193,36 +221,8 @@ export function assembleVue3Module(
   if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
   const params = [param(props)];
 
-  let lastVnodeProps: ts.Identifier | undefined;
-  const vnodePropsExpr = () =>
-    f.createPropertyAccessChain(
-      f.createPropertyAccessChain(vueInst!, f.createToken(ts.SyntaxKind.QuestionDotToken), 'vnode'),
-      undefined,
-      'props'
-    );
-  if (vueInst && propTick) {
-    lastVnodeProps = id(names.take('$lastVnodeProps'));
-    const nextVnodeProps = id(names.take('$nextVnodeProps'));
-    beforeUpdateGeometry.unshift(
-      variable(nextVnodeProps.text, vnodePropsExpr()),
-      f.createIfStatement(
-        f.createStrictInequality(nextVnodeProps, lastVnodeProps),
-        block([
-          stmt(f.createAssignment(lastVnodeProps, nextVnodeProps)),
-          stmt(f.createPostfixIncrement(member(propTick, 'value'))),
-        ])
-      )
-    );
-  }
-
   const setupBody: ts.Statement[] = [
-    ...(vueInst ? [variable(vueInst.text, call(vue('getCurrentInstance')))] : []),
-    ...(vueInst && propTick && lastVnodeProps
-      ? [
-          variable(lastVnodeProps.text, vnodePropsExpr(), undefined, true),
-          variable(propTick.text, call(vue('shallowRef'), [f.createNumericLiteral(0)])),
-        ]
-      : []),
+    ...vue3PropPresence(state),
     ...(frame?.setup ?? []),
     ...activity,
     ...body,

@@ -1,27 +1,21 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asAlertDialogTrigger,
-  type AlertDialogTriggerExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
-import { setupGlassCommand } from '../glass-command';
-import type { LiquidGlassAlertDialogTriggerProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asAlertDialogTrigger } from '@proto.ui/prototypes-base/alert-dialog/authoring';
+import { setupGlassTrigger } from '../popover/command-paint';
 
-export default definePrototype<LiquidGlassAlertDialogTriggerProps, AlertDialogTriggerExposes>({
+const alertDialogTrigger = definePrototype({
   name: 'liquid-glass-alert-dialog-trigger',
-  modules: asAlertDialogTrigger.modules,
   setup(def) {
-    const behavior = asAlertDialogTrigger();
-    const state = behavior.getState!;
-    setupGlassCommand(
-      def,
-      {
-        pressed: state('pressed')!,
-        disabled: state('disabled')!,
-        focusVisible: state('focusVisible')!,
+    const props = def.props.define({
+      variant: {
+        type: 'enum',
+        options: ['regular', 'prominent', 'destructive'],
+        default: 'regular',
+        empty: 'fallback',
       },
-      'variant',
-      ['regular', 'prominent', 'destructive']
-    );
-    return behavior.render;
+    });
+    setupGlassTrigger(def, asAlertDialogTrigger(), props.variant);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogTrigger;

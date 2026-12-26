@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { enhanceDocumentation } from './docs-preview-startup';
 import { initInstallCommandCards } from './install-command-card-client';
 
 function fixture(id: string, tag = 'wc-shadcn-button'): HTMLElement {
@@ -22,16 +23,18 @@ afterEach(() => {
 });
 
 describe('InstallCommandCard navigation lifetime', () => {
-  it('initializes new cards after navigation and ignores retired controls', () => {
+  it('initializes new cards after navigation and ignores retired controls', async () => {
     const first = fixture('before');
-    initInstallCommandCards(document);
+    enhanceDocumentation(document, async () => initInstallCommandCards);
+    await vi.waitFor(() => expect(first.dataset.installCommandInit).toBe('1'));
     const oldTab = first.querySelector<HTMLElement>('[data-manager-tab="pnpm"]')!;
     oldTab.dispatchEvent(new CustomEvent('click', { bubbles: true }));
     expect(first.dataset.activeManager).toBe('pnpm');
     document.dispatchEvent(new Event('astro:before-swap'));
     first.remove();
     const next = fixture('after');
-    initInstallCommandCards(document);
+    document.dispatchEvent(new Event('astro:page-load'));
+    await vi.waitFor(() => expect(next.dataset.installCommandInit).toBe('1'));
     const newTab = next.querySelector<HTMLElement>('[data-manager-tab="pnpm"]')!;
     newTab.dispatchEvent(new CustomEvent('click', { bubbles: true }));
     expect(next.dataset.activeManager).toBe('pnpm');

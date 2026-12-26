@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Drawer 将功能性液态玻璃材质、微弱内描边高光与柔和遮罩应用于四边缘滑出的模态抽屉面板，支持内容自适应高度、长内容滚动、多档位吸附以及不透明材质回退。
+Liquid Glass Drawer 可从屏幕四边滑入。宿主提供可读取的应用背景时，面板以液态玻璃呈现背景色彩与边缘高光。抽屉支持内容自适应高度、长内容滚动、多档位吸附以及不透明材质回退。
 
 ## 预览
 
@@ -50,8 +50,8 @@ DrawerRoot
 ```
 
 - **单层玻璃原则**：`Content` 与页面上的 `Trigger` 声明 v2 液态玻璃材质；位于玻璃面板内部的 `Close`、`Header`、`Footer` 均保持非玻璃表面，避免玻璃叠玻璃。
-- **层级与回退**：`Trigger` 与 `Close` 支持 `variant="regular" | "prominent"` 区分主次操作；在 `Content` 或 `Trigger` 上传入 `material="opaque"` 可显式切换为不透明回退外观，系统开启降低透明度或减少动态效果偏好时也会自动平滑降级。
-- **动效与吸附**：`Content` 采用 320ms 展开 / 240ms 收起缓动，`Mask` 使用 30% 柔和暗色遮罩保留背景通透感；传入 `(0, 1]` 比例数组 `snapPoints` 即可启用多档拖拽与键盘方向键调节。
+- `Trigger` 与 `Close` 支持用 `variant="regular" | "prominent"` 区分主次操作。为 `Content` 或 `Trigger` 传入 `material="opaque"` 可指定不透明外观。开启降低透明度或宿主无法提供可用背景时，组件也会回退到不透明外观。
+- `Content` 默认用 500 ms 滑入或滑出，`Mask` 同步淡入淡出。浅色主题下遮罩为 20% 黑色。开启减弱动态效果后跳过动画。将 `(0, 1]` 内的比例数组传给 `snapPoints` 即可拖动抓手或用方向键切换档位。
 - **按住状态**：手指按住面板或 `Handle` 抓手时，面板放大 0.87%，与 Apple 一致。开启减弱动态效果后不放大。
 
 ## 示例
@@ -125,8 +125,8 @@ DrawerRoot
     },
     { name: 'dragDismissible', type: 'boolean', default: 'true' },
     { name: 'dragDismissThreshold', type: 'number', default: '0.25' },
-    { name: 'enterDuration', type: 'number', default: '320' },
-    { name: 'leaveDuration', type: 'number', default: '240' },
+    { name: 'enterDuration', type: 'number', default: '500' },
+    { name: 'leaveDuration', type: 'number', default: '500' },
   ]}
 />
 
@@ -140,7 +140,7 @@ DrawerRoot
     { name: 'Trigger / Close.disabled', type: 'boolean', default: 'false' },
     { name: 'Close.variant', type: "'regular' | 'prominent'", default: "'regular'" },
     { name: 'Mask.passthrough', type: 'boolean', default: 'false' },
-    { name: 'Mask.enterDuration / leaveDuration', type: 'number', default: '240 / 200' },
+    { name: 'Mask.enterDuration / leaveDuration', type: 'number', default: '500 / 500' },
     { name: 'Handle.disabled', type: 'boolean', default: 'false' },
     { name: 'Handle.a11yLabel', type: 'string', default: "'Resize drawer'" },
   ]}
