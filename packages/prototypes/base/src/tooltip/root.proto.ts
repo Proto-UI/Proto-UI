@@ -221,11 +221,15 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   };
 
   // A Content that leaves without its own pointer leave still gives its hover
-  // back to Root before the part leaves the anatomy domain.
+  // back to Root before the part leaves the anatomy domain. A keyed replacement
+  // changes the content part identity while keeping the list non-empty, so clear
+  // an owner whose part is no longer among the current content parts.
   def.anatomy.subscribeParts(TOOLTIP_FAMILY, 'content', (run, parts) => {
-    if (disposed || parts.length > 0) return;
+    if (disposed) return;
     const current: TooltipContextValue = run.context.read(TOOLTIP_CONTEXT);
     if (!current.contentHovered && current.contentInteractionOwner == null) return;
+    const owner = current.contentInteractionOwner;
+    if (owner != null && parts.some((part) => part.id === owner)) return;
     const wasActive = current.contentHovered;
     run.context.update(TOOLTIP_CONTEXT, {
       ...current,

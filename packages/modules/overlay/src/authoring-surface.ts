@@ -203,10 +203,11 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         (read) => {
           const reduced =
             reducedMotion !== undefined && host.resolve(read, reducedMotion) === 'reduce';
+          const rawDuration =
+            options.duration === undefined ? 0 : host.resolve(read, options.duration);
           return {
             present: Boolean(host.resolve(read, options.present)),
-            duration:
-              reduced || options.duration === undefined ? 0 : host.resolve(read, options.duration),
+            duration: rawDuration < 0 ? rawDuration : reduced ? 0 : rawDuration,
           };
         },
         (next) => {

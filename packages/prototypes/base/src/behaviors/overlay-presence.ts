@@ -1,11 +1,16 @@
-import type { Definition, DerivedHandle, PresenceSample } from '@proto.ui/core/authoring';
+import type {
+  Definition,
+  DerivedHandle,
+  PresenceSample,
+  StateHandle,
+} from '@proto.ui/core/authoring';
 import type { TransitionState } from '../transition/types';
 
 /** How long a layer enters and leaves, in milliseconds, or as long as its `def.view.motion`. */
 export type OverlayTiming = { enterDuration: number; leaveDuration: number } | { until: 'motion' };
 
 export type OverlayPresence = {
-  transitionState: DerivedHandle<TransitionState>;
+  transitionState: DerivedHandle<TransitionState> | StateHandle<TransitionState>;
   /** The view is there, and has not left yet. */
   isPresent: DerivedHandle<boolean>;
 };
@@ -29,12 +34,22 @@ export function setupOverlayPresence(
   const still = def.state.define<boolean>('openFromStart', {
     initialize: (read) => read.get(open) && !read.get(props.appear),
   });
-  const state = def.state.define<TransitionState>('phase', {
-    initialize: (read) => (read.get(open) && !read.get(props.appear) ? 'entered' : 'closed'),
+  const transitionState = def.state.define<TransitionState>('transitionState', {
+    // Seed a literal so bridge inference classifies the exposed state as a string
+    // state; the initializer dry-run cannot resolve the context-derived `open`, and
+    // a failed dry-run falls back to a boolean bridge state (publishing an empty
+    // data-transition-state attribute on Web Components).
+    initialize: () => 'closed',
   });
+  const syncInitialPhase = def.action('syncInitialPhase', (run) => {
+    if (run.get(open) && !run.get(props.appear)) run.set(transitionState, 'entered');
+  });
+  def.lifecycle.onCreated(syncInitialPhase);
   const sample = def.action<[PresenceSample], void>('phaseChanged', (run, sampleArg) => {
     const phase = sampleArg.phase;
-    if (run.get(still) && phase !== 'unmounting') {
+    // `absent` is a real terminal transition: an initially-open part closed before
+    // its first mount must clear the latch and settle closed instead of returning.
+    if (run.get(still) && phase !== 'unmounting' && phase !== 'absent') {
       if (phase === 'present') run.set(still, false);
       return;
     }
@@ -47,8 +62,8 @@ export function setupOverlayPresence(
           : phase === 'unmounting'
             ? 'leaving'
             : 'closed';
-    if (run.get(state) === next) return;
-    run.set(state, next);
+    if (run.get(transitionState) === next) return;
+    run.set(transitionState, next);
     if (phase === 'mounting') run.emit(events.beforeEnter, undefined);
     if (phase === 'present') run.emit(events.afterEnter, undefined);
     if (phase === 'unmounting') run.emit(events.beforeLeave, undefined);
@@ -56,7 +71,7 @@ export function setupOverlayPresence(
   });
   const resetOnUnmount = def.action('resetOnUnmount', (run) => {
     run.set(still, false);
-    if (run.get(state) !== 'closed') run.set(state, 'closed');
+    if (run.get(transitionState) !== 'closed') run.set(transitionState, 'closed');
   });
   if ('until' in timing) {
     def.lifecycle.onUnmounted(resetOnUnmount);
@@ -67,14 +82,17 @@ export function setupOverlayPresence(
       leaveDuration: { type: 'number', default: timing.leaveDuration, empty: 'fallback' },
     });
     const duration = def.derive<number>('phaseDuration', (read) => {
-      if (read.get(still)) return 0;
-      return read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
+      if (read.get(still)) return -1;
+      const ms = read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
+      return ms <= 0 ? -1 : ms;
     });
     def.lifecycle.onUnmounted(resetOnUnmount);
     def.view.presence({ present: open, mode: 'transition', duration, onSample: sample });
   }
-  const transitionState = def.derive<TransitionState>('transitionState', (read) => read.get(state));
-  const isPresent = def.derive<boolean>('isPresent', (read) => read.get(state) !== 'closed');
+  const isPresent = def.derive<boolean>(
+    'isPresent',
+    (read) => read.get(transitionState) !== 'closed'
+  );
   def.expose.state('transitionState', transitionState);
   def.expose.state('isPresent', isPresent);
   return { transitionState, isPresent };
@@ -102,12 +120,20 @@ export function setupOverlayPresenceWithInstant(
   const still = def.state.define<boolean>('openFromStart', {
     initialize: (read) => read.get(open) && !read.get(props.appear),
   });
-  const state = def.state.define<TransitionState>('phase', {
-    initialize: (read) => (read.get(open) && !read.get(props.appear) ? 'entered' : 'closed'),
+  const transitionState = def.state.define<TransitionState>('transitionState', {
+    // See setupOverlayPresence: a literal seed classifies the bridge as a string
+    // state so Web Components project `data-transition-state="<phase>"`.
+    initialize: () => 'closed',
   });
+  const syncInitialPhase = def.action('syncInitialPhase', (run) => {
+    if (run.get(open) && !run.get(props.appear)) run.set(transitionState, 'entered');
+  });
+  def.lifecycle.onCreated(syncInitialPhase);
   const sample = def.action<[PresenceSample], void>('phaseChanged', (run, sampleArg) => {
     const phase = sampleArg.phase;
-    if (run.get(still) && phase !== 'unmounting') {
+    // See setupOverlayPresence: pre-mount close arrives as `absent` and must clear
+    // the initial-open latch, settle closed, and keep future opens observable.
+    if (run.get(still) && phase !== 'unmounting' && phase !== 'absent') {
       if (phase === 'present') run.set(still, false);
       return;
     }
@@ -120,8 +146,8 @@ export function setupOverlayPresenceWithInstant(
           : phase === 'unmounting'
             ? 'leaving'
             : 'closed';
-    if (run.get(state) === next) return;
-    run.set(state, next);
+    if (run.get(transitionState) === next) return;
+    run.set(transitionState, next);
     if (phase === 'mounting') run.emit(events.beforeEnter, undefined);
     if (phase === 'present') run.emit(events.afterEnter, undefined);
     if (phase === 'unmounting') run.emit(events.beforeLeave, undefined);
@@ -133,14 +159,22 @@ export function setupOverlayPresenceWithInstant(
     leaveDuration: { type: 'number', default: timing.leaveDuration, empty: 'fallback' },
   });
   const duration = def.derive<number>('phaseDuration', (read) => {
-    if (read.get(still)) return 0;
-    if (read.get(instant)) return 0;
+    if (read.get(still)) return -1;
+    if (read.get(instant)) return -1;
     if (read.get(reducedMotion) === 'reduce') return 0;
-    return read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
+    const ms = read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
+    return ms <= 0 ? -1 : ms;
   });
+  const resetOnUnmount = def.action('resetOnUnmount', (run) => {
+    run.set(still, false);
+    if (run.get(transitionState) !== 'closed') run.set(transitionState, 'closed');
+  });
+  def.lifecycle.onUnmounted(resetOnUnmount);
   def.view.presence({ present: open, mode: 'transition', duration, onSample: sample });
-  const transitionState = def.derive<TransitionState>('transitionState', (read) => read.get(state));
-  const isPresent = def.derive<boolean>('isPresent', (read) => read.get(state) !== 'closed');
+  const isPresent = def.derive<boolean>(
+    'isPresent',
+    (read) => read.get(transitionState) !== 'closed'
+  );
   def.expose.state('transitionState', transitionState);
   def.expose.state('isPresent', isPresent);
   return { transitionState, isPresent };
