@@ -253,6 +253,15 @@
       "@proto.ui/prototypes-base/drawer/close/proto": [
         "packages/prototypes/base/src/drawer/close.proto.ts"
       ],
+      "@proto.ui/prototypes-base/calendar/caption/proto": [
+        "packages/prototypes/base/src/calendar/caption.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/calendar/weekdays/proto": [
+        "packages/prototypes/base/src/calendar/weekdays.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/virtual-list/content/proto": [
+        "packages/prototypes/base/src/virtual-list/content.proto.ts"
+      ],
       "@proto.ui/prototypes-base/dialog/authoring": [
         "packages/prototypes/base/src/dialog/authoring.ts"
       ],

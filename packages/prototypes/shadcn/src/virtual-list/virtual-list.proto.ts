@@ -4,12 +4,9 @@ import type {
   VirtualListViewportExposes,
   VirtualListContentExposes,
 } from '@proto.ui/prototypes-base/virtual-list';
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import {
-  asVirtualListRoot,
-  asVirtualListViewport,
-  asVirtualListContent,
-} from '@proto.ui/prototypes-base/virtual-list';
+import { definePrototype, tw, type Prototype, type RunHandle } from '@proto.ui/core';
+import { asVirtualListRoot, asVirtualListViewport } from '@proto.ui/prototypes-base/virtual-list';
+import virtualListContentProto from './content.proto';
 import {
   SHADCN_STYLE_IDS,
   SHADCN_STYLE_SCOPE,
@@ -131,19 +128,8 @@ export const virtualListViewport = definePrototype<
 });
 export { virtualListViewport as shadcnVirtualListViewport };
 
-export const virtualListContent = definePrototype<
+export const virtualListContent: Prototype<
   ShadcnVirtualListContentProps,
   VirtualListContentExposes
->({
-  name: 'shadcn-virtual-list-content',
-  modules: asVirtualListContent.modules,
-  setup(def) {
-    const inherited = asVirtualListContent();
-    setupShadcnStyleSelection(def, 'new-york-v4', {
-      supportedStyles: SHADCN_STYLE_IDS,
-    });
-    def.feedback.style.use(tw('min-w-0 max-w-full text-foreground relative'));
-    return inherited.render;
-  },
-});
+> = virtualListContentProto as Prototype<ShadcnVirtualListContentProps, VirtualListContentExposes>;
 export { virtualListContent as shadcnVirtualListContent };

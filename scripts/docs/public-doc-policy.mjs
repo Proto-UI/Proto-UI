@@ -513,6 +513,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base DrawerClose and asDrawerClose used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
         },
+        './calendar/caption/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CalendarCaption and asCalendarCaption used by closed-world compiler consumers; the component family is documented at ./calendar (P-BASE-CALENDAR).',
+        },
+        './calendar/weekdays/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CalendarWeekdays and asCalendarWeekdays used by closed-world compiler consumers; the component family is documented at ./calendar (P-BASE-CALENDAR).',
+        },
+        './virtual-list/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base VirtualListContent and asVirtualListContent used by closed-world compiler consumers; the component family is documented at ./virtual-list (P-BASE-VIRTUAL-LIST).',
+        },
         './dialog/authoring': {
           kind: 'non-component',
           reason:

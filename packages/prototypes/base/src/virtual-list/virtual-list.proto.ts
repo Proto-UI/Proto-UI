@@ -11,23 +11,22 @@ import type {
 } from './types';
 export type * from './types';
 import {
-  createAnatomyFamily,
   defineAsHook,
   definePrototype,
+  type AsHookCaller,
   type DefHandle,
+  type Prototype,
   type RunHandle,
 } from '@proto.ui/core';
 import { asAccessible } from '@proto.ui/hooks';
 import { asScrollAreaRoot, asScrollAreaViewport } from '../scroll-area';
+import { VIRTUAL_LIST_FAMILY } from './authoring';
+import virtualListContentProto, {
+  asVirtualListContent as asVirtualListContentProto,
+} from './content.proto';
 import { createWindowedCollection } from './model';
 export * from './model';
-export const VIRTUAL_LIST_FAMILY = createAnatomyFamily('base-virtual-list', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    viewport: { cardinality: { min: 1, max: 1 } },
-    content: { cardinality: { min: 1, max: 1 } },
-  },
-});
+export { VIRTUAL_LIST_FAMILY };
 function setupRoot(def: DefHandle<VirtualListRootProps, VirtualListRootExposes>) {
   asScrollAreaRoot();
   def.anatomy.claim(VIRTUAL_LIST_FAMILY, { role: 'root' });
@@ -109,19 +108,17 @@ export const virtualListViewport = definePrototype({
   name: 'base-virtual-list-viewport',
   setup: setupViewport,
 });
-function setupContent(def: DefHandle<VirtualListContentProps, VirtualListContentExposes>) {
-  def.anatomy.claim(VIRTUAL_LIST_FAMILY, { role: 'content' });
-  asAccessible().role('list');
-}
-export const asVirtualListContent = defineAsHook<
+export const asVirtualListContent: AsHookCaller<
   VirtualListContentProps,
   VirtualListContentExposes,
   VirtualListContentAsHookContract
->({
-  name: 'as-virtual-list-content',
-  setup: setupContent,
-});
-export const virtualListContent = definePrototype({
-  name: 'base-virtual-list-content',
-  setup: setupContent,
-});
+> = asVirtualListContentProto as unknown as AsHookCaller<
+  VirtualListContentProps,
+  VirtualListContentExposes,
+  VirtualListContentAsHookContract
+>;
+export const virtualListContent: Prototype<VirtualListContentProps, VirtualListContentExposes> =
+  virtualListContentProto as unknown as Prototype<
+    VirtualListContentProps,
+    VirtualListContentExposes
+  >;
