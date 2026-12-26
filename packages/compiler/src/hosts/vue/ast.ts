@@ -283,24 +283,21 @@ export function registerInput(state: VueHostState, spec: NativeInput) {
     f.createTypeReferenceNode(state.vue('PropType', true), [spec.type])
   );
   const defaultValue = spec.fallback ? id('undefined') : (spec.defaultValue ?? id('undefined'));
-  state.inputProperties.push(
-    property(
-      name,
-      object([
-        property('type', type),
-        ...(state.legacy && spec.fallback && spec.optional
-          ? []
-          : [
-              spec.optional
-                ? property(
-                    'default',
-                    !spec.fallback && spec.defaultFactory ? arrow([], defaultValue) : defaultValue
-                  )
-                : property('required', f.createTrue()),
-            ]),
-      ])
-    )
-  );
+  // Vue 2 normalizes a bare constructor (including null) to { type }.
+  // An optional fallback must leave defaulting to the admitted input reader.
+  const option =
+    state.legacy && spec.fallback && spec.optional
+      ? type
+      : object([
+          property('type', type),
+          spec.optional
+            ? property(
+                'default',
+                !spec.fallback && spec.defaultFactory ? arrow([], defaultValue) : defaultValue
+              )
+            : property('required', f.createTrue()),
+        ]);
+  state.inputProperties.push(property(name, option));
   return member(state.inputSource, name);
 }
 

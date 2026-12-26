@@ -69,6 +69,7 @@ export function vue2Inputs<
   K extends keyof V & string,
 >(Vue: { observable<T extends object>(value: T): T }, vm: V, ...keys: K[]) {
   const read = () => {
+    // Emitted presence checks use 'in'. Only supplied or normalized keys may be visible.
     const next: Pick<V, K> = Object.create(null);
     for (const key of keys) {
       const value = vm[key];
@@ -88,11 +89,7 @@ export function vue2Inputs<
     () => (frame.patch, read()),
     (next) => {
       const prev = frame.value;
-      if (
-        keys.some(
-          (k) => !Object.is(prev[k], next[k]) || Object.hasOwn(prev, k) !== Object.hasOwn(next, k)
-        )
-      )
+      if (keys.some((k) => !Object.is(prev[k], next[k]) || k in prev !== k in next))
         frame.value = next;
     }
   );
