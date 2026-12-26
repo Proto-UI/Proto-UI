@@ -300,6 +300,39 @@ test('record keys keep their own values even when the host gives a name special 
   assert.equal(result.constructor, 'literal field');
 });
 
+test('source maps keep both uses of a shared subtree and restore its leading comments', () => {
+  const span = { file: 'source.proto.ts', start: 4, end: 11 };
+  const read = tsAst.withOrigin(call(identifier('read'), []), span, 'current');
+  ts.addSyntheticLeadingComment(read, ts.SyntaxKind.MultiLineCommentTrivia, 'kept', false);
+  const file = sourceFile(
+    [
+      f.createExpressionStatement(
+        call(identifier('log'), [f.createStringLiteral('__PUI_SM_0__'), read])
+      ),
+      f.createExpressionStatement(call(identifier('commit'), [read])),
+    ],
+    'panel.ts'
+  );
+  const plain = printFile(file);
+  const { code, origins } = tsAst.printFileWithSourceMap(file);
+  assert.equal(code, plain);
+  assert.equal(printFile(file), plain);
+  const lines = code.split('\n');
+  assert.deepEqual(
+    origins.map(({ generatedLine, generatedColumn, start, end, name }) => [
+      generatedLine,
+      generatedColumn,
+      start,
+      end,
+      name,
+    ]),
+    [
+      [1, lines[0].indexOf('read()') + 1, 4, 11, 'current'],
+      [2, lines[1].indexOf('read()') + 1, 4, 11, 'current'],
+    ]
+  );
+});
+
 test('typescript-ast exposes no string-to-AST source-file re-parse bridge helpers', () => {
   assert.equal('hostExpression' in tsAst, false);
   assert.equal('hostStatements' in tsAst, false);
