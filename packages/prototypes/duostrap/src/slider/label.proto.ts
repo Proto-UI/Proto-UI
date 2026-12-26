@@ -1,12 +1,14 @@
-import type { SliderPartExposes } from '@proto.ui/prototypes-base/slider';
-import type { SliderPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSliderLabel } from '@proto.ui/prototypes-base/slider';
-export default definePrototype<SliderPartProps, SliderPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderLabel } from '@proto.ui/prototypes-base/slider/label/proto';
+
+export default definePrototype({
   name: 'duostrap-slider-label',
   setup(def) {
-    const inherited = asSliderLabel();
-    def.feedback.style.use(tw('block w-full mb-[5px] text-[14px] font-normal leading-[20px]'));
-    return inherited.render;
+    asSliderLabel();
+    def.rule({
+      when: () => true,
+      style: tw('block w-full mb-[5px] text-[14px] font-normal leading-[20px]'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

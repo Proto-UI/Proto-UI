@@ -1,5 +1,6 @@
-import { createContextKey, type RunHandle } from '@proto.ui/core';
-import { FIELD_FAMILY } from './authoring';
+import type { RunHandle } from '@proto.ui/core';
+import type { ContextKey } from '@proto.ui/types';
+import { FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT, FIELD_FAMILY } from './authoring';
 import type {
   FieldControlReport,
   FieldValidationResult,
@@ -14,6 +15,7 @@ export type FieldContext = FieldValiditySnapshot & {
   minLength: number;
   maxLength: number;
 };
+export const FIELD_CONTEXT = AUTHORING_FIELD_CONTEXT as unknown as ContextKey<FieldContext>;
 export const EMPTY_VALIDITY: FieldValiditySnapshot = {
   status: 'unvalidated',
   invalid: false,
@@ -25,7 +27,6 @@ export const EMPTY_VALIDITY: FieldValiditySnapshot = {
   flags: [],
   errors: [],
 };
-export const FIELD_CONTEXT = createContextKey<FieldContext>('base-field');
 /** Normalize once by own index, without skipping holes or invoking a caller iterator. */
 export function normalizeFieldStringArray(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;

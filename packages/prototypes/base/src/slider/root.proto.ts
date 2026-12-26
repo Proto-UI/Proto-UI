@@ -1,320 +1,357 @@
-import { FIELD_CONTEXT } from '../field/shared';
 import {
+  asAccessible,
   defineAsHook,
-  delay,
-  type DelayTask,
   definePrototype,
-  type DefHandle,
-  type RunHandle,
-  type RendererHandle,
-} from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { SLIDER_FAMILY, SLIDER_CONTEXT } from './shared';
-import { finite, range, quantize, percentage } from '../progress/range';
-import type { SliderRootProps, SliderRootExposes, SliderRootAsHookContract } from './types';
-function setup(def: DefHandle<SliderRootProps, SliderRootExposes>) {
-  def.anatomy.claim(SLIDER_FAMILY, { role: 'root' });
-  def.props.define({
-    value: { type: 'number', empty: 'fallback' },
-    defaultValue: { type: 'number', empty: 'fallback' },
-    min: { type: 'number', empty: 'fallback' },
-    max: { type: 'number', empty: 'fallback' },
-    step: { type: 'number', empty: 'fallback', validator: (v) => Number.isFinite(v) && v > 0 },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    orientation: { type: 'enum', empty: 'fallback', options: ['horizontal', 'vertical'] },
-    direction: { type: 'enum', empty: 'fallback', options: ['ltr', 'rtl'] },
-    ariaLabel: { type: 'string', empty: 'fallback' },
-    valueText: { type: 'string', empty: 'fallback' },
-  });
-  def.props.setDefaults({
-    defaultValue: 0,
-    min: 0,
-    max: 100,
-    step: 1,
-    disabled: false,
-    readOnly: false,
-    orientation: 'horizontal',
-    direction: 'ltr',
-    ariaLabel: '',
-    valueText: '',
-  });
-  const value = def.state.numberDiscrete('value', 0),
-    percentageState = def.state.numberRange('percentage', 0, { min: 0, max: 100 }),
-    displayPercentage = def.state.numberRange('displayPercentage', 0, { min: 0, max: 100 }),
-    disabled = def.state.bool('disabled', false),
-    readOnly = def.state.bool('readOnly', false),
-    dragging = def.state.bool('dragging', false),
-    orientation = def.state.string('orientation', 'horizontal');
-  def.expose.state('value', value);
-  def.expose.state('percentage', percentageState);
-  def.expose.state('displayPercentage', displayPercentage);
-  def.expose.state('disabled', disabled);
-  def.expose.state('readOnly', readOnly);
-  def.expose.state('dragging', dragging);
-  def.expose.state('orientation', orientation);
-  const a = asAccessible();
-  a.role('group');
-  def.context.provide(SLIDER_CONTEXT, {
-    value: 0,
-    interactionPhase: 'idle',
-    min: 0,
-    max: 100,
-    step: 1,
-    percentage: 0,
-    displayPercentage: 0,
-    disabled: false,
-    readOnly: false,
-    controlDisabled: false,
-    controlReadOnly: false,
-    orientation: 'horizontal',
-    direction: 'ltr',
-    valueText: '',
-    label: '',
-  });
-  let run: RunHandle<SliderRootProps> | null = null,
-    initial = 0;
-  // Synchronous state/context observers can cancel or replace an interaction
-  // without replacing the RunHandle. Retire their suspended continuations too.
-  let interactionEpoch = 0;
-  let previewRevision = 0;
-  let previewValue: number | null = null;
-  let previewBasis = '';
-  const basisKey = (p: SliderRootProps) =>
-    JSON.stringify([p.min, p.max, p.step, p.orientation, p.direction]);
-  let interactionPhase: 'idle' | 'active' | 'commit' | 'cancel' = 'idle';
-  let changeTask: DelayTask | null = null;
-  let changeEpoch = 0;
-  let pendingBefore: number | undefined;
-  const cancelChangeReport = () => {
-    changeEpoch++;
-    changeTask?.cancel();
-    changeTask = null;
-    pendingBefore = undefined;
-  };
-  const scheduleChangeReport = (before: number) => {
-    const baseline = pendingBefore ?? before;
-    cancelChangeReport();
-    pendingBefore = baseline;
-    const expectedRun = run;
-    const epoch = ++changeEpoch;
-    changeTask = delay(0, () => {
-      if (epoch !== changeEpoch || run !== expectedRun || !run) return;
-      changeTask = null;
-      pendingBefore = undefined;
-      if (disabled.get() || readOnly.get()) return;
-      if (value.get() !== baseline) {
-        const report = run.anatomy.partsOf(SLIDER_FAMILY, 'thumb')[0]?.getExpose('__fieldInput');
-        if (typeof report === 'function') report();
-      }
-    });
-  };
-  const bounds = () => range(run?.props.get().min, run?.props.get().max);
-  const normalize = (v: number) => {
-    const b = bounds();
-    return quantize(v, b.min, b.max, finite(run?.props.get().step, 1));
-  };
-  const publish = () => {
-    if (!run) return false;
-    const current = run;
-    const epoch = interactionEpoch;
-    const revision = previewRevision;
-    const isCurrent = () =>
-      run === current && interactionEpoch === epoch && previewRevision === revision;
-    const p = run.props.get(),
-      b = bounds();
-    disabled.set(
-      !!p.disabled || !!run.context.tryRead(FIELD_CONTEXT)?.disabled,
-      'reason: slider policy'
-    );
-    if (!isCurrent()) return false;
-    readOnly.set(
-      !!p.readOnly || !!run.context.tryRead(FIELD_CONTEXT)?.readOnly,
-      'reason: slider policy'
-    );
-    if (!isCurrent()) return false;
-    if (disabled.get() || readOnly.get()) cancelChangeReport();
-    orientation.set(p.orientation ?? 'horizontal', 'reason: slider orientation');
-    if (!isCurrent()) return false;
-    percentageState.set(percentage(value.get(), b.min, b.max), 'reason: slider ratio');
-    if (!isCurrent()) return false;
-    displayPercentage.set(
-      dragging.get() && previewValue !== null
-        ? percentage(previewValue, b.min, b.max)
-        : percentageState.get(),
-      'reason: slider provisional display'
-    );
-    if (!isCurrent()) return false;
-    previewBasis = basisKey(p);
-    run.context.update(SLIDER_CONTEXT, {
-      value: value.get(),
-      interactionPhase,
-      ...b,
-      step: finite(p.step, 1),
-      percentage: percentageState.get(),
-      displayPercentage: displayPercentage.get(),
-      disabled: disabled.get(),
-      readOnly: readOnly.get(),
-      controlDisabled: !!p.disabled,
-      controlReadOnly: !!p.readOnly,
-      orientation: p.orientation ?? 'horizontal',
-      direction: p.direction ?? 'ltr',
-      valueText: p.valueText || String(value.get()),
-      label: p.ariaLabel ?? '',
-    });
-    return isCurrent();
-  };
-  const cancel = () => {
-    if (!dragging.get()) return;
-    const current = run;
-    const epoch = ++interactionEpoch;
-    previewValue = null;
-    interactionPhase = 'cancel';
-    dragging.set(false, 'reason: slider interaction canceled');
-    if (run !== current || interactionEpoch !== epoch) return;
-    if (run && !run.props.isProvided('value')) {
-      const previous = value.get();
-      value.set(normalize(initial), 'reason: slider cancel restores start');
-      if (run !== current || interactionEpoch !== epoch) return;
-      const restored = value.get() !== previous;
-      if (publish() && restored) run.expose.emit('valueChange', { value: value.get() });
-    } else publish();
-  };
-  // A removed input part cannot finish its own session after its anatomy lease
-  // ends. The existing Root owns cancellation when either required part leaves.
-  for (const role of ['track', 'thumb'])
-    def.anatomy.subscribeParts(SLIDER_FAMILY, role, (_run, parts) => {
-      if (parts.length === 0) cancel();
-    });
-  def.expose.method('beginInteraction', () => {
-    if (!run || dragging.get() || disabled.get() || readOnly.get()) return false;
-    if (
-      run.anatomy.partsOf(SLIDER_FAMILY, 'track').length !== 1 ||
-      run.anatomy.partsOf(SLIDER_FAMILY, 'thumb').length !== 1
-    )
-      return false;
-    const current = run;
-    const epoch = ++interactionEpoch;
-    initial = value.get();
-    previewValue = initial;
-    interactionPhase = 'active';
-    dragging.set(true, 'reason: slider interaction start');
-    if (run !== current || interactionEpoch !== epoch) return false;
-    return publish();
-  });
-  def.expose.method('requestValue', (next) => {
-    if (!run || disabled.get() || readOnly.get() || !Number.isFinite(next)) return false;
-    const current = run;
-    const epoch = interactionEpoch;
-    const revision = previewRevision;
-    const isCurrent = () =>
-      run === current && interactionEpoch === epoch && previewRevision === revision;
-    next = normalize(next);
-    if (dragging.get()) previewValue = next;
-    if (next === value.get()) {
-      if (dragging.get()) publish();
-      return false;
-    }
-    const before = value.get();
-    const controlled = run.props.isProvided('value');
-    if (!controlled) value.set(next, 'reason: slider accepted value');
-    if (!isCurrent() || !publish() || !isCurrent()) return false;
-    run.expose.emit('valueChange', { value: next });
-    // A synchronous owner acceptance changes truth/preview, but does not end
-    // this interaction or suppress the existing Field input report.
-    if (run !== current || interactionEpoch !== epoch) return false;
-    if (value.get() !== before) {
-      cancelChangeReport();
-      const report = run?.anatomy.partsOf(SLIDER_FAMILY, 'thumb')[0]?.getExpose('__fieldInput');
-      if (typeof report === 'function') report();
-    } else if (controlled) {
-      scheduleChangeReport(before);
-    }
-    return true;
-  });
-  def.expose.method('commitValue', () => {
-    if (!run || disabled.get() || readOnly.get()) return;
-    const current = run;
-    const epoch = ++interactionEpoch;
-    previewValue = null;
-    interactionPhase = 'commit';
-    dragging.set(false, 'reason: slider commit');
-    if (run !== current || interactionEpoch !== epoch || !publish()) return;
-    run.expose.emit('valueCommit', { value: value.get() });
-  });
-  def.expose.method('cancelInteraction', cancel);
-  def.expose.event('valueChange', { payload: 'json' });
-  def.expose.event('valueCommit', { payload: 'json' });
-  def.context.trySubscribe(FIELD_CONTEXT, () => {
-    if (!run) return;
-    const current = run;
-    publish();
-    if (run === current && (disabled.get() || readOnly.get())) cancel();
-  });
-  let initialValue: number = 0;
-  def.expose.method('resetValue', () => {
-    if (!run) return false;
-    cancelChangeReport();
-    const current = run;
-    const epoch = ++interactionEpoch;
-    const next = normalize(initialValue);
-    if (!run.props.isProvided('value')) value.set(next, 'reason: slider value reset');
-    if (run !== current || interactionEpoch !== epoch) return false;
-    previewValue = null;
-    interactionPhase = 'cancel';
-    dragging.set(false, 'reason: slider reset cancels gesture');
-    if (run !== current || interactionEpoch !== epoch || !publish()) return false;
-    if (run.props.isProvided('value')) run.expose.emit('valueChange', { value: next });
-    return true;
-  });
-  def.lifecycle.onCreated((current) => {
-    run = current;
-    value.set(
-      normalize(
-        current.props.isProvided('value')
-          ? finite(current.props.get().value, 0)
-          : finite(current.props.get().defaultValue, 0)
-      ),
-      'reason: slider initial value'
-    );
-    initialValue = value.get();
-    publish();
-  });
-  def.lifecycle.onMounted((current) => {
-    run = current;
-    publish();
-  });
-  def.props.watchAll((current) => {
-    run = current;
-    const previousValue = value.get();
-    const changedBasis = basisKey(current.props.get()) !== previewBasis;
-    if (current.props.isProvided('value'))
-      value.set(normalize(finite(current.props.get().value, 0)), 'reason: slider controlled value');
-    else value.set(normalize(value.get()), 'reason: slider new bounds');
-    if (run !== current) return;
-    if (value.get() !== previousValue || changedBasis) {
-      previewRevision++;
-      if (changedBasis) interactionEpoch++;
-      previewValue = null;
-    }
-    publish();
-    if (run === current && (disabled.get() || readOnly.get())) cancel();
-  });
-  def.lifecycle.onUnmounted(() => {
-    cancelChangeReport();
-    cancel();
-    run = null;
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    cancelChangeReport();
-    interactionEpoch++;
-    run = null;
-  });
-  return (r: RendererHandle<any>) => r.slot();
+  text,
+  type ActionContext,
+  type AsHook,
+} from '@proto.ui/core/authoring';
+import { FIELD_CONTEXT } from '../field/authoring';
+import { isFiniteNumber, percentage as ratioOf, quantize } from '../progress/range';
+import { SLIDER_CONTEXT, SLIDER_FAMILY } from './authoring';
+import type { SliderRootHookResult } from './types';
+
+function finiteOr(value: number, fallback: number): number {
+  return isFiniteNumber(value) ? value : fallback;
 }
-export const asSliderRoot = defineAsHook<
-  SliderRootProps,
-  SliderRootExposes,
-  SliderRootAsHookContract
->({ name: 'as-slider-root', setup });
-export default definePrototype({ name: 'base-slider-root', setup });
+
+/** The normalization inputs that decide what an owner's value means. */
+function basisOf(
+  min: number,
+  max: number,
+  step: number,
+  orientation: string,
+  direction: string
+): string {
+  return (
+    text.fromNumber(min) +
+    '|' +
+    text.fromNumber(max) +
+    '|' +
+    text.fromNumber(step) +
+    '|' +
+    orientation +
+    '|' +
+    direction
+  );
+}
+
+export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRootHookResult>({
+  name: 'as-slider-root',
+  setup(def) {
+    def.anatomy.claim(SLIDER_FAMILY, { role: 'root' });
+    const props = def.props.define({
+      value: { type: 'number', optional: true },
+      defaultValue: { type: 'number', default: 0, empty: 'fallback' },
+      min: { type: 'number', default: 0, empty: 'fallback' },
+      max: { type: 'number', default: 100, empty: 'fallback' },
+      step: { type: 'number', default: 1, empty: 'fallback' },
+      disabled: { type: 'boolean', default: false, empty: 'fallback' },
+      readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+      orientation: {
+        type: 'enum',
+        options: ['horizontal', 'vertical'],
+        default: 'horizontal',
+        empty: 'fallback',
+      },
+      direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr', empty: 'fallback' },
+      ariaLabel: { type: 'string', default: '', empty: 'fallback' },
+      valueText: { type: 'string', default: '', empty: 'fallback' },
+    });
+    const field = def.context.consumeOptional<{ disabled: boolean; readOnly: boolean }>(
+      FIELD_CONTEXT as never
+    );
+
+    const min = def.derive<number>('min', (read) => finiteOr(read.get(props.min), 0));
+    const max = def.derive<number>('max', (read) => {
+      const lower = read.get(min);
+      const upper = finiteOr(read.get(props.max), 100);
+      return upper > lower ? upper : lower;
+    });
+    const step = def.derive<number>('step', (read) => {
+      const authored = read.get(props.step);
+      return authored > 0 && isFiniteNumber(authored) ? authored : 1;
+    });
+    /** The value the owner asks for on mount and on reset, on the grid in force. */
+    const authored = def.derive<number>('authored', (read) => {
+      const controlled = read.get(props.value);
+      return finiteOr(
+        controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue),
+        0
+      );
+    });
+
+    const value = def.state.define<number>('value', {
+      initialize: (read) =>
+        quantize(read.get(authored), read.get(min), read.get(max), read.get(step)),
+    });
+    const initial = def.state.define<number>('initial', { initialize: (read) => read.get(value) });
+    const start = def.state.define<number>('start', { initialize: () => 0 });
+    const preview = def.state.define<number>('preview', { initialize: () => 0 });
+    const dragging = def.state.define<boolean>('dragging', { initialize: () => false });
+    const phase = def.state.define<'idle' | 'active' | 'commit' | 'cancel'>('phase', {
+      initialize: () => 'idle',
+    });
+    const session = def.state.define<number>('session', { initialize: () => 0 });
+    const changes = def.state.define<number>('changes', { initialize: () => 0 });
+    const awaiting = def.state.define<boolean>('awaiting', { initialize: () => false });
+    /**
+     * The change report a finished action owes its listeners. It is delivered
+     * from an observer after the publish that staged it, so a reentrant cancel,
+     * commit, reset or owner truth can still retire it before anyone hears it.
+     */
+    const pendingKind = def.state.define<'' | 'change' | 'change-silent' | 'commit'>(
+      'pendingKind',
+      { initialize: () => '' }
+    );
+    const pendingValue = def.state.define<number>('pendingValue', { initialize: () => 0 });
+    const pendingSession = def.state.define<number>('pendingSession', { initialize: () => 0 });
+    const pendingPropKind = def.state.define<'present' | 'omitted'>('pendingPropKind', {
+      initialize: () => 'omitted',
+    });
+    const pendingPropValue = def.state.define<number>('pendingPropValue', { initialize: () => 0 });
+    const pendingBasis = def.state.define<string>('pendingBasis', { initialize: () => '' });
+
+    const disabled = def.derive<boolean>('disabled', (read) => {
+      const owner = read.get(field);
+      return read.get(props.disabled) || (owner.kind === 'some' && owner.value.disabled);
+    });
+    const readOnly = def.derive<boolean>('readOnly', (read) => {
+      const owner = read.get(field);
+      return read.get(props.readOnly) || (owner.kind === 'some' && owner.value.readOnly);
+    });
+    const percentage = def.derive<number>('percentage', (read) =>
+      ratioOf(read.get(value), read.get(min), read.get(max))
+    );
+    const displayPercentage = def.derive<number>('displayPercentage', (read) =>
+      ratioOf(
+        read.get(dragging) ? read.get(preview) : read.get(value),
+        read.get(min),
+        read.get(max)
+      )
+    );
+
+    const valueChange = def.expose.event<{ value: number }>('valueChange');
+    const valueCommit = def.expose.event<{ value: number }>('valueCommit');
+    def.context.provide(SLIDER_CONTEXT, (read) => {
+      const authoredText = read.get(props.valueText);
+      return {
+        value: read.get(value),
+        interactionPhase: read.get(phase),
+        session: read.get(session),
+        changes: read.get(changes),
+        min: read.get(min),
+        max: read.get(max),
+        step: read.get(step),
+        percentage: read.get(percentage),
+        displayPercentage: read.get(displayPercentage),
+        disabled: read.get(disabled),
+        readOnly: read.get(readOnly),
+        controlDisabled: read.get(props.disabled),
+        controlReadOnly: read.get(props.readOnly),
+        orientation: read.get(props.orientation),
+        direction: read.get(props.direction),
+        valueText: authoredText === '' ? text.fromNumber(read.get(value)) : authoredText,
+        label: read.get(props.ariaLabel),
+      };
+    });
+
+    const currentBasis = (run: ActionContext) =>
+      basisOf(
+        run.get(min),
+        run.get(max),
+        run.get(step),
+        run.get(props.orientation),
+        run.get(props.direction)
+      );
+    const retirePending = (run: ActionContext) => {
+      run.set(pendingKind, '');
+    };
+    const stageChange = (
+      run: ActionContext,
+      kind: 'change' | 'change-silent',
+      nextValue: number,
+      nextSession: number,
+      controlledKind: 'present' | 'omitted',
+      controlledValue: number
+    ) => {
+      run.set(pendingKind, kind);
+      run.set(pendingValue, nextValue);
+      run.set(pendingSession, nextSession);
+      run.set(pendingPropKind, controlledKind);
+      run.set(pendingPropValue, controlledValue);
+      run.set(pendingBasis, currentBasis(run));
+    };
+
+    const beginInteraction = def.action('beginInteraction', (run) => {
+      if (run.get(dragging) || run.get(disabled) || run.get(readOnly)) return false;
+      if (
+        run.anatomy.order.partsOf(SLIDER_FAMILY, 'track').length !== 1 ||
+        run.anatomy.order.partsOf(SLIDER_FAMILY, 'thumb').length !== 1
+      )
+        return false;
+      run.set(start, run.get(value));
+      run.set(preview, run.get(value));
+      run.set(phase, 'active');
+      run.set(dragging, true);
+      return true;
+    });
+    const endSession = (run: ActionContext, next: 'commit' | 'cancel') => {
+      const nextSession = run.get(session) + 1;
+      run.set(dragging, false);
+      run.set(phase, next);
+      run.set(session, nextSession);
+    };
+    const cancel = (run: ActionContext) => {
+      if (!run.get(dragging)) return;
+      const nextSession = run.get(session) + 1;
+      endSession(run, 'cancel');
+      run.set(awaiting, false);
+      retirePending(run);
+      const controlled = run.get(props.value);
+      if (controlled.kind === 'present') return;
+      const restored = quantize(run.get(start), run.get(min), run.get(max), run.get(step));
+      if (restored === run.get(value)) return;
+      run.set(value, restored);
+      stageChange(run, 'change-silent', restored, nextSession, 'omitted', 0);
+    };
+    const cancelInteraction = def.action('cancelInteraction', (run) => {
+      cancel(run);
+    });
+    const requestValue = def.action<[number], boolean>('requestValue', (run, requested) => {
+      if (run.get(disabled) || run.get(readOnly) || !isFiniteNumber(requested)) return false;
+      const next = quantize(requested, run.get(min), run.get(max), run.get(step));
+      if (run.get(dragging)) run.set(preview, next);
+      if (next === run.get(value)) return false;
+      const nextSession = run.get(session);
+      const controlled = run.get(props.value);
+      if (controlled.kind === 'omitted') run.set(value, next);
+      stageChange(
+        run,
+        'change',
+        next,
+        nextSession,
+        controlled.kind,
+        controlled.kind === 'present' ? controlled.value : 0
+      );
+      return true;
+    });
+    const commitValue = def.action('commitValue', (run) => {
+      if (run.get(disabled) || run.get(readOnly)) return;
+      const nextSession = run.get(session) + 1;
+      endSession(run, 'commit');
+      run.set(pendingKind, 'commit');
+      run.set(pendingSession, nextSession);
+    });
+    const resetValue = def.action('resetValue', (run) => {
+      const next = quantize(run.get(initial), run.get(min), run.get(max), run.get(step));
+      const nextSession = run.get(session) + 1;
+      endSession(run, 'cancel');
+      run.set(awaiting, false);
+      retirePending(run);
+      const controlled = run.get(props.value);
+      if (controlled.kind === 'omitted') {
+        run.set(value, next);
+        run.set(preview, next);
+      } else {
+        stageChange(run, 'change-silent', next, nextSession, 'present', controlled.value);
+      }
+      return true;
+    });
+    const emitPending = def.action('emitPending', (run) => {
+      const kind = run.get(pendingKind);
+      if (kind === '') return;
+      retirePending(run);
+      if (run.get(pendingSession) !== run.get(session)) return;
+      if (kind === 'commit') {
+        run.emit(valueCommit, { value: run.get(value) });
+        return;
+      }
+      const controlled = run.get(props.value);
+      if (controlled.kind !== run.get(pendingPropKind)) return;
+      if (controlled.kind === 'present' && controlled.value !== run.get(pendingPropValue)) return;
+      if (currentBasis(run) !== run.get(pendingBasis)) return;
+      if (kind === 'change') {
+        if (controlled.kind === 'present') run.set(awaiting, true);
+        else run.set(changes, run.get(changes) + 1);
+      }
+      run.emit(valueChange, { value: run.get(pendingValue) });
+    });
+
+    def.observe(
+      [props.value, props.min, props.max, props.step, props.orientation, props.direction],
+      def.action('syncValue', (run) => {
+        const controlled = run.get(props.value);
+        const next = quantize(
+          finiteOr(controlled.kind === 'present' ? controlled.value : run.get(value), 0),
+          run.get(min),
+          run.get(max),
+          run.get(step)
+        );
+        if (run.get(awaiting)) {
+          run.set(awaiting, false);
+          if (
+            controlled.kind === 'present' &&
+            controlled.value !== run.get(pendingPropValue) &&
+            next !== run.get(value)
+          )
+            run.set(changes, run.get(changes) + 1);
+        }
+        run.set(value, next);
+        // The owner's answer replaces the drawn proposal; the interaction itself goes on.
+        run.set(preview, next);
+      })
+    );
+    def.observe(
+      [disabled, readOnly],
+      def.action('syncPolicy', (run) => {
+        if (run.get(disabled) || run.get(readOnly)) cancel(run);
+      })
+    );
+    def.observe([pendingKind], emitPending);
+    // A removed input part cannot finish its own session, so the Root cancels it.
+    def.anatomy.subscribeParts(SLIDER_FAMILY, 'track', (run, parts) => {
+      if (parts.length !== 1) cancel(run);
+    });
+    def.anatomy.subscribeParts(SLIDER_FAMILY, 'thumb', (run, parts) => {
+      if (parts.length !== 1) cancel(run);
+    });
+    def.lifecycle.onUnmounted(cancelInteraction);
+
+    asAccessible().role('group');
+
+    def.expose.state('value', value);
+    def.expose.state('percentage', percentage);
+    def.expose.state('displayPercentage', displayPercentage);
+    def.expose.state('disabled', disabled);
+    def.expose.state('readOnly', readOnly);
+    def.expose.state('dragging', dragging);
+    def.expose.state('orientation', props.orientation);
+    def.expose.action('beginInteraction', beginInteraction);
+    def.expose.action('requestValue', requestValue);
+    def.expose.action('commitValue', commitValue);
+    def.expose.action('cancelInteraction', cancelInteraction);
+    def.expose.action('resetValue', resetValue);
+    return {
+      value,
+      percentage,
+      displayPercentage,
+      disabled,
+      readOnly,
+      dragging,
+      orientation: props.orientation,
+      valueChange,
+      valueCommit,
+    };
+  },
+});
+
+const sliderRoot = definePrototype({
+  name: 'base-slider-root',
+  setup() {
+    asSliderRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default sliderRoot;

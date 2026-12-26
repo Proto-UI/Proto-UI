@@ -83,6 +83,11 @@ const both = [
 ];
 const gpui = [
   ...both,
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/slider/label`,
+    `${library}/slider/indicator`,
+    `${library}/slider/value`,
+  ]),
   // These paint their exposed percentage as a pure width fraction on the root.
   ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/meter/indicator`,
@@ -167,6 +172,7 @@ const targets = {
       'liquid-glass/button/button motion',
       'liquid-glass/dropdown/trigger motion',
       'liquid-glass/select/surface motion',
+      'liquid-glass/slider/thumb motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/tabs/list motion',
       'liquid-glass/toggle/toggle motion',
@@ -200,6 +206,13 @@ const targets = {
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
         ]),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/slider/root`
+        ),
+        ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+          (library) => `${library}/slider/thumb`
+        ),
       ],
     },
   },
@@ -218,6 +231,7 @@ const targets = {
       'liquid-glass/button/button motion',
       'liquid-glass/dropdown/trigger motion',
       'liquid-glass/select/surface motion',
+      'liquid-glass/slider/thumb motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/tabs/list motion',
       'liquid-glass/toggle/toggle motion',
@@ -247,10 +261,17 @@ const targets = {
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
         ]),
+        ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+          (library) => `${library}/slider/thumb`
+        ),
       ],
     },
     compiles: [
       ...gpui,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/slider/root`
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/root`
       ),
@@ -283,10 +304,20 @@ const targets = {
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
         ]),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+          (library) => `${library}/slider/thumb`
+        ),
       ],
     },
     compiles: [
       ...both,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/slider/root`,
+        `${library}/slider/label`,
+        `${library}/slider/indicator`,
+        `${library}/slider/value`,
+      ]),
+      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
         `${library}/input/root`,
         `${library}/textarea/root`,
@@ -600,7 +631,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 458;
+const partCount = 485;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

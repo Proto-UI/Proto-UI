@@ -292,6 +292,24 @@
       "@proto.ui/prototypes-base/popover/description/proto": [
         "packages/prototypes/base/src/popover/description.proto.ts"
       ],
+      "@proto.ui/prototypes-base/slider/root/proto": [
+        "packages/prototypes/base/src/slider/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/track/proto": [
+        "packages/prototypes/base/src/slider/track.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/thumb/proto": [
+        "packages/prototypes/base/src/slider/thumb.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/label/proto": [
+        "packages/prototypes/base/src/slider/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/indicator/proto": [
+        "packages/prototypes/base/src/slider/indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/value/proto": [
+        "packages/prototypes/base/src/slider/value.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],

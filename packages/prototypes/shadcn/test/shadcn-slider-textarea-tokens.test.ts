@@ -101,10 +101,12 @@ describe('Shadcn layout, cascade, reduced-motion, and interaction tokens', () =>
     document.body.append(field);
     await flush();
 
-    // Never emit unconditional horizontal tokens that defeat vertical/RTL rules.
-    expect(tokens(root)).not.toContain('flex-wrap');
-    expect(tokens(root)).toContain('data-[orientation=horizontal]:flex-wrap');
-    expect(tokens(root)).toContain('data-[orientation=vertical]:flex-nowrap');
+    // Active orientation emits only its own layout tokens, with no conflicting
+    // horizontal/vertical plain tokens present at the same time.
+    expect(tokens(root)).toContain('flex-wrap');
+    expect(tokens(root)).toContain('w-full');
+    expect(tokens(root)).not.toContain('flex-nowrap');
+    expect(tokens(root)).not.toContain('w-auto');
     expect(root.getAttribute('data-orientation')).toBe('horizontal');
 
     for (const part of [thumb, fieldThumb]) {
@@ -123,6 +125,11 @@ describe('Shadcn layout, cascade, reduced-motion, and interaction tokens', () =>
 
     setElementProps(root, { orientation: 'vertical', direction: 'ltr', defaultValue: 40 });
     await flush();
+    expect(tokens(root)).toContain('flex-nowrap');
+    expect(tokens(root)).toContain('h-full');
+    expect(tokens(root)).toContain('w-auto');
+    expect(tokens(root)).not.toContain('flex-wrap');
+    expect(tokens(root)).not.toContain('w-full');
     expect(root.getAttribute('data-orientation')).toBe('vertical');
     expect(thumb.getAttribute('data-orientation')).toBe('vertical');
     expect(fieldThumb.getAttribute('data-orientation')).toBe('vertical');

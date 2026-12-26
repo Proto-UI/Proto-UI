@@ -1,140 +1,111 @@
-import type { SliderPartExposes } from './types';
-import type { State } from '@proto.ui/core';
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAxisInput } from '@proto.ui/hooks';
-import { setupSliderPart } from './part-setup';
-import { SLIDER_FAMILY, SLIDER_CONTEXT, sliderMethod } from './shared';
-import type { SliderPartProps } from './types';
-function setup(def: DefHandle<SliderPartProps>) {
-  const render = setupSliderPart(def, 'track');
-  let rootAvailable = false;
-  let thumbAvailable = false;
-  let accepted = false;
-  const axis = asAxisInput<SliderPartProps>();
-  // Disabling the public input closes its real host gesture/capture lease. The
-  // accepted flag additionally guards samples already in delivery; it is not
-  // a substitute for terminating that lease.
-  const revoke = () => {
-    accepted = false;
-    axis.sync({ disabled: true });
-  };
-  const readContext = (run: RunHandle<SliderPartProps>) => {
-    try {
-      return run.context.read(SLIDER_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-      throw error;
-    }
-  };
-  const sync = (run: RunHandle<SliderPartProps>) => {
-    if (!rootAvailable || !thumbAvailable) {
-      revoke();
-      return;
-    }
-    const c = readContext(run);
-    if (!c) {
-      revoke();
-      return;
-    }
-    // Reset or a Root-owned cancellation can end the logical session while
-    // the Track is still mounted. Close it before rearming fresh input.
-    if (accepted && c.interactionPhase !== 'active') revoke();
-    axis.sync({
-      axis: c.orientation,
-      direction: c.direction,
-      reverse: c.orientation === 'vertical',
-      disabled: c.disabled,
-      readOnly: c.readOnly,
+import {
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+  type AxisSample,
+} from '@proto.ui/core/authoring';
+import { isFiniteNumber } from '../progress/range';
+import { SLIDER_CONTEXT, SLIDER_FAMILY } from './authoring';
+import { setupSliderFacts } from './part';
+import type { SliderPartHookResult } from './types';
+
+export const asSliderTrack: AsHook<SliderPartHookResult> = defineAsHook<SliderPartHookResult>({
+  name: 'as-slider-track',
+  setup(def) {
+    def.anatomy.claim(SLIDER_FAMILY, { role: 'track' });
+    const facts = setupSliderFacts(def);
+    const context = def.context.consume(SLIDER_CONTEXT);
+    /** This Track's pointer owns the Root's present interaction. */
+    const accepted = def.state.define<boolean>('accepted', { initialize: () => false });
+    /** The Root session this Track's accepted pointer belongs to. */
+    const acceptedSession = def.state.define<number>('acceptedSession', { initialize: () => 0 });
+    const pendingSeek = def.state.define<boolean>('pendingSeek', { initialize: () => false });
+    const pendingPosition = def.state.define<number>('pendingPosition', { initialize: () => 0 });
+
+    const requestAt = (run: ActionContext, position: number) => {
+      const root = run.get(context);
+      const span = root.max - root.min;
+      // The bounds are finite and ordered. A span that overflows has bounds of opposite sign, so
+      // this combination keeps each product finite and cannot overflow their sum.
+      const next = isFiniteNumber(span)
+        ? root.min + position * span
+        : root.min * (1 - position) + root.max * position;
+      const roots = run.anatomy.order.partsOf(SLIDER_FAMILY, 'root');
+      if (roots.length === 1) roots.at(0).call('requestValue', next);
+    };
+    const seekPending = def.action('seekPending', (run) => {
+      if (!run.get(pendingSeek)) return;
+      const position = run.get(pendingPosition);
+      run.set(pendingSeek, false);
+      const root = run.get(context);
+      if (
+        run.get(accepted) &&
+        run.get(acceptedSession) === root.session &&
+        root.interactionPhase === 'active'
+      ) {
+        requestAt(run, position);
+      } else run.set(accepted, false);
     });
-  };
-  // Observe required-part leases before AxisInput observes the same topology.
-  // A retired Root cannot be queried by a cancellation delivered during cleanup.
-  def.anatomy.subscribeParts(SLIDER_FAMILY, 'root', (run, parts) => {
-    rootAvailable = parts.length === 1;
-    sync(run);
-  });
-  def.anatomy.subscribeParts(SLIDER_FAMILY, 'thumb', (run, parts) => {
-    thumbAvailable = parts.length === 1;
-    sync(run);
-  });
-  axis.configure({ anatomy: SLIDER_FAMILY, inputRole: 'track', geometryRole: 'track' });
-  def.context.subscribe(SLIDER_CONTEXT, sync);
-  def.lifecycle.onMounted((run) => {
-    try {
-      rootAvailable = run.anatomy.partsOf(SLIDER_FAMILY, 'root').length === 1;
-      thumbAvailable = run.anatomy.partsOf(SLIDER_FAMILY, 'thumb').length === 1;
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') {
-        rootAvailable = false;
-        thumbAvailable = false;
-      } else {
-        throw error;
-      }
-    }
-    sync(run);
-  });
-  def.lifecycle.onUnmounted(() => {
-    rootAvailable = false;
-    thumbAvailable = false;
-    accepted = false;
-  });
-  axis.on((run, sample) => {
-    if (sample.phase === 'cancel') {
-      accepted = false;
-      if (!rootAvailable) return;
-      sliderMethod(run, 'cancelInteraction');
-      return;
-    }
-    if (sample.phase === 'start') {
-      accepted = rootAvailable && thumbAvailable;
-      if (!accepted || !sliderMethod(run, 'beginInteraction')) {
-        revoke();
-        sync(run);
+    def.observe([pendingSeek], seekPending);
+    const onAxis = def.action<[AxisSample], void>('onAxis', (run, sample) => {
+      const roots = run.anatomy.order.partsOf(SLIDER_FAMILY, 'root');
+      if (sample.phase === 'cancel') {
+        const owned = run.get(accepted);
+        const currentSession = run.get(context).session;
+        run.set(accepted, false);
+        if (owned && run.get(acceptedSession) === currentSession && roots.length === 1)
+          roots.at(0).call('cancelInteraction');
         return;
       }
-      let focus: unknown;
-      try {
-        focus = run.anatomy.partsOf(SLIDER_FAMILY, 'thumb')[0]?.getExpose('focusSelf');
-      } catch (error) {
-        if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
+      const position = run.get(facts.orientation) === 'vertical' ? sample.ratioY : sample.ratioX;
+      if (sample.phase === 'start') {
+        const thumbs = run.anatomy.order.partsOf(SLIDER_FAMILY, 'thumb');
+        if (roots.length !== 1 || thumbs.length !== 1) return;
+        if (run.get(context).interactionPhase === 'active') return;
+        run.set(acceptedSession, run.get(context).session);
+        run.set(accepted, true);
+        roots.at(0).call('beginInteraction');
+        thumbs.at(0).focusSelf({ reason: 'pointer' });
+        run.set(pendingPosition, position);
+        run.set(pendingSeek, true);
+        return;
       }
-      if (typeof focus === 'function') focus({ reason: 'pointer' });
-    }
-    const c = readContext(run);
-    if (!accepted || !rootAvailable || !thumbAvailable || !c || c.interactionPhase !== 'active') {
-      revoke();
-      sync(run);
-      return;
-    }
-    if (sample.phase === 'end') accepted = false;
-    const span = c.max - c.min;
-    // Normalized endpoints are finite and ordered; AxisInput positions are in [0, 1].
-    // An overflowing span therefore has opposite-sign endpoints, so this convex
-    // combination keeps each product finite and cannot overflow their sum.
-    const next = Number.isFinite(span)
-      ? c.min + sample.position * span
-      : c.min * (1 - sample.position) + c.max * sample.position;
-    sliderMethod(run, 'requestValue', next);
-    if (sample.phase === 'end' && rootAvailable) sliderMethod(run, 'commitValue');
-  });
-  return render;
-}
-export const asSliderTrack = defineAsHook<
-  SliderPartProps,
-  SliderPartExposes,
-  {
-    state: {
-      value: State<number>;
-      percentage: State<number>;
-      displayPercentage: State<number>;
-      disabled: State<boolean>;
-      readOnly: State<boolean>;
-      orientation: State<string>;
-      direction: State<string>;
-    };
-  }
->({ name: 'as-slider-track', setup });
-export default definePrototype<SliderPartProps, SliderPartExposes>({
-  name: 'base-slider-track',
-  setup,
+      const root = run.get(context);
+      if (!run.get(accepted) || run.get(acceptedSession) !== root.session) return;
+      if (root.interactionPhase !== 'active') {
+        run.set(accepted, false);
+        return;
+      }
+      requestAt(run, position);
+      if (sample.phase !== 'end') return;
+      run.set(accepted, false);
+      if (roots.length === 1) roots.at(0).call('commitValue');
+    });
+    def.view.axis({
+      mode: facts.orientation,
+      direction: facts.direction,
+      reverse: def.derive<boolean>('upward', (read) => read.get(facts.orientation) === 'vertical'),
+      disabled: facts.disabled,
+      readOnly: facts.readOnly,
+      // An interaction that the Root ended must not go on with the pointer that is still down.
+      epoch: def.derive<number>('session', (read) => read.get(context).session),
+      // The runtime attaches an axis only through a family, also when every region is this part.
+      family: SLIDER_FAMILY,
+      inputRole: 'track',
+      geometryRole: 'track',
+      onSample: onAxis,
+    });
+    return facts;
+  },
 });
+
+const sliderTrack = definePrototype({
+  name: 'base-slider-track',
+  setup() {
+    asSliderTrack();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default sliderTrack;

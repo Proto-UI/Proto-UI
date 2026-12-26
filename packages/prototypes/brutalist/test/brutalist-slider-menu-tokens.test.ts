@@ -112,20 +112,44 @@ describe('Brutalist layout, cascade, font, and interaction tokens', () => {
     await flush();
 
     expect(tokens(root)).not.toContain('flex-wrap');
-    expect(tokens(root)).toContain('data-[orientation=horizontal]:flex-wrap');
-    expect(tokens(root)).toContain('data-[orientation=vertical]:flex-nowrap');
+    expect(tokens(root)).not.toContain('w-full');
+    expect(tokens(root)).toContain('flex-nowrap');
+    expect(tokens(root)).toContain('flex-col');
+    expect(tokens(root)).toContain('w-auto');
     expect(root.getAttribute('data-orientation')).toBe('vertical');
 
-    for (const part of [thumb, fieldThumb]) {
-      expect(tokens(part)).not.toContain('top-1/2');
-      expect(tokens(part)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
-      expect(tokens(part)).toContain('data-[orientation=horizontal]:top-1/2');
-      expect(tokens(part)).toContain(
-        'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-display-percentage)*1%)]'
-      );
-      expect(tokens(part)).toContain('data-[orientation=vertical]:left-1/2');
-      expect(part.getAttribute('data-orientation')).toBe('vertical');
-    }
+    expect(tokens(thumb)).not.toContain('top-1/2');
+    expect(tokens(thumb)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(thumb)).toContain('left-1/2');
+    expect(tokens(thumb)).toContain('top-auto');
+    expect(tokens(thumb)).toContain('bottom-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(thumb)).toContain('translate-y-1/2');
+    expect(thumb.getAttribute('data-orientation')).toBe('vertical');
+
+    const fieldTokens = tokens(fieldThumb);
+    expect(fieldTokens).not.toContain('top-1/2');
+    expect(fieldTokens).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
+    expect(fieldTokens).toContain('data-[orientation=horizontal]:top-1/2');
+    expect(fieldTokens).toContain(
+      'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-display-percentage)*1%)]'
+    );
+    expect(fieldTokens).toContain('data-[orientation=vertical]:left-1/2');
+    expect(fieldThumb.getAttribute('data-orientation')).toBe('vertical');
+
+    setElementProps(root, { orientation: 'horizontal', direction: 'ltr', defaultValue: 50 });
+    await flush();
+    expect(tokens(root)).toContain('flex-wrap');
+    expect(tokens(root)).toContain('w-full');
+    expect(tokens(root)).not.toContain('flex-nowrap');
+    expect(tokens(thumb)).toContain('top-1/2');
+    expect(tokens(thumb)).toContain('left-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(thumb)).not.toContain('left-1/2');
+
+    setElementProps(root, { orientation: 'horizontal', direction: 'rtl', defaultValue: 50 });
+    await flush();
+    expect(tokens(thumb)).toContain('left-auto');
+    expect(tokens(thumb)).toContain('right-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(thumb)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
 
     const vRoot = document.createElement(sliderValuesRoot.name);
     const vTrack = document.createElement(sliderValuesTrack.name);

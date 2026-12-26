@@ -1,40 +1,36 @@
-import type { SliderRootExposes } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSliderRoot } from '@proto.ui/prototypes-base/slider';
-import { setupShadcnStyleScope } from '../style-scope';
-import { setupScalarSliderStyle, type ShadcnSliderRootProps } from './scalar-visual';
-export default definePrototype<ShadcnSliderRootProps, SliderRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderRoot } from '@proto.ui/prototypes-base/slider/root/proto';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+
+// Independent scalar projection of shadcn-ui/ui@3d98900e .cn-slider*.
+export default definePrototype({
   name: 'shadcn-slider-root',
-  modules: asSliderRoot.modules,
   setup(def) {
-    const inherited = asSliderRoot();
-    setupShadcnStyleScope(def);
-    const style = setupScalarSliderStyle(def);
-    def.feedback.style.use(tw('flex w-full min-w-0 items-center gap-3 text-foreground'));
+    const { orientation } = asSliderRoot();
+    const scope = setupShadcnStyleScope04(def);
+    const style = def.derive('style', (read) =>
+      read.get(scope) === 'inherit' ? 'nova' : read.get(scope)
+    );
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.orientation).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-wrap')),
+      when: () => true,
+      style: tw('flex min-w-0 items-center gap-3 text-foreground'),
     });
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('h-full w-auto flex-col flex-nowrap')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('w-full flex-wrap'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(inherited.stateHandles!.orientation).eq('vertical'),
-          w.state(style).eq('new-york-v4')
-        ),
-      intent: (i) => i.feedback.style.use(tw('min-h-[11rem]')),
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('h-full w-auto flex-col flex-nowrap'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(inherited.stateHandles!.orientation).eq('vertical'),
-          w.not(w.state(style).eq('new-york-v4'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('min-h-40')),
+      when: (read) => read.get(orientation) === 'vertical' && read.get(style) === 'new-york-v4',
+      style: tw('min-h-[11rem]'),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(orientation) === 'vertical' && read.get(style) !== 'new-york-v4',
+      style: tw('min-h-40'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

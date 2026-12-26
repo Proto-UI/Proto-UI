@@ -1,9 +1,21 @@
-export { default as sliderRoot } from './root.proto';
-export { default as sliderLabel } from './label.proto';
+import type { Prototype } from '@proto.ui/core';
+import type { SliderPartExposes, SliderRootExposes } from '@proto.ui/prototypes-base/slider';
+import type { ShadcnSliderRootProps, ShadcnSliderPartProps } from './scalar-visual';
+import sliderRootProto from './root.proto';
+import sliderLabelProto from './label.proto';
+import sliderIndicatorProto from './indicator.proto';
+import sliderValueProto from './value.proto';
+
+export const sliderRoot: Prototype<ShadcnSliderRootProps, SliderRootExposes> =
+  sliderRootProto as Prototype<ShadcnSliderRootProps, SliderRootExposes>;
+export const sliderLabel: Prototype<ShadcnSliderPartProps, SliderPartExposes> =
+  sliderLabelProto as Prototype<ShadcnSliderPartProps, SliderPartExposes>;
 export { default as sliderTrack } from './track.proto';
-export { default as sliderIndicator } from './indicator.proto';
+export const sliderIndicator: Prototype<ShadcnSliderPartProps, SliderPartExposes> =
+  sliderIndicatorProto as Prototype<ShadcnSliderPartProps, SliderPartExposes>;
 export { default as sliderThumb } from './thumb.proto';
-export { default as sliderValue } from './value.proto';
+export const sliderValue: Prototype<ShadcnSliderPartProps, SliderPartExposes> =
+  sliderValueProto as Prototype<ShadcnSliderPartProps, SliderPartExposes>;
 export type { ShadcnSliderRootProps, ShadcnSliderPartProps } from './scalar-visual';
 export type * from '@proto.ui/prototypes-base/slider';
 export { default as sliderFieldThumb } from './field-thumb.proto';

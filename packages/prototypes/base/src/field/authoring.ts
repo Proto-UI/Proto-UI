@@ -1,3 +1,4 @@
+import { createContextKey } from '@proto.ui/core';
 import { createAnatomyFamily, type AnatomyFamily } from '@proto.ui/core/authoring';
 
 export const FIELD_FAMILY = createAnatomyFamily('base-field', {
@@ -27,3 +28,7 @@ export const FIELD_FAMILY = createAnatomyFamily('base-field', {
 });
 
 export type FieldFamily = typeof FIELD_FAMILY extends AnatomyFamily<infer R> ? R : never;
+
+export const FIELD_CONTEXT = createContextKey<{ disabled: boolean; readOnly: boolean }>(
+  'base-field'
+);
