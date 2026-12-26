@@ -85,7 +85,7 @@ private let options = UserDefaults.standard
       }
       let turn = shown.affineTransform()
       let values = [
-        screenRect.minX, screenHeight() - screenRect.midY, screenRect.width, screenRect.height,
+        screenRect.midX, screenHeight() - screenRect.midY, screenRect.width, screenRect.height,
         turn.a, turn.b, turn.c, turn.d, turn.tx, turn.ty,
       ].map { String(format: "%.3f", $0) } + [String(format: "%.3f", shown.opacity)]
       note("at \(number)", values.joined(separator: " "))

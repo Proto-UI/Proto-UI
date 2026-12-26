@@ -208,11 +208,11 @@ final class ProbeAllTouch: XCTestCase {
     lift(touch, liftName, path.last!.time)
     let emptyRecord = try new("XCSynthesizedEventRecord")
     let (named, namedName) = try call(emptyRecord, "initWithName:", Named.self)
-    let record = try XCTUnwrap(named(emptyRecord, namedName, tag).takeUnretainedValue() as? NSObject)
+    let record = try XCTUnwrap(named(emptyRecord, namedName, tag as NSString).takeUnretainedValue() as? NSObject)
     let (add, addName) = try call(record, "addPointerEventPath:", Add.self)
     add(record, addName, touch)
     let (send, sendName) = try call(record, "synthesizeWithError:", Send.self)
-    let ok = send(record, sendName, nil)
+    let ok = send(record, sendName, nil as UnsafeMutableRawPointer?)
     print("MEASURED finger \(tag) sent \(ok)")
   }
 
