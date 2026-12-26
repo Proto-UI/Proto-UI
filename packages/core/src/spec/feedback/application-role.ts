@@ -41,6 +41,11 @@ const ROOT_GEOMETRY_TOKENS = new Set([
   'relative',
   'translate-y-px',
   'translate-x-0',
+  // D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-PRESS-SPACING
+  'translate-x-0.5',
+  'translate-y-0.5',
+  'translate-x-1',
+  'translate-y-1',
   // D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-RESIDENT-SPACING: exact 1.25rem only.
   'translate-x-5',
   'translate-x-0.25',
