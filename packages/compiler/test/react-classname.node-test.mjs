@@ -66,6 +66,22 @@ test('React roots without authored classes forward className directly', () => {
   assert.equal(renderToStaticMarkup(createElement(ClassProbe)), '<div>plain</div>');
 });
 
+test('React SVG roots forward consumer className', () => {
+  const component = compileClassProbe(`
+    return (renderer) => renderer.svg.root(
+      { viewBox: '0 0 10 10' },
+      renderer.svg.path({ d: 'M0 0L10 10' })
+    );`);
+  const output = emitReact(component);
+  assert.match(output, /readonly className\?: string;/);
+  const { ClassProbe } = loadReactModule(output);
+  const withClass = renderToStaticMarkup(createElement(ClassProbe, { className: 'consumer extra' }));
+  assert.match(withClass, /^<svg[^>]*class="consumer extra"[^>]*>/);
+  assert.match(withClass, /<path d="M0 0L10 10"><\/path>/);
+  const withoutClass = renderToStaticMarkup(createElement(ClassProbe));
+  assert.doesNotMatch(withoutClass, /\bclass=/);
+});
+
 test('an authored className prop cannot shadow the host root className', () => {
   const component = compileClassProbe(`
     const props = def.props.define({ className: { type: 'string', default: '' } });

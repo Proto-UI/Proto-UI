@@ -76,7 +76,8 @@ function Fixed(props_3: FixedProps) {
         stroke: stroke,
         fill: fill,
         strokeLinecap: "round",
-        strokeLinejoin: "round"
+        strokeLinejoin: "round",
+        className: props_3.className
     }, createElement("path", {
         d: "M1 2L9 10"
     }));
@@ -92,7 +93,8 @@ function Dynamic(props_4: DynamicProps) {
         stroke: "black",
         fill: "none",
         strokeLinecap: "round",
-        strokeLinejoin: "round"
+        strokeLinejoin: "round",
+        className: props_4.className
     }, ...((geometry: string) => {
         switch (geometry) {
             case "curve": return [createElement("path", {

@@ -20,7 +20,8 @@ function Fixed(props: FixedProps) {
         stroke: stroke,
         fill: fill,
         strokeLinecap: "round",
-        strokeLinejoin: "round"
+        strokeLinejoin: "round",
+        className: props.className
     }, createElement("path", {
         d: "M1 2L9 10"
     }));

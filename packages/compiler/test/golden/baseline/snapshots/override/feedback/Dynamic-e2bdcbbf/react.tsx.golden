@@ -14,7 +14,8 @@ function Dynamic(props: DynamicProps) {
         stroke: "black",
         fill: "none",
         strokeLinecap: "round",
-        strokeLinejoin: "round"
+        strokeLinejoin: "round",
+        className: props.className
     }, ...((geometry: string) => {
         switch (geometry) {
             case "curve": return [createElement("path", {
