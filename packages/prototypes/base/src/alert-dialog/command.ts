@@ -91,7 +91,7 @@ export function setupAlertDialogCommand(
     if (facts.kind === 'none') return;
     const roots = run.anatomy.order.partsOf(ALERT_DIALOG_FAMILY, 'root');
     if (roots.length === 0) return;
-    roots.at(0).call('requestFromCommand', isTrigger && !facts.value.open, reason, source);
+    roots.at(0).call('requestFromCommand', !facts.value.open && isTrigger, reason, source);
   };
   if (role === 'action') {
     const action = def.expose.event<{ reason: string }>('action');
