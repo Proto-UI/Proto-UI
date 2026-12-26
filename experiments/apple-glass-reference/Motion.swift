@@ -398,7 +398,7 @@ func picture(_ name: String) -> Image {
     WindowGroup {
       ZStack(alignment: .top) {
         switch UserDefaults.standard.string(forKey: "backdrop") {
-        case nil: Color(.systemBackground)
+        case nil, "plain": Color(.systemBackground)
         case "grey": Color(red: 128 / 255, green: 128 / 255, blue: 128 / 255)
         case let name?: Color.clear.overlay(alignment: .top) { picture(name) }
         }
@@ -408,6 +408,7 @@ func picture(_ name: String) -> Image {
         case "touch": Touched()
         case "touch-sheet": TouchedSheet()
         case "panels": Panels()
+        case let name? where name.hasPrefix("probe-"): ProbeAllRoot(name: name)
         case let name: Page(name: name ?? "controls")
         }
       }

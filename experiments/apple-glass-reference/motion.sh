@@ -2,6 +2,23 @@
 # Films of the controls in motion, sourced by capture.sh: "flick" lets go of a moving knob, "motion" is
 # everything else. Each at normal speed and ten times slower. motion-*.log holds the touches, the changes
 # and the place of the knob in every frame, on the clock of the page.
+if [ "$set" = probe-ios ]; then
+  # Full-spectrum iOS 26 pages: rest + refraction pairs, glide glow and magnetic pulls on fields, all button styles and overlays.
+  export TEST_RUNNER_FRAMES="$out"
+  record_motion probe-stills ProbeAllTouch/testTranslucencyStills none
+  record_motion probe-fields ProbeAllTouch/testFieldsGlowAndMagnet film
+  record_motion probe-buttons-all ProbeAllTouch/testButtonsAllGlowAndMagnet film
+  record_motion probe-overlays ProbeAllTouch/testOverlaysAllMagnet film
+  exit
+fi
+if [ "$set" = probe-ipados ]; then
+  # iPadOS 26 pointer hover, finger-equivalent cross sweeps and press-and-drag on fields, buttons, controls and overlays.
+  export TEST_RUNNER_FRAMES="$out"
+  record_motion ipad-probe-fields ProbeAllPointerTouch/testPointerFields film
+  record_motion ipad-probe-buttons ProbeAllPointerTouch/testPointerButtonsAll film
+  record_motion ipad-probe-controls ProbeAllPointerTouch/testPointerControlsAndOverlays film
+  exit
+fi
 if [ "$set" = magnet ]; then
   # What a held part does when the finger pulls it away.
   for part in Buttons Controls Menu Alert Bars; do

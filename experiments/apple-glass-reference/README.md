@@ -2,7 +2,7 @@
 
 Proto UI draws its own Liquid Glass on every target. These pictures show what it is compared with: the effect of the system, over a scene that any renderer can repeat.
 
-`capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour|styles]` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
+`capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour|styles|probe-ios|probe-ipados|probe-macos]` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
 
 The numbers taken from Apple's real controls (sizes, colours, corners, refraction and motion) and the rules for a comparison are in [controls.md](controls.md).
 
@@ -80,6 +80,23 @@ The set `styles` shows what the parts look like where people meet them: fields i
 
 Each page gives one picture per look, and a file of the same name with the view tree. `PAGES`, or the input `pages`, takes some pages only. The picture of macOS shows the whole screen, because menus and popovers are windows of their own; it lies over one plain colour.
 
+## Full-spectrum probe
+
+The sets `probe-all`, `probe-ios`, `probe-ipados` and `probe-macos` probe every category of control, not only glass buttons. Dispatch `apple-glass-reference.yml` with `set: probe-all` to run three `macos-26` jobs in parallel, each uploading its own artifact (`apple-probe-ios`, `apple-probe-ipados`, `apple-probe-macos`); `probe-ios`, `probe-ipados` and `probe-macos` can also be run on their own.
+
+| Set | Runner | Content |
+| --- | --- | --- |
+| `probe-ios` | iPhone 16e simulator | `ProbeAll.swift` pages (`probe-fields`, `probe-buttons-all`, `probe-controls-all`, `probe-overlays-*`) driven by `ProbeAllTouch` (`ProbeAllTouch.swift`): lossless `plain` and `refraction` rest pairs in light and dark, ~60 pt/s finger-glide sweeps with mid-glide PNGs, press-and-drag magnetic pulls, `LAYERS` 60 Hz logs and `.mp4` films. |
+| `probe-ipados` | iPad simulator (pointer) | `ProbeAllPointerTouch` smooth `hover()` sweeps with 15/50/85% stops plus press-and-drag over fields, every button style, switches, sliders, segments, bars, menus and overlays. |
+| `probe-macos` | native macOS 26 (`probe-mac.sh`) | `ProbeMac.swift` pages `fields`, `buttons`, `controls`, `navigation` and `overlays` compiled straight with `swiftc` (no Xcode project or simulator; `PAGES` filters pages). Drives the real cursor with `CGEvent` HID taps (plus `NSEvent` fallback when Accessibility/EventTap permission is missing) and records hover, 450 ms press and `(+80, -20)` drag PNGs, 60 Hz layer logs and a 60 fps `.mov` per page. |
+
+Commands and analysis:
+
+- iOS: `capture.sh OUTPUT_DIRECTORY probe-ios` or `probe-ipados`. iPadOS uses an iPad simulator and a hardware keyboard stays connected so fields do not push form rows around.
+- macOS: `probe-mac.sh OUTPUT_DIRECTORY` (or `capture.sh OUTPUT_DIRECTORY probe-macos`). With `SKIP_ANALYZE=1` and `ANALYZER_PYTHON` set, the summary can be run afterwards.
+- `fit/analyze_probe.py OUTPUT_DIRECTORY` (Python 3, NumPy, Pillow) reads the `<page>-<scheme>-<backdrop>-rest.png` pairs, `-hover-`/`-glide-`/`-pressed-`/`-dragged-` PNGs, `.jsonl` control boxes (`frame` in top-left screen points, `scale` in pixels per point) and `motion-*.log` / `*.layers.log` `at` records. It writes `probe-summary.json`, a three-table `probe-summary.md` and side-by-side amplified diff heatmaps under `heatmaps/` covering translucency (`refraction` minus `plain`), hover/finger-glide glow (`dL_interior`, `dL_rim`) and magnetic pull/swell, rise and settle times.
+- `python3 -m unittest discover -s experiments/apple-glass-reference/fit -p 'test_*.py'` checks `analyze_probe.py` on synthetic fixtures.
+
 ## Fit
 
 The set `magnet` pulls the finger away from a held part, and its log holds the place, size and transform of every layer for each display frame. `fit/layers.py` turns that log into one table per gesture. `flick` lets go of a moving knob and films the light under a finger. `fit/stretch.py` checks the rule for the shape of the knob against its log. `pointer` moves the pointer of an iPad over the controls and has not run yet.
@@ -92,6 +109,7 @@ The set `magnet` pulls the finger away from a held part, and its log holds the p
 | `pages.py`, `judge.py` | The scenes of the set `rest`, and the error per shape and region. `GLASS_REST` and `GLASS_FIRST` name the folders of the frames |
 | `parts.py FRAMES [NAME-PART ...]` | The same for the button sizes of the set `parts` |
 | `collect.py FRAMES OUT.npz` | Sorts the pictures of held controls by page and control |
+| `analyze_probe.py OUT` | Summarizes the `probe-*` captures into `probe-summary.json`, `probe-summary.md` and `heatmaps/` (see [Full-spectrum probe](#full-spectrum-probe)) |
 | `simplex.py` | Searches the numbers with the smallest error |
 
 ## Limits

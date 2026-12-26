@@ -11,11 +11,12 @@
 # and films the controls in motion.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour|matrix|styles|panels|droplets]}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour|matrix|styles|panels|droplets|probe-ios|probe-ipados|probe-macos]}
 set=${2:-rest}
 # The set "matrix" is large: this run takes the frames of one part.
 part=${3:-0}
 mkdir -p "$out"
+if [ "$set" = probe-macos ]; then exec "$here/probe-mac.sh" "$out"; fi
 
 if [ "$set" = matrix ]; then
   # A screen with 2 pixels per point.
@@ -26,7 +27,9 @@ fi
 
 # Every image has this one, but not as the last of its list.
 family="iPhone 16e"
-if [ "$set" = pointer ]; then family=iPad; fi
+if [ "$set" = pointer ] || [ "$set" = probe-ipados ]; then family=iPad; fi
+# A hardware keyboard keeps text fields from pushing form rows up with the software keyboard.
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true 2> /dev/null || true
 device=$(xcrun simctl list devices available --json |
   jq -r --arg family "$family" '[.devices | to_entries[] | select(.key | endswith("iOS-26-2")) | .value[] | select(.name | startswith($family))][-1].udid')
 if xcrun simctl list devices available | grep glass-2x > /dev/null; then
@@ -58,8 +61,10 @@ build() {
   mkdir -p "$app"
   local common="$here/Common.swift"
   if [ "$1" = Motion ]; then common=; fi
+  local motionExtra=""
+  if [ "$1" = Motion ]; then motionExtra="$here/Panels.swift $here/ProbeAll.swift"; fi
   xcrun --sdk iphonesimulator swiftc -parse-as-library -O -target "$(uname -m)-apple-ios26.0-simulator" \
-    "$here/$1.swift" ${common:+"$common"} -o "$app/$1"
+    "$here/$1.swift" $motionExtra ${common:+"$common"} -o "$app/$1"
   plutil -create xml1 "$app/Info.plist"
   local entry
   for entry in "CFBundleIdentifier $id" "CFBundleExecutable $1" "CFBundleName $1" \
@@ -120,7 +125,7 @@ case $set in
   controls) source "$here/controls.sh"; exit ;;
   stills) source "$here/stills.sh"; exit ;;
   styles) source "$here/styles.sh"; exit ;;
-  motion | flick | magnet | pointer | panels) source "$here/motion.sh"; exit ;;
+  motion | flick | magnet | pointer | panels | probe-ios | probe-ipados) source "$here/motion.sh"; exit ;;
   refraction) source "$here/refraction.sh"; source "$here/motion.sh"; exit ;;
   droplets) source "$here/droplets.sh"; exit ;;
   matrix) source "$here/matrix.sh"; exit ;;
