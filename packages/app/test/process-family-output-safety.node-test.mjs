@@ -235,6 +235,35 @@ test('build and check refuse to adopt an unmanaged live symlink even when its ta
   assert.equal(readFileSync(target, 'utf8'), generated);
 });
 
+test('a recorded output used as a linked package entry becomes a protected input', async (t) => {
+  const { root, at, put } = createProject(t, `{ target: 'react', outDir: 'node_modules/choice' }`, {
+    'src/badge.proto.ts': badge,
+    'shared/tone.ts': 'export type Tone = string;\n',
+  });
+  const project = await loadProject(root);
+  const initial = await build(project);
+  assert.equal(initial.ok, true, JSON.stringify(initial.units));
+
+  // Keep the output record while the entry becomes the source of an imported type.
+  const entry = at('node_modules/choice/Badge.ts');
+  const target = at('shared/tone.ts');
+  rmSync(entry);
+  symlinkSync(target, entry);
+  put('node_modules/choice/package.json', JSON.stringify({ name: 'choice', types: './Badge.ts' }));
+  put(
+    'src/badge.proto.ts',
+    `import type { Tone } from 'choice';\n${badge.replace('tone: string', 'tone: Tone')}`
+  );
+
+  const checked = await check(project);
+  assert.equal(checked.units[0].status, 'collision');
+  const built = await build(project);
+  assert.equal(built.ok, false);
+  assert.equal(built.units[0].failure, 'configuration');
+  assert.match(built.units[0].diagnostics[0].message, /Badge\.ts is a source file/);
+  assert.equal(readlinkSync(entry), target);
+});
+
 function waitForEvent(timeoutMs, label) {
   let resolve;
   const promise = new Promise((res, rej) => {
@@ -294,6 +323,49 @@ test('watch follows a linked source when a directory above its parent is replace
     renameSync(at(`${target}.tmp`), at(target));
   });
   assert.match(output(), /edited-online/);
+});
+
+test('watch rebuilds when a package entry changes target before registration', async (t) => {
+  const start = badge.indexOf('function badgeStyle');
+  const end = badge.indexOf('export default');
+  const helper = `import { tw } from '@proto.ui/core/authoring';\nexport ${badge.slice(start, end)}`;
+  const barrel = "export { badgeStyle } from './helper';\n";
+  const { root, at } = createProject(
+    t,
+    `{ target: 'react', components: [{ source: 'src/badge.proto.ts' }] }`,
+    {
+      'src/badge.proto.ts': `${badge.slice(0, start)}import { badgeStyle } from 'choice';\n${badge.slice(end)}`,
+      '../first/index.ts': barrel,
+      '../first/helper.ts': helper,
+      '../second/index.ts': barrel,
+      '../second/helper.ts': helper.replace('shenko-status-online', 'second-online'),
+    }
+  );
+  const entry = at('../node_modules/choice/index.ts');
+  mkdirSync(path.dirname(entry), { recursive: true });
+  symlinkSync(at('../first/index.ts'), entry);
+  symlinkSync(at('../second/index.ts'), `${entry}.next`);
+  const output = () => readFileSync(at('src/generated/Badge.ts'), 'utf8');
+  const rebuilt = waitForEvent(30_000, 'rebuild after package entry retarget');
+  let initial;
+  const watcher = await watch(await loadProject(root), {
+    onEvent(event) {
+      if (event.type === 'built' && initial === undefined) {
+        initial = output();
+        // Both barrels have identical bytes. Only the relative helper changes, and
+        // the original target and helper remain intact through watch registration.
+        renameSync(`${entry}.next`, entry);
+      } else if (event.type === 'built' || event.type === 'failed' || event.type === 'error') {
+        rebuilt.resolve(event);
+      }
+    },
+  });
+  t.after(() => watcher.close());
+  const event = await rebuilt.promise;
+  assert.equal(event.type, 'built');
+  assert.match(initial, /shenko-status-online/);
+  assert.equal(event.unit.status, 'written');
+  assert.match(output(), /second-online/);
 });
 
 test('watch rebuilds when an unmanaged dangling symlink is removed before outDir is watched', async (t) => {

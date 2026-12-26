@@ -9,6 +9,7 @@ import {
   type FSWatcher,
 } from 'node:fs';
 import path from 'node:path';
+import { isTrustedRuntimeImplementationSource } from '@proto.ui/compiler/frontend';
 import type { Seen } from './compile.ts';
 import { discoveredUnits, projectPath, scanSources, type Project } from './project.ts';
 import { Session, type UnitResult } from './session.ts';
@@ -127,6 +128,10 @@ function linkRoutes() {
 function unchanged(file: string, seen: Seen, observed: Map<string, Seen>): boolean {
   let now = observed.get(file);
   if (!now) observed.set(file, (now = {}));
+  if (seen.trustedRuntime !== undefined) {
+    now.trustedRuntime ??= isTrustedRuntimeImplementationSource(file);
+    if (now.trustedRuntime !== seen.trustedRuntime) return false;
+  }
   if (seen.file !== undefined || seen.directory !== undefined) {
     if (now.file === undefined) {
       const info = entry(file);
@@ -292,8 +297,12 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
     for (const { unit, inputs, dependencies } of session.states()) {
       for (const [file, seen] of dependencies) {
         const directory = path.dirname(file);
-        // Keep external inputs, but only follow speculative lookups within the project.
-        if (!inputs.has(file) && (outside.has(directory) || !isWithin(project.root, directory))) {
+        // Resolved package entries can live outside the project alongside speculative probes.
+        if (
+          seen.resolvedPath === undefined &&
+          !inputs.has(file) &&
+          (outside.has(directory) || !isWithin(project.root, directory))
+        ) {
           outside.add(directory);
           continue;
         }
@@ -301,7 +310,13 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
         if (route === undefined) {
           route = routeFor(file);
           watchedRoutes.set(seen, route);
-          if (route || session.aliases.has(file)) checkLinks.add(file);
+          if (
+            route ||
+            seen.linkedRuntime ||
+            seen.resolvedPath !== undefined ||
+            session.aliases.has(file)
+          )
+            checkLinks.add(file);
         }
         // Watching a lexical directory through a link would pin its old inode after a move.
         if (route) {
@@ -361,7 +376,7 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
     // What was read from a directory before its watch started may have changed since.
     const observed = new Map<string, Seen>();
     const registeredRoute = linkRoutes();
-    const resolved = new Map<string, string>();
+    const resolved = new Map<string, string | null>();
     for (const { unit, inputs, dependencies } of session.states()) {
       for (const [file, seen] of dependencies) {
         if (!checkLinks.has(file) && !added.has(path.dirname(file))) continue;
@@ -372,23 +387,24 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
           dirty.add(unit.key);
           break;
         }
-        // Equal bytes do not establish that the output safety scan and the
-        // registered watches refer to the same physical input.
-        // The initial watch precedes the first compile, so it has no input snapshot yet.
-        if (
-          inputs.has(file) &&
-          ((after && seen.sha256 !== undefined) || session.aliases.has(file))
-        ) {
+        // Resolution and the later output safety scan can observe different targets. Compare
+        // both snapshots when present, even if the link was replaced by a regular file.
+        const checkInput =
+          inputs.has(file) && ((after && seen.sha256 !== undefined) || session.aliases.has(file));
+        if (seen.resolvedPath !== undefined || checkInput) {
           let physical = resolved.get(file);
           if (physical === undefined) {
             try {
               physical = realpathSync.native(file);
             } catch {
-              physical = file;
+              physical = null;
             }
             resolved.set(file, physical);
           }
-          if (physical !== (session.aliases.get(file) ?? file)) {
+          if (
+            (seen.resolvedPath !== undefined && physical !== seen.resolvedPath) ||
+            (checkInput && physical !== (session.aliases.get(file) ?? file))
+          ) {
             dirty.add(unit.key);
             break;
           }
