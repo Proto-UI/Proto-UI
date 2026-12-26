@@ -56858,12 +56858,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'children': [
           {
             'kind': 'element',
-            'tag': 'div',
+            'tag': 'span',
             'isProto': false,
             'itemIdx': -1,
             'props': {},
-            'className':
-              'flex flex-col gap-4 rounded-xl bg-background/75 p-4 text-sm shadow-sm ring-1 ring-border/50 backdrop-blur-md',
             'children': [
               {
                 'kind': 'element',
@@ -56871,7 +56869,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex flex-col gap-1.5',
+                'className': 'flex flex-col gap-3 p-4',
                 'children': [
                   {
                     'kind': 'element',
@@ -56879,49 +56877,57 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'leading-none font-semibold',
+                    'className': 'flex flex-col gap-1',
                     'children': [
                       {
-                        'kind': 'text',
-                        'text': 'Proto UI',
+                        'kind': 'element',
+                        'tag': 'span',
+                        'isProto': false,
+                        'itemIdx': -1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Proto UI',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': 'span',
+                        'isProto': false,
+                        'itemIdx': -1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'The foundation for your design system.',
+                          },
+                        ],
                       },
                     ],
                   },
                   {
                     'kind': 'element',
-                    'tag': 'div',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 0,
+                    'props': {},
+                    'children': [],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': 'span',
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'text-muted-foreground',
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'The foundation for your design system.',
+                        'text':
+                          'A set of portable component protocols that you can customize, extend, and build on.',
                       },
                     ],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 0,
-                'props': {},
-                'children': [],
-              },
-              {
-                'kind': 'element',
-                'tag': 'div',
-                'isProto': false,
-                'itemIdx': -1,
-                'props': {},
-                'children': [
-                  {
-                    'kind': 'text',
-                    'text':
-                      'A set of portable component protocols that you can customize, extend, and build on.',
                   },
                 ],
               },
