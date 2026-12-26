@@ -1,8 +1,11 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { parse } from '@vue/compiler-sfc';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { getComponentEntry } from '../../../packages/cli/src/registry/components';
+import { planDemoFolder } from '../scripts/example_code_generation/cli';
 import {
   generateReactCode,
   generateVueCode,
@@ -18,6 +21,7 @@ import {
 } from '../scripts/example_code_generation/generate-prototype';
 import { buildCodeFileContent } from '../scripts/example_code_generation/source';
 import type { DemoSpec } from '../src/components/PrototypePreviewer/demo-types';
+import { codeMap as buttonExamples } from '../src/content/docs/demo_components/button/buttonCode';
 
 describe('example_code_generation prop serialization', () => {
   it('emits valid Vue v-bind bindings for non-string props and escapes string attributes', () => {
@@ -87,16 +91,95 @@ describe('example_code_generation prop serialization', () => {
   });
 });
 
-function readImports(script: string) {
+function readImports(script: string, runtimePackage?: string) {
   const file = ts.createSourceFile('demo.tsx', script, ts.ScriptTarget.Latest);
-  return file.statements.filter(ts.isImportDeclaration).map((statement) => {
-    const names = statement.importClause?.namedBindings;
-    if (!ts.isStringLiteral(statement.moduleSpecifier) || !names || !ts.isNamedImports(names)) {
-      throw new Error('Expected named component imports');
-    }
-    return [statement.moduleSpecifier.text, names.elements.map((entry) => entry.name.text)];
-  });
+  return file.statements
+    .filter(ts.isImportDeclaration)
+    .filter(
+      ({ moduleSpecifier }) =>
+        !ts.isStringLiteral(moduleSpecifier) || moduleSpecifier.text !== runtimePackage
+    )
+    .map((statement) => {
+      const names = statement.importClause?.namedBindings;
+      if (!ts.isStringLiteral(statement.moduleSpecifier) || !names || !ts.isNamedImports(names)) {
+        throw new Error('Expected named component imports');
+      }
+      return [
+        statement.moduleSpecifier.text,
+        names.elements.map((entry) => entry.getText(file)),
+      ] as const;
+    });
 }
+
+describe('example regeneration scope', () => {
+  const root = resolve('apps/www/src/content/docs/demo_components');
+
+  it.each([
+    ['checkbox', 'checkboxCode.ts'],
+    ['input-otp', 'input-otpCode.ts'],
+  ])('preserves the manual %s map without creating a competing projection', async (folder, map) => {
+    const directory = resolve(root, folder);
+    await expect(planDemoFolder(directory, false)).resolves.toBeNull();
+    await expect(planDemoFolder(directory, true)).rejects.toThrow(resolve(directory, map));
+  });
+
+  it('regenerates Button alongside Base Button and uses only available host exports', async () => {
+    const plan = await planDemoFolder(resolve(root, 'button'), true);
+    if (!plan?.authored) throw new Error('Button must retain its four authored host projections');
+    expect(plan.outFile).toBe(resolve(root, 'button/buttonCode.ts'));
+    const entry = getComponentEntry('shadcn-button');
+    if (!entry) throw new Error('Missing public Button entry');
+    const adapters = {
+      react: 'createReactAdapter',
+      vue: 'createVueAdapter',
+      vue2: 'createVue2Adapter',
+    };
+    for (const id of ['demo-button', 'demo-button-sizes']) {
+      const demo = plan.authored.demos.find((example) => example.demoId === id);
+      if (!demo) throw new Error(`Missing Button example ${id}`);
+      for (const host of ['wc', 'react', 'vue', 'vue2'] as const) {
+        const code = buttonExamples[host][id];
+        expect(code, `${id}/${host}`).toBe(demo[host]);
+        // The preview's copy action returns this snippet without the companion application files.
+        const notes = code
+          .split('\n')
+          .filter((line) => line.trimStart().startsWith('//'))
+          .join('\n');
+        for (const dependency of [
+          '@proto.ui/prototypes-lucide',
+          './styles/proto-ui-style.css',
+          './button-demo.css',
+          '.sr-only',
+        ]) {
+          expect(notes, `${id}/${host}`).toContain(dependency);
+        }
+        if (host === 'wc') {
+          expect(notes, id).toContain('src/main.ts');
+          expect(notes, id).toContain("import '../proto-ui/components/wc';");
+          continue;
+        }
+        let script = code;
+        if (host !== 'react') {
+          const { descriptor, errors } = parse(code);
+          expect(errors).toEqual([]);
+          script = (host === 'vue' ? descriptor.scriptSetup : descriptor.script)!.content;
+        }
+        const imports = readImports(script, host === 'react' ? 'react' : 'vue');
+        expect(imports).toHaveLength(3);
+        expect(imports).toEqual(
+          expect.arrayContaining([
+            [`@proto.ui/adapter-${host}`, [adapters[host]]],
+            ['@proto.ui/prototypes-lucide/icons/arrow-right', ['lucideArrowRightIcon']],
+            [
+              `../proto-ui/components/${host}`,
+              entry.items.map((item) => (host === 'react' ? item.reactExport : item.vueExport)),
+            ],
+          ])
+        );
+      }
+    }
+  });
+});
 
 describe('example_code_generation package mapping', () => {
   const demo: DemoSpec = {
