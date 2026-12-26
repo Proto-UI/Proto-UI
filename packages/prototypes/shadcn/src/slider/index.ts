@@ -1,8 +1,5 @@
 import type { Prototype } from '@proto.ui/core';
-import type {
-  SliderPartExposes,
-  SliderRootExposes,
-} from '@proto.ui/prototypes-base/slider';
+import type { SliderPartExposes, SliderRootExposes } from '@proto.ui/prototypes-base/slider';
 import type { ShadcnSliderRootProps, ShadcnSliderPartProps } from './scalar-visual';
 import sliderRootProto from './root.proto';
 import sliderLabelProto from './label.proto';

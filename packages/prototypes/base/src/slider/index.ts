@@ -29,7 +29,14 @@ export const sliderThumb: Prototype<SliderPartProps, SliderThumbExposes> =
   sliderThumbProto as Prototype<SliderPartProps, SliderThumbExposes>;
 export const sliderValue: Prototype<SliderPartProps, SliderPartExposes> =
   sliderValueProto as Prototype<SliderPartProps, SliderPartExposes>;
-export { asSliderRoot, asSliderLabel, asSliderTrack, asSliderIndicator, asSliderThumb, asSliderValue };
+export {
+  asSliderRoot,
+  asSliderLabel,
+  asSliderTrack,
+  asSliderIndicator,
+  asSliderThumb,
+  asSliderValue,
+};
 export { default as sliderFieldThumb, asSliderFieldThumb } from './field-thumb.proto';
 
 export * from './values-types';

@@ -77,9 +77,7 @@ export default definePrototype({
       response: def.derive('response', (read) =>
         read.get(grows) ? HELD.response : LET_GO.response
       ),
-      damping: def.derive('damping', (read) =>
-        read.get(grows) ? HELD.damping : LET_GO.damping
-      ),
+      damping: def.derive('damping', (read) => (read.get(grows) ? HELD.damping : LET_GO.damping)),
     });
 
     return (r) => r.el('div', {}, [r.slot()]);

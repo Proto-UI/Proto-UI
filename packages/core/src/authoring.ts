@@ -900,7 +900,7 @@ function createAuthoringOwner(
   let dispatchDepth = 0;
   function drainObservers() {
     try {
-      while (pendingObservers.length > 0 && alive) observeDelivery(submit(pendingObservers.shift()!));
+      while (pendingObservers.length && alive) observeDelivery(submit(pendingObservers.shift()!));
     } catch (error) {
       pendingObservers.length = 0;
       throw error;

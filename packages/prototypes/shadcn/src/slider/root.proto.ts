@@ -24,13 +24,11 @@ export default definePrototype({
       style: tw('h-full w-auto flex-col flex-nowrap'),
     });
     def.rule({
-      when: (read) =>
-        read.get(orientation) === 'vertical' && read.get(style) === 'new-york-v4',
+      when: (read) => read.get(orientation) === 'vertical' && read.get(style) === 'new-york-v4',
       style: tw('min-h-[11rem]'),
     });
     def.rule({
-      when: (read) =>
-        read.get(orientation) === 'vertical' && read.get(style) !== 'new-york-v4',
+      when: (read) => read.get(orientation) === 'vertical' && read.get(style) !== 'new-york-v4',
       style: tw('min-h-40'),
     });
     return (r) => r.el('div', {}, [r.slot()]);

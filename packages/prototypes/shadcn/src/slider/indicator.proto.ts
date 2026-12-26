@@ -15,9 +15,7 @@ export default definePrototype({
     });
     def.rule({
       when: (read) => read.get(orientation) === 'horizontal' && read.get(direction) === 'ltr',
-      style: tw(
-        'left-0 top-1/2 -translate-y-1/2 w-[calc(var(--pui-display-percentage)*1%)]'
-      ),
+      style: tw('left-0 top-1/2 -translate-y-1/2 w-[calc(var(--pui-display-percentage)*1%)]'),
     });
     def.rule({
       when: (read) => read.get(orientation) === 'horizontal' && read.get(direction) === 'rtl',
@@ -34,8 +32,7 @@ export default definePrototype({
     for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
       const profile = SHADCN_STYLE_IDS[i]!;
       def.rule({
-        when: (read) =>
-          read.get(style) === profile && read.get(orientation) === 'horizontal',
+        when: (read) => read.get(style) === profile && read.get(orientation) === 'horizontal',
         style: tw(SCALAR_RANGE[profile].horizontal),
       });
       def.rule({

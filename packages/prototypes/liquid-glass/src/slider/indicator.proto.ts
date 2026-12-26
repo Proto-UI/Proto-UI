@@ -11,9 +11,7 @@ export default definePrototype({
     });
     def.rule({
       when: (read) => read.get(orientation) === 'horizontal' && read.get(direction) === 'ltr',
-      style: tw(
-        'left-[-18.5px] top-0 h-full w-[calc(var(--pui-display-percentage)*1%_+_18.5px)]'
-      ),
+      style: tw('left-[-18.5px] top-0 h-full w-[calc(var(--pui-display-percentage)*1%_+_18.5px)]'),
     });
     def.rule({
       when: (read) => read.get(orientation) === 'horizontal' && read.get(direction) === 'rtl',

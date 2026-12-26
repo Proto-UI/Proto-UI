@@ -122,9 +122,7 @@ describe('Brutalist layout, cascade, font, and interaction tokens', () => {
     expect(tokens(thumb)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
     expect(tokens(thumb)).toContain('left-1/2');
     expect(tokens(thumb)).toContain('top-auto');
-    expect(tokens(thumb)).toContain(
-      'bottom-[calc(var(--pui-display-percentage)*1%)]'
-    );
+    expect(tokens(thumb)).toContain('bottom-[calc(var(--pui-display-percentage)*1%)]');
     expect(tokens(thumb)).toContain('translate-y-1/2');
     expect(thumb.getAttribute('data-orientation')).toBe('vertical');
 

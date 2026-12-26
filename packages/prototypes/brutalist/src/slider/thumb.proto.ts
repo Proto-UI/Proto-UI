@@ -9,7 +9,9 @@ export default definePrototype({
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     def.rule({
       when: () => true,
-      style: tw('absolute block size-6 rounded-base border-2 border-black outline-none select-none'),
+      style: tw(
+        'absolute block size-6 rounded-base border-2 border-black outline-none select-none'
+      ),
     });
     def.rule({
       when: (read) => read.get(orientation) === 'horizontal' && read.get(direction) === 'ltr',

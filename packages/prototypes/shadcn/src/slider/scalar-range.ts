@@ -1,10 +1,7 @@
 import type { ShadcnStyleId } from '../style-scope/ids';
 
 // Independent scalar projection of shadcn-ui/ui@3d98900e .cn-slider* range paint.
-export const SCALAR_RANGE: Record<
-  ShadcnStyleId,
-  { horizontal: string; vertical: string }
-> = {
+export const SCALAR_RANGE: Record<ShadcnStyleId, { horizontal: string; vertical: string }> = {
   vega: { horizontal: 'h-1.5 rounded-full', vertical: 'w-1.5 rounded-full' },
   nova: { horizontal: 'h-1 rounded-full', vertical: 'w-1 rounded-full' },
   maia: {
