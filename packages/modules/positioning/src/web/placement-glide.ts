@@ -24,17 +24,20 @@ export type PlacementGlide = ReturnType<typeof createPlacementGlide>;
  */
 export function createPlacementGlide(surface: HTMLElement) {
   let solved: SolvedPlace | null = null;
-  let x: SpringState = { position: 0, velocity: 0 };
-  let y: SpringState = { position: 0, velocity: 0 };
+  const rest: SpringState = { position: 0, velocity: 0 };
+  let x = rest;
+  let y = rest;
   let time = 0;
   let frame: number | null = null;
   let reveal: number | null = null;
   let shown = false;
-  let written: readonly [left: string, top: string] | null = null;
+  let writtenLeft: string | undefined;
+  let writtenTop: string | undefined;
   const view = () => surface.ownerDocument.defaultView;
 
   function drawn() {
-    written = [surface.style.left, surface.style.top];
+    writtenLeft = surface.style.left;
+    writtenTop = surface.style.top;
   }
 
   function stop() {
@@ -78,12 +81,12 @@ export function createPlacementGlide(surface: HTMLElement) {
 
   function settle() {
     stop();
-    x = y = { position: 0, velocity: 0 };
+    x = y = rest;
   }
 
   // 外部写入接管位置后，后续帧和锚点跟随都不能覆盖它。
   function ownsPosition(style: CSSStyleDeclaration) {
-    return style.left === written?.[0] && style.top === written?.[1];
+    return style.left === writtenLeft && style.top === writtenTop;
   }
 
   function step() {
@@ -102,7 +105,7 @@ export function createPlacementGlide(surface: HTMLElement) {
     surface,
     drawn,
     get positioned() {
-      return written !== null;
+      return writtenLeft !== undefined;
     },
     get placement() {
       return shown ? solved?.placement : undefined;
