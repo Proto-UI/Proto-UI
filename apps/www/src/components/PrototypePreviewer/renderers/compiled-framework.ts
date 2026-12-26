@@ -1,3 +1,4 @@
+import { adapterTrigger } from '../preview-trigger';
 import type { DemoChild, DemoPublicInstance } from '../demo-types';
 import type { RuntimeId } from '../runtimes/ids';
 import type { DemoInstance } from './shared';
@@ -29,12 +30,13 @@ export function groupedTriggerIds(
   registry: ReadonlyMap<string, Pick<HostEntry, 'trigger'>>
 ) {
   const grouped = new Set<string>();
+  const participates = (id: string) => registry.get(id)?.trigger ?? adapterTrigger(id);
   function pair(parent: string, child: string) {
-    const outer = registry.get(parent)?.trigger;
-    const inner = registry.get(child)?.trigger;
+    const outer = participates(parent);
+    const inner = participates(child);
     if (outer === false || inner === false) return;
-    if (outer) grouped.add(parent);
-    if (inner) grouped.add(child);
+    if (registry.get(parent)?.trigger) grouped.add(parent);
+    if (registry.get(child)?.trigger) grouped.add(child);
   }
   function visit(node: DemoChild, parent?: string) {
     if (typeof node === 'string' || node.kind === 'text') return;
@@ -49,7 +51,7 @@ export function groupedTriggerIds(
         if (
           ids.length > 1 &&
           registry.get(id)?.trigger &&
-          ids.some((other) => other !== id && registry.get(other)?.trigger !== false)
+          ids.some((other) => other !== id && participates(other) !== false)
         )
           grouped.add(id);
       }

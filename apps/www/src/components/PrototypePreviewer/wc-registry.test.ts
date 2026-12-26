@@ -13,7 +13,10 @@ import {
   isPreviewEntry,
   previewId,
 } from '../../../scripts/compiled-components-manifest.mjs';
-import { compiledPreviewWc } from '../../generated/compiled/wc/previewer-registry.generated';
+import {
+  compiledPreviewWc,
+  deferredPreviewWc,
+} from '../../generated/compiled/wc/previewer-registry.generated';
 import { getPreviewWcName } from './wc-name';
 import {
   getCompiledPreviewWcExposes,
@@ -21,6 +24,7 @@ import {
   ensurePreviewWcRegistered,
   getCompiledPreviewWcCtor,
   isCompiledPreviewWc,
+  prepareCompiledPreviewWc,
   isShadcnPreviewProvider,
   previewPrototypeIds,
   usesCompiledWc,
@@ -33,19 +37,25 @@ import type { DemoNode, DemoRuntimeApi, DemoSpec } from './demo-types';
 afterEach(() => document.body.replaceChildren());
 
 describe('generated Previewer WC registry', () => {
-  it('admits only preview-safe tags and IR inputs and keeps site definitions independent', () => {
+  it('admits only preview-safe tags and IR inputs and keeps site definitions independent', async () => {
     const ids = COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId);
-    expect(Object.keys(compiledPreviewWc).sort()).toEqual(ids.sort());
+    const entries = { ...compiledPreviewWc, ...deferredPreviewWc };
+    expect(Object.keys(entries).sort()).toEqual(ids.sort());
     const guarded = [...IR_ONLY_PROTOTYPE_ENTRIES, ...EMIT_ONLY_PROTOTYPE_ENTRIES];
     const catalog = [...COMPILED_WC_ENTRIES, ...guarded];
     expect(new Set(catalog.map((entry) => entry.source)).size).toBe(catalog.length);
     expect(new Set(catalog.map((entry) => entry.id)).size).toBe(catalog.length);
-    for (const [id, { tagName, ctor, propKeys }] of Object.entries(compiledPreviewWc)) {
+    for (const [id, entry] of Object.entries(entries)) {
+      const { tagName, propKeys } = entry;
+      await prepareCompiledPreviewWc(id);
+      const ctor = 'load' in entry ? await entry.load() : entry.ctor;
       expect(tagName).toBe(getPreviewWcName(isShadcnPreviewProvider(id) ? `compiled-${id}` : id));
       expect(tagName.startsWith('wc-site-')).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBe(ctor);
       expect(new Set<string>(propKeys).size).toBe(propKeys.length);
       for (const key of propKeys) {
+        // 与 HTMLElement 重名的原生字段只通过 setProps 传入，下面验证实际编辑器。
+        if (['inputMode', 'enterKeyHint', 'ariaLabel', 'dir'].includes(key)) continue;
         expect(
           Object.getOwnPropertyDescriptor(ctor.prototype, key)?.set,
           `${id}.${key}`
@@ -61,13 +71,108 @@ describe('generated Previewer WC registry', () => {
       'liquid-glass-fieldset-rows',
       'liquid-glass-surface-root',
       'base-select-group',
-      'base-progress-track',
+      'liquid-glass-progress-track',
       'shadcn-tabs-root',
       'shadcn-tabs-trigger',
     ]) {
       expect(isCompiledPreviewWc(id), id).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBeUndefined();
     }
+  });
+
+  it('通过 setProps 传入与 HTMLElement 重名的原生编辑器属性并暴露 resetValue', async () => {
+    const id = 'base-input-root';
+    await prepareCompiledPreviewWc(id);
+    const host = document.createElement(ensurePreviewWcRegistered(id));
+    applyCompiledPreviewWcProps(
+      host,
+      id,
+      { inputMode: 'numeric', enterKeyHint: 'done', ariaLabel: '金额' },
+      {}
+    );
+    document.body.append(host);
+    await Promise.resolve();
+    const input = host.querySelector('input')!;
+    expect(input.getAttribute('inputmode')).toBe('numeric');
+    expect(input.enterKeyHint).toBe('done');
+    expect(input.getAttribute('aria-label')).toBe('金额');
+    const reset = getCompiledPreviewWcExposes(host, id)!.resetValue as (value: string) => void;
+    reset('42');
+    await Promise.resolve();
+    expect(input.value).toBe('42');
+  });
+
+  it.each(['brutalist-progress', 'base-meter'])('%s 的联编指示器跟随 Root 更新', async (prefix) => {
+    const id = `${prefix}-root`;
+    const indicatorId = `${prefix}-indicator`;
+    await Promise.all([id, indicatorId].map(prepareCompiledPreviewWc));
+    const root = document.createElement(ensurePreviewWcRegistered(id));
+    const indicator = document.createElement(ensurePreviewWcRegistered(indicatorId));
+    root.append(indicator);
+    applyCompiledPreviewWcProps(
+      root,
+      id,
+      { value: 42, min: 0, max: 100, dir: 'rtl', ariaLabel: '进度' },
+      {}
+    );
+    document.body.append(root);
+    await Promise.resolve();
+    expect(root.getAttribute('aria-label')).toBe('进度');
+    if (prefix === 'brutalist-progress')
+      expect(root.classList.contains('direction-rtl')).toBe(true);
+    expect(indicator).toHaveProperty('value', 42);
+    applyCompiledPreviewWcProps(root, id, { value: 59, min: 0, max: 100 }, {});
+    await Promise.resolve();
+    expect(root.getAttribute('aria-valuenow')).toBe('59');
+    expect(indicator).toHaveProperty('value', 59);
+  });
+
+  it('Liquid Glass Checkbox 在同一声明图中向 Indicator 发布状态', async () => {
+    const rootId = 'liquid-glass-checkbox-root';
+    const indicatorId = 'liquid-glass-checkbox-indicator';
+    await Promise.all([rootId, indicatorId].map(prepareCompiledPreviewWc));
+    const root = document.createElement(ensurePreviewWcRegistered(rootId));
+    const indicator = document.createElement(ensurePreviewWcRegistered(indicatorId));
+    root.append(indicator);
+    document.body.append(root);
+    await Promise.resolve();
+    expect(indicator).toHaveProperty('checked', false);
+    applyCompiledPreviewWcProps(root, rootId, { checked: true }, {});
+    await Promise.resolve();
+    expect(indicator).toHaveProperty('checked', true);
+    expect(root.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('仅连续的激活命令共享 Adapter，普通原型隔开命令，布局盒透明', () => {
+    const wrap = (prototypeId: string, ...children: DemoNode[]): DemoNode => ({
+      kind: 'proto',
+      prototypeId,
+      children,
+    });
+    const button = wrap('base-button');
+    for (const id of ['base-dialog-trigger', 'base-drawer-trigger', 'base-select-trigger']) {
+      expect(previewPrototypeIds(wrap(id, { kind: 'box', children: [button] }), 'wc')).toEqual(
+        new Set([id, 'base-button'])
+      );
+      expect(previewPrototypeIds(wrap(id, wrap('base-tooltip-trigger', button)), 'wc')).toEqual(
+        new Set([id, 'base-tooltip-trigger'])
+      );
+    }
+    for (const id of ['base-tooltip-trigger', 'base-hover-card-trigger'])
+      expect(previewPrototypeIds(wrap(id, button), 'wc')).toEqual(new Set([id]));
+    const indicator = wrap('liquid-glass-checkbox-indicator');
+    const item = 'liquid-glass-checkbox-group-item';
+    expect(previewPrototypeIds(wrap(item, indicator), 'wc')).toEqual(
+      new Set([item, 'liquid-glass-checkbox-indicator'])
+    );
+    expect(previewPrototypeIds(wrap('liquid-glass-checkbox-root', indicator), 'wc')).toEqual(
+      new Set()
+    );
+    const shell = wrap('shadcn-input-shell');
+    expect(previewPrototypeIds(shell, 'wc')).toEqual(new Set());
+    expect(previewPrototypeIds(wrap('shadcn-command-input-wrapper', shell), 'wc')).toEqual(
+      new Set(['shadcn-command-input-wrapper', 'shadcn-input-shell'])
+    );
   });
 
   it.each(['shadcn', 'brutalist', 'duostrap'] as const)(
@@ -147,6 +252,21 @@ describe('generated Previewer WC registry', () => {
     expect(previewPrototypeIds(slot(['liquid-glass-toggle']), 'wc')).toEqual(
       new Set(['liquid-glass-toggle'])
     );
+  });
+
+  it('开放插槽只预取可能需要 Adapter 的源码，编辑器构造器按需准备', () => {
+    const slot = (...prototypeIds: string[]): DemoNode => ({
+      kind: 'box',
+      ref: 'items',
+      dynamicChildren: { prototypeIds },
+    });
+    const input = 'shadcn-input-root';
+    expect(previewPrototypeIds(slot(input, 'lucide-file-icon'), 'wc')).toEqual(new Set());
+    for (const ids of [
+      [input, 'shadcn-input-shell-control'],
+      ['shadcn-input-shell-control', input],
+    ])
+      expect(previewPrototypeIds(slot(...ids), 'wc')).toEqual(new Set(ids));
   });
 
   it('acquires the entire owner for open Tabs slots and mutable material Lists', () => {

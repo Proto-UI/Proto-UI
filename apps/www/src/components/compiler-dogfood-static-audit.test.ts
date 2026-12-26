@@ -73,7 +73,7 @@ const exceptions: Record<string, Exception> = {
     'vue:dynamic',
     'vue2:dynamic'
   ),
-  'src/components/PrototypePreviewer/preview-material-provider.ts': allow(
+  'src/components/PrototypePreviewer/preview-material-sink.ts': allow(
     scene,
     'base:subscribeWebPortalProjection,isWebPortalMaterialSuspended,subscribeWebPortalMaterialSuspension'
   ),
@@ -97,10 +97,6 @@ const exceptions: Record<string, Exception> = {
     'type vue2:createVue2Adapter as CreateVue2Adapter',
     'createVue2Adapter()'
   ),
-  'src/components/PrototypePreviewer/renderers/wc.ts': allow(
-    fallback,
-    'web-component:getElementAssociations,getElementProps,setElementAssociations,setElementProps'
-  ),
   'src/components/PrototypePreviewer/runtimes/react-runtime.ts': allow(
     fallback,
     'react:dynamic',
@@ -118,10 +114,6 @@ const exceptions: Record<string, Exception> = {
     'vue2:dynamic',
     'createVue2Adapter()'
   ),
-  'src/components/PrototypePreviewer/runtimes/wc-runtime.ts': allow(
-    fallback,
-    'web-component:setElementProps'
-  ),
   'src/components/PrototypePreviewer/shadow-split-acceptance.ts': allow(
     blocked,
     `${wc},type ShadowColorSchemeSource`,
@@ -135,7 +127,11 @@ const exceptions: Record<string, Exception> = {
   'src/components/PrototypePreviewer/shadow-split-motion.ts': allow(blocked, wc, adapt),
   'src/components/PrototypePreviewer/shadow-split-tabs.ts': allow(shared, wc, adapt),
   'src/components/PrototypePreviewer/shadow-split-text-input.ts': allow(blocked, props, adapt),
-  'src/components/PrototypePreviewer/wc-registry.ts': allow(fallback, props, adapt),
+  'src/components/PrototypePreviewer/wc-adapter.ts': allow(
+    fallback,
+    `${wc},getElementProps,getElementAssociations,setElementAssociations,setElementProps`,
+    adapt
+  ),
 };
 
 const adapter = '@proto.ui/adapter-';

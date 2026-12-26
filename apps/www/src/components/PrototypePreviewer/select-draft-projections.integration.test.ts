@@ -97,7 +97,9 @@ function expectRuntimeToolbar(root: Previewer, family: string, runtime: Runtime)
   expect(panels).toHaveLength(1);
   const panel = panels[0]!;
   expect(panel.getAttribute('role')).toBe('tabpanel');
-  expect(panel.dataset.projectionPrototype).toBe(`${family}-tabs-content`);
+  // 编译 WC 的 Content 负责投影身份，Presence 在其内部创建带 aria 关系的原生 panel。
+  const owner = runtime === 'wc' ? panel.closest(`wc-${family}-tabs-content`) : panel;
+  expect(owner?.getAttribute('data-projection-prototype')).toBe(`${family}-tabs-content`);
   expect(panel.getAttribute('aria-labelledby')).toBe(selected[0]!.id);
   // P-BASE-TABS-CONTENT: a linked retained panel is not necessarily current.
   // Emulated DOM proves eligibility only; native coverage checks visibility too.

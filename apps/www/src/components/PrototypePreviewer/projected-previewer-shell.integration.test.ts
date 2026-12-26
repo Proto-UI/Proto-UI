@@ -98,7 +98,7 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
     root.addEventListener('runtime:changed', () => {
       const shell = root.querySelector<HTMLElement>('.pui-runtime-preview-surface');
       publications.push({
-        present: !!shell?.querySelector('[data-passive-shell-slot] [data-pui-root]'),
+        present: !!shell?.querySelector('[data-passive-shell-slot] [role=button]'),
         runtime: shell?.dataset.projectionRuntime,
       });
     });

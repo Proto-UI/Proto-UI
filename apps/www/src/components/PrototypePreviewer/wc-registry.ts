@@ -1,7 +1,4 @@
-import { createCanonicalMotionPalette } from './canonical-motion-palette';
-import { createPreviewMaterialSink } from './preview-material-provider';
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import type { Prototype } from '@proto.ui/core';
+import { adapterTrigger } from './preview-trigger';
 import {
   collectPrototypeIds,
   type DemoChild,
@@ -11,7 +8,10 @@ import {
 import type { RuntimeId } from './runtimes/ids';
 import { normalizeVueSurfaceStyle } from './renderers/shared';
 import { getPreviewWcName } from './wc-name';
-import { compiledPreviewWc } from '../../generated/compiled/wc/previewer-registry.generated';
+import {
+  compiledPreviewWc,
+  deferredPreviewWc,
+} from '../../generated/compiled/wc/previewer-registry.generated';
 import { BaseTabsRoot } from '../../generated/compiled/wc/base-tabs-root';
 import { BaseTabsList } from '../../generated/compiled/wc/base-tabs-list';
 import { BaseTabsTrigger } from '../../generated/compiled/wc/base-tabs-trigger';
@@ -26,6 +26,7 @@ import { DuostrapTabsList } from '../../generated/compiled/wc/duostrap-tabs-list
 import { DuostrapTabsTrigger } from '../../generated/compiled/wc/duostrap-tabs-trigger';
 import { DuostrapTabsContent } from 'virtual:proto-ui/wc/duostrap-tabs-content';
 import { DuostrapTabsIndicator } from '../../generated/compiled/wc/duostrap-tabs-indicator';
+
 import { LiquidGlassTabsRoot } from '../../generated/compiled/wc/liquid-glass-tabs-root';
 import { LiquidGlassTabsList } from '../../generated/compiled/wc/liquid-glass-tabs-list';
 import { LiquidGlassTabsTrigger } from '../../generated/compiled/wc/liquid-glass-tabs-trigger';
@@ -34,7 +35,9 @@ import { LiquidGlassTabsIndicator } from '../../generated/compiled/wc/liquid-gla
 
 type CompiledWcRegistration = {
   readonly tagName?: string;
-  readonly ctor: CustomElementConstructor;
+  readonly ctor?: CustomElementConstructor;
+  readonly load?: () => Promise<CustomElementConstructor>;
+  readonly trigger?: boolean;
   readonly propKeys: readonly string[];
   /** Only for an element that draws its root as a child, and so has no display of its own. */
   readonly defaultDisplay?: 'block' | 'inline-block' | 'contents';
@@ -101,6 +104,7 @@ function linkedPart<T extends HTMLElement & { setProps(props: never): void }>(
 
 const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   ...compiledPreviewWc,
+  ...deferredPreviewWc,
   'base-tabs-root': linkedPart(BaseTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
   'base-tabs-list': linkedPart(BaseTabsList, BASE_TABS_LIST_KEYS, TABS_LIST_PUBLIC),
   'base-tabs-trigger': linkedPart(BaseTabsTrigger, BASE_TABS_TRIGGER_KEYS, TABS_TRIGGER_PUBLIC),
@@ -161,10 +165,17 @@ export function isCompiledPreviewWc(prototypeId: string): boolean {
   return Object.hasOwn(COMPILED_PREVIEW_WC, prototypeId);
 }
 
+const loadedCtors = new Map<string, CustomElementConstructor>();
+
+export async function prepareCompiledPreviewWc(id: string) {
+  const load = COMPILED_PREVIEW_WC[id]?.load;
+  if (load && !loadedCtors.has(id)) loadedCtors.set(id, await load());
+}
+
 export function getCompiledPreviewWcCtor(
   prototypeId: string
 ): CustomElementConstructor | undefined {
-  return COMPILED_PREVIEW_WC[prototypeId]?.ctor;
+  return COMPILED_PREVIEW_WC[prototypeId]?.ctor ?? loadedCtors.get(prototypeId);
 }
 
 export function isShadcnPreviewProvider(id: string): boolean {
@@ -174,10 +185,12 @@ export function isShadcnPreviewProvider(id: string): boolean {
 export type WcComposition = Readonly<{
   material: boolean;
   dynamic?: boolean;
-  trigger?: boolean;
-  adapterCheckbox?: boolean;
+  parentTrigger?: boolean;
+  readouts?: Readonly<Record<string, boolean>>;
+  checkboxOwner?: 'compiled' | 'adapter';
   compiledTabs?: boolean;
-  commandInput?: boolean;
+  commandPaint?: boolean;
+  shellControlSlot?: boolean;
 }>;
 
 function isShadcnAdapter(id: string): boolean {
@@ -222,33 +235,66 @@ function needsTabsAdapter(node: DemoChild, prefix: string, material: boolean): b
   return node.children?.some((child) => needsTabsAdapter(child, prefix, material)) ?? false;
 }
 
-/** Keep each end of a private Adapter protocol in the same composition. */
+function trigger(id: string) {
+  return COMPILED_PREVIEW_WC[id]?.trigger ?? adapterTrigger(id) === true;
+}
+
+function directlyTriggers(child: DemoChild): boolean {
+  if (typeof child === 'string' || child.kind === 'text') return false;
+  if (child.kind === 'proto') return trigger(child.prototypeId);
+  return (
+    child.dynamicChildren?.prototypeIds.some(trigger) || !!child.children?.some(directlyTriggers)
+  );
+}
+
+const readout = /-(progress|meter)-(root|track|label|indicator|value)$/;
+
+function hasUnlinkedPart(child: DemoChild, kind: string): boolean {
+  if (typeof child === 'string' || child.kind === 'text') return false;
+  if (child.kind === 'proto') {
+    const match = readout.exec(child.prototypeId);
+    if (match?.[1] === kind) {
+      if (match[2] === 'root') return false;
+      if (!isCompiledPreviewWc(child.prototypeId)) return true;
+    }
+  } else if (child.dynamicChildren?.prototypeIds.some((id) => readout.exec(id)?.[1] === kind))
+    return true;
+  return child.children?.some((part) => hasUnlinkedPart(part, kind)) ?? false;
+}
+
+/** 同一私有协议的两端必须使用同一个所有者。 */
 export function usesCompiledWc(
   node: Extract<DemoNode, { kind: 'proto' }>,
   scope: WcComposition
 ): boolean {
-  return usesCompiledPart(node.prototypeId, scope, node.children);
-}
-
-function usesCompiledPart(
-  id: string,
-  scope: WcComposition,
-  children?: readonly DemoChild[]
-): boolean {
+  const id = node.prototypeId;
   if (!isCompiledPreviewWc(id)) return false;
   if (id.endsWith('-tabs-root')) {
-    // A keyed update can replace List props without a ref or a new Root.
     if (scope.dynamic && scope.material && id === 'liquid-glass-tabs-root') return false;
     const prefix = id.slice(0, -'root'.length);
-    return !children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
+    return !node.children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
   }
   if (tabsPart.test(id)) return scope.compiledTabs === true;
-  if (scope.material && (id === 'liquid-glass-button' || id === 'liquid-glass-toggle'))
-    return false;
-  if (scope.trigger && /-(button|toggle|checkbox-root)$/.test(id)) return false;
-  if (scope.adapterCheckbox && id.endsWith('-checkbox-indicator')) return false;
-  if (scope.commandInput && id === 'shadcn-input-shell') return false;
-  return !isShadcnPreviewProvider(id) || !children?.some(hasAdapterConsumer);
+  const part = readout.exec(id);
+  if (part)
+    return part[2] === 'root'
+      ? !node.children?.some((child) => hasUnlinkedPart(child, part[1]!))
+      : scope.readouts?.[part[1]!] === true;
+  // 场景提供 VisualFeedbackSink，编译产物需要 MaterialHostProvider。两者帧协议不同，
+  // 直接挂载会丢失折射和动态 provider 重绑。见 demo-renderer.material-mount.test.ts。
+  if (scope.material && (id === 'liquid-glass-button' || id === 'liquid-glass-toggle')) {
+    // ref 和动态插槽允许首次挂载后切回 auto。只有固定 opaque 不会申请光学采样。
+    if (node.props?.material !== 'opaque' || node.ref !== undefined || scope.dynamic) return false;
+  }
+  if (trigger(id) && (scope.parentTrigger || node.children?.some(directlyTriggers))) return false;
+  // FieldCheckbox 和 CheckboxGroup 的控制端通过 Adapter CHECKBOX_CONTEXT 发布状态。
+  if (id.endsWith('-checkbox-indicator') && scope.checkboxOwner === 'adapter') return false;
+  // Command Wrapper 在 Adapter 内提供 COMMAND_INPUT_PAINT_04，普通 Shell 不依赖它。
+  if (id === 'shadcn-input-shell' && scope.commandPaint) return false;
+  // bindInputShellControl 在插槽替换后仍需订阅 disabled/focusVisible，编译 WC 仅暴露 getter。
+  // demo-renderer.public-instance.test.ts 验证替换、重绑定和卸载。
+  if (scope.shellControlSlot && /-(?:input|textarea)-root$/.test(id)) return false;
+  return !isShadcnPreviewProvider(id) || !node.children?.some(hasAdapterConsumer);
 }
 
 export function wcChildComposition(
@@ -257,28 +303,37 @@ export function wcChildComposition(
   compiled: boolean
 ): WcComposition {
   if (node.kind === 'box') {
-    if (node.dynamicChildren) return { ...scope, dynamic: true };
-    return node.materialStage ? { ...scope, material: true } : scope;
+    const next = node.materialStage ? { ...scope, material: true } : scope;
+    return node.dynamicChildren
+      ? {
+          ...next,
+          dynamic: true,
+          shellControlSlot: node.dynamicChildren.prototypeIds.includes(
+            'shadcn-input-shell-control'
+          ),
+        }
+      : next;
   }
   return partChildComposition(node.prototypeId, scope, compiled);
 }
 
 function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
-  if (id.endsWith('-tabs-root')) return { ...scope, compiledTabs: compiled };
-  // FieldCheckbox and CheckboxGroup use their own Adapter control as the root.
-  // A real CheckboxRoot starts a new domain even inside another composition.
-  if (id.endsWith('-checkbox-root')) return { ...scope, adapterCheckbox: !compiled };
+  const next = { ...scope, parentTrigger: trigger(id) };
+  if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
+  const part = readout.exec(id);
+  if (part?.[2] === 'root')
+    return { ...next, readouts: { ...scope.readouts, [part[1]!]: compiled } };
+  if (id.endsWith('-checkbox-root'))
+    return { ...next, checkboxOwner: compiled ? 'compiled' : 'adapter' };
   if (/-(field-checkbox|checkbox-group-(item|all))$/.test(id))
-    return { ...scope, adapterCheckbox: true };
-  if (id === 'shadcn-command-input-wrapper') return { ...scope, commandInput: true };
-  if (/-(trigger|close|alert-dialog-action|alert-dialog-cancel|toast-action)$/.test(id))
-    return { ...scope, trigger: true };
-  return scope;
+    return { ...next, checkboxOwner: 'adapter' };
+  if (id === 'shadcn-command-input-wrapper' || id === 'shadcn-command-root')
+    return { ...next, commandPaint: !compiled };
+  return next;
 }
 
-/** The slot's declaration covers every future descendant, in any nesting order.
- * Accumulate every possible Adapter boundary before deciding which definitions
- * can be skipped. A provider must also accept the slot's full set of children. */
+// 开放插槽可以任意排列其声明的后代。先合并所有可能的 Adapter 所有者，
+// 再判断各项是否需要源码。普通原型只隔断实际树中的命令链，不能抹掉其他排列。
 function collectSlotAdapters(
   slot: Extract<DemoNode, { kind: 'box' }>,
   scope: WcComposition,
@@ -288,65 +343,58 @@ function collectSlotAdapters(
   if (!declared?.length) return;
   let possible = wcChildComposition(slot, scope, false);
   for (const id of declared) possible = partChildComposition(id, possible, false);
-  const children = [slot];
   for (const id of declared) {
-    if (!usesCompiledPart(id, possible, children)) ids.add(id);
+    const parentTrigger =
+      scope.parentTrigger || declared.some((other) => other !== id && trigger(other));
+    // 同一声明不能自己形成命令对。其他 Provider 必须接受整个插槽。
+    const children = trigger(id) ? undefined : [slot];
+    if (
+      !usesCompiledWc({ kind: 'proto', prototypeId: id, children }, { ...possible, parentTrigger })
+    )
+      ids.add(id);
   }
 }
 
-/** Framework samples still need all prototypes. WC needs definitions only for
- * members that can render through the Adapter. */
-export function previewPrototypeIds(root: DemoChild, runtime: RuntimeId): Set<string> {
+export function planPreviewWc(root: DemoChild, material: boolean) {
   const ids = new Set<string>();
-  if (runtime !== 'wc') {
-    collectPrototypeIds(root, ids);
-    return ids;
-  }
+  const deferred = new Set<string>();
   function visit(node: DemoChild, scope: WcComposition) {
     if (typeof node === 'string' || node.kind === 'text') return;
     const compiled = node.kind === 'proto' && usesCompiledWc(node, scope);
-    if (node.kind === 'proto' && !compiled) ids.add(node.prototypeId);
-    if (node.kind === 'box' && node.dynamicChildren) collectSlotAdapters(node, scope, ids);
+    if (node.kind === 'proto') {
+      if (!compiled) ids.add(node.prototypeId);
+      else if (Object.hasOwn(deferredPreviewWc, node.prototypeId)) deferred.add(node.prototypeId);
+    } else {
+      collectSlotAdapters(node, scope, ids);
+      for (const id of node.dynamicChildren?.prototypeIds ?? []) {
+        if (Object.hasOwn(deferredPreviewWc, id)) deferred.add(id);
+      }
+    }
     if (!node.children?.length) return;
     const next = wcChildComposition(node, scope, compiled);
     for (const child of node.children) visit(child, next);
   }
+  visit(root, { material });
+  return { ids, deferred };
+}
+
+export function previewPrototypeIds(root: DemoChild, runtime: RuntimeId): Set<string> {
   // The caller can claim or inherit a material scene after module acquisition.
-  visit(root, { material: true });
+  if (runtime === 'wc') return planPreviewWc(root, true).ids;
+  const ids = new Set<string>();
+  collectPrototypeIds(root, ids);
   return ids;
 }
 
-// A composed Adapter trigger, material scene or Context provider and a standalone
-// product may coexist in one document. The first mounted instance cannot select
-// the implementation of later ones. Keep existing tags on mixed provider trees.
-export function ensurePreviewAdapterRegistered(
-  prototypeId: string,
-  proto: Prototype<any, any>
-): string {
+// 编译与 Adapter 实例可以共存。Shadcn provider 的编译标签已由生成器单独命名。
+export function getPreviewAdapterWcName(prototypeId: string) {
   const separate = isCompiledPreviewWc(prototypeId) && !isShadcnPreviewProvider(prototypeId);
-  const wcName = getPreviewWcName(separate ? `adapter-${prototypeId}` : prototypeId);
-  if (!customElements.get(wcName)) {
-    const Ctor = AdaptToWebComponent(proto, {
-      register: false,
-      createVisualSink: createPreviewMaterialSink,
-      residentMotion: { palette: createCanonicalMotionPalette },
-      registerAs: wcName,
-    });
-    customElements.define(wcName, Ctor);
-  }
-  return wcName;
+  return getPreviewWcName(separate ? `adapter-${prototypeId}` : prototypeId);
 }
 
-export function ensurePreviewWcRegistered(
-  prototypeId: string,
-  proto?: Prototype<any, any>
-): string {
+export function ensurePreviewWcRegistered(prototypeId: string): string {
   const ctor = getCompiledPreviewWcCtor(prototypeId);
-  if (!ctor) {
-    if (!proto)
-      throw new Error(`[PrototypePreviewer] missing prototype definition for ${prototypeId}`);
-    return ensurePreviewAdapterRegistered(prototypeId, proto);
-  }
+  if (!ctor) throw new Error(`[PrototypePreviewer] missing compiled host for ${prototypeId}`);
   const wcName = COMPILED_PREVIEW_WC[prototypeId]!.tagName ?? getPreviewWcName(prototypeId);
   const registered = customElements.get(wcName);
   if (!registered) customElements.define(wcName, ctor);
@@ -486,9 +534,4 @@ export function getCompiledPreviewWcExposes(
 export function clearCompiledPreviewWcSurface(element: HTMLElement): void {
   appliedSurfaceClasses.delete(element);
   appliedSurfaceStyleKeys.delete(element);
-}
-
-/** Seed properties before this or another caller connects a projected host. */
-export function seedPreviewWcProps(element: HTMLElement, props: Record<string, unknown>): void {
-  setElementProps(element, props);
 }

@@ -1,4 +1,3 @@
-import { setElementProps } from '@proto.ui/adapter-web-component';
 import type { RuntimeAPI } from './ids';
 import { findPreviewMaterialProvider } from '../preview-material-provider';
 import { createWcDemoCallbacks } from '../renderers/wc';
@@ -6,8 +5,9 @@ import { revokeFailedDemoRender, runCleanupSteps } from '../renderers/shared';
 import {
   applyCompiledPreviewWcProps,
   clearCompiledPreviewWcSurface,
-  ensurePreviewAdapterRegistered,
+  prepareCompiledPreviewWc,
   ensurePreviewWcRegistered,
+  getPreviewAdapterWcName,
   usesCompiledWc,
 } from '../wc-registry';
 import { claimHostMount, releaseHostMount } from './host-mount';
@@ -24,9 +24,12 @@ export const runtime: RuntimeAPI = {
         { kind: 'proto', prototypeId: id },
         { material: !!findPreviewMaterialProvider(host) }
       );
+      const adapter = compiled ? undefined : await import('../wc-adapter');
+      if (compiled) await prepareCompiledPreviewWc(id);
+      if (!lease.isCurrent()) return;
       const tag = compiled
         ? ensurePreviewWcRegistered(id)
-        : ensurePreviewAdapterRegistered(id, prototype);
+        : adapter!.ensurePreviewAdapterRegistered(getPreviewAdapterWcName(id), prototype);
       const el = host.ownerDocument.createElement(tag);
       const callbacks = createWcDemoCallbacks(lease.isCurrent);
       if (
@@ -52,7 +55,7 @@ export const runtime: RuntimeAPI = {
           instanceAssociations
         );
       } else {
-        setElementProps(el, props);
+        adapter!.setElementProps(el, props);
       }
       if (lease.isCurrent()) host.appendChild(el);
     } catch (error) {

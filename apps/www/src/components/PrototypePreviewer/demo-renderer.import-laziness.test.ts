@@ -3,6 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const imported = vi.hoisted(() => vi.fn());
 const loaded = vi.hoisted(() => vi.fn());
 const reactAdapterImport = vi.hoisted(() => ({ gate: undefined as Promise<void> | undefined }));
+vi.mock('./preview-material-sink', () => {
+  imported('material-sink');
+  return {};
+});
+vi.mock('@proto.ui/adapter-web-component', () => {
+  imported('wc-adapter');
+  return {};
+});
 vi.mock('@proto.ui/adapter-react', async () => {
   imported('react-adapter');
   if (reactAdapterImport.gate) await reactAdapterImport.gate;
@@ -54,6 +62,7 @@ vi.mock('./runtimes/vue2-runtime', async (original) => {
 
 // Count module-factory evaluation, not renderer calls: eagerly importing an
 // unused adapter would fail the first assertion even if it never mounts.
+import { findRegisteredPrototype } from './registry';
 import { prepareDemoRuntime, renderDemo } from './demo-renderer';
 
 afterEach(() => document.body.replaceChildren());
@@ -69,9 +78,20 @@ describe('demo renderer runtime module activation', () => {
       host,
       demo: {
         type: 'demo',
-        root: { kind: 'box', children: [{ kind: 'text', text: 'WC content' }] },
+        root: {
+          kind: 'box',
+          children: [
+            { kind: 'proto', prototypeId: 'base-button', children: ['WC content'] },
+            { kind: 'proto', prototypeId: 'base-input-root' },
+          ],
+        },
       },
     });
+    expect(host.querySelector('wc-base-input-root input')).toBeTruthy();
+    for (const id of ['base-button', 'base-input-root']) {
+      expect(findRegisteredPrototype(id)).toBeUndefined();
+      expect(customElements.get(`wc-adapter-${id}`)).toBeUndefined();
+    }
     expect(host.textContent).toBe('WC content');
     expect(imported).not.toHaveBeenCalled();
     rendered.destroy();

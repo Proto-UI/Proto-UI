@@ -97,7 +97,6 @@ export const LIQUID_GLASS_MANIFEST = {
     accordion: familyEntry({
       baseFamilyId: 'P-BASE-ACCORDION',
       recipeId: 'demo-liquid-glass-accordion',
-      auxiliaryPrototypes: [part('P-BASE-BUTTON', 'liquid-glass-button')],
       parts: {
         root: part('P-BASE-ACCORDION', 'liquid-glass-accordion-root'),
         item: part('P-BASE-ACCORDION-ITEM', 'liquid-glass-accordion-item'),

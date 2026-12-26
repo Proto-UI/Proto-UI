@@ -835,6 +835,9 @@ export function createSiteSearchComposition(options: {
           return;
         }
         const currentAction = api.getPublicInstance?.('search-page-action');
+        // 动态操作可能在面板已呈现且旧焦点域已释放后才提交。此时没有后续静态实例通知。
+        if (currentAction && pendingFocusRestore?.ref === 'search-page-action')
+          restoreRequestedFocus();
         if (action === 'retry' && !retrying && !snapshot.query.trim()) {
           const focusEpoch = options.focusEpoch();
           // Only the first automatic editor entry may advance this opening's

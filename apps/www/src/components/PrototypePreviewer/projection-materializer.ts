@@ -402,7 +402,10 @@ async function prepareProjectionCandidate(
 
   const { ids, compiledOnly } = await previewSources(composition.demo.root, runtimeId);
   options.backgroundPreparation?.signal.throwIfAborted();
-  await Promise.all([loadPrototypes([...ids]), prepareDemoRuntime(runtimeId, compiledOnly)]);
+  await Promise.all([
+    ids.size ? loadPrototypes([...ids]) : undefined,
+    prepareDemoRuntime(runtimeId, compiledOnly),
+  ]);
   // Shared dependency completion can otherwise start every independent
   // framework render in the same foreground turn.
   const renderPreparation = backgroundPreparationTask(options);
