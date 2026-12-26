@@ -28,10 +28,9 @@ async function advance(ms: number): Promise<void> {
 }
 
 async function completeTransition(content: InstanceType<typeof TooltipContentElement>) {
-  const exposes = content.getExposes();
-  if (exposes.transitionState.get() === 'entering' || exposes.transitionState.get() === 'leaving') {
-    exposes.controls.complete();
-  }
+  const state = content.getExposes().transitionState.get();
+  if (state === 'entering') await advance(300);
+  else if (state === 'leaving') await advance(200);
   await flushViewReconciliation();
 }
 
@@ -170,6 +169,85 @@ describe('prototypes/base: tooltip', () => {
     expect(content.getExposes().isPresent.get()).toBe(false);
   });
 
+  it('settles an initially open content closed when closed before first mount and re-enters on reopen', async () => {
+    vi.useFakeTimers();
+    const root = new TooltipRootElement();
+    const trigger = new TooltipTriggerElement();
+    const content = new TooltipContentElement();
+    setElementProps(root, { open: true, openDelay: 0, closeDelay: 0 });
+    setElementProps(content, { appear: false, enterDuration: 40, leaveDuration: 40 });
+    const events: string[] = [];
+    for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave']) {
+      content.addEventListener(name, () => events.push(name));
+    }
+    root.append(trigger, content);
+    document.body.appendChild(root);
+    setElementProps(root, { open: false, openDelay: 0, closeDelay: 0 });
+
+    await advance(1000);
+    expect(content.getExposes().transitionState.get()).toBe('closed');
+    expect(content.getExposes().isPresent.get()).toBe(false);
+
+    events.length = 0;
+    setElementProps(root, { open: true, openDelay: 0, closeDelay: 0 });
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter']);
+    await advance(40);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(events).toEqual(['beforeEnter', 'afterEnter']);
+  });
+
+  it('projects data-transition-state values across entering, entered, leaving, and closed', async () => {
+    vi.useFakeTimers();
+    const { trigger, content } = createTooltip({ openDelay: 0, closeDelay: 0 });
+    await flushViewReconciliation();
+    expect(content.getExposes().transitionState.get()).toBe('closed');
+
+    trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(content.getAttribute('data-transition-state')).toBe('entering');
+
+    await advance(300);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(content.getAttribute('data-transition-state')).toBe('entered');
+
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    expect(content.getAttribute('data-transition-state')).toBe('leaving');
+
+    await advance(200);
+    expect(content.getExposes().transitionState.get()).toBe('closed');
+    expect(content.getAttribute('data-transition-state')).toBe('closed');
+  });
+
+  it('releases content hover when a keyed content replacement appears', async () => {
+    vi.useFakeTimers();
+    const root = new TooltipRootElement();
+    const trigger = new TooltipTriggerElement();
+    const outgoing = new TooltipContentElement();
+    setElementProps(root, { defaultOpen: true, openDelay: 0, closeDelay: 0 });
+    root.append(trigger, outgoing);
+    document.body.appendChild(root);
+    await flushViewReconciliation();
+    expect(root.getExposes().open.get()).toBe(true);
+
+    outgoing.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    const incoming = new TooltipContentElement();
+    outgoing.remove();
+    root.append(incoming);
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(0);
+
+    expect(incoming.isConnected).toBe(true);
+    expect(root.getExposes().open.get()).toBe(false);
+  });
+
   it('syncs interactionVersion and cancels pending leave timers when Escape dismisses', async () => {
     vi.useFakeTimers();
     const { root, trigger, content } = createTooltip({
@@ -211,7 +289,7 @@ describe('prototypes/base: tooltip', () => {
     expect(trigger.getAttribute('aria-describedby')).toBe('host-help');
     trigger.dispatchEvent(new Event('pointerenter'));
     await advance(0);
-    expect(content.id).toMatch(/^pui-tooltip-\d+-content$/);
+    expect(content.id).toMatch(/^pui-a11y-\d+$/);
     expect(content.getAttribute('role')).toBe('tooltip');
     expect(trigger.getAttribute('aria-describedby')).toBe(`host-help ${content.id}`);
 
@@ -329,6 +407,40 @@ describe('prototypes/base: tooltip', () => {
     controlled.trigger.dispatchEvent(new Event('pointerleave'));
     await advance(0);
     expect(requests.at(-1)).toMatchObject({ open: false, reason: 'trigger.pointerleave' });
+  });
+
+  it('releases content hover when programmatic close detaches the retained content view', async () => {
+    vi.useFakeTimers();
+    const { root, trigger, content } = createTooltip({ openDelay: 0, closeDelay: 50 });
+    await flushViewReconciliation();
+
+    trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    await completeTransition(content);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    content.dispatchEvent(new Event('pointerenter'));
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(50);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    // Programmatic close detaches Content's view (L1 unmount) without firing pointerleave.
+    root.getExposes().close('programmatic');
+    await advance(0);
+    await completeTransition(content);
+    await advance(50);
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(content.getExposes().isPresent.get()).toBe(false);
+    expect(content.hasAttribute('data-pui-view-detached')).toBe(true);
+
+    // Reopening via Trigger and leaving Trigger must close normally without stale content hover.
+    trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(50);
+    expect(root.getExposes().open.get()).toBe(false);
   });
 });
 

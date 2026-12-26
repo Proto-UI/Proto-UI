@@ -513,6 +513,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base PopoverDescription and asPopoverDescription used by closed-world compiler consumers; the component family is documented at ./popover (P-BASE-POPOVER).',
         },
+        './tooltip/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TooltipContent and setupTooltipContent used by closed-world compiler consumers; the component family is documented at ./tooltip (P-BASE-TOOLTIP).',
+        },
       },
     },
     {

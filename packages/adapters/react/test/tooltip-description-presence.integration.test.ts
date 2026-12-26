@@ -52,7 +52,7 @@ function contentFor(className: string) {
   const content = matches[0]!;
   expect(content.isConnected).toBe(true);
   expect(content.getAttribute('role')).toBe('tooltip');
-  expect(content.id).toMatch(/^pui-tooltip-\d+-content$/);
+  expect(content.id).toMatch(/^pui-a11y-\d+$/);
   return content;
 }
 
@@ -120,12 +120,9 @@ describe('React Tooltip physical description relationship', () => {
         if (stableId === undefined) stableId = content.id;
         else expect(content.id).toBe(stableId);
 
-        // Use the authored Transition completion API to reach actual L1 detach;
-        // this test does not advance, wait for or claim animation timing.
+        // Zero-duration presence reaches actual L1 detach without advancing time.
         await act(async () => {
-          contentRef.current!.getExposes().controls.complete();
           rootRef.current!.getExposes().close('test.close');
-          contentRef.current!.getExposes().controls.complete();
           expect(rootRef.current!.getExposes().open.get()).toBe(false);
           expect(tokens(trigger)).toEqual([help.id]);
         });
@@ -247,6 +244,62 @@ describe('React Tooltip physical description relationship', () => {
       await act(async () => root.unmount());
       host.remove();
       help.remove();
+    }
+  });
+
+  it('closes cleanly after keyed Content replacement while the outgoing Content is hovered', async () => {
+    const adapt = createReactAdapter({ ...React, createPortal });
+    const Root = adapt(tooltipRoot);
+    const Trigger = adapt(tooltipTrigger);
+    const Content = adapt(tooltipContent);
+    const rootRef = React.createRef<ReactAdapterHandle<typeof tooltipRoot>>();
+    let setKey!: React.Dispatch<React.SetStateAction<string>>;
+    function App() {
+      const [key, updateKey] = React.useState('a');
+      setKey = updateKey;
+      return React.createElement(
+        Root,
+        { ref: rootRef, defaultOpen: true, openDelay: 0, closeDelay: 50 },
+        React.createElement(Trigger, { hostClassName: 'test-tooltip-replace-trigger' }),
+        React.createElement(
+          Content,
+          {
+            key,
+            hostClassName: `test-tooltip-replace-content-${key}`,
+            enterDuration: 0,
+            leaveDuration: 0,
+          },
+          `Description ${key}`
+        )
+      );
+    }
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      await act(async () => root.render(React.createElement(App)));
+      const trigger = host.querySelector<HTMLElement>('.test-tooltip-replace-trigger')!;
+      expect(trigger).toBeInstanceOf(HTMLElement);
+      expect(rootRef.current!.getExposes().open.get()).toBe(true);
+      const outgoing = contentFor('test-tooltip-replace-content-a');
+      await act(async () => {
+        outgoing.dispatchEvent(new Event('pointerenter'));
+      });
+      expect(rootRef.current!.getExposes().open.get()).toBe(true);
+
+      await act(async () => setKey('b'));
+      const incoming = contentFor('test-tooltip-replace-content-b');
+      expect(outgoing.isConnected).toBe(false);
+      expect(incoming).toBeInstanceOf(HTMLElement);
+
+      await act(async () => {
+        trigger.dispatchEvent(new Event('pointerleave'));
+        await new Promise((resolve) => setTimeout(resolve, 70));
+      });
+      expect(rootRef.current!.getExposes().open.get()).toBe(false);
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
     }
   });
 });

@@ -195,7 +195,6 @@ export type {
   ShadcnTooltipTriggerAsHookContract,
   ShadcnTooltipContentProps,
   ShadcnTooltipContentExposes,
-  ShadcnTooltipContentStateHandles,
   ShadcnTooltipContentAsHookContract,
 } from './tooltip';
 export {

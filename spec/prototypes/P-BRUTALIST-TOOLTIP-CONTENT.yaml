@@ -32,6 +32,9 @@ criteria:
       zh-CN: Content 必须继承 Base tooltip role、open state、presence、Escape dismissal、renderer portal ownership 与 positioning，不得增加第二个 owner。
 sources: [{ path: packages/prototypes/brutalist/src/tooltip/content.proto.ts }]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Moved Content to the 0.4 authoring API; the visual grammar and Base semantics remain unchanged.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Aligned draft visual grammar with neobrutalism-components 3306a802; preserved Base semantics and documented Proto UI extensions.

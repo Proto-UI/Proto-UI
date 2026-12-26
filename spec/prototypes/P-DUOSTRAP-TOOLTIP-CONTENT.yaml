@@ -7,11 +7,11 @@ lifecycleRationale:
   en: Draft catalog relation for an implemented family projection against the pinned Duostrap vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
 summary: Bootstrap Tooltip part over P-BASE-TOOLTIP-CONTENT with the pinned tooltip vocabulary.
 statement:
-  en: The Prototype invokes asTooltipContent() once and preserves the exact Base protocol while adding family paint per its stated role.
+  en: The Prototype invokes the shared Base Tooltip content setup once and preserves the exact Base protocol while adding family paint per its stated role.
 criteria:
   - id: P-DUOSTRAP-TOOLTIP-CONTENT-BASE
     text:
-      en: Invoke asTooltipContent() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
+      en: Invoke setupTooltipContent() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
   - id: P-DUOSTRAP-TOOLTIP-CONTENT-VISUAL
     text:
       en: 'Pinned tooltip recipe: 11px text, 200px maximum, 8px padding, dark background and directional chrome; the explicit Base Arrow boundary is retained with no invented arrow owner or host shortcut.'
@@ -40,6 +40,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Duostrap Tooltip Content Tooltip projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Moved Content to the 0.4 authoring API; the pinned tooltip recipe and Base semantics remain unchanged.
 tags:
   - prototype
   - duostrap

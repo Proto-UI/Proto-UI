@@ -192,6 +192,12 @@
       "import": "./dist/tooltip/index.js",
       "default": "./dist/tooltip/index.js"
     },
+    "./tooltip/content/proto": {
+      "proto": "./src/tooltip/content.proto.ts",
+      "types": "./dist/tooltip/content.proto.d.ts",
+      "import": "./dist/tooltip/content.proto.js",
+      "default": "./dist/tooltip/content.proto.js"
+    },
     "./select": {
       "proto": "./src/select/index.ts",
       "types": "./dist/select/index.d.ts",
@@ -1357,6 +1363,7 @@
     "src/tools/index.ts",
     "src/tools/use-escape-key.ts",
     "src/tools/use-open-state.ts",
+    "src/tooltip/authoring.ts",
     "src/tooltip/content.proto.ts",
     "src/tooltip/group.proto.ts",
     "src/tooltip/index.ts",

@@ -11,11 +11,11 @@ criteria:
   - id: P-SHADCN-TOOLTIP-CONTENT-BASE-INHERITANCE
     text:
       en: >-
-        Content must inherit P-BASE-TOOLTIP-CONTENT through asTooltipContent() and retain role tooltip, stable identity, Root-derived presence, Escape bridging, hoverable close delay, fixed positioning, and renderer-owned Portal behavior.
+        Content must inherit P-BASE-TOOLTIP-CONTENT through the shared setupTooltipContent() setup and retain role tooltip, stable identity, Root-derived presence, Escape bridging, hoverable close delay, fixed positioning, and renderer-owned Portal behavior.
 
 
       zh-CN: >-
-        Content 必须通过 asTooltipContent() 继承 P-BASE-TOOLTIP-CONTENT，并保留 role tooltip、stable identity、 Root-derived presence、Escape bridge、hoverable close delay、fixed positioning 与 renderer-owned Portal behavior。
+        Content 必须通过共享的 setupTooltipContent() 继承 P-BASE-TOOLTIP-CONTENT，并保留 role tooltip、stable identity、 Root-derived presence、Escape bridge、hoverable close delay、fixed positioning 与 renderer-owned Portal behavior。
 
 
   - id: P-SHADCN-TOOLTIP-CONTENT-DIRECT-ENTRY
@@ -69,4 +69,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: revised
     summary: Migrated the draft Content static recipe to the dated base-nova foreground/background snapshot; Base semantics and Arrow omission remain unchanged.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Moved Content to the 0.4 authoring API; the profile visual recipes and Base semantics remain unchanged.
 tags: [prototype, shadcn, tooltip, content, overlay, visual, delta]

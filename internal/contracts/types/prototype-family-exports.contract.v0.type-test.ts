@@ -262,7 +262,6 @@ type ShadcnTooltipFamilyTypeSurface = {
   content: [
     ShadcnTooltipFamily.ShadcnTooltipContentProps,
     ShadcnTooltipFamily.ShadcnTooltipContentExposes,
-    ShadcnTooltipFamily.ShadcnTooltipContentStateHandles,
     ShadcnTooltipFamily.ShadcnTooltipContentAsHookContract,
   ];
 };
@@ -288,7 +287,6 @@ type ShadcnTooltipRootTypeSurface = {
   content: [
     ShadcnPackage.ShadcnTooltipContentProps,
     ShadcnPackage.ShadcnTooltipContentExposes,
-    ShadcnPackage.ShadcnTooltipContentStateHandles,
     ShadcnPackage.ShadcnTooltipContentAsHookContract,
   ];
 };

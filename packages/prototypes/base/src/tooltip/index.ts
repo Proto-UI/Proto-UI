@@ -1,12 +1,17 @@
-import tooltipRoot from './root.proto';
+import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import tooltipRootProto from './root.proto';
+import tooltipContentProto, { asTooltipContent as asTooltipContentProto } from './content.proto';
+import type {
+  TooltipContentAsHookContract,
+  TooltipContentExposes,
+  TooltipContentProps,
+} from './types';
 
 export type {
   TooltipAlign,
   TooltipContentAsHookContract,
   TooltipContentExposes,
-  TooltipContentHandles,
   TooltipContentProps,
-  TooltipContentStateHandles,
   TooltipGroupAsHookContract,
   TooltipGroupExposes,
   TooltipGroupProps,
@@ -30,6 +35,16 @@ export { TOOLTIP_CONTEXT, TOOLTIP_FAMILY, TOOLTIP_GROUP_CONTEXT } from './shared
 export { asTooltipGroup, default as tooltipGroup } from './group.proto';
 export { asTooltipRoot, default as tooltipRoot } from './root.proto';
 export { asTooltipTrigger, useTooltipTrigger, default as tooltipTrigger } from './trigger.proto';
-export { asTooltipContent, default as tooltipContent } from './content.proto';
+export const asTooltipContent: AsHookCaller<
+  TooltipContentProps,
+  TooltipContentExposes,
+  TooltipContentAsHookContract
+> = asTooltipContentProto as unknown as AsHookCaller<
+  TooltipContentProps,
+  TooltipContentExposes,
+  TooltipContentAsHookContract
+>;
+export const tooltipContent: Prototype<TooltipContentProps, TooltipContentExposes> =
+  tooltipContentProto as Prototype<TooltipContentProps, TooltipContentExposes>;
 
-export default tooltipRoot;
+export default tooltipRootProto;
