@@ -892,124 +892,110 @@ const standardArrayProtoKeys = Reflect.ownKeys(Array.prototype);
 const hasSameOwnKeys = (left: readonly PropertyKey[], right: readonly PropertyKey[]): boolean =>
   left.length === right.length && left.every((key, index) => key === right[index]);
 
-// Length-prefixed netstring framing: no character inside a payload can blur field or element edges.
-const contentToken = (tag: string, body = ''): string => `${tag}${body.length}:${body}`;
+const standardPrototypes = () =>
+  hasSameOwnKeys(Reflect.ownKeys(Object.prototype), standardObjectProtoKeys) &&
+  hasSameOwnKeys(Reflect.ownKeys(Array.prototype), standardArrayProtoKeys);
 
-const holeToken = contentToken('h');
-const dataDescriptorToken = (descriptor: PropertyDescriptor): string =>
-  contentToken(
-    'd',
-    `${descriptor.enumerable ? '1' : '0'}${descriptor.writable ? '1' : '0'}${
-      descriptor.configurable ? '1' : '0'
-    }`
-  );
+type DataShape = {
+  prototype: object | null;
+  array: boolean;
+  keys: readonly string[];
+  flags: readonly number[];
+  values: readonly unknown[];
+};
 
-/**
- * Canonical key over plain own-data IR graphs (including data descriptor flags and array
- * length and extra own properties), or undefined when caching is declined.
- * Custom prototypes, accessors, symbol keys, symbol/function values, cycles, oversized or
- * deep graphs, and modified root prototypes bypass the cache so every such call runs the
- * checked passes on the actual IR instead of risking a collision or serialization failure.
- */
-function analysisContentKey(value: unknown): string | undefined {
-  if (
-    !hasSameOwnKeys(Reflect.ownKeys(Object.prototype), standardObjectProtoKeys) ||
-    !hasSameOwnKeys(Reflect.ownKeys(Array.prototype), standardArrayProtoKeys)
-  )
-    return undefined;
-  const ancestors = new Set<object>();
+type InputShape = ReadonlyMap<object, DataShape>;
+
+function descriptorFlags(d: PropertyDescriptor): number {
+  return (d.enumerable ? 1 : 0) | (d.writable ? 2 : 0) | (d.configurable ? 4 : 0);
+}
+
+/** Record each plain data node once, without sorting or serializing its descendants. */
+function inputShape(ir: ComponentIR): InputShape | undefined {
+  const shapes = new Map<object, DataShape>();
+  const active = new Set<object>();
   let remaining = MAX_CONTENT_KEY_NODES;
-
-  const encode = (current: unknown, depth: number): string | undefined => {
-    if (depth > MAX_CONTENT_KEY_DEPTH || remaining-- <= 0) return undefined;
-    if (current === undefined) return contentToken('u');
-    if (current === null) return contentToken('z');
-    if (typeof current === 'boolean') return contentToken(current ? 't' : 'f');
-    if (typeof current === 'number')
-      return contentToken('n', Object.is(current, -0) ? '-0' : String(current));
-    if (typeof current === 'bigint') return contentToken('i', current.toString());
-    if (typeof current === 'string') return contentToken('s', current);
-    if (typeof current !== 'object') return undefined;
-    if (ancestors.has(current)) return undefined;
-
-    ancestors.add(current);
-    try {
-      if (Array.isArray(current)) {
-        if (Object.getPrototypeOf(current) !== Array.prototype) return undefined;
-        if (Object.getOwnPropertySymbols(current).length > 0) return undefined;
-        if (current.length > MAX_CONTENT_KEY_NODES) return undefined;
-        const lengthDescriptor = Object.getOwnPropertyDescriptor(current, 'length');
-        if (lengthDescriptor === undefined || !('value' in lengthDescriptor)) return undefined;
-
-        const items: string[] = [];
-        for (let i = 0; i < current.length; i++) {
-          if (remaining-- <= 0) return undefined;
-          const descriptor = Object.getOwnPropertyDescriptor(current, i);
-          if (descriptor === undefined) {
-            items.push(holeToken);
-            continue;
-          }
-          if (!('value' in descriptor)) return undefined;
-          const encoded = encode(descriptor.value, depth + 1);
-          if (encoded === undefined) return undefined;
-          items.push(dataDescriptorToken(descriptor), encoded);
-        }
-
-        // Canonical array indices were encoded positionally above; only extra own keys remain.
-        const extraKeys = Object.getOwnPropertyNames(current).filter((key) => {
-          if (key === 'length') return false;
-          const index = Number(key);
-          return !(
-            Number.isInteger(index) &&
-            index >= 0 &&
-            index < 4_294_967_295 &&
-            String(index) === key
-          );
-        });
-        extraKeys.sort();
-        const extras: string[] = [];
-        for (const key of extraKeys) {
-          if (remaining-- <= 0) return undefined;
-          const descriptor = Object.getOwnPropertyDescriptor(current, key)!;
-          if (!('value' in descriptor)) return undefined;
-          const encoded = encode(descriptor.value, depth + 1);
-          if (encoded === undefined) return undefined;
-          extras.push(contentToken('k', key), dataDescriptorToken(descriptor), encoded);
-        }
-
-        return contentToken(
-          'a',
-          dataDescriptorToken(lengthDescriptor) +
-            contentToken('v', items.join('')) +
-            contentToken('x', extras.join(''))
-        );
-      }
-      const prototype = Object.getPrototypeOf(current);
-      if (prototype !== Object.prototype && prototype !== null) return undefined;
-      if (Object.getOwnPropertySymbols(current).length > 0) return undefined;
-      const fields: string[] = [];
-      for (const key of Object.getOwnPropertyNames(current).sort()) {
-        const descriptor = Object.getOwnPropertyDescriptor(current, key)!;
-        if (!('value' in descriptor)) return undefined;
-        const encoded = encode(descriptor.value, depth + 1);
-        if (encoded === undefined) return undefined;
-        fields.push(contentToken('k', key), dataDescriptorToken(descriptor), encoded);
-      }
-      return contentToken(prototype === null ? 'l' : 'o', fields.join(''));
-    } finally {
-      ancestors.delete(current);
+  const visit = (value: unknown, depth: number): boolean => {
+    if (depth > MAX_CONTENT_KEY_DEPTH || --remaining < 0) return false;
+    if (value === null || typeof value !== 'object')
+      return typeof value !== 'function' && typeof value !== 'symbol';
+    if (shapes.has(value)) return true;
+    if (active.has(value)) return false;
+    const array = Array.isArray(value);
+    const prototype = Object.getPrototypeOf(value);
+    if (
+      array ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null
+    )
+      return false;
+    const keys = Reflect.ownKeys(value);
+    if (keys.length > remaining) return false;
+    const flags: number[] = [];
+    const values: unknown[] = [];
+    active.add(value);
+    for (const key of keys) {
+      if (typeof key !== 'string') return false;
+      const d = Object.getOwnPropertyDescriptor(value, key);
+      if (!d || !Object.hasOwn(d, 'value')) return false;
+      if (array && key === 'length' && d.value > MAX_CONTENT_KEY_NODES) return false;
+      if (!visit(d.value, depth + 1)) return false;
+      flags.push(descriptorFlags(d));
+      values.push(d.value);
     }
+    active.delete(value);
+    shapes.set(value, { prototype, array, keys: keys as string[], flags, values });
+    return true;
   };
+  return visit(ir, 0) ? shapes : undefined;
+}
 
-  return encode(value, 0);
+// An exhausted comparison is inconclusive. Never report it as an authored mutation.
+function matchesInput(shapes: InputShape): 'same' | 'equal' | false | undefined {
+  let same = true;
+  // Capture counts the root once and then one visit per own property.
+  let remaining = MAX_CONTENT_KEY_NODES - 1;
+  const matches = (original: object, current: object, depth: number): boolean | undefined => {
+    const { prototype, array, keys, flags, values } = shapes.get(original)!;
+    remaining -= keys.length;
+    if (depth > MAX_CONTENT_KEY_DEPTH || remaining < 0) return undefined;
+    if (
+      Array.isArray(current) !== array ||
+      Object.getPrototypeOf(current) !== prototype ||
+      // The descriptor loop checks every recorded own key. Count any extras,
+      // including symbols, without making insertion order significant.
+      Reflect.ownKeys(current).length !== keys.length
+    )
+      return false;
+    for (let i = 0; i < keys.length; i++) {
+      const d = Object.getOwnPropertyDescriptor(current, keys[i]);
+      if (!d || !Object.hasOwn(d, 'value') || descriptorFlags(d) !== flags[i]) return false;
+      const before = values[i];
+      if (Object.is(before, d.value)) continue;
+      if (
+        before === null ||
+        typeof before !== 'object' ||
+        d.value === null ||
+        typeof d.value !== 'object'
+      )
+        return false;
+      const nested = matches(before, d.value, depth + 1);
+      if (!nested) return nested;
+      same = false;
+    }
+    return true;
+  };
+  // Rewrites may retain a view even after an equal replacement. Check the retained graph too.
+  for (const original of shapes.keys()) {
+    const match = matches(original, original, 0);
+    if (!match) return match;
+  }
+  return same ? 'same' : 'equal';
 }
 
 interface CachedAnalysis {
-  readonly contentKey: string;
+  readonly shape: InputShape;
   readonly unit: LoweredUnit;
 }
 
-/** Every rewrite crosses a checked boundary before the next pass or any printer. */
 const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, CachedAnalysis>>();
 
 /**
@@ -1132,10 +1118,17 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
   // Validate before cache lookup, matching runComponentPasses' initial boundary, so invalid IR
   // (including prototype-visible, BigInt, and cyclic mutations) reaches its located diagnostic.
   validateComponent(ir);
-  const contentKey = analysisContentKey(ir);
-  const cachedUnits = analyzedUnits.get(ir);
-  const cached = contentKey === undefined ? undefined : cachedUnits?.get(target);
-  if (cached && cached.contentKey === contentKey) return cached.unit;
+  let units = analyzedUnits.get(ir);
+  let shape: InputShape | undefined;
+  if (standardPrototypes()) {
+    const cached = units?.get(target);
+    const prior = cached ?? units?.values().next().value;
+    const match = prior && matchesInput(prior.shape);
+    if (cached && match) return cached.unit;
+    // Equivalent replacements may reuse an existing target, but a new lowering can
+    // retain the replacement itself. Only share snapshots for the same object graph.
+    shape = match === 'same' ? prior!.shape : inputShape(ir);
+  }
   const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
   const warnings: ComponentIRDiagnostic[] = [];
@@ -1221,10 +1214,12 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
     readRoles: readRoles(result.ir, bodies),
     styleVariables: styleVariables(result.ir),
   };
-  if (contentKey !== undefined) {
-    const entry = { contentKey, unit };
-    if (cachedUnits) cachedUnits.set(target, entry);
-    else analyzedUnits.set(ir, new Map([[target, entry]]));
-  }
+  if (shape) {
+    if (!units) {
+      units = new Map();
+      analyzedUnits.set(ir, units);
+    }
+    units.set(target, { shape, unit });
+  } else analyzedUnits.delete(ir);
   return unit;
 }
