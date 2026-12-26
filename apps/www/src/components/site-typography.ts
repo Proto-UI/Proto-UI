@@ -5,8 +5,8 @@ import {
   type SiteHeroLanguage,
 } from './site-text-recipes';
 import { SITE_TYPOGRAPHY_ROLES, type SiteTypographyRole } from './site-text-recipes';
-import { prepareDemoRuntime, renderDemo } from './PrototypePreviewer/demo-renderer';
-import { loadPrototypes } from './PrototypePreviewer/prototype-modules';
+import { isCompiledLeaf, prepareDemoRuntime, renderDemo } from './PrototypePreviewer/demo-renderer';
+import { loadPrototype } from './PrototypePreviewer/prototype-modules';
 import type { DemoRenderResult, DemoSpec } from './PrototypePreviewer/demo-types';
 import type { MaterializedProjectionCandidate } from './PrototypePreviewer/projection-materializer';
 import type { ProjectionScopeMaterializeRequest } from './PrototypePreviewer/projection-scope';
@@ -357,6 +357,7 @@ export function siteTypographyParticipant(
         (family !== 'shadcn' && family !== 'brutalist' && family !== 'duostrap')
       )
         throw new Error('[SiteTypography] Unsupported projection selection.');
+      const prototypeId = `${family}-text-root`;
       let selected = targets();
       const isCompact = compact();
       const heroScale = heroViewport();
@@ -416,7 +417,11 @@ export function siteTypographyParticipant(
       try {
         theme = resolveProjectionThemeSurfaceStyle(family, root);
         if (selected.length) {
-          await Promise.all([prepareDemoRuntime(runtime), loadPrototypes([`${family}-text-root`])]);
+          const compiled = await isCompiledLeaf(runtime, prototypeId);
+          if (!alive) throw new Error('[SiteTypography] Scope was disposed during preparation.');
+          const ready = prepareDemoRuntime(runtime, compiled);
+          if (compiled) await ready;
+          else await Promise.all([ready, loadPrototype(prototypeId)]);
           if (!alive) throw new Error('[SiteTypography] Scope was disposed during preparation.');
           // Native document targets can arrive while the renderer modules load.
           selected = targets();
@@ -448,7 +453,7 @@ export function siteTypographyParticipant(
               children: [
                 {
                   kind: 'proto',
-                  prototypeId: `${family}-text-root`,
+                  prototypeId,
                   rootTag: 'span',
                   // These native semantic owners are block reading units. WC
                   // host fallback and inline React/Vue spans must not choose
@@ -489,7 +494,7 @@ export function siteTypographyParticipant(
               const slot = context.refs[`slot-${index}`];
               if (!carrier || !surface || !slot)
                 throw new Error('[SiteTypography] Missing prepared inline slot.');
-              surface.dataset.typographyPrototype = `${family}-text-root`;
+              surface.dataset.typographyPrototype = prototypeId;
               surface.dataset.typographyRole = target.role;
               surface.dataset.typographyRuntime = runtime;
               surface.dataset.typographyFamily = family;

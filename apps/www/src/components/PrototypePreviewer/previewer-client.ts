@@ -5,7 +5,7 @@ import { loadPrototype, loadPrototypes } from './prototype-modules';
 import { loadDemo } from './demo-modules';
 import { renderDemo } from './demo-renderer';
 import type { DemoSpec } from './demo-types';
-import { previewPrototypeIds } from './wc-registry';
+import { previewSources } from './preview-sources';
 import { createRuntimePreviewSurface } from './runtime-preview-surface';
 import { runtimePreviewFamily } from '../site-library-family';
 import {
@@ -378,7 +378,8 @@ export function initPreviewer(options: PreviewerOptions) {
         resolveProjectionThemeSurfaceStyle(family, root),
         runtime
       );
-      const ids = previewPrototypeIds(surface.demo.root, runtime);
+      const { ids } = await previewSources(surface.demo.root, runtime);
+      if (destroyed || myVersion !== version) return;
       if (!demoId && prototypeId && ids.has(prototypeId)) {
         await ensurePrototypeLoaded();
         if (destroyed || myVersion !== version) return;

@@ -24,6 +24,7 @@ import { renderDemoWc } from './renderers/wc';
 import { claimHostMount } from './runtimes/host-mount';
 import type { RuntimeId } from './runtimes/ids';
 import { retryableModule } from './runtimes/retryable-module';
+import { usesCompiledWc } from './wc-registry';
 
 export { revokeFailedDemoRender };
 
@@ -57,6 +58,13 @@ const vueModules = (compiledOnly = false) =>
 const vue2Modules = (compiledOnly = false) =>
   Promise.all([compiledOnly ? undefined : vue2Adapter(), vue2Runtime()]);
 
+/** A single prototype with only native children has no enclosing trigger group. */
+export async function isCompiledLeaf(runtime: RuntimeId, id: string): Promise<boolean> {
+  return runtime === 'wc'
+    ? usesCompiledWc({ kind: 'proto', prototypeId: id }, { material: true })
+    : (await planCompiledHosts(runtime, [id])).compiledOnly;
+}
+
 /**
  * Resolve a framework's browser dependency before replacing the currently
  * mounted demo. The renderer still owns the host lease and performs its own
@@ -65,18 +73,18 @@ const vue2Modules = (compiledOnly = false) =>
 // Framework adapters load through dynamic import() so the static entry closure
 // (and its package budget) never includes React/Vue; prepareDemoRuntime warms
 // the chunk so the runtime switch does not flash a skeleton.
-export async function prepareDemoRuntime(runtime: RuntimeId): Promise<void> {
+export async function prepareDemoRuntime(runtime: RuntimeId, compiledOnly = false): Promise<void> {
   switch (runtime) {
     case 'wc':
       return;
     case 'react':
-      await reactModules();
+      await reactModules(undefined, compiledOnly);
       return;
     case 'vue':
-      await (await vueModules())[1].loadVue();
+      await (await vueModules(compiledOnly))[1].loadVue();
       return;
     case 'vue2':
-      await (await vue2Modules())[1].loadVue2();
+      await (await vue2Modules(compiledOnly))[1].loadVue2();
       return;
     default:
       throw unsupportedRuntime(runtime);

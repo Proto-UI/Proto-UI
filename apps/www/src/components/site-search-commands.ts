@@ -3,10 +3,6 @@ import { createSiteSearchComposition } from './site-search-composition';
 import { siteSearchShortcutLabel } from './site-search-shortcut';
 import { headerButtonProps, headerResponsiveButtonFeedback } from './site-header-control-recipes';
 import type { ExposeStateExternalHandle } from '@proto.ui/module-expose-state';
-import searchIcon from '../../../../packages/prototypes/lucide/src/icons/search';
-import arrowRightIcon from '../../../../packages/prototypes/lucide/src/icons/arrow-right';
-import closeIcon from '../../../../packages/prototypes/lucide/src/icons/x';
-import { registerPrototype } from './PrototypePreviewer/registry';
 import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference';
 import { reserveDocsHeaderPreparation } from './docs-header-preparation';
 import { isRuntimeId, type RuntimeId } from './PrototypePreviewer/runtimes/ids';
@@ -25,14 +21,6 @@ import {
 import { collectPrototypeIds, type DemoSpec } from './PrototypePreviewer/demo-types';
 import { requireSiteLibraryFamily, type SiteLibraryFamily } from './site-library-family';
 import type { SiteSearchFocusRestore } from './site-search-composition';
-
-// These fixed glyphs are required by every Search generation. Keep them in
-// the command owner's initial module graph instead of discovering their import
-// chain only after the custom element connects. The materializer still owns
-// rendering the registered prototypes and committing all three commands.
-registerPrototype('lucide-search-icon', searchIcon);
-registerPrototype('lucide-x-icon', closeIcon);
-registerPrototype('lucide-arrow-right-icon', arrowRightIcon);
 
 export type SearchCommand = 'open' | 'close' | 'retry';
 type SearchThemeSource = NonNullable<ProjectionMaterializerOptions['themeSource']>;

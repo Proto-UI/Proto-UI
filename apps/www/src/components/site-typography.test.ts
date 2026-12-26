@@ -6,7 +6,8 @@ beforeAll(() => {
 afterAll(() => observerKeeper.restore());
 import { headerSurfaceParticipant } from './site-header-surface';
 import { renderDemo } from './PrototypePreviewer/demo-renderer';
-import { loadPrototypes } from './PrototypePreviewer/prototype-modules';
+import { loadPrototypes, prototypeModules } from './PrototypePreviewer/prototype-modules';
+import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { siteTypographyParticipant, collectSiteTypographyTargets } from './site-typography';
 import { SHADCN_TYPOGRAPHY } from '../../../../packages/prototypes/shadcn/src/text/typography';
@@ -107,7 +108,8 @@ const request = (
   family: 'shadcn' | 'brutalist' = 'shadcn'
 ) => ({ generation, selection: { runtimeId: runtime, projectionFamilyId: family } });
 describe('batched real typography adapters and stable native semantic owners', () => {
-  it('uses current native targets when runtime preparation completes', async () => {
+  it('projects current native targets through compiled Text when the adapter source is unavailable', async () => {
+    vi.spyOn(prototypeModules, 'shadcn-text-root').mockRejectedValue(new Error('Text unavailable'));
     document.body.innerHTML =
       '<main data-site-family-scope><div data-doc-flow><p>Retained source</p><p>Outgoing source</p></div></main>';
     const root = document.querySelector<HTMLElement>('main')!;
@@ -130,6 +132,17 @@ describe('batched real typography adapters and stable native semantic owners', (
     expect(added.querySelector('[data-site-typography-slot]')?.firstChild).toBe(addedText);
     expect(added.dataset.typographyGeneration).toBe('1');
     expect(participant.needsRefresh()).toBe(false);
+
+    const surface = added.querySelector('[data-typography-prototype]');
+    expect(surface).toBeInstanceOf(ShadcnTextRoot);
+    for (const runtime of ['react', 'vue', 'vue2'] as const) {
+      const next = await participant.materialize(request(runtime, 2));
+      expect(next.scope?.querySelectorAll('[data-site-typography-carrier]')).toHaveLength(2);
+      await next.dispose();
+    }
+    expect(prototypeModules['shadcn-text-root']).not.toHaveBeenCalled();
+    expect(added.querySelector('[data-typography-prototype]')).toBe(surface);
+    expect(added.querySelector('[data-site-typography-slot]')?.firstChild).toBe(addedText);
 
     await first.dispose();
     expect(retained!.firstChild).toBe(retainedText);
@@ -513,41 +526,52 @@ describe('typography scope transaction and bounded setup', () => {
 
 describe('inline renderer cache isolation', () => {
   for (const runtime of ['react', 'vue', 'vue2'] as const)
-    it(`${runtime}: keeps span and default roots distinct for the same prototype`, async () => {
-      await loadPrototypes(['shadcn-text-root']);
-      const host = document.createElement('div');
-      document.body.append(host);
-      const result = await renderDemo({
-        runtime,
-        host,
-        demo: {
-          type: 'demo',
-          root: {
-            kind: 'box',
-            children: [
-              { kind: 'proto', prototypeId: 'shadcn-text-root', ref: 'block', children: ['Block'] },
-              {
-                kind: 'box',
-                tag: 'span',
-                children: [
-                  {
-                    kind: 'proto',
-                    prototypeId: 'shadcn-text-root',
-                    rootTag: 'span',
-                    ref: 'inline',
-                    children: ['Inline'],
-                  },
-                ],
-              },
-            ],
+    it.each([
+      ['base-text-root', 'div'],
+      ['shadcn-text-root', 'span'],
+    ])(
+      `${runtime}: %s preserves its default %s and inline span roots`,
+      async (prototypeId, tag) => {
+        // Base exercises the adapter's rootTag cache. Compiled Shadcn Text owns its native span.
+        if (prototypeId === 'base-text-root') await loadPrototypes([prototypeId]);
+        const host = document.createElement('div');
+        document.body.append(host);
+        const result = await renderDemo({
+          runtime,
+          host,
+          demo: {
+            type: 'demo',
+            root: {
+              kind: 'box',
+              children: [
+                { kind: 'proto', prototypeId, ref: 'block', children: ['Block'] },
+                {
+                  kind: 'box',
+                  tag: 'span',
+                  children: [
+                    {
+                      kind: 'proto',
+                      prototypeId,
+                      rootTag: 'span',
+                      ref: 'inline',
+                      children: ['Inline'],
+                    },
+                  ],
+                },
+              ],
+            },
           },
-        },
-      });
-      expect(host.querySelector('[data-demo-ref="block"]')!.localName).toBe('div');
-      expect(host.querySelector('[data-demo-ref="inline"]')!.localName).toBe('span');
-      await result.destroy();
-      expect(host.childNodes).toHaveLength(0);
-    });
+        });
+        const block = host.querySelector('[data-demo-ref="block"]')!;
+        const inline = host.querySelector('[data-demo-ref="inline"]')!;
+        expect(block.localName).toBe(tag);
+        expect(block.textContent).toBe('Block');
+        expect(inline.localName).toBe('span');
+        expect(inline.textContent).toBe('Inline');
+        await result.destroy();
+        expect(host.childNodes).toHaveLength(0);
+      }
+    );
 });
 
 describe('native-source lease boundaries', () => {
@@ -927,9 +951,21 @@ describe('finite Hero viewport participant contract (explicit refresh)', () => {
   }
   function surfaceTokens(root: HTMLElement, id: string) {
     const el = root.querySelector<HTMLElement>(`#${id} [data-typography-prototype]`)!;
+    let ownerClass: string | undefined;
+    if (el.dataset.typographyRuntime !== 'wc') {
+      const slot = el.querySelector<HTMLElement>('[data-site-typography-slot]')!;
+      expect(slot.dataset.demoOwner).toBeTruthy();
+      ownerClass = `pui-owner-${slot.dataset.demoOwner}`;
+      expect(el.classList.contains(ownerClass)).toBe(true);
+    }
     return readTypographyTokens(el)
       .split(/\s+/)
-      .filter((token) => Boolean(token) && (el.hasAttribute('data-pui-style') || token !== 'block'))
+      .filter(
+        (token) =>
+          Boolean(token) &&
+          token !== ownerClass &&
+          (el.hasAttribute('data-pui-style') || token !== 'block')
+      )
       .sort();
   }
   function expectedTokens(role: 'slogan' | 'tagline', width: number) {

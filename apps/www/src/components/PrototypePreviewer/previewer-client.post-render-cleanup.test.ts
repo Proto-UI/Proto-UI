@@ -35,17 +35,6 @@ vi.mock('./runtimes/vue2-runtime', async (original) => {
   return { ...current, loadVue2: async () => require('vue') };
 });
 vi.mock('./demo-modules', () => ({ loadDemo: async () => control.demo }));
-vi.mock('./prototype-modules', async (original) => {
-  const current = await original<typeof import('./prototype-modules')>();
-  return {
-    ...current,
-    loadPrototypes: async (ids: string[]) => {
-      if (control.failLoad && ids.includes('brutalist-surface-root'))
-        throw new Error('post-render surface load failed');
-      return current.loadPrototypes(ids);
-    },
-  };
-});
 vi.mock('./projection-theme', async (original) => {
   const current = await original<typeof import('./projection-theme')>();
   return {
@@ -65,11 +54,9 @@ vi.mock('./demo-renderer', async (original) => {
   return {
     ...current,
     renderDemo: async (options: Parameters<typeof current.renderDemo>[0]) => {
-      // Compiled WC surfaces already have a constructor. Fault the incoming
-      // surface's own mount at the same point in the post-render handoff.
+      // All four runtimes can mount this surface without its Adapter source.
       if (
         control.failLoad &&
-        options.runtime === 'wc' &&
         options.demo.root.kind === 'proto' &&
         options.demo.root.prototypeId === 'brutalist-surface-root'
       )
@@ -124,10 +111,7 @@ afterEach(async () => {
 
 describe('generic preview post-render preparation cleanup', () => {
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as RuntimeId[]) {
-    for (const fault of [
-      'theme',
-      runtime === 'wc' ? 'surface-creation' : 'surface-load',
-    ] as const) {
+    for (const fault of ['theme', 'surface-creation'] as const) {
       it(`${runtime}: releases the real mounted demo when latest-family ${fault} fails`, async () => {
         const cleanup = vi.fn();
         const listener = vi.fn();

@@ -165,7 +165,7 @@ async function prepare(
   generation: number
 ) {
   const request = { selection: { runtimeId: runtime, projectionFamilyId: family }, generation };
-  // This is the real participant/materializer path, including manifest and full registry lookup.
+  // Exercise recipe validation and host selection through the real projection materializer.
   const commandCandidates = await owner.materialize(request, 'public-test');
   const dialogCandidate = await owner.materializeDialog(request, 'public-test');
   const prepared = [...commandCandidates, dialogCandidate];
@@ -710,9 +710,13 @@ describe('public-mode Search through the actual projection materializer', () => 
         });
         let oldEditor = editor(1);
         type(oldEditor, 'retained');
-        await vi.waitFor(() =>
-          expect(surface(1, 'results').textContent).toContain('Result retained')
-        );
+        await vi.waitFor(() => {
+          const results = surface(1, 'results');
+          expect(results.textContent).toContain('Result retained');
+          const arrow = results.querySelector('svg path[d="M5 12h14"]')?.closest('svg');
+          expect(arrow?.getAttribute('width')).toBe('16');
+          expect(arrow?.closest('[aria-hidden="true"]')).toBeTruthy();
+        });
         expect(resource.search).toHaveBeenCalledWith('retained');
         let oldClose = surface(1, 'close');
         expect(oldClose.querySelector('[role="button"],button,input,a[href]')).toBeNull();
