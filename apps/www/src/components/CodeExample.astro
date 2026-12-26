@@ -249,12 +249,8 @@ const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
 />
 
 <script>
-  import { initCodeExamples } from './code-example-client';
-
-  initCodeExamples(document);
-  document.addEventListener('astro:page-load', () => {
-    initCodeExamples(document);
-  });
+  import { enhanceDocumentation } from './docs-preview-startup';
+  enhanceDocumentation(document, async () => (await import('./code-example-client')).initCodeExamples);
 </script>
 
 <style>
