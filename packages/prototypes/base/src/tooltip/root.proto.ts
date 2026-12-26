@@ -108,7 +108,7 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
         Number.isSafeInteger(contributionId) &&
         contributionId > 0;
       const stringOwner = typeof contributionId === 'string' && contributionId.length > 0;
-      if (part === 'trigger' ? !numericOwner : !(numericOwner || stringOwner)) return false;
+      if (!numericOwner && !stringOwner) return false;
       let current: TooltipContextValue;
       try {
         current = cleanupRun.context.read(TOOLTIP_CONTEXT);
@@ -139,6 +139,44 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
         throw error;
       }
       return true;
+    }) as any
+  );
+  def.expose.method(
+    '__updateTriggerInteraction' as any,
+    ((owner: string, reason: string) => {
+      if (cleanupRun === null || disposed || owner === '') return false;
+      let current: TooltipContextValue;
+      try {
+        current = cleanupRun.context.read(TOOLTIP_CONTEXT);
+      } catch (error) {
+        if ((error as { code?: string }).code === 'CONTEXT_DISCONNECTED') return false;
+        throw error;
+      }
+      const active = reason === 'trigger.focus' || reason === 'trigger.pointerenter';
+      if (active && current.disabled) return false;
+      if (
+        !active &&
+        current.triggerInteractionOwner != null &&
+        current.triggerInteractionOwner !== owner
+      )
+        return false;
+      if (reason === 'trigger.focus' || reason === 'trigger.blur')
+        return updateTooltipInteraction(
+          cleanupRun,
+          { triggerFocused: active },
+          reason,
+          'trigger',
+          owner
+        );
+      if (reason === 'trigger.pointerenter' || reason === 'trigger.pointerleave')
+        return updateTooltipInteraction(
+          cleanupRun,
+          { triggerHovered: active },
+          reason,
+          'trigger',
+          owner
+        );
+      return false;
     }) as any
   );
   def.expose.method(
@@ -230,6 +268,23 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
     published = next;
     run.context.update(TOOLTIP_CONTEXT, next);
   };
+
+  // 同节点命令由其自己的生命周期清理，独立触发器由部件身份标识。
+  def.anatomy.subscribeParts(TOOLTIP_FAMILY, 'trigger', (run, parts) => {
+    if (disposed) return;
+    const current = run.context.read(TOOLTIP_CONTEXT);
+    const owner = current.triggerInteractionOwner;
+    if (typeof owner !== 'string' || parts.some((part) => part.id === owner)) return;
+    const active = current.triggerHovered || current.triggerFocused;
+    run.context.update(TOOLTIP_CONTEXT, {
+      ...current,
+      triggerHovered: false,
+      triggerFocused: false,
+      triggerInteractionOwner: null,
+      interactionReason: active ? 'trigger.pointerleave' : current.interactionReason,
+      interactionVersion: current.interactionVersion + (active ? 1 : 0),
+    });
+  });
 
   // A Content that leaves without its own pointer leave still gives its hover
   // back to Root before the part leaves the anatomy domain. A keyed replacement

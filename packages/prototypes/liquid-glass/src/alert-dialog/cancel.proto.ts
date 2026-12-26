@@ -1,6 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
-import { pointerForm } from '../control-profile';
 import { asHeldDialogPart } from '../held-panel.proto';
 import {
   EDGE,
@@ -10,46 +9,31 @@ import {
   FLAT_COMMAND,
   FLAT_COMMAND_FINE,
 } from '../overlay-surface';
-import {
-  asAlertDialogCancel,
-  type AlertDialogCancelProps,
-  type AlertDialogCancelExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
+import { asAlertDialogCancel } from '@proto.ui/prototypes-base/alert-dialog/authoring';
 
-// Family command paint on top of the Liquid Glass Content sheet (no glass-on-glass stacking).
-// AlertDialog keeps sole activation and focus ownership.
-export default definePrototype<AlertDialogCancelProps, AlertDialogCancelExposes>({
+const alertDialogCancel = definePrototype({
   name: 'liquid-glass-alert-dialog-cancel',
-  modules: asAlertDialogCancel.modules,
   setup(def) {
-    const behavior = asAlertDialogCancel();
+    const { disabled, pressed, focusVisible } = asAlertDialogCancel();
     asHeldDialogPart();
-    const state = behavior.getState!;
-    def.feedback.style.use(tw(FLAT_COMMAND));
-    pointerForm(def, FLAT_COMMAND_FINE);
-    def.feedback.style.use(tw(FILL_FLAT));
+    const profile = def.meta.preference('preference.controlProfile');
+    const contrast = def.meta.preference('preference.contrast');
+    const forced = def.meta.preference('preference.forcedColors');
+    def.rule({ when: () => true, style: tw(FLAT_COMMAND) });
+    def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(FLAT_COMMAND_FINE) });
+    def.rule({ when: () => true, style: tw(FILL_FLAT) });
     def.rule({
-      when: (w) =>
-        w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(FILL_FLAT_PRESSED)),
-    });
-    // The glass draws its own edge. Without it the shape needs a line.
-    def.rule({
-      when: (w) =>
-        w.any(
-          w.meta('preference.contrast').eq('more'),
-          w.meta('preference.forcedColors').eq('active')
-        ),
-      intent: (i) => i.feedback.style.use(tw(EDGE)),
+      when: (read) => read.get(pressed) && !read.get(disabled),
+      style: tw(FILL_FLAT_PRESSED),
     });
     def.rule({
-      when: (w) => w.state(state('focusVisible')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
+      when: (read) => read.get(contrast) === 'more' || read.get(forced) === 'active',
+      style: tw(EDGE),
     });
-    def.rule({
-      when: (w) => w.state(state('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED)),
-    });
-    return behavior.render;
+    def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
+    def.rule({ when: (read) => read.get(disabled), style: tw(COMMAND_DISABLED, FILL_DISABLED) });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogCancel;

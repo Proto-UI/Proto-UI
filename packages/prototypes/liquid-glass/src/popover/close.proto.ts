@@ -1,23 +1,64 @@
-import { definePrototype } from '@proto.ui/core';
-import { asPopoverClose, type PopoverCloseExposes } from '@proto.ui/prototypes-base/popover';
-import { setupFlatCommand } from '../glass-command';
-import type { PopoverCloseProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asPopoverClose } from '@proto.ui/prototypes-base/popover/close/proto';
+import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS } from '../interactive-surface';
+import {
+  EDGE,
+  FILL_DISABLED,
+  FILL_FLAT,
+  FILL_FLAT_PRESSED,
+  FILL_PROMINENT,
+  FILL_PROMINENT_STRONG,
+  FLAT_COMMAND,
+  FLAT_COMMAND_FINE,
+} from '../overlay-surface';
 
-export default definePrototype<PopoverCloseProps, PopoverCloseExposes>({
+const popoverClose = definePrototype({
   name: 'liquid-glass-popover-close',
-  modules: asPopoverClose.modules,
   setup(def) {
-    const behavior = asPopoverClose();
-    const state = behavior.getState!;
-    setupFlatCommand(
-      def,
-      {
-        pressed: state('pressed')!,
-        disabled: state('disabled')!,
-        focusVisible: state('focusVisible')!,
+    const { disabled, pressed, focusVisible } = asPopoverClose();
+    const props = def.props.define({
+      prominence: {
+        type: 'enum',
+        options: ['regular', 'prominent'],
+        default: 'regular',
+        empty: 'fallback',
       },
-      'prominence'
-    );
-    return behavior.render;
+    });
+    const profile = def.meta.preference('preference.controlProfile');
+    const contrast = def.meta.preference('preference.contrast');
+    const forced = def.meta.preference('preference.forcedColors');
+    def.rule({ when: () => true, style: tw(FLAT_COMMAND) });
+    def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(FLAT_COMMAND_FINE) });
+    def.rule({ when: (read) => read.get(props.prominence) === 'regular', style: tw(FILL_FLAT) });
+    def.rule({
+      when: (read) => read.get(props.prominence) === 'prominent',
+      style: tw(FILL_PROMINENT),
+    });
+    def.rule({
+      when: (read) => read.get(props.prominence) === 'prominent' && read.get(contrast) === 'more',
+      style: tw(FILL_PROMINENT_STRONG),
+    });
+    def.rule({
+      when: (read) => read.get(contrast) === 'more' || read.get(forced) === 'active',
+      style: tw(EDGE),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.prominence) === 'regular' && read.get(pressed) && !read.get(disabled),
+      style: tw(FILL_FLAT_PRESSED),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.prominence) === 'prominent' && read.get(pressed) && !read.get(disabled),
+      style: tw('bg-primary/80'),
+    });
+    def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default popoverClose;

@@ -1,6 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
-import { pointerForm } from '../control-profile';
 import { asHeldDialogPart } from '../held-panel.proto';
 import {
   EDGE,
@@ -13,93 +12,56 @@ import {
   FLAT_COMMAND,
   FLAT_COMMAND_FINE,
 } from '../overlay-surface';
-import {
-  asAlertDialogAction,
-  type AlertDialogActionExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
-import type { LiquidGlassAlertDialogActionProps } from './types';
+import { asAlertDialogAction } from '@proto.ui/prototypes-base/alert-dialog/authoring';
 
-// Family command paint on top of the Liquid Glass Content sheet (no glass-on-glass stacking).
-// AlertDialog keeps sole activation and focus ownership.
-export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogActionExposes>({
+const alertDialogAction = definePrototype({
   name: 'liquid-glass-alert-dialog-action',
-  modules: asAlertDialogAction.modules,
   setup(def) {
-    def.props.define({
+    const { disabled, pressed, focusVisible } = asAlertDialogAction();
+    asHeldDialogPart();
+    const profile = def.meta.preference('preference.controlProfile');
+    const contrast = def.meta.preference('preference.contrast');
+    const forced = def.meta.preference('preference.forcedColors');
+    def.rule({ when: () => true, style: tw(FLAT_COMMAND) });
+    def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(FLAT_COMMAND_FINE) });
+    const props = def.props.define({
       variant: {
         type: 'enum',
         options: ['prominent', 'regular', 'destructive'],
+        default: 'prominent',
         empty: 'fallback',
       },
     });
-    def.props.setDefaults({ variant: 'prominent' });
-    const behavior = asAlertDialogAction();
-    asHeldDialogPart();
-    const state = behavior.getState!;
-    def.feedback.style.use(tw(FLAT_COMMAND));
-    pointerForm(def, FLAT_COMMAND_FINE);
-    // On iOS every alert button is grey, including the main action; on macOS prominent is blue.
+    const prominent = def.derive(
+      'prominent',
+      (read) => read.get(props.variant) === 'prominent' && read.get(profile) === 'fine'
+    );
+    def.rule({ when: (read) => read.get(props.variant) !== 'destructive', style: tw(FILL_FLAT) });
     def.rule({
-      when: (w) => w.not(w.prop('variant').eq('destructive')),
-      intent: (i) => i.feedback.style.use(tw(FILL_FLAT)),
+      when: (read) => read.get(props.variant) === 'destructive',
+      style: tw(FILL_FLAT_DESTRUCTIVE),
+    });
+    def.rule({ when: (read) => read.get(prominent), style: tw(FILL_PROMINENT) });
+    def.rule({
+      when: (read) => !read.get(prominent) && read.get(pressed) && !read.get(disabled),
+      style: tw(FILL_FLAT_PRESSED),
     });
     def.rule({
-      when: (w) => w.prop('variant').eq('destructive'),
-      intent: (i) => i.feedback.style.use(tw(FILL_FLAT_DESTRUCTIVE)),
+      when: (read) => read.get(prominent) && read.get(pressed) && !read.get(disabled),
+      style: tw('bg-primary/80'),
     });
     def.rule({
-      when: (w) =>
-        w.all(w.prop('variant').eq('prominent'), w.meta('preference.controlProfile').eq('fine')),
-      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT)),
+      when: (read) => read.get(contrast) === 'more' || read.get(forced) === 'active',
+      style: tw(EDGE),
     });
+    def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.any(
-            w.not(w.prop('variant').eq('prominent')),
-            w.not(w.meta('preference.controlProfile').eq('fine'))
-          ),
-          w.state(state('pressed')!).eq(true),
-          w.state(state('disabled')!).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(FILL_FLAT_PRESSED)),
+      when: (read) => read.get(prominent) && read.get(contrast) === 'more',
+      style: tw(FILL_PROMINENT_STRONG),
     });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('variant').eq('prominent'),
-          w.meta('preference.controlProfile').eq('fine'),
-          w.state(state('pressed')!).eq(true),
-          w.state(state('disabled')!).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-primary/80')),
-    });
-    // The glass draws its own edge. Without it the shape needs a line.
-    def.rule({
-      when: (w) =>
-        w.any(
-          w.meta('preference.contrast').eq('more'),
-          w.meta('preference.forcedColors').eq('active')
-        ),
-      intent: (i) => i.feedback.style.use(tw(EDGE)),
-    });
-    def.rule({
-      when: (w) => w.state(state('focusVisible')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('variant').eq('prominent'),
-          w.meta('preference.controlProfile').eq('fine'),
-          w.meta('preference.contrast').eq('more')
-        ),
-      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT_STRONG)),
-    });
-    def.rule({
-      when: (w) => w.state(state('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED)),
-    });
-    return behavior.render;
+    def.rule({ when: (read) => read.get(disabled), style: tw(COMMAND_DISABLED, FILL_DISABLED) });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogAction;

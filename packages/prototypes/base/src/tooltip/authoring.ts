@@ -26,6 +26,7 @@ export const TOOLTIP_FAMILY = createAnatomyFamily('base-tooltip', {
     // The Root owns the interaction bridge and dismissal requests of its parts.
     root: {
       actions: {
+        __updateTriggerInteraction: ['string', 'string'],
         __updateContentInteraction: ['string', 'boolean', 'string'],
         __dismissFromEscape: [],
         __releaseInteraction: ['string', 'string'],
