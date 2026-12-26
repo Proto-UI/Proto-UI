@@ -1,3 +1,9 @@
+import type { Prototype } from '@proto.ui/core';
+import type * as Contracts from './types';
+import comboboxEmptyProto from './empty.proto';
+import comboboxTriggerProto from './trigger.proto';
+import comboboxChipsProto from './chips.proto';
+import comboboxChipRemoveProto from './chip-remove.proto';
 import {
   asComboboxGroup,
   asComboboxLabel,
@@ -9,11 +15,23 @@ export { default as comboboxRoot } from './root.proto';
 export { default as comboboxInput } from './input.proto';
 export { default as comboboxContent } from './content.proto';
 export { default as comboboxItem } from './item.proto';
-export { default as comboboxEmpty } from './empty.proto';
-export { default as comboboxTrigger } from './trigger.proto';
-export { default as comboboxChips } from './chips.proto';
+export const comboboxEmpty = comboboxEmptyProto as Prototype<
+  Contracts.ComboboxEmptyProps,
+  Contracts.ComboboxEmptyExposes
+>;
+export const comboboxTrigger = comboboxTriggerProto as Prototype<
+  Contracts.ComboboxTriggerProps,
+  Contracts.ComboboxTriggerExposes
+>;
+export const comboboxChips = comboboxChipsProto as Prototype<
+  Contracts.ComboboxChipsProps,
+  Contracts.ComboboxChipsExposes
+>;
 export { default as comboboxChip } from './chip.proto';
-export { default as comboboxChipRemove } from './chip-remove.proto';
+export const comboboxChipRemove = comboboxChipRemoveProto as Prototype<
+  Contracts.ComboboxChipRemoveProps,
+  Contracts.ComboboxChipRemoveExposes
+>;
 
 const grouping = createShadcnSearchGrouping({
   slug: 'combobox',
@@ -42,9 +60,9 @@ export type {
   ComboboxTriggerProps,
   ComboboxTriggerExposes,
 } from './types';
-export type { ComboboxChipsProps, ComboboxChipsExposes } from './chips.proto';
+export type { ComboboxChipsProps, ComboboxChipsExposes } from './types';
 export type { ComboboxChipProps, ComboboxChipExposes } from './chip.proto';
-export type { ComboboxChipRemoveProps, ComboboxChipRemoveExposes } from './chip-remove.proto';
+export type { ComboboxChipRemoveProps, ComboboxChipRemoveExposes } from './types';
 export type {
   ComboboxGroupExposes,
   ComboboxLabelExposes,

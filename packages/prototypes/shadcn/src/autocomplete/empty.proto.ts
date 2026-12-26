@@ -1,15 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asAutocompleteEmpty } from '@proto.ui/prototypes-base/autocomplete';
-import type { AutocompleteEmptyProps, AutocompleteEmptyExposes } from './types';
-import { setupSearchEmptyPaint } from '../combobox/visual';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAutocompleteEmpty } from '@proto.ui/prototypes-base/autocomplete/empty/proto';
+import { setupSearchEmptyPaint } from '../combobox/visual04';
 
-export default definePrototype<AutocompleteEmptyProps, AutocompleteEmptyExposes>({
+export default definePrototype({
   name: 'shadcn-autocomplete-empty',
-  modules: asAutocompleteEmpty.modules,
   setup(def) {
-    const behavior = asAutocompleteEmpty();
-    setupSearchEmptyPaint(def, behavior.getState!('visible')!);
-    def.feedback.style.use(tw('py-6'));
-    return behavior.render;
+    const { visible } = asAutocompleteEmpty();
+    setupSearchEmptyPaint(def, visible);
+    def.rule({ when: () => true, style: tw('py-6') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

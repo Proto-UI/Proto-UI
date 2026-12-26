@@ -1,17 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asCommandEmpty,
-  type CommandEmptyProps,
-  type CommandEmptyExposes,
-} from '@proto.ui/prototypes-base/command';
-export default definePrototype<CommandEmptyProps, CommandEmptyExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asCommandEmpty } from '@proto.ui/prototypes-base/command/empty/proto';
+export default definePrototype({
   name: 'duostrap-command-empty',
-  modules: asCommandEmpty.modules,
   setup(def) {
-    const behavior = asCommandEmpty();
-    def.feedback.style.use(
-      tw('px-[14px] py-[12px] text-center text-[14px] leading-[20px] text-[#999]')
-    );
-    return behavior.render;
+    asCommandEmpty();
+    def.rule({
+      when: () => true,
+      style: tw('px-[14px] py-[12px] text-center text-[14px] leading-[20px] text-[#999]'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

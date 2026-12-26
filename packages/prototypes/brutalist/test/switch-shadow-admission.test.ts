@@ -60,6 +60,24 @@ describe('actual Brutalist Shadow Switch setup with canonical companion', () => 
         expect(thumb.getAttribute('data-pui-split-root-style')).toContain(
           checked ? 'translate-x-5' : 'translate-x-0'
         );
+        const track = root.shadowRoot!.querySelector('[part="surface"]')!;
+        const geometry = root.getAttribute('data-pui-split-root-style')?.split(/\s+/);
+        const paint = track.getAttribute('data-pui-style')?.split(/\s+/);
+        for (const [event, state, prefix, spacing] of [
+          ['pointerenter', 'data-hovered', 'data-[hovered]:not-[data-pressed]', '0.5'],
+          ['pointerdown', 'data-pressed', 'data-[pressed]', '1'],
+        ] as const) {
+          root.dispatchEvent(new PointerEvent(event, { bubbles: true }));
+          await flush();
+          expect(errors).toEqual([]);
+          expect(root.hasAttribute(state)).toBe(true);
+          expect(geometry).toContain(`${prefix}:translate-x-${spacing}`);
+          expect(geometry).toContain(`${prefix}:translate-y-${spacing}`);
+          expect(paint).toContain(`${prefix}:hit-envelope-translate-1`);
+        }
+        expect(track.getAttribute('data-pui-style')).not.toMatch(/translate-[xy]-/);
+        root.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+        root.dispatchEvent(new PointerEvent('pointerleave'));
         root.click();
         await flush();
         expect(errors).toEqual([]);

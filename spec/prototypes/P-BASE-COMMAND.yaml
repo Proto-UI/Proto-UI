@@ -76,6 +76,7 @@ verifies:
     - { id: T-BASE-COMMAND-0001, since: 0.3.0 }
 sources:
   - path: packages/prototypes/base/src/command/index.ts
+  - path: packages/prototypes/base/src/command/empty.proto.ts
   - path: packages/prototypes/base/src/search-primitives/family.ts
   - path: packages/prototypes/base/src/search-primitives/types.ts
 openQuestions:

@@ -12,6 +12,10 @@ cases:
     title: Exact vertical overflow keeps the scrollport in the bounded inner surface
     covers: [D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-VERTICAL-SCROLL]
     expectation: exact-surface-role-and-companion-validation-before-mutation
+  - id: T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-PRESS-SPACING
+    title: Only exact half and full press translations project to the split Root boundary
+    covers: [D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-PRESS-SPACING]
+    expectation: exact-press-spacing-with-unresolved-neighbors-and-no-surface-translation
   - id: T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-RESIDENT-SPACING
     title: Exact translate-x-5 admission preserves unresolved neighbors and real Shadow initial targets
     covers: [D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-RESIDENT-SPACING]
@@ -150,13 +154,17 @@ implementations:
     status: planned
     path: packages/core/test/feedback/application-role.test.ts
     required: true
-    consumesCases: [T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-RESIDENT-SPACING]
+    consumesCases:
+      - T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-RESIDENT-SPACING
+      - T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-PRESS-SPACING
   - id: resident-spacing-shadow-setup
     kind: adapter-test
     status: planned
     path: packages/prototypes/brutalist/test/switch-shadow-admission.test.ts
     required: true
-    consumesCases: [T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-RESIDENT-SPACING]
+    consumesCases:
+      - T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-RESIDENT-SPACING
+      - T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-PRESS-SPACING
     notes:
       - Actual Shadow Root/Thumb setup and final tokens; deterministic DOM admission evidence only, not browser geometry.
   - id: cli-template-root-separation
@@ -397,6 +405,9 @@ sources:
   - path: packages/core/src/spec/feedback/application-role.ts
   - path: packages/core/test/feedback/application-role.test.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Cover exact press spacing, rejected neighbors and actual split Root placement.
   - version: 0.3.0-alpha.2
     change: revised
     summary: Mapped the exact vertical scroll role and split companion validation to the classifier and Adapter tests.

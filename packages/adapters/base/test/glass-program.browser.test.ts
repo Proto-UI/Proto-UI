@@ -196,6 +196,21 @@ it('shares a regional blur across parts without sampling a stale scene or crop',
       const original = draw(scene);
       const fresh = draw({ ...scene, pixels: crop.pixels });
       const last = glass.inspectGlassProgram(document);
+      // A large surface reads a mip level for the shadow. Replace its pixels
+      // without changing the texture dimensions, then revisit the first scene.
+      const wide = (pixels: Uint8Array) =>
+        program.render({
+          source: { width, height, pixels },
+          bounds: [0, 0, 1, 1],
+          width,
+          height,
+          dpr: 1,
+          radius: 16,
+          variant: 'regular',
+          scheme: 'light',
+        }).shadow.color;
+      const black = crop.pixels.map((_, i) => (i % 4 === 3 ? 255 : 0));
+      const shadows = [wide(black), wide(crop.pixels), wide(black)];
       program.release();
       return {
         left,
@@ -207,17 +222,180 @@ it('shares a regional blur across parts without sampling a stale scene or crop',
         original,
         fresh,
         last,
+        shadows,
         released: glass.inspectGlassProgram(document).parts,
       };
     });
     expect(seen.first).toMatchObject({ paints: 4, blurs: 2, extensions: 1 });
     expect(seen.last).toMatchObject({ paints: 7, blurs: 4, extensions: 1 });
     expect(seen.released).toBe(0);
+    expect(seen.shadows[0]).toEqual([0, 0, 0]);
+    expect(seen.shadows[1][0]).toBeGreaterThan(0);
+    expect(seen.shadows[2]).toEqual(seen.shadows[0]);
     expect(seen.right.image).not.toBe(seen.left.image);
     expect(seen.again).toEqual(seen.white);
     expect(seen.original).toEqual(seen.left);
     expect(seen.changed).toEqual(seen.left);
     expect(seen.fresh).toEqual(seen.white);
+  } finally {
+    await browser.close();
+  }
+}, 120_000);
+
+it('keeps off-centre lens dispersion equal to a full blur while moving and revisiting a region', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const result = await page.evaluate(async () => {
+      const glass = (window as any).glass;
+      const program = glass.acquireGlassProgram(document, () => {});
+      const width = 384,
+        height = 192;
+      // Only the lens can separate red and blue on achromatic stripes.
+      const pixels = new Uint8Array(width * height * 4);
+      for (let i = 0; i < pixels.length; i += 4) {
+        const x = (i / 4) % width,
+          y = Math.floor(i / (4 * width));
+        const value = (Math.floor(x / 4) + Math.floor(y / 27)) % 2 ? 255 : 0;
+        pixels.set([value, value, value, 255], i);
+      }
+      const scene = { width, height, pixels };
+      const lens = { variant: 'lens', scheme: 'light', dpr: 2, radius: 21 };
+      const positions = [
+        [9, 13, 1, 1],
+        [205, 91, 1.14, 1.33],
+        [95.5, 32.25, 1.5, 2],
+        [9, 13, 1, 1],
+      ] as const;
+      const move = (source: typeof scene) =>
+        positions.map(
+          ([x, y, vx, vy]) =>
+            program.render({
+              ...lens,
+              source,
+              width: 78,
+              height: 42,
+              view: [vx, vy],
+              bounds: [x / width, y / height, 156 / width, 84 / height],
+            }).image as string
+        );
+      const actual = move(scene);
+      const regional = glass.inspectGlassProgram(document);
+      // Prime a new revision with the entire scene at the same lens sigma.
+      const fresh = { ...scene, pixels: pixels.slice() };
+      program.render({
+        ...lens,
+        source: fresh,
+        width: width / 2,
+        height: height / 2,
+        bounds: [0, 0, 1, 1],
+      });
+      const full = move(fresh);
+      const completed = glass.inspectGlassProgram(document);
+      program.release();
+      const picture = new Image();
+      picture.src = actual[1]!;
+      await picture.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = picture.width;
+      canvas.height = picture.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(picture, 0, 0);
+      const { data } = context.getImageData(0, 0, canvas.width, 12);
+      let peak = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i + 3] === 255) peak = Math.max(peak, Math.abs(data[i]! - data[i + 2]!));
+      return {
+        regional,
+        completed,
+        peak,
+        matches: actual.map((image, i) => image === full[i]),
+        revisited: actual[0] === actual[3],
+      };
+    });
+    expect(result.regional).toMatchObject({ blurs: 1, extensions: 2 });
+    expect(result.completed).toMatchObject({ blurs: 2, extensions: 2 });
+    expect(result.matches).toEqual([true, true, true, true]);
+    expect(result.revisited).toBe(true);
+    expect(result.peak).toBeGreaterThan(50);
+  } finally {
+    await browser.close();
+  }
+}, 120_000);
+
+it('preserves fine lines inside a held lens without splitting their sharp edges into spikes', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const result = await page.evaluate(async () => {
+      // The bare slider on the lines-x card from apple-glass-reference, at 3x.
+      const width = 360,
+        height = 270;
+      const pixels = new Uint8Array(width * height * 4);
+      for (let i = 0; i < pixels.length; i += 4) {
+        const x = ((i / 4) % width) + 0.5 - width / 2;
+        const value = Math.abs(x - Math.round(x / 24) * 24) < 1.5 ? 0 : 255;
+        pixels.set([value, value, value, 255], i);
+      }
+      const program = (window as any).glass.acquireGlassProgram(document, () => {});
+      const picture = new Image();
+      picture.src = program.render({
+        variant: 'lens',
+        scheme: 'light',
+        dpr: 3,
+        radius: 18.5,
+        width: 172 / 3,
+        height: 37,
+        source: { width, height, pixels },
+        bounds: [94 / width, 79 / height, 172 / width, 111 / height],
+      }).image;
+      program.release();
+      await picture.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = picture.width;
+      canvas.height = picture.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(picture, 0, 0);
+      // One period at the top of the lens, where the blur gives way to detail.
+      const { data } = context.getImageData(74, 13, 24, 7);
+      let squares = 0,
+        peak = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const gap = Math.abs(data[i]! - data[i + 2]!);
+        squares += gap * gap;
+        peak = Math.max(peak, gap);
+      }
+      const line = context.getImageData(132, 56, 4, 1).data;
+      return {
+        rms: Math.sqrt(squares / (data.length / 4)),
+        peak,
+        line: [line[0]!, line[4]!, line[8]!, line[12]!],
+      };
+    });
+    // Two independent holds on iOS 26.5 gave RMS 11.73, peak 29 and a two-pixel line.
+    // Splitting the sharp image throughout the band gave RMS 31 and peak 93.
+    expect(result.rms).toBeGreaterThan(8);
+    expect(result.rms).toBeLessThan(18);
+    expect(result.peak).toBeLessThan(55);
+    [246, 25, 25, 246].forEach((value, i) =>
+      expect(Math.abs(result.line[i]! - value)).toBeLessThan(4)
+    );
   } finally {
     await browser.close();
   }

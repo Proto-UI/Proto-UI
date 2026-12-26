@@ -378,6 +378,41 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base DropdownTrigger and asDropdownTrigger used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
         },
+        './autocomplete/empty/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base AutocompleteEmpty and asAutocompleteEmpty. The family is documented at ./autocomplete (P-BASE-AUTOCOMPLETE).',
+        },
+        './autocomplete/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base AutocompleteTrigger and asAutocompleteTrigger. The family is documented at ./autocomplete (P-BASE-AUTOCOMPLETE).',
+        },
+        './combobox/chip-remove/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ComboboxChipRemove and asComboboxChipRemove. The family is documented at ./combobox (P-BASE-COMBOBOX).',
+        },
+        './combobox/chips/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ComboboxChips and asComboboxChips. The family is documented at ./combobox (P-BASE-COMBOBOX).',
+        },
+        './combobox/empty/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ComboboxEmpty and asComboboxEmpty. The family is documented at ./combobox (P-BASE-COMBOBOX).',
+        },
+        './combobox/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ComboboxTrigger and asComboboxTrigger. The family is documented at ./combobox (P-BASE-COMBOBOX).',
+        },
+        './command/empty/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CommandEmpty and asCommandEmpty. The family is documented at ./command (P-BASE-COMMAND).',
+        },
         './checkbox-group/all/proto': {
           kind: 'non-component',
           reason:

@@ -140,6 +140,25 @@ it('ignores Blink 6-significant-digit computed-style serialization drift when re
   pointer(f.input, 'pointerup', 90);
   expect(f.samples.map((s) => s.phase)).toEqual(['start', 'move', 'end']);
 });
+it('keeps a scaled drag through independently rounded edges but detects a real layout change', () => {
+  const f = fixture([200.25, 200.25]);
+  f.geometry.getBoundingClientRect = () => ({ left: 551, width: 450 }) as DOMRect;
+  const layout = (leftWidth: number, rightWidth: number) => {
+    f.basis[0].getBoundingClientRect = () => ({ left: 575.75, width: leftWidth }) as DOMRect;
+    f.basis[1].getBoundingClientRect = () =>
+      ({ left: Math.fround(575.75 + leftWidth + 0.9), width: rightWidth }) as DOMRect;
+  };
+  // Chrome 在 0.9 倍缩放下测得两栏合计 400.50006103515625，布局总宽未变。
+  layout(200.25, 200.25);
+  pointer(f.input, 'pointerdown', 778);
+  layout(201.24847412109375, 199.2515869140625);
+  pointer(f.input, 'pointermove', 779);
+  pointer(f.input, 'pointermove', 801);
+  expect(f.samples.at(-1)).toMatchObject({ phase: 'move', totalDelta: 23 / 400.5 });
+  layout(201.25, 199.265625);
+  pointer(f.input, 'pointerup', 801);
+  expect(f.samples.at(-1)).toEqual({ phase: 'cancel', reason: 'basis-changed' });
+});
 it('replacing a basis target retires the old contact without accepting its late end', () => {
   const f = fixture();
   pointer(f.input, 'pointerdown', 100);

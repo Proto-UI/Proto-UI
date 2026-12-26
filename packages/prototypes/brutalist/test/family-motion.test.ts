@@ -37,7 +37,7 @@ it.each([
   ['brutalist-popover-trigger', popover, null, BRUTALIST_ACTION_MOTION_TOKENS],
   ['brutalist-hover-card-trigger', hoverCard, null, BRUTALIST_ACTION_MOTION_TOKENS],
   ['brutalist-dropdown-trigger', dropdown, null, BRUTALIST_ACTION_MOTION_TOKENS],
-  ['brutalist-toggle', {}, toggle, BRUTALIST_FLAT_MOTION_TOKENS],
+  ['brutalist-toggle', {}, toggle, BRUTALIST_ACTION_MOTION_TOKENS],
   ['brutalist-tabs-trigger', tabs, null, BRUTALIST_FLAT_MOTION_TOKENS],
 ] as const)('times the pointer paint of %s', async (name, family, alone, motion) => {
   const part = (alone ?? named(family, name)) as unknown as Prototype<any>;
