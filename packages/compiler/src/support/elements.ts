@@ -386,7 +386,8 @@ export class HostRoot {
 
   #dress(): void {
     const added = this.#added;
-    const live = new Set(this.#el.classList);
+    const live = new Set<string>();
+    this.#el.classList.forEach((token) => live.add(token));
     const wanted = new Set(this.#classes);
     if (
       this.#classes &&
