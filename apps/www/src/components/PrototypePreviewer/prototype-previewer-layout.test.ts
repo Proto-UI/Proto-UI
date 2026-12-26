@@ -4,37 +4,36 @@ import { describe, expect, it } from 'vitest';
 
 const source = readFileSync(new URL('./PrototypePreviewer.astro', import.meta.url), 'utf8');
 
-function fixedFamilyRule(className: string): string {
-  const selector = `.proto-previewer[data-projection-mode='fixed-family'] :global(.${className}) {`;
-  const start = source.lastIndexOf(selector);
-  expect(start, `${className}: fixed-family layout rule`).toBeGreaterThanOrEqual(0);
-  return source.slice(start + selector.length, source.indexOf('}', start));
+function rule(selector: string) {
+  const start = source.indexOf(`${selector} {`);
+  expect(start, selector).toBeGreaterThanOrEqual(0);
+  return source.slice(start, source.indexOf('}', start));
 }
 
-describe('PrototypePreviewer fixed-family consumer layout', () => {
+describe('PrototypePreviewer documentation layout', () => {
   it('bounds the grid track by available width instead of the runtime label min-content size', () => {
-    const scope = fixedFamilyRule('pui-projection-scope');
-    expect(scope).toContain('display: grid;');
-    expect(scope).toContain('grid-template-columns: minmax(0, 1fr);');
+    const frame = rule('.proto-previewer');
+    expect(frame).toContain('display: grid;');
+    expect(frame).toContain('grid-template-columns: minmax(0, 1fr);');
   });
 
-  it('allows both toolbar and content grid items to shrink to the preview frame', () => {
-    for (const className of ['pui-projection-controls', 'pui-projection-content']) {
-      expect(fixedFamilyRule(className), className).toContain('min-width: 0;');
+  it('allows both the runtime strip and the content to shrink to the preview frame', () => {
+    for (const part of ['runtime-tabs', 'preview-panel', 'preview .host']) {
+      expect(rule(`.proto-previewer__${part}`)).toContain('min-width: 0;');
     }
+    expect(rule('.proto-previewer__runtime-tabs')).toContain('overflow: visible;');
+    expect(rule('.proto-previewer__runtime-fallback')).toContain('overflow-x: auto;');
   });
 
-  it('does not stretch fixed-family runtime Tabs lists to full row width', () => {
-    const runtimeBoxCss = readFileSync(
-      new URL('../../styles/runtime-box.css', import.meta.url),
-      'utf8'
+  it('renders one toolbar before the preview panel and keeps the loading status in the host', () => {
+    expect(source.match(/data-runtime-tabs-mount/g)).toHaveLength(1);
+    expect(source).toMatch(/toolbar && \(\s*<div[^>]+data-runtime-tabs-mount/);
+    expect(source.indexOf('data-runtime-tabs-mount')).toBeLessThan(
+      source.indexOf('data-panel="preview"')
     );
-    expect(runtimeBoxCss).toContain(
-      '.pui-runtime-box .pui-projection-control:not(.pui-runtime-tabs-control) > [data-pui-root]'
-    );
-    expect(runtimeBoxCss).not.toMatch(
-      /\.pui-runtime-box\s+\.pui-projection-control\s*>\s*\[data-pui-root\]\s*\{\s*flex:\s*1 1 auto;/
-    );
+    expect(source).toMatch(/<div class="host">\s*<div class="proto-previewer__skeleton"/);
+    expect(source).not.toContain('data-projection-mode');
+    expect(source).not.toContain('data-previewer-startup-tabs');
   });
 });
 

@@ -21,8 +21,7 @@ const labels: Partial<Record<RuntimeId, string>> = {
 /** One local activation's application-owned loading transition, not a Focus owner. */
 export type RuntimeTabsFocusLease = Readonly<{ restore(): void; cancel(): void }>;
 
-/** Legacy embed chrome uses real family Tabs; projected pages instead mount the
- * same atoms in their active runtime generation through projection-composition. */
+/** One family tab strip owns the preview panel for the lifetime of the embed. */
 export function createRuntimeTabs(options: {
   mount: HTMLElement;
   panel: HTMLElement;
@@ -49,7 +48,10 @@ export function createRuntimeTabs(options: {
     variant: 'line',
     a11yLabel: 'Runtime',
     loop: true,
-    surfaceStyle: underlineTabsListSurfaceStyle(family),
+    surfaceStyle: {
+      ...underlineTabsListSurfaceStyle(family),
+      ...(family === 'shadcn' ? { gap: '0.5rem' } : {}),
+    },
   });
   list.style.maxWidth = '100%';
   list.style.overflowX = 'auto';
@@ -84,7 +86,10 @@ export function createRuntimeTabs(options: {
       for (const [runtime, host] of panels) host.toggleAttribute('hidden', runtime !== next);
     }
     const target = panels.get(next)!;
-    if (!target.contains(panel)) target.append(panel);
+    // A retained compiled Content has already created its inner ARIA panel.
+    // Subsequent moves must project into that panel, just like the initial slot.
+    const slot = target.querySelector('[role="tabpanel"]') ?? target;
+    if (!slot.contains(panel)) slot.append(panel);
   }
   showPanel(value);
   const change = (event: Event) => {

@@ -18,18 +18,9 @@ export function matrixHostsReady(): boolean {
   return (
     hosts.length > 0 &&
     hosts.every((host) => {
-      const root = host.closest<HTMLElement>('[data-previewer-id]');
       // Let the existing error assertion report failed mounting, rather than
       // turning a rendered error into an unexplained readiness timeout.
       if (host.textContent?.includes('[Preview Error]')) return true;
-      if (root?.dataset.projectionMode === 'fixed-family') {
-        return (
-          root.dataset.projectionState === 'ready' &&
-          Array.from(host.children).some(
-            (child) => child.getAttribute('data-projection-generation-state') === 'active'
-          )
-        );
-      }
       // 普通预览会先写入 DOM，等外观和内容提交后才解除启动遮罩。
       return host.childElementCount > 0 && !host.hasAttribute('data-previewer-startup-pending');
     })
@@ -150,17 +141,7 @@ export function collectMatrixReadinessDiagnostics(runtimeCount: number) {
     const host = root.querySelector<HTMLElement>('.host');
     const previewError = host?.textContent?.includes('[Preview Error]') === true;
     const startupPending = host?.hasAttribute('data-previewer-startup-pending') === true;
-    const activeGenerations = host
-      ? Array.from(host.children).filter(
-          (child) => child.getAttribute('data-projection-generation-state') === 'active'
-        ).length
-      : 0;
-    const hostReady =
-      !!host &&
-      (previewError ||
-        (root.dataset.projectionMode === 'fixed-family'
-          ? root.dataset.projectionState === 'ready' && activeGenerations > 0
-          : host.childElementCount > 0 && !startupPending));
+    const hostReady = !!host && (previewError || (host.childElementCount > 0 && !startupPending));
     return {
       demoId: root.closest<HTMLElement>('.demo-matrix__item')?.id ?? null,
       adapter: root.closest('.demo-matrix__adapter')?.getAttribute('aria-label') ?? null,
@@ -169,12 +150,9 @@ export function collectMatrixReadinessDiagnostics(runtimeCount: number) {
       lazy: root.dataset.lazy ?? null,
       lazyObserved: root.dataset.lazyObserved ?? null,
       mounting: root.dataset.mounting ?? null,
-      projectionMode: root.dataset.projectionMode ?? null,
-      projectionState: root.dataset.projectionState ?? null,
       hostPresent: !!host,
       hostChildCount: host?.childElementCount ?? 0,
       startupPending,
-      activeGenerations,
       hostReady,
       previewError: previewError ? (host?.textContent ?? '').slice(0, 2000) : null,
     };
@@ -247,8 +225,6 @@ export function observeS4Startup(): boolean {
             demoId: failure.first.previewer.getAttribute('data-demo-id'),
             prototypeId: failure.first.previewer.getAttribute('data-prototype-id'),
             declaredRuntime: failure.first.previewer.getAttribute('data-initial-runtime'),
-            projectionMode: failure.first.previewer.getAttribute('data-projection-mode'),
-            projectionState: failure.first.previewer.getAttribute('data-projection-state'),
             mounting: failure.first.previewer.getAttribute('data-mounting'),
             hostTag: failure.first.host?.tagName ?? null,
             hostOwner:
@@ -372,7 +348,6 @@ export function installS4InitJournal(): void {
             mounting: target.getAttribute('data-mounting'),
             lazy: target.getAttribute('data-lazy'),
             lazyObserved: target.getAttribute('data-lazy-observed'),
-            projectionState: target.getAttribute('data-projection-state'),
             hostChildren: host ? target.childElementCount : null,
           });
         } catch {

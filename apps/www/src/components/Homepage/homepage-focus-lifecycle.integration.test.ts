@@ -54,7 +54,7 @@ function fixture() {
   const group = document.querySelector<HTMLElement>('#navigation')!;
   const fallback = group.querySelector<HTMLElement>('[data-homepage-fallback]')!;
   const mount = group.querySelector<HTMLElement>('[data-homepage-mount]')!;
-  // Same real generated light-theme declarations as projected-previewer-shell.integration.
+  // Same real generated light-theme declarations as orthodox-previewer-shell.integration.
   // Happy DOM does not inherit custom properties through this fixture tree.
   for (const match of renderPrefixedThemeCss(SHADCN_THEME_CSS)
     .split('}')[0]!

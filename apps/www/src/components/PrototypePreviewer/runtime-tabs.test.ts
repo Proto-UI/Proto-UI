@@ -78,6 +78,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       expect(tablist.style.overflowY).toBe('hidden');
       expect(styleContains(tablist, 'bg-transparent')).toBe(true);
       if (family === 'shadcn') {
+        expect(tablist.style.gap).toBe('0.5rem');
         expect(tablist.style.height).toBe('auto');
         expect(tablist.style.paddingBottom).toBe('0.5rem');
         expect(styleContains(triggers[1]!, 'bg-transparent')).toBe(true);
@@ -132,6 +133,10 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
             )
           );
           expect(hosts[index]!.contains(p.panel)).toBe(true);
+          const selected = p.tabs.root.querySelectorAll('[role=tab]')[index]!;
+          expect(
+            document.getElementById(selected.getAttribute('aria-controls')!)?.contains(p.panel)
+          ).toBe(true);
         }
       });
     }
