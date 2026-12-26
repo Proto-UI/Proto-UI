@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { checkConstrainedNumber, fallbackInputs, omittedInput, presentInput, prevProp, readCallback, readFallbackBool, readFallbackNumber, readFallbackText, readNumber } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackBool, readFallbackNumber, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
     readonly root: {};
     readonly label: {};
@@ -268,7 +268,7 @@ class BaseProgressRoot extends HTMLElement {
     #open(): BaseProgressRootView {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_progressParts, "root">("root", true);
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_value, "BaseProgressRoot.value")),
             min: readFallbackNumber(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
             max: readFallbackNumber(this.#has_max, this.#in_max, prevProp($prev, "max"), 100),
