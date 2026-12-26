@@ -10,7 +10,7 @@ import {
   type ReservedHostProp,
   type TargetDescription,
 } from './target-description.ts';
-import { lowerDomains, materializeBodyDeclarations } from './domains.ts';
+import { allocateBindingId, lowerDomains, materializeBodyDeclarations } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
   capabilityActionIds,
@@ -424,6 +424,7 @@ const dynamicPairs = (body: ComponentBody): readonly DynamicPair[] =>
 
 /** Normalize controlled prop modes and lower dynamic controlled local state initializers. */
 export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
+  if (!ir.controlled?.length && !ir.components.some((body) => body.controlled?.length)) return ir;
   const rewriteBody = (body: ComponentBody): ComponentBody => {
     if (!body.controlled?.length) return body;
     const paired = new Set(body.controlled.map((pair) => pair.prop));
@@ -434,6 +435,7 @@ export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
     );
     const dynamic = dynamicPairs(body);
     if (dynamic.length === 0) return { ...body, props };
+    const allocate = allocateBindingId(body);
     const fields = [...body.fields],
       behaviors = [...body.behaviors];
     for (const pair of dynamic) {
@@ -441,10 +443,10 @@ export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
       if (idx < 0) continue;
       const field = fields[idx]!;
       const origInit = behaviors.find((fn) => fn.binding.id === field.init);
-      const initId = `${pair.prop}:initialize`;
+      const initId = allocate(`${pair.prop}:initialize`);
       const accepted = {
         ...field.binding,
-        id: `${initId}:accepted`,
+        id: allocate(`${initId}:accepted`),
         name: 'accepted',
         source: pair.source,
       };
