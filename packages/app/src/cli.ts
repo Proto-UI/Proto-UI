@@ -129,7 +129,7 @@ function diagnosticLine(project: Project, diagnostic: UnitDiagnostic): string {
   return `  ${location}${severity}[${diagnostic.code}] (${diagnostic.category})${capability} ${diagnostic.message}${chain}\n`;
 }
 
-type Reported = Pick<UnitResult, 'source' | 'exportName' | 'target' | 'diagnostics'>;
+type Reported = Pick<UnitResult, 'source' | 'exportName' | 'target' | 'shared' | 'diagnostics'>;
 
 /** Prints diagnostics for one command. A warning is printed once, whichever units and rebuilds
  * repeat it, and again only after it was gone. */
@@ -146,7 +146,7 @@ function diagnosticReporter(io: CliIO, project: Project) {
       else counts.delete(key);
     }
   };
-  const report = ({ source, exportName, target, diagnostics }: Reported) => {
+  const report = ({ source, exportName, target, shared, diagnostics }: Reported) => {
     let warnings: Set<string> | undefined;
     for (const diagnostic of diagnostics) {
       if (diagnostic.severity === 'warning') {
@@ -163,7 +163,7 @@ function diagnosticReporter(io: CliIO, project: Project) {
     }
     if (!warnings && !standing.size) return;
     // Retire the old warnings after reporting so a continuing warning stays visible once.
-    const unit = unitKey(project.root, source, exportName, target);
+    const unit = unitKey(projectPath(project.root, source), exportName, target, shared);
     retire(unit);
     if (warnings) standing.set(unit, warnings);
   };
@@ -380,7 +380,8 @@ export async function runCli(
       reportUnit(io, project, event.unit, reportDiagnostics);
     else if (event.type === 'removed') {
       // Startup also prunes old outputs for sources that may still be present.
-      if (discovering) retire(unitKey(project.root, event.source, 'default', project.target));
+      if (discovering)
+        retire(unitKey(projectPath(project.root, event.source), 'default', project.target));
       reportRemoved(io, project, event);
     } else if (event.type === 'ready') {
       discovering = project.discover;

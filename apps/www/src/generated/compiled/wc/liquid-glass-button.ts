@@ -7,7 +7,7 @@ import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type LiquidGlassButtonVariant = ("regular" | "prominent" | "destructive");
@@ -58,6 +58,8 @@ export interface LiquidGlassButtonProjection {
 export interface LiquidGlassButtonHandle extends LiquidGlassButtonProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["select-none", "inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "font-sans", "font-normal", "cursor-pointer", "border", "border-muted-foreground", "size-7", "p-0", "text-[0.8125rem]", "leading-[1rem]", "size-[3.125rem]", "text-[1.0625rem]", "leading-[1.375rem]", "size-6", "size-[2.125rem]", "size-5", "text-[0.6875rem]", "leading-[0.875rem]", "text-[0.9375rem]", "leading-[1.25rem]", "px-3.5", "py-1.5", "gap-1.5", "px-5", "py-3.5", "gap-2", "px-3", "py-1", "gap-1", "rounded-[6px]", "px-2.5", "py-[3px]", "rounded-[5px]", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center", "whitespace-nowrap", "bg-destructive-strong", "text-strong-foreground", "bg-destructive", "text-destructive-foreground", "bg-primary-strong", "bg-primary", "text-primary-foreground", "bg-secondary", "text-secondary-foreground", "bg-destructive-strong/80", "bg-primary-strong/80", "bg-fill-pressed", "bg-disabled-fill", "text-disabled-fill-foreground", "text-disabled-foreground", "outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "cursor-default", "shadow-none"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 14, 15, 17, 18, 19, 14, 15, 14, 15, 20, 21, 22, 20, 21, 22, 20, 21, 22, 6, 20, 21, 6, 23, 24, 25, 26, 27, 28, 29, 30, 29, 30, 29, 29, 30, 29, 30, 29, 29, 29, 29, 30, 30, 31, 32, 33, 34, 35, 36, 37, 9, 38];
 type LiquidGlassButtonView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -655,106 +657,109 @@ class LiquidGlassButton extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."select-none inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal cursor-pointer".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
             if (preference_contrast === "more" || preference_forcedColors === "active")
-                $t.push("border", "border-muted-foreground");
+                $t.push(10, 11);
             if ($renderInputs.size === "sm") {
                 if (preference_controlProfile !== "fine")
-                    $t.push(..."px-2.5 py-1 gap-1.5 text-[0.9375rem] leading-[1.25rem]".split(" "));
+                    $t.push(36, 33, 28, 24, 25);
                 else
-                    $t.push(..."px-2.5 py-[3px] gap-1 rounded-[5px] text-[0.6875rem] leading-[0.875rem]".split(" "));
+                    $t.push(36, 37, 34, 38, 22, 23);
             }
             else if ($renderInputs.size === "default") {
                 if (preference_controlProfile !== "fine")
-                    $t.push(..."px-3 py-1.5 gap-1.5 text-[1.0625rem] leading-[1.375rem]".split(" "));
+                    $t.push(32, 27, 28, 17, 18);
                 else
-                    $t.push(..."px-3 py-1 gap-1 rounded-[6px] text-[0.8125rem] leading-[1rem]".split(" "));
+                    $t.push(32, 33, 34, 35, 14, 15);
             }
             else if ($renderInputs.size === "lg") {
                 if (preference_controlProfile !== "fine")
-                    $t.push(..."px-5 py-3.5 gap-2 text-[1.0625rem] leading-[1.375rem]".split(" "));
+                    $t.push(29, 30, 31, 17, 18);
                 else
-                    $t.push(..."px-3.5 py-1.5 gap-1.5 text-[0.8125rem] leading-[1rem]".split(" "));
+                    $t.push(26, 27, 28, 14, 15);
             }
             else if ($renderInputs.size === "icon-sm") {
                 if (preference_controlProfile !== "fine")
-                    $t.push(..."size-7 p-0 text-[0.9375rem] leading-[1.25rem]".split(" "));
+                    $t.push(12, 13, 24, 25);
                 else
-                    $t.push(..."size-5 p-0 text-[0.6875rem] leading-[0.875rem]".split(" "));
+                    $t.push(21, 13, 22, 23);
             }
             else if ($renderInputs.size === "icon") {
                 if (preference_controlProfile !== "fine")
-                    $t.push(..."size-[2.125rem] p-0 text-[1.0625rem] leading-[1.375rem]".split(" "));
+                    $t.push(20, 13, 17, 18);
                 else
-                    $t.push(..."size-6 p-0 text-[0.8125rem] leading-[1rem]".split(" "));
+                    $t.push(19, 13, 14, 15);
             }
             else if ($renderInputs.size === "icon-lg") {
                 if (preference_controlProfile !== "fine")
-                    $t.push(..."size-[3.125rem] p-0 text-[1.0625rem] leading-[1.375rem]".split(" "));
+                    $t.push(16, 13, 17, 18);
                 else
-                    $t.push(..."size-7 p-0 text-[0.8125rem] leading-[1rem]".split(" "));
+                    $t.push(12, 13, 14, 15);
             }
             if (!$renderInputs.wrap)
-                $t.push("whitespace-nowrap");
+                $t.push(44);
             else
-                $t.push(..."whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" "));
+                $t.push(39, 40, 41, 42, 43);
             if (!disabled) {
                 if ($renderInputs.variant === "regular") {
                     if (preference_contrast !== "more")
-                        $t.push("bg-secondary", "text-secondary-foreground");
+                        $t.push(52, 53);
                     else
-                        $t.push("bg-secondary", "text-secondary-foreground");
+                        $t.push(52, 53);
                 }
                 else if ($renderInputs.variant === "prominent") {
                     if (preference_contrast !== "more")
-                        $t.push("bg-primary", "text-primary-foreground");
+                        $t.push(50, 51);
                     else
-                        $t.push("bg-primary-strong", "text-strong-foreground");
+                        $t.push(49, 46);
                 }
                 else if ($renderInputs.variant === "destructive") {
                     if (preference_contrast !== "more")
-                        $t.push("bg-destructive", "text-destructive-foreground");
+                        $t.push(47, 48);
                     else
-                        $t.push("bg-destructive-strong", "text-strong-foreground");
+                        $t.push(45, 46);
                 }
             }
             if (preference_reducedMotion !== "no-preference") {
                 if (held(disabled, pressed)) {
                     if ($renderInputs.variant === "regular") {
                         if (preference_contrast !== "more")
-                            $t.push("bg-fill-pressed");
+                            $t.push(56);
                         else
-                            $t.push("bg-fill-pressed");
+                            $t.push(56);
                     }
                     else if ($renderInputs.variant === "prominent") {
                         if (preference_contrast !== "more")
-                            $t.push("bg-primary-strong");
+                            $t.push(49);
                         else
-                            $t.push("bg-primary-strong/80");
+                            $t.push(55);
                     }
                     else if ($renderInputs.variant === "destructive") {
                         if (preference_contrast !== "more")
-                            $t.push("bg-destructive-strong");
+                            $t.push(45);
                         else
-                            $t.push("bg-destructive-strong/80");
+                            $t.push(54);
                     }
                 }
             }
             if (disabled) {
                 if ($renderInputs.variant === "regular")
-                    $t.push("bg-secondary", "text-disabled-foreground");
+                    $t.push(52, 59);
                 else
-                    $t.push("bg-disabled-fill", "text-disabled-fill-foreground");
+                    $t.push(57, 58);
             }
             if (focusVisible)
-                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                $t.push(60, 61, 62, 63, 64, 65);
             if (disabled)
-                $t.push("pointer-events-none", "cursor-default", "shadow-none");
+                $t.push(66, 67, 68);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
             const $rendered: readonly unknown[] = [$renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && disabled, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,

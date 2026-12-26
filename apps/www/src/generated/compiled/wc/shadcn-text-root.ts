@@ -2,7 +2,6 @@
 // Source: packages/prototypes/shadcn/src/text/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { prevProp, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 type ShadcnTextRootSize = ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl");
 type ShadcnTextRootTone = ("default" | "muted" | "inherit");
@@ -21,9 +20,11 @@ function when_2(actionProfile_2: string): boolean {
     const profile = actionProfile_2;
     return profile === "lyra" || profile === "sera";
 }
-const $tw = new Map<string, string>([["xs", "text-xs"], ["sm", "text-sm"], ["base", "text-base"], ["lg", "text-lg"], ["xl", "text-xl"], ["2xl", "text-2xl"], ["3xl", "text-3xl"], ["4xl", "text-4xl"], ["5xl", "text-5xl"]]);
-const $tw_2 = new Map<string, string>([["normal", "font-normal"], ["medium", "font-medium"], ["semibold", "font-semibold"], ["bold", "font-bold"]]);
-const $tw_3 = new Map<string, string>([["tighter", "leading-[1.1]"], ["tight", "leading-tight"], ["snug", "leading-snug"], ["normal", "leading-normal"], ["relaxed", "leading-relaxed"]]);
+const $tw = new Map<string, number[]>([["xs", [5]], ["sm", [6]], ["base", [7]], ["lg", [8]], ["xl", [9]], ["2xl", [10]], ["3xl", [11]], ["4xl", [12]], ["5xl", [13]]]);
+const $tw_2 = new Map<string, number[]>([["normal", [17]], ["medium", [18]], ["semibold", [19]], ["bold", [20]]]);
+const $tw_3 = new Map<string, number[]>([["tighter", [24]], ["tight", [25]], ["snug", [26]], ["normal", [27]], ["relaxed", [4]]]);
+const $tokens = ["leading-5", "leading-4", "uppercase", "tracking-widest", "leading-relaxed", "text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl", "text-4xl", "text-5xl", "text-inherit", "text-muted-foreground", "text-foreground", "font-normal", "font-medium", "font-semibold", "font-bold", "font-mono", "font-heading", "font-sans", "leading-[1.1]", "leading-tight", "leading-snug", "leading-normal", "tracking-tight", "tracking-tighter", "tracking-normal", "italic", "not-italic", "line-through", "underline", "no-underline"];
+const $groups = [0, 0, 1, 2, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 5, 6, 7, 8, 0, 0, 0, 0, 2, 2, 2, 9, 10, 11, 12, 13];
 class ShadcnTextRoot extends HTMLElement {
     constructor() {
         super();
@@ -230,57 +231,60 @@ class ShadcnTextRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $admitInputs();
-            const $t: string[] = [];
+            const $t: number[] = [];
             if (when($renderInputs.actionProfile))
-                $t.push("leading-5");
+                $t.push(0);
             if (when_2($renderInputs.actionProfile))
-                $t.push("leading-4");
+                $t.push(1);
             if ($renderInputs.actionProfile === "mira")
-                $t.push("leading-relaxed");
+                $t.push(4);
             else if ($renderInputs.actionProfile === "sera")
-                $t.push("uppercase", "tracking-widest");
+                $t.push(2, 3);
             const $m = $tw.get($renderInputs.size);
             if ($m)
-                $t.push($m);
+                $t.push(...$m);
             if ($renderInputs.tone === "default")
-                $t.push("text-foreground");
+                $t.push(16);
             else if ($renderInputs.tone === "muted")
-                $t.push("text-muted-foreground");
+                $t.push(15);
             else if ($renderInputs.tone === "inherit")
-                $t.push("text-inherit");
+                $t.push(14);
             const $m_2 = $tw_2.get($renderInputs.weight);
             if ($m_2)
-                $t.push($m_2);
+                $t.push(...$m_2);
             if ($renderInputs.font === "body")
-                $t.push("font-sans");
+                $t.push(23);
             else if ($renderInputs.font === "heading")
-                $t.push("font-heading");
+                $t.push(22);
             else if ($renderInputs.font === "mono")
-                $t.push("font-mono");
+                $t.push(21);
             if ($renderInputs.actionProfile === "none") {
                 const $m_3 = $tw_3.get($renderInputs.leading);
                 if ($m_3)
-                    $t.push($m_3);
+                    $t.push(...$m_3);
             }
             if ($renderInputs.actionProfile !== "sera") {
                 if ($renderInputs.tracking === "normal")
-                    $t.push("tracking-normal");
+                    $t.push(30);
                 else if ($renderInputs.tracking === "tighter")
-                    $t.push("tracking-tighter");
+                    $t.push(29);
                 else if ($renderInputs.tracking === "tight")
-                    $t.push("tracking-tight");
+                    $t.push(28);
             }
             if ($renderInputs.emphasis === "normal")
-                $t.push("not-italic");
+                $t.push(32);
             else if ($renderInputs.emphasis === "italic")
-                $t.push("italic");
+                $t.push(31);
             if ($renderInputs.decoration === "none")
-                $t.push("no-underline");
+                $t.push(35);
             else if ($renderInputs.decoration === "underline")
-                $t.push("underline");
+                $t.push(34);
             else if ($renderInputs.decoration === "line-through")
-                $t.push("line-through");
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+                $t.push(33);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
+            this.#hostRoot.classes([...$merged.values()].join(" "));
         };
         this.#root = this;
         try {

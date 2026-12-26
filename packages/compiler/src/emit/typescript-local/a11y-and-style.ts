@@ -1,4 +1,5 @@
 /** Root accessibility attributes, style-rule class merging, and style variables for local TypeScript views. */
+import { getSemanticGroupKeyV0 } from '@proto.ui/core';
 import ts from 'typescript';
 import {
   AUTHORING_ACCESSIBLE_ARIA,
@@ -90,12 +91,28 @@ function isSimpleMergePlan(plan: StyleRulePlan): boolean {
   });
 }
 
-function createSwitchMap(ctx: LowerBodyContext, table: StyleSwitchTable): string {
+// Runtime tokens can collide with any literal group, even across branches.
+function hasRuntimeTokens(nodes: readonly StylePlanNode[]): boolean {
+  return nodes.some(
+    (node) =>
+      node.kind === 'dynamic' ||
+      (node.kind === 'guard' && hasRuntimeTokens(node.body)) ||
+      (node.kind === 'exclusive' && node.branches.some((branch) => hasRuntimeTokens(branch.body)))
+  );
+}
+
+function createSwitchMap(
+  ctx: LowerBodyContext,
+  table: StyleSwitchTable,
+  index?: (t: string) => ts.NumericLiteral
+): string {
   const mapName = ctx.names.take('$tw');
   const entries = table.cases.map(({ key, tokens }) =>
     f.createArrayLiteralExpression([
       f.createStringLiteral(key),
-      f.createStringLiteral(tokens.join(' ')),
+      index
+        ? f.createArrayLiteralExpression(tokens.map(index))
+        : f.createStringLiteral(tokens.join(' ')),
     ])
   );
   ctx.declarations.push(
@@ -105,7 +122,9 @@ function createSwitchMap(ctx: LowerBodyContext, table: StyleSwitchTable): string
         id('Map'),
         [
           f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
-          f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+          index
+            ? f.createArrayTypeNode(f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))
+            : f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
         ],
         [f.createArrayLiteralExpression(entries)]
       )
@@ -236,7 +255,7 @@ export function lowerStyleRuleClassName(
   }
 
   // Conflicting rules: preserve exact mergeTwTokensV0 semantics without Object.freeze or when_N bloat.
-  const mergeFn = id(ctx.imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0'));
+  const mergeFn = () => id(ctx.imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0'));
 
   if (isSimpleMergePlan(plan)) {
     const elements: ts.Expression[] = [];
@@ -267,14 +286,23 @@ export function lowerStyleRuleClassName(
       }
     }
     return call(
-      member(member(call(mergeFn, [f.createArrayLiteralExpression(elements)]), 'tokens'), 'join'),
+      member(member(call(mergeFn(), [f.createArrayLiteralExpression(elements)]), 'tokens'), 'join'),
       [f.createStringLiteral(' ')]
     );
   }
 
   // Structured decision-tree merge for large rule sets: only active branches push tokens.
   const tokensVar = ctx.names.take('$t');
+  // Intern literal tokens only if every reachable branch has a closed vocabulary.
+  const literals = new Map<string, number>();
+  const index = hasRuntimeTokens(plan.nodes)
+    ? undefined
+    : (token: string) => {
+        if (!literals.has(token)) literals.set(token, literals.size);
+        return f.createNumericLiteral(literals.get(token)!);
+      };
   const pushStatic = (tokens: readonly string[]): ts.Statement => {
+    if (index) return exprStmt(call(member(id(tokensVar), 'push'), tokens.map(index)));
     const args =
       tokens.length >= 4
         ? [
@@ -310,7 +338,7 @@ export function lowerStyleRuleClassName(
           )
         );
       } else if (node.switchOn && node.switchOn.cases.length >= 4) {
-        const mapName = createSwitchMap(ctx, node.switchOn);
+        const mapName = createSwitchMap(ctx, node.switchOn, index);
         const matchVar = ctx.names.take('$m');
         const singleToken = node.switchOn.cases.every((c) => c.tokens.length <= 1);
         out.push(
@@ -319,11 +347,13 @@ export function lowerStyleRuleClassName(
             id(matchVar),
             exprStmt(
               call(member(id(tokensVar), 'push'), [
-                singleToken
-                  ? id(matchVar)
-                  : f.createSpreadElement(
-                      call(member(id(matchVar), 'split'), [f.createStringLiteral(' ')])
-                    ),
+                index
+                  ? f.createSpreadElement(id(matchVar))
+                  : singleToken
+                    ? id(matchVar)
+                    : f.createSpreadElement(
+                        call(member(id(matchVar), 'split'), [f.createStringLiteral(' ')])
+                      ),
               ])
             )
           )
@@ -349,17 +379,69 @@ export function lowerStyleRuleClassName(
     return out;
   };
 
+  const number = f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword);
+  const string = f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
   ctx.renderPreamble.push(
     variable(
       tokensVar,
       f.createArrayLiteralExpression([]),
-      f.createArrayTypeNode(f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))
+      f.createArrayTypeNode(index ? number : string)
     ),
     ...emitNodes(plan.nodes)
   );
-  return call(member(member(call(mergeFn, [id(tokensVar)]), 'tokens'), 'join'), [
-    f.createStringLiteral(' '),
+  if (!index)
+    return call(member(member(call(mergeFn(), [id(tokensVar)]), 'tokens'), 'join'), [
+      f.createStringLiteral(' '),
+    ]);
+  return mergeLiteralTokens(ctx, tokensVar, [...literals.keys()]);
+}
+
+// The two module tables share a token index. Only the active indices and the
+// last value per group are local to a render. Replacing a Map value preserves
+// the first active position of that group, including after a rule withdraws.
+function mergeLiteralTokens(
+  ctx: LowerBodyContext,
+  tokensVar: string,
+  tokens: readonly string[]
+): ts.Expression {
+  const values = ctx.names.take('$tokens'),
+    keys = ctx.names.take('$groups');
+  const groups = new Map<string, number>();
+  const number = f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword);
+  const string = f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
+  ctx.declarations.push(
+    variable(
+      values,
+      f.createArrayLiteralExpression(tokens.map((token) => f.createStringLiteral(token)))
+    ),
+    variable(
+      keys,
+      f.createArrayLiteralExpression(
+        tokens.map((token) => {
+          const group = getSemanticGroupKeyV0(token);
+          if (!groups.has(group)) groups.set(group, groups.size);
+          return f.createNumericLiteral(groups.get(group)!);
+        })
+      )
+    )
+  );
+  const merged = ctx.names.take('$merged'),
+    item = ctx.names.take('$i');
+  const at = (name: string) =>
+    f.createNonNullExpression(f.createElementAccessExpression(id(name), id(item)));
+  ctx.renderPreamble.push(
+    variable(merged, f.createNewExpression(id('Map'), [number, string], [])),
+    f.createForOfStatement(
+      undefined,
+      f.createVariableDeclarationList([f.createVariableDeclaration(item)], ts.NodeFlags.Const),
+      id(tokensVar),
+      exprStmt(call(member(id(merged), 'set'), [at(keys), at(values)]))
+    )
+  );
+  const result = f.createArrayLiteralExpression([
+    f.createSpreadElement(call(member(id(merged), 'values'))),
   ]);
+  return call(member(result, 'join'), [f.createStringLiteral(' ')]);
 }
 
 export function lowerRootA11yAttributes(ctx: LowerBodyContext): [string, ts.Expression][] {

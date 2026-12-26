@@ -1,15 +1,13 @@
-import type { NumberFieldStepExposes } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype } from '@proto.ui/core';
-import { asNumberFieldDecrement } from '@proto.ui/prototypes-base/number-field';
-import type { ShadcnNumberFieldPartProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asNumberFieldDecrement } from '@proto.ui/prototypes-base/number-field/decrement/proto';
 import { setupNumberFieldStepVisual } from './step-visual';
 
-export default definePrototype<ShadcnNumberFieldPartProps, NumberFieldStepExposes>({
+const numberFieldDecrement = definePrototype({
   name: 'shadcn-number-field-decrement',
-  modules: asNumberFieldDecrement.modules,
   setup(def) {
     const inherited = asNumberFieldDecrement();
-    setupNumberFieldStepVisual(def, inherited.stateHandles!);
-    return inherited.render;
+    setupNumberFieldStepVisual(def, inherited);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+export default numberFieldDecrement;

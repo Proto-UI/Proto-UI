@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { BaseButton } from '../generated/compiled/wc/base-button';
 import { initCodeFileBrowsers, initStandaloneCodeFileBrowsers } from './code-file-browser-client';
 afterEach(() => {
   document.dispatchEvent(new Event('astro:before-swap'));
@@ -128,13 +129,13 @@ it('reveals native file focus inside the actual bounded viewport after its conte
 it('collapses and expands the left file panel via toggle controls and moves focus cleanly', () => {
   document.body.innerHTML = `<section data-code-file-browser>
     <aside id="ex-files" data-code-files>
-      <button type="button" data-code-files-toggle="collapse" aria-controls="ex-files" aria-expanded="true">Hide</button>
+      <wc-base-button data-code-files-toggle="collapse" aria-controls="ex-files" aria-expanded="true" aria-label="Hide files">Hide</wc-base-button>
       <nav data-code-file-tabs><a href="#p0" data-code-file-tab>main.ts</a></nav>
     </aside>
     <div data-code-file-source>
       <figure id="p0" data-code-file-panel>
         <figcaption data-code-file-header>
-          <button type="button" data-code-files-toggle="expand" aria-controls="ex-files" aria-expanded="true">Files</button>
+          <wc-base-button data-code-files-toggle="expand" aria-controls="ex-files" aria-expanded="true" aria-label="Show files">Files</wc-base-button>
         </figcaption>
         <pre>code</pre>
       </figure>
@@ -142,12 +143,14 @@ it('collapses and expands the left file panel via toggle controls and moves focu
   </section>`;
   const browser = document.querySelector<HTMLElement>('[data-code-file-browser]')!;
   const files = browser.querySelector<HTMLElement>('[data-code-files]')!;
-  const collapseBtn = browser.querySelector<HTMLButtonElement>(
-    '[data-code-files-toggle="collapse"]'
-  )!;
-  const expandBtn = browser.querySelector<HTMLButtonElement>('[data-code-files-toggle="expand"]')!;
+  const collapseBtn = browser.querySelector<BaseButton>('[data-code-files-toggle="collapse"]')!;
+  const expandBtn = browser.querySelector<BaseButton>('[data-code-files-toggle="expand"]')!;
 
   initCodeFileBrowsers();
+  expect(collapseBtn).toBeInstanceOf(BaseButton);
+  expect(collapseBtn.getAttribute('role')).toBe('button');
+  expect(collapseBtn.getAttribute('aria-label')).toBe('Hide files');
+  expect(expandBtn.getAttribute('aria-label')).toBe('Show files');
   expect(browser.dataset.filesCollapsed).toBe('false');
   expect(files.hidden).toBe(false);
 
@@ -167,14 +170,52 @@ it('collapses and expands the left file panel via toggle controls and moves focu
   expect(document.activeElement).toBe(collapseBtn);
 });
 
+it('honors disabled file controls and commits Enter and Space once each', async () => {
+  document.body.innerHTML = `<section data-code-file-browser>
+    <aside data-code-files><wc-base-button data-code-files-toggle="collapse">Hide</wc-base-button></aside>
+    <figure data-code-file-panel><wc-base-button data-code-files-toggle="expand">Files</wc-base-button></figure>
+  </section>`;
+  initCodeFileBrowsers();
+  const files = document.querySelector<HTMLElement>('[data-code-files]')!;
+  const collapse = document.querySelector<BaseButton>('[data-code-files-toggle="collapse"]')!;
+  const expand = document.querySelector<BaseButton>('[data-code-files-toggle="expand"]')!;
+  const save = vi.spyOn(sessionStorage, 'setItem');
+  collapse.disabled = true;
+  await Promise.resolve();
+  expect(collapse.tabIndex).toBe(-1);
+  expect(collapse.getAttribute('aria-disabled')).toBe('true');
+  collapse.click();
+  collapse.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  expect(files.hidden).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+
+  collapse.disabled = false;
+  await Promise.resolve();
+  collapse.focus();
+  collapse.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  expect(files.hidden).toBe(true);
+  expect(document.activeElement).toBe(expand);
+  expect(sessionStorage.getItem('proto-ui:code-files:wide')).toBe('true');
+  expand.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+  expect(files.hidden).toBe(true);
+  expand.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+  expect(files.hidden).toBe(false);
+  expect(document.activeElement).toBe(collapse);
+  expect(sessionStorage.getItem('proto-ui:code-files:wide')).toBe('false');
+  expect(save.mock.calls).toEqual([
+    ['proto-ui:code-files:wide', 'true'],
+    ['proto-ui:code-files:wide', 'false'],
+  ]);
+});
+
 it('starts collapsed by default on narrow viewports or narrow containers', () => {
   document.body.innerHTML = `<section data-code-file-browser>
     <aside id="narrow-files" data-code-files>
-      <button type="button" data-code-files-toggle="collapse" aria-controls="narrow-files" aria-expanded="true">Hide</button>
+      <wc-base-button data-code-files-toggle="collapse" aria-controls="narrow-files" aria-expanded="true">Hide</wc-base-button>
     </aside>
     <div data-code-file-source>
       <figure id="np0" data-code-file-panel>
-        <button type="button" data-code-files-toggle="expand" aria-controls="narrow-files" aria-expanded="true">Files</button>
+        <wc-base-button data-code-files-toggle="expand" aria-controls="narrow-files" aria-expanded="true">Files</wc-base-button>
       </figure>
     </div>
   </section>`;
@@ -192,8 +233,8 @@ it('starts collapsed by default on narrow viewports or narrow containers', () =>
 
 it('restores user choices independently across layout changes and page swaps', () => {
   const markup = `<section data-code-file-browser>
-    <aside data-code-files><button data-code-files-toggle="collapse">Hide</button></aside>
-    <figure data-code-file-panel><button data-code-files-toggle="expand">Files</button></figure>
+    <aside data-code-files><wc-base-button data-code-files-toggle="collapse">Hide</wc-base-button></aside>
+    <figure data-code-file-panel><wc-base-button data-code-files-toggle="expand">Files</wc-base-button></figure>
   </section>`;
   let width = 720;
   const mount = () => {
@@ -210,11 +251,11 @@ it('restores user choices independently across layout changes and page swaps', (
   width = 420;
   window.dispatchEvent(new Event('resize'));
   expect(first.dataset.filesCollapsed).toBe('true');
-  first.querySelector<HTMLButtonElement>('[data-code-files-toggle="expand"]')!.click();
+  first.querySelector<HTMLElement>('[data-code-files-toggle="expand"]')!.click();
   expect(first.dataset.filesCollapsed).toBe('false');
   width = 720;
   window.dispatchEvent(new Event('resize'));
-  first.querySelector<HTMLButtonElement>('[data-code-files-toggle="collapse"]')!.click();
+  first.querySelector<HTMLElement>('[data-code-files-toggle="collapse"]')!.click();
   document.dispatchEvent(new Event('astro:before-swap'));
   const second = mount();
   expect(second.dataset.filesCollapsed).toBe('true');
@@ -226,11 +267,11 @@ it('restores user choices independently across layout changes and page swaps', (
 
 it('does not move focus from another example when an instance initializes', () => {
   document.body.innerHTML = `<section data-code-file-browser>
-    <figure data-code-file-panel><button data-code-files-toggle="expand">Files</button></figure>
+    <figure data-code-file-panel><wc-base-button tabindex="0" data-code-files-toggle="expand">Files</wc-base-button></figure>
   </section><section data-code-file-browser>
-    <aside data-code-files><button data-code-files-toggle="collapse">Hide</button></aside>
+    <aside data-code-files><wc-base-button data-code-files-toggle="collapse">Hide</wc-base-button></aside>
   </section>`;
-  const focused = document.querySelector<HTMLButtonElement>('figure button')!;
+  const focused = document.querySelector<HTMLElement>('figure [data-code-files-toggle]')!;
   focused.focus();
   initCodeFileBrowsers();
   expect(document.activeElement).toBe(focused);
@@ -241,11 +282,11 @@ it('keeps toggles usable when session storage is blocked', () => {
     throw new Error('Storage denied');
   });
   document.body.innerHTML = `<section data-code-file-browser>
-    <aside data-code-files><button data-code-files-toggle="collapse">Hide</button></aside>
-    <figure data-code-file-panel><button data-code-files-toggle="expand">Files</button></figure>
+    <aside data-code-files><wc-base-button data-code-files-toggle="collapse">Hide</wc-base-button></aside>
+    <figure data-code-file-panel><wc-base-button data-code-files-toggle="expand">Files</wc-base-button></figure>
   </section>`;
   initCodeFileBrowsers();
-  document.querySelector<HTMLButtonElement>('aside button')!.click();
+  document.querySelector<HTMLElement>('aside [data-code-files-toggle]')!.click();
   expect(document.querySelector('aside')!.hidden).toBe(true);
   vi.restoreAllMocks();
 });

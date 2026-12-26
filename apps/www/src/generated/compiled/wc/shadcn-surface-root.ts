@@ -4,7 +4,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { prevProp, readEnum, readFallbackBool, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type ShadcnSurfaceRootVariant = ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim");
 type ShadcnSurfaceRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
@@ -12,8 +11,10 @@ type ShadcnSurfaceRootBorder = ("all" | "bottom" | "none");
 type ShadcnSurfaceRootElevation = ("none" | "raised");
 type ShadcnSurfaceRootTransitionState = ("closed" | "preparing" | "entering" | "entered" | "leaving");
 type ShadcnSurfaceRootActionProfile = ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york");
-const $tw = new Map<string, string>([["default", "rounded-xl"], ["none", "rounded-none"], ["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["full", "rounded-full"]]);
-const $tw_2 = new Map<string, string>([["transparent", "bg-transparent text-foreground"], ["outline", "bg-background text-foreground"], ["secondary", "bg-secondary text-secondary-foreground"], ["muted", "bg-muted text-foreground"], ["accent", "bg-accent text-accent-foreground"], ["solid", "bg-primary text-primary-foreground"]]);
+const $tw = new Map<string, number[]>([["default", [6]], ["none", [7]], ["sm", [8]], ["md", [9]], ["lg", [10]], ["xl", [6]], ["full", [11]]]);
+const $tw_2 = new Map<string, number[]>([["transparent", [16, 17]], ["outline", [18, 17]], ["secondary", [19, 20]], ["muted", [21, 17]], ["accent", [22, 23]], ["solid", [24, 25]]]);
+const $tokens = ["transition-none", "transition-[color,background-color,border-color,box-shadow,transform,opacity]", "bg-black/80", "surface-fade", "opacity-100", "opacity-0", "rounded-xl", "rounded-none", "rounded-sm", "rounded-md", "rounded-lg", "rounded-full", "border-0", "border-b", "border-border", "border", "bg-transparent", "text-foreground", "bg-background", "bg-secondary", "text-secondary-foreground", "bg-muted", "bg-accent", "text-accent-foreground", "bg-primary", "text-primary-foreground", "shadow-sm", "outline-none", "forced-colors-focus-outline", "border-ring", "ring-3", "ring-ring/50", "bg-accent/50", "bg-secondary/80", "bg-primary/90", "translate-y-px", "border-transparent", "bg-clip-padding", "rounded-[var(--pui-radius-2xl)]", "ring-ring/30", "bg-muted/50", "bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]", "bg-primary/80", "ring-2", "rounded-[var(--pui-radius-4xl)]", "ring-1", "ring-ring", "ring-offset-2", "ring-offset-background"];
+const $groups = [0, 0, 1, 2, 3, 3, 4, 4, 4, 4, 4, 4, 5, 6, 7, 5, 1, 8, 1, 1, 8, 1, 1, 8, 1, 8, 9, 10, 11, 7, 12, 13, 1, 1, 1, 14, 7, 15, 4, 16, 1, 1, 1, 17, 4, 18, 19, 20, 21];
 type ShadcnSurfaceRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -319,295 +320,298 @@ class ShadcnSurfaceRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
+            const $t: number[] = [];
             if ($renderInputs.actionProfile !== "none") {
                 if (!$renderInputs.fade) {
                     if (preference_reducedMotion === "no-preference")
-                        $t.push("transition-[color,background-color,border-color,box-shadow,transform,opacity]");
+                        $t.push(1);
                     else
-                        $t.push("transition-none");
+                        $t.push(0);
                 }
             }
             if ($renderInputs.variant === "scrim")
-                $t.push("bg-black/80");
+                $t.push(2);
             if ($renderInputs.fade) {
-                $t.push("surface-fade");
+                $t.push(3);
                 if ($renderInputs.transitionState === "closed" || $renderInputs.transitionState === "preparing" || $renderInputs.transitionState === "leaving")
-                    $t.push("opacity-0");
+                    $t.push(5);
                 else if ($renderInputs.transitionState === "entering" || $renderInputs.transitionState === "entered")
-                    $t.push("opacity-100");
+                    $t.push(4);
             }
             if ($renderInputs.actionProfile === "none") {
                 const $m = $tw.get($renderInputs.radius);
                 if ($m)
-                    $t.push($m);
+                    $t.push(...$m);
                 if ($renderInputs.border === "all")
-                    $t.push("border", "border-border");
+                    $t.push(15, 14);
                 else if ($renderInputs.border === "bottom")
-                    $t.push("border-b", "border-border");
+                    $t.push(13, 14);
                 else if ($renderInputs.border === "none")
-                    $t.push("border-0");
+                    $t.push(12);
             }
             const $m_2 = $tw_2.get($renderInputs.variant);
             if ($m_2)
-                $t.push(...$m_2.split(" "));
+                $t.push(...$m_2);
             if ($renderInputs.elevation === "raised")
-                $t.push("shadow-sm");
+                $t.push(26);
             if ($renderInputs.actionProfile === "none") {
                 if ($renderInputs.focusVisible)
-                    $t.push(..."forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                    $t.push(28, 43, 46, 47, 48);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/80");
+                        $t.push(42);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-secondary/80");
+                        $t.push(33);
                 }
                 if ($renderInputs.variant === "outline" || $renderInputs.variant === "transparent") {
                     if ($renderInputs.hovered || $renderInputs.current) {
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(21, 17);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-muted/50");
+                            $t.push(40);
                     }
                 }
             }
             else if ($renderInputs.actionProfile === "vega") {
                 if ($renderInputs.pressed && preference_reducedMotion !== "reduce")
-                    $t.push("translate-y-px");
-                $t.push(..."border border-transparent bg-clip-padding outline-none rounded-md".split(" "));
+                    $t.push(35);
+                $t.push(15, 36, 37, 27, 9);
                 if (!$renderInputs.focusVisible) {
                     if ($renderInputs.variant === "outline" && $renderInputs.border === "all")
-                        $t.push("border-border");
+                        $t.push(14);
                     else if ($renderInputs.border === "bottom")
-                        $t.push("border-b", "border-border");
+                        $t.push(13, 14);
                 }
                 else
-                    $t.push(..."forced-colors-focus-outline border-ring ring-3 ring-ring/50".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/80");
+                        $t.push(42);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]");
+                        $t.push(41);
                     else if ($renderInputs.variant === "transparent" || $renderInputs.variant === "outline") {
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(21, 17);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-muted/50");
+                            $t.push(40);
                     }
                 }
             }
             else if ($renderInputs.actionProfile === "nova") {
                 if ($renderInputs.pressed && preference_reducedMotion !== "reduce")
-                    $t.push("translate-y-px");
-                $t.push(..."border border-transparent bg-clip-padding outline-none rounded-lg".split(" "));
+                    $t.push(35);
+                $t.push(15, 36, 37, 27, 10);
                 if (!$renderInputs.focusVisible) {
                     if ($renderInputs.variant === "outline" && $renderInputs.border === "all")
-                        $t.push("border-border");
+                        $t.push(14);
                     else if ($renderInputs.border === "bottom")
-                        $t.push("border-b", "border-border");
+                        $t.push(13, 14);
                 }
                 else
-                    $t.push(..."forced-colors-focus-outline border-ring ring-3 ring-ring/50".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/80");
+                        $t.push(42);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]");
+                        $t.push(41);
                     else if ($renderInputs.variant === "transparent" || $renderInputs.variant === "outline") {
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(21, 17);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-muted/50");
+                            $t.push(40);
                     }
                 }
             }
             else if ($renderInputs.actionProfile === "maia") {
                 if ($renderInputs.pressed && preference_reducedMotion !== "reduce")
-                    $t.push("translate-y-px");
-                $t.push(..."border border-transparent bg-clip-padding outline-none rounded-[var(--pui-radius-4xl)]".split(" "));
+                    $t.push(35);
+                $t.push(15, 36, 37, 27, 44);
                 if (!$renderInputs.focusVisible) {
                     if ($renderInputs.variant === "outline" && $renderInputs.border === "all")
-                        $t.push("border-border");
+                        $t.push(14);
                     else if ($renderInputs.border === "bottom")
-                        $t.push("border-b", "border-border");
+                        $t.push(13, 14);
                 }
                 else
-                    $t.push(..."forced-colors-focus-outline border-ring ring-3 ring-ring/50".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/80");
+                        $t.push(42);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]");
+                        $t.push(41);
                     else if ($renderInputs.variant === "transparent" || $renderInputs.variant === "outline") {
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(21, 17);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-muted/50");
+                            $t.push(40);
                     }
                 }
             }
             else if ($renderInputs.actionProfile === "lyra") {
                 if ($renderInputs.pressed && preference_reducedMotion !== "reduce")
-                    $t.push("translate-y-px");
-                $t.push(..."border border-transparent bg-clip-padding outline-none rounded-none".split(" "));
+                    $t.push(35);
+                $t.push(15, 36, 37, 27, 7);
                 if (!$renderInputs.focusVisible) {
                     if ($renderInputs.variant === "outline" && $renderInputs.border === "all")
-                        $t.push("border-border");
+                        $t.push(14);
                     else if ($renderInputs.border === "bottom")
-                        $t.push("border-b", "border-border");
+                        $t.push(13, 14);
                 }
                 else
-                    $t.push(..."forced-colors-focus-outline border-ring ring-1 ring-ring/50".split(" "));
+                    $t.push(28, 29, 45, 31);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/80");
+                        $t.push(42);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]");
+                        $t.push(41);
                     else if ($renderInputs.variant === "transparent" || $renderInputs.variant === "outline") {
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(21, 17);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-muted/50");
+                            $t.push(40);
                     }
                 }
             }
             else if ($renderInputs.actionProfile === "mira") {
                 if ($renderInputs.pressed && preference_reducedMotion !== "reduce")
-                    $t.push("translate-y-px");
-                $t.push(..."border border-transparent bg-clip-padding outline-none rounded-md".split(" "));
+                    $t.push(35);
+                $t.push(15, 36, 37, 27, 9);
                 if (!$renderInputs.focusVisible) {
                     if ($renderInputs.variant === "outline" && $renderInputs.border === "all")
-                        $t.push("border-border");
+                        $t.push(14);
                     else if ($renderInputs.border === "bottom")
-                        $t.push("border-b", "border-border");
+                        $t.push(13, 14);
                 }
                 else
-                    $t.push(..."forced-colors-focus-outline border-ring ring-2 ring-ring/30".split(" "));
+                    $t.push(28, 29, 43, 39);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/80");
+                        $t.push(42);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]");
+                        $t.push(41);
                     else if ($renderInputs.variant === "transparent" || $renderInputs.variant === "outline") {
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(21, 17);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-muted/50");
+                            $t.push(40);
                     }
                 }
             }
             else if ($renderInputs.actionProfile === "luma") {
                 if ($renderInputs.pressed && preference_reducedMotion !== "reduce")
-                    $t.push("translate-y-px");
-                $t.push(..."border border-transparent bg-clip-padding outline-none rounded-[var(--pui-radius-4xl)]".split(" "));
+                    $t.push(35);
+                $t.push(15, 36, 37, 27, 44);
                 if (!$renderInputs.focusVisible) {
                     if ($renderInputs.variant === "outline" && $renderInputs.border === "all")
-                        $t.push("border-border");
+                        $t.push(14);
                     else if ($renderInputs.border === "bottom")
-                        $t.push("border-b", "border-border");
+                        $t.push(13, 14);
                 }
                 else
-                    $t.push(..."forced-colors-focus-outline border-ring ring-3 ring-ring/30".split(" "));
+                    $t.push(28, 29, 30, 39);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/80");
+                        $t.push(42);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]");
+                        $t.push(41);
                     else if ($renderInputs.variant === "transparent" || $renderInputs.variant === "outline") {
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(21, 17);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-muted/50");
+                            $t.push(40);
                     }
                 }
             }
             else if ($renderInputs.actionProfile === "sera") {
                 if ($renderInputs.pressed && preference_reducedMotion !== "reduce")
-                    $t.push("translate-y-px");
-                $t.push(..."border border-transparent bg-clip-padding outline-none rounded-none".split(" "));
+                    $t.push(35);
+                $t.push(15, 36, 37, 27, 7);
                 if (!$renderInputs.focusVisible) {
                     if ($renderInputs.variant === "outline" && $renderInputs.border === "all")
-                        $t.push("border-border");
+                        $t.push(14);
                     else if ($renderInputs.border === "bottom")
-                        $t.push("border-b", "border-border");
+                        $t.push(13, 14);
                 }
                 else
-                    $t.push(..."forced-colors-focus-outline border-ring ring-2 ring-ring/30".split(" "));
+                    $t.push(28, 29, 43, 39);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/80");
+                        $t.push(42);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]");
+                        $t.push(41);
                     else if ($renderInputs.variant === "transparent" || $renderInputs.variant === "outline") {
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(21, 17);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-muted/50");
+                            $t.push(40);
                     }
                 }
             }
             else if ($renderInputs.actionProfile === "rhea") {
                 if ($renderInputs.pressed && preference_reducedMotion !== "reduce")
-                    $t.push("translate-y-px");
-                $t.push(..."border border-transparent bg-clip-padding outline-none rounded-[var(--pui-radius-2xl)]".split(" "));
+                    $t.push(35);
+                $t.push(15, 36, 37, 27, 38);
                 if (!$renderInputs.focusVisible) {
                     if ($renderInputs.variant === "outline" && $renderInputs.border === "all")
-                        $t.push("border-border");
+                        $t.push(14);
                     else if ($renderInputs.border === "bottom")
-                        $t.push("border-b", "border-border");
+                        $t.push(13, 14);
                 }
                 else
-                    $t.push(..."forced-colors-focus-outline border-ring ring-3 ring-ring/30".split(" "));
+                    $t.push(28, 29, 30, 39);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/80");
+                        $t.push(42);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]");
+                        $t.push(41);
                     else if ($renderInputs.variant === "transparent" || $renderInputs.variant === "outline") {
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(21, 17);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-muted/50");
+                            $t.push(40);
                     }
                 }
             }
             else if ($renderInputs.actionProfile === "new-york-v4") {
-                $t.push("rounded-md", "outline-none");
+                $t.push(9, 27);
                 if (!$renderInputs.focusVisible) {
                     if ($renderInputs.variant === "outline" && $renderInputs.border === "all")
-                        $t.push("border", "border-border");
+                        $t.push(15, 14);
                     else if ($renderInputs.border === "bottom")
-                        $t.push("border-b", "border-border");
+                        $t.push(13, 14);
                 }
                 else
-                    $t.push(..."forced-colors-focus-outline border-ring ring-3 ring-ring/50".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/90");
+                        $t.push(34);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-secondary/80");
+                        $t.push(33);
                     else if ($renderInputs.variant === "transparent" || $renderInputs.variant === "outline") {
-                        $t.push("bg-accent", "text-accent-foreground");
+                        $t.push(22, 23);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-accent/50");
+                            $t.push(32);
                     }
                 }
             }
             else if ($renderInputs.actionProfile === "new-york") {
-                $t.push("rounded-md", "outline-none");
+                $t.push(9, 27);
                 if (!$renderInputs.focusVisible) {
                     if ($renderInputs.variant === "outline" && $renderInputs.border === "all")
-                        $t.push("border", "border-border");
+                        $t.push(15, 14);
                     else if ($renderInputs.border === "bottom")
-                        $t.push("border-b", "border-border");
+                        $t.push(13, 14);
                 }
                 else
-                    $t.push(..."forced-colors-focus-outline border-ring ring-3 ring-ring/50".split(" "));
+                    $t.push(28, 29, 30, 31);
                 if ($renderInputs.hovered) {
                     if ($renderInputs.variant === "solid")
-                        $t.push("bg-primary/90");
+                        $t.push(34);
                     else if ($renderInputs.variant === "secondary")
-                        $t.push("bg-secondary/80");
+                        $t.push(33);
                     else if ($renderInputs.variant === "transparent" || $renderInputs.variant === "outline") {
-                        $t.push("bg-accent", "text-accent-foreground");
+                        $t.push(22, 23);
                         if (preference_colorScheme === "dark")
-                            $t.push("bg-accent/50");
+                            $t.push(32);
                     }
                 }
             }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
         };
         return this.#view = {
             root: this,

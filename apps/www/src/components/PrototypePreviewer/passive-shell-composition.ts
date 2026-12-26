@@ -2,7 +2,7 @@ import { assertProjectionRecipeClosure } from './projection-composition';
 import { registerNativeContentContainer, withNativeContentLease } from './native-content-lease';
 import { createProjectionScopeController } from './projection-scope';
 import { isCompiledLeaf, renderDemo } from './demo-renderer';
-import { loadPrototypes } from './prototype-modules';
+import { loadPrototypes } from './preview-prototype-loader';
 import {
   applyProjectionThemeSurfaceStyle,
   type ProjectionThemeSurfaceStyle,

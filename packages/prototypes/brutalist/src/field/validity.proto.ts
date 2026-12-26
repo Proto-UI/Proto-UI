@@ -1,16 +1,15 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asFieldValidity,
-  type FieldValidityProps,
-  type FieldValidityExposes,
-} from '@proto.ui/prototypes-base/field';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asFieldValidity } from '@proto.ui/prototypes-base/field/validity/proto';
 
-export default definePrototype<FieldValidityProps, FieldValidityExposes>({
+const fieldValidity = definePrototype({
   name: 'brutalist-field-validity',
-  modules: asFieldValidity.modules,
   setup(def) {
-    const inherited = asFieldValidity();
-    def.feedback.style.use(tw('block font-sans text-sm font-medium text-muted-foreground'));
-    return inherited.render;
+    asFieldValidity();
+    def.rule({
+      when: () => true,
+      style: tw('block font-sans text-sm font-medium text-muted-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+export default fieldValidity;

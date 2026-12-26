@@ -2,42 +2,53 @@
 // packages/prototypes/brutalist/src/button/button.proto.ts
 import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindReattachableViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
-import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
+import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";
 import{prevProp,readBool,readCallback,readFallbackBool,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";
 function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,
 {useRetainedHandle,useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,
 useState}=runtime;function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map(
-[["main","bg-main/80 text-main-foreground"],["mint","bg-mint/80 text-mint-foreground"],["lavender","bg-lavender/80 text-lavender-for\
-eground"],["coral","bg-coral/80 text-coral-foreground"],["sky","bg-sky/80 text-sky-foreground"]]);return forwardRef((props,ref)=>{previewLayout(
-()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindReattachableViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,
-(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>{const $inputs=$owner.read();return!(disabledRef.current||
-$inputs.disabled)},$triggerRoute),$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0]))},
-$owner.read().preferenceSource),_root.ownerDocument.defaultView?.addEventListener("keydown",sample=>{const snap=disabledRef.current,
-snap_2=focusedRef.current,facts=keyFacts(sample);if(!$signal.aborted){if(preventDefault(snap_2,snap,facts)&&sample.cancelable){if($signal.
-aborted)return;sample.preventDefault()}$signal.aborted||observeNativeAction(preventSpace())}},{signal:$signal}),_root.addEventListener(
-"pointerenter",()=>{observeNativeAction(pointerEnter())},{signal:$signal}),_root.addEventListener("pointerleave",()=>{observeNativeAction(
-pointerLeave())},{signal:$signal}),_root.addEventListener("pointercancel",()=>{observeNativeAction(pointerCancel())},{signal:$signal}),
-_root.addEventListener("pointerdown",()=>{observeNativeAction(pointerDown())},{signal:$signal}),_root.addEventListener("pointerup",()=>{
-observeNativeAction(pointerUp())},{signal:$signal}),$triggerRoute.attach(_root,$signal,$owner.read().puiTriggerParent,!0,{commit:[()=>{
-observeNativeAction(activate())}],cancel:[()=>{observeNativeAction(clearTransientInteraction())}]},()=>!disabledRef.current),$labelParticipant.
-attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||($focusTarget.focusSelf({reason:src===
-"pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(activate())))},$triggerRoute)},
-()=>observeCallback(clearTransientInteraction(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs(
-$prev=>({disabled:Object.hasOwn(props,"disabled")?readBool(props.disabled,"BrutalistButton.disabled"):!1,variant:readFallbackEnum(Object.
-hasOwn(props,"variant"),props.variant,prevProp($prev,"variant"),"solid",["solid","surface","destructive","noShadow"]),color:readFallbackEnum(
-Object.hasOwn(props,"color"),props.color,prevProp($prev,"color"),"main",["main","mint","lavender","coral","sky"]),size:readFallbackEnum(
-Object.hasOwn(props,"size"),props.size,prevProp($prev,"size"),"default",["default","xs","sm","lg","icon","icon-xs","icon-sm","icon-l\
-g"]),wrap:readFallbackBool(Object.hasOwn(props,"wrap"),props.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:props.puiTriggerParent,
-preferenceSource:props.preferenceSource,$signal_click:readCallback(props.onClick,"BrutalistButton.onClick")})),$owner=useRetainedInputs(
-$published),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(
-focusVisible),[preference_reducedMotion,set_preference_reducedMotion]=useState(()=>"unknown"),preference_reducedMotionRef=useRef(preference_reducedMotion),
-[disabled,set_disabled]=useState(()=>$published.disabled),disabledRef=useRef(disabled),[hovered,set_hovered]=useState(()=>!1),hoveredRef=useRef(
-hovered),[pressed,set_pressed]=useState(()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(
-()=>createFocusTarget()),[$preferences]=useState(()=>new PreferenceObserver(["preference.reducedMotion"]));useLayoutEffect(()=>$preferences.
-update(props.preferenceSource),[props.preferenceSource]),useInputPublication({disabled:$published.disabled},($before,$after)=>observeCallback(
-dispatchAction($owner,()=>{$before.disabled!==$after.disabled&&observeCallback(syncDisabled())})),[$published.disabled]);function clearTransientInteraction($dispatch=dispatchAction){
-return $dispatch($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.
-current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=disabledRef.
+[["main",[59,27]],["mint",[60,25]],["lavender",[61,23]],["coral",[62,21]],["sky",[63,18]]]),$tokens=["select-none","group/brutalist-\
+button","inline-flex","shrink-0","items-center","justify-center","gap-2","font-sans","font-medium","rounded-base","border-2","border\
+-black","shadow-[4px_4px_0_0_#000]","transition-none","transition-all","duration-200","ease-[cubic-bezier(0.34,1.8,0.64,1)]","bg-sky",
+"text-sky-foreground","shadow-none","bg-coral","text-coral-foreground","bg-lavender","text-lavender-foreground","bg-mint","text-mint\
+-foreground","bg-main","text-main-foreground","bg-destructive","text-destructive-foreground","bg-secondary-background","text-foregro\
+und","h-11","aspect-square","whitespace-nowrap","size-9","h-6","w-6","size-10","min-h-11","h-auto","px-8","py-1","text-sm","whitespa\
+ce-normal","min-w-0","max-w-full","wrap-anywhere","text-center","min-h-9","px-3","h-9","min-h-6","px-2.5","py-0.5","text-xs","min-h-\
+10","px-4","h-10","bg-main/80","bg-mint/80","bg-lavender/80","bg-coral/80","bg-sky/80","shadow-[inset_2px_2px_0_0_#000]","translate-\
+x-0.5","translate-y-0.5","shadow-[2px_2px_0_0_#000]","duration-100","ease-out","relative","hit-envelope-translate-1","translate-x-1",
+"translate-y-1","shadow-[0_0_0_0_#000]","outline-none","ring-2","ring-ring","ring-offset-2","ring-offset-background","pointer-events\
+-none","opacity-50"],$groups=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,13,14,15,16,17,12,16,17,16,17,16,17,16,17,16,17,16,17,18,19,20,21,18,22,
+23,24,18,25,26,27,28,29,30,31,32,24,25,18,24,25,26,27,24,25,18,16,16,16,16,16,12,33,34,12,14,15,35,36,33,34,12,37,38,39,40,41,42,43];
+return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindReattachableViewEpoch(
+(_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>{const $inputs=$owner.
+read();return!(disabledRef.current||$inputs.disabled)},$triggerRoute),$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(
+publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource),_root.ownerDocument.defaultView?.addEventListener("keydow\
+n",sample=>{const snap=disabledRef.current,snap_2=focusedRef.current,facts=keyFacts(sample);if(!$signal.aborted){if(preventDefault(snap_2,
+snap,facts)&&sample.cancelable){if($signal.aborted)return;sample.preventDefault()}$signal.aborted||observeNativeAction(preventSpace())}},
+{signal:$signal}),_root.addEventListener("pointerenter",()=>{observeNativeAction(pointerEnter())},{signal:$signal}),_root.addEventListener(
+"pointerleave",()=>{observeNativeAction(pointerLeave())},{signal:$signal}),_root.addEventListener("pointercancel",()=>{observeNativeAction(
+pointerCancel())},{signal:$signal}),_root.addEventListener("pointerdown",()=>{observeNativeAction(pointerDown())},{signal:$signal}),
+_root.addEventListener("pointerup",()=>{observeNativeAction(pointerUp())},{signal:$signal}),$triggerRoute.attach(_root,$signal,$owner.
+read().puiTriggerParent,!0,{commit:[()=>{observeNativeAction(activate())}],cancel:[()=>{observeNativeAction(clearTransientInteraction())}]},
+()=>!disabledRef.current),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.
+current||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||
+observeNativeAction(activate())))},$triggerRoute)},()=>observeCallback(clearTransientInteraction(dispatchViewCleanup))));useInsertionEffect(
+()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs($prev=>({disabled:Object.hasOwn(props,"disabled")?readBool(props.
+disabled,"BrutalistButton.disabled"):!1,variant:readFallbackEnum(Object.hasOwn(props,"variant"),props.variant,prevProp($prev,"varian\
+t"),"solid",["solid","surface","destructive","noShadow"]),color:readFallbackEnum(Object.hasOwn(props,"color"),props.color,prevProp($prev,
+"color"),"main",["main","mint","lavender","coral","sky"]),size:readFallbackEnum(Object.hasOwn(props,"size"),props.size,prevProp($prev,
+"size"),"default",["default","xs","sm","lg","icon","icon-xs","icon-sm","icon-lg"]),wrap:readFallbackBool(Object.hasOwn(props,"wrap"),
+props.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:props.puiTriggerParent,preferenceSource:props.preferenceSource,$signal_click:readCallback(
+props.onClick,"BrutalistButton.onClick")})),$owner=useRetainedInputs($published),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(
+focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),[preference_reducedMotion,set_preference_reducedMotion]=useState(
+()=>"unknown"),preference_reducedMotionRef=useRef(preference_reducedMotion),[disabled,set_disabled]=useState(()=>$published.disabled),
+disabledRef=useRef(disabled),[hovered,set_hovered]=useState(()=>!1),hoveredRef=useRef(hovered),[pressed,set_pressed]=useState(()=>!1),
+pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(()=>createFocusTarget()),[$preferences]=useState(
+()=>new PreferenceObserver(["preference.reducedMotion"]));useLayoutEffect(()=>$preferences.update(props.preferenceSource),[props.preferenceSource]),
+useInputPublication({disabled:$published.disabled},($before,$after)=>observeCallback(dispatchAction($owner,()=>{$before.disabled!==$after.
+disabled&&observeCallback(syncDisabled())})),[$published.disabled]);function clearTransientInteraction($dispatch=dispatchAction){return $dispatch(
+$owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.current=hovered_2),
+set_pressed(pressedRef.current=pressed_2)})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=disabledRef.
 current,hovered_2=hoveredRef.current,pressed_2=pressedRef.current;const nextDisabled=$inputs.disabled;disabled_3=nextDisabled,nextDisabled&&
 (hovered_2=!1,pressed_2=!1),set_disabled(disabledRef.current=disabled_3),set_hovered(hoveredRef.current=hovered_2),set_pressed(pressedRef.
 current=pressed_2)})}function activate(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.current,pendingEffect;if(!disabledRef.
@@ -56,41 +67,25 @@ focusVisibleRef.current=focusVisible_2)})):disposed}function publishPreferences(
 talistButton.publishPreferences.value0"),dispatchAction($owner,()=>{let preference_reducedMotion_2=preference_reducedMotionRef.current;
 preference_reducedMotion_2=value0,set_preference_reducedMotion(preference_reducedMotionRef.current=preference_reducedMotion_2)})):disposed}
 const[$labelParticipant]=useState(()=>createLabelParticipant());useLayoutEffect(()=>$labelParticipant.update(props.instanceAssociations),
-[props.instanceAssociations,props.instanceAssociations?.controlLabel]);const $t=[];if($t.push(..."select-none group/brutalist-button\
- inline-flex shrink-0 items-center justify-center gap-2 font-sans font-medium rounded-base border-2 border-black shadow-[4px_4px_0_0\
-_#000]".split(" ")),preference_reducedMotion==="no-preference"?$t.push("transition-all","duration-200","ease-[cubic-bezier(0.34,1.8,\
-0.64,1)]"):$t.push("transition-none"),$published.color==="main"?$published.variant==="solid"?$t.push(..."rounded-base border-2 borde\
-r-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-main text-main-foreground".split(" ")):$published.variant==="noShadow"&&$t.
-push("bg-main","text-main-foreground","shadow-none"):$published.color==="mint"?$published.variant==="solid"?$t.push(..."rounded-base\
- border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-mint text-mint-foreground".split(" ")):$published.variant===
-"noShadow"&&$t.push("bg-mint","text-mint-foreground","shadow-none"):$published.color==="lavender"?$published.variant==="solid"?$t.push(
-..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-lavender text-lavender-foreground".split("\
- ")):$published.variant==="noShadow"&&$t.push("bg-lavender","text-lavender-foreground","shadow-none"):$published.color==="coral"?$published.
-variant==="solid"?$t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-coral text-coral\
--foreground".split(" ")):$published.variant==="noShadow"&&$t.push("bg-coral","text-coral-foreground","shadow-none"):$published.color===
-"sky"&&($published.variant==="solid"?$t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium \
-bg-sky text-sky-foreground".split(" ")):$published.variant==="noShadow"&&$t.push("bg-sky","text-sky-foreground","shadow-none")),$published.
-variant==="surface"?$t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-secondary-back\
-ground text-foreground".split(" ")):$published.variant==="destructive"&&$t.push(..."rounded-base border-2 border-black shadow-[4px_4\
-px_0_0_#000] font-sans font-medium bg-destructive text-destructive-foreground".split(" ")),$published.size==="default"?$published.wrap?
-$t.push(..."min-h-10 h-auto px-4 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" ")):$t.push(..."\
-h-10 px-4 text-sm whitespace-nowrap".split(" ")):$published.size==="xs"?$published.wrap?$t.push(..."min-h-6 h-auto px-2.5 py-0.5 tex\
-t-xs whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" ")):$t.push(..."h-6 px-2.5 text-xs whitespace-nowrap".split(
-" ")):$published.size==="sm"?$published.wrap?$t.push(..."min-h-9 h-auto px-3 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-\
-anywhere text-center".split(" ")):$t.push(..."h-9 px-3 text-sm whitespace-nowrap".split(" ")):$published.size==="lg"?$published.wrap?
-$t.push(..."min-h-11 h-auto px-8 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" ")):$t.push(..."\
-h-11 px-8 text-sm whitespace-nowrap".split(" ")):$published.size==="icon"?$t.push("size-10","whitespace-nowrap"):$published.size==="\
-icon-xs"?$t.push("h-6","w-6","whitespace-nowrap"):$published.size==="icon-sm"?$t.push("size-9","whitespace-nowrap"):$published.size===
-"icon-lg"&&$t.push("h-11","aspect-square","whitespace-nowrap"),hovered&&$published.variant!=="noShadow")$t.push(..."translate-x-0.5 \
-translate-y-0.5 shadow-[2px_2px_0_0_#000] duration-100 ease-out relative hit-envelope-translate-1".split(" "));else if($published.variant===
-"noShadow"){if(hovered||pressed){const $m=$tw.get($published.color);$m&&$t.push(...$m.split(" "))}pressed&&$t.push("shadow-[inset_2p\
-x_2px_0_0_#000]")}pressed&&$published.variant!=="noShadow"&&$t.push(..."translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-1\
-00 ease-out relative hit-envelope-translate-1".split(" ")),focusVisible&&$t.push(..."outline-none ring-2 ring-ring ring-offset-2 rin\
-g-offset-background".split(" ")),disabled&&$t.push("pointer-events-none","opacity-50"),useCreatedActions($owner,()=>{observeNativeAction(
+[props.instanceAssociations,props.instanceAssociations?.controlLabel]);const $t=[];if($t.push(0,1,2,3,4,5,6,7,8,9,10,11,12),preference_reducedMotion===
+"no-preference"?$t.push(14,15,16):$t.push(13),$published.color==="main"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,26,27):$published.
+variant==="noShadow"&&$t.push(26,27,19):$published.color==="mint"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,24,25):$published.
+variant==="noShadow"&&$t.push(24,25,19):$published.color==="lavender"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,22,23):$published.
+variant==="noShadow"&&$t.push(22,23,19):$published.color==="coral"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,20,21):$published.
+variant==="noShadow"&&$t.push(20,21,19):$published.color==="sky"&&($published.variant==="solid"?$t.push(9,10,11,12,7,8,17,18):$published.
+variant==="noShadow"&&$t.push(17,18,19)),$published.variant==="surface"?$t.push(9,10,11,12,7,8,30,31):$published.variant==="destruct\
+ive"&&$t.push(9,10,11,12,7,8,28,29),$published.size==="default"?$published.wrap?$t.push(56,40,57,42,43,44,45,46,47,48):$t.push(58,57,
+43,34):$published.size==="xs"?$published.wrap?$t.push(52,40,53,54,55,44,45,46,47,48):$t.push(36,53,55,34):$published.size==="sm"?$published.
+wrap?$t.push(49,40,50,42,43,44,45,46,47,48):$t.push(51,50,43,34):$published.size==="lg"?$published.wrap?$t.push(39,40,41,42,43,44,45,
+46,47,48):$t.push(32,41,43,34):$published.size==="icon"?$t.push(38,34):$published.size==="icon-xs"?$t.push(36,37,34):$published.size===
+"icon-sm"?$t.push(35,34):$published.size==="icon-lg"&&$t.push(32,33,34),hovered&&$published.variant!=="noShadow")$t.push(65,66,67,68,
+69,70,71);else if($published.variant==="noShadow"){if(hovered||pressed){const $m=$tw.get($published.color);$m&&$t.push(...$m)}pressed&&
+$t.push(64)}pressed&&$published.variant!=="noShadow"&&$t.push(72,73,74,68,69,70,71),focusVisible&&$t.push(75,76,77,78,79),disabled&&
+$t.push(80,81);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);useCreatedActions($owner,()=>{observeNativeAction(
 syncDisabled())});const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get disabled(){
 return $owner.read(),disabledRef.current},get hovered(){return $owner.read(),hoveredRef.current},get focused(){return $owner.read(),
 focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},get pressed(){return $owner.read(),pressedRef.current},
 focusSelf(options){$focusTarget.focusSelf(options)}}),[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,className:[
-mergeTwTokensV0($t).tokens.join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"BrutalistB\
-utton.styleProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,pressed})),tabIndex:$published.disabled?-1:0,role:"bu\
-tton","aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};
+[...$merged.values()].join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"BrutalistButton\
+.styleProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,pressed})),tabIndex:$published.disabled?-1:0,role:"button",
+"aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};

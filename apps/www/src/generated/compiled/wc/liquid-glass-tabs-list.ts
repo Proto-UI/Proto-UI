@@ -9,7 +9,7 @@ import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@pr
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
-import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { prevProp, readBool, readCallback, readEnum, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_tabsParts {
@@ -101,6 +101,8 @@ export interface LiquidGlassTabsListHandle extends LiquidGlassTabsListProjection
     focusSelected(): ActionDispatch<void>;
     hold(): ActionDispatch<void>;
 }
+const $tokens = ["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none", "w-full", "flex-nowrap", "items-center", "gap-6", "overflow-x-auto", "inline-flex", "box-border", "w-fit", "max-w-full", "gap-0.5", "bg-secondary", "p-1", "font-sans", "text-secondary-foreground", "shadow-sm", "rounded-2xl", "rounded-full", "rounded-[8px]", "p-0.5", "bg-muted", "text-foreground", "border", "border-muted-foreground", "px-2", "py-1", "shadow-xl"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 7, 16, 0, 17, 14, 18, 7, 10, 11, 19, 12, 13, 9, 9, 9, 11, 10, 12, 8, 20, 21, 22, 13];
 type LiquidGlassTabsListView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -608,45 +610,48 @@ class LiquidGlassTabsList extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
+            const $t: number[] = [];
             if ($renderInputs.appearance === "default") {
                 if ($renderInputs.variant === "default") {
-                    $t.push(..."inline-flex box-border w-fit max-w-full overflow-x-auto items-center gap-0.5 bg-secondary p-1 font-sans text-secondary-foreground shadow-sm".split(" "));
+                    $t.push(19, 20, 21, 22, 18, 16, 23, 24, 25, 26, 27, 28);
                     if (orientation === "horizontal")
-                        $t.push("rounded-full");
+                        $t.push(30);
                     else if (orientation === "vertical")
-                        $t.push(..."shrink-0 flex-col items-stretch rounded-2xl".split(" "));
+                        $t.push(2, 4, 5, 29);
                     if (preference_controlProfile === "fine")
-                        $t.push("rounded-[8px]", "p-0.5");
+                        $t.push(31, 32);
                     if ($renderInputs.prominence === "prominent")
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(33, 34);
                     if (preference_contrast === "more" || preference_forcedColors === "active")
-                        $t.push("border", "border-muted-foreground");
+                        $t.push(35, 36);
                 }
                 else if ($renderInputs.variant === "line") {
                     if (orientation === "horizontal")
-                        $t.push(..."flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                        $t.push(0, 14, 1, 3, 15, 16, 6, 17, 18, 8, 9, 10, 11, 12, 13);
                     else if (orientation === "vertical")
-                        $t.push(..."flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                        $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13);
                 }
             }
             else if ($renderInputs.appearance === "underline") {
                 if (orientation === "horizontal")
-                    $t.push(..."flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                    $t.push(0, 14, 1, 3, 15, 16, 6, 17, 18, 8, 9, 10, 11, 12, 13);
                 else if (orientation === "vertical")
-                    $t.push(..."flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                    $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13);
             }
             if ($renderInputs.appearance === "default") {
                 if ($renderInputs.variant === "bar") {
-                    $t.push(..."inline-flex box-border w-fit max-w-full items-center rounded-full bg-secondary px-2 py-1 font-sans text-secondary-foreground shadow-xl".split(" "));
+                    $t.push(19, 20, 21, 22, 16, 30, 24, 37, 38, 26, 27, 39);
                     if (preference_contrast === "more" || preference_forcedColors === "active")
-                        $t.push("border", "border-muted-foreground");
+                        $t.push(35, 36);
                 }
             }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
             const $rendered: readonly unknown[] = [$renderInputs.appearance === "default" && ($renderInputs.variant === "default" && $renderInputs.prominence === "regular" || $renderInputs.variant === "bar") && $renderInputs.material === "auto", $renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "prominent", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel

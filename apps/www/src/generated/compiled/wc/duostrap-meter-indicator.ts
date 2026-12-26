@@ -6,7 +6,6 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
     readonly root: {};
@@ -35,6 +34,8 @@ export interface DuostrapMeterIndicatorProjection {
 }
 export interface DuostrapMeterIndicatorHandle extends DuostrapMeterIndicatorProjection {
 }
+const $tokens = ["block", "float-left", "h-full", "box-border", "w-[calc(var(--pui-percentage)*1%)]", "text-[12px]", "text-center", "text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "shadow-[inset_0_-1px_0_rgb(0_0_0/15%)]", "transition-all", "duration-200", "ease-in-out", "transition-none", "bg-[#dd514c_linear-gradient(#ee5f5b,#c43c35)_0_0_repeat-x]", "bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]", "bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 9, 12, 12, 12];
 type DuostrapMeterIndicatorView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -209,17 +210,20 @@ class DuostrapMeterIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $t: string[] = [];
-            $t.push(..."block float-left h-full box-border w-[calc(var(--pui-percentage)*1%)] text-[12px] text-center text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)] shadow-[inset_0_-1px_0_rgb(0_0_0/15%)] transition-all duration-200 ease-in-out".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
             if (preference_reducedMotion === "reduce")
-                $t.push("transition-none");
+                $t.push(12);
             if (status === "optimal")
-                $t.push("bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]");
+                $t.push(15);
             else if (status === "suboptimal")
-                $t.push("bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]");
+                $t.push(14);
             else if (status === "critical")
-                $t.push("bg-[#dd514c_linear-gradient(#ee5f5b,#c43c35)_0_0_repeat-x]");
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+                $t.push(13);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "DuostrapMeterIndicator.styleProjection")?.(Object.freeze({

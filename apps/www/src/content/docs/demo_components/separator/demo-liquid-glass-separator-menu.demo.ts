@@ -1,63 +1,67 @@
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
+function menuEntry(title: string, subtitle: string) {
+  return {
+    kind: 'box' as const,
+    className: 'flex flex-col gap-0.5 px-1 py-0.5',
+    children: [
+      {
+        kind: 'proto' as const,
+        prototypeId: 'liquid-glass-text-root',
+        rootTag: 'span' as const,
+        props: { size: 'sm', weight: 'medium' },
+        children: [title],
+      },
+      {
+        kind: 'proto' as const,
+        prototypeId: 'liquid-glass-text-root',
+        rootTag: 'span' as const,
+        props: { size: 'xs', tone: 'muted' },
+        children: [subtitle],
+      },
+    ],
+  };
+}
+
 export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: '',
+    className: 'w-fit max-w-full',
     children: [
       {
-        kind: 'box',
-        className:
-          'flex items-center gap-3 rounded-xl bg-background/75 px-4 py-3 text-sm shadow-sm ring-1 ring-border/50 backdrop-blur-md md:gap-4',
+        kind: 'proto',
+        prototypeId: 'liquid-glass-surface-root',
+        props: {
+          variant: 'outline',
+          material: 'auto',
+          radius: 'default',
+          elevation: 'raised',
+          border: 'none',
+        },
         children: [
           {
             kind: 'box',
-            className: 'flex flex-col gap-1',
+            className: 'flex items-center px-3 py-2.5',
             children: [
-              { kind: 'box', tag: 'span', className: 'font-medium', children: ['Settings'] },
+              menuEntry('Settings', 'Manage preferences'),
               {
-                kind: 'box',
-                tag: 'span',
-                className: 'text-xs text-muted-foreground',
-                children: ['Manage preferences'],
+                kind: 'proto',
+                prototypeId: 'liquid-glass-separator-root',
+                className: 'mx-3',
+                props: { orientation: 'vertical' },
               },
-            ],
-          },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-separator-root',
-            props: { orientation: 'vertical' },
-          },
-          {
-            kind: 'box',
-            className: 'flex flex-col gap-1',
-            children: [
-              { kind: 'box', tag: 'span', className: 'font-medium', children: ['Account'] },
+              menuEntry('Account', 'Profile & security'),
               {
-                kind: 'box',
-                tag: 'span',
-                className: 'text-xs text-muted-foreground',
-                children: ['Profile & security'],
+                kind: 'proto',
+                prototypeId: 'liquid-glass-separator-root',
+                className: 'mx-3 hidden md:block',
+                props: { orientation: 'vertical' },
               },
-            ],
-          },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-separator-root',
-            className: 'hidden md:block',
-            props: { orientation: 'vertical' },
-          },
-          {
-            kind: 'box',
-            className: 'hidden flex-col gap-1 md:flex',
-            children: [
-              { kind: 'box', tag: 'span', className: 'font-medium', children: ['Help'] },
               {
                 kind: 'box',
-                tag: 'span',
-                className: 'text-xs text-muted-foreground',
-                children: ['Support & docs'],
+                className: 'hidden flex-col md:flex',
+                children: [menuEntry('Help', 'Support & docs')],
               },
             ],
           },
