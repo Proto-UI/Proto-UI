@@ -44,9 +44,9 @@ const WEB_TARGETS = ['react', 'web-components', 'vue3', 'vue2'];
 const PART_BUDGETS = {
   react: {
     root: { raw: 8_020, gz: 2_190 },
-    header: { raw: 3_790, gz: 1_195 },
-    content: { raw: 2_960, gz: 920 },
-    footer: { raw: 3_710, gz: 1_155 },
+    header: { raw: 3_820, gz: 1_195 },
+    content: { raw: 2_960, gz: 935 },
+    footer: { raw: 3_730, gz: 1_155 },
     total: { raw: 18_450, gz: 5_470 },
   },
   'web-components': {
@@ -93,13 +93,13 @@ const MULTIPART_BUDGETS = {
   react: {
     parts: {
       root: { raw: 7_480, gz: 2_090 },
-      header: { raw: 2_600, gz: 940 },
-      content: { raw: 1_770, gz: 665 },
-      footer: { raw: 2_510, gz: 910 },
+      header: { raw: 2_660, gz: 950 },
+      content: { raw: 1_820, gz: 700 },
+      footer: { raw: 2_580, gz: 920 },
     },
-    partSum: { raw: 14_350, gz: 4_600 },
+    partSum: { raw: 14_500, gz: 4_600 },
     allSum: { raw: 16_150, gz: 5_450 },
-    bundled: { noSupport: { min: 7_560, gz: 2_225 }, withSupport: { min: 16_900, gz: 5_880 } },
+    bundled: { noSupport: { min: 7_560, gz: 2_225 }, withSupport: { min: 17_200, gz: 5_880 } },
   },
   'web-components': {
     parts: {

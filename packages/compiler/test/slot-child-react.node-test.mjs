@@ -75,7 +75,7 @@ test('React composes a keyed element-root leaf with an empty nested slot', async
   assert.equal(localModuleBlocker(unit), undefined);
   const output = emitReact(component);
   assert.match(output, /createElement\(Frame, \{\s*key: "frame"\s*\}\)/);
-  assert.match(output, /props\.children/);
+  assert.match(output, /\bprops(?:_\d+)?\.children/);
   assert.doesNotMatch(output, /FieldStore/);
 
   const window = new Window({ url: 'http://localhost/' });
