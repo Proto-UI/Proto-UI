@@ -208,6 +208,7 @@ export interface ProgramRecord {
   resolutions: ProtoSourceClosure['resolutions'];
   probes: Map<string, ProtoResolutionProbe>;
   options: ts.CompilerOptions;
+  commonJsEs2022?: WeakMap<ts.SourceFile, { readonly input: string; readonly output: string }>;
 }
 
 export const sha256 = (data: string | Uint8Array) =>

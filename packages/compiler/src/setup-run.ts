@@ -12,6 +12,8 @@ import {
   isTrustedRuntimeImplementationSource,
   unwrap,
 } from './frontend.ts';
+import { programRecords } from './frontend/program.ts';
+import type { ProgramRecord } from './frontend/types.ts';
 import {
   collectSpecifiers,
   containsAccessor,
@@ -109,6 +111,7 @@ export class SetupRun {
     ts.SourceFile,
     { exports: Record<string, unknown>; done?: boolean }
   >();
+  private readonly transpiled: NonNullable<ProgramRecord['commonJsEs2022']>;
   private readonly compiled = new Map<
     ts.SourceFile,
     { fn: unknown; specifiers: Map<string, ts.StringLiteral> }
@@ -141,8 +144,9 @@ export class SetupRun {
   /** The authoring library setup imports. */
   library: object = {};
 
-  constructor(checker: ts.TypeChecker, symOf: (n: ts.Node) => ts.Symbol | undefined) {
-    this.checker = checker;
+  constructor(program: ts.Program, symOf: (n: ts.Node) => ts.Symbol | undefined) {
+    this.checker = program.getTypeChecker();
+    this.transpiled = programRecords.get(program)!.commonJsEs2022 ??= new WeakMap();
     this.symOf = symOf;
     this.ctx = vm.createContext({}, { microtaskMode: 'afterEvaluate' });
     [this.fn, this.obj, this.list, this.member] = vm.runInContext(
@@ -345,7 +349,7 @@ export class SetupRun {
     const existing = this.compiled.get(sf);
     if (existing) return existing;
     const specifiers = collectSpecifiers(sf);
-    const js = transpileSetupModule(sf, this.tagger);
+    const js = transpileSetupModule(sf, this.tagger, this.transpiled);
     const fn: unknown = vm.runInContext(
       `(function (exports, require, module) {${js}\n})`,
       this.ctx,
