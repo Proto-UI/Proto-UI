@@ -308,7 +308,7 @@ export function validateBodyCapabilities(
   const firstPres = body.capabilities.find(
     (c) => CAPABILITY_REGISTRY[c.kind]?.category === 'presentation'
   );
-  if (firstPres && body.view.kind === 'slot')
+  if (firstPres && body.rootSurface === undefined && body.view.kind === 'slot')
     fail('ir-shape', firstPres.source, 'Presentation capability requires element root.');
   const nodes = [...viewNodes(body.view)];
   const controlIssue = nativeControlIssue(body.capabilities, body.view, nodes);

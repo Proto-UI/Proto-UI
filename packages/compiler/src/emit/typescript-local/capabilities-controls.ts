@@ -30,11 +30,13 @@ export interface NativeControlState {
 export function initSharedCapabilityState(ctx: LowerBodyContext): void {
   const { ir, unit, host, names, imports, childBodies, hasTrigger, body } = ctx;
   const triggerRoute = hasTrigger ? id(names.take('$triggerRoute')) : undefined;
-  const triggerChild = [...viewNodes(ir.view)].some(
-    (node) =>
-      node.kind === 'child' &&
-      childBodies.get(node.component)?.capabilities.some((cap) => cap.kind === 'trigger')
-  );
+  const triggerChild =
+    ir.rootSurface === undefined &&
+    [...viewNodes(ir.view)].some(
+      (node) =>
+        node.kind === 'child' &&
+        childBodies.get(node.component)?.capabilities.some((cap) => cap.kind === 'trigger')
+    );
   const triggerLeaf = !triggerChild;
   const hasTriggerChild = hasTrigger && triggerChild;
   if (triggerRoute)
@@ -73,7 +75,7 @@ export function initSharedCapabilityState(ctx: LowerBodyContext): void {
       : undefined;
   // Root eligibility joins the element and its accessible state, as one press guard.
   const rootDisabled = [
-    ir.view.kind === 'element' ? ir.view.disabled : undefined,
+    ir.rootSurface === undefined && ir.view.kind === 'element' ? ir.view.disabled : undefined,
     capInputFn(accessible, 'disabled'),
   ].filter((fn): fn is string => fn !== undefined);
 

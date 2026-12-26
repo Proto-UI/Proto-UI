@@ -804,7 +804,7 @@ function selectBody(
     hostRoot:
       body.rootSurface === undefined
         ? description.hostRoot === true && standsForHost(body)
-        : resolvedRootSurface?.resolution.kind === 'host',
+        : description.hostRoot === true && resolvedRootSurface?.resolution.kind === 'host',
     ...(styleRulePlan ? { styleRulePlan } : {}),
     inlinedPureBehaviors,
     ...(resolvedRootSurface === undefined ? {} : { resolvedRootSurface }),

@@ -38,7 +38,7 @@ import {
 } from './ast.ts';
 import { type WcHostState, elementsSupport, refuseWc } from './state.ts';
 import { buildAnatomyRebind, buildContextSubscription } from './context-and-anatomy.ts';
-import type { LoweredDomView } from './dom-tree.ts';
+import type { LoweredDomView, WcRootView } from './dom-tree.ts';
 
 type WcLocalHandle = Parameters<LocalHost['module']>[3];
 type WcLocalLifecycle = Parameters<LocalHost['module']>[4];
@@ -61,10 +61,12 @@ export function buildElementLifecycle(
   state: WcHostState,
   lowered: LoweredDomView,
   scopedBody: readonly ts.Statement[],
-  rootSlot: boolean,
+  rootView: WcRootView,
   handle: WcLocalHandle,
   lifecycle: WcLocalLifecycle
 ): ElementLifecycleResult {
+  const hostCarrier = rootView.kind !== 'inner';
+  const separateTemplate = rootView.kind === 'host' && rootView.hasTemplate;
   const {
     names,
     imports,
@@ -105,6 +107,7 @@ export function buildElementLifecycle(
     writesHost,
     releaseHost,
     rootType,
+    templateType,
     hasGeometry,
     schedules,
     draws,
@@ -127,8 +130,8 @@ export function buildElementLifecycle(
         ]
       : statements;
 
-  const viewDetached = rootSlot ? f.createStrictInequality(mounted, f.createThis()) : detached;
-  const viewAttached = rootSlot ? f.createStrictEquality(mounted, f.createThis()) : attached;
+  const viewDetached = hostCarrier ? f.createStrictInequality(mounted, f.createThis()) : detached;
+  const viewAttached = hostCarrier ? f.createStrictEquality(mounted, f.createThis()) : attached;
   if (invalidates)
     build.push(
       variable(stale, f.createFalse(), undefined, true),
@@ -237,7 +240,8 @@ export function buildElementLifecycle(
             ]
           : [];
     const members: (readonly [string, ts.TypeNode, ts.Expression])[] = [
-      ['root', rootType, rootSlot ? f.createThis() : id(root)],
+      ['root', rootType, hostCarrier ? f.createThis() : id(root)],
+      ...(separateTemplate ? ([['template', templateType, id(root)]] as const) : []),
       [
         'owner',
         typeRef(
@@ -529,10 +533,16 @@ export function buildElementLifecycle(
       ),
       ...(anatomyBindings.length ? [stmt(call(member(id(current), 'rebindAnatomy')))] : []),
       ...(inputObserver?.resetName ? [stmt(call(member(id(current), 'observe')))] : []),
-      assign(mounted, rootSlot ? f.createThis() : member(id(current), 'root')),
-      ...(rootSlot
-        ? []
-        : [stmt(call(member(f.createThis(), 'append'), [member(id(current), 'root')]))]),
+      assign(mounted, hostCarrier ? f.createThis() : member(id(current), 'root')),
+      ...(rootView.hasTemplate
+        ? [
+            stmt(
+              call(member(f.createThis(), 'append'), [
+                member(id(current), separateTemplate ? 'template' : 'root'),
+              ])
+            ),
+          ]
+        : []),
       ...(slotMarkers ? [stmt(call(member(id(current), 'slot')))] : []),
       ...undress([
         ...(hasGeometry
@@ -557,7 +567,13 @@ export function buildElementLifecycle(
       ...(slotMarkers ? [stmt(call(member(id(current), 'unslot')))] : []),
       ...clearSync,
       assign(mounted, id('undefined')),
-      ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
+      ...(rootView.hasTemplate
+        ? [
+            stmt(
+              call(member(separateTemplate ? member(id(current), 'template') : id(root), 'remove'))
+            ),
+          ]
+        : []),
       stmt(call(member(id(current), 'retire'))),
     ];
     retired = [
@@ -584,6 +600,8 @@ export function buildElementLifecycle(
       refuseWc('a lifecycle without a public owner');
     const unslot = slotMarkers ? priv('#unslot') : undefined;
     if (unslot) shell.push(field('#unslot', optionalThunk()));
+    const template = priv('#template');
+    if (separateTemplate) shell.push(field('#template', optional(templateType)));
     const binder = priv('#bind');
     if (bind) {
       shell.push(field('#bind', optional(f.createParenthesizedType(bindType()))));
@@ -609,12 +627,13 @@ export function buildElementLifecycle(
       ...assignSync,
       ...(bind ? [variable(bind.name, bind.initializer), assign(binder, id(bind.name))] : []),
       ...build,
-      assign(mounted, rootSlot ? f.createThis() : id(root)),
-      ...(rootSlot ? [] : [stmt(call(member(f.createThis(), 'append'), [id(root)]))]),
+      ...(separateTemplate ? [assign(template, id(root))] : []),
+      assign(mounted, hostCarrier ? f.createThis() : id(root)),
+      ...(rootView.hasTemplate ? [stmt(call(member(f.createThis(), 'append'), [id(root)]))] : []),
       ...(slotMarkers && unslot ? [assign(unslot, bindSlot(slotMarkers))] : []),
       ...undress([
         ...(draws ? [stmt(call(id(render)))] : []),
-        ...(bind ? [stmt(call(id(bind.name), [rootSlot ? f.createThis() : id(root)]))] : []),
+        ...(bind ? [stmt(call(id(bind.name), [hostCarrier ? f.createThis() : id(root)]))] : []),
       ]),
     ];
     retired = [
@@ -625,7 +644,11 @@ export function buildElementLifecycle(
       ...(unslot ? release(unslot) : []),
       ...releaseHost,
       assign(mounted, id('undefined')),
-      ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
+      ...(separateTemplate
+        ? [stmt(memberIfSet(template, 'remove')), assign(template, id('undefined'))]
+        : rootView.hasTemplate
+          ? [stmt(call(member(id(root), 'remove')))]
+          : []),
     ];
   }
 

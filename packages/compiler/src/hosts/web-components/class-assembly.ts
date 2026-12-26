@@ -157,7 +157,7 @@ export function assembleWebComponentModule(
   state: WcHostState,
   body: WcModuleParams[0],
   view: WcModuleParams[1],
-  rootSlot: WcModuleParams[2],
+  hostCarrier: WcModuleParams[2],
   handle: WcModuleParams[3],
   lifecycle: WcModuleParams[4],
   passThrough: WcModuleParams[5]
@@ -175,10 +175,19 @@ export function assembleWebComponentModule(
     anatomyBindings,
     syncs,
   } = state;
-  if (rootSlot ? !slotNodes.has(view) : !elements.has(view)) refuseWc('this module shell');
+  const rootView = {
+    kind: hostCarrier
+      ? state.rootSurfaceAttributes === undefined
+        ? ('slot' as const)
+        : ('host' as const)
+      : ('inner' as const),
+    hasTemplate: elements.has(view) || state.windowTracks.has(view),
+  };
+  if (hostCarrier ? !slotNodes.has(view) && !rootView.hasTemplate : !rootView.hasTemplate)
+    refuseWc('this module shell');
 
   const scopedBody = hoistRenderInputs(state, body);
-  const lowered = lowerDomView(state, view, rootSlot, passThrough);
+  const lowered = lowerDomView(state, view, rootView, passThrough);
   const { schedules, reconnectRender, rootType, ownerChildren } = lowered;
   const {
     shell,
@@ -192,7 +201,7 @@ export function assembleWebComponentModule(
     subscribe,
     unsubscribe,
     unsubscribeAnatomy,
-  } = buildElementLifecycle(state, lowered, scopedBody, rootSlot, handle, lifecycle);
+  } = buildElementLifecycle(state, lowered, scopedBody, rootView, handle, lifecycle);
 
   const inputs = prepareInputs(state, schedules);
   const setProps = buildSetProps(state, inputs);

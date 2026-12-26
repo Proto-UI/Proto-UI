@@ -13,6 +13,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
+import { rootSurfaceCarrierKind } from '../root-surface.ts';
 
 export const hasElementActivate = (body: ComponentBody): boolean =>
   [...viewNodes(body.view)].some((node) => node.kind === 'element' && node.activate);
@@ -261,17 +262,21 @@ function capabilityBlocker(
   const activates = capabilities.some(
     (use) => (use.kind === 'accessible' || use.kind === 'control-label') && use.callback
   );
-  const element = view.kind === 'element' ? view : undefined;
+  const root = unit.bodies.get(body.id)!.resolvedRootSurface;
+  const element = root === undefined && view.kind === 'element' ? view : undefined;
+  const nativeControl = root
+    ? rootSurfaceCarrierKind(root) === 'native-control'
+    : view.kind === 'element' && view.tag === 'native-control';
   for (const use of capabilities) {
     const { kind } = use;
     if (kind === 'style-rule') continue;
     const rule = RULES[kind];
-    if (!element && !carriedBySlotRoot(unit, view, use))
+    if (!root && !element && !carriedBySlotRoot(unit, view, use))
       return `${kind} on a root that is not an element`;
     if (
       ((rule.drawnRoot && !rule.nativeControl) ||
         (kind === 'accessible' && Boolean(use.callback))) &&
-      element?.tag === 'native-control'
+      nativeControl
     )
       return `${kind} on a native control`;
     const beside = surface
@@ -382,7 +387,12 @@ function compositionBlocker(unit: LoweredUnit): string | undefined {
       const child = children.get(node.component)!;
       if (joinsFamily && unit.bodies.get(child.id)!.rendersWindow)
         return `a window in a composed anatomy family (${child.name})`;
-      if (!joinsFamily && node.props.length && hasSlot(child.view))
+      if (
+        !joinsFamily &&
+        child.rootSurface === undefined &&
+        node.props.length &&
+        hasSlot(child.view)
+      )
         return `inputs for a child with a slot (${child.name})`;
       const supplied = new Set(node.props.map((item) => item.name));
       for (const prop of child.props) {
@@ -464,7 +474,7 @@ function bodyBlocker(
     return 'one input controls two values';
   if (!ownsInstance(body))
     return onlyReadsInputs(body, info) ? undefined : 'an effect without an owner';
-  if (view.kind !== 'element') {
+  if (info.resolvedRootSurface === undefined && view.kind !== 'element') {
     if (body.connections?.length && !(view.kind === 'slot' && unit.description.hostRoot))
       return 'an event connection on a root that is not an element';
     if (
@@ -478,7 +488,12 @@ function bodyBlocker(
       return `an owner on a ${view.kind} root`;
   }
   const [variable] = unit.styleVariables.get(body.id)!;
-  if (variable && view.kind === 'slot' && !rootsOf(unit, 'style-rule')?.includes('slot'))
+  if (
+    info.resolvedRootSurface === undefined &&
+    variable &&
+    view.kind === 'slot' &&
+    !rootsOf(unit, 'style-rule')?.includes('slot')
+  )
     return `the style variable ${variable.name} on a slot root`;
   for (const { fn } of body.tasks) {
     const facts = info.behaviors.get(fn)!;

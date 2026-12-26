@@ -75,7 +75,6 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     typeOf,
     actions,
     functions,
-    hasTrigger,
     current,
     live,
     rendered,
@@ -93,9 +92,164 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
 
   // Explicit Root Surface contracts own root attributes outside TemplateChildren. Legacy callers
   // retain the old root-node behavior only while they have no contract metadata.
-  const rootSurfaceOwner =
-    info.resolvedRootSurface === undefined || info.resolvedRootSurface.resolution.kind === 'host';
+  const explicitWebHost =
+    unit.target === 'web-components' && info.resolvedRootSurface?.resolution.kind === 'host';
+  const rootSurfaceOwner = info.resolvedRootSurface === undefined;
   const isRootOwner = (node: ViewNode): boolean => node === ir.view && rootSurfaceOwner;
+
+  const rootSurfaceAttributes = (): [string, ts.Expression][] => {
+    const attributes: [string, ts.Expression][] = [];
+    if (lifecycle?.bind) {
+      const epoch = id(lifecycle.bind.name);
+      attributes.push([
+        'ref',
+        lifecycle.bind.cleanup ? (host.reattachableRoot?.(epoch) ?? epoch) : epoch,
+      ]);
+    }
+    const rules = ir.capabilities.filter((cap) => cap.kind === 'style-rule');
+    const authored = rules.length ? lowerStyleRuleClassName(ctx, undefined, rules) : undefined;
+    const className = ctx.materialClassName ? ctx.materialClassName(authored) : authored;
+    if (host.rootClassName) attributes.push(['className', host.rootClassName(className)]);
+    else if (className) attributes.push(['className', className]);
+    if (publicAppearance)
+      attributes.push([
+        'style',
+        f.createCallChain(
+          publicAppearance,
+          f.createToken(ts.SyntaxKind.QuestionDotToken),
+          undefined,
+          [
+            call(member(id('Object'), 'freeze'), [
+              f.createObjectLiteralExpression(
+                ir.projections.map((item) =>
+                  property(item.name, invokeBehavior(ctx, item.fn, [], rendered))
+                ),
+                true
+              ),
+            ]),
+          ]
+        ),
+      ]);
+    attributes.push(...lowerStyleVariables(ctx));
+    if (nativeInputType) attributes.push(['type', f.createStringLiteral(nativeInputType)]);
+    else if (
+      info.resolvedRootSurface?.resolution.kind === 'declared' &&
+      info.resolvedRootSurface.resolution.tag === 'button'
+    )
+      attributes.push(['type', f.createStringLiteral('button')]);
+    if (nativeControlTag === 'textarea' && host.textareaDefaultValue && nativeCap) {
+      const initialValue = nativeCap.inputs.find((input) => input.name === 'defaultValue');
+      if (initialValue)
+        attributes.push(['defaultValue', readBehavior(ctx, initialValue.fn, rendered)]);
+    }
+    const resolvedTag =
+      info.resolvedRootSurface?.resolution.kind === 'declared'
+        ? info.resolvedRootSurface.resolution.tag
+        : undefined;
+    if (focus && !hasTriggerChild && (resolvedTag !== 'button' || capInputFn(focus, 'disabled'))) {
+      const disabled = capInputFn(focus, 'disabled');
+      attributes.push([
+        'tabIndex',
+        disabled
+          ? f.createConditionalExpression(
+              readBehavior(ctx, disabled),
+              undefined,
+              f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1)),
+              undefined,
+              f.createNumericLiteral(0)
+            )
+          : f.createNumericLiteral(0),
+      ]);
+    }
+    if (!hasTriggerChild) attributes.push(...lowerRootA11yAttributes(ctx));
+    if (click?.fn) {
+      const steps: ts.Statement[] = [];
+      if (host.inactive) steps.push(f.createIfStatement(host.inactive, f.createReturnStatement()));
+      if (publicOwner)
+        steps.push(
+          f.createIfStatement(
+            f.createPrefixUnaryExpression(
+              ts.SyntaxKind.ExclamationToken,
+              call(member(publicOwner.expression, 'active'))
+            ),
+            f.createReturnStatement()
+          )
+        );
+      const dispatch = invokeBehavior(ctx, click.fn, [], live);
+      steps.push(
+        exprStmt(publicOwner ? call(actions('observeNativeAction'), [dispatch]) : dispatch)
+      );
+      attributes.push(['onClick', arrow(block(steps))]);
+    }
+    return attributes;
+  };
+
+  const addRootLayout = (attributes: [string, ts.Expression][], layout: string): void => {
+    const styleIndex = attributes.findIndex(([key]) => key === 'style');
+    const layoutStyle = f.createObjectLiteralExpression([
+      property('display', f.createStringLiteral(layout)),
+    ]);
+    if (styleIndex < 0) attributes.push(['style', layoutStyle]);
+    else
+      attributes[styleIndex] = [
+        'style',
+        call(member(id('Object'), 'assign'), [
+          f.createObjectLiteralExpression([]),
+          attributes[styleIndex]![1],
+          layoutStyle,
+        ]),
+      ];
+  };
+
+  const rootContent = (children: ts.Expression[]): ts.Expression[] => {
+    if (windowCap && windowName && windowRenderRequestName && windowRenderItem) {
+      if (host.windowTrack) {
+        children = [host.windowTrack(id(windowName), windowRenderItem)];
+      } else {
+        const k = names.scope().take('$k');
+        const i = names.scope().take('$i');
+        const request = id(windowRenderRequestName);
+        const itemView = host.windowItem
+          ? host.windowItem(windowRenderItem, id(k))
+          : f.createCallChain(
+              windowRenderItem,
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              undefined,
+              [id(k)]
+            );
+        const row = host.element(
+          'div',
+          false,
+          [
+            ['key', id(k)],
+            ['data-window-key', id(k)],
+            [
+              'style',
+              call(member(id(windowName), 'rowStyle'), [
+                f.createBinaryExpression(member(request, 'start'), ts.SyntaxKind.PlusToken, id(i)),
+              ]),
+            ],
+          ],
+          [host.flattenSlots ? f.createSpreadElement(itemView) : itemView]
+        );
+        const trackChildren = f.createConditionalExpression(
+          request,
+          undefined,
+          call(member(member(request, 'keys'), 'map'), [functionArrow([param(k), param(i)], row)]),
+          undefined,
+          f.createArrayLiteralExpression([])
+        );
+        const track = host.element(
+          'div',
+          false,
+          [['style', member(id(windowName), 'trackStyle')]],
+          [host.flattenSlots ? f.createSpreadElement(trackChildren) : trackChildren]
+        );
+        children = [track];
+      }
+    }
+    return children;
+  };
 
   const view = (node: ViewNode): ts.Expression =>
     withOrigin(
@@ -116,16 +270,6 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         if (!hasTriggerChild) {
           slotAttrs.push(...lowerRootA11yAttributes(ctx));
         }
-        if (
-          unit.target === 'web-components' &&
-          info.resolvedRootSurface?.resolution.kind === 'host'
-        )
-          slotAttrs.push([
-            'style',
-            f.createObjectLiteralExpression([
-              property('display', f.createStringLiteral(info.resolvedRootSurface.layout)),
-            ]),
-          ]);
         slotAttrs.push(...lowerStyleVariables(ctx));
         if (slotAttrs.length) return host.slot(slotAttrs);
       }
@@ -156,7 +300,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         props.push(['renderItem', windowRenderItem]);
       }
       if (
-        hasTrigger &&
+        hasTriggerChild &&
         triggerRoute &&
         childBody.capabilities.some((cap) => cap.kind === 'trigger')
       )
@@ -348,59 +492,9 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         attributes.push(['onClick', arrow(block(steps))]);
       }
     }
-    let children = renderChildren(node.children);
-    if (
-      isRootOwner(node) &&
-      windowCap &&
-      windowName &&
-      windowRenderRequestName &&
-      windowRenderItem
-    ) {
-      if (host.windowTrack) {
-        children = [host.windowTrack(id(windowName), windowRenderItem)];
-      } else {
-        const k = names.scope().take('$k');
-        const i = names.scope().take('$i');
-        const request = id(windowRenderRequestName);
-        const itemView = host.windowItem
-          ? host.windowItem(windowRenderItem, id(k))
-          : f.createCallChain(
-              windowRenderItem,
-              f.createToken(ts.SyntaxKind.QuestionDotToken),
-              undefined,
-              [id(k)]
-            );
-        const row = host.element(
-          'div',
-          false,
-          [
-            ['key', id(k)],
-            ['data-window-key', id(k)],
-            [
-              'style',
-              call(member(id(windowName), 'rowStyle'), [
-                f.createBinaryExpression(member(request, 'start'), ts.SyntaxKind.PlusToken, id(i)),
-              ]),
-            ],
-          ],
-          [host.flattenSlots ? f.createSpreadElement(itemView) : itemView]
-        );
-        const trackChildren = f.createConditionalExpression(
-          request,
-          undefined,
-          call(member(member(request, 'keys'), 'map'), [functionArrow([param(k), param(i)], row)]),
-          undefined,
-          f.createArrayLiteralExpression([])
-        );
-        const track = host.element(
-          'div',
-          false,
-          [['style', member(id(windowName), 'trackStyle')]],
-          [host.flattenSlots ? f.createSpreadElement(trackChildren) : trackChildren]
-        );
-        children = [track];
-      }
-    }
+    const children = isRootOwner(node)
+      ? rootContent(renderChildren(node.children))
+      : renderChildren(node.children);
     if (isRootOwner(node) && info.hostRoot) return host.slot(attributes);
     return host.element(
       isRootOwner(node) && nativeControlTag ? nativeControlTag : node.tag,
@@ -450,18 +544,49 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
 
   const templateChildren = view(ir.view);
   const resolved = info.resolvedRootSurface;
-  if (resolved === undefined || resolved.resolution.kind === 'host') return templateChildren;
-  const carrierTag = resolved.resolution.kind === 'declared' ? resolved.resolution.tag : 'div';
-  const attributes: [string, ts.Expression][] = [
-    [
-      'style',
-      f.createObjectLiteralExpression([
-        property('display', f.createStringLiteral(resolved.layout)),
-      ]),
-    ],
-  ];
+  if (resolved === undefined) return templateChildren;
+  if (explicitWebHost) {
+    const attributes = rootSurfaceAttributes();
+    addRootLayout(attributes, resolved.layout);
+    host.rootSurfaceHost!(attributes, presenceGate ?? overlayOpen?.());
+    return rootContent([templateChildren])[0]!;
+  }
+  const carrierTag =
+    nativeControlTag ?? (resolved.resolution.kind === 'declared' ? resolved.resolution.tag : 'div');
+  const attributes = rootSurfaceAttributes();
+  addRootLayout(attributes, resolved.layout);
   if (resolved.splitSurface) attributes.push(['part', f.createStringLiteral('surface')]);
-  return host.element(carrierTag, false, attributes, [templateChildren]);
+  const content = rootContent([templateChildren]);
+  const children = presenceGate
+    ? [
+        f.createSpreadElement(
+          f.createParenthesizedExpression(
+            f.createConditionalExpression(
+              presenceGate,
+              undefined,
+              f.createArrayLiteralExpression(content),
+              undefined,
+              f.createArrayLiteralExpression([])
+            )
+          )
+        ),
+      ]
+    : overlayOpen
+      ? [
+          f.createSpreadElement(
+            f.createParenthesizedExpression(
+              f.createConditionalExpression(
+                overlayOpen(),
+                undefined,
+                f.createArrayLiteralExpression(content),
+                undefined,
+                f.createArrayLiteralExpression([])
+              )
+            )
+          ),
+        ]
+      : content;
+  return host.element(carrierTag, false, attributes, children);
 }
 
 export function assembleComponentModule(
@@ -470,6 +595,7 @@ export function assembleComponentModule(
 ): readonly ts.Statement[] {
   const {
     ir,
+    unit,
     info,
     publicName,
     localName,
@@ -592,7 +718,7 @@ export function assembleComponentModule(
     result,
     info.resolvedRootSurface === undefined
       ? ir.view.kind === 'slot' || info.hostRoot
-      : info.resolvedRootSurface.resolution.kind === 'host' && ir.view.kind === 'slot',
+      : info.resolvedRootSurface.resolution.kind === 'host' && unit.target === 'web-components',
     publicHandle,
     lifecycle,
     info.localOnly

@@ -47,6 +47,12 @@ function writeChildProps(child: ts.Identifier, props: readonly [string, ts.Expre
   return props.map(([name, value]) => assign(member(child, name), value));
 }
 
+/** Template shape and capability ownership are independent, including host + element template. */
+export interface WcRootView {
+  readonly kind: 'slot' | 'host' | 'inner';
+  readonly hasTemplate: boolean;
+}
+
 export interface LoweredDomView {
   readonly build: ts.Statement[];
   readonly patch: ts.Statement[];
@@ -56,6 +62,8 @@ export interface LoweredDomView {
   readonly writesHost: boolean;
   readonly releaseHost: ts.Statement[];
   readonly rootType: ts.TypeNode;
+  readonly templateType: ts.TypeNode;
+
   readonly hasGeometry: boolean;
   readonly schedules: boolean;
   readonly draws: boolean;
@@ -78,7 +86,7 @@ export function hoistRenderInputs(
 export function lowerDomView(
   state: WcHostState,
   view: ts.Expression,
-  rootSlot: boolean,
+  rootView: WcRootView,
   passThrough?: boolean
 ): LoweredDomView {
   const {
@@ -360,6 +368,26 @@ export function lowerDomView(
       } else if (key !== 'ref') refuseWc(`the ${key} attribute`);
   };
 
+  const createWindow = (handle: ts.Expression, track: string, parent?: ts.Expression) => {
+    const { window: winExpr, renderer } = windowTracks.get(handle)!;
+    const rows = names.take('$rows');
+    build.push(
+      variable(track, make('div', false)),
+      ...(parent ? [stmt(call(member(parent, 'append'), [id(track)]))] : []),
+      variable(
+        rows,
+        f.createNewExpression(
+          id(imports.add('@proto.ui/compiler/support/viewport', 'ElementWindowRows')),
+          undefined,
+          []
+        )
+      )
+    );
+    patch.push(stmt(call(member(id(rows), 'render'), [id(track), winExpr, renderer])));
+    retireExtras.push(stmt(call(member(id(rows), 'clear'))));
+    windowResets.push(stmt(call(member(id(rows), 'clear'))), stmt(call(member(winExpr, 'retry'))));
+  };
+
   const create = (handle: ts.Expression, name: string) => {
     const { tag, svg, attributes, children } = elements.get(handle)!,
       node = id(name);
@@ -392,27 +420,7 @@ export function lowerDomView(
         create(child, inner);
         build.push(stmt(call(member(node, 'append'), [id(inner)])));
       } else if (windowTracks.has(child)) {
-        const { window: winExpr, renderer } = windowTracks.get(child)!;
-        const track = names.take('_track');
-        const rows = names.take('$rows');
-        build.push(
-          variable(track, make('div', false)),
-          stmt(call(member(node, 'append'), [id(track)])),
-          variable(
-            rows,
-            f.createNewExpression(
-              id(imports.add('@proto.ui/compiler/support/viewport', 'ElementWindowRows')),
-              undefined,
-              []
-            )
-          )
-        );
-        patch.push(stmt(call(member(id(rows), 'render'), [id(track), winExpr, renderer])));
-        retireExtras.push(stmt(call(member(id(rows), 'clear'))));
-        windowResets.push(
-          stmt(call(member(id(rows), 'clear'))),
-          stmt(call(member(winExpr, 'retry')))
-        );
+        createWindow(child, names.take('_track'), node);
       } else if (childNodes.has(child)) {
         const inner = names.take('child');
         const entry = childNodes.get(child)!;
@@ -663,11 +671,15 @@ export function lowerDomView(
 
   const schedules = inputs.length > 0 || readers.length > 0;
   const hostRoot = priv('#hostRoot');
-  const hostWrites = withStyleVariables(slotAttributes.get(view) ?? []);
-  const writesHost = rootSlot && (hostWrites.length > 0 || !passThrough);
+  const hostWrites = withStyleVariables([
+    ...(state.rootSurfaceAttributes ?? []),
+    ...(slotAttributes.get(view) ?? []),
+  ]);
+  const writesHost = hostWrites.length > 0 || (rootView.kind === 'slot' && !passThrough);
   const releaseHost = writesHost ? [stmt(call(member(hostRoot, 'release')))] : [];
-  if (!rootSlot) create(view, root);
-  else if (writesHost) {
+  if (windowTracks.has(view)) createWindow(view, root);
+  else if (rootView.hasTemplate) create(view, root);
+  if (writesHost) {
     // The element is its own root. It keeps the caller's classes, attributes and styles,
     // so everything the view sets there goes through a record that can withdraw it.
     const write = (methodName: string, args: readonly ts.Expression[] = []) =>
@@ -697,7 +709,42 @@ export function lowerDomView(
     const className = hostWrites.find(([key]) => key === 'className')?.[1];
     patch.unshift(write('classes', [className ?? f.createStringLiteral('')]));
   }
-  const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
+  const gate = state.rootSurfaceChildrenGate;
+  if (gate) {
+    if (rootView.hasTemplate) {
+      patch.push(
+        f.createIfStatement(
+          gate,
+          block([
+            f.createIfStatement(
+              f.createStrictInequality(member(id(root), 'parentNode'), f.createThis()),
+              stmt(call(member(f.createThis(), 'append'), [id(root)]))
+            ),
+          ]),
+          stmt(call(member(id(root), 'remove')))
+        )
+      );
+    } else {
+      // A host slot has no generated template node. Park only its light-DOM content,
+      // retaining the carrier and returning the caller's nodes when the view retires.
+      const parked = names.take('$parked');
+      build.push(variable(parked, call(member(document, 'createDocumentFragment'))));
+      patch.push(
+        f.createIfStatement(
+          gate,
+          stmt(call(member(f.createThis(), 'append'), [id(parked)])),
+          stmt(
+            call(member(id(parked), 'append'), [
+              f.createSpreadElement(member(f.createThis(), 'childNodes')),
+            ])
+          )
+        )
+      );
+      retireExtras.push(stmt(call(member(f.createThis(), 'append'), [id(parked)])));
+    }
+  }
+  const templateType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
+  const rootType = rootView.kind === 'inner' ? templateType : typeRef('HTMLElement');
   patch.unshift(...renderSetup, ...geometryBeforePaint);
   if (syncAfterInputs || syncOnRender)
     patch.splice(renderSetup.length, 0, stmt(callIfSet(synchronizer)));
@@ -714,6 +761,7 @@ export function lowerDomView(
     writesHost,
     releaseHost,
     rootType,
+    templateType,
     hasGeometry,
     schedules,
     draws,

@@ -606,7 +606,8 @@ export function analyzeBodyStyleRules(
   );
   if (!rules.length) return undefined;
 
-  const nodeStyleFn = body.view.kind === 'element' ? body.view.style : undefined;
+  const nodeStyleFn =
+    body.rootSurface === undefined && body.view.kind === 'element' ? body.view.style : undefined;
   const consumedFns = new Set<string>();
   const entries: RawStyleEntry[] = [];
 

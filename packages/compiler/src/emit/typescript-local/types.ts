@@ -238,6 +238,11 @@ export interface LocalHost {
    * changed what it reads. A host without it notifies on its own. */
   publishProvider?(index: number): ts.Statement;
   slot(attributes?: readonly [string, ts.Expression][]): ts.Expression;
+  /** Bind an embodied host carrier without replacing or adopting its template children. */
+  rootSurfaceHost?(
+    attributes: readonly [string, ts.Expression][],
+    childrenGate?: ts.Expression
+  ): void;
   /** Window root materializer input; React exposes a keyed renderer prop. */
   windowRenderItem?(): ts.Expression;
   /** Invoke the window item renderer for a row key (defaults to `renderer?.(key)`). */
@@ -320,7 +325,8 @@ export interface LocalHost {
   module(
     body: readonly ts.Statement[],
     view: ts.Expression,
-    rootSlot: boolean,
+    /** The root is outside the rendered expression: a legacy slot or an explicit host carrier. */
+    rootOutsideTemplate: boolean,
     handle?: LocalPublicHandle,
     lifecycle?: NativeLifecycle,
     /** The component has no input, handle or capability. If its root has no attribute either, a
