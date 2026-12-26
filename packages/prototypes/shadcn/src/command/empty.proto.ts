@@ -1,17 +1,38 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asCommandEmpty, type CommandEmptyExposes } from '@proto.ui/prototypes-base/command';
-import type { CommandEmptyProps } from './types';
-import { setupCommandPartPaint } from './visual';
-export default definePrototype<CommandEmptyProps, CommandEmptyExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asCommandEmpty } from '@proto.ui/prototypes-base/command/empty/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
+import { COMMAND_PROFILES, COMMAND_MENU_PARTS } from './profiles';
+
+export default definePrototype({
   name: 'shadcn-command-empty',
-  modules: asCommandEmpty.modules,
   setup(def) {
     asCommandEmpty();
-    setupCommandPartPaint(def, 'empty');
-    def.feedback.style.use(tw('text-center'));
-    def.rule({
-      when: (w) => w.prop('presentation').eq('default'),
-      intent: (i) => i.feedback.style.use(tw('py-6 text-muted-foreground')),
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    const props = def.props.define({
+      presentation: {
+        type: 'enum',
+        options: ['default', 'menu'] as const,
+        default: 'default',
+        empty: 'fallback',
+      },
     });
+    def.rule({
+      when: (read) => read.get(props.presentation) === 'menu',
+      style: tw(COMMAND_MENU_PARTS.empty),
+    });
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const id = SHADCN_STYLE_IDS[i]!;
+      def.rule({
+        when: (read) => read.get(style) === id && read.get(props.presentation) === 'default',
+        style: tw(COMMAND_PROFILES[id].empty),
+      });
+    }
+    def.rule({ when: () => true, style: tw('text-center') });
+    def.rule({
+      when: (read) => read.get(props.presentation) === 'default',
+      style: tw('py-6 text-muted-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

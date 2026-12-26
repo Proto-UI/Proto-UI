@@ -1,7 +1,7 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asAutocompleteTrigger } from '@proto.ui/prototypes-base/autocomplete';
-import type { AutocompleteTriggerProps, AutocompleteTriggerExposes } from './types';
-import { SHADCN_STYLE_IDS, setupShadcnStyleSelection } from '../style-scope';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAutocompleteTrigger } from '@proto.ui/prototypes-base/autocomplete/trigger/proto';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const TRIGGER_PROFILES = {
   vega: {
@@ -42,123 +42,86 @@ const TRIGGER_PROFILES = {
   },
 } as const;
 
-export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExposes>({
+export default definePrototype({
   name: 'shadcn-autocomplete-trigger',
-  modules: asAutocompleteTrigger.modules,
   setup(def) {
-    const behavior = asAutocompleteTrigger();
-    const disabled = behavior.getState!('disabled')!;
-    const focusVisible = behavior.getState!('focusVisible')!;
-    const hovered = def.state.bool('hovered', false);
-    const pressed = def.state.bool('pressed', false);
-    const style = setupShadcnStyleSelection(def, 'rhea');
+    const motion = def.meta.preference('preference.reducedMotion');
+    const { disabled, focusVisible, pressed, hovered } = asAutocompleteTrigger();
+    const style = setupShadcnStyleSelection04(def, 'rhea');
 
-    def.props.define({
-      size: { type: 'enum', empty: 'fallback', options: ['default', 'icon'] },
-    });
-    def.props.setDefaults({ size: 'default' });
-
-    def.event.on('pointer.enter', () => {
-      if (disabled.get()) return;
-      hovered.set(true, 'reason: autocomplete trigger pointer.enter');
-    });
-    def.event.on('pointer.leave', () => {
-      hovered.set(false, 'reason: autocomplete trigger pointer.leave');
-      pressed.set(false, 'reason: autocomplete trigger pointer.leave');
-    });
-    def.event.on('pointer.cancel', () => {
-      hovered.set(false, 'reason: autocomplete trigger pointer.cancel');
-      pressed.set(false, 'reason: autocomplete trigger pointer.cancel');
-    });
-    def.event.on('press.cancel', () => {
-      hovered.set(false, 'reason: autocomplete trigger press.cancel');
-      pressed.set(false, 'reason: autocomplete trigger press.cancel');
-    });
-    def.event.on('pointer.down', () => {
-      if (disabled.get()) return;
-      pressed.set(true, 'reason: autocomplete trigger pointer.down');
-    });
-    def.event.on('pointer.up', () => {
-      pressed.set(false, 'reason: autocomplete trigger pointer.up');
-    });
-    def.event.on('press.commit', () => {
-      pressed.set(false, 'reason: autocomplete trigger press.commit');
-    });
-    def.lifecycle.onUnmounted(() => {
-      hovered.set(false, 'reason: autocomplete trigger unmounted');
-      pressed.set(false, 'reason: autocomplete trigger unmounted');
-    });
-    disabled.watch((_run, event) => {
-      if (event.type === 'next' && event.next) {
-        hovered.set(false, 'reason: autocomplete trigger disabled');
-        pressed.set(false, 'reason: autocomplete trigger disabled');
-      }
+    const props = def.props.define({
+      size: { default: 'default', type: 'enum', empty: 'fallback', options: ['default', 'icon'] },
     });
 
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'inline-flex shrink-0 items-center justify-center gap-1.5 border text-foreground font-medium whitespace-nowrap select-none cursor-pointer outline-none'
-      )
-    );
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('no-preference'),
-      intent: (i) => i.feedback.style.use(tw('transition-colors')),
+      ),
     });
     def.rule({
-      when: (w) => w.not(w.meta('preference.reducedMotion').eq('no-preference')),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      when: (read) => read.get(motion) === 'no-preference',
+      style: tw('transition-colors'),
     });
-    for (const id of SHADCN_STYLE_IDS) {
+    def.rule({
+      when: (read) => read.get(motion) !== 'no-preference',
+      style: tw('transition-none'),
+    });
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const id = SHADCN_STYLE_IDS[i]!;
       def.rule({
-        when: (w) => w.state(style).eq(id),
-        intent: (i) => i.feedback.style.use(tw(TRIGGER_PROFILES[id].base)),
+        when: (read) => read.get(style) === id,
+        style: tw(TRIGGER_PROFILES[id].base),
       });
       def.rule({
-        when: (w) => w.all(w.state(style).eq(id), w.state(focusVisible).eq(true)),
-        intent: (i) => i.feedback.style.use(tw(TRIGGER_PROFILES[id].focus)),
+        when: (read) => read.get(style) === id && read.get(focusVisible),
+        style: tw(TRIGGER_PROFILES[id].focus),
       });
     }
     def.rule({
-      when: (w) => w.prop('size').eq('icon'),
-      intent: (i) => i.feedback.style.use(tw('w-8 px-0')),
+      when: (read) => read.get(props.size) === 'icon',
+      style: tw('w-8 px-0'),
     });
     def.rule({
-      when: (w) => w.all(w.state(hovered).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-accent text-accent-foreground')),
+      when: (read) => read.get(hovered) && !read.get(disabled),
+      style: tw('bg-accent text-accent-foreground'),
     });
     def.rule({
-      when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-accent/80')),
+      when: (read) => read.get(pressed) && !read.get(disabled),
+      style: tw('bg-accent/80'),
     });
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50 cursor-not-allowed')),
+      when: (read) => read.get(disabled),
+      style: tw('pointer-events-none opacity-50 cursor-not-allowed'),
     });
 
-    return (renderer) => [
-      renderer.r.slot(),
-      renderer.el(
-        'span',
-        {
-          style: tw(
-            'pointer-events-none flex size-4 shrink-0 items-center justify-center opacity-60'
-          ),
-        },
-        renderer.svg.root(
+    return (renderer) =>
+      renderer.el('div', {}, [
+        renderer.slot(),
+        renderer.el(
+          'span',
           {
-            viewBox: '0 0 24 24',
-            'aria-hidden': 'true',
-            width: 14,
-            height: 14,
-            fill: 'none',
-            stroke: 'currentColor',
-            strokeWidth: 2,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
+            style: tw(
+              'pointer-events-none flex size-4 shrink-0 items-center justify-center opacity-60'
+            ),
           },
-          renderer.svg.path({ d: 'm6 9 6 6 6-6' })
-        )
-      ),
-    ];
+          [
+            renderer.svg.root(
+              {
+                viewBox: '0 0 24 24',
+                'aria-hidden': 'true',
+                width: 14,
+                height: 14,
+                fill: 'none',
+                stroke: 'currentColor',
+                strokeWidth: 2,
+                strokeLinecap: 'round',
+                strokeLinejoin: 'round',
+              },
+              renderer.svg.path({ d: 'm6 9 6 6 6-6' })
+            ),
+          ]
+        ),
+      ]);
   },
 });
