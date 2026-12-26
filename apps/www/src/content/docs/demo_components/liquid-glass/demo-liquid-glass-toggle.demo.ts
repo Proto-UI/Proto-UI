@@ -21,7 +21,6 @@ export default {
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-toggle',
-            ref: 'opaque',
             props: { material: 'opaque' },
             children: ['Opaque'],
           },

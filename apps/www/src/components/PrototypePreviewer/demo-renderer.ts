@@ -127,23 +127,26 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
     ) {
       const { createPreviewMaterialScene } = await import('./preview-material-scene');
       if (!ownsLease(opt, lease)) return abandonLease(lease);
-      scene = createPreviewMaterialScene(opt.host, { presentation: 'preview' });
-      const original = lease;
-      lease = {
-        ...original,
-        commit(cleanup) {
-          return original.commit(() => {
-            try {
-              cleanup();
-            } finally {
-              scene?.dispose();
-            }
-          });
-        },
-      };
-      const retiringScene = scene;
-      original.commit(() => retiringScene.dispose());
-      opt = { ...opt, host: scene.mount };
+      // A host can inherit a provider during the import without losing its lease.
+      if (!findPreviewMaterialProvider(opt.host)) {
+        scene = createPreviewMaterialScene(opt.host, { presentation: 'preview' });
+        const original = lease;
+        lease = {
+          ...original,
+          commit(cleanup) {
+            return original.commit(() => {
+              try {
+                cleanup();
+              } finally {
+                scene?.dispose();
+              }
+            });
+          },
+        };
+        const retiringScene = scene;
+        original.commit(() => retiringScene.dispose());
+        opt = { ...opt, host: scene.mount };
+      }
     }
     if (opt.runtime === 'wc') return await renderDemoWc(opt, lease);
     // Dynamic slots declare their complete set of IDs up front. A compiled-only
