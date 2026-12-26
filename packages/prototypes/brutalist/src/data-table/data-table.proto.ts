@@ -1,11 +1,4 @@
-import {
-  BRUTALIST_CONTROL_TOKENS,
-  BRUTALIST_DISABLED_TOKENS,
-  BRUTALIST_FOCUS_TOKENS,
-  BRUTALIST_MOTION_HIT_TOKENS,
-  BRUTALIST_PRESS_TOKENS,
-  BRUTALIST_STRUCTURE_TOKENS,
-} from '../style';
+import { BRUTALIST_FOCUS_TOKENS, BRUTALIST_STRUCTURE_TOKENS } from '../style';
 import type {
   DataTableRootProps,
   DataTableRootExposes,
@@ -22,17 +15,16 @@ import type {
   DataTableNextProps,
   DataTableNextExposes,
 } from '@proto.ui/prototypes-base/data-table';
-import { definePrototype, tw, type DefHandle } from '@proto.ui/core';
+import { definePrototype, tw, type DefHandle, type Prototype } from '@proto.ui/core';
 import {
   asDataTableRoot,
   asDataTableRow,
   asDataTableCell,
   asDataTableHeader,
   asDataTableCaption,
-  asDataTablePrevious,
-  asDataTableNext,
 } from '@proto.ui/prototypes-base/data-table';
-import { setupBrutalistActionMotion } from '../motion';
+import dataTablePreviousProto from './previous.proto';
+import dataTableNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/data-table';
 
 function setupPointerHover(def: DefHandle<any, any>) {
@@ -200,80 +192,12 @@ export const dataTableCaption = definePrototype<DataTableCaptionProps, DataTable
 });
 export { dataTableCaption as brutalistDataTableCaption };
 
-export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTablePreviousExposes>({
-  name: 'brutalist-data-table-previous',
-  modules: asDataTablePrevious.modules,
-  setup(def) {
-    const behavior = asDataTablePrevious();
-    def.feedback.style.use(
-      tw(
-        `min-w-0 max-w-full inline-flex shrink-0 min-h-9 items-center justify-center gap-2 px-3 py-2 text-sm whitespace-nowrap select-none ${BRUTALIST_CONTROL_TOKENS}`
-      )
-    );
-    const states = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!states) throw new Error('[brutalist-data-table] Required inherited state is unavailable.');
-    setupBrutalistActionMotion(def);
-    def.rule({
-      when: (w) => w.state(states.disabled).eq(false),
-      intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
-    });
-    def.rule({
-      when: (w) => w.state(states.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
-    });
-    def.rule({
-      when: (w) => w.state(states.disabled).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-default shadow-none`)),
-    });
-    // Presentation consumes the existing owner; no second interaction hook.
-    def.rule({
-      when: (w) => w.all(w.state(states.pressed).eq(true), w.state(states.disabled).eq(false)),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
-    });
-    return behavior.render;
-  },
-});
+export const dataTablePrevious: Prototype<DataTablePreviousProps, DataTablePreviousExposes> =
+  dataTablePreviousProto as unknown as Prototype<DataTablePreviousProps, DataTablePreviousExposes>;
 export { dataTablePrevious as brutalistDataTablePrevious };
 
-export const dataTableNext = definePrototype<DataTableNextProps, DataTableNextExposes>({
-  name: 'brutalist-data-table-next',
-  modules: asDataTableNext.modules,
-  setup(def) {
-    const behavior = asDataTableNext();
-    def.feedback.style.use(
-      tw(
-        `min-w-0 max-w-full inline-flex shrink-0 min-h-9 items-center justify-center gap-2 px-3 py-2 text-sm whitespace-nowrap select-none ${BRUTALIST_CONTROL_TOKENS}`
-      )
-    );
-    const states = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!states) throw new Error('[brutalist-data-table] Required inherited state is unavailable.');
-    setupBrutalistActionMotion(def);
-    def.rule({
-      when: (w) => w.state(states.disabled).eq(false),
-      intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
-    });
-    def.rule({
-      when: (w) => w.state(states.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
-    });
-    def.rule({
-      when: (w) => w.state(states.disabled).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-default shadow-none`)),
-    });
-    // Presentation consumes the existing owner; no second interaction hook.
-    def.rule({
-      when: (w) => w.all(w.state(states.pressed).eq(true), w.state(states.disabled).eq(false)),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
-    });
-    return behavior.render;
-  },
-});
+export const dataTableNext: Prototype<DataTableNextProps, DataTableNextExposes> =
+  dataTableNextProto as unknown as Prototype<DataTableNextProps, DataTableNextExposes>;
 export { dataTableNext as brutalistDataTableNext };
 
 export { dataTableHeaderRow, brutalistDataTableHeaderRow } from './header-row.proto';

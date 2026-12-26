@@ -513,6 +513,26 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base DrawerClose and asDrawerClose used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
         },
+        './data-table/previous/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DataTablePrevious and asDataTablePrevious used by closed-world compiler consumers; the component family is documented at ./data-table (P-BASE-DATA-TABLE).',
+        },
+        './data-table/next/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DataTableNext and asDataTableNext used by closed-world compiler consumers; the component family is documented at ./data-table (P-BASE-DATA-TABLE).',
+        },
+        './calendar/previous/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CalendarPrevious and asCalendarPrevious used by closed-world compiler consumers; the component family is documented at ./calendar (P-BASE-CALENDAR).',
+        },
+        './calendar/next/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CalendarNext and asCalendarNext used by closed-world compiler consumers; the component family is documented at ./calendar (P-BASE-CALENDAR).',
+        },
         './dialog/authoring': {
           kind: 'non-component',
           reason:

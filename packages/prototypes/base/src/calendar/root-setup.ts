@@ -1,7 +1,7 @@
 import type { DefHandle, RunHandle } from '@proto.ui/core';
 import { asAccessible, asCollection } from '@proto.ui/hooks';
 import { readPartState } from '../collection-controls/shared';
-import { dateAvailable, monthDays, parseDate } from './model';
+import { addMonths, dateAvailable, monthDays, parseDate } from './model';
 import {
   calendarRangeAvailable,
   calendarRangeNights,
@@ -141,6 +141,8 @@ export function setupRoot(def: DefHandle<CalendarRootProps, CalendarRootExposes>
       selectionRequestId: selectionId,
       selectionCommit: old.selectionCommit,
       month: month.get(),
+      previousMonth: addMonths(`${month.get()}-01`, -1).slice(0, 7),
+      nextMonth: addMonths(`${month.get()}-01`, 1).slice(0, 7),
       min: p.min ?? '',
       max: p.max ?? '',
       unavailable: [...(p.unavailable ?? [])],

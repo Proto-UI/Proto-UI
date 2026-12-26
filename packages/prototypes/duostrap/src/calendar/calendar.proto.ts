@@ -20,7 +20,7 @@ import type {
   CalendarNextProps,
   CalendarNextExposes,
 } from '@proto.ui/prototypes-base/calendar';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
 import {
   asCalendarRoot,
   asCalendarCaption,
@@ -30,18 +30,10 @@ import {
   asCalendarRow,
   asCalendarDay,
   asCalendarHeading,
-  asCalendarPrevious,
-  asCalendarNext,
 } from '@proto.ui/prototypes-base/calendar';
-import {
-  duostrapButtonRestFill,
-  duostrapButtonInteractiveFill,
-  duostrapButtonFlatFill,
-  duostrapButtonPressedFill,
-  duostrapButtonRaised,
-  duostrapButtonPressed,
-} from '../button/paint';
 import { applyDuostrapCalendarDayPaint } from './day-paint';
+import calendarPreviousProto from './previous.proto';
+import calendarNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/calendar';
 
 // Duostrap did not ship Calendar. This Proto extension uses historical
@@ -154,154 +146,10 @@ export const calendarHeading = definePrototype<CalendarHeadingProps, CalendarHea
 });
 export { calendarHeading as duostrapCalendarHeading };
 
-export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarPreviousExposes>({
-  name: 'duostrap-calendar-previous',
-  modules: asCalendarPrevious.modules,
-  setup(def) {
-    const behavior = asCalendarPrevious();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state)
-      throw new Error('[duostrap-calendar] Required inherited Button states unavailable.');
-    def.feedback.style.use(
-      tw(
-        'inline-flex min-w-[30px] shrink-0 items-center justify-center rounded-[4px] border px-[6px] py-[4px] text-[14px] font-normal leading-[20px] select-none cursor-pointer text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]'
-      )
-    );
-    def.feedback.style.use(tw(duostrapButtonRaised));
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(false),
-          w.state(state.hovered).eq(false),
-          w.not(w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(false),
-          w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.any(
-          w.state(state.disabled).eq(true),
-          w.all(
-            w.state(state.pressed).eq(true),
-            w.state(state.hovered).eq(false),
-            w.not(w.state(state.focused).eq(true))
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(true),
-          w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill.default)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
-    });
-    def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            'outline-none ring-2 ring-ring ring-offset-2 ring-offset-background forced-colors-focus-outline'
-          )
-        ),
-    });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-65 cursor-default shadow-none')),
-    });
-    return behavior.render;
-  },
-});
+export const calendarPrevious: Prototype<CalendarPreviousProps, CalendarPreviousExposes> =
+  calendarPreviousProto as unknown as Prototype<CalendarPreviousProps, CalendarPreviousExposes>;
 export { calendarPrevious as duostrapCalendarPrevious };
 
-export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExposes>({
-  name: 'duostrap-calendar-next',
-  modules: asCalendarNext.modules,
-  setup(def) {
-    const behavior = asCalendarNext();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state)
-      throw new Error('[duostrap-calendar] Required inherited Button states unavailable.');
-    def.feedback.style.use(
-      tw(
-        'inline-flex min-w-[30px] shrink-0 items-center justify-center rounded-[4px] border px-[6px] py-[4px] text-[14px] font-normal leading-[20px] select-none cursor-pointer text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]'
-      )
-    );
-    def.feedback.style.use(tw(duostrapButtonRaised));
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(false),
-          w.state(state.hovered).eq(false),
-          w.not(w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(false),
-          w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.any(
-          w.state(state.disabled).eq(true),
-          w.all(
-            w.state(state.pressed).eq(true),
-            w.state(state.hovered).eq(false),
-            w.not(w.state(state.focused).eq(true))
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default)),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.state(state.pressed).eq(true),
-          w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill.default)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
-    });
-    def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            'outline-none ring-2 ring-ring ring-offset-2 ring-offset-background forced-colors-focus-outline'
-          )
-        ),
-    });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-65 cursor-default shadow-none')),
-    });
-    return behavior.render;
-  },
-});
+export const calendarNext: Prototype<CalendarNextProps, CalendarNextExposes> =
+  calendarNextProto as unknown as Prototype<CalendarNextProps, CalendarNextExposes>;
 export { calendarNext as duostrapCalendarNext };

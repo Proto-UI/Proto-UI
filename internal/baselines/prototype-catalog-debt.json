@@ -88,14 +88,6 @@
         },
         {
           "kind": "asHook",
-          "name": "as-calendar-next"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-calendar-previous"
-        },
-        {
-          "kind": "asHook",
           "name": "as-calendar-root"
         },
         {
@@ -128,14 +120,6 @@
         },
         {
           "kind": "prototype",
-          "name": "base-calendar-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-calendar-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "base-calendar-root"
         },
         {
@@ -149,6 +133,32 @@
         {
           "kind": "prototype",
           "name": "base-calendar-weekdays"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/base/src/calendar/next.proto.ts",
+      "entries": [
+        {
+          "kind": "asHook",
+          "name": "as-calendar-next"
+        },
+        {
+          "kind": "prototype",
+          "name": "base-calendar-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/base/src/calendar/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "asHook",
+          "name": "as-calendar-previous"
+        },
+        {
+          "kind": "prototype",
+          "name": "base-calendar-previous"
         }
       ]
     },
@@ -315,14 +325,6 @@
         },
         {
           "kind": "asHook",
-          "name": "as-data-table-next"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-data-table-previous"
-        },
-        {
-          "kind": "asHook",
           "name": "as-data-table-root"
         },
         {
@@ -363,19 +365,37 @@
         },
         {
           "kind": "prototype",
-          "name": "base-data-table-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-data-table-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "base-data-table-root"
         },
         {
           "kind": "prototype",
           "name": "base-data-table-row"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/base/src/data-table/next.proto.ts",
+      "entries": [
+        {
+          "kind": "asHook",
+          "name": "as-data-table-next"
+        },
+        {
+          "kind": "prototype",
+          "name": "base-data-table-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/base/src/data-table/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "asHook",
+          "name": "as-data-table-previous"
+        },
+        {
+          "kind": "prototype",
+          "name": "base-data-table-previous"
         }
       ]
     },
@@ -1407,14 +1427,6 @@
         },
         {
           "kind": "prototype",
-          "name": "brutalist-calendar-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "brutalist-calendar-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "brutalist-calendar-root"
         },
         {
@@ -1428,6 +1440,24 @@
         {
           "kind": "prototype",
           "name": "brutalist-calendar-weekdays"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/calendar/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "brutalist-calendar-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/calendar/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "brutalist-calendar-previous"
         }
       ]
     },
@@ -1645,19 +1675,29 @@
         },
         {
           "kind": "prototype",
-          "name": "brutalist-data-table-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "brutalist-data-table-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "brutalist-data-table-root"
         },
         {
           "kind": "prototype",
           "name": "brutalist-data-table-row"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/data-table/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "brutalist-data-table-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/data-table/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "brutalist-data-table-previous"
         }
       ]
     },
@@ -2500,14 +2540,6 @@
         },
         {
           "kind": "prototype",
-          "name": "duostrap-calendar-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "duostrap-calendar-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "duostrap-calendar-root"
         },
         {
@@ -2521,6 +2553,24 @@
         {
           "kind": "prototype",
           "name": "duostrap-calendar-weekdays"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "duostrap-calendar-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "duostrap-calendar-previous"
         }
       ]
     },
@@ -2738,19 +2788,29 @@
         },
         {
           "kind": "prototype",
-          "name": "duostrap-data-table-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "duostrap-data-table-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "duostrap-data-table-root"
         },
         {
           "kind": "prototype",
           "name": "duostrap-data-table-row"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/data-table/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "duostrap-data-table-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/data-table/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "duostrap-data-table-previous"
         }
       ]
     },
@@ -3557,14 +3617,6 @@
         },
         {
           "kind": "prototype",
-          "name": "liquid-glass-calendar-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-calendar-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "liquid-glass-calendar-root"
         },
         {
@@ -3578,6 +3630,24 @@
         {
           "kind": "prototype",
           "name": "liquid-glass-calendar-weekdays"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/calendar/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "liquid-glass-calendar-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/calendar/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "liquid-glass-calendar-previous"
         }
       ]
     },
@@ -3795,19 +3865,29 @@
         },
         {
           "kind": "prototype",
-          "name": "liquid-glass-data-table-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-data-table-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "liquid-glass-data-table-root"
         },
         {
           "kind": "prototype",
           "name": "liquid-glass-data-table-row"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/data-table/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "liquid-glass-data-table-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/data-table/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "liquid-glass-data-table-previous"
         }
       ]
     },
@@ -4596,14 +4676,6 @@
         },
         {
           "kind": "prototype",
-          "name": "shadcn-calendar-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "shadcn-calendar-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "shadcn-calendar-root"
         },
         {
@@ -4617,6 +4689,24 @@
         {
           "kind": "prototype",
           "name": "shadcn-calendar-weekdays"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/calendar/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "shadcn-calendar-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/calendar/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "shadcn-calendar-previous"
         }
       ]
     },
@@ -4843,19 +4933,29 @@
         },
         {
           "kind": "prototype",
-          "name": "shadcn-data-table-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "shadcn-data-table-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "shadcn-data-table-root"
         },
         {
           "kind": "prototype",
           "name": "shadcn-data-table-row"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/data-table/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "shadcn-data-table-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/data-table/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "shadcn-data-table-previous"
         }
       ]
     },

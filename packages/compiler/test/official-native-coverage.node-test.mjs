@@ -274,8 +274,12 @@ const targets = {
           (library) => `${library}/toast/close`
         ),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/calendar/previous`,
+          `${library}/calendar/next`,
           `${library}/carousel/previous`,
           `${library}/carousel/next`,
+          `${library}/data-table/previous`,
+          `${library}/data-table/next`,
           `${library}/message-scroller/jump`,
         ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -350,8 +354,12 @@ const targets = {
           (library) => `${library}/toast/close`
         ),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/calendar/previous`,
+          `${library}/calendar/next`,
           `${library}/carousel/previous`,
           `${library}/carousel/next`,
+          `${library}/data-table/previous`,
+          `${library}/data-table/next`,
           `${library}/message-scroller/jump`,
         ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -557,8 +565,12 @@ const targets = {
         'toggle/toggle',
       ].map((part) => `liquid-glass/${part}`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/calendar/previous`,
+        `${library}/calendar/next`,
         `${library}/carousel/previous`,
         `${library}/carousel/next`,
+        `${library}/data-table/previous`,
+        `${library}/data-table/next`,
         `${library}/message-scroller/jump`,
       ]),
     ],
@@ -730,7 +742,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 592;
+const partCount = 612;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

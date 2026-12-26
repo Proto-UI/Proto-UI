@@ -1,8 +1,6 @@
 import { tw, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible, asFocusable } from '@proto.ui/hooks';
-import { asButton } from '../button';
-import { callOwner } from '../collection-controls/shared';
-import { addMonths, calendarDateLabel, calendarWeekdayInfo as weekdayInfo } from './model';
+import { asAccessible } from '@proto.ui/hooks';
+import { calendarDateLabel, calendarWeekdayInfo as weekdayInfo } from './model';
 import { CALENDAR_CONTEXT, CALENDAR_FAMILY } from './shared';
 import type {
   CalendarCaptionExposes,
@@ -11,8 +9,6 @@ import type {
   CalendarGridProps,
   CalendarHeadingExposes,
   CalendarHeadingProps,
-  CalendarPreviousExposes,
-  CalendarPreviousProps,
   CalendarRowExposes,
   CalendarRowProps,
   CalendarWeekdayExposes,
@@ -101,47 +97,6 @@ export function setupHeading(def: DefHandle<CalendarHeadingProps, CalendarHeadin
     mounted = false;
   });
   return () => [display.get()];
-}
-
-export function setupCalendarNavigation(
-  def: DefHandle<CalendarPreviousProps, CalendarPreviousExposes>,
-  direction: -1 | 1
-) {
-  const button = asButton();
-  def.props.define({ a11yLabel: { type: 'string' } });
-  const defaultLabel = direction < 0 ? 'Previous month' : 'Next month';
-  def.props.setDefaults({ a11yLabel: defaultLabel });
-  const label = def.state.string('a11yLabel', defaultLabel);
-  asAccessible().name(label);
-  const focus = asFocusable();
-  def.anatomy.claim(CALENDAR_FAMILY, { role: direction < 0 ? 'previous' : 'next' });
-  const sync = (run: RunHandle<any>) => {
-    label.set(run.props.get().a11yLabel ?? defaultLabel, 'calendar navigation name');
-    const c = readCalendarContext(run);
-    const disabled = !c || c.disabled || !!run.props.get().disabled;
-    button.stateHandles?.disabled.set(disabled, 'calendar navigation disabled');
-    focus.setDisabled(disabled);
-    if (disabled) {
-      button.stateHandles?.hovered.set(false, 'calendar disabled reset');
-      button.stateHandles?.pressed.set(false, 'calendar disabled reset');
-    }
-  };
-  def.context.subscribe(CALENDAR_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-  def.props.watchAll(sync);
-  def.event.on('press.commit', (run) => {
-    if (button.stateHandles?.disabled.get()) return;
-    const c = readCalendarContext(run);
-    if (!c) return;
-    callOwner(
-      run,
-      CALENDAR_FAMILY,
-      'requestMonth',
-      addMonths(`${c.month}-01`, direction).slice(0, 7)
-    );
-  });
 }
 
 export function setupCaption(def: DefHandle<CalendarCaptionProps, CalendarCaptionExposes>) {
