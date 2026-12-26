@@ -122,9 +122,9 @@ float edge(vec2 place, out vec2 inward) {
 }
 
 /** Where red (1), green (0) and blue (-1) read the backdrop of the lens. */
-vec2 lensFrom(vec2 place, float split, float side, float part) {
+vec2 lensFrom(vec2 place, float inside, float side, float part) {
   float zone = GLASS_LENS_ZONE_LENS * side;
-  float share = part * GLASS_LENS_SPLIT * split;
+  float share = part * GLASS_LENS_SPLIT * pow(clamp(1.0 - inside / zone, 0.0, 1.0), GLASS_LENS_SPLIT_FALL);
   vec2 at = place + share * place.yx * size / size.yx;
   vec2 inward;
   float near = clamp(1.0 - max(edge(at, inward), 0.0) / zone, 0.0, 1.0);
@@ -134,12 +134,10 @@ vec2 lensFrom(vec2 place, float split, float side, float part) {
 
 vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float inside = max(depth, 0.0);
-  float zone = GLASS_LENS_ZONE_LENS * side;
-  float split = pow(clamp(1.0 - inside / zone, 0.0, 1.0), GLASS_LENS_SPLIT_FALL);
   float softness = clamp(GLASS_LENS_SOFT * (1.0 - inside / (GLASS_LENS_SOFT_ZONE * side)), 0.0, 1.0);
   vec3 local;
   for (int channel = 0; channel < 3; channel++) {
-    vec2 from = lensFrom(place, split, side, 1.0 - float(channel));
+    vec2 from = lensFrom(place, inside, side, 1.0 - float(channel));
     local[channel] = mix(textureLod(sharp, from, 0.0)[channel], texture(blurred, from)[channel], softness);
   }
   // The box under the inner shade is blurred by a formula: a soft step over the depth, moved where it is round.
@@ -151,7 +149,7 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float near = dot(local, LUMA);
   vec3 glass = dim * clamp(GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near), 0.0, 1.0);
 
-  vec3 behind = texture(blurred, lensFrom(place, split, side, 0.0)).rgb;
+  vec3 behind = texture(blurred, lensFrom(place, inside, side, 0.0)).rgb;
   float tone = dot(behind, LUMA);
   float facing = -dot(inward, vec2(cos(radians(GLASS_RIM_ANGLE)), sin(radians(GLASS_RIM_ANGLE))));
   float dark = clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
@@ -170,12 +168,15 @@ void main() {
   vec2 inward;
   float depth = edge(place, inward);
   float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
-  if (covered <= 0.0) {
-    color = vec4(0.0);
-    return;
-  }
+  // Keep all lens fragments on the same sampling path, including the helper
+  // lanes that provide derivatives at a partially covered edge.
   if (lens) {
     color = vec4(lensColour(place, depth, inward, side) * covered, covered);
+    return;
+  }
+
+  if (covered <= 0.0) {
+    color = vec4(0.0);
     return;
   }
 
@@ -334,11 +335,15 @@ function region(frame: GlassFrame, { width, height }: Picture): Region {
   );
   const rim = side < K.turnSide ? K.rimOutsideSmall * side : K.rimOutsideLarge;
   const pad = Math.max(rim, reach - side / 2);
-  // Lens channels split before zoom. Their inward travel is at most half the side.
-  const extra = (extent: number, scale = 1) =>
-    variant === 'lens'
-      ? Math.max(0, ((1 + K.lensSplit) * K.lensZoom * scale - 1) / 2)
-      : pad / extent;
+  const extra = (extent: number, scale = 1) => {
+    if (variant !== 'lens') return pad / extent;
+    // In lensFrom the cross-axis term is at most split * extent / 2.
+    // The bend points toward the centre of the displaced channel, so its
+    // furthest possible overshoot and the zoomed offset bound opposite ends.
+    const offset = ((1 + K.lensSplit) * K.lensZoom) / 2;
+    const bend = (K.lensReachLens * side) / extent;
+    return Math.max(0, Math.max(offset, bend) * Math.abs(scale) - 0.5);
+  };
   const x = extra(frame.width, view?.[0]) * bounds[2];
   const y = extra(frame.height, view?.[1]) * bounds[3];
   // Include bilinear neighbours and allow for shader coordinate rounding.
