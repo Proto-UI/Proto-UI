@@ -58,39 +58,33 @@ export const prevProp = (prev: unknown, key: string): unknown =>
 // Queue the same watcher for that patch and publish only the final record.
 export function vue2Inputs<
   V extends {
+    readonly $props: Record<string, unknown>;
     readonly $options: { propsData?: object };
     readonly $parent?: {
       $on(event: string, callback: () => void): void;
       $off(event: string, callback: () => void): void;
     };
-    $once(event: string, callback: () => void): void;
-    $watch<T>(read: () => T, publish: (next: T) => void): void;
+    $on(event: string, callback: () => void): void;
+    $watch<T>(read: () => T, publish: (next: T, prev: T) => void): void;
   },
   K extends keyof V & string,
 >(Vue: { observable<T extends object>(value: T): T }, vm: V, ...keys: K[]) {
-  const read = () => {
-    // Emitted presence checks use 'in'. Only supplied or normalized keys may be visible.
-    const next: Pick<V, K> = Object.create(null);
-    for (const key of keys) {
-      const value = vm[key];
-      if (value !== undefined || Object.hasOwn(vm.$options.propsData ?? {}, key)) next[key] = value;
-    }
-    return Object.freeze(next);
-  };
-  const frame = Vue.observable({ value: read(), patch: 0 });
+  const read = () => Object.freeze({ ...vm.$props }) as Readonly<Pick<V, K>>;
+  let raw = vm.$options.propsData ?? {};
+  const has = (key: K) => Object.hasOwn(raw, key);
+  const frame = Vue.observable({ value: read(), patch: 0, has });
   const parent = vm.$parent;
-  if (parent) {
-    const queue = () => frame.patch++;
-    const event = 'hook:beforeUpdate';
-    parent.$on(event, queue);
-    vm.$once('hook:beforeDestroy', () => parent.$off(event, queue));
-  }
+  const queue = () => frame.patch++;
+  parent?.$on('hook:beforeUpdate', queue);
+  vm.$on('hook:beforeDestroy', () => parent?.$off('hook:beforeUpdate', queue));
   vm.$watch(
     () => (frame.patch, read()),
-    (next) => {
-      const prev = frame.value;
-      if (keys.some((k) => !Object.is(prev[k], next[k]) || k in prev !== k in next))
+    (next, prev) => {
+      const props = vm.$options.propsData ?? {};
+      if (keys.some((k) => !Object.is(prev[k], next[k]) || has(k) !== Object.hasOwn(props, k))) {
+        raw = props;
         frame.value = next;
+      }
     }
   );
   return frame;

@@ -46,11 +46,7 @@ function createFallbackSource({ names }: VueHostState): VueFallbackSource {
 export function hasFallbackInput(state: VueHostState, name: string) {
   const camel = vueProp(name);
   if (state.legacy)
-    return f.createBinaryExpression(
-      f.createStringLiteral(camel),
-      ts.SyntaxKind.InKeyword,
-      state.inputSource
-    );
+    return call(member(id(state.frameName!), 'has'), [f.createStringLiteral(camel)]);
   const kebab = eventPropName(name, 'kebab-case');
   const keys = [...new Set([camel, kebab, name])].map((k) => f.createStringLiteral(k));
   const hasProp = id(state.imports.add('@proto.ui/compiler/support/values', 'hasVueProp'));
