@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import {
   createProtoProgram,
+  isTrustedRuntimeImplementationSource,
   locationOf,
   ProtoProjectError,
   type ProtoDiagnostic,
@@ -78,6 +79,12 @@ export interface UnitDiagnostic {
  * entry or symbolic link itself stood at the path (`lstat`). Empty when the path was not read. */
 export interface Seen {
   sha256?: string;
+  /** Runtime trust of the source tree that the frontend actually loaded. */
+  trustedRuntime?: boolean;
+  /** Following a link changed trust when the frontend opened the source. */
+  linkedRuntime?: true;
+  /** Target of a lexical file lookup at module resolution time. */
+  resolvedPath?: string;
   file?: boolean;
   directory?: boolean;
   present?: boolean;
@@ -127,7 +134,9 @@ export const OUTPUT_EXTENSIONS = Object.fromEntries(
   ])
 ) as Record<ProtoTarget, string>;
 
+type Program = ReturnType<typeof createProtoProgram>;
 type Component = Extract<ComponentProduction, { status: 'produced' }>['component'];
+type Paths = Pick<Compilation, 'inputs' | 'dependencies'>;
 
 async function sharedModules(
   project: Project,
@@ -181,7 +190,7 @@ function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
 function fromTarget(
   project: Project,
   target: ProtoTarget,
-  program: ReturnType<typeof createProtoProgram> | undefined,
+  program: Program | undefined,
   error: ComponentIRDiagnostic
 ): UnitDiagnostic {
   const span = error.source;
@@ -218,27 +227,52 @@ function fromTarget(
 }
 
 function closurePaths(
-  closure: Pick<ProtoSourceClosure, 'rootNames' | 'files' | 'resolutionFiles' | 'resolutionProbes'>
-): Pick<Compilation, 'inputs' | 'dependencies'> {
+  closure: Pick<ProtoSourceClosure, 'rootNames' | 'files' | 'resolutionFiles' | 'resolutionProbes'>,
+  program?: Program
+): Paths {
   const inputs = new Set<string>(closure.rootNames);
   const dependencies = new Map<string, Seen>();
   const at = (file: string): Seen => {
-    const seen = dependencies.get(file) ?? {};
-    dependencies.set(file, seen);
+    let seen = dependencies.get(file);
+    if (!seen) dependencies.set(file, (seen = {}));
     return seen;
   };
   for (const file of closure.rootNames) at(file);
-  for (const file of [...closure.files, ...closure.resolutionFiles]) {
+  for (const file of closure.files) {
+    inputs.add(file.path);
+    const seen = at(file.path);
+    seen.sha256 = file.sha256;
+    if (file.trustedRuntime !== undefined) {
+      seen.trustedRuntime = file.trustedRuntime;
+      seen.linkedRuntime = true;
+    } else {
+      const source = program?.getSourceFile(file.path);
+      if (source) seen.trustedRuntime = isTrustedRuntimeImplementationSource(source);
+    }
+  }
+  for (const file of closure.resolutionFiles) {
     inputs.add(file.path);
     at(file.path).sha256 = file.sha256;
   }
-  for (const probe of closure.resolutionProbes) at(probe.path)[probe.kind] = probe.exists;
+  for (const probe of closure.resolutionProbes) {
+    const seen = at(probe.path);
+    seen[probe.kind] = probe.exists;
+    if (probe.resolvedPath === undefined) continue;
+    seen.resolvedPath = probe.resolvedPath;
+    // An output must preserve both the package entry and the physical file we read.
+    if (
+      probe.path !== probe.resolvedPath &&
+      dependencies.get(probe.resolvedPath)?.sha256 !== undefined
+    ) {
+      inputs.add(probe.path);
+    }
+  }
   return { inputs: [...inputs], dependencies };
 }
 
 /** Without a Program there is no closure: the source and the configurations above it decide,
  * until a project error names what its lookup read. */
-function fallbackPaths(project: Project, unit: Unit): Pick<Compilation, 'inputs' | 'dependencies'> {
+function fallbackPaths(project: Project, unit: Unit): Paths {
   const dependencies = [unit.source];
   if (project.tsconfig) dependencies.push(project.tsconfig);
   else {
@@ -269,7 +303,7 @@ export async function compileUnit(
       exportName: unit.exportName,
       publicName: unit.name,
     });
-    paths = closurePaths(result.sourceClosure);
+    paths = closurePaths(result.sourceClosure, program);
     if (result.status === 'unavailable') {
       const diagnostics = result.diagnostics.map(fromFrontend);
       if (!diagnostics.length) {
@@ -477,7 +511,7 @@ export async function compileUnits(
           exportName: unit.exportName,
           publicName: unit.name,
         });
-        paths = closurePaths(result.sourceClosure);
+        paths = closurePaths(result.sourceClosure, program);
         if (result.status === 'unavailable') {
           // A sibling's source error marks the shared Program unavailable; retry this unit alone.
           results[index] = await compileUnit(project, unit, audit);
