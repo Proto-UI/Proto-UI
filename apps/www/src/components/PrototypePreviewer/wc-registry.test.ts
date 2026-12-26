@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { createSiteSearchComposition } from '../site-search-composition';
+import { createSiteSearchOwner } from '../site-search-owner';
 import { getPrototype } from './registry';
 import rowDemo from '../../content/docs/demo-base-selectable-row.demo';
 import {
@@ -66,6 +68,85 @@ describe('generated Previewer WC registry', () => {
       expect(isCompiledPreviewWc(id), id).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBeUndefined();
     }
+  });
+
+  it.each(['shadcn', 'brutalist', 'duostrap'] as const)(
+    'loads future %s Search rows without fetching compiled actions or result icons',
+    (family) => {
+      const root = document.createElement('div');
+      root.dataset.pagefindBundle = '/pagefind/';
+      root.dataset.searchCopy = JSON.stringify({
+        title: 'Search',
+        description: 'Find a page',
+        placeholder: 'Query',
+        hint: 'Type to search',
+        loading: 'Loading',
+        empty: 'No results',
+        error: 'Unavailable',
+        retry: 'Retry',
+        more: 'More',
+        close: 'Close',
+        count: '{count} results',
+      });
+      const owner = createSiteSearchOwner(root);
+      try {
+        const { demo } = createSiteSearchComposition({
+          family,
+          shadcnStyle: 'rhea',
+          session: owner.session,
+          copy: owner.copy,
+          isCurrent: () => true,
+          onFailure: owner.fail,
+          takeFocusRestore: () => null,
+          focusEpoch: () => 0,
+        });
+        const sources = previewPrototypeIds(demo.root, 'wc');
+        const authored = previewPrototypeIds(demo.root, 'vue');
+        for (const id of [`${family}-button`, 'lucide-arrow-right-icon']) {
+          expect(authored.has(id), id).toBe(true);
+          expect(sources.has(id), id).toBe(false);
+        }
+        expect(sources.has(`${family}-command-item`)).toBe(true);
+        expect(sources.has(`${family}-command-empty`)).toBe(true);
+        if (family === 'shadcn') expect(sources.has('shadcn-input-shell')).toBe(true);
+      } finally {
+        owner.dispose();
+      }
+    }
+  );
+
+  it('keeps possible Adapter owners and their descendants ready in either slot order', () => {
+    const grouped = [
+      'shadcn-button',
+      'base-checkbox-indicator',
+      'shadcn-input-shell',
+      'shadcn-style-scope',
+      'liquid-glass-toggle',
+      'base-field-checkbox',
+      'shadcn-command-input-wrapper',
+      'base-dialog-close',
+    ];
+    const slot = (prototypeIds: string[]): DemoNode => ({
+      kind: 'box',
+      ref: 'actions',
+      dynamicChildren: { prototypeIds },
+    });
+    for (const order of [grouped, [...grouped].reverse()]) {
+      expect(previewPrototypeIds(slot([...order, 'lucide-search-icon']), 'wc')).toEqual(
+        new Set(grouped)
+      );
+    }
+    const nested: DemoNode = {
+      kind: 'proto',
+      prototypeId: 'shadcn-dialog-trigger',
+      children: [slot(['shadcn-button'])],
+    };
+    expect(previewPrototypeIds(nested, 'wc')).toEqual(
+      new Set(['shadcn-dialog-trigger', 'shadcn-button'])
+    );
+    expect(previewPrototypeIds(slot(['liquid-glass-toggle']), 'wc')).toEqual(
+      new Set(['liquid-glass-toggle'])
+    );
   });
 
   it('acquires the entire owner for open Tabs slots and mutable material Lists', () => {
