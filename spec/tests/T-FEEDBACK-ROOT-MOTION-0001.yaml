@@ -40,6 +40,11 @@ cases:
       - C-FEEDBACK-ROOT-MOTION-0001-PULL
       - C-FEEDBACK-ROOT-MOTION-0001-LIGHT
     expectation: pull-and-light-at-the-holding-pointer-only
+  - id: T-FEEDBACK-ROOT-MOTION-0001-CASE-HOVER
+    title: Optional hover light follows the primary pointer and yields to contact
+    covers:
+      - C-FEEDBACK-ROOT-MOTION-0001-HOVER
+    expectation: local-light-without-contact-or-label-change
 implementations:
   - id: root-motion-touch-numbers
     kind: module-test
@@ -63,6 +68,7 @@ implementations:
     consumesCases:
       - T-FEEDBACK-ROOT-MOTION-0001-CASE-ROOT
       - T-FEEDBACK-ROOT-MOTION-0001-CASE-TOUCH
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-HOVER
   - id: root-motion-hosts
     kind: runtime-test
     status: passing

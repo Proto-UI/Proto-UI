@@ -13,7 +13,7 @@ criteria:
       en: Invoke asAlertDialog* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-ALERT-DIALOG-VISUAL
     text:
-      en: 'Root is semantic-only; Content is the governed functional material owner while open and Mask owns dimming. Sizes follow the iOS 26 alert: a 320px panel with 34px corners and no border, left-aligned text at 17/22 semibold and 15/20, and flat 48px grey capsules 16px from the edge (including the primary prominent action, with red text for destructive) that never carry glass. With the fine control profile they follow the macOS 26.7 alert: 260px wide with 26px corners, text at 13/16 with a bold title, and 28px capsules where prominent uses the accent blue fill while regular and destructive stay grey. The mask dims the page to 80 percent in light and 52 percent in dark. Commands have no hover recipe; pressing brightens the flat grey fill in light mode (matching Apple iOS 26.2 captures while maintaining >= 4.5:1 text contrast) and deepens it in dark mode. While held on the panel or on its commands, Content swells by 1.50 % as one rigid body, follows dragged pointers lightly (pull 0.45), and lights under the fingertip; reduced motion stops the swell while keeping non-motion touch light. Base keeps controlled open, dismissal and admission. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Root is semantic-only; Content is the governed functional material owner while open and Mask owns dimming. Sizes follow the iOS 26 alert: a 320px panel with 34px corners and no border, left-aligned text at 17/22 semibold and 15/20, and 48px capsules 16px from the edge. With the fine control profile the panel is 260px wide with 26px corners, text at 13/16 with a bold title and 28px capsules. The mask dims the page to 80 percent in light and 52 percent in dark. Enabled Cancel and Action request regular glass with pointer contact. Prominent uses blue on fine controls, destructive uses red. A local spot follows hover and strengthens with Button growth and pull on press, including on the opaque fallback. Labels retain 4.5:1 contrast. Increased contrast and forced colors replace light with an edge. Disabled commands have no glass or light. While held on the panel or on its commands, Content swells by 1.50 % as one rigid body, follows dragged pointers lightly (pull 0.45), and lights under the fingertip; reduced motion stops the swell while keeping non-motion touch light. Base keeps controlled open, dismissal and admission. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-ALERT-DIALOG-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -25,6 +25,8 @@ dependsOn:
     - C-AS-HOOK-0001
     - C-RULE-INTENT-FEEDBACK-STYLE-0001
     - C-FEEDBACK-MATERIAL-0001
+    - id: C-FEEDBACK-ROOT-MOTION-0001
+      since: 0.4.0-alpha.0
     - C-RULE-INTENT-FEEDBACK-MATERIAL-0001
 inherits:
   prototypes:
@@ -38,6 +40,9 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Give Cancel and Action a local pointer light and Button press feedback while preserving the held panel.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Alert Dialog projection cataloged as a draft family projection over the implemented source slice.

@@ -82,10 +82,24 @@ it('AlertDialogContent swells and glows as one body when holding the panel or it
   expect(size()).toBe('');
   expect(content.hasAttribute('data-touch-light')).toBe(false);
 
+  for (const button of [cancel, action]) {
+    point(button, 'pointerenter', { clientX: 8, clientY: 10 });
+    await settle();
+    expect(button.hasAttribute('data-touch-light')).toBe(true);
+    expect(content.hasAttribute('data-touch-light')).toBe(false);
+    expect(button.getExposes().pressed.get()).toBe(false);
+    point(button, 'pointerleave');
+    await settle();
+    expect(button.hasAttribute('data-touch-light')).toBe(false);
+  }
+
   // Holding the inner action button swells and lights the enclosing glass panel.
   point(action, 'pointerdown', { clientX: 200, clientY: 200 });
   await vi.waitFor(() => expect(Number(size())).toBeGreaterThan(1.013));
   expect(content.hasAttribute('data-touch-light')).toBe(true);
+
+  expect(action.hasAttribute('data-touch-light')).toBe(true);
+  expect(cancel.hasAttribute('data-touch-light')).toBe(false);
 
   // Dragging off the button keeps the panel swollen and lit until pointerup.
   action.dispatchEvent(new PointerEvent('pointerleave', { pointerId: 1 }));
@@ -201,5 +215,7 @@ it('DialogContent swells and glows when holding DialogClose and respects reduced
   await settle();
   expect(Number(contentR.style.getPropertyValue('scale') || '1')).toBeLessThan(1.001);
   expect(contentR.hasAttribute('data-touch-light')).toBe(true);
+  expect(closeR.hasAttribute('data-touch-light')).toBe(true);
+  expect(Number(closeR.style.scale || '1')).toBe(1);
   point(closeR, 'pointerup', { clientX: 120, clientY: 120 });
 });

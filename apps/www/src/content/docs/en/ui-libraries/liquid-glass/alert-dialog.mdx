@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Alert Dialog interrupts the user for important or destructive confirmations. The panel has the sizes of the iOS 26 alert: 320 px wide, 34 px corners, left-aligned text and flat 48 px capsules. Where the main input is a pointer it takes the sizes of the macOS alert: 260 px wide, 26 px corners and 28 px capsules. It focuses `Cancel` first and prevents outside-click dismissal.
+Liquid Glass Alert Dialog interrupts the user for important or destructive confirmations. The panel has the sizes of the iOS 26 alert: 320 px wide, 34 px corners, left-aligned text and 48 px capsules. Where the main input is a pointer it takes the sizes of the macOS alert: 260 px wide, 26 px corners and 28 px capsules. It focuses `Cancel` first and prevents outside-click dismissal.
 
 ## Preview
 
@@ -37,7 +37,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ### Material & Layering
 
 - **One sheet of glass**: `Content` is glass while it is open, with an opaque fill as its fallback. The glass draws edge and shadow, so there is no border. `Mask` dims the page to 80 % in light and 52 % in dark.
-- **Flat commands**: `Cancel` and `Action` never carry glass. On touch (iOS), every alert button — including `prominent` — uses the same quiet grey fill, with red text for `destructive`. On pointer (macOS, `fine` control profile), `prominent` fills the primary action with blue while `Cancel`, `regular`, and `destructive` stay grey. Commands do not change on hover and brighten while pressed in both light and dark modes.
+- `Cancel` and `Action` request glass and show a soft spot under the pointer even on the opaque fallback. Pressing brightens the spot and applies Button’s spring response. Increased contrast and forced colors turn the spot off. `prominent` uses blue with a fine pointer and a neutral fill on touch. `destructive` uses red in both profiles.
 - **Held panel feel**: Holding `Content` or any `Cancel`/`Action` command swells the whole glass panel by 1.50 % as one rigid body, follows a dragged pointer lightly (pull 0.45), and lights under the fingertip. Reduced motion stops the swell and pull while keeping touch light.
 - **Accessibility fallbacks**: Pass `material="opaque"` to opt out explicitly; reduced-transparency and high-contrast preferences fall back automatically to the style-owned opaque palette. Increased contrast and forced colors add a line around panel and commands.
 

@@ -13,7 +13,7 @@ criteria:
       en: 'Invoke asDrawer{Root,Trigger,Mask,Content,Title,Description,Close,Handle,Header,Footer}() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.'
   - id: P-LIQUID-GLASS-DRAWER-VISUAL
     text:
-      en: 'Content is the governed functional material owner along its edge; edge-specific paint consumes the established handle/edge helper while Base keeps open, admission, presence and scroll ownership. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Content is the governed functional material owner along its edge; edge-specific paint consumes the established handle/edge helper while Base keeps open, admission, presence and scroll ownership. Enabled Close requests regular glass with pointer contact. Its spot follows hover and strengthens with Button growth and pull on press, including on the opaque fallback. Increased contrast and forced colors replace light with an edge. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-DRAWER-EXTENSION
     text:
       en: P-BASE-DRAWER-SCROLL and P-BASE-DRAWER-ACCEPTED-SIDE are helper/boundary definitions consumed by Content and presentation, not manufactured family parts; they are intentionally uncataloged as standalone entities.
@@ -32,6 +32,8 @@ dependsOn:
     - C-AS-HOOK-0001
     - C-RULE-INTENT-FEEDBACK-STYLE-0001
     - C-FEEDBACK-MATERIAL-0001
+    - id: C-FEEDBACK-ROOT-MOTION-0001
+      since: 0.4.0-alpha.0
     - C-RULE-INTENT-FEEDBACK-MATERIAL-0001
 inherits:
   prototypes:
@@ -47,6 +49,9 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Give Close the same pointer light and press feedback as Dialog Close.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Also grow the held sheet when pressing DrawerHandle and release on press.cancel.

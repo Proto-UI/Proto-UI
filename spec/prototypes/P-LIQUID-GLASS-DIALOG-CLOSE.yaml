@@ -13,7 +13,7 @@ criteria:
       en: Invoke asDialogClose() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-DIALOG-CLOSE-VISUAL
     text:
-      en: 'Close is a flat 48px capsule inside the glass, with a 17/22 medium label, a brighter fill while pressed in both light and dark modes (matching Apple press highlight on glass), no hover recipe and a disabled pair, and requests close only; no whole-host opacity. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Close requests close only. Its 48px capsule has a 17/22 medium label. Enabled commands request regular glass with pointer contact and a style tint for prominent blue or destructive red. A local spot follows hover and strengthens with Button growth and pull on press, including on the opaque fallback. Enabled labels retain 4.5:1 contrast. Increased contrast and forced colors replace light with an edge. Disabled commands have no glass or light. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-DIALOG-CLOSE-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -24,6 +24,10 @@ dependsOn:
   contracts:
     - C-AS-HOOK-0001
     - C-RULE-INTENT-FEEDBACK-STYLE-0001
+    - C-FEEDBACK-MATERIAL-0001
+    - C-RULE-INTENT-FEEDBACK-MATERIAL-0001
+    - id: C-FEEDBACK-ROOT-MOTION-0001
+      since: 0.4.0-alpha.0
 inherits:
   prototypes:
     - P-BASE-DIALOG-CLOSE
@@ -36,6 +40,9 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Use tinted regular glass and a local pointer light with Button press feedback.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Dialog Close Dialog projection cataloged as a draft family projection over the implemented source slice.

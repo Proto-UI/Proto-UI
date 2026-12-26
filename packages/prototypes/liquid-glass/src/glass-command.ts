@@ -8,7 +8,7 @@ import {
 import { FINE_SIZES } from './button-sizes';
 import { pointerForm } from './control-profile';
 import { HELD_GROWTH, PRESS, RELEASE } from './held-button';
-import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS } from './interactive-surface';
+import { COMMAND_DISABLED, COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS } from './interactive-surface';
 import {
   EDGE,
   FILL_DESTRUCTIVE,
@@ -21,8 +21,8 @@ import {
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
   FILL_REGULAR,
-  FLAT_COMMAND,
-  FLAT_COMMAND_FINE,
+  PANEL_COMMAND,
+  PANEL_COMMAND_FINE,
   GLASS_COMMAND,
 } from './overlay-surface';
 
@@ -188,15 +188,115 @@ export function setupGlassCommand(
   });
 }
 
-/** A flat button on a panel. Glass never lies on glass, so a press brightens its fill towards white. */
+/** 面板内的操作沿用 Base 的 pressed 和 disabled 状态，面板继续独立处理整体微膨。 */
+export function setupPanelCommand(
+  def: DefHandle<any, any>,
+  { pressed, disabled, focusVisible }: CommandState,
+  {
+    prop,
+    roles = ['regular', 'prominent'],
+    alert = false,
+  }: {
+    prop?: 'prominence' | 'variant';
+    roles?: readonly CommandRole[];
+    alert?: boolean;
+  }
+): void {
+  // 白色面板上的透明玻璃没有提亮空间。中性着色给光斑留出可见的亮度差。
+  def.feedback.style.use(tw(PANEL_COMMAND, 'bg-border text-foreground'));
+  pointerForm(def, PANEL_COMMAND_FINE);
+  if (prop) {
+    def.props.define({ [prop]: { type: 'enum', empty: 'fallback', options: [...roles] } });
+    def.props.setDefaults({ [prop]: alert ? 'prominent' : 'regular' });
+    for (const role of roles) {
+      if (role === 'regular') continue;
+      const when = (w: Condition) => {
+        const selected = w.prop(prop).eq(role);
+        return alert && role === 'prominent'
+          ? w.all(selected, w.meta('preference.controlProfile').eq('fine'))
+          : selected;
+      };
+      const fill = role === 'prominent' ? 'bg-primary text-black' : 'bg-destructive text-black';
+      def.rule({ when, intent: (i) => i.feedback.style.use(tw(fill)) });
+      def.rule({
+        when: (w) => w.all(when(w), w.meta('preference.contrast').eq('more')),
+        intent: (i) => i.feedback.style.use(tw(GLASS[role].strong)),
+      });
+    }
+  }
+  setupEdge(def);
+  def.rule({
+    when: (w) => w.state(focusVisible).eq(true),
+    intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
+  });
+  def.rule({
+    when: (w) => w.state(disabled).eq(true),
+    intent: (i) =>
+      i.feedback.style.use(
+        tw(alert ? COMMAND_DISABLED : COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED)
+      ),
+  });
+  def.feedback.material.declare({
+    version: 2,
+    shape: { kind: 'rounded-rect', geometry: 'style' },
+    source: { kind: 'in-app-backdrop' },
+    fallback: { fill: 'style', foreground: 'style' },
+  });
+  for (const down of [false, true]) {
+    def.rule({
+      when: (w) => w.all(w.state(disabled).eq(false), w.state(pressed).eq(down)),
+      intent: (i) =>
+        i.feedback.material.use({
+          intent: 'liquid-glass',
+          variant: 'regular',
+          tint: 'style-fill',
+          deformation: { kind: 'press', phase: down ? 'pressed' : 'rest', contact: 'pointer' },
+        }),
+    });
+  }
+
+  const move = def.feedback.motion.declareRoot();
+  let refresh = () => {};
+  def.meta?.subscribe(
+    ['preference.reducedMotion', 'preference.contrast', 'preference.forcedColors'],
+    () => refresh()
+  );
+  def.lifecycle.onCreated((run) => {
+    refresh = () => {
+      const enabled = !disabled.get();
+      const held = enabled && pressed.get();
+      const lit =
+        enabled &&
+        run.meta?.get('preference.contrast') !== 'more' &&
+        run.meta?.get('preference.forcedColors') !== 'active';
+      move({
+        grow:
+          held && run.meta?.get('preference.reducedMotion') === 'no-preference' ? HELD_GROWTH : 0,
+        ...(held ? PRESS : RELEASE),
+        pull: held ? 1 : 0,
+        light: lit && held ? 0.7 : 0,
+        hoverLight: lit ? 0.4 : 0,
+      });
+    };
+    refresh();
+  });
+  def.lifecycle.onMounted(() => refresh());
+  for (const state of [pressed, disabled]) {
+    state.watch((_run, event) => {
+      if (event.type === 'next') refresh();
+    });
+  }
+}
+
+/** Popover 仍使用平面按钮。 */
 export function setupFlatCommand(
   def: DefHandle<any, any>,
   { pressed, disabled, focusVisible }: CommandState,
   prop: 'prominence' | 'variant',
   roles: readonly CommandRole[] = ['regular', 'prominent']
 ): void {
-  def.feedback.style.use(tw(FLAT_COMMAND));
-  pointerForm(def, FLAT_COMMAND_FINE);
+  def.feedback.style.use(tw(PANEL_COMMAND));
+  pointerForm(def, PANEL_COMMAND_FINE);
   setupRole(def, prop, roles, FLAT);
   for (const role of roles)
     def.rule({
