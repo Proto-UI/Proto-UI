@@ -600,21 +600,58 @@ class TokenTheme extends InheritedWidget {
 }
 
 class TokenStyle extends StatelessWidget {
-  const TokenStyle({super.key, required this.tokens, required this.child});
+  const TokenStyle({
+    super.key,
+    required this.tokens,
+    this.motionRoot = false,
+    required this.child,
+  });
   final List<String> tokens;
+  final bool motionRoot;
   final Widget child;
+
   @override
-  Widget build(BuildContext c) {
-    final theme = TokenTheme.maybeOf(c);
-    final animated = theme?.animated;
-    if (animated == null) return theme?.style?.call(tokens, child) ?? child;
-    final still = MediaQuery.maybeDisableAnimationsOf(c) ?? false;
-    return animated(
-      tokens,
-      still ? TokenTransition.none : TokenTransition.of(tokens),
-      child,
+  Widget build(BuildContext c) =>
+      _styleTokens(c, tokens, child, motionRoot: motionRoot);
+}
+
+Widget _styleTokens(
+  BuildContext c,
+  List<String> tokens,
+  Widget child, {
+  required bool motionRoot,
+  Widget Function(Widget)? decorate,
+}) {
+  final theme = TokenTheme.maybeOf(c);
+  final animated = theme?.animated;
+  final fading =
+      motionRoot &&
+      (c.dependOnInheritedWidgetOfExactType<_MotionScope>()?.fading ?? false);
+  Widget resolve(List<String> active) => animated == null
+      ? theme?.style?.call(active, child) ?? child
+      : animated(
+          active,
+          MediaQuery.maybeDisableAnimationsOf(c) ?? false
+              ? TokenTransition.none
+              : TokenTransition.of(active),
+          child,
+        );
+  final styled = resolve(tokens);
+  // 只接管主题添加的根透明度，原有子节点和它自己的透明度不变。
+  if (motionRoot && styled is Opacity && !identical(styled, child)) {
+    final content = styled.child;
+    return Opacity(
+      key: styled.key,
+      opacity: fading ? 1 : styled.opacity,
+      alwaysIncludeSemantics: styled.alwaysIncludeSemantics,
+      child: content == null || decorate == null ? content : decorate(content),
     );
   }
+  // 将透明度嵌入其他装饰的主题也应收到去掉根透明度的样式。
+  final active = fading && tokens.any((token) => token.startsWith("opacity-"))
+      ? resolve(tokens.where((token) => !token.startsWith("opacity-")).toList())
+      : styled;
+  return decorate?.call(active) ?? active;
 }
 
 /// The transition that style tokens declare. As in CSS, a later token replaces
@@ -1194,15 +1231,12 @@ final class ProtoRootMotion extends StatefulWidget {
     this.light = 0,
     this.opacity = 1,
     this.present = true,
-    this.tokens,
-    this.surfaceLight = false,
     required this.child,
   });
 
   final double response, damping, scale, light, opacity;
   final double? grow, growAcross, pull;
-  final bool present, surfaceLight;
-  final List<String>? tokens;
+  final bool present;
   final Widget child;
 
   @override
@@ -1263,31 +1297,38 @@ final class _SpringValue {
   }
 }
 
-// 首帧就用子树的真实布局尺寸换算增长量，避免用父约束或延后一帧测量。
-final class _Growth extends SingleChildRenderObjectWidget {
-  const _Growth(this.growth, Widget child) : super(child: child);
-  final (double, double?) growth;
+// 所有运动只改变绘制矩阵。布局、命中和语义树始终使用原来的坐标。
+typedef _MotionFrame = ({
+  double scale,
+  double? grow,
+  double? across,
+  Offset pull,
+});
+
+final class _PaintMotion extends SingleChildRenderObjectWidget {
+  const _PaintMotion({required this.frame, required super.child});
+  final _MotionFrame frame;
 
   @override
-  _GrowthBox createRenderObject(BuildContext context) => _GrowthBox(growth);
+  _MotionBox createRenderObject(BuildContext context) => _MotionBox(frame);
 
   @override
-  void updateRenderObject(BuildContext context, _GrowthBox renderObject) =>
-      renderObject.update(growth);
+  void updateRenderObject(BuildContext context, _MotionBox renderObject) =>
+      renderObject.update(frame);
 }
 
-final class _GrowthBox extends RenderTransform {
-  _GrowthBox(this.growth)
+final class _MotionBox extends RenderTransform {
+  _MotionBox(this.frame)
     : super(
         transform: Matrix4.identity(),
         alignment: Alignment.center,
         transformHitTests: false,
       );
-  (double, double?) growth;
+  _MotionFrame frame;
 
-  void update((double, double?) next) {
-    if (growth == next) return;
-    growth = next;
+  void update(_MotionFrame next) {
+    if (frame == next) return;
+    frame = next;
     if (hasSize) _resolve();
   }
 
@@ -1297,19 +1338,30 @@ final class _GrowthBox extends RenderTransform {
     _resolve();
   }
 
+  // RenderTransform.paint 仍会应用矩阵，语义节点和 localToGlobal 则保留布局坐标。
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {}
+
   void _resolve() {
-    final along = size.isEmpty ? 1.0 : 1 + growth.$1 / size.longestSide;
-    final across = size.isEmpty || growth.$2 == null
-        ? along
-        : 1 + growth.$2! / size.shortestSide;
-    final wide = size.width >= size.height;
-    transform = along < 0 || across < 0 || !along.isFinite || !across.isFinite
-        ? Matrix4.identity()
-        : Matrix4.diagonal3Values(
-            wide ? along : across,
-            wide ? across : along,
-            1,
-          );
+    var x = frame.scale, y = frame.scale;
+    if (frame.grow != null && !size.isEmpty) {
+      final along = 1 + frame.grow! / size.longestSide;
+      final across = frame.across == null
+          ? along
+          : 1 + frame.across! / size.shortestSide;
+      if (along >= 0 && across >= 0 && along.isFinite && across.isFinite) {
+        final wide = size.width >= size.height;
+        x = wide ? along : across;
+        y = wide ? across : along;
+      }
+    }
+    double stretch(double value, double side) =>
+        side > 0 ? 1 + value.abs() / side : 1;
+    final pull = frame.pull;
+    final ratio =
+        stretch(pull.dx, size.width * x) / stretch(pull.dy, size.height * y);
+    transform = Matrix4.diagonal3Values(x * ratio, y / ratio, 1)
+      ..setTranslationRaw(pull.dx, pull.dy, 0);
   }
 }
 
@@ -1477,46 +1529,14 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
   @override
   Widget build(BuildContext context) {
     if (!_retained) return const SizedBox.shrink();
-    final scale = widget.grow == null ? math.max(0.0, _size.value) : 1.0;
-    final pull = Offset(_x.value, _y.value);
-    double stretch(double value, double side) =>
-        side > 0 ? 1 + value.abs() / side : 1;
-    final growth = widget.grow == null || _box.isEmpty
-        ? 0.0
-        : _size.value / _box.longestSide;
-    final across = widget.growAcross == null || _box.isEmpty
-        ? growth
-        : _across.value / _box.shortestSide;
-    final wide = _box.width >= _box.height;
-    final stretchRatio =
-        stretch(pull.dx, _box.width * (scale + (wide ? growth : across))) /
-        stretch(pull.dy, _box.height * (scale + (wide ? across : growth)));
+    final opacity = _share(_fade.value);
     final lit = _pointer != null && widget.light > 0 && !_contrast;
-    final tokens = widget.tokens;
-    final surface = lit && tokens != null
-        ? TokenTheme.maybeOf(context)?.surface?.call(tokens)
-        : null;
-    final light = lit ? (at: _at, level: _share(widget.light)) : null;
-    Widget child = widget.surfaceLight
-        ? _ContactLight(light: light, child: widget.child)
-        : CustomPaint(
-            foregroundPainter: light == null
-                ? null
-                : _TouchLight(
-                    light,
-                    surface,
-                    false,
-                    MediaQuery.maybePlatformBrightnessOf(context) ==
-                        Brightness.dark,
-                  ),
-            child: widget.child,
-          );
-    if (widget.grow != null) {
-      child = _Growth((
-        _size.value,
-        widget.growAcross == null ? null : _across.value,
-      ), child);
-    }
+    final frame = (
+      scale: widget.grow == null ? math.max(0.0, _size.value) : 1.0,
+      grow: widget.grow == null ? null : _size.value,
+      across: widget.growAcross == null ? null : _across.value,
+      pull: Offset(_x.value, _y.value),
+    );
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (event) {
@@ -1542,17 +1562,15 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
       onPointerUp: _release,
       onPointerCancel: _release,
       child: Opacity(
-        opacity: _share(_fade.value),
+        opacity: opacity,
         alwaysIncludeSemantics: true,
-        child: Transform(
-          alignment: Alignment.center,
-          transformHitTests: false,
-          transform: Matrix4.diagonal3Values(
-            scale * stretchRatio,
-            scale / stretchRatio,
-            1,
-          )..setTranslationRaw(pull.dx, pull.dy, 0),
-          child: child,
+        child: _PaintMotion(
+          frame: frame,
+          child: _MotionScope(
+            fading: opacity < 1,
+            light: lit ? (at: _at, level: _share(widget.light)) : null,
+            child: widget.child,
+          ),
         ),
       ),
     );
@@ -1561,48 +1579,75 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
 
 typedef _Light = ({Offset at, double level});
 
-// 只有填充与内容分开的表面需要把触点传给内层。嵌套部件各自持有自己的触点。
-final class _ContactLight extends InheritedWidget {
-  const _ContactLight({required this.light, required super.child});
+final class _MotionScope extends InheritedWidget {
+  const _MotionScope({
+    required this.fading,
+    required this.light,
+    required super.child,
+  });
+  final bool fading;
   final _Light? light;
 
   @override
-  bool updateShouldNotify(_ContactLight oldWidget) => oldWidget.light != light;
+  bool updateShouldNotify(_MotionScope oldWidget) =>
+      oldWidget.light != light || oldWidget.fading != fading;
 }
 
 final class ProtoSurfaceLight extends StatelessWidget {
   const ProtoSurfaceLight({
     super.key,
-    required this.surface,
-    this.foreground = false,
+    this.surface,
+    this.tokens,
     this.tinted = false,
     required this.child,
   });
   final TokenSurface? surface;
-  final bool foreground, tinted;
+  final List<String>? tokens;
+  final bool tinted;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final light = context
-        .dependOnInheritedWidgetOfExactType<_ContactLight>()
+        .dependOnInheritedWidgetOfExactType<_MotionScope>()
         ?.light;
+    final style = tokens;
+    final resolved =
+        surface ??
+        (style == null
+            ? null
+            : TokenTheme.maybeOf(context)?.surface?.call(style));
     final dark =
-        (surface?.scheme ?? MediaQuery.maybePlatformBrightnessOf(context)) ==
+        (resolved?.scheme ?? MediaQuery.maybePlatformBrightnessOf(context)) ==
         Brightness.dark;
-    final paint = light == null
-        ? null
-        : _TouchLight(light, surface, tinted, dark);
-    return CustomPaint(
-      painter: foreground ? null : paint,
-      foregroundPainter: foreground ? paint : null,
-      child: foreground
-          ? child
-          : Opacity(
-              opacity: dark ? 1 : 1 - 0.25 * (light?.level ?? 0),
-              child: child,
-            ),
+    Widget layer(Widget content) => CustomPaint(
+      painter: light == null
+          ? null
+          : _TouchLight(light, resolved, tinted, dark),
+      child: Opacity(
+        opacity: dark ? 1 : 1 - 0.25 * (light?.level ?? 0),
+        child: content,
+      ),
     );
+    // 玻璃已有独立的填充层。普通根有表面数据时，以完整盒子绘制背景和光斑。
+    if (style == null) return layer(child);
+    if (resolved?.fill != null) {
+      return _styleTokens(
+        context,
+        resolved!.contentTokens,
+        child,
+        motionRoot: true,
+        decorate: (styled) => DecoratedBox(
+          decoration: BoxDecoration(
+            color: resolved.fill,
+            borderRadius: BorderRadius.circular(resolved.radius),
+          ),
+          child: layer(styled),
+        ),
+      );
+    }
+    // 未提供表面解析器时，由主题包住光斑和内容，保留主题自己的填充。
+    return TokenStyle(tokens: style, motionRoot: true, child: layer(child));
   }
 }
 

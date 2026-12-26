@@ -333,7 +333,6 @@ function applyFlutterCapabilityWrapper(
       ]);
       break;
     case 'presence':
-      if (cap.policies?.until === 'motion') break;
       if (cap.mode === 'immediate') {
         state.tree = {
           kind: 'cond',
@@ -343,6 +342,7 @@ function applyFlutterCapabilityWrapper(
         };
         break;
       }
+      if (cap.mode === 'transition' && cap.policies?.until === 'motion') break;
       state.tree = call(name(host.support('ProtoPresenceTransition')), [
         named('present', capInputExpr(lowered, cap, 'present') ?? { kind: 'bool', value: true }),
         named(

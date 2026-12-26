@@ -557,10 +557,10 @@ Widget styleBox(List<String> tokens, Widget child) {
   );
 }
 
-TokenSurface surfaceFor(List<String> tokens) => TokenSurface(
+TokenSurface surfaceFor(List<String> tokens, {bool dark = false}) => TokenSurface(
   fill: fillFor(tokens),
   radius: radiusFor(tokens),
-  scheme: Brightness.light,
+  scheme: dark ? Brightness.dark : Brightness.light,
   contentTokens: contentTokens(tokens),
 );
 
@@ -574,6 +574,7 @@ void main() {
     bool contrast = false,
     bool withSurface = true,
     bool withTheme = true,
+    bool dark = false,
   }) {
     Widget scoped = Stack(
       children: [
@@ -584,7 +585,7 @@ void main() {
     if (withTheme)
       scoped = TokenTheme(
         style: styleBox,
-        surface: withSurface ? surfaceFor : null,
+        surface: withSurface ? (tokens) => surfaceFor(tokens, dark: dark) : null,
         child: scoped,
       );
     final scene = RepaintBoundary(
@@ -592,7 +593,7 @@ void main() {
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: MediaQuery(
-          data: MediaQueryData(highContrast: contrast),
+          data: MediaQueryData(highContrast: contrast, platformBrightness: dark ? Brightness.dark : Brightness.light),
           child: BackdropGroup(
             child: ProtoGlassPreferences(reducedTransparency: reduced, child: scoped),
           ),
@@ -654,6 +655,30 @@ void main() {
     await tester.pump();
     expect(find.byType(ProtoGlass), findsOneWidget);
     expect(near(await sample(tester, probePoint(tester)), fallbackFill), isTrue);
+  });
+
+  testWidgets('plain material lights the fill beneath opaque content', (tester) async {
+    view(tester);
+    const ink = Color(0xFF220000);
+    const mark = SizedBox(width: 44, height: 20, child: Align(alignment: Alignment.centerLeft,
+      child: ColoredBox(color: ink, child: SizedBox(width: 22, height: 20))));
+    for (final resolved in [true, false]) {
+      await tester.pumpWidget(app(const Part(material: 'opaque', child: mark),
+        withSurface: resolved, dark: true));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProtoGlass), findsNothing);
+      final center = tester.getCenter(find.byWidget(mark));
+      final label = center - const Offset(6, 0);
+      final background = center + const Offset(6, 0);
+      expect(near(await sample(tester, label), ink), isTrue);
+      final rest = await sample(tester, background);
+      final gesture = await tester.startGesture(center);
+      await tester.pump();
+      expect((await sample(tester, background)).r, greaterThan(rest.r));
+      expect(near(await sample(tester, label), ink), isTrue);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('tint and press candidates select on the lowered ProtoGlass', (tester) async {

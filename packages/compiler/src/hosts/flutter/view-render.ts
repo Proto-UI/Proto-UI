@@ -105,7 +105,9 @@ export function createFlutterViewRenderer(
   const { admitted, bodiesById, topNames, fw, shrink } = ctx.lib;
   const motion = ctx.capOf('motion');
   const hasTouchLight = motion?.inputs.some((input) => input.name === 'light');
-  const surfaceLight = hasTouchLight && ctx.capOf('material') && ctx.capOf('material-rule');
+  const motionStyle: Arg[] = motion?.inputs.some((input) => input.name === 'opacity')
+    ? [named('motionRoot', { kind: 'bool', value: true })]
+    : [];
   /** The widget under the tokens of its node and of the rules that hold. */
   const styleTokens = (
     style: string | undefined,
@@ -154,11 +156,21 @@ export function createFlutterViewRenderer(
   const styledWidget = (
     style: string | undefined,
     rules: readonly CapabilityUse[],
-    child: Expr
+    child: Expr,
+    root = false
   ): Expr => {
     const tokens = styleTokens(style, rules);
+    if (root && hasTouchLight)
+      return call(name(host.support('ProtoSurfaceLight')), [
+        ...(tokens ? [named('tokens', tokens)] : []),
+        named('child', child),
+      ]);
     return tokens
-      ? call(name(host.support('TokenStyle')), [named('tokens', tokens), named('child', child)])
+      ? call(name(host.support('TokenStyle')), [
+          named('tokens', tokens),
+          ...(root ? motionStyle : []),
+          named('child', child),
+        ])
       : child;
   };
   /**
@@ -223,21 +235,19 @@ export function createFlutterViewRenderer(
       args.push(named('pressed', orAll(pressed)));
       if (hasTouchLight) args.push(named('motionLight', { kind: 'bool', value: true }));
     }
-    const lightLayer = (child: Expr, foreground: boolean) =>
-      surfaceLight
-        ? call(support('ProtoSurfaceLight'), [
-            named('surface', name('puiGlassSurface')),
-            ...(foreground ? [named('foreground', { kind: 'bool' as const, value: true })] : []),
-            ...(!foreground && tinted.length ? [named('tinted', orAll(tinted))] : []),
-            named('child', child),
-          ])
-        : child;
     const content = call(support('TokenStyle'), [
       named('tokens', member(name('puiGlassSurface'), 'contentTokens')),
+      ...motionStyle,
       named('child', inner),
     ]);
-    args.push(named('child', lightLayer(content, false)));
-    const fallback = lightLayer(plain, true);
+    const lit = hasTouchLight
+      ? call(support('ProtoSurfaceLight'), [
+          named('surface', name('puiGlassSurface')),
+          ...(tinted.length ? [named('tinted', orAll(tinted))] : []),
+          named('child', content),
+        ])
+      : content;
+    args.push(named('child', lit));
     const body: Stmt[] = [
       {
         kind: 'final',
@@ -263,7 +273,7 @@ export function createFlutterViewRenderer(
           bin('==', name('puiGlassSurface'), { kind: 'null' }),
           bin('==', name('puiGlassFill'), { kind: 'null' })
         ),
-        then: [{ kind: 'return', value: fallback }],
+        then: [{ kind: 'return', value: plain }],
       },
       {
         kind: 'final',
@@ -281,7 +291,7 @@ export function createFlutterViewRenderer(
       {
         kind: 'if',
         cond: bin('!=', member(name('puiGlassMatches'), 'length'), { kind: 'int', value: 1 }),
-        then: [{ kind: 'return', value: fallback }],
+        then: [{ kind: 'return', value: plain }],
       },
       { kind: 'return', value: call(name('ProtoGlass'), args) },
     ];
@@ -319,7 +329,7 @@ export function createFlutterViewRenderer(
     if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
     const rules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
     if (node.tag === 'native-control')
-      return styledWidget(node.style, rules, renderNativeControlNode(ctx, node));
+      return styledWidget(node.style, rules, renderNativeControlNode(ctx, node), root);
     const restyled = styled || Boolean(node.style) || rules.length > 0;
     const flex = (tag: string) => (tag === 'div' || tag === 'section' ? 'Column' : 'Row');
     const collectItems = (child: ViewNode, cond: Expr | undefined): Expr[] => {
@@ -378,9 +388,9 @@ export function createFlutterViewRenderer(
         type: { name: 'String' },
         items: [],
       };
-      w = materialWidget(matRules, tokens, w, styledWidget(node.style, rules, w));
+      w = materialWidget(matRules, tokens, w, styledWidget(node.style, rules, w, root));
     } else {
-      w = styledWidget(node.style, rules, w);
+      w = styledWidget(node.style, rules, w, root);
     }
     if (root && controlLabel) {
       const disabled = node.disabled
@@ -433,16 +443,12 @@ export function createFlutterViewRenderer(
     if (!root || !motion) return tree;
     const args: Arg[] = motion.inputs.map(({ name, fn }) => named(name, lowered.value(fn)));
     const presence = ctx.capOf('presence');
-    if (presence?.policies?.until === 'motion')
+    if (presence?.mode === 'transition' && presence.policies?.until === 'motion')
       args.push(named('present', capInputExpr(lowered, presence, 'present')!));
-    if (surfaceLight) args.push(named('surfaceLight', { kind: 'bool', value: true }));
-    else if (node.kind === 'element' && hasTouchLight) {
-      const tokens = styleTokens(
-        node.style,
-        body.capabilities.filter((cap) => cap.kind === 'style-rule')
-      );
-      if (tokens) args.push(named('tokens', tokens));
-    }
-    return call(name(host.support('ProtoRootMotion')), [...args, named('child', tree)]);
+    const child =
+      node.kind !== 'element' && hasTouchLight
+        ? call(name(host.support('ProtoSurfaceLight')), [named('child', tree)])
+        : tree;
+    return call(name(host.support('ProtoRootMotion')), [...args, named('child', child)]);
   };
 }
