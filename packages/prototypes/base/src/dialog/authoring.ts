@@ -1,39 +1,20 @@
-import { createAnatomyFamily, type AnatomyFamily } from '@proto.ui/core/authoring';
+import { defineAsHook, type AsHook } from '@proto.ui/core/authoring';
+import { setupDialogCommand, type DialogCommand } from './command';
 
-// P-BASE-DIALOG-ANATOMY
-export const DIALOG_FAMILY = createAnatomyFamily('base-dialog', {
-  roles: {
-    root: {},
-    trigger: {},
-    mask: {},
-    content: {},
-    title: {},
-    description: {},
-    header: {},
-    footer: {},
-    close: {},
+export { DIALOG_CONTEXT, DIALOG_FAMILY, type DialogFamily } from './command';
+
+// P-BASE-DIALOG-TRIGGER-AUTHORING-ENTRIES
+export const asDialogTrigger: AsHook<DialogCommand> = defineAsHook<DialogCommand>({
+  name: 'as-dialog-trigger',
+  setup(def) {
+    return setupDialogCommand(def, 'trigger');
   },
-  cardinality: {
-    root: { min: 1, max: 1 },
-    trigger: { min: 0, max: 100 },
-    mask: { min: 0, max: 1 },
-    content: { min: 0, max: 1 },
-    title: { min: 0, max: 1 },
-    description: { min: 0, max: 1 },
-    header: { min: 0, max: 1 },
-    footer: { min: 0, max: 1 },
-    close: { min: 0, max: 100 },
-  },
-  relations: [
-    { kind: 'contains', parent: 'root', child: 'trigger' },
-    { kind: 'contains', parent: 'root', child: 'mask' },
-    { kind: 'contains', parent: 'root', child: 'content' },
-    { kind: 'contains', parent: 'content', child: 'title' },
-    { kind: 'contains', parent: 'content', child: 'description' },
-    { kind: 'contains', parent: 'content', child: 'header' },
-    { kind: 'contains', parent: 'content', child: 'footer' },
-    { kind: 'contains', parent: 'content', child: 'close' },
-  ],
 });
 
-export type DialogFamily = typeof DIALOG_FAMILY extends AnatomyFamily<infer R> ? R : never;
+// P-BASE-DIALOG-CLOSE-AUTHORING-ENTRIES
+export const asDialogClose: AsHook<DialogCommand> = defineAsHook<DialogCommand>({
+  name: 'as-dialog-close',
+  setup(def) {
+    return setupDialogCommand(def, 'close');
+  },
+});

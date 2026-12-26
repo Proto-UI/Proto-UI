@@ -9,9 +9,9 @@ import {
 import { asTransition } from '../tools';
 import { setupDrawerSnap } from './snap';
 import { observeDrawerSide } from './side-observation';
-import { DRAWER_PRESENTATION_CONTEXT } from './presentation-context';
 import {
   DRAWER_CONTEXT,
+  DRAWER_PRESENTATION_CONTEXT,
   DRAWER_CONTENT_CONTEXT,
   DRAWER_FAMILY,
   createDrawerPartId,

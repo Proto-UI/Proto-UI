@@ -1,6 +1,5 @@
 import { defineAsHook, type State, type RunHandle } from '@proto.ui/core';
-import { DRAWER_CONTEXT } from './shared';
-import { DRAWER_PRESENTATION_CONTEXT } from './presentation-context';
+import { DRAWER_CONTEXT, DRAWER_PRESENTATION_CONTEXT } from './shared';
 import { observeDrawerSide } from './side-observation';
 import type { DrawerAcceptedSideObservation } from './types';
 
