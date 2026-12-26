@@ -21,9 +21,8 @@ type OwnedStyleValue = Readonly<{
 type SurfaceBinding = {
   projection: HostSurfaceProjection<HTMLElement>;
   unsubscribe: () => void;
-  classTarget: HTMLElement | null;
+  target: HTMLElement | null;
   ownedClasses: Set<string>;
-  styleTarget: HTMLElement | null;
   ownedStyles: Map<string, OwnedStyleValue>;
 };
 
@@ -77,31 +76,24 @@ export function bindElementSurfaceProjection(
   const previous = surfaceBindingMap.get(el);
   if (previous) {
     previous.unsubscribe();
-    clearOwnedSurfaceClasses(previous);
-    clearOwnedSurfaceStyles(previous);
+    clearSurface(previous);
   }
 
   const binding: SurfaceBinding = {
     projection,
     unsubscribe: () => {},
-    classTarget: null,
+    target: null,
     ownedClasses: new Set(),
-    styleTarget: null,
     ownedStyles: new Map(),
   };
-  binding.unsubscribe = projection.subscribeSurfaceTarget(() => {
-    clearOwnedSurfaceClasses(binding);
-    clearOwnedSurfaceStyles(binding);
-    syncSurfaceProps(el);
-  });
+  binding.unsubscribe = projection.subscribeSurfaceTarget(() => syncSurfaceProps(el));
   surfaceBindingMap.set(el, binding);
   syncSurfaceProps(el);
 
   return () => {
     if (surfaceBindingMap.get(el) !== binding) return;
     binding.unsubscribe();
-    clearOwnedSurfaceClasses(binding);
-    clearOwnedSurfaceStyles(binding);
+    clearSurface(binding);
     surfaceBindingMap.delete(el);
   };
 }
@@ -126,9 +118,7 @@ export function unbindController(el: HTMLElement) {
 function syncClassProps(el: HTMLElement, value: unknown) {
   const prev = classTokenMap.get(el);
   if (!value && !prev) return;
-  const owned = reconcileClasses(el, normalizeClassTokens(value), {
-    ownedClasses: prev ?? new Set(),
-  });
+  const owned = reconcileClasses(el, normalizeClassTokens(value), prev);
   if (owned.size > 0) {
     classTokenMap.set(el, owned);
   } else {
@@ -139,51 +129,45 @@ function syncClassProps(el: HTMLElement, value: unknown) {
 function syncSurfaceProps(el: HTMLElement) {
   const binding = surfaceBindingMap.get(el);
   if (!binding) return;
-  const props = surfacePropsMap.get(el);
-  syncOwnedSurfaceClasses(binding, props?.className);
-  syncOwnedSurfaceStyles(binding, props?.style);
-}
-
-function syncOwnedSurfaceClasses(binding: SurfaceBinding, value: unknown) {
   const target = binding.projection.getSurfaceTarget();
-  if (binding.classTarget !== target) clearOwnedSurfaceClasses(binding);
-  binding.classTarget = target;
+  if (binding.target !== target) clearSurface(binding);
+  binding.target = target;
   if (!target) return;
-
-  if (!value && !binding.ownedClasses.size) return;
-  binding.ownedClasses = reconcileClasses(target, normalizeClassTokens(value), binding);
+  const props = surfacePropsMap.get(el);
+  if (props?.className || binding.ownedClasses.size) {
+    binding.ownedClasses = reconcileClasses(
+      target,
+      normalizeClassTokens(props?.className),
+      binding.ownedClasses
+    );
+  }
+  // class 变更可能同步替换展示面，新目标已由订阅回调接管。
+  if (binding.target === target && (props?.style || binding.ownedStyles.size))
+    syncOwnedSurfaceStyles(binding, target, props?.style);
 }
 
-function reconcileClasses(
-  el: HTMLElement,
-  next: Set<string>,
-  owner: Pick<SurfaceBinding, 'ownedClasses'>
-) {
-  for (const token of owner.ownedClasses) {
+function reconcileClasses(el: HTMLElement, next: Set<string>, owned: Set<string> = new Set()) {
+  for (const token of owned) {
     if (!next.has(token)) el.classList.remove(token);
   }
   for (const token of next) {
     if (!el.classList.contains(token)) el.classList.add(token);
-    else if (!owner.ownedClasses.has(token)) next.delete(token);
+    else if (!owned.has(token)) next.delete(token);
   }
   return next;
 }
 
-function clearOwnedSurfaceClasses(binding: SurfaceBinding) {
-  if (binding.classTarget) {
-    for (const token of binding.ownedClasses) binding.classTarget.classList.remove(token);
-  }
-  binding.classTarget = null;
-  binding.ownedClasses = new Set();
+function clearSurface(binding: SurfaceBinding) {
+  const { target, ownedClasses, ownedStyles } = binding;
+  if (!target) return;
+  for (const token of ownedClasses) target.classList.remove(token);
+  for (const [property, owned] of ownedStyles) restoreOwnedStyle(target, property, owned);
+  binding.target = null;
+  ownedClasses.clear();
+  ownedStyles.clear();
 }
 
-function syncOwnedSurfaceStyles(binding: SurfaceBinding, value: unknown) {
-  const target = binding.projection.getSurfaceTarget();
-  if (binding.styleTarget !== target) clearOwnedSurfaceStyles(binding);
-  binding.styleTarget = target;
-  if (!target) return;
-
-  if (!value && !binding.ownedStyles.size) return;
+function syncOwnedSurfaceStyles(binding: SurfaceBinding, target: HTMLElement, value: unknown) {
   const next = normalizeSurfaceStyle(value, target.ownerDocument);
   for (const [property, owned] of Array.from(binding.ownedStyles)) {
     if (next.has(property)) continue;
@@ -220,16 +204,6 @@ function syncOwnedSurfaceStyles(binding: SurfaceBinding, value: unknown) {
       appliedPriority: target.style.getPropertyPriority(property),
     });
   }
-}
-
-function clearOwnedSurfaceStyles(binding: SurfaceBinding) {
-  if (binding.styleTarget) {
-    for (const [property, owned] of binding.ownedStyles) {
-      restoreOwnedStyle(binding.styleTarget, property, owned);
-    }
-  }
-  binding.styleTarget = null;
-  binding.ownedStyles = new Map();
 }
 
 function restoreOwnedStyle(target: HTMLElement, property: string, owned: OwnedStyleValue) {
