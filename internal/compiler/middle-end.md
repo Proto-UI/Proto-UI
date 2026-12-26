@@ -21,7 +21,7 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 | Analysis and selection | `middle.ts: analyzeComponent` | Reachability, execution decisions, publication cells, observer plans, task plans and Rust last-use facts |
 | Source emission | `emit/*` | Shared TypeScript AST modules for admitted React and Vue owners, plus remaining host shells |
 
-`analyzeComponent` declares the pass plan. Before running a rewrite, `runComponentPasses` checks each pass's prerequisites and produced fact.
+`planComponentPasses` checks each pass's prerequisites and produced fact once when the plan is defined. The plan binds those declarations to the corresponding rewrites. Each call to `analyzeComponent` supplies its own target, warnings and analysis maps.
 
 - Duplicate pass identities, missing prerequisites and overwriting an existing fact are errors.
 - The runner verifies the initial IR and every rewritten result, rebuilding expression types at each boundary.
