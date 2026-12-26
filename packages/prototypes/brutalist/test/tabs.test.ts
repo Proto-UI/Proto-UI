@@ -142,7 +142,8 @@ describe('prototypes/brutalist: tabs', () => {
     await flush();
     expect(triggerB.getExposes().pressed.get()).toBe(true);
     expect(styleContains(triggerB, 'border-black')).toBe(true);
-    expect(styleContains(triggerB, 'bg-secondary-background')).toBe(false);
+    expect(styleContains(triggerB, 'bg-secondary-background')).toBe(true);
+    expect(styleContains(triggerB, 'opacity-80')).toBe(true);
     triggerB.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
@@ -191,6 +192,51 @@ describe('prototypes/brutalist: tabs', () => {
     expect(contentB.hasAttribute('hidden')).toBe(false);
     expect(contentB.textContent).toBe('Beta panel');
   });
+
+  it.each(['pointerleave', 'pointercancel'])('recovers the selection after %s', async (event) => {
+    const { root, triggerA, triggerB } = createTabs();
+    await flush();
+    triggerA.dispatchEvent(new PointerEvent('pointerenter'));
+    triggerA.dispatchEvent(new PointerEvent('pointerdown'));
+    await flush();
+    expect(styleContains(triggerA, 'opacity-80')).toBe(true);
+    triggerA.dispatchEvent(new PointerEvent(event));
+    triggerB.dispatchEvent(new PointerEvent('pointerenter'));
+    triggerB.dispatchEvent(new PointerEvent('pointerup'));
+    await flush();
+    expect(root.getExposes().value.get()).toBe('a');
+    expect(triggerA.getExposes().pressed.get()).toBe(false);
+    expect(styleContains(triggerA, 'opacity-80')).toBe(false);
+    expect(styleContains(triggerA, 'bg-main')).toBe(true);
+    expect(styleContains(triggerB, 'bg-secondary-background')).toBe(true);
+    expect(triggerB.getExposes().pressed.get()).toBe(false);
+  });
+
+  it.each(['default', 'line', 'underline'] as const)(
+    'disables transitions during a reduced-motion press on %s',
+    async (mode) => {
+      vi.stubGlobal('matchMedia', (media: string) => ({
+        media,
+        matches: media === '(prefers-reduced-motion: reduce)',
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+      try {
+        const { list, triggerA } = createTabs();
+        if (mode === 'line') setElementProps(list, { variant: 'line' });
+        if (mode === 'underline') setElementProps(triggerA, { value: 'a', appearance: mode });
+        await flush();
+        triggerA.dispatchEvent(new PointerEvent('pointerdown'));
+        await flush();
+        expect(styleContains(triggerA, 'transition-none')).toBe(true);
+        expect(styleContains(triggerA, 'transition-all')).toBe(false);
+        expect(styleContains(triggerA, 'opacity-80')).toBe(true);
+        expect(styleContains(triggerA, 'border-b-2')).toBe(mode !== 'default');
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+  );
 
   it('preserves the selected flat color pair and frame through press and release', async () => {
     // T-BRUTALIST-TABS-0001-CASE-5
