@@ -291,7 +291,7 @@ function setupViewport(def: DefHandle<CarouselViewportProps, CarouselViewportExp
     try {
       scroll.request({
         kind: 'to',
-        ...(smooth ? { behavior: 'smooth' as const } : {}),
+        behavior: smooth ? 'smooth' : 'instant',
         axis: c.orientation,
         position: carouselPosition(c.index, c.count, c.visibleSlides),
       });
@@ -349,6 +349,7 @@ function setupViewport(def: DefHandle<CarouselViewportProps, CarouselViewportExp
     const offset = startOffset - sample.totalDelta * startVisible;
     scroll.request({
       kind: 'control-drag',
+      behavior: 'instant',
       axis: c.orientation,
       position: travel > 0 ? Math.max(0, Math.min(1, offset / travel)) : 0,
     });

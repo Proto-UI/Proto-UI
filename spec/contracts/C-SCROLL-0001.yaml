@@ -16,8 +16,8 @@ statement:
 criteria:
   - id: C-SCROLL-0001-SETTLE
     text:
-      zh-CN: 绝对位置请求可建议 smooth 行为，宿主仍以实际位置报告进度。直接拖动可中断该行为。
-      en: An absolute position request may suggest smooth movement. Hosts report actual progress and direct manipulation may interrupt it.
+      zh-CN: 绝对位置请求可指定 smooth 或 instant。直接拖动也可选择 instant 来中断平滑移动。未指定时保留宿主既有行为，进度始终以实际位置为准。
+      en: Absolute requests may specify smooth or instant movement. Direct drag may request instant movement to interrupt smooth scrolling. Omission preserves host behavior. Hosts report actual progress.
   - id: C-SCROLL-0001-A
     text:
       zh-CN: Scroll domain 必须区分 logical surface、可选 control、facts、requests、projection policy 与 host session。
