@@ -218,7 +218,7 @@ describe('prototypes/brutalist: typed depth and motion grammar', () => {
   });
 
   // T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-FLAT-TAB
-  it('keeps the selected Tabs fill while the shadow contracts and recovers', async () => {
+  it('keeps the flat-selection Tabs Trigger flat when selected and gates hover to unselected released triggers', async () => {
     const root = document.createElement(tabsRoot.name);
     const list = document.createElement(tabsList.name);
     const selectedTrigger = document.createElement(tabsTrigger.name);
@@ -239,34 +239,28 @@ describe('prototypes/brutalist: typed depth and motion grammar', () => {
     expect(selectedTrigger.hasAttribute('data-selected')).toBe(true);
     expect(styleContains(selectedTrigger, 'bg-main')).toBe(true);
     expect(styleContains(selectedTrigger, 'border-black')).toBe(true);
-    expect(shadowTokens(selectedTrigger)).toEqual([HARD_SHADOW_4PX]);
-    expect(shadowTokens(unselectedTrigger)).toEqual([]);
+    expect(shadowTokens(selectedTrigger as HTMLElement)).toEqual([]);
+    expect(motionTokens(selectedTrigger)).toEqual(['transition-none']);
 
     selectedTrigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
     expect(styleContains(selectedTrigger, 'bg-main')).toBe(true);
-    expect(shadowTokens(selectedTrigger)).toEqual(['shadow-[2px_2px_0_0_#000]']);
-    expect(motionTokens(selectedTrigger)).toContain('translate-y-0.5');
+    expect(shadowTokens(selectedTrigger as HTMLElement)).toEqual([]);
 
     selectedTrigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
-    expect(shadowTokens(selectedTrigger)).toEqual(['shadow-[0_0_0_0_#000]']);
-    expect(motionTokens(selectedTrigger)).toContain('translate-y-1');
-    expect(motionTokens(selectedTrigger)).toContain('hit-envelope-translate-1');
+    expect(shadowTokens(selectedTrigger as HTMLElement)).toEqual([]);
+    expect(motionTokens(selectedTrigger)).toEqual(['transition-none']);
     selectedTrigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     await flush();
-    expect(shadowTokens(selectedTrigger)).toEqual(['shadow-[2px_2px_0_0_#000]']);
-    selectedTrigger.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
-    await flush();
-    expect(shadowTokens(selectedTrigger)).toEqual([HARD_SHADOW_4PX]);
 
     unselectedTrigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
     expect(unselectedTrigger.hasAttribute('data-hovered')).toBe(true);
     expect(styleContains(unselectedTrigger, 'bg-secondary-background')).toBe(true);
     expect(styleContains(unselectedTrigger, 'border-black')).toBe(true);
-    expect(shadowTokens(unselectedTrigger)).toEqual(['shadow-[2px_2px_0_0_#000]']);
-    expect(motionTokens(unselectedTrigger)).toContain('translate-y-0.5');
+    expect(shadowTokens(unselectedTrigger as HTMLElement)).toEqual([]);
+    expect(motionTokens(unselectedTrigger)).toEqual(['transition-none']);
   });
 
   // T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-BINARY-CAPSULE

@@ -69,16 +69,13 @@ describe('prototypes/brutalist: tabs', () => {
     }
     for (const token of [
       'inline-flex',
-      'h-14',
+      'h-12',
       'items-center',
       'rounded-base',
       'border-2',
       'border-black',
       'bg-background',
-      'gap-2',
-      'pr-2',
-      'pb-2',
-      'shadow-[3px_3px_0_0_var(--pui-foreground)]',
+      'p-1',
       'text-foreground',
     ]) {
       expect(styleContains(list, token)).toBe(true);
@@ -146,7 +143,7 @@ describe('prototypes/brutalist: tabs', () => {
     expect(triggerB.getExposes().pressed.get()).toBe(true);
     expect(styleContains(triggerB, 'border-black')).toBe(true);
     expect(styleContains(triggerB, 'bg-secondary-background')).toBe(true);
-    expect(styleContains(triggerB, 'translate-y-1')).toBe(true);
+    expect(styleContains(triggerB, 'opacity-80')).toBe(true);
     triggerB.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
@@ -202,16 +199,16 @@ describe('prototypes/brutalist: tabs', () => {
     triggerA.dispatchEvent(new PointerEvent('pointerenter'));
     triggerA.dispatchEvent(new PointerEvent('pointerdown'));
     await flush();
-    expect(styleContains(triggerA, 'translate-y-1')).toBe(true);
+    expect(styleContains(triggerA, 'opacity-80')).toBe(true);
     triggerA.dispatchEvent(new PointerEvent(event));
     triggerB.dispatchEvent(new PointerEvent('pointerenter'));
     triggerB.dispatchEvent(new PointerEvent('pointerup'));
     await flush();
     expect(root.getExposes().value.get()).toBe('a');
     expect(triggerA.getExposes().pressed.get()).toBe(false);
-    expect(styleContains(triggerA, 'hit-envelope-translate-1')).toBe(false);
-    expect(styleContains(triggerA, 'shadow-[4px_4px_0_0_#000]')).toBe(true);
-    expect(styleContains(triggerB, 'translate-y-0.5')).toBe(true);
+    expect(styleContains(triggerA, 'opacity-80')).toBe(false);
+    expect(styleContains(triggerA, 'bg-main')).toBe(true);
+    expect(styleContains(triggerB, 'bg-secondary-background')).toBe(true);
     expect(triggerB.getExposes().pressed.get()).toBe(false);
   });
 
@@ -233,7 +230,7 @@ describe('prototypes/brutalist: tabs', () => {
         await flush();
         expect(styleContains(triggerA, 'transition-none')).toBe(true);
         expect(styleContains(triggerA, 'transition-all')).toBe(false);
-        expect(styleContains(triggerA, 'translate-y-1')).toBe(mode === 'default');
+        expect(styleContains(triggerA, 'opacity-80')).toBe(true);
         expect(styleContains(triggerA, 'border-b-2')).toBe(mode !== 'default');
       } finally {
         vi.unstubAllGlobals();
@@ -241,7 +238,7 @@ describe('prototypes/brutalist: tabs', () => {
     }
   );
 
-  it('preserves the selected color pair and frame through press and release', async () => {
+  it('preserves the selected flat color pair and frame through press and release', async () => {
     // T-BRUTALIST-TABS-0001-CASE-5
     const { triggerA } = createTabs();
     await flush();
