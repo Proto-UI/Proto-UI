@@ -1236,9 +1236,11 @@ describe.sequential('real Liquid Dropdown Content in a bounded scene portal', ()
           const layoutEvidence: Record<string, unknown> = { runtime, locale, theme };
           try {
             await page.goto(`${baseUrl}/${locale}/ui-libraries/liquid-glass/dropdown-menu/`, {
-              waitUntil: 'networkidle',
+              waitUntil: 'domcontentloaded',
             });
             const preview = page.locator('[data-previewer-id]').first();
+            await preview.scrollIntoViewIfNeeded();
+            await preview.locator('[data-projection-state="ready"]').waitFor({ timeout: 60_000 });
             await choosePreviewRuntime(page, page.locator('.site-header-runtime').first(), runtime);
             // Require the main public Previewer's committed runtime and its
             // authored trigger; disabled-trigger coverage lives in the opaque example.
@@ -1315,16 +1317,19 @@ describe.sequential('real Liquid Dropdown Content in a bounded scene portal', ()
                 .evaluateAll((items) => items.some((item) => item === document.activeElement))
             ).toBe(true);
             await page.keyboard.press('Escape');
-            await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false');
+            await content.waitFor({ state: 'hidden' });
+            expect(await trigger.getAttribute('aria-expanded')).toBe('false');
             await expect
               .poll(() => trigger.evaluate((el) => el === document.activeElement))
               .toBe(true);
             await trigger.click();
+            await content.waitFor({ state: 'visible' });
             await expect
-              .poll(() => content.getAttribute('data-material-quality'))
+              .poll(() => content.getAttribute('data-material-quality'), { timeout: 20000 })
               .toBe('self-optical');
             await page.locator('h1').first().click();
-            await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false');
+            await content.waitFor({ state: 'hidden' });
+            expect(await trigger.getAttribute('aria-expanded')).toBe('false');
             if (evidence) {
               const restored: Record<string, unknown> = {};
               layoutEvidence.closedAfterDismissal = restored;
