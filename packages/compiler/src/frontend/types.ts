@@ -75,18 +75,17 @@ const isRuntimeSourceDescendant = (root: string, resolved: string): boolean => {
   );
 };
 
-const MAX_TRUSTED_SOURCE_ENTRIES = 1024;
-const trustedSourceCache = new Map<string, boolean>();
+// A loaded tree retains its authority even if the same path later points elsewhere.
+// A standalone path query always observes the current filesystem.
+export const trustedRuntimeSources = new WeakSet<ts.SourceFile>();
+export function isTrustedRuntimeImplementationSource(source: string | ts.SourceFile): boolean {
+  return typeof source === 'string'
+    ? isRuntimeImplementationPath(path.resolve(ts.sys.realpath?.(source) ?? source))
+    : trustedRuntimeSources.has(source);
+}
 
-export function isTrustedRuntimeImplementationSource(fileName: string): boolean {
-  const cached = trustedSourceCache.get(fileName);
-  if (cached !== undefined) {
-    trustedSourceCache.delete(fileName);
-    trustedSourceCache.set(fileName, cached);
-    return cached;
-  }
-  const resolved = path.resolve(ts.sys.realpath?.(fileName) ?? fileName);
-  const trusted =
+export function isRuntimeImplementationPath(resolved: string): boolean {
+  return (
     isRuntimeSourceDescendant(CORE_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(TYPES_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(HOOKS_RUNTIME_SOURCE_ROOT, resolved) ||
@@ -96,11 +95,8 @@ export function isTrustedRuntimeImplementationSource(fileName: string): boolean 
     isRuntimeSourceDescendant(COLLECTION_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(EXPOSE_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(STATE_RUNTIME_SOURCE_ROOT, resolved) ||
-    isRuntimeSourceDescendant(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, resolved);
-  trustedSourceCache.set(fileName, trusted);
-  if (trustedSourceCache.size > MAX_TRUSTED_SOURCE_ENTRIES)
-    trustedSourceCache.delete(trustedSourceCache.keys().next().value!);
-  return trusted;
+    isRuntimeSourceDescendant(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, resolved)
+  );
 }
 
 export interface ProtoSourceLocation {
@@ -140,6 +136,8 @@ export interface ProtoClosureFile {
   byteLength: number;
   encoding: 'utf-8' | 'utf-16le' | 'utf-16be';
   sourceKind: 'disk' | 'override';
+  /** Present only when following a link changes the runtime trust implied by path. */
+  trustedRuntime?: boolean;
   role: 'source' | 'prelude';
 }
 export interface ProtoMissingSource {
@@ -152,6 +150,8 @@ export interface ProtoResolutionProbe {
   path: string;
   kind: 'file' | 'directory';
   exists: boolean;
+  /** Physical path observed when TypeScript resolved this successful file lookup. */
+  resolvedPath?: string;
 }
 export interface ProtoSourceClosure {
   algorithm: 'sha256';
