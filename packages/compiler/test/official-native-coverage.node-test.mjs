@@ -20,6 +20,11 @@ const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
 const both = [
   'liquid-glass/fieldset/rows',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/input/root`,
+    `${library}/textarea/root`,
+  ]),
+  'shadcn/input-shell/control',
   ...['meter', 'progress'].flatMap((name) => [
     `base/${name}/indicator`,
     `base/${name}/track`,
@@ -87,10 +92,6 @@ const gpui = [
     `${library}/slider/label`,
     `${library}/slider/indicator`,
     `${library}/slider/value`,
-  ]),
-  ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
-    `${library}/input/root`,
-    `${library}/textarea/root`,
   ]),
   // These paint their exposed percentage as a pure width fraction on the root.
   ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -322,11 +323,6 @@ const targets = {
         `${library}/slider/value`,
       ]),
       ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-        `${library}/input/root`,
-        `${library}/textarea/root`,
-      ]),
-      'shadcn/input-shell/control',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/label/root`
       ),
