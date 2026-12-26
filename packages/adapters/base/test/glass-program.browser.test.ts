@@ -61,8 +61,18 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
         const pixels = Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0));
         const source = { ...scene, pixels, revision: 1 };
         const images: string[] = [];
+        const colors: string[] = [];
+        const read = WebGL2RenderingContext.prototype.readPixels;
+        let reads = 0;
+        WebGL2RenderingContext.prototype.readPixels = function (
+          this: WebGL2RenderingContext,
+          ...args: Parameters<typeof read>
+        ) {
+          reads++;
+          return read.apply(this, args);
+        } as typeof read;
         for (const { x, y, ...shape } of [...frames, ...frames]) {
-          const { image } = program.render({
+          const { image, color } = program.render({
             ...shape,
             source,
             dpr: scale,
@@ -74,6 +84,7 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
             ],
           });
           if (images.length === frames.length) continue;
+          colors.push(color);
           const picture = new Image();
           picture.src = image;
           await picture.decode();
@@ -87,7 +98,12 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
             text += String.fromCharCode(...data.subarray(i, i + 8192));
           images.push(btoa(text));
         }
-        return { images, counts: (window as any).glass.inspectGlassProgram(document) };
+        return {
+          images,
+          colors,
+          reads,
+          counts: (window as any).glass.inspectGlassProgram(document),
+        };
       },
       {
         scene: { width: scene.width, height: scene.height },
@@ -98,8 +114,19 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
     );
     // Small, large and clear glass and the lens need a blur each, and large regular glass a wide one.
     expect(drawn.counts).toMatchObject({ blurs: 5, paints: 2 * frames.length });
+    expect(drawn.reads).toBeLessThanOrEqual(2 * drawn.counts.paints);
     frames.forEach((frame, index) => {
       const image = Buffer.from(drawn.images[index]!, 'base64');
+      // The nine fallback samples are in WebGL coordinates, from the bottom.
+      const width = frame.width * scale,
+        height = frame.height * scale;
+      const sum = [0, 0, 0];
+      for (const x of [0.3, 0.5, 0.7])
+        for (const y of [0.3, 0.5, 0.7]) {
+          const at = 4 * ((height - 1 - Math.floor(height * y)) * width + Math.floor(width * x));
+          for (let c = 0; c < 3; c++) sum[c]! += image[at + c]! / 9;
+        }
+      expect(drawn.colors[index]).toBe(`rgb(${sum.map(Math.round).join(', ')})`);
       const expected = reference({ ...frame, scene, scale });
       const found = difference(image, expected);
       console.info(
@@ -119,6 +146,78 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
     expect(difference(Buffer.from(drawn.images[4]!, 'base64'), wrong).inside.rms).toBeGreaterThan(
       5
     );
+  } finally {
+    await browser.close();
+  }
+}, 120_000);
+
+it('shares a regional blur across parts without sampling a stale scene or crop', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const seen = await page.evaluate(() => {
+      const glass = (window as any).glass;
+      const program = glass.acquireGlassProgram(document, () => {});
+      const width = 480,
+        height = 96;
+      const pixels = new Uint8Array(width * height * 4);
+      for (let i = 0; i < pixels.length; i += 4) {
+        pixels[i + ((i / 4) % width < width / 2 ? 0 : 1)] = 255;
+        pixels[i + 3] = 255;
+      }
+      const scene = { width, height, pixels };
+      const crop = { ...scene, composed: true, pixels: new Uint8Array(pixels.length).fill(255) };
+      function draw(source: typeof scene, x = 32) {
+        return program.render({
+          source,
+          bounds: [x / width, 0.25, 79 / width, 0.5],
+          width: 79,
+          height: 48,
+          radius: 20,
+          dpr: 1,
+          variant: 'regular',
+          scheme: 'light',
+        });
+      }
+      const left = draw(scene);
+      const white = draw(crop);
+      const right = draw(scene, 360);
+      const again = draw({ ...crop, pixels: crop.pixels.slice() });
+      const first = glass.inspectGlassProgram(document);
+      const changed = draw({ ...crop, pixels });
+      const original = draw(scene);
+      const fresh = draw({ ...scene, pixels: crop.pixels });
+      const last = glass.inspectGlassProgram(document);
+      program.release();
+      return {
+        left,
+        white,
+        right,
+        again,
+        first,
+        changed,
+        original,
+        fresh,
+        last,
+        released: glass.inspectGlassProgram(document).parts,
+      };
+    });
+    expect(seen.first).toMatchObject({ paints: 4, blurs: 2, extensions: 1 });
+    expect(seen.last).toMatchObject({ paints: 7, blurs: 4, extensions: 1 });
+    expect(seen.released).toBe(0);
+    expect(seen.right.image).not.toBe(seen.left.image);
+    expect(seen.again).toEqual(seen.white);
+    expect(seen.original).toEqual(seen.left);
+    expect(seen.changed).toEqual(seen.left);
+    expect(seen.fresh).toEqual(seen.white);
   } finally {
     await browser.close();
   }

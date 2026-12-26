@@ -5,7 +5,10 @@ import type { CanvasBackdropFrame } from './source';
 /** One shape over one revision of the source. Lengths are CSS pixels. */
 type GlassVariant = 'regular' | 'clear' | 'lens';
 export type GlassFrame = Readonly<{
-  source: Pick<CanvasBackdropFrame, 'width' | 'height' | 'pixels'> & { canvas?: HTMLCanvasElement };
+  source: Pick<CanvasBackdropFrame, 'width' | 'height' | 'pixels'> & {
+    canvas?: HTMLCanvasElement;
+    composed?: boolean;
+  };
   /** Left, top, width and height of the shape, as shares of the source. */
   bounds: readonly [number, number, number, number];
   width: number;
@@ -119,9 +122,9 @@ float edge(vec2 place, out vec2 inward) {
 }
 
 /** Where red (1), green (0) and blue (-1) read the backdrop of the lens. */
-vec2 lensFrom(vec2 place, float inside, float side, float part) {
+vec2 lensFrom(vec2 place, float split, float side, float part) {
   float zone = GLASS_LENS_ZONE_LENS * side;
-  float share = part * GLASS_LENS_SPLIT * pow(clamp(1.0 - inside / zone, 0.0, 1.0), GLASS_LENS_SPLIT_FALL);
+  float share = part * GLASS_LENS_SPLIT * split;
   vec2 at = place + share * place.yx * size / size.yx;
   vec2 inward;
   float near = clamp(1.0 - max(edge(at, inward), 0.0) / zone, 0.0, 1.0);
@@ -131,10 +134,12 @@ vec2 lensFrom(vec2 place, float inside, float side, float part) {
 
 vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float inside = max(depth, 0.0);
+  float zone = GLASS_LENS_ZONE_LENS * side;
+  float split = pow(clamp(1.0 - inside / zone, 0.0, 1.0), GLASS_LENS_SPLIT_FALL);
   float softness = clamp(GLASS_LENS_SOFT * (1.0 - inside / (GLASS_LENS_SOFT_ZONE * side)), 0.0, 1.0);
   vec3 local;
   for (int channel = 0; channel < 3; channel++) {
-    vec2 from = lensFrom(place, inside, side, 1.0 - float(channel));
+    vec2 from = lensFrom(place, split, side, 1.0 - float(channel));
     local[channel] = mix(textureLod(sharp, from, 0.0)[channel], texture(blurred, from)[channel], softness);
   }
   // The box under the inner shade is blurred by a formula: a soft step over the depth, moved where it is round.
@@ -146,7 +151,7 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float near = dot(local, LUMA);
   vec3 glass = dim * clamp(GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near), 0.0, 1.0);
 
-  vec3 behind = texture(blurred, lensFrom(place, inside, side, 0.0)).rgb;
+  vec3 behind = texture(blurred, lensFrom(place, split, side, 0.0)).rgb;
   float tone = dot(behind, LUMA);
   float facing = -dot(inward, vec2(cos(radians(GLASS_RIM_ANGLE)), sin(radians(GLASS_RIM_ANGLE))));
   float dark = clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
@@ -165,6 +170,10 @@ void main() {
   vec2 inward;
   float depth = edge(place, inward);
   float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
+  if (covered <= 0.0) {
+    color = vec4(0.0);
+    return;
+  }
   if (lens) {
     color = vec4(lensColour(place, depth, inward, side) * covered, covered);
     return;
@@ -296,6 +305,51 @@ function shadeTint(
 
 type Picture = { texture: WebGLTexture; width: number; height: number };
 
+type Layer = { frame?: GlassFrame['source']; picture?: Picture; mipmapped?: boolean };
+type Region = { left: number; top: number; right: number; bottom: number };
+type Blur = {
+  layer: Layer | null;
+  key: string;
+  picture: Picture;
+  sigma: number;
+  regions: Region[];
+};
+
+/** A new crop can have exactly the same pixels, even when its origin or the scene changes. */
+function sameCrop(a: GlassFrame['source'], b: GlassFrame['source']) {
+  if (a.width !== b.width || a.height !== b.height) return false;
+  for (let i = 0; i < a.pixels.length; i++) if (a.pixels[i] !== b.pixels[i]) return false;
+  return true;
+}
+
+/** Keep the original texture coordinates and restrict only the fragments the blur writes. */
+function region(frame: GlassFrame, { width, height }: Picture): Region {
+  const { variant, bounds, view } = frame;
+  const side = Math.min(frame.width, frame.height);
+  // Refraction points inward on each axis. Only travel beyond half the side can
+  // cross the opposite edge. The rim also reads a little way outside the box.
+  const reach = Math.min(
+    K.lensReachMax,
+    side * (variant === 'clear' ? K.lensReachClear : K.lensReachRegular)
+  );
+  const rim = side < K.turnSide ? K.rimOutsideSmall * side : K.rimOutsideLarge;
+  const pad = Math.max(rim, reach - side / 2);
+  // Lens channels split before zoom. Their inward travel is at most half the side.
+  const extra = (extent: number, scale = 1) =>
+    variant === 'lens'
+      ? Math.max(0, ((1 + K.lensSplit) * K.lensZoom * scale - 1) / 2)
+      : pad / extent;
+  const x = extra(frame.width, view?.[0]) * bounds[2];
+  const y = extra(frame.height, view?.[1]) * bounds[3];
+  // Include bilinear neighbours and allow for shader coordinate rounding.
+  return {
+    left: Math.max(0, Math.floor((bounds[0] - x) * width) - 2),
+    top: Math.max(0, Math.floor((bounds[1] - y) * height) - 2),
+    right: Math.min(width, Math.ceil((bounds[0] + bounds[2] + x) * width) + 2),
+    bottom: Math.min(height, Math.ceil((bounds[1] + bounds[3] + y) * height) + 2),
+  };
+}
+
 function createProgram(gl: WebGL2RenderingContext, fragment: string) {
   const program = gl.createProgram()!;
   const shaders = [
@@ -329,15 +383,33 @@ function createRenderer(canvas: HTMLCanvasElement) {
   const target = gl.createFramebuffer();
   // Eight bits are enough for the picture, but two rounded passes show as steps in soft colours.
   const fine = Boolean(gl.getExtension('EXT_color_buffer_float'));
-  /** Blurs of one revision of one source, by sigma. Every part over that source shares them. */
-  let revision: GlassFrame['source'] | null = null;
-  let source: Picture | null = null;
-  const blurs = new Map<string, Picture>();
-  const counts = { blurs: 0, paints: 0 };
+  // A crop with flat boxes must never evict the underlying scene on each switch.
+  const scene: Layer = {},
+    crop: Layer = {};
+  const blurs: Blur[] = [];
+  let scratch: Picture | undefined;
+  let samples = new Uint8Array(0);
+  const centre = fine ? new Float32Array(4) : new Uint8Array(4);
+  const counts = { blurs: 0, paints: 0, extensions: 0 };
 
-  function picture(width: number, height: number, pixels?: Uint8Array): Picture {
-    const texture = gl!.createTexture()!;
+  function picture(width: number, height: number, reuse?: Picture, pixels?: Uint8Array): Picture {
+    const texture = reuse?.texture ?? gl!.createTexture()!;
     gl!.bindTexture(gl!.TEXTURE_2D, texture);
+    if (reuse?.width === width && reuse.height === height) {
+      if (pixels)
+        gl!.texSubImage2D(
+          gl!.TEXTURE_2D,
+          0,
+          0,
+          0,
+          width,
+          height,
+          gl!.RGBA,
+          gl!.UNSIGNED_BYTE,
+          pixels
+        );
+      return reuse;
+    }
     if (pixels || !fine)
       gl!.texImage2D(
         gl!.TEXTURE_2D,
@@ -365,12 +437,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE);
     gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE);
     gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.LINEAR);
-    if (pixels) gl!.generateMipmap(gl!.TEXTURE_2D);
-    gl!.texParameteri(
-      gl!.TEXTURE_2D,
-      gl!.TEXTURE_MIN_FILTER,
-      pixels ? gl!.LINEAR_MIPMAP_NEAREST : gl!.LINEAR
-    );
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
     return { texture, width, height };
   }
 
@@ -390,42 +457,84 @@ function createRenderer(canvas: HTMLCanvasElement) {
   }
 
   function clear() {
-    for (const { texture } of blurs.values()) gl!.deleteTexture(texture);
-    blurs.clear();
-    if (source) gl!.deleteTexture(source.texture);
-    source = null;
-    revision = null;
+    for (const { picture } of blurs) gl!.deleteTexture(picture.texture);
+    blurs.length = 0;
+    for (const entry of [scene.picture, crop.picture, scratch])
+      if (entry) gl!.deleteTexture(entry.texture);
   }
 
-  /** `sigma` in pixels of the source. A wide blur reads a smaller level of the source. */
-  function blur(sigma: number): Picture {
+  function upload(frame: GlassFrame['source']) {
+    const layer = frame.composed ? crop : scene;
+    if (layer.frame === frame || (frame.composed && layer.frame && sameCrop(layer.frame, frame)))
+      return layer;
+    for (const blur of blurs) if (blur.layer === layer) blur.layer = null;
+    layer.picture = picture(frame.width, frame.height, layer.picture, frame.pixels);
+    if (layer.mipmapped) gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
+    layer.mipmapped = false;
+    layer.frame = frame;
+    return layer;
+  }
+
+  /** Each sigma keeps up to eight computed rectangles, then finishes the whole texture. */
+  function blur(layer: Layer, frame: GlassFrame, sigma: number): Picture {
+    const source = layer.picture!;
     const key = sigma.toFixed(2);
-    const known = blurs.get(key);
-    if (known) {
-      blurs.delete(key);
-      blurs.set(key, known);
-      return known;
-    }
-    // A part that grows asks for another width in every frame.
-    if (blurs.size >= 8) {
-      const [oldest, { texture }] = blurs.entries().next().value!;
-      gl!.deleteTexture(texture);
-      blurs.delete(oldest);
-    }
+    const index = blurs.findIndex((entry) => entry.layer === layer && entry.key === key);
+    // Extensions must use the same kernel as the first region of this rounded key.
+    if (index >= 0) sigma = blurs[index]!.sigma;
     const level = Math.max(0, Math.floor(Math.log2(sigma / 4)));
+    const width = Math.max(1, source.width >> level);
+    const height = Math.max(1, source.height >> level);
+    let entry: Blur;
+    if (index >= 0) {
+      entry = blurs.splice(index, 1)[0]!;
+    } else {
+      // Keep at most eight outputs across both layers, reusing retired storage first.
+      const retired = blurs.findIndex((item) => !item.layer);
+      const reuse =
+        retired >= 0 ? blurs.splice(retired, 1)[0] : blurs.length >= 8 ? blurs.shift() : undefined;
+      entry = { layer, key, sigma, picture: picture(width, height, reuse?.picture), regions: [] };
+      counts.blurs++;
+    }
+    blurs.push(entry);
+    const whole = entry.picture;
+    let area = region(frame, whole);
+    if (
+      entry.regions.some(
+        (r) =>
+          r.left <= area.left &&
+          r.top <= area.top &&
+          r.right >= area.right &&
+          r.bottom >= area.bottom
+      )
+    )
+      return whole;
+    if (entry.regions.length) counts.extensions++;
+    if (entry.regions.length >= 8) {
+      area = { left: 0, top: 0, right: width, bottom: height };
+      entry.regions.length = 0;
+    }
+    // Only a wide kernel needs mip levels. A new upload starts at level zero.
+    if (level && !layer.mipmapped) {
+      gl!.bindTexture(gl!.TEXTURE_2D, source.texture);
+      gl!.generateMipmap(gl!.TEXTURE_2D);
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR_MIPMAP_NEAREST);
+      layer.mipmapped = true;
+    }
     const step = 2 ** level;
-    // The smaller level and its interpolation already blur by this much.
     const already = level ? (step * step - 1) / 12 + (step * step) / 6 : 0;
-    const width = Math.max(1, source!.width >> level);
-    const height = Math.max(1, source!.height >> level);
     const rest = Math.sqrt(sigma * sigma - already) / step;
-    const half = picture(width, height);
-    const whole = picture(width, height);
-    pass(source!, half, true, level, rest);
-    pass(half, whole, false, 0, rest);
-    gl!.deleteTexture(half.texture);
-    blurs.set(key, whole);
-    counts.blurs++;
+    scratch = picture(width, height, scratch);
+    // The vertical pass needs extra rows of the horizontal pass, including linear filtering.
+    const rows = Math.ceil(3 * rest) + 2;
+    const { left, top, right, bottom } = area;
+    gl!.enable(gl!.SCISSOR_TEST);
+    gl!.scissor(left - 1, top - rows, right - left + 2, bottom - top + 2 * rows);
+    pass(source, scratch, true, level, rest);
+    gl!.scissor(left, top, right - left, bottom - top);
+    pass(scratch, whole, false, 0, rest);
+    gl!.disable(gl!.SCISSOR_TEST);
+    entry.regions.push(area);
     return whole;
   }
 
@@ -436,15 +545,13 @@ function createRenderer(canvas: HTMLCanvasElement) {
     render(frame: GlassFrame): GlassPaint {
       const { width, height, dpr, variant, scheme, bounds } = frame;
       if (gl.isContextLost()) throw new Error('webgl2-context-lost');
-      if (revision !== frame.source) {
-        clear();
-        revision = frame.source;
-        source = picture(frame.source.width, frame.source.height, frame.source.pixels);
-      }
+      const layer = upload(frame.source);
       const side = Math.min(width, height);
       const [clearGlass, lens] = [variant === 'clear', variant === 'lens'];
       const plain = clearGlass || lens;
       const local = blur(
+        layer,
+        frame,
         dpr *
           (clearGlass
             ? K.blurClear
@@ -457,7 +564,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
                 ))
       );
       const small = side < K.turnSide;
-      const wide = plain || small ? local : blur(dpr * K.wideBlur * side);
+      const wide = plain || small ? local : blur(layer, frame, dpr * K.wideBlur * side);
       const shades = Boolean(frame.tint) && !plain && scheme === 'light';
       const average = (small && !plain) || shades ? meanLuma(frame) : 0;
       const fill = shades ? shadeTint(frame.tint!, small, average) : frame.tint;
@@ -492,8 +599,10 @@ function createRenderer(canvas: HTMLCanvasElement) {
         }
       }
 
-      canvas.width = Math.max(1, Math.round(width * dpr));
-      canvas.height = Math.max(1, Math.round(height * dpr));
+      const columns = Math.max(1, Math.round(width * dpr));
+      const rows = Math.max(1, Math.round(height * dpr));
+      if (canvas.width !== columns) canvas.width = columns;
+      if (canvas.height !== rows) canvas.height = rows;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(glassing.program);
@@ -502,7 +611,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, wide.texture);
       gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D, source!.texture);
+      gl.bindTexture(gl.TEXTURE_2D, layer.picture!.texture);
       gl.uniform1i(glassing.at('sharp'), 2);
       gl.uniform1i(glassing.at('blurred'), 0);
       gl.uniform1i(glassing.at('wideAverage'), 1);
@@ -528,12 +637,19 @@ function createRenderer(canvas: HTMLCanvasElement) {
 
   /** The mean of nine points well inside the shape that was just drawn. */
   function meanColor() {
-    const [sum, pixel] = [[0, 0, 0], new Uint8Array(4)];
-    for (const x of [0.3, 0.5, 0.7])
-      for (const y of [0.3, 0.5, 0.7]) {
-        const at = [Math.floor(x * canvas.width), Math.floor(y * canvas.height)] as const;
-        gl!.readPixels(...at, 1, 1, gl!.RGBA, gl!.UNSIGNED_BYTE, pixel);
-        for (let i = 0; i < 3; i++) sum[i]! += pixel[i]! / 9;
+    const left = Math.floor(0.3 * canvas.width);
+    const top = Math.floor(0.3 * canvas.height);
+    const width = Math.floor(0.7 * canvas.width) - left + 1;
+    const height = Math.floor(0.7 * canvas.height) - top + 1;
+    // One synchronous read of the smallest rectangle containing all nine samples.
+    const bytes = 4 * width * height;
+    if (samples.length < bytes) samples = new Uint8Array(bytes);
+    gl!.readPixels(left, top, width, height, gl!.RGBA, gl!.UNSIGNED_BYTE, samples);
+    const sum = [0, 0, 0];
+    for (const x of [0, Math.floor(canvas.width / 2) - left, width - 1])
+      for (const y of [0, Math.floor(canvas.height / 2) - top, height - 1]) {
+        const at = 4 * (y * width + x);
+        for (let i = 0; i < 3; i++) sum[i]! += samples[at + i]! / 9;
       }
     return `rgb(${sum.map(Math.round).join(', ')})`;
   }
@@ -550,9 +666,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
     );
     const x = Math.min(from.width - 1, Math.floor((bounds[0] + bounds[2] / 2) * from.width));
     const y = Math.min(from.height - 1, Math.floor((bounds[1] + bounds[3] / 2) * from.height));
-    const read = fine ? new Float32Array(4) : new Uint8Array(4);
-    gl!.readPixels(x, y, 1, 1, gl!.RGBA, fine ? gl!.FLOAT : gl!.UNSIGNED_BYTE, read);
-    return [...read.slice(0, 3)].map((channel) => (fine ? 255 * channel : channel));
+    gl!.readPixels(x, y, 1, 1, gl!.RGBA, fine ? gl!.FLOAT : gl!.UNSIGNED_BYTE, centre);
+    const scale = fine ? 255 : 1;
+    return [centre[0]! * scale, centre[1]! * scale, centre[2]! * scale];
   }
 }
 
@@ -620,6 +736,6 @@ export function inspectGlassProgram(document: Document) {
   const pool = pools.get(document);
   return {
     parts: pool?.listeners.size ?? 0,
-    ...(pool?.renderer?.counts ?? { blurs: 0, paints: 0 }),
+    ...(pool?.renderer?.counts ?? { blurs: 0, paints: 0, extensions: 0 }),
   };
 }

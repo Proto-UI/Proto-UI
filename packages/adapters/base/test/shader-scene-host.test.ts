@@ -188,6 +188,21 @@ describe('borrowed scene source at the physical presenter boundary', () => {
     expect(f.off).toHaveBeenCalledOnce();
     expect(f.dispose).not.toHaveBeenCalled();
   });
+  it('quantizes every sRGB byte before uploading an opaque scene', () => {
+    const f = fixture();
+    f.canvas.width = 256;
+    const pixels = Uint8Array.from({ length: 256 * 4 }, (_, i) => (i % 4 === 3 ? 255 : i >> 2));
+    f.replace({ ...f.frame!, width: 256, pixels });
+    f.presenter.commit(publication(), program);
+    const expected = Array.from(pixels, (value) => {
+      const channel = value / 255;
+      return Math.round(
+        255 * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+      );
+    });
+    expect(f.physical.sources[0].pixels).toEqual(expected);
+    f.presenter.dispose();
+  });
   it('accepts a physical paint surface in an owned ShadowRoot', () => {
     const f = fixture(),
       element = document.createElement('div');
