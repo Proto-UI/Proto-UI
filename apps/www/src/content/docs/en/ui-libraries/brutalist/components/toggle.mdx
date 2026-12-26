@@ -1,6 +1,6 @@
 ---
 title: 'Brutalist Toggle'
-description: 'A Brutalist two-state toggle button with default and outline variants, three sizes, and a persistent inset ink frame.'
+description: 'A paper-cut latching Brutalist toggle button with default and outline variants, three sizes, and a half-pressed active lock.'
 ---
 
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
@@ -13,7 +13,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
-Brutalist Toggle inherits Base Toggle's `aria-pressed` semantics with a 5px rounded frame, 2px black border, and flat displacement-free geometry. When active, it switches to the paired main surface and displays a persistent 2px inset ink frame as a non-color cue.
+Brutalist Toggle inherits Base Toggle's `aria-pressed` semantics with a 5px rounded frame, 2px black border, and a 4px hard black shadow resting on the page. Like a mechanical latch key, it half-presses on hover, locks halfway down with a shortened 2px hard shadow when active, and bottoms out at a full 4px press with the shadow cleared.
 
 ## Preview
 
@@ -49,7 +49,7 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate a framework wrapper, or 
 />
 
 - **Variants & sizes**: Choose `'default'` (filled neutral surface) or `'outline'` (transparent resting surface) via `variant`, and `'sm'` (36px), `'default'` (40px), or `'lg'` (44px) via `size`.
-- **Flat interaction grammar**: Hover highlights with a muted neutral fill, press and active states co-select the main fill and ink pair, and active keeps its 2px inset frame without shifting position or casting an outer shadow.
+- **Latching paper-cut depth**: Rest casts a 4px hard shadow; hover half-presses with a muted fill and 2px shadow; active locks at that half-press position with `bg-main` and a 2px shadow (never relying on color alone); pressing sinks the full 4px and releases back to the latch position with a soft rebound.
 - **Controlled & uncontrolled**: Use `defaultActive` for uncontrolled initialization, or pass `active` and listen to `activeChange` for controlled updates. Set `disabled` to block activation.
 
 ## Examples
@@ -95,7 +95,7 @@ Use `size` to compare `sm`, `default`, and `lg` dimensions.
 
 ### Disabled
 
-Disabled toggles suppress pointer and keyboard activation while keeping their active state and inset cue intact.
+Disabled toggles suppress pointer and keyboard activation while keeping their active state and latched depth cue intact.
 
 <div class="brutalist-demo-frame">
   <PrototypePreviewer
