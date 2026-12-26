@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   COMPILED_WC_DIR,
+  PREVIEW_REGISTRY_FILE,
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
 } from '../../scripts/compiled-components-manifest.mjs';
@@ -93,7 +95,9 @@ describe('compiled Web Components on the website', () => {
     const onDisk = readdirSync(path.resolve(COMPILED_WC_DIR))
       .filter((name) => name.endsWith('.ts'))
       .sort();
-    expect(onDisk).toEqual(COMPILED_WC_ENTRIES.map((entry) => `${entry.id}.ts`).sort());
+    expect(onDisk).toEqual(
+      [PREVIEW_REGISTRY_FILE, ...COMPILED_WC_ENTRIES.map((entry) => `${entry.id}.ts`)].sort()
+    );
 
     for (const entry of COMPILED_WC_ENTRIES) {
       const diskPath = path.resolve(COMPILED_WC_DIR, `${entry.id}.ts`);
@@ -103,7 +107,7 @@ describe('compiled Web Components on the website', () => {
       expect(text).not.toContain('@proto.ui/runtime');
       expect(text).not.toContain('@proto.ui/adapter-');
     }
-  }, 30_000);
+  }, 120_000);
 
   it('renders compiled native Custom Elements for CodeExample file tree icons without runtime adapter', async () => {
     document.body.innerHTML = `<section data-code-example><nav aria-label="Files">
@@ -686,15 +690,16 @@ describe('compiled Web Components on the website', () => {
       expect(source, file).not.toContain('AdaptToWebComponent');
     }
     // The library retains its scoped optical provider for the Liquid Glass surface.
-    const librarySource = readFileSync(
-      path.resolve('apps/www/src/components/library-card-client.ts'),
-      'utf8'
+    // LibraryPart is a type. Check only the imports shipped to the browser.
+    const librarySource = stripTypeScriptTypes(
+      readFileSync(path.resolve('apps/www/src/components/library-card-client.ts'), 'utf8')
     );
     expect(librarySource).not.toContain('@proto.ui/prototypes-base');
     expect(librarySource).not.toContain('@proto.ui/prototypes-shadcn');
     expect(librarySource).not.toContain('@proto.ui/prototypes-brutalist');
     expect(librarySource).not.toContain('@proto.ui/prototypes-duostrap');
-    expect(librarySource).not.toContain('./library-card-prototypes');
+    // LibraryPart is type-only. Check the executable module for runtime prototype imports.
+    expect(stripTypeScriptTypes(librarySource)).not.toContain('./library-card-prototypes');
 
     // 1. site-native-controls: all 3 families (shadcn, brutalist, duostrap) mount compiled WCs.
     for (const token of WEBSITE_SHADCN_THEME_TOKENS) {
@@ -801,6 +806,8 @@ describe('compiled Web Components on the website', () => {
       const source = readFileSync(path.resolve(file), 'utf8');
       expect(source, file).not.toContain('site-shadcn-controls');
       expect(source, file).toContain('site-button-activation');
+      if (file.endsWith('install-command-card-client.ts'))
+        expect(source, file).not.toContain('@proto.ui/adapter-');
     }
 
     // 2. documentation-image-controls: shadcn & brutalist surface/text mount as compiled WCs

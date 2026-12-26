@@ -28,6 +28,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/web-conformance/test/command-context-menu.browser.test.ts',
   'packages/web-conformance/test/slider-focus-ring.browser.test.ts',
   'packages/adapters/web-component/test/native-text-width.browser.test.ts',
+  'packages/prototypes/liquid-glass/test/toggle.browser.test.ts',
   'packages/prototypes/shadcn/test/drawer-presence.browser.test.ts',
   'packages/prototypes/shadcn/test/toast-stack.browser.test.ts',
   'packages/prototypes/base/test/async-region.browser.test.ts',

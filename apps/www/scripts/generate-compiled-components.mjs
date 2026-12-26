@@ -7,6 +7,7 @@ import {
   analyzeProtoProgram,
   createProtoProgram,
 } from '../../../packages/compiler/src/frontend.ts';
+import { getPreviewWcName } from '../src/components/PrototypePreviewer/wc-name.ts';
 import { produceComponentIR } from '../../../packages/compiler/src/producer.ts';
 import { emitWebComponents } from '../../../packages/compiler/src/targets/web-components.ts';
 import {
@@ -14,12 +15,17 @@ import {
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
   LINKED_WC_ENTRIES,
+  PREVIEW_REGISTRY_FILE,
+  ISOLATED_PREVIEW_ENTRIES,
+  EMIT_ONLY_PROTOTYPE_ENTRIES,
+  isPreviewEntry,
+  previewId,
 } from './compiled-components-manifest.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const OUT_DIR = path.resolve(REPO_ROOT, COMPILED_WC_DIR);
 
-function componentProgram(entries, watchFile) {
+function componentProgram(entries, watchFile, strict = false) {
   const roots = new Set(entries.map((entry) => path.resolve(REPO_ROOT, entry.source)));
   const program = createProtoProgram({ rootNames: [...roots], currentDirectory: REPO_ROOT });
   const { diagnostics, sourceClosure } = analyzeProtoProgram(program);
@@ -33,6 +39,7 @@ function componentProgram(entries, watchFile) {
   // anywhere in the closure and every diagnostic on a manifest root or project.
   const entryDiagnostics = diagnostics.filter(
     (d) =>
+      strict ||
       d.category === 'source-invalid' ||
       d.ruleId === 'proto/source-closure' ||
       !d.location?.file ||
@@ -74,14 +81,82 @@ function printHeader(entry) {
 
 /** @returns {Map<string, string>} Standalone, byte-for-byte checked-in products. */
 export function compileExpectedOutputs() {
-  const program = componentProgram([...COMPILED_WC_ENTRIES, ...IR_ONLY_PROTOTYPE_ENTRIES]);
-  for (const entry of IR_ONLY_PROTOTYPE_ENTRIES) produceEntry(program, entry);
+  const entries = [
+    ...COMPILED_WC_ENTRIES,
+    ...IR_ONLY_PROTOTYPE_ENTRIES,
+    ...EMIT_ONLY_PROTOTYPE_ENTRIES,
+  ];
+  const program = componentProgram(entries);
+  const isolated = new Set(ISOLATED_PREVIEW_ENTRIES.map((entry) => entry.source));
+  const isolatedProgram = componentProgram(ISOLATED_PREVIEW_ENTRIES, undefined, true);
   const outputs = new Map();
-  for (const entry of COMPILED_WC_ENTRIES) {
-    const { component } = produceEntry(program, entry);
-    const emitted = emitWebComponents(component, { componentName: entry.componentName });
+  const imports = [];
+  const registrations = [];
+  for (const entry of entries) {
+    const standalone = isolated.has(entry.source);
+    const { component: ir } = produceEntry(standalone ? isolatedProgram : program, entry);
+    const emitted = emitWebComponents(ir, { componentName: entry.componentName });
+    if (!('surface' in entry)) continue;
     outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
+    if (!isPreviewEntry(entry)) continue;
+    const id = previewId(entry);
+    const { componentName } = entry;
+    if (standalone) {
+      const needsProvider = ir.consumes.some(
+        (read) =>
+          !read.optional ||
+          !ir.keys.some(
+            (key) => key.binding.id === read.key && key.debugName === 'shadcn-style-scope-04'
+          )
+      );
+      if (
+        needsProvider ||
+        ir.provides.length ||
+        ir.capabilities.some((c) => c.kind === 'motion' || c.kind === 'material')
+      ) {
+        throw new Error(
+          `${id} requires a preview runtime bridge. Review before enabling the compiled host.`
+        );
+      }
+    }
+    const provider = ['shadcn-style-scope', 'shadcn-card-root', 'shadcn-input-shell'].includes(id);
+    const tagName = getPreviewWcName(provider ? `compiled-${id}` : id);
+    const propKeys = ir.props.map((p) => p.name);
+    // This host callback is deliberately public only on these existing interactive products.
+    if (/-(button|toggle|checkbox-root|checkbox-indicator)$/.test(id))
+      propKeys.push('styleProjection');
+    imports.push(`import { ${componentName} } from './${entry.id}';`);
+    const fields = [
+      `tagName: '${tagName}'`,
+      `ctor: ${componentName}`,
+      `propKeys: ${JSON.stringify(propKeys)}`,
+    ];
+    if (ir.projections.length)
+      fields.push(`exposeReadKeys: ${JSON.stringify(ir.projections.map((p) => p.name))}`);
+    const focus = ir.capabilities.find((capability) => capability.kind === 'focus')?.meta;
+    const methods = ir.actions.map((action) => action.name);
+    if (focus?.command) methods.push(focus.command);
+    if (focus?.blurCommand) methods.push(focus.blurCommand);
+    if (methods.length) fields.push(`exposeMethods: ${JSON.stringify(methods)}`);
+    if (id.startsWith('lucide-')) fields.push("defaultDisplay: 'block'");
+    if (id.endsWith('-image-root')) fields.push("defaultDisplay: 'inline-block'");
+    if (ir.capabilities.some((c) => c.kind === 'control-label'))
+      fields.push('supportsAssociations: true');
+    registrations.push(`  '${id}': { ${fields.join(', ')} },`);
   }
+  outputs.set(
+    PREVIEW_REGISTRY_FILE,
+    [
+      '// AUTO-GENERATED by apps/www/scripts/generate-compiled-components.mjs. DO NOT EDIT.',
+      '// Static imports only for synchronous Previewer registrations. Staged WCs stay out of this graph.',
+      ...imports,
+      '',
+      'export const compiledPreviewWc = {',
+      ...registrations,
+      '} as const;',
+      '',
+    ].join('\n')
+  );
   return outputs;
 }
 
@@ -182,9 +257,9 @@ if (isMain) {
       `[generate-compiled-components] OK: ${COMPILED_WC_ENTRIES.length} compiled Web Components match their prototype sources (${IR_ONLY_PROTOTYPE_ENTRIES.length} IR-guarded).`
     );
   } else {
-    const written = await writeCompiledOutputs();
+    await writeCompiledOutputs();
     console.log(
-      `[generate-compiled-components] generated ${written.size} compiled Web Components into ${COMPILED_WC_DIR}`
+      `[generate-compiled-components] generated ${COMPILED_WC_ENTRIES.length} compiled Web Components and previewer registry into ${COMPILED_WC_DIR}`
     );
   }
 }

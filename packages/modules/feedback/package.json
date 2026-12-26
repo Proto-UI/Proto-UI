@@ -38,6 +38,11 @@
       "import": "./dist/material/shared-policy.js",
       "default": "./dist/material/shared-policy.js"
     },
+    "./internal/style": {
+      "types": "./dist/material/style.d.ts",
+      "import": "./dist/material/style.js",
+      "default": "./dist/material/style.js"
+    },
     "./web/host-display": {
       "types": "./dist/web/host-display.d.ts",
       "import": "./dist/web/host-display.js",

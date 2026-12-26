@@ -409,6 +409,14 @@ export class HostRoot {
 
   /** Undefined leaves the name to the caller. */
   attribute(name: string, value: unknown): void {
+    // A registered roving provider owns the live tab stop. Keep the original
+    // attribute record for release, and resume normal writes after unregister.
+    if (
+      name === 'tabindex' &&
+      value !== undefined &&
+      this.#el.hasAttribute('data-pui-focus-roving-member')
+    )
+      return;
     const held = this.#attributes.get(name);
     const now = this.#el.getAttribute(name);
     if (value === undefined) {

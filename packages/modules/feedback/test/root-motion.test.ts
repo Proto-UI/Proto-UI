@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { advanceSpring } from '@proto.ui/core';
+import { setGlassFill } from '../src/web/touch-light';
 import { RootMotion } from '../src/web/root-motion';
 
 const RELEASE = { response: 0.37, damping: 0.34 };
@@ -233,6 +234,68 @@ describe('the answer to a pointer', () => {
   const run = (ms: number) => {
     for (let past = 0; past < ms; past += 16) frame(16);
   };
+
+  it('re-reads inherited ink and the optical fill during a hold and its fade, then stops watching', async () => {
+    const { root, send, hold, lifetime } = touch();
+    const style = document.body.appendChild(document.createElement('style'));
+    style.textContent = `div {color: black} [data-theme=dark] div {color: white} div.selected {color: red}`;
+    // happy-dom cannot parse nested color-mix. Inspect the value sent to CSS instead.
+    const write = vi.spyOn(root.style, 'setProperty');
+    const ink = () => write.mock.calls.filter(([key]) => key === 'color').at(-1)?.[1];
+    const light = () => root.style.getPropertyValue('--proto-ui-touch-light');
+    send(root, 'pointerdown', 40);
+    hold(true);
+    run(800);
+    expect(ink()).toContain('black');
+    expect(frames.size).toBe(0);
+    document.body.dataset.theme = 'dark';
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ink()).toContain('white, white');
+    delete document.body.dataset.theme;
+    send(window, 'pointerup', 40);
+    hold(false);
+    frame(32);
+    root.className = 'selected';
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ink()).toContain('red');
+    root.style.color = 'blue';
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ink()).toContain('blue, white');
+    const before = light();
+    setGlassFill(root, { color: 'rgb(0, 136, 255)', tinted: true });
+    expect(light()).toContain('linear-gradient');
+    setGlassFill(root, null);
+    expect(light()).toBe(before);
+    run(1000);
+    expect(light()).toBe('');
+    expect(root.style.color).toBe('blue');
+    write.mockClear();
+    root.className = '';
+    setGlassFill(root, { color: 'rgb(0, 136, 255)', tinted: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(write).not.toHaveBeenCalled();
+    lifetime.abort();
+  });
+
+  it('uses the style at first paint even if a click finishes before that frame', async () => {
+    const { root, send, hold, lifetime } = touch();
+    const write = vi.spyOn(root.style, 'setProperty');
+    root.style.color = 'black';
+    send(root, 'pointerdown', 40);
+    hold(true);
+    send(window, 'pointerup', 40);
+    hold(false);
+    root.style.color = 'white';
+    frame(16);
+    expect(write).toHaveBeenCalledWith('color', expect.stringContaining('white, white'));
+    lifetime.abort();
+    expect(root.style.color).toBe('white');
+    write.mockClear();
+    root.dataset.puiStyle = 'changed';
+    setGlassFill(root, { color: 'rgb(0, 136, 255)', tinted: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(write).not.toHaveBeenCalled();
+  });
 
   it('needs both the pointer and the pressed state, and gives everything back', () => {
     const { root, send, hold, drawn } = touch();

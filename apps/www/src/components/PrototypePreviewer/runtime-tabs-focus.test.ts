@@ -93,6 +93,14 @@ async function fixture(family: ProjectionFamilyId = 'shadcn', loseFocus = true) 
   return { root, api, tabs, trigger };
 }
 function observePublicFocus(trigger: HTMLElement, afterFocus?: () => void) {
+  if (!('getExposes' in trigger)) {
+    const compiled = trigger as HTMLElement & { focusSelf(options: unknown): void };
+    const focus = compiled.focusSelf.bind(compiled);
+    return vi.spyOn(compiled, 'focusSelf').mockImplementation((options) => {
+      focus(options);
+      afterFocus?.();
+    });
+  }
   const element = trigger as HTMLElement & { getExposes(): { focusSelf(options: unknown): void } };
   const read = element.getExposes.bind(element);
   const focus = vi.fn((options: unknown) => {

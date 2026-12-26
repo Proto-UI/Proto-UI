@@ -32,8 +32,12 @@ export class TouchLight {
     return this.#on;
   }
 
-  press(level: number, longest: number, look: TouchLook): void {
+  /** The surface can change under a stationary or fading light. Keep its age and springs. */
+  set look(look: TouchLook) {
     this.#look = look;
+  }
+
+  press(level: number, longest: number): void {
     const target = level * touchStrength(longest);
     this.#from = this.#on && target > 0 ? Math.min(1, this.strength / target) : 0;
     this.#target = target;
@@ -146,11 +150,21 @@ export class TouchLight {
 
 type GlassFill = Readonly<{ color: string; tinted: boolean }>;
 const glass = new WeakMap<object, GlassFill>();
+const lights = new WeakMap<object, () => void>();
+
+/** Only the root motion that currently paints a light needs changes to the optical fill. */
+export function watchGlassFill(root: object, refresh: () => void): () => void {
+  lights.set(root, refresh);
+  return () => lights.delete(root);
+}
 
 /** The painter of the glass says which colour its picture has. No CSS property shows it. */
 export function setGlassFill(root: object, fill: GlassFill | null): void {
+  const previous = glass.get(root);
+  if (previous?.color === fill?.color && previous?.tinted === fill?.tinted) return;
   if (fill) glass.set(root, fill);
   else glass.delete(root);
+  lights.get(root)?.();
 }
 
 /** Levels of a computed colour that can be seen, or null. */

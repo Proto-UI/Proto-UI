@@ -52,12 +52,12 @@ const progressIndicator = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'block h-full box-border text-[12px] text-center text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)] shadow-[inset_0_-1px_0_rgb(0_0_0/15%)] transition-[width] duration-600 ease-[cubic-bezier(0.25,0.1,0.25,1)]'
+        'block h-full box-border text-[12px] text-center text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)] shadow-[inset_0_-1px_0_rgb(0_0_0/15%)] transition-none'
       ),
     });
     def.rule({
-      when: (read) => read.get(reducedMotion) === 'reduce',
-      style: tw('transition-none'),
+      when: (read) => read.get(reducedMotion) === 'no-preference',
+      style: tw('transition-[width] duration-600 ease-[cubic-bezier(0.25,0.1,0.25,1)]'),
     });
     for (let i = 0; i < DUOSTRAP_PROGRESS_VARIANTS.length; i++) {
       const name = DUOSTRAP_PROGRESS_VARIANTS[i]!;

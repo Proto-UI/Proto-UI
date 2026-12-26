@@ -9,7 +9,7 @@ import {
   sliderValuesLabel,
   sliderValuesValue,
 } from '../src/slider';
-import { colorContrast, resolveMaterialStyle } from '../../../adapters/base/src/material/style';
+import { colorContrast, resolveMaterialStyle } from '@proto.ui/module-feedback/internal/style';
 import { THEME } from '../src/theme';
 
 type Host = HTMLElement & { getExposes(): Record<string, any> };
