@@ -64,41 +64,17 @@ describe('CodePanel client', () => {
     document.body.innerHTML = '';
   });
 
-  it('enhances each code scroller once near the viewport and drops pending work on disposal', () => {
-    const enhance = vi.spyOn(scrollArea, 'enhanceCodeScrollArea').mockResolvedValue(undefined);
-    type Notify = (entries: Pick<IntersectionObserverEntry, 'isIntersecting'>[]) => void;
-    const callbacks: Notify[] = [];
-    const disconnect = vi.fn();
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: Notify) {
-          callbacks.push(callback);
-        }
-        observe() {}
-        disconnect = disconnect;
-      }
-    );
-    try {
-      document.body.insertAdjacentHTML('beforeend', panelMarkup('second'));
-      const shells = document.querySelectorAll<HTMLElement>('[data-code-shell]');
-      for (const shell of shells)
-        shell.querySelector('[data-code-inner]')!.setAttribute('data-code-scroll-root', '');
-      initCodePanels(document);
-      const intersect = (index: number, isIntersecting: boolean) =>
-        callbacks[index]!([{ isIntersecting }]);
-      intersect(0, false);
-      expect(enhance).not.toHaveBeenCalled();
-      intersect(0, true);
-      intersect(0, true);
-      expect(enhance).toHaveBeenCalledWith(shells[0]);
-      document.dispatchEvent(new Event('astro:before-swap'));
-      intersect(1, true);
-      expect(enhance).toHaveBeenCalledTimes(1);
-      expect(disconnect).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+  it('schedules visible scroll enhancement once per panel across repeated initialization', () => {
+    const enhance = vi
+      .spyOn(scrollArea, 'enhanceVisibleCodeScrollArea')
+      .mockResolvedValue(undefined);
+    document.body.insertAdjacentHTML('beforeend', panelMarkup('second'));
+    const shells = document.querySelectorAll<HTMLElement>('[data-code-shell]');
+    for (const shell of shells)
+      shell.querySelector('[data-code-inner]')!.setAttribute('data-code-scroll-root', '');
+    initCodePanels(document);
+    initCodePanels(document);
+    expect(enhance.mock.calls).toEqual([[shells[0]], [shells[1]]]);
   });
 
   it('copies the exact raw source rather than highlighted text', async () => {

@@ -1,7 +1,7 @@
 import { observePreviewerRemoval } from './previewer-removal';
 import { createRuntimeTabs, type RuntimeTabsFocusLease } from './runtime-tabs';
 // src/next-www/src/components/PrototypePreviewer/previewer-client.ts
-import { loadPrototype, loadPrototypes } from './prototype-modules';
+import { loadPrototype, loadPrototypes } from './preview-prototype-loader';
 import { loadDemo } from './demo-modules';
 import { renderDemo } from './demo-renderer';
 import type { DemoSpec } from './demo-types';
@@ -28,6 +28,7 @@ import { describeLazyChunkFailure, isLazyChunkFailure } from './lazy-chunk-recov
 import { PREVIEW_ERROR_MARKER, PREVIEW_RECOVERY_ATTRIBUTE } from './preview-error-surface';
 import { deferUntilDocsHeaderPrepared } from '../docs-header-preparation';
 
+export { preloadPreviewer } from './preview-sources';
 export { demoModuleCount, warmDemoModules } from './demo-modules';
 
 const PREFERRED_ADAPTER_KEY = 'preferred-prototypes-adapter';

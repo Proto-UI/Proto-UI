@@ -97,7 +97,7 @@ const {
   code: codeSnippet,
   hasCode = false,
   codePanel = true,
-  lazy = false,
+  lazy,
   allowExperimentalRuntimes = false,
 } = Astro.props;
 
@@ -179,7 +179,7 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
   data-runtimes={JSON.stringify(effectiveRuntimes)}
   data-code-map={formattedCodeMap ? JSON.stringify(formattedCodeMap) : ''}
   data-code-highlights={Object.keys(highlights).length ? JSON.stringify(highlights) : ''}
-  data-lazy={lazy ? 'true' : 'false'}
+  data-lazy={lazy === undefined ? 'auto' : String(lazy)}
   data-preview-control-family={controlFamily}
 >
   {

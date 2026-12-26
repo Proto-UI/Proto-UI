@@ -4,7 +4,10 @@ import { LiquidGlassButton } from '../../generated/compiled/wc/liquid-glass-butt
 import { renderDemo } from './demo-renderer';
 import type { DemoSpec } from './demo-types';
 import { loadPrototypes } from './prototype-modules';
-import { registerPreviewMaterialProvider } from './preview-material-provider';
+import {
+  findPreviewMaterialProvider,
+  registerPreviewMaterialProvider,
+} from './preview-material-provider';
 import { releaseHostMount } from './runtimes/host-mount';
 
 // Only framework acquisition changes. The formal Previewer, installed Vue2,
@@ -99,6 +102,36 @@ it('uses the inherited provider when a host moves during the automatic scene imp
   await result.destroy();
   await vi.waitFor(() => expect(scene.allocations[0]!.release).toHaveBeenCalledTimes(1));
 });
+
+it.each([true, false])(
+  'WC reselects the backdrop when an inherited provider is lost during loading (automatic=%s)',
+  async (automatic) => {
+    const scene = scope();
+    const pending = renderDemo({
+      runtime: 'wc',
+      host: scene.host,
+      demo: demo(false),
+      ...(automatic ? {} : { automaticMaterialScene: false }),
+    });
+    document.body.append(scene.host);
+    const result = await pending;
+    cleanups.push(result.destroy);
+    const backdrop = scene.host.querySelector<HTMLElement>('[data-material-scene]');
+    const button = scene.host.querySelector<HTMLElement>('[data-demo-ref="one"]')!;
+    expect(scene.allocate).not.toHaveBeenCalled();
+    if (automatic) {
+      expect(backdrop?.contains(button)).toBe(true);
+      expect(findPreviewMaterialProvider(button)).toBeTypeOf('function');
+      expect(button).not.toBeInstanceOf(LiquidGlassButton);
+    } else {
+      expect(backdrop).toBeNull();
+      expect(button).toBeInstanceOf(LiquidGlassButton);
+    }
+    await result.destroy();
+    expect(scene.host.childNodes).toHaveLength(0);
+    if (backdrop) expect(findPreviewMaterialProvider(backdrop)).toBeNull();
+  }
+);
 
 it.each(['liquid-glass-button', 'liquid-glass-toggle'])(
   '%s 只为可切换或自动材质保留场景宿主',

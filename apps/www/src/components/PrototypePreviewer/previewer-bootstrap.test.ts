@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { reserveDocsHeaderPreparation } from '../docs-header-preparation';
 import { initPreviewerBootstrap } from './previewer-bootstrap';
 
 const matrixClient = vi.hoisted(() => ({
@@ -520,6 +521,45 @@ describe('adapter panel first activation', () => {
       expect(initPreviewer).toHaveBeenCalledWith(expect.objectContaining({ root: replacement }));
     }
   );
+
+  it('头部持有焦点交接期间并行预热所有可见示例，交换页面后不再提交', async () => {
+    const first = panel('wc', true).element;
+    const second = panel('wc', true).element;
+    panel('react', false);
+    const release = reserveDocsHeaderPreparation(document);
+    const initPreviewer = vi.fn();
+    const preloadPreviewer = vi.fn();
+    try {
+      dispose = initPreviewerBootstrap(document, async () => ({ initPreviewer, preloadPreviewer }));
+      document.dispatchEvent(new Event('astro:page-load'));
+      await flush();
+      expect(preloadPreviewer.mock.calls.map(([element]) => element)).toEqual([first, second]);
+      expect(initPreviewer).not.toHaveBeenCalled();
+      document.dispatchEvent(new Event('astro:before-swap'));
+      release();
+      await flush();
+      expect(preloadPreviewer.mock.calls.every(([, signal]) => signal.aborted)).toBe(true);
+      expect(initPreviewer).not.toHaveBeenCalled();
+    } finally {
+      release();
+    }
+  });
+
+  it('首个默认示例立即启动，后续默认示例靠近视口后启动，显式 eager 不受影响', async () => {
+    const first = root();
+    const later = root();
+    const eager = root();
+    first.dataset.lazy = later.dataset.lazy = 'auto';
+    eager.dataset.lazy = 'false';
+    const initPreviewer = vi.fn();
+    dispose = initPreviewerBootstrap(document, async () => ({ initPreviewer }));
+    document.dispatchEvent(new Event('astro:page-load'));
+    await vi.waitFor(() => expect(initPreviewer).toHaveBeenCalledTimes(2));
+    expect(initPreviewer.mock.calls.map(([options]) => options.root)).toEqual([first, eager]);
+    deliver(later, true);
+    await vi.waitFor(() => expect(initPreviewer).toHaveBeenCalledTimes(3));
+    expect(initPreviewer.mock.calls[2]![0].root).toBe(later);
+  });
 
   it('still mounts ordinary eager previews without panels', async () => {
     root().dataset.lazy = 'false';

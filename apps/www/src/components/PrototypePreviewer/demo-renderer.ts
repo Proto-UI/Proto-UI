@@ -1,3 +1,4 @@
+import { loadPrototypes } from './preview-prototype-loader';
 import runtimeUrls from 'virtual:proto-ui/runtime-retry-urls';
 import { planMaterialStages, withMaterialStages } from './demo-material-stages';
 import {
@@ -24,7 +25,7 @@ import { renderDemoWc } from './renderers/wc';
 import { claimHostMount } from './runtimes/host-mount';
 import type { RuntimeId } from './runtimes/ids';
 import { retryableModule } from './runtimes/retryable-module';
-import { usesCompiledWc } from './wc-registry';
+import { planPreviewWc, prepareCompiledPreviewWc, usesCompiledWc } from './wc-registry';
 
 export { revokeFailedDemoRender };
 
@@ -100,6 +101,20 @@ function hasLiquidSurface(node: DemoChild): boolean {
   );
 }
 
+/** Warm modules only. Material attachment and host registration require a lease. */
+export async function preloadDemoWc(root: DemoChild, signal: AbortSignal) {
+  if (signal.aborted) return;
+  const { ids, deferred } = planPreviewWc(root, true);
+  await Promise.all([
+    ...Array.from(deferred, prepareCompiledPreviewWc),
+    hasLiquidSurface(root) || planMaterialStages(root).length
+      ? import('./preview-material-scene')
+      : undefined,
+    ids.size ? import('./wc-adapter') : undefined,
+    loadPrototypes([...ids], signal),
+  ]);
+}
+
 export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResult> {
   if (opt.isCurrent?.() === false) return EMPTY_DEMO_RENDER;
   const stages = planMaterialStages(opt.demo.root);
@@ -119,16 +134,15 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         ),
       };
     }
-    if (
-      opt.automaticMaterialScene !== false &&
-      !stages.length &&
-      hasLiquidSurface(opt.demo.root) &&
-      !findPreviewMaterialProvider(opt.host)
-    ) {
-      const { createPreviewMaterialScene } = await import('./preview-material-scene');
-      if (!ownsLease(opt, lease)) return abandonLease(lease);
-      // A host can inherit a provider during the import without losing its lease.
-      if (!findPreviewMaterialProvider(opt.host)) {
+    const automaticScene =
+      opt.automaticMaterialScene !== false && !stages.length && hasLiquidSurface(opt.demo.root);
+    for (;;) {
+      if (automaticScene && !scene && !findPreviewMaterialProvider(opt.host)) {
+        // Keep the browser canvas runtime and its CSS out of previews that inherit a scene.
+        const { createPreviewMaterialScene } = await import('./preview-material-scene');
+        if (!ownsLease(opt, lease)) return abandonLease(lease);
+        // A host can inherit a provider during the import without losing its lease.
+        if (findPreviewMaterialProvider(opt.host)) continue;
         scene = createPreviewMaterialScene(opt.host, { presentation: 'preview' });
         const original = lease;
         lease = {
@@ -147,8 +161,13 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         original.commit(() => retiringScene.dispose());
         opt = { ...opt, host: scene.mount };
       }
+      if (opt.runtime !== 'wc') break;
+      const view = await renderDemoWc(opt, lease);
+      // An empty result on a live lease returns scene selection to us before
+      // any WC mounts. A superseded generation must never create a backdrop.
+      if (view !== EMPTY_DEMO_RENDER || !lease.isCurrent()) return view;
+      if (!ownsLease(opt, lease)) return abandonLease(lease);
     }
-    if (opt.runtime === 'wc') return await renderDemoWc(opt, lease);
     // Dynamic slots declare their complete set of IDs up front. A compiled-only
     // demo therefore needs neither an adapter module nor a prototype lookup.
     const ids = new Set<string>();

@@ -1,4 +1,4 @@
-import { codeScrollTarget, enhanceCodeScrollArea } from './code-scroll-area-client';
+import { codeScrollTarget, enhanceVisibleCodeScrollArea } from './code-scroll-area-client';
 import { isSiteButtonActivation } from '../site-button-activation';
 
 export interface RefreshCodePanelOptions {
@@ -138,14 +138,12 @@ function initCodePanel(shell: HTMLElement): void {
       ? new view.ResizeObserver(scheduleRefresh)
       : null;
   if (panel) observer?.observe(panel);
-  let visibility: IntersectionObserver | undefined;
   const dispose = () => {
     if (!alive) return;
     alive = false;
     panels.delete(shell);
     delete shell.dataset.codePanelInit;
     observer?.disconnect();
-    visibility?.disconnect();
     removal.disconnect();
     view.cancelAnimationFrame(first);
     view.cancelAnimationFrame(second);
@@ -161,26 +159,9 @@ function initCodePanel(shell: HTMLElement): void {
   shell.ownerDocument.addEventListener('astro:before-swap', dispose);
   panels.set(shell, dispose);
   if (shell.querySelector('[data-code-scroll-root]')) {
-    // Large docs pages include many hidden framework files. Keep their native
-    // source readable without blocking the interactive preview on every scrollbar.
-    const enhance = () => {
-      void enhanceCodeScrollArea(shell).then(scheduleRefresh, () => {
-        // An unavailable enhancement leaves the original native source usable.
-      });
-    };
-    if (typeof view.IntersectionObserver === 'undefined') enhance();
-    else {
-      visibility = new view.IntersectionObserver(
-        (entries) => {
-          if (!alive || !visibility || !entries.some((entry) => entry.isIntersecting)) return;
-          visibility.disconnect();
-          visibility = undefined;
-          enhance();
-        },
-        { rootMargin: '360px 0px' }
-      );
-      visibility.observe(shell);
-    }
+    void enhanceVisibleCodeScrollArea(shell).then(scheduleRefresh, () => {
+      // An unavailable enhancement leaves the original native source usable.
+    });
   }
   scheduleRefresh();
 }
