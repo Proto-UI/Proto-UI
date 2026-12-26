@@ -19,7 +19,6 @@ import {
   factory as tsFactory,
   identifier,
   member,
-  printNode,
   readonlyArray,
   readonlyField,
   scalarType,
@@ -70,28 +69,14 @@ export function allocDataUsage(
   );
 }
 
-const SCALAR_TS: Record<ScalarType, string> = {
-  bool: printNode(scalarType('bool')),
-  number: printNode(scalarType('number')),
-  text: printNode(scalarType('text')),
-  unit: printNode(scalarType('unit')),
-  tokens: printNode(scalarType('tokens')),
-};
 function isScalar(type: ValueType): type is ScalarType {
-  return Object.hasOwn(SCALAR_TS, type);
-}
-function dataAlias(ctx: DataContext, type: DataRef): string {
-  const usage = ctx.dataUsage.get(type)!;
-  usage.used = true;
-  return usage.alias;
-}
-export function emitTsType(ctx: DataContext, type: ValueType): string {
-  return isScalar(type) ? SCALAR_TS[type] : dataAlias(ctx, type);
+  return !type.startsWith('data:');
 }
 export function tsTypeNode(ctx: DataContext, type: ValueType): ts.TypeNode {
-  return isScalar(type)
-    ? scalarType(type)
-    : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
+  if (isScalar(type)) return scalarType(type);
+  const usage = ctx.dataUsage.get(type)!;
+  usage.used = true;
+  return tsFactory.createTypeReferenceNode(usage.alias);
 }
 
 /** The source can compare a tag as text outside its declared union. Widen only
@@ -150,9 +135,7 @@ export function lowerEquality(
 }
 
 function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined {
-  const typeOf = (type: ValueType) =>
-    isScalar(type) ? scalarType(type) : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
-  const field = (item: DataField) => readonlyField(item.name, typeOf(item.type));
+  const field = (item: DataField) => readonlyField(item.name, tsTypeNode(ctx, item.type));
   switch (data.kind) {
     case 'part':
     case 'parts':
@@ -171,7 +154,7 @@ function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined
         tsFactory.createTypeLiteralNode([readonlyField('kind', textType('omitted'))]),
         tsFactory.createTypeLiteralNode([
           readonlyField('kind', textType('present')),
-          readonlyField('value', typeOf(data.value)),
+          readonlyField('value', tsTypeNode(ctx, data.value)),
         ]),
       ]);
     case 'tagged':
@@ -225,42 +208,33 @@ export function moduleValueReader(ctx: DataContext, support: (name: string) => t
     trusted = false,
     constraints?: NumberConstraints | NumberListConstraints
   ): ts.Expression {
-    if (options || isScalar(type))
-      return lowerReadValue(
-        ctx.ir,
-        support,
-        type,
-        raw,
-        origin,
-        options,
-        trusted,
-        undefined,
-        constraints
-      );
-    const data = lookupDataType(ctx.ir.types, type)!;
-    if (data.kind !== 'record' && data.kind !== 'presence' && data.kind !== 'tagged')
-      return lowerReadValue(
-        ctx.ir,
-        support,
-        type,
-        raw,
-        origin,
-        options,
-        trusted,
-        undefined,
-        constraints
-      );
-    const usage = ctx.dataUsage.get(type)!;
-    usage.reader ??= fn(
-      usage.readName,
-      [
-        tsParam('$v', f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)),
-        tsParam('$o', scalarType('text')),
-      ],
-      tsTypeNode(ctx, type),
-      [ret(lowerReadValue(ctx.ir, support, type, id('$v'), id('$o'), undefined, false, read))]
+    if (!options && !isScalar(type)) {
+      const { kind } = lookupDataType(ctx.ir.types, type)!;
+      if (kind === 'record' || kind === 'presence' || kind === 'tagged') {
+        const usage = ctx.dataUsage.get(type)!;
+        usage.reader ??= fn(
+          usage.readName,
+          [
+            tsParam('$v', f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)),
+            tsParam('$o', scalarType('text')),
+          ],
+          tsTypeNode(ctx, type),
+          [ret(lowerReadValue(ctx.ir, support, type, id('$v'), id('$o'), undefined, false, read))]
+        );
+        return call(id(usage.readName), [raw, origin]);
+      }
+    }
+    return lowerReadValue(
+      ctx.ir,
+      support,
+      type,
+      raw,
+      origin,
+      options,
+      trusted,
+      undefined,
+      constraints
     );
-    return call(id(usage.readName), [raw, origin]);
   }
   return read;
 }

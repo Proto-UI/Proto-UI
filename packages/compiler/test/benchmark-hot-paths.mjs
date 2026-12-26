@@ -18,7 +18,7 @@ const [
   { createProtoProgram },
   { produceComponentIR },
   { analyzeComponent, planTask },
-  { allocDataUsage, emitTsType, lowerDataDeclarations, lowerEquality },
+  { allocDataUsage, lowerDataDeclarations, lowerEquality, tsTypeNode },
   { identifier, printFile, sourceFile },
   { ImportBag, NameAllocator },
   { validateComponent },
@@ -143,7 +143,7 @@ const workloads = [
         dataUsage: allocDataUsage(unit.ir, names),
         needSameTokens: false,
       };
-      emitTsType(ctx, 'data:511');
+      tsTypeNode(ctx, 'data:511');
       lowerEquality(ctx, 'data:511', identifier('a'), identifier('b'), false);
       lowerEquality(ctx, 'data:511', identifier('a'), identifier('b'), true);
       return { ctx };

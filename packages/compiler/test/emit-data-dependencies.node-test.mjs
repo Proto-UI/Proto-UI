@@ -17,9 +17,9 @@ import {
 } from '../src/emit/typescript-ast.ts';
 import {
   allocDataUsage,
-  emitTsType,
   lowerDataDeclarations,
   lowerEquality,
+  tsTypeNode,
 } from '../src/emit/typescript-data.ts';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
@@ -326,7 +326,7 @@ test('escaped structural keys narrow to readonly payloads in checked consumers',
     dataUsage: allocDataUsage(unit.ir, names),
     needSameTokens: false,
   };
-  const type = emitTsType(ctx, 'data:3');
+  const type = printNode(tsTypeNode(ctx, 'data:3'));
   const equal = printExpression(
     lowerEquality(ctx, 'data:3', identifier('a'), identifier('b'), false)
   );
@@ -435,8 +435,8 @@ test('nested data helpers preserve language equality and commit sameness through
     dataUsage: allocDataUsage(unit.ir, names),
     needSameTokens: false,
   };
-  const type = emitTsType(ctx, compared),
-    identityType = emitTsType(ctx, typeOnly);
+  const type = printNode(tsTypeNode(ctx, compared)),
+    identityType = printNode(tsTypeNode(ctx, typeOnly));
   const equal = printExpression(
     lowerEquality(ctx, compared, identifier('a'), identifier('b'), false)
   );
