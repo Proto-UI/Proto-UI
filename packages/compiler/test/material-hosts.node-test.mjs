@@ -197,17 +197,17 @@ async function verifyMaterialLifecycle(page, verifyPress = false) {
   // Re-admit regular variant before checking preference overrides and backend compatibility.
   await page.evaluate(() => window.materialTest.update({ variant: 'regular' }));
   await settle(page);
-  assert.equal(
-    (await page.evaluate(() => window.materialTest.glassSamples.at(-1))).decision,
-    'eligible'
-  );
+  const regular = await page.evaluate(() => window.materialTest.glassSamples.at(-1));
+  assert.equal(regular.decision, 'eligible');
+  // 此 provider 无法在同一帧调整内容，移除配色方案后仍应保留该诊断。
+  assert.deepEqual(regular.diagnostics, ['appearance-held']);
 
   // Removing the scheme leaves the opaque pair intact. A palette update alone re-admits glass.
   await page.evaluate(() => window.materialTest.palette.setScheme());
   await settle(page);
   const withoutScheme = await page.evaluate(() => window.materialTest.glassSamples.at(-1));
   assert.equal(withoutScheme.decision, 'opaque-fallback');
-  assert.deepEqual(withoutScheme.diagnostics, ['scheme-missing']);
+  assert.deepEqual(withoutScheme.diagnostics, ['appearance-held', 'scheme-missing']);
   assert.equal(
     await glassBtn.evaluate((el) => getComputedStyle(el).backgroundColor),
     'rgb(220, 230, 240)'
