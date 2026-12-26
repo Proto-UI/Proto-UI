@@ -29,7 +29,9 @@ export default definePrototype<DropdownContentProps, DropdownContentExposes>({
     def.feedback.style.use(
       tw(
         MENU,
-        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none'
+        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none',
+        // duration-150 同时设置过渡时长，定位坐标不能随入场动画插值。
+        'transition-none origin-[var(--proto-ui-transform-origin)]'
       )
     );
     pointerForm(def, MENU_FINE);
