@@ -1,11 +1,11 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { useOpenState } from '../tools';
+import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import {
   createDialogRootId,
   DIALOG_CONTEXT,
   DIALOG_FAMILY,
   requestDialogOpen,
   type DialogContextValue,
+  type DialogOpenFocusReason,
 } from './shared';
 import type { DialogRootAsHookContract, DialogRootExposes, DialogRootProps } from './types';
 
@@ -63,15 +63,42 @@ function setupDialogRoot(def: DefHandle<DialogRootProps, DialogRootExposes>): vo
   });
 
   // P-BASE-DIALOG-OPEN-EXPOSE, P-BASE-DIALOG-CONTROLLED-OWNER
-  const openState = useOpenState({
-    exposeOpenMethodKey: 'openDialog',
-    requestOpen(run, nextOpen, reason) {
-      const ctx = run.context.read(DIALOG_CONTEXT);
-      if (ctx.disabled) return;
-      requestDialogOpen(run, nextOpen, reason, 'programmatic');
-    },
+  const open = def.state.bool('open', false);
+  let current: RunHandle<DialogRootProps> | undefined;
+  def.lifecycle.onCreated((run) => {
+    current = run;
+    const props = run.props.get();
+    open.set(run.props.isProvided('open') ? !!props.open : !!props.defaultOpen);
   });
-  const open = openState.getState?.('open');
+  def.lifecycle.onMounted((run) => {
+    current = run;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    current = undefined;
+  });
+  def.props.watch(['open', 'disabled'], (run, next) => {
+    if (run.props.isProvided('open')) open.set(!!next.open);
+  });
+
+  // 仅 Anatomy 命令传入焦点来源。公开方法仍接受任意原因字符串。
+  const request = (
+    next: boolean,
+    reason: string,
+    source: DialogOpenFocusReason = 'programmatic'
+  ) => {
+    if (!current || current.context.read(DIALOG_CONTEXT).disabled) return;
+    requestDialogOpen(current, next, reason, source);
+  };
+  def.expose.state('open', open);
+  def.expose.method('openDialog', (reason) =>
+    request(true, reason ?? 'reason: useOpenState.openNow')
+  );
+  def.expose.method('close', (reason, source?: DialogOpenFocusReason) =>
+    request(false, reason ?? 'reason: useOpenState.close', source)
+  );
+  def.expose.method('toggle', (reason, source?: DialogOpenFocusReason) => {
+    if (current) request(!open.get(), reason ?? 'reason: useOpenState.toggle', source);
+  });
   // P-BASE-DIALOG-OPEN-CHANGE
   def.expose.event('openChange', { payload: 'json' });
 
@@ -84,9 +111,7 @@ function setupDialogRoot(def: DefHandle<DialogRootProps, DialogRootExposes>): vo
     const props = run.props.get();
     const controlled = run.props.isProvided('open');
     const nextOpen =
-      !controlled && current.requestVersion > lastRequestVersion
-        ? current.open
-        : (open?.get() ?? false);
+      !controlled && current.requestVersion > lastRequestVersion ? current.open : open.get();
     let openFocusReason = current.openFocusReason;
     let returnFocusReason = current.returnFocusReason;
     if (current.open !== nextOpen) {
@@ -118,7 +143,7 @@ function setupDialogRoot(def: DefHandle<DialogRootProps, DialogRootExposes>): vo
       lastRequestVersion = next.requestVersion;
       if (!current.controlled) {
         consumedFocusVersion = current.requestVersion;
-        open?.set(current.open, 'reason: dialog open request => uncontrolled sync');
+        open.set(current.open, 'reason: dialog open request => uncontrolled sync');
       }
       run.expose.emit('openChange', {
         open: next.requestedOpen,
@@ -128,24 +153,14 @@ function setupDialogRoot(def: DefHandle<DialogRootProps, DialogRootExposes>): vo
       return;
     }
     if (!current.controlled) {
-      open?.set(current.open, 'reason: dialog context sync => open');
+      open.set(current.open, 'reason: dialog context sync => open');
     }
   });
 
   def.lifecycle.onCreated(syncContext);
 
   def.props.watch(['open', 'disabled', 'alert', 'a11yLabel'], syncContext);
-
-  open?.watch((run, event) => {
-    if (event.type !== 'next') return;
-    syncContext(run);
-  });
 }
-
-/*
- * P-BASE-DIALOG-PROTOCOL-INDEPENDENCE: Root consumes a protocol-neutral useOpenState helper,
- * not another Base prototype-specific authored asHook.
- */
 
 // P-BASE-DIALOG-AUTHORING-ENTRIES
 export const asDialogRoot = defineAsHook<
