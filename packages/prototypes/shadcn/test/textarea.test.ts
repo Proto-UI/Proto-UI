@@ -30,8 +30,7 @@ const SURFACE_TOKENS = [
   'outline-none',
 ];
 
-/** Disabled remains directly lowerable; profile-qualified focus/theme use live Rules. */
-const WEB_STATE_TOKENS = ['data-[disabled]:cursor-not-allowed', 'data-[disabled]:opacity-50'];
+const DISABLED_TOKENS = ['cursor-not-allowed', 'opacity-50'];
 
 const UNSCOPED_STATE_TOKENS = [
   'border-ring',
@@ -135,22 +134,30 @@ describe('prototypes/shadcn: textarea', () => {
     el.remove();
   });
 
-  it('keeps directly lowered disabled presentation and no unconditional focus/theme paint', async () => {
+  it('applies dynamic disabled presentation and no unconditional focus/theme paint', async () => {
     // T-SHADCN-TEXTAREA-0001-CASE-WEB-STATE-EVIDENCE
     const el = document.createElement('shadcn-textarea-root');
     document.body.appendChild(el);
     await flush();
 
     const target = control(el);
-    for (const token of WEB_STATE_TOKENS) {
+    for (const token of [...DISABLED_TOKENS, ...UNSCOPED_STATE_TOKENS]) {
+      expect(styleContains(target, token)).toBe(false);
+    }
+    setElementProps(el, { disabled: true });
+    await flush();
+    for (const token of DISABLED_TOKENS) {
       expect(
         styleContains(target, token),
         `${token} :: ${target.getAttribute('data-pui-style')}`
       ).toBe(true);
     }
-    // The conditional tokens must not also appear unscoped, which would apply
-    // focus and disabled presentation at rest.
-    for (const token of UNSCOPED_STATE_TOKENS) {
+    for (const token of ['border-ring', 'ring-3']) {
+      expect(styleContains(target, token)).toBe(false);
+    }
+    setElementProps(el, { disabled: false });
+    await flush();
+    for (const token of DISABLED_TOKENS) {
       expect(styleContains(target, token)).toBe(false);
     }
     el.remove();
