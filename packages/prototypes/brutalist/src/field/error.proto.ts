@@ -1,18 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asFieldError,
-  type FieldErrorProps,
-  type FieldErrorExposes,
-} from '@proto.ui/prototypes-base/field';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asFieldError } from '@proto.ui/prototypes-base/field/error/proto';
 
-export default definePrototype<FieldErrorProps, FieldErrorExposes>({
+const fieldError = definePrototype({
   name: 'brutalist-field-error',
-  modules: asFieldError.modules,
   setup(def) {
-    const inherited = asFieldError();
-    def.feedback.style.use(
-      tw('block font-sans text-sm font-medium leading-normal text-destructive-ink break-words')
-    );
-    return inherited.render;
+    const { message } = asFieldError();
+    def.rule({
+      when: () => true,
+      style: tw(
+        'block font-sans text-sm font-medium leading-normal text-destructive-ink break-words'
+      ),
+    });
+    return (r) => r.el('div', {}, [r.get(message)]);
   },
 });
+export default fieldError;

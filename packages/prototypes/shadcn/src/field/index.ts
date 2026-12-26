@@ -1,7 +1,17 @@
+import fieldErrorProto from './error.proto';
+import fieldValidityProto from './validity.proto';
+import type {
+  ShadcnFieldDescriptionProps,
+  ShadcnFieldErrorProps,
+  ShadcnFieldValidityProps,
+} from './types';
+import type {
+  FieldDescriptionExposes,
+  FieldErrorExposes,
+  FieldValidityExposes,
+} from '@proto.ui/prototypes-base/field';
 import type { Prototype } from '@proto.ui/core';
-import type { FieldDescriptionExposes } from '@proto.ui/prototypes-base/field';
 import fieldDescriptionProto from './description.proto';
-import type { ShadcnFieldDescriptionProps } from './types';
 
 export { default as fieldRoot, default as shadcnFieldRoot } from './root.proto';
 export { default as fieldLabel, default as shadcnFieldLabel } from './label.proto';
@@ -9,8 +19,12 @@ export { default as fieldControl, default as shadcnFieldControl } from './contro
 export const fieldDescription: Prototype<ShadcnFieldDescriptionProps, FieldDescriptionExposes> =
   fieldDescriptionProto as Prototype<ShadcnFieldDescriptionProps, FieldDescriptionExposes>;
 export { fieldDescription as shadcnFieldDescription };
-export { default as fieldError, default as shadcnFieldError } from './error.proto';
-export { default as fieldValidity, default as shadcnFieldValidity } from './validity.proto';
+export const fieldError: Prototype<ShadcnFieldErrorProps, FieldErrorExposes> =
+  fieldErrorProto as Prototype<ShadcnFieldErrorProps, FieldErrorExposes>;
+export { fieldError as shadcnFieldError };
+export const fieldValidity: Prototype<ShadcnFieldValidityProps, FieldValidityExposes> =
+  fieldValidityProto as Prototype<ShadcnFieldValidityProps, FieldValidityExposes>;
+export { fieldValidity as shadcnFieldValidity };
 export type {
   FieldRootProps,
   FieldRootExposes,

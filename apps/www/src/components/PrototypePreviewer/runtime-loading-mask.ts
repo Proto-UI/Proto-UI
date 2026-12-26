@@ -3,7 +3,7 @@ import {
   watchProjectionThemeSurfaceStyle,
 } from './projection-theme';
 import { renderDemo } from './demo-renderer';
-import { loadPrototypes } from './prototype-modules';
+import { loadPrototypes } from './preview-prototype-loader';
 import { usesCompiledWc } from './wc-registry';
 import type { DemoRenderResult, DemoSetupContext, DemoSpec } from './demo-types';
 import type { SiteLibraryFamily } from '../site-library-family';

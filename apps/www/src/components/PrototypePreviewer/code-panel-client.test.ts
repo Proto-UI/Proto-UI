@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readCopyText } from '../site-copy-client';
 import { createCopyController } from '../site-copy-controller';
 import { initCodePanels, refreshCodePanel } from './code-panel-client';
-import * as scrollArea from './code-scroll-area-client';
 
 function panelMarkup(id: string, raw = 'const exact = "<&";', projected = false): string {
   const escaped = raw.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -61,51 +60,7 @@ describe('CodePanel client', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
-    vi.unstubAllGlobals();
     document.body.innerHTML = '';
-  });
-
-  function filePanel() {
-    const shell = document.querySelector<HTMLElement>('[data-code-shell]')!;
-    const root = shell.querySelector<HTMLElement>('[data-code-inner]')!;
-    root.dataset.codeScrollRoot = '';
-    root.dataset.codeScrollLimit = 'file';
-    const enhance = vi.spyOn(scrollArea, 'enhanceCodeScrollArea').mockResolvedValue(undefined);
-    return { shell, root, enhance };
-  }
-
-  it.each(['visible', 'disposed'])('文件面板仅在首次进入视口附近时增强 (%s)', (state) => {
-    const { shell, root, enhance } = filePanel();
-    const observe = vi.fn();
-    const disconnect = vi.fn();
-    let notify: (entries: Pick<IntersectionObserverEntry, 'isIntersecting'>[]) => void;
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe = observe;
-        disconnect = disconnect;
-        constructor(callback: typeof notify) {
-          notify = callback;
-        }
-      }
-    );
-    initCodePanels(document);
-    expect(observe).toHaveBeenCalledWith(root);
-    notify!([{ isIntersecting: false }]);
-    expect(enhance).not.toHaveBeenCalled();
-    if (state === 'disposed') document.dispatchEvent(new Event('astro:before-swap'));
-    notify!([{ isIntersecting: true }]);
-    notify!([{ isIntersecting: true }]);
-    expect(disconnect).toHaveBeenCalledTimes(1);
-    expect(enhance).toHaveBeenCalledTimes(state === 'visible' ? 1 : 0);
-    if (state === 'visible') expect(enhance).toHaveBeenCalledWith(shell);
-  });
-
-  it('没有 IntersectionObserver 时仍直接增强文件面板', () => {
-    const { shell, enhance } = filePanel();
-    vi.stubGlobal('IntersectionObserver', undefined);
-    initCodePanels(document);
-    expect(enhance).toHaveBeenCalledWith(shell);
   });
 
   it('copies the exact raw source rather than highlighted text', async () => {

@@ -27,7 +27,7 @@ import {
   type ProjectionThemeSurfaceStyle,
 } from './projection-theme';
 import { scheduleProjectionThemeRead } from './projection-theme-read';
-import { loadPrototypes } from './prototype-modules';
+import { loadPrototypes } from './preview-prototype-loader';
 import { previewerStartupTask } from './previewer-startup-task';
 import {
   externalProjectionPortalRoots,

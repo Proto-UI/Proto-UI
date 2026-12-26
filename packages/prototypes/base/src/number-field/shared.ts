@@ -1,18 +1,6 @@
-import { createAnatomyFamily, createContextKey, type RunHandle } from '@proto.ui/core';
-export const NUMBER_FIELD_FAMILY = createAnatomyFamily('base-number-field', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    input: { cardinality: { min: 1, max: 1 } },
-    increment: { cardinality: { min: 0, max: 1 } },
-    decrement: { cardinality: { min: 0, max: 1 } },
-    label: { cardinality: { min: 0, max: 1 } },
-  },
-  relations: ['input', 'increment', 'decrement', 'label'].map((child) => ({
-    kind: 'contains' as const,
-    parent: 'root',
-    child,
-  })),
-});
+import { createContextKey, type RunHandle } from '@proto.ui/core';
+import { NUMBER_FIELD_FAMILY } from './authoring';
+export { NUMBER_FIELD_FAMILY } from './authoring';
 export type NumberFieldContext = {
   value: number | null;
   draft: string;

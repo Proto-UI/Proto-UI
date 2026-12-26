@@ -11,6 +11,7 @@ import {
 import { finite } from '../progress/range';
 import { numberFieldRange, normalizeNumberFieldValue } from './range';
 import { NUMBER_FIELD_CONTEXT, NUMBER_FIELD_FAMILY } from './shared';
+import { NUMBER_FIELD_STEP_CONTEXT } from './authoring';
 import { createNumberFieldFormat, type NumberFieldFormat } from './format';
 import type {
   NumberFieldRootProps,
@@ -80,6 +81,9 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
     def.expose.state(key as keyof NumberFieldRootExposes, state);
   def.expose.event('valueChange', { payload: 'json' });
   def.expose.event('valueCommit', { payload: 'json' });
+  let incrementDisabled = false,
+    decrementDisabled = true;
+  def.context.provide(NUMBER_FIELD_STEP_CONTEXT, { incrementDisabled, decrementDisabled });
   def.context.provide(NUMBER_FIELD_CONTEXT, {
     value: 0,
     draft: '0',
@@ -167,10 +171,12 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
       }
     }
     if (!live(current, epoch)) return;
+    const amount = canonical();
+    const range = numberFieldRange(p.min, p.max);
     run.context.update(NUMBER_FIELD_CONTEXT, {
-      value: canonical(),
+      value: amount,
       draft: draft.get(),
-      ...numberFieldRange(p.min, p.max),
+      ...range,
       step: finite(p.step, 1),
       disabled: disabled.get(),
       readOnly: readOnly.get(),
@@ -186,6 +192,15 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
       composing: composing.get(),
       editRevision,
     });
+    if (!live(current, epoch)) return;
+    const blocked = disabled.get() || readOnly.get() || composing.get();
+    const upper = blocked || (amount !== null && range.max !== null && amount >= range.max);
+    const lower = blocked || (amount !== null && range.min !== null && amount <= range.min);
+    if (upper !== incrementDisabled || lower !== decrementDisabled) {
+      incrementDisabled = upper;
+      decrementDisabled = lower;
+      current.context.update(NUMBER_FIELD_STEP_CONTEXT, { incrementDisabled, decrementDisabled });
+    }
   };
   let changeTask: DelayTask | null = null;
   let changeEpoch = 0;

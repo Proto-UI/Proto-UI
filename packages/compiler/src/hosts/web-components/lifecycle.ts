@@ -170,7 +170,7 @@ export function buildElementLifecycle(
           synchronizer,
           syncedInputs || syncs.length !== 1
             ? arrow([
-                ...(syncedInputs ? [assign(id(syncedInputs.name), syncedInputs.read)] : []),
+                ...(syncedInputs ? [syncedInputs.refresh] : []),
                 ...syncs.map((fn) => stmt(call(fn))),
               ])
             : syncs[0]!

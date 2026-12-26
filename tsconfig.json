@@ -201,14 +201,32 @@
       "@proto.ui/prototypes-base/dropdown/trigger/proto": [
         "packages/prototypes/base/src/dropdown/trigger.proto.ts"
       ],
+      "@proto.ui/prototypes-base/checkbox-group/all/proto": [
+        "packages/prototypes/base/src/checkbox-group/all.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/checkbox-group/item/proto": [
+        "packages/prototypes/base/src/checkbox-group/item.proto.ts"
+      ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/error/proto": [
+        "packages/prototypes/base/src/field/error.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/validity/proto": [
+        "packages/prototypes/base/src/field/validity.proto.ts"
       ],
       "@proto.ui/prototypes-base/form/reset/proto": [
         "packages/prototypes/base/src/form/reset.proto.ts"
       ],
       "@proto.ui/prototypes-base/form/submit/proto": [
         "packages/prototypes/base/src/form/submit.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/decrement/proto": [
+        "packages/prototypes/base/src/number-field/decrement.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/increment/proto": [
+        "packages/prototypes/base/src/number-field/increment.proto.ts"
       ],
       "@proto.ui/prototypes-base/radio-group/indicator/proto": [
         "packages/prototypes/base/src/radio-group/indicator.proto.ts"
@@ -302,6 +320,9 @@
       ],
       "@proto.ui/prototypes-base/tooltip/content/proto": [
         "packages/prototypes/base/src/tooltip/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/tooltip/trigger/proto": [
+        "packages/prototypes/base/src/tooltip/trigger.proto.ts"
       ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],

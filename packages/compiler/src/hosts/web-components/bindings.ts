@@ -64,10 +64,13 @@ export function bindRender(
   if (inputs) {
     const { name, read } = inputs;
     state.syncAfterInputs = state.syncs.length > 0;
-    if (name && state.syncAfterInputs) state.syncedInputs = { name, read };
-    state.renderSetup.push(
-      !name ? stmt(read) : state.syncedInputs ? assign(id(name), read) : variable(name, read)
-    );
+    if (name && state.syncAfterInputs) {
+      // Render setup may read a live Context before synchronization. Share the
+      // assignment node while keeping a fresh sample at each boundary.
+      const refresh = assign(id(name), read);
+      state.syncedInputs = { initial: variable(name, read, undefined, true), refresh };
+      state.renderSetup.push(refresh);
+    } else state.renderSetup.push(name ? variable(name, read) : stmt(read));
   }
   state.renderSetup.push(...setup);
   return view;
@@ -297,16 +300,17 @@ export function createPublicOwner(state: WcHostState): LocalHost['publicOwner'] 
         ),
       ];
     },
-    initialize: (_inputs, reader) => [
-      variable(
+    initialize(_inputs, reader) {
+      state.ownerStatement = variable(
         state.owner,
         f.createNewExpression(
           id(state.imports.add('@proto.ui/compiler/support/actions', 'LiveInputs')),
           undefined,
           [reader]
         )
-      ),
-    ],
+      );
+      return [state.ownerStatement];
+    },
   };
 }
 

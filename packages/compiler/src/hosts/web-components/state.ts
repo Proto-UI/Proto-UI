@@ -147,8 +147,11 @@ export interface WcHostState {
   syncOnRender: boolean;
   /** Native controls sync inside a render, after it has read the inputs. */
   syncAfterInputs: boolean;
+  ownerStatement: ts.VariableStatement | undefined;
   /** The render's input record, bound in the open scope when the sync reads it too. */
-  syncedInputs: { readonly name: string; readonly read: ts.Expression } | undefined;
+  syncedInputs:
+    | { readonly initial: ts.VariableStatement; readonly refresh: ts.ExpressionStatement }
+    | undefined;
   inputObserver: WcInputObserver | undefined;
 }
 
@@ -221,6 +224,7 @@ export function createWcHostState(
     capturesHost: false,
     syncOnRender: false,
     syncAfterInputs: false,
+    ownerStatement: undefined,
     syncedInputs: undefined,
     inputObserver: undefined,
   };

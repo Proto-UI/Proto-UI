@@ -23,6 +23,12 @@ import type {
   FieldValidityFlag,
   FieldValiditySnapshot,
 } from './types';
+const messages = {
+  valueMissing: 'This field is required.',
+  tooShort: 'The value is too short.',
+  tooLong: 'The value is too long.',
+  customError: 'Please correct this value.',
+};
 let rootSequence = 0;
 const errorsValid = (v: unknown): v is string[] => normalizeFieldStringArray(v) !== undefined;
 function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
@@ -76,6 +82,7 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
   def.expose.event('validityChange', { payload: 'json' });
   const initial: FieldContext = {
     ...EMPTY_VALIDITY,
+    errorMessage: '',
     disabled: false,
     readOnly: false,
     required: false,
@@ -163,11 +170,17 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
     const controlled = run.props.isProvided('invalid');
     const invalid = controlled ? !!p.invalid : localInvalid;
     const errors = controlled ? [...(p.errors ?? [])] : [...localErrors];
+    const activeFlags: FieldValidityFlag[] = controlled
+      ? invalid
+        ? ['customError']
+        : []
+      : [...flags];
     const next: FieldContext = {
       status: controlled ? (invalid ? 'invalid' : 'valid') : status,
       invalid,
       errors,
-      flags: controlled ? (invalid ? ['customError'] : []) : [...flags],
+      flags: activeFlags,
+      errorMessage: errors.join(' ') || activeFlags.map((flag) => messages[flag]).join(' '),
       pending: pending !== null,
       touched,
       dirty: !!snapshot && JSON.stringify(snapshot.value) !== JSON.stringify(snapshot.initialValue),
