@@ -1240,7 +1240,7 @@ describe.sequential('real Liquid Dropdown Content in a bounded scene portal', ()
             });
             const preview = page.locator('[data-previewer-id]').first();
             await preview.scrollIntoViewIfNeeded();
-            await preview.locator('[data-projection-state="ready"]').waitFor({ timeout: 60_000 });
+            await preview.locator('.host [aria-haspopup="menu"]').waitFor({ timeout: 60_000 });
             await choosePreviewRuntime(page, page.locator('.site-header-runtime').first(), runtime);
             // Require the main public Previewer's committed runtime and its
             // authored trigger; disabled-trigger coverage lives in the opaque example.

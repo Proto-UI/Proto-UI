@@ -173,7 +173,7 @@ for (const runtime of RUNTIMES)
         const previewer = page.locator('[data-demo-id="demo-liquid-glass-dropdown-menu"]');
         await previewer.scrollIntoViewIfNeeded();
         stage = 'runtime-selection';
-        await previewer.locator('[data-projection-state="ready"]').waitFor({ timeout: 60_000 });
+        await previewer.locator('.host [aria-haspopup="menu"]').waitFor({ timeout: 60_000 });
         await selectRuntime(page, previewer, runtime, '[aria-haspopup="menu"]', 1);
         await applyColorScheme(page, scheme);
         const trigger = previewer.getByRole('button', { name: 'Open', exact: true });
