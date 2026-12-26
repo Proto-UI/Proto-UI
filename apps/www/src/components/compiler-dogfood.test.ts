@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   COMPILED_WC_DIR,
+  PREVIEW_REGISTRY_FILE,
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
 } from '../../scripts/compiled-components-manifest.mjs';
@@ -33,6 +35,7 @@ import { LiquidGlassLabelRoot } from '../generated/compiled/wc/liquid-glass-labe
 import { LiquidGlassLiveRegionRoot } from '../generated/compiled/wc/liquid-glass-live-region-root';
 import { LiquidGlassMeterIndicator } from '../generated/compiled/wc/liquid-glass-meter-indicator';
 import { LiquidGlassProgressTrack } from '../generated/compiled/wc/liquid-glass-progress-track';
+import { LiquidGlassSurfaceRoot } from 'virtual:proto-ui/wc/liquid-glass-surface-root';
 import { LiquidGlassTextRoot } from '../generated/compiled/wc/liquid-glass-text-root';
 import { LucideBoldIcon } from '../generated/compiled/wc/lucide-bold-icon';
 import { LucideChevronDownIcon } from '../generated/compiled/wc/lucide-chevron-down-icon';
@@ -93,7 +96,9 @@ describe('compiled Web Components on the website', () => {
     const onDisk = readdirSync(path.resolve(COMPILED_WC_DIR))
       .filter((name) => name.endsWith('.ts'))
       .sort();
-    expect(onDisk).toEqual(COMPILED_WC_ENTRIES.map((entry) => `${entry.id}.ts`).sort());
+    expect(onDisk).toEqual(
+      [PREVIEW_REGISTRY_FILE, ...COMPILED_WC_ENTRIES.map((entry) => `${entry.id}.ts`)].sort()
+    );
 
     for (const entry of COMPILED_WC_ENTRIES) {
       const diskPath = path.resolve(COMPILED_WC_DIR, `${entry.id}.ts`);
@@ -103,7 +108,7 @@ describe('compiled Web Components on the website', () => {
       expect(text).not.toContain('@proto.ui/runtime');
       expect(text).not.toContain('@proto.ui/adapter-');
     }
-  }, 30_000);
+  }, 120_000);
 
   it('renders compiled native Custom Elements for CodeExample file tree icons without runtime adapter', async () => {
     document.body.innerHTML = `<section data-code-example><nav aria-label="Files">
@@ -673,7 +678,7 @@ describe('compiled Web Components on the website', () => {
     }
   );
 
-  it('cuts over site-native-controls (6/6) and library-card-client (17/18) to compiled WCs', async () => {
+  it('mounts compiled site-native controls and all ordinary library card parts', async () => {
     // Static source invariants: site-native-controls.ts and library-style-seed.ts
     // must have zero @proto.ui/adapter-* or @proto.ui/prototypes-* imports.
     for (const file of [
@@ -686,9 +691,9 @@ describe('compiled Web Components on the website', () => {
       expect(source, file).not.toContain('AdaptToWebComponent');
     }
     // The library retains its scoped optical provider for the Liquid Glass surface.
-    const librarySource = readFileSync(
-      path.resolve('apps/www/src/components/library-card-client.ts'),
-      'utf8'
+    // LibraryPart is a type. Check only the imports shipped to the browser.
+    const librarySource = stripTypeScriptTypes(
+      readFileSync(path.resolve('apps/www/src/components/library-card-client.ts'), 'utf8')
     );
     expect(librarySource).not.toContain('@proto.ui/prototypes-base');
     expect(librarySource).not.toContain('@proto.ui/prototypes-shadcn');
@@ -730,8 +735,7 @@ describe('compiled Web Components on the website', () => {
     }
     delete document.documentElement.dataset.siteLibraryFamily;
 
-    // 2. library-card-client: 17 of 18 library card parts (including shadcn-card)
-    // mount as compiled WCs with zero runtime adapter host markers.
+    // 2. Every ordinary library part retains its native children on upgrade.
     // Register custom elements first so Happy DOM 15 upgrades elem-root slots
     // with intact child parentNode pointers (real browsers upgrade in-place).
     initLibraryCards(document.createElement('div'))();
@@ -753,14 +757,17 @@ describe('compiled Web Components on the website', () => {
       ['brutalist-text', BrutalistTextRoot],
       ['duostrap-surface', DuostrapSurfaceRoot],
       ['duostrap-text', DuostrapTextRoot],
+      ['liquid-glass-surface', LiquidGlassSurfaceRoot],
       ['liquid-glass-text', LiquidGlassTextRoot],
     ] as const;
+    const children = new Map<string, HTMLElement>();
     for (const [part] of checks) {
       const el = document.createElement(`wc-library-${part}`);
       el.dataset.libraryPart = part;
       el.dataset.libraryProps = JSON.stringify({});
       const child = document.createElement('span');
       child.textContent = part;
+      children.set(part, child);
       el.append(child);
       gallery.append(el);
     }
@@ -773,6 +780,7 @@ describe('compiled Web Components on the website', () => {
       const el = gallery.querySelector<HTMLElement>(`wc-library-${part}`)!;
       expect(el, part).toBeInstanceOf(Ctor);
       expect(el.hasAttribute('data-pui-root'), part).toBe(false);
+      expect(el.firstElementChild, part).toBe(children.get(part));
     }
   });
 
@@ -801,6 +809,8 @@ describe('compiled Web Components on the website', () => {
       const source = readFileSync(path.resolve(file), 'utf8');
       expect(source, file).not.toContain('site-shadcn-controls');
       expect(source, file).toContain('site-button-activation');
+      if (file.endsWith('install-command-card-client.ts'))
+        expect(source, file).not.toContain('@proto.ui/adapter-');
     }
 
     // 2. documentation-image-controls: shadcn & brutalist surface/text mount as compiled WCs

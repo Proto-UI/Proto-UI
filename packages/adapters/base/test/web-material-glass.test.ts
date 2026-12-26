@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GlassFrame } from '../src/material/glass-program';
 import { createWebMaterialSink } from '../src/material/sink';
 import type { CanvasBackdropFrame, CanvasBackdropLease } from '../src/material/source';
-import type { MaterialPaletteSnapshot } from '../src/material/style';
+import type { MaterialPaletteSnapshot } from '@proto.ui/module-feedback/internal/style';
 
 const program = vi.hoisted(() => ({ ready: true, render: vi.fn(), release: vi.fn() }));
 vi.mock('../src/material/glass-program', () => ({

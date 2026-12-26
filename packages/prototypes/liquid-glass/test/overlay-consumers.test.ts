@@ -32,7 +32,7 @@ import {
   type FeedbackPort,
   type VisualFeedbackFrame,
 } from '@proto.ui/module-feedback';
-import { resolveMaterialStyle, colorContrast } from '../../../adapters/base/src/material/style';
+import { resolveMaterialStyle, colorContrast } from '@proto.ui/module-feedback/internal/style';
 import { activationTurn } from '../../../modules/native-link/test/no-network';
 import { THEME } from '../src/theme';
 import * as alertDialog from '../src/alert-dialog';

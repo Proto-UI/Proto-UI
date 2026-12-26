@@ -1,9 +1,5 @@
-import {
-  AdaptToWebComponent,
-  getElementProps,
-  setElementProps,
-} from '@proto.ui/adapter-web-component';
-import LiquidGlassSurface from '@proto.ui/prototypes-liquid-glass/surface';
+import { getElementProps, setElementProps } from '@proto.ui/adapter-web-component';
+import { LiquidGlassSurfaceRoot } from 'virtual:proto-ui/wc/liquid-glass-surface-root';
 import { BaseSurfaceRoot } from '../generated/compiled/wc/base-surface-root';
 import { BaseTextRoot } from '../generated/compiled/wc/base-text-root';
 import { BrutalistCardContent } from '../generated/compiled/wc/brutalist-card-content';
@@ -32,7 +28,6 @@ type CompiledLibraryElement = HTMLElement & {
 
 type CompiledLibraryConstructor = new (...args: any[]) => CompiledLibraryElement;
 
-// The material-bearing slot has no compiled Liquid Glass Surface product.
 const compiledLibraryCardParts = {
   'base-surface': BaseSurfaceRoot,
   'base-text': BaseTextRoot,
@@ -50,8 +45,13 @@ const compiledLibraryCardParts = {
   'brutalist-footer': BrutalistCardFooter,
   'duostrap-surface': DuostrapSurfaceRoot,
   'duostrap-text': DuostrapTextRoot,
+  'liquid-glass-surface': LiquidGlassSurfaceRoot,
   'liquid-glass-text': LiquidGlassTextRoot,
-} satisfies Record<Exclude<LibraryPart, 'liquid-glass-surface'>, CompiledLibraryConstructor>;
+} satisfies Record<LibraryPart, CompiledLibraryConstructor>;
+
+type LibrarySurface = InstanceType<
+  (typeof compiledLibraryCardParts)[Extract<LibraryPart, `${string}-surface`>]
+>;
 
 function withLibraryInitialProps<TCtor extends CompiledLibraryConstructor>(Base: TCtor): TCtor {
   const seeded = new WeakSet<HTMLElement>();
@@ -74,14 +74,12 @@ const releases = new WeakMap<ParentNode, () => void>();
 
 function bindLibraryAction(link: HTMLAnchorElement) {
   const surface = link.querySelector<CompiledLibraryElement>('[data-library-part]')!;
-  if (surface.dataset.libraryPart !== 'liquid-glass-surface') {
+  // Both Liquid tags use the same recipe ID. Only the private candidate tag
+  // upgrades through the separate optical entry and its material provider.
+  if (surface.localName !== 'wc-library-liquid-optical-surface') {
     // Generated setProps replaces the entire input record. Only these four
     // properties belong to the native link; preserve live recipe and preference inputs.
-    const action = surface as
-      | BaseSurfaceRoot
-      | ShadcnSurfaceRoot
-      | BrutalistSurfaceRoot
-      | DuostrapSurfaceRoot;
+    const action = surface as LibrarySurface;
     return bindNativeLinkFacts(link, ({ hovered, focusVisible, pressed, current }) => {
       if (action.hovered !== hovered) action.hovered = hovered;
       if (action.focusVisible !== focusVisible) action.focusVisible = focusVisible;
@@ -89,14 +87,15 @@ function bindLibraryAction(link: HTMLAnchorElement) {
       if (action.current !== current) action.current = current;
     });
   }
-  const recipe = JSON.parse(surface.dataset.libraryProps ?? '{}');
   // The candidate module can register its optical host after the gallery starts.
   // Bind only the upgraded node and ignore registration after this owner retires.
   let stop: (() => void) | undefined;
   let live = true;
   const bind = () => {
     if (!live) return;
-    const host = link.querySelector<HTMLElement>('[data-library-part]')!;
+    const host = link.querySelector<HTMLElement>(surface.localName);
+    if (!host) return;
+    const recipe = JSON.parse(host.dataset.libraryProps ?? '{}');
     stop = bindNativeLinkFacts(link, (facts) =>
       setElementProps(host, { ...(getElementProps(host) ?? recipe), ...facts })
     );
@@ -122,20 +121,6 @@ export function initLibraryCards(scope: ParentNode = document) {
         registry.define(tag, withLibraryStyleSeed(withLibraryInitialProps(BaseCtor)));
       });
   }
-  const liquidSurfaceTag = 'wc-library-liquid-glass-surface';
-  if (!registry.get(liquidSurfaceTag))
-    withNativeContentLease(doc.documentElement, () => {
-      registry.define(
-        liquidSurfaceTag,
-        withLibraryStyleSeed(
-          AdaptToWebComponent(LiquidGlassSurface, {
-            register: false,
-            registerAs: liquidSurfaceTag,
-            getProps: (element) => JSON.parse(element.dataset.libraryProps ?? '{}'),
-          })
-        )
-      );
-    });
   for (const link of scope.querySelectorAll<HTMLAnchorElement>('a[data-library-action]')) {
     const binding = bound.get(link) ?? { count: 0, stop: bindLibraryAction(link) };
     bound.set(link, binding);

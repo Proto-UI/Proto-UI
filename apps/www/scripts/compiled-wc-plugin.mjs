@@ -1,6 +1,8 @@
 import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Astro closes its config runner before Vite loads the first linked component.
+import { tsImport } from 'tsx/esm/api';
 import { COMPILED_WC_DIR, LINKED_WC_ENTRIES } from './compiled-components-manifest.mjs';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
@@ -9,7 +11,6 @@ const generator = new URL('./generate-compiled-components.mjs', import.meta.url)
 // and its Core imports to the same checkout even before packages have a dist.
 let generatorModule;
 async function loadGenerator() {
-  const { tsImport } = await import('tsx/esm/api');
   return tsImport(generator.href, {
     parentURL: import.meta.url,
     tsconfig: path.join(root, 'tsconfig.json'),
@@ -18,21 +19,26 @@ async function loadGenerator() {
 
 const virtual = 'virtual:proto-ui/wc/';
 const shared = `\0${virtual}shared/`;
+const librarySurface = 'liquid-glass-surface-root';
 const normalize = (file) => file.split(path.sep).join('/');
 
-/** Keep the public path and types of each checked-in part. Additional Content
- * modules exist only in the linked graph and have explicit virtual entries. */
+/** Keep the public path and types of each checked-in part. Content and the
+ * ordinary library Surface have explicit virtual entries without disk products. */
 export function compiledWcPlugin() {
   const components = new Map();
   const virtualIds = new Map();
+  function registerVirtual(part) {
+    const specifier = virtual + part;
+    const id = `\0${specifier}.js`;
+    virtualIds.set(specifier, id);
+    components.set(id, part);
+  }
+  registerVirtual(librarySurface);
   for (const entry of LINKED_WC_ENTRIES) {
     if ('surface' in entry) {
       components.set(normalize(path.resolve(root, COMPILED_WC_DIR, `${entry.id}.ts`)), entry.id);
     } else {
-      const specifier = virtual + entry.id;
-      const id = `\0${specifier}.js`;
-      virtualIds.set(specifier, id);
-      components.set(id, entry.id);
+      registerVirtual(entry.id);
     }
   }
 
@@ -43,8 +49,9 @@ export function compiledWcPlugin() {
 
   async function compile() {
     const { planWebsiteComponents } = await (generatorModule ??= loadGenerator());
-    const { parts, modules } = await planWebsiteComponents((file) =>
-      watched.add(normalize(file))
+    const { parts, modules } = await planWebsiteComponents(
+      (file) => watched.add(normalize(file)),
+      librarySurface
     ).finally(() => {
       // Vite treats load-hook addWatchFile paths as browser imports. The compiler
       // also tracks absent resolution candidates, so watch the closure directly.

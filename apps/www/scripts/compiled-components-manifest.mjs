@@ -20,241 +20,179 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  * }} CompiledWcEntry
  */
 
-/**
- * These entries have no standalone file in COMPILED_WC_DIR. The disk freshness
- * check covers their source and IR. Host admission depends on the actual root,
- * including native-control inputs and accessible projections such as hidden.
- * The linked groups below may consume such entries through Vite only.
- * @type {readonly Omit<CompiledWcEntry, 'surface'>[]}
+export const PREVIEW_REGISTRY_FILE = 'previewer-registry.generated.ts';
+
+/** The command icons and two tree chevrons are also used by demo recipes.
+ * @param {CompiledWcEntry} entry
  */
+export function isPreviewEntry(entry) {
+  return (
+    entry.surface === 'previewer-wc' ||
+    entry.surface === 'site-command-wc' ||
+    entry.surface === 'site-native-controls' ||
+    entry.surface === 'library-card' ||
+    entry.id === 'base-button' ||
+    entry.id === 'liquid-glass-toggle' ||
+    entry.id === 'shadcn-style-scope' ||
+    entry.id === 'shadcn-label-root' ||
+    /^(base|shadcn|brutalist|duostrap)-checkbox-(root|indicator)$/.test(entry.id) ||
+    entry.id === 'lucide-chevron-down-icon' ||
+    entry.id === 'lucide-chevron-right-icon'
+  );
+}
+
+/** @param {CompiledWcEntry} entry */
+export function previewId(entry) {
+  return entry.id === 'shadcn-input-shell-root' ? 'shadcn-input-shell' : entry.id;
+}
+
+/** @param {string} relativeSource */
+function prototypeEntry(relativeSource) {
+  const id = relativeSource.replace('/src/', '-').replaceAll('/', '-');
+  return {
+    id,
+    source: `packages/prototypes/${relativeSource}.proto.ts`,
+    exportName: 'default',
+    componentName: id
+      .split('-')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(''),
+  };
+}
+
+const STYLED = ['brutalist', 'duostrap', 'liquid-glass', 'shadcn'];
+const FAMILIES = ['base', ...STYLED];
+
+/** @param {string[]} families @param {string[]} parts */
+function familyEntries(families, parts) {
+  return families.flatMap((family) => parts.map((part) => prototypeEntry(`${family}/src/${part}`)));
+}
+
+// Keep the optical surface on the Adapter material sink even though it emits.
 export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
+  prototypeEntry('liquid-glass/src/surface/root'),
+]);
+
+// Emission alone cannot establish interop with adapter-owned compound state, anatomy,
+// material sinks or native control lifecycles. Verify these modules in memory only.
+export const EMIT_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
+  ...familyEntries(FAMILIES, [
+    'accordion/heading',
+    'accordion/item',
+    'accordion/root',
+    'accordion/trigger',
+    'alert-dialog/description',
+    'alert-dialog/title',
+    'carousel/next',
+    'carousel/previous',
+    'collapsible/content',
+    'date-picker/content',
+    'dialog/description',
+    'dialog/title',
+    'drawer/description',
+    'drawer/title',
+    'dropdown/group',
+    'dropdown/label',
+    'dropdown/separator',
+    'dropdown/shortcut',
+    'dropdown/trigger',
+    'field/description',
+    'fieldset/root',
+    'form/reset',
+    'form/submit',
+    'hover-card/content',
+    'hover-card/root',
+    'hover-card/trigger',
+    'message-scroller/jump',
+    'meter/root',
+    'popover/content',
+    'popover/description',
+    'popover/root',
+    'popover/title',
+    'progress/root',
+    'radio-group/indicator',
+    'select/value',
+    'slider/indicator',
+    'slider/label',
+    'slider/root',
+    'slider/value',
+    'tabs/content',
+    'toast/close',
+    'toast/description',
+    'toast/title',
+    'toggle-group/item',
+    'toggle-group/root',
+    'toolbar/button',
+    'toolbar/root',
+    'toolbar/separator',
+  ]),
+  ...familyEntries(STYLED, ['progress/indicator']),
+  ...familyEntries(['base', 'brutalist', 'duostrap', 'liquid-glass'], ['slider/thumb']),
+  ...familyEntries(['base', 'brutalist', 'duostrap'], ['slider/track']),
+  ...familyEntries(['base', 'liquid-glass', 'shadcn'], ['accordion/content']),
+  ...familyEntries(
+    ['base', 'brutalist', 'duostrap', 'liquid-glass'],
+    ['input/root', 'textarea/root']
+  ),
+  ...familyEntries(
+    ['base', 'brutalist', 'duostrap', 'shadcn'],
+    ['popover/close', 'popover/trigger']
+  ),
+  ...familyEntries(['base', 'duostrap', 'liquid-glass'], ['switch/root']),
+  ...familyEntries(['base', 'liquid-glass'], ['toggle-group/indicator']),
+  ...familyEntries(['base'], ['drawer/footer', 'drawer/header']),
+  ...familyEntries(['liquid-glass'], ['checkbox/root']),
+  prototypeEntry('shadcn/src/command/input-wrapper'),
   {
-    id: 'base-fieldset-root',
-    source: 'packages/prototypes/base/src/fieldset/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BaseFieldsetRoot',
-  },
-  {
-    id: 'shadcn-fieldset-root',
-    source: 'packages/prototypes/shadcn/src/fieldset/root.proto.ts',
-    exportName: 'default',
-    componentName: 'ShadcnFieldsetRoot',
-  },
-  {
-    id: 'brutalist-fieldset-root',
-    source: 'packages/prototypes/brutalist/src/fieldset/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BrutalistFieldsetRoot',
-  },
-  {
-    id: 'duostrap-fieldset-root',
-    source: 'packages/prototypes/duostrap/src/fieldset/root.proto.ts',
-    exportName: 'default',
-    componentName: 'DuostrapFieldsetRoot',
-  },
-  {
-    id: 'liquid-glass-fieldset-root',
-    source: 'packages/prototypes/liquid-glass/src/fieldset/root.proto.ts',
-    exportName: 'default',
-    componentName: 'LiquidGlassFieldsetRoot',
-  },
-  {
-    id: 'base-input-root',
-    source: 'packages/prototypes/base/src/input/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BaseInputRoot',
-  },
-  {
-    id: 'brutalist-input-root',
-    source: 'packages/prototypes/brutalist/src/input/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BrutalistInputRoot',
-  },
-  {
-    id: 'duostrap-input-root',
-    source: 'packages/prototypes/duostrap/src/input/root.proto.ts',
-    exportName: 'default',
-    componentName: 'DuostrapInputRoot',
-  },
-  {
-    id: 'liquid-glass-input-root',
-    source: 'packages/prototypes/liquid-glass/src/input/root.proto.ts',
-    exportName: 'default',
-    componentName: 'LiquidGlassInputRoot',
-  },
-  {
-    id: 'base-textarea-root',
-    source: 'packages/prototypes/base/src/textarea/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BaseTextareaRoot',
-  },
-  {
-    id: 'brutalist-textarea-root',
-    source: 'packages/prototypes/brutalist/src/textarea/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BrutalistTextareaRoot',
-  },
-  {
-    id: 'duostrap-textarea-root',
-    source: 'packages/prototypes/duostrap/src/textarea/root.proto.ts',
-    exportName: 'default',
-    componentName: 'DuostrapTextareaRoot',
-  },
-  {
-    id: 'liquid-glass-textarea-root',
-    source: 'packages/prototypes/liquid-glass/src/textarea/root.proto.ts',
-    exportName: 'default',
-    componentName: 'LiquidGlassTextareaRoot',
-  },
-  {
+    ...prototypeEntry('base/src/native-file-input/root'),
     id: 'base-native-file-input',
-    source: 'packages/prototypes/base/src/native-file-input/root.proto.ts',
-    exportName: 'default',
     componentName: 'BaseNativeFileInput',
   },
+]);
+
+// Slot-only chrome and decorative separators with no compound state or relations.
+export const PREVIEW_LAYOUT_ENTRIES = Object.freeze([
+  prototypeEntry('base/src/input-otp/separator'),
+  prototypeEntry('brutalist/src/alert-dialog/footer'),
+  prototypeEntry('brutalist/src/alert-dialog/header'),
+  prototypeEntry('brutalist/src/dialog/footer'),
+  prototypeEntry('brutalist/src/dialog/header'),
+  prototypeEntry('brutalist/src/drawer/footer'),
+  prototypeEntry('brutalist/src/input-otp/separator'),
+  prototypeEntry('duostrap/src/alert-dialog/footer'),
+  prototypeEntry('duostrap/src/dialog/footer'),
+  prototypeEntry('duostrap/src/dialog/header'),
+  prototypeEntry('duostrap/src/drawer/footer'),
+  prototypeEntry('duostrap/src/drawer/header'),
+  prototypeEntry('duostrap/src/input-otp/separator'),
+  prototypeEntry('liquid-glass/src/drawer/footer'),
+  prototypeEntry('liquid-glass/src/input-otp/separator'),
+  prototypeEntry('shadcn/src/alert-dialog/footer'),
+  prototypeEntry('shadcn/src/alert-dialog/header'),
+  prototypeEntry('shadcn/src/dialog/footer'),
+  prototypeEntry('shadcn/src/dialog/header'),
+  prototypeEntry('shadcn/src/drawer/footer'),
+  prototypeEntry('shadcn/src/input-otp/separator'),
+]);
+
+// Check the complete source closure, including helpers, before introducing a live host.
+export const ISOLATED_PREVIEW_ENTRIES = Object.freeze([
+  ...PREVIEW_LAYOUT_ENTRIES,
+  prototypeEntry('brutalist/src/image/root'),
   {
-    id: 'base-switch-root',
-    source: 'packages/prototypes/base/src/switch/root.proto.ts',
+    id: 'base-selectable-row',
+    source: 'packages/prototypes/base/src/selectable-row/root.proto.ts',
     exportName: 'default',
-    componentName: 'BaseSwitchRoot',
-  },
-  {
-    id: 'duostrap-switch-root',
-    source: 'packages/prototypes/duostrap/src/switch/root.proto.ts',
-    exportName: 'default',
-    componentName: 'DuostrapSwitchRoot',
-  },
-  {
-    id: 'liquid-glass-switch-root',
-    source: 'packages/prototypes/liquid-glass/src/switch/root.proto.ts',
-    exportName: 'default',
-    componentName: 'LiquidGlassSwitchRoot',
-  },
-  {
-    id: 'shadcn-collapsible-content',
-    source: 'packages/prototypes/shadcn/src/collapsible/content.proto.ts',
-    exportName: 'default',
-    componentName: 'ShadcnCollapsibleContent',
-  },
-  {
-    id: 'brutalist-collapsible-content',
-    source: 'packages/prototypes/brutalist/src/collapsible/content.proto.ts',
-    exportName: 'default',
-    componentName: 'BrutalistCollapsibleContent',
-  },
-  {
-    id: 'liquid-glass-collapsible-content',
-    source: 'packages/prototypes/liquid-glass/src/collapsible/content.proto.ts',
-    exportName: 'default',
-    componentName: 'LiquidGlassCollapsibleContent',
-  },
-  {
-    id: 'base-tabs-content',
-    source: 'packages/prototypes/base/src/tabs/content.proto.ts',
-    exportName: 'default',
-    componentName: 'BaseTabsContent',
-  },
-  {
-    id: 'shadcn-tabs-content',
-    source: 'packages/prototypes/shadcn/src/tabs/content.proto.ts',
-    exportName: 'default',
-    componentName: 'ShadcnTabsContent',
-  },
-  {
-    id: 'brutalist-tabs-content',
-    source: 'packages/prototypes/brutalist/src/tabs/content.proto.ts',
-    exportName: 'default',
-    componentName: 'BrutalistTabsContent',
-  },
-  {
-    id: 'duostrap-tabs-content',
-    source: 'packages/prototypes/duostrap/src/tabs/content.proto.ts',
-    exportName: 'default',
-    componentName: 'DuostrapTabsContent',
-  },
-  {
-    id: 'liquid-glass-tabs-content',
-    source: 'packages/prototypes/liquid-glass/src/tabs/content.proto.ts',
-    exportName: 'default',
-    componentName: 'LiquidGlassTabsContent',
-  },
-  {
-    id: 'brutalist-image-root',
-    source: 'packages/prototypes/brutalist/src/image/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BrutalistImageRoot',
-  },
-  {
-    id: 'base-progress-root',
-    source: 'packages/prototypes/base/src/progress/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BaseProgressRoot',
-  },
-  {
-    id: 'shadcn-progress-root',
-    source: 'packages/prototypes/shadcn/src/progress/root.proto.ts',
-    exportName: 'default',
-    componentName: 'ShadcnProgressRoot',
-  },
-  {
-    id: 'liquid-glass-progress-root',
-    source: 'packages/prototypes/liquid-glass/src/progress/root.proto.ts',
-    exportName: 'default',
-    componentName: 'LiquidGlassProgressRoot',
-  },
-  {
-    id: 'brutalist-progress-root',
-    source: 'packages/prototypes/brutalist/src/progress/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BrutalistProgressRoot',
-  },
-  {
-    id: 'duostrap-progress-root',
-    source: 'packages/prototypes/duostrap/src/progress/root.proto.ts',
-    exportName: 'default',
-    componentName: 'DuostrapProgressRoot',
-  },
-  {
-    id: 'base-meter-root',
-    source: 'packages/prototypes/base/src/meter/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BaseMeterRoot',
-  },
-  {
-    id: 'shadcn-meter-root',
-    source: 'packages/prototypes/shadcn/src/meter/root.proto.ts',
-    exportName: 'default',
-    componentName: 'ShadcnMeterRoot',
-  },
-  {
-    id: 'liquid-glass-meter-root',
-    source: 'packages/prototypes/liquid-glass/src/meter/root.proto.ts',
-    exportName: 'default',
-    componentName: 'LiquidGlassMeterRoot',
-  },
-  {
-    id: 'brutalist-meter-root',
-    source: 'packages/prototypes/brutalist/src/meter/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BrutalistMeterRoot',
-  },
-  {
-    id: 'duostrap-meter-root',
-    source: 'packages/prototypes/duostrap/src/meter/root.proto.ts',
-    exportName: 'default',
-    componentName: 'DuostrapMeterRoot',
-  },
-  // Registration requires a host material sink for the in-app backdrop.
-  {
-    id: 'liquid-glass-surface-root',
-    source: 'packages/prototypes/liquid-glass/src/surface/root.proto.ts',
-    exportName: 'default',
-    componentName: 'LiquidGlassSurfaceRoot',
+    componentName: 'BaseSelectableRow',
   },
 ]);
 
 /** @type {readonly CompiledWcEntry[]} */
 export const COMPILED_WC_ENTRIES = Object.freeze([
+  ...ISOLATED_PREVIEW_ENTRIES.map((entry) => ({
+    ...entry,
+    surface: /** @type {const} */ ('previewer-wc'),
+  })),
   // ── Live: CodeExample / CodeFileBrowser tree icons (8) ─────────────────────
   {
     id: 'lucide-chevron-down-icon',
@@ -1449,7 +1387,11 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
 const entries = new Map();
 const names = new Set();
 const exportsBySource = new Set();
-for (const entry of [...COMPILED_WC_ENTRIES, ...IR_ONLY_PROTOTYPE_ENTRIES]) {
+for (const entry of [
+  ...COMPILED_WC_ENTRIES,
+  ...IR_ONLY_PROTOTYPE_ENTRIES,
+  ...EMIT_ONLY_PROTOTYPE_ENTRIES,
+]) {
   const binding = `${entry.source}#${entry.exportName}`;
   if (entries.has(entry.id) || names.has(entry.componentName) || exportsBySource.has(binding))
     throw new Error(`Duplicate website component ${entry.id} (${entry.componentName}, ${binding})`);
@@ -1473,6 +1415,7 @@ export const LINKED_WC_ENTRIES = Object.freeze(
       `${family}-tabs-trigger`,
       `${family}-tabs-content`,
     ]),
+    ...PREVIEW_LAYOUT_ENTRIES.map((entry) => entry.id),
     'shadcn-style-scope',
     'shadcn-button',
     'shadcn-toggle',

@@ -93,11 +93,6 @@ export function enhanceCodeExampleTree(options: {
   let destroyed = false;
   let queued = false;
   const path = (index: number) => nodes.find((node) => node.fileIndex === index)!.key;
-  // Reserve indentation, fixed decorations and a readable filename prefix.
-  // The bounded consumer scrollport, not the page, absorbs enlarged text.
-  const maxIndent = Math.max(
-    ...nodes.map((node) => parseFloat(codeTreeIndent(node.depth, node.fileIndex === undefined)))
-  );
   const props = () => ({
     ...(family === 'shadcn' ? { appearance: 'embedded' } : {}),
     value: path(value),
@@ -105,7 +100,8 @@ export function enhanceCodeExampleTree(options: {
     a11yLabel: list.getAttribute('aria-label') ?? 'Files',
     surfaceStyle: {
       ...(family === 'brutalist' ? { display: 'block' } : {}),
-      minWidth: family === 'shadcn' ? `calc(${maxIndent}rem + 4rem + 10ch)` : '0',
+      gap: '0.125rem',
+      minWidth: '0',
       width: '100%',
     },
   });
@@ -121,20 +117,22 @@ export function enhanceCodeExampleTree(options: {
       item.id = `${tabs[node.fileIndex].id}-tree`;
       item.setAttribute('aria-controls', panelsInTabOrder[node.fileIndex].id);
     }
-    // Indentation is consumer layout; the actual Tree owns all state paint.
+    // Indentation and compact IDE density are consumer layout; the actual Tree owns all state paint.
     setElementProps(item, {
       nodeKey: node.key,
       parentKey: node.parentKey,
       textValue: node.name,
       ...(family === 'shadcn' ? { appearance: 'embedded' } : {}),
       surfaceStyle: {
-        paddingInlineStart:
-          family === 'shadcn'
-            ? codeTreeIndent(node.depth, node.fileIndex === undefined)
-            : `${0.5 + node.depth * 0.75}rem`,
+        paddingInlineStart: codeTreeIndent(node.depth),
         paddingInlineEnd: '0.5rem',
-        overflowWrap: 'anywhere',
-        ...(family === 'brutalist' ? { minHeight: '2.75rem', fontSize: '0.8125rem' } : {}),
+        paddingBlock: '0.125rem',
+        minHeight: '1.5rem',
+        minWidth: '0',
+        maxWidth: '100%',
+        fontSize: '0.8125rem',
+        lineHeight: '1.125rem',
+        borderRadius: family === 'brutalist' ? '0' : '0.375rem',
       },
     });
     const hasChildren = nodes.some((child) => child.parentKey === node.key);
@@ -147,7 +145,7 @@ export function enhanceCodeExampleTree(options: {
         glyph.dataset.codeTreeChevron = direction;
         glyph.setAttribute('aria-hidden', 'true');
         glyph.hidden = direction === 'right';
-        glyph.size = family === 'shadcn' ? 16 : 14;
+        glyph.size = 14;
         // Keep display on the stylesheet rule so the [hidden] toggle in publish()
         // always wins; an inline display would override UA [hidden] { display:none }.
         glyph.style.flex = 'none';
@@ -163,7 +161,7 @@ export function enhanceCodeExampleTree(options: {
       const spacer = doc.createElement('span');
       spacer.dataset.codeTreeChevronSpacer = '';
       spacer.setAttribute('aria-hidden', 'true');
-      const slotWidth = family === 'shadcn' ? '1rem' : '0.875rem';
+      const slotWidth = '0.875rem';
       spacer.style.cssText = `width:${slotWidth};flex:none;pointer-events:none`;
       item.append(spacer);
     }
@@ -174,7 +172,7 @@ export function enhanceCodeExampleTree(options: {
       ) as CompiledTreeIconElement;
       icon.dataset.codeTreeIcon = iconKind;
       icon.setAttribute('aria-hidden', 'true');
-      icon.size = 16;
+      icon.size = 14;
       icon.style.display = 'inline-flex';
       icon.style.alignItems = 'center';
       icon.style.justifyContent = 'center';
@@ -192,17 +190,13 @@ export function enhanceCodeExampleTree(options: {
     label.title = node.key;
     item.title = node.key;
     label.style.cssText =
-      family === 'shadcn'
-        ? `min-width:${node.fileIndex === undefined ? 'max-content' : '10ch'};flex:1 ${node.fileIndex === undefined ? '0' : '1'} auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center`
-        : 'min-width:0;flex:1 1 auto;overflow-wrap:anywhere;align-self:center';
+      'min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center';
     item.append(label);
     if (node.fileIndex === undefined && !hasChildren) {
       const empty = doc.createElement('small');
       empty.textContent = ` (${list.dataset.emptyDirectoryLabel ?? 'empty'})`;
       empty.style.cssText =
-        family === 'shadcn'
-          ? 'flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
-          : 'flex:none;white-space:nowrap';
+        'flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
       empty.id = `${tabs[0].id}-empty-${items.size}`;
       empty.setAttribute('aria-hidden', 'true');
       item.setAttribute('aria-describedby', empty.id);
@@ -211,16 +205,16 @@ export function enhanceCodeExampleTree(options: {
     }
     if (family === 'shadcn') {
       // Non-semantic layout wrappers preserve the real Tree's canonical model.
-      // Root siblings keep the family 6px gap; nested siblings use 4px.
+      // Root and nested siblings keep compact 2px vertical spacing.
       const branch = doc.createElement('div');
       branch.dataset.codeTreeLayout = node.key;
-      branch.style.cssText = 'display:flex;flex-direction:column;min-width:0';
+      branch.style.cssText = 'display:flex;flex-direction:column;gap:0.125rem;min-width:0';
       branch.append(item);
       (groups.get(node.parentKey) ?? root).append(branch);
       if (node.fileIndex === undefined) {
         const children = doc.createElement('div');
         children.dataset.codeTreeChildren = node.key;
-        children.style.cssText = 'display:flex;flex-direction:column;gap:0.25rem;min-width:0';
+        children.style.cssText = 'display:flex;flex-direction:column;gap:0.125rem;min-width:0';
         branch.append(children);
         groups.set(node.key, children);
       }

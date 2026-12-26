@@ -1,6 +1,6 @@
 import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
-import { TouchLight, readTouchLook, showTouchLight } from './touch-light';
+import { TouchLight, readTouchLook, showTouchLight, watchGlassFill } from './touch-light';
 
 type StyledElement = Element & { style: CSSStyleDeclaration };
 type Owned = 'scale' | 'translate' | 'color' | 'opacity';
@@ -92,7 +92,8 @@ export class RootMotion {
   readonly #waiting = new Set<() => void>();
   #known = false;
   #lit = false;
-  #shown = false;
+  #colors?: MutationObserver;
+  #stopLight?: () => void;
   #time = 0;
   #frame: number | null = null;
   #pull = 0;
@@ -349,13 +350,7 @@ export class RootMotion {
       if (this.#lit) return;
       this.#lit = true;
       const { width, height } = this.#side();
-      const css = this.#window?.getComputedStyle?.(this.#root);
-      if (!this.#written.has('color')) this.#label = css?.color ?? '';
-      glow.press(
-        light,
-        Math.max(width, height),
-        readTouchLook(this.#root, css?.backgroundColor ?? '', this.#dark(css))
-      );
+      glow.press(light, Math.max(width, height));
     } else if (this.#lit) {
       this.#lit = false;
       glow.release();
@@ -500,6 +495,8 @@ export class RootMotion {
     const size = Math.max(0, this.#state.position);
     const pull = { x: this.#pullX.position, y: this.#pullY.position };
     const lit = this.#glow.on;
+    // Consume any authored changes before writing the motion's own inline styles.
+    const changed = !!this.#colors?.takeRecords().length;
     if (!lit) this.#unlight();
     const fade = Math.min(1, Math.max(0, this.#fade.position));
     if (size === 1 && pull.x === 0 && pull.y === 0 && !lit && fade === 1) return this.#restore();
@@ -527,10 +524,44 @@ export class RootMotion {
         `${shift(ownX, (1 - across) * x + pull.x)} ${shift(ownY, (1 - down) * y + pull.y)}`
       );
     }
-    if (lit && this.#root) this.#shine();
+    if (lit && this.#root) this.#shine(changed);
   }
 
-  #shine(): void {
+  #watchLight(): void {
+    const root = this.#root!;
+    const refresh = () => this.#shine(true);
+    const observer = (this.#colors = new MutationObserver(refresh));
+    const attributeFilter = ['data-pui-style', 'class', 'style', 'data-theme', 'color-scheme'];
+    // The scheme and palette can be inherited, including across a shadow boundary.
+    for (
+      let node: Element | null = root;
+      node;
+      node = node.parentElement ?? (node.getRootNode() as ShadowRoot).host
+    ) {
+      observer.observe(node, { attributeFilter });
+    }
+    const scheme = this.#window?.matchMedia?.('(prefers-color-scheme: dark)');
+    scheme?.addEventListener?.('change', refresh);
+    const stop = watchGlassFill(root, refresh);
+    this.#stopLight = () => {
+      observer.disconnect();
+      this.#colors = undefined;
+      scheme?.removeEventListener?.('change', refresh);
+      stop();
+    };
+  }
+
+  #shine(changed: boolean): void {
+    if (!this.#stopLight || changed) {
+      // Read the cascade without our previous mix. Restore the new mix before the browser paints,
+      // even if the click or a theme change arrives after the last animation callback.
+      if (!this.#stopLight) this.#watchLight();
+      this.#giveBackColor();
+      const root = this.#root!;
+      const css = this.#window?.getComputedStyle?.(root);
+      this.#label = css?.color ?? '';
+      this.#glow.look = readTouchLook(root, css?.backgroundColor ?? '', this.#dark(css));
+    }
     const { width, height } = this.#side();
     const contact = this.#contact;
     if (contact) {
@@ -541,24 +572,31 @@ export class RootMotion {
       this.#spot = { x: place(at.x - middle.x, width), y: place(at.y - middle.y, height) };
     }
     const glow = this.#glow;
-    this.#shown = true;
     showTouchLight(
       this.#root! as unknown as HTMLElement,
       glow.paint(this.#spot.x, this.#spot.y, Math.min(width, height))
     );
-    if (!this.#label) return;
-    const { solid, white } = glow.label;
-    this.#write(
-      'color',
-      `color-mix(in srgb, color-mix(in srgb, ${this.#label}, white ${short(100 * white)}%) ${short(100 * solid)}%, transparent)`
-    );
+    if (this.#label) {
+      const { solid, white } = glow.label;
+      this.#write(
+        'color',
+        `color-mix(in srgb, color-mix(in srgb, ${this.#label}, white ${short(100 * white)}%) ${short(100 * solid)}%, transparent)`
+      );
+    }
+    // Ignore the scale, spot and label just written by this paint.
+    this.#colors?.takeRecords();
   }
 
   #unlight(): void {
-    if (!this.#shown) return;
-    this.#shown = false;
+    if (!this.#stopLight) return;
+    this.#stopLight();
+    this.#stopLight = undefined;
     this.#label = '';
     showTouchLight(this.#root! as unknown as HTMLElement, null);
+    this.#giveBackColor();
+  }
+
+  #giveBackColor(): void {
     const written = this.#written.get('color');
     if (written !== undefined && this.#root!.style.getPropertyValue('color') === written)
       this.#put('color', this.#baseline.get('color') ?? '');

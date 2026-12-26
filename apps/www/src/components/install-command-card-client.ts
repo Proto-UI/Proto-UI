@@ -1,4 +1,3 @@
-import { setElementProps } from '@proto.ui/adapter-web-component';
 import { enhanceInstallCommandTabs, type InstallCommandTabsProjection } from './code-example-tabs';
 import { enhanceCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
 import { isSiteButtonActivation } from './site-button-activation';
@@ -43,7 +42,7 @@ function initInstallCommandCard(card: HTMLElement): void {
       ) {
         compiled.setProps(mapSiteButtonProps(family, rawVariant, 'sm'));
       } else {
-        setElementProps(item, { variant: rawVariant, size: 'sm' });
+        compiled.setProps?.({ variant: rawVariant, size: 'sm' });
       }
     }
     for (const panel of panels) {

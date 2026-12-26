@@ -1,9 +1,13 @@
-import { PROTO_TARGETS, type ProtoTarget } from '@proto.ui/compiler/frontend';
-import { supportsEarlierReact } from '@proto.ui/compiler/targets/react';
-import {
+import { createRequire } from 'node:module';
+import { PROTO_TARGETS, type ProtoTarget } from '@proto.ui/compiler/ir';
+import type {
+  ExternBindingDocument,
   selectExternBindings,
-  type ExternBindingDocument,
 } from '@proto.ui/compiler/targets/extern-bindings';
+import type { supportsEarlierReact } from '@proto.ui/compiler/targets/react';
+
+// Manifest parsing is synchronous. Help and scaffolding need neither validator nor printer.
+const require = createRequire(import.meta.url);
 
 export type { ExternBindingDocument, ProtoTarget };
 
@@ -163,8 +167,10 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
     value.minimumReact === undefined ? undefined : text(value.minimumReact, 'minimumReact');
   if (minimumReact !== undefined) {
     // The React printer owns what a floor means, so the manifest asks it rather than restating it.
+    const validateFloor: typeof supportsEarlierReact =
+      require('@proto.ui/compiler/targets/react').supportsEarlierReact;
     try {
-      supportsEarlierReact(minimumReact);
+      validateFloor(minimumReact);
     } catch (error) {
       fail(`"minimumReact" is invalid. ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -214,11 +220,15 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
   }
   if (!components?.length) checkTarget(defaultTarget, trustedHostTypes, 'trustedHostTypes');
 
-  const bindings = value.bindings === undefined ? {} : value.bindings;
-  try {
-    for (const name of PROTO_TARGETS) selectExternBindings(bindings, name, 'The binding document');
-  } catch (error) {
-    fail(`"bindings" is invalid. ${error instanceof Error ? error.message : String(error)}`);
+  const bindings = value.bindings;
+  if (bindings !== undefined) {
+    const select: typeof selectExternBindings =
+      require('@proto.ui/compiler/targets/extern-bindings').selectExternBindings;
+    try {
+      for (const name of PROTO_TARGETS) select(bindings, name, 'The binding document');
+    } catch (error) {
+      fail(`"bindings" is invalid. ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
   const host = value.host === undefined ? {} : value.host;
   if (!isRecord(host)) {
@@ -232,7 +242,7 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
     outDir,
     project,
     components,
-    bindings: bindings as ExternBindingDocument,
+    bindings: bindings === undefined ? {} : (bindings as ExternBindingDocument),
     host: Object.fromEntries(
       hostKeys.map((key) => {
         const command = host[key] === undefined ? undefined : text(host[key], `host.${key}`);

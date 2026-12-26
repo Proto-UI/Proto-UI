@@ -1,4 +1,8 @@
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import {
+  AdaptToWebComponent,
+  setElementProps,
+  type WebComponentAdapterElement,
+} from '@proto.ui/adapter-web-component';
 import * as shadcn from '@proto.ui/prototypes-shadcn/tabs';
 import { BrutalistTabsRoot } from '../generated/compiled/wc/brutalist-tabs-root';
 import { BrutalistTabsList } from '../generated/compiled/wc/brutalist-tabs-list';
@@ -49,10 +53,16 @@ const compiledTabs = {
 
 type TabProps = Record<string, unknown> & { surfaceStyle: Record<string, string> };
 
-function tabElements(
+export type SiteTabTrigger =
+  | WebComponentAdapterElement<typeof shadcn.tabsTrigger>
+  | BrutalistTabsTrigger
+  | DuostrapTabsTrigger
+  | LiquidGlassTabsTrigger;
+
+export function tabElements(
   doc: Document,
   family: PreviewControlFamily,
-  scope: 'code-example' | 'install-command'
+  scope: 'code-example' | 'install-command' | 'runtime'
 ) {
   const registry = doc.defaultView!.customElements;
   const update = (node: HTMLElement, props: TabProps) => {
@@ -279,7 +289,11 @@ export function enhanceCodeExampleTabs(options: {
     if (
       projectedList.getAttribute('role') !== 'tablist' ||
       !triggers.every((trigger) => trigger.getAttribute('role') === 'tab') ||
-      !contents.every((content) => content.getAttribute('role') === 'tabpanel')
+      !contents.every((content) => {
+        // Compiled presence keeps the slot inside a physical panel root.
+        const panel = family === 'shadcn' ? content : content.firstElementChild;
+        return panel?.getAttribute('role') === 'tabpanel';
+      })
     ) {
       destroy();
       throw new Error(

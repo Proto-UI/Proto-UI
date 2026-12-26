@@ -324,7 +324,7 @@ test('watch recompiles only the unit whose closure changed, keeps its output thr
   assert.equal(process.getActiveResourcesInfo().includes('FSEventWrap'), false);
 });
 
-test('units that use one Context import one module, which outlives a failed user and leaves with the last', async (t) => {
+function levelSources() {
   const part = (name, body) =>
     `import { definePrototype } from '@proto.ui/core/authoring';
 import { LEVEL } from './level';
@@ -338,13 +338,18 @@ export default definePrototype({ name: '${name}', setup(def) { ${body} } });
     'level-owner',
     `def.context.provide(LEVEL, () => ({ label: 'one' })); return view => view.el('div', {}, [view.slot()]);`
   );
-  const sources = {
+  return {
     'src/level.ts': `import { createContextKey } from '@proto.ui/core/authoring';
 export const LEVEL = createContextKey<{ label: string }>('level');
 `,
     'src/owner.proto.ts': owner,
     'src/reader.proto.ts': reader,
   };
+}
+
+test('units that use one Context import one module, which outlives a failed user and leaves with the last', async (t) => {
+  const sources = levelSources();
+  const reader = sources['src/reader.proto.ts'];
   const targets = {
     gpui: { ext: 'rs', use: (file) => `super::${path.parse(file).name}::Key` },
     flutter: { ext: 'dart', use: (file) => `import '${file}' as shared;` },
@@ -382,6 +387,57 @@ export const LEVEL = createContextKey<{ label: string }>('level');
   put('src/reader.proto.ts', badge);
   assert.ok((await build(await loadProject(root))).ok);
   assert.deepEqual(readdirSync(at('src/generated')).sort(), ['.pui-outputs.json', 'Reader.ts']);
+});
+
+async function watchBlockedLevel(t, dropImport) {
+  const { root, at, read, put } = createProject(
+    t,
+    `{ target: 'react', components: [{ source: 'src/reader.proto.ts' }] }`,
+    levelSources()
+  );
+  const project = await loadProject(root);
+  assert.ok((await build(project)).ok);
+  const file = `src/generated/${sharedFile(root, 'LEVEL')}`;
+  const generated = read(file);
+  rmSync(at('src/generated/.pui-outputs.json'));
+  put(file, '// handwritten\n');
+  const events = inbox();
+  const watcher = await watch(project, {
+    onEvent(event) {
+      events.push(event);
+      if (event.type !== 'failed' || !event.unit.shared) return;
+      // Replace a regular file with another before watch registers outDir.
+      put(file, generated);
+      if (dropImport) put('src/reader.proto.ts', badge);
+    },
+  });
+  stopFirst(t, () => watcher.close());
+  const refusal = await events.next((event) => event.type === 'failed');
+  assert.equal(refusal.unit.shared, true);
+  assert.equal(refusal.unit.failure, 'configuration');
+  assert.equal((await events.next((event) => event.type === 'ready')).ok, false);
+  const recorded = () =>
+    JSON.parse(read('src/generated/.pui-outputs.json')).outputs.some(
+      (entry) => entry.shared && entry.file === path.basename(file)
+    );
+  return { events, watcher, file, generated, at, read, recorded };
+}
+
+test('watch adopts matching Context bytes restored before the output watch starts', async (t) => {
+  const { events, file, at, recorded } = await watchBlockedLevel(t, false);
+  const rebuilt = await events.next((event) => event.type === 'built' && event.unit.shared);
+  assert.equal(rebuilt.unit.output, at(file));
+  assert.equal(rebuilt.unit.status, 'unchanged');
+  assert.ok(recorded());
+});
+
+test('a cached Context refusal cannot adopt and prune a file after its last import leaves', async (t) => {
+  const { events, watcher, file, generated, read, recorded } = await watchBlockedLevel(t, true);
+  const rebuilt = await events.next((event) => event.type === 'built' && !event.unit.shared);
+  assert.equal(rebuilt.unit.status, 'written');
+  await watcher.close();
+  assert.equal(recorded(), false);
+  assert.equal(read(file), generated);
 });
 
 test('a removed unit loses its recorded output, in watch and in build, and a file the tool did not write is neither replaced nor deleted', async (t) => {
@@ -1102,8 +1158,7 @@ test('check --audit skips TypeScript bundling for non-TS targets like Flutter', 
   assert.equal(after.units[0].audit.dispatchAction, null);
 });
 
-test('a fact the target cannot express is a warning, printed once for all units and rebuilds', async (t) => {
-  const list = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+const orientationList = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
 const list = (name: string) => definePrototype({ name, setup(def) {
   const orientation = def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' });
   const accessible = asAccessible();
@@ -1114,6 +1169,35 @@ const list = (name: string) => definePrototype({ name, setup(def) {
 export const First = list('first');
 export const Second = list('second');
 `;
+
+test('a rediscovered source reports its warning again after removal', async (t) => {
+  const source = 'src/list.proto.ts';
+  const content = `${orientationList}export default First;\n`;
+  const { root, at, put } = createProject(t, `{ target: 'flutter' }`, { [source]: content });
+  const lines = inbox();
+  const warnings = [];
+  const watching = runCli(['watch'], {
+    cwd: root,
+    stdout: { write: lines.push },
+    stderr: { write: (text) => warnings.push(text) },
+  });
+  try {
+    await lines.next((text) => text.startsWith('ready'));
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /warning \[host-unexpressed\].*orientation/);
+    rmSync(at(source));
+    await lines.next((text) => text.startsWith(`removed ${source}`));
+    put(source, content);
+    await lines.next((text) => text.startsWith(`built  ${source}`));
+    assert.deepEqual(warnings, [warnings[0], warnings[0]]);
+  } finally {
+    process.emit('SIGHUP');
+    assert.equal(await watching, 0);
+  }
+});
+
+test('a fact the target cannot express is a warning, printed once for all units and rebuilds', async (t) => {
+  const list = orientationList;
   const source = 'src/prototypes/list.proto.ts';
   const { root, put } = createProject(
     t,

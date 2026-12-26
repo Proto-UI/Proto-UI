@@ -1,12 +1,12 @@
 import path from 'node:path';
-import { check, type CheckedUnit } from './check.ts';
-import { exitStatus, type UnitDiagnostic } from './compile.ts';
+import type { CheckedUnit } from './check.ts';
+import type { UnitDiagnostic } from './compile.ts';
 import { ConfigError } from './config.ts';
 import { create, TEMPLATES } from './create.ts';
 import { startHost } from './host.ts';
-import { loadProject, projectPath, type Project } from './project.ts';
-import { build, type RemovedOutput, type UnitResult } from './session.ts';
-import { watch, type WatchEvent } from './watch.ts';
+import { loadProject, projectPath, unitKey, type Project } from './project.ts';
+import type { RemovedOutput, UnitResult } from './session.ts';
+import type { Watcher, WatchEvent } from './watch.ts';
 
 const usage = `Usage: pui build [--root <dir>] [--config <file>]
        pui run [--root <dir>] [--config <file>]
@@ -133,22 +133,41 @@ type Reported = Pick<UnitResult, 'source' | 'exportName' | 'target' | 'diagnosti
 
 /** Prints diagnostics for one command. A warning is printed once, whichever units and rebuilds
  * repeat it, and again only after it was gone. */
-function diagnosticReporter(io: CliIO, project: Project): (unit: Reported) => void {
+function diagnosticReporter(io: CliIO, project: Project) {
   const standing = new Map<string, Set<string>>();
-  return ({ source, exportName, target, diagnostics }) => {
-    const warnings = new Set<string>();
+  const counts = new Map<string, number>();
+  const retire = (unit: string) => {
+    const previous = standing.get(unit);
+    if (!previous) return;
+    standing.delete(unit);
+    for (const key of previous) {
+      const remaining = counts.get(key)! - 1;
+      if (remaining) counts.set(key, remaining);
+      else counts.delete(key);
+    }
+  };
+  const report = ({ source, exportName, target, diagnostics }: Reported) => {
+    let warnings: Set<string> | undefined;
     for (const diagnostic of diagnostics) {
       if (diagnostic.severity === 'warning') {
         const { code, message, location } = diagnostic;
         const key = JSON.stringify([code, location ?? message]);
-        const shown = warnings.has(key) || [...standing.values()].some((keys) => keys.has(key));
+        warnings ??= new Set();
+        if (warnings.has(key)) continue;
         warnings.add(key);
-        if (shown) continue;
+        const count = counts.get(key) ?? 0;
+        counts.set(key, count + 1);
+        if (count) continue;
       }
       io.stderr.write(diagnosticLine(project, diagnostic));
     }
-    standing.set(JSON.stringify([source, exportName, target]), warnings);
+    if (!warnings && !standing.size) return;
+    // Retire the old warnings after reporting so a continuing warning stays visible once.
+    const unit = unitKey(project.root, source, exportName, target);
+    retire(unit);
+    if (warnings) standing.set(unit, warnings);
   };
+  return { report, retire };
 }
 
 function reportUnit(
@@ -315,8 +334,10 @@ export async function runCli(
     throw error;
   }
 
-  const reportDiagnostics = diagnosticReporter(io, project);
+  // Load the selected command here so help, scaffolding and usage errors skip the frontend.
+  const { report: reportDiagnostics, retire } = diagnosticReporter(io, project);
   if (invocation.command === 'check') {
+    const { check } = await import('./check.ts');
     const result = await check(project, { audit: invocation.audit });
     if (invocation.json) io.stdout.write(`${JSON.stringify(result)}\n`);
     else if (!result.units.length)
@@ -328,6 +349,8 @@ export async function runCli(
   if (invocation.command !== 'dev' && invocation.command !== 'watch') {
     const stop = stopRequests();
     try {
+      const { build } = await import('./session.ts');
+      const { exitStatus } = await import('./compile.ts');
       const result = await build(project);
       for (const unit of result.units) reportUnit(io, project, unit, reportDiagnostics);
       for (const removed of result.removed) reportRemoved(io, project, removed);
@@ -351,20 +374,26 @@ export async function runCli(
     }
   }
 
+  let discovering = false;
   const onEvent = (event: WatchEvent) => {
     if (event.type === 'built' || event.type === 'failed')
       reportUnit(io, project, event.unit, reportDiagnostics);
-    else if (event.type === 'removed') reportRemoved(io, project, event);
-    else if (event.type === 'ready')
+    else if (event.type === 'removed') {
+      // Startup also prunes old outputs for sources that may still be present.
+      if (discovering) retire(unitKey(project.root, event.source, 'default', project.target));
+      reportRemoved(io, project, event);
+    } else if (event.type === 'ready') {
+      discovering = project.discover;
       io.stdout.write(`ready  watching ${event.units} ${event.units === 1 ? 'unit' : 'units'}\n`);
-    else
+    } else
       io.stderr.write(
         `error  ${event.error instanceof Error ? event.error.message : String(event.error)}\n`
       );
   };
   const stop = stopRequests();
-  let watcher: Awaited<ReturnType<typeof watch>> | undefined;
+  let watcher: Watcher | undefined;
   try {
+    const { watch } = await import('./watch.ts');
     watcher = await watch(project, { onEvent });
     const command = invocation.command === 'dev' ? project.host.dev : undefined;
     // A stop that arrived during the first build leaves the host unstarted.

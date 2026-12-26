@@ -1,3 +1,4 @@
+import { compiledInstances, compiledProps, type CompiledHost } from './compiled-framework';
 import type {
   VueRuntime as AdapterVueRuntime,
   createVueAdapter as CreateVueAdapter,
@@ -46,7 +47,8 @@ import {
 const vueComponentCache = new WeakMap<object, Map<string, any>>();
 
 export type ResolvedVueDemoModules = {
-  createVueAdapter: typeof CreateVueAdapter;
+  compiled: Map<string, CompiledHost>;
+  createVueAdapter?: typeof CreateVueAdapter;
   Vue: Awaited<ReturnType<typeof loadVue>>;
 };
 
@@ -65,9 +67,10 @@ export async function renderDemoVue(
   let stopRefObservation: (() => void) | undefined;
 
   const { createVueAdapter, Vue } = modules;
-  const adapter = createVueAdapter(Vue as unknown as AdapterVueRuntime);
+  let adapter: ReturnType<NonNullable<typeof createVueAdapter>> | undefined;
 
   const componentRefs = new Map<string, DemoInstance>();
+  const instances = compiledInstances(componentRefs, () => publicInstances?.schedule());
   const propsMap = Vue.reactive<Record<string, Record<string, unknown>>>(Object.create(null));
   const surfaceStyles = Vue.reactive<Record<string, DemoSurfaceStyle>>(Object.create(null));
   const pendingEqualValueUpdates = new Map<string, object>();
@@ -122,17 +125,23 @@ export async function renderDemoVue(
       );
     }
 
-    const proto = getPrototype(node.prototypeId);
-    const scopedCache = getScopedComponentCache(vueComponentCache, adapter);
-    const componentKey = `${node.prototypeId}:${node.rootTag ?? 'div'}`;
-    let Component = scopedCache.get(componentKey);
-    if (!Component) {
-      Component = adapter(proto as Prototype<PropsBaseType>, {
-        rootTag: node.rootTag,
-        createVisualSink: createPreviewMaterialSink,
-        residentMotion: { palette: createCanonicalMotionPalette },
-      });
-      scopedCache.set(componentKey, Component);
+    const compiled = modules.compiled.get(node.prototypeId);
+    let Component = compiled?.Component;
+    if (!compiled) {
+      if (!createVueAdapter) throw new Error(`Undeclared prototype ${node.prototypeId}`);
+      adapter ??= createVueAdapter(Vue as unknown as AdapterVueRuntime);
+      const proto = getPrototype(node.prototypeId);
+      const scopedCache = getScopedComponentCache(vueComponentCache, adapter);
+      const componentKey = `${node.prototypeId}:${node.rootTag ?? 'div'}`;
+      Component = scopedCache.get(componentKey);
+      if (!Component) {
+        Component = adapter(proto as Prototype<PropsBaseType>, {
+          rootTag: node.rootTag,
+          createVisualSink: createPreviewMaterialSink,
+          residentMotion: { palette: createCanonicalMotionPalette },
+        });
+        scopedCache.set(componentKey, Component);
+      }
     }
     const kids = childNodes(node);
     // Refs are initialized with all authored props once. Reapplying node.props
@@ -142,12 +151,15 @@ export async function renderDemoVue(
     };
     if (node.ref) {
       mergedProps['data-demo-ref'] = node.ref;
-      mergedProps.ref = (el: unknown) => {
-        if (!ownsLease(opt, lease)) return;
-        if (el) componentRefs.set(node.ref!, el as DemoInstance);
-        else componentRefs.delete(node.ref!);
-        publicInstances?.schedule();
-      };
+      if (compiled) {
+        mergedProps.ref = instances.bind(node.ref, compiled);
+      } else
+        mergedProps.ref = (el: unknown) => {
+          if (!ownsLease(opt, lease)) return;
+          if (el) componentRefs.set(node.ref!, el as DemoInstance);
+          else componentRefs.delete(node.ref!);
+          publicInstances?.schedule();
+        };
     }
     mergedProps.hostClass = [mergedProps.hostClass, `pui-owner-${owner}`];
     mergedProps.key = key;
@@ -156,7 +168,15 @@ export async function renderDemoVue(
     const surfaceStyle = (node.ref ? surfaceStyles[node.ref] : undefined) ?? node.surfaceStyle;
     if (surfaceStyle !== undefined)
       mergedProps.surfaceStyle = normalizeVueSurfaceStyle(surfaceStyle, host.ownerDocument);
-    return Vue.h(Component, mergedProps, () => kids);
+    const props = compiled
+      ? compiledProps(
+          compiled,
+          'vue',
+          mergedProps,
+          node.ref ? () => instances.publish(node.ref!) : undefined
+        )
+      : mergedProps;
+    return Vue.h(Component, props, () => kids);
   }
 
   const app = Vue.createApp({
@@ -184,6 +204,7 @@ export async function renderDemoVue(
         () => {
           for (const ref of Object.keys(propsMap)) delete propsMap[ref];
           for (const ref of Object.keys(surfaceStyles)) delete surfaceStyles[ref];
+          instances.dispose();
           componentRefs.clear();
           renderedSlots.clear();
           for (const ref of Object.keys(refs)) delete refs[ref];
@@ -302,6 +323,7 @@ export async function renderDemoVue(
           (ref) => {
             delete propsMap[ref];
             delete surfaceStyles[ref];
+            instances.release(ref);
             componentRefs.delete(ref);
           }
         );

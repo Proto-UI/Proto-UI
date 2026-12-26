@@ -1,4 +1,8 @@
-import type { WebShaderHostOptions } from '@proto.ui/adapter-base';
+import {
+  resolveAdapterAuthoringPrototype,
+  type AdapterAuthoringOptions,
+  type WebShaderHostOptions,
+} from '@proto.ui/adapter-base';
 import {
   claimWebComponentOwnedRelocation,
   isWebComponentOwnedRelocating,
@@ -155,6 +159,8 @@ function assertKebabCase(tag: string) {
 }
 
 export interface WebComponentAdapterOptions<Props extends PropsBaseType = PropsBaseType> {
+  /** Bind raw 0.4 prototypes and their children. Explicit bindAuthoring hosts take precedence. */
+  authoring?: AdapterAuthoringOptions;
   residentMotion?: WebResidentMotionOptions;
   shader?: WebShaderHostOptions;
   /** Draft V2 host provider; one fresh sink per physical view. */
@@ -189,10 +195,22 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
   proto: TProto,
   opt: WebComponentAdapterOptions<ProtoAdapterProps<TProto>> = {}
 ): WebComponentAdapterConstructor<TProto> {
-  type Props = ProtoAdapterProps<TProto>;
-  const register = opt.register ?? true;
   const tagName = opt.registerAs ?? proto.name;
   assertKebabCase(tagName);
+  const config = elementConfig(proto, opt, tagName);
+  const ElementClass = createElementClass(config);
+  if ((opt.register ?? true) && !customElements.get(tagName))
+    customElements.define(tagName, ElementClass);
+  return ElementClass as unknown as WebComponentAdapterConstructor<TProto>;
+}
+
+function elementConfig<TProto extends Prototype<any, any>>(
+  proto: TProto,
+  opt: WebComponentAdapterOptions<ProtoAdapterProps<TProto>>,
+  tagName: string
+) {
+  type Props = ProtoAdapterProps<TProto>;
+  const runtimeProto = resolveAdapterAuthoringPrototype(proto, 'web-components', opt.authoring);
   const textControl = getModuleDeclaration(proto, TEXT_CONTROL_DECLARATION)?.config;
   const imageView = getModuleDeclaration(proto, IMAGE_VIEW_DECLARATION)?.config;
   const filePicker = getModuleDeclaration(proto, FILE_PICKER_DECLARATION)?.config;
@@ -219,7 +237,6 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
   const schedule = opt.schedule ?? ((task) => queueMicrotask(task));
   const exposeStateWebMode = opt.exposeStateWebMode;
   const scrollProjection = opt.scrollProjection;
-  const MAX_FOCUS_TARGET_RETRIES = 3;
 
   const overlayLayerScheduler = resolveOverlayLayerScheduler(
     opt.overlayLayer,
@@ -227,7 +244,49 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
     SHARED_OVERLAY_LAYER_SCHEDULER
   );
 
+  return {
+    proto,
+    runtimeProto,
+    opt,
+    tagName,
+    textControl,
+    imageView,
+    filePicker,
+    nativeLink,
+    split,
+    shadow,
+    getProps,
+    schedule,
+    exposeStateWebMode,
+    scrollProjection,
+    overlayLayerScheduler,
+  };
+}
+
+type ElementConfig<T extends Prototype<any, any>> = ReturnType<typeof elementConfig<T>>;
+
+// Register one private element type. Per-instance configuration keeps the global
+// custom element registry from retaining task bindings or reserving public child names.
+let ChildElement: (new (config: ElementConfig<Prototype>) => HTMLElement) | undefined;
+function createAuthoredChild(proto: Prototype, opt: WebComponentAdapterOptions<any>) {
+  if (!ChildElement) {
+    let suffix = 0;
+    while (customElements.get(`pui-authored-child-${suffix}`)) suffix++;
+    const Child = createElementClass<Prototype>();
+    customElements.define(`pui-authored-child-${suffix}`, Child);
+    ChildElement = Child;
+  }
+  const { register: _register, registerAs: _name, getProps: _getProps, ...shared } = opt;
+  return new ChildElement(elementConfig(proto, shared, proto.name));
+}
+
+function createElementClass<TProto extends Prototype<any, any>>(
+  rootConfig?: ElementConfig<TProto>
+) {
+  type Props = ProtoAdapterProps<TProto>;
+  const MAX_FOCUS_TARGET_RETRIES = 3;
   class ProtoElement extends HTMLElement {
+    private readonly _config: ElementConfig<TProto>;
     private _mountedOnce = false;
     private _runtimeGeneration = 0;
     private _instanceToken: LogicalInstanceToken;
@@ -251,17 +310,14 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
     private _focusTargetRetryScheduled = false;
     private _focusTargetRetryCount = 0;
     private _focusIntentState: FocusIntentState = {};
-    private _defaultMetaGetter = opt.getMeta
-      ? undefined
-      : createDefaultMetaGetter(this.ownerDocument);
-    private readonly _getMeta = opt.getMeta ?? ((key: string) => this._defaultMetaGetter!(key));
+    private _defaultMetaGetter: ReturnType<typeof createDefaultMetaGetter> | undefined;
+    private readonly _getMeta: (key: string) => unknown;
     private _defaultKeyedMetaSources:
       | ReturnType<typeof createRebindableWebKeyedMetaSources>
       | undefined;
-    private _defaultColorSchemeSource =
-      split || opt.getMeta
-        ? undefined
-        : createRebindableColorSchemeSource(this._getMeta, this.ownerDocument);
+    private _defaultColorSchemeSource:
+      | ReturnType<typeof createRebindableColorSchemeSource>
+      | undefined;
     private _globalEventTarget = createRebindableEventTarget();
     private _overlayModal: ReturnType<typeof createRebindableWebOverlayModal>;
 
@@ -282,8 +338,20 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
     private _applier: ReturnType<typeof createOwnedTwTokenApplier> | null = null;
     private _exposes: Record<string, unknown> = {};
 
-    constructor() {
+    constructor(childConfig?: ElementConfig<TProto>) {
       super();
+      const config = rootConfig ?? childConfig;
+      if (!config) throw new TypeError('[WC Adapter] missing child configuration');
+      this._config = config;
+      const { proto, shadow, textControl, imageView, filePicker, nativeLink, opt, split } = config;
+      this._defaultMetaGetter = opt.getMeta
+        ? undefined
+        : createDefaultMetaGetter(this.ownerDocument);
+      this._getMeta = opt.getMeta ?? ((key: string) => this._defaultMetaGetter!(key));
+      this._defaultColorSchemeSource =
+        split || opt.getMeta
+          ? undefined
+          : createRebindableColorSchemeSource(this._getMeta, this.ownerDocument);
       this._globalEventTarget.setTarget(this.ownerDocument.defaultView);
       this._overlayModal = createRebindableWebOverlayModal(this.ownerDocument);
       this._root = shadow ? (this.attachShadow({ mode: 'open' }) as ShadowRoot) : this;
@@ -384,7 +452,8 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
       }
       try {
         this._portalConceal.cancel();
-        if (!opt.getMeta) this._defaultMetaGetter = createDefaultMetaGetter(newDocument);
+        if (!this._config.opt.getMeta)
+          this._defaultMetaGetter = createDefaultMetaGetter(newDocument);
         // Adoption detaches the host from its old physical tree before the
         // destination can connect it. Drop that stale logical edge here; a
         // subsequent connection will bind the destination parent. Same-document
@@ -421,6 +490,7 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
     }
 
     connectedCallback() {
+      const { textControl, imageView, filePicker, nativeLink } = this._config;
       const relocation = claimWebComponentOwnedRelocation(this);
       const owner = this._instanceToken;
       // A queued connect reaction can run after an ancestor's reaction has
@@ -483,6 +553,20 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
     }
 
     private _connectOwner(relocationIsCurrent: () => boolean) {
+      const {
+        proto,
+        runtimeProto,
+        opt,
+        tagName,
+        shadow,
+        split,
+        textControl,
+        schedule,
+        getProps,
+        exposeStateWebMode,
+        scrollProjection,
+        overlayLayerScheduler,
+      } = this._config;
       this._globalEventTarget.setTarget(this.ownerDocument.defaultView);
       if (this._mountedOnce) {
         const previousParent = getLogicalParent(this._instanceToken);
@@ -811,7 +895,8 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
 
       const createHostSession = (wiring: ReturnType<typeof createHostWiring>) =>
         createWebComponentHostSession({
-          proto,
+          proto: runtimeProto,
+          createChild: (child) => createAuthoredChild(child, opt),
           tagName,
           shadow,
           host: thisEl,
@@ -1660,9 +1745,5 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
     }
   }
 
-  if (register && !customElements.get(tagName)) {
-    customElements.define(tagName, ProtoElement);
-  }
-
-  return ProtoElement as unknown as WebComponentAdapterConstructor<TProto>;
+  return ProtoElement;
 }

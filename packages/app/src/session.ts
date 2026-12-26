@@ -1,4 +1,4 @@
-import { lstat, readdir, realpath, rm, stat } from 'node:fs/promises';
+import { lstat, readdir, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {
   compileUnit,
@@ -244,7 +244,7 @@ export class Session {
   ): Promise<T[]> {
     const { root, outDir } = this.project;
     const requested = new Set(keys);
-    const batch = [...new Set([...requested, ...this.#refused.keys()])]
+    let batch = [...new Set([...requested, ...this.#refused.keys()])]
       .map((key) => this.#state(key))
       .filter((state): state is UnitState => state !== undefined)
       .sort((a, b) => (a.unit.key < b.unit.key ? -1 : a.unit.key > b.unit.key ? 1 : 0));
@@ -276,6 +276,19 @@ export class Session {
       }
     }
     batch.push(...shared);
+
+    // A previously blocked declaration may have lost its last importer in this
+    // batch. Its cached bytes can no longer claim a newly adoptable file.
+    if (this.#refused.size) {
+      batch = batch.filter(({ unit: { key } }) => {
+        const module = this.#shared.get(key);
+        if (!module || module.users.size) return true;
+        this.#refused.delete(key);
+        this.#stale.delete(key);
+        compiled.delete(key);
+        return false;
+      });
+    }
 
     const planned = new Map<string, Unit[]>();
     const files = new Map<string, string>();
@@ -342,24 +355,19 @@ export class Session {
       const there = await spelling(outDir, file);
       if (there === undefined) continue;
       const held = path.join(outDir, there);
-      if (!this.#lists(there) && (await occupied(held, result.text))) {
+      const blocked = this.#lists(there) ? undefined : await occupied(held, result.text);
+      if (blocked) {
         refuse(
           unit,
           `${projectPath(root, held)} exists and ${RECORD_FILE} does not list it, so it is not replaced. Move or delete it, or give ${describe(root, unit)} a "name" in the manifest.`,
           'unmanaged'
         );
-        // The file can leave while no source changes, and before its directory is watched:
-        // what stands there now is what the watch compares with. Record lstat alongside
-        // followed stat so removing a dangling symlink or replacing a live symlink with a
-        // regular file is noticed without changing symlink-following resolution probes.
-        const link = await lstat(held).catch(() => undefined);
-        const now = link?.isSymbolicLink() ? await stat(held).catch(() => undefined) : link;
-        dependencies.set(held, {
-          file: now?.isFile() ?? false,
-          directory: now?.isDirectory() ?? false,
-          present: link !== undefined,
-          symbolicLink: link?.isSymbolicLink() ?? false,
-        });
+        // A shared declaration is emitted through its importers. Only those
+        // real units can be watched and compiled again when the obstruction leaves.
+        const module = this.#shared.get(unit.key);
+        if (module) {
+          for (const key of module.users) this.#units.get(key)!.dependencies.set(held, blocked);
+        } else dependencies.set(held, blocked);
       } else if (there !== file) respelled.set(unit.key, held);
     }
 
