@@ -96,11 +96,7 @@ void protoCleanup(void Function() body, List<FlutterErrorDetails> errors) {
     body();
   } catch (error, stack) {
     errors.add(
-      FlutterErrorDetails(
-        exception: error,
-        stack: stack,
-        library: 'proto_ui',
-      ),
+      FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'),
     );
   }
 }
@@ -168,8 +164,8 @@ List<String> protoPartsValues<T>(List<T> parts, String Function(T) read) =>
 
 double protoPartsIndexOfId<T extends Object>(List<T> parts, String id) =>
     id.isEmpty
-        ? -1
-        : parts.indexWhere((part) => _partIdentity(part) == id).toDouble();
+    ? -1
+    : parts.indexWhere((part) => _partIdentity(part) == id).toDouble();
 
 String protoPartId<T extends Object>(T part) => _partIdentity(part);
 
@@ -253,7 +249,10 @@ String protoSubstituteStyleVars(String token, List<(String, String)> vars) {
   return changed ? out.toString() : token;
 }
 
-List<String> protoStyleTokens(List<String> tokens, List<(String, String)> vars) {
+List<String> protoStyleTokens(
+  List<String> tokens,
+  List<(String, String)> vars,
+) {
   if (vars.isEmpty) return tokens;
   return [
     for (final token in tokens)
@@ -525,7 +524,10 @@ void protoWatchControls(
 ) {
   Set<String>? seen;
   _afterEachFrame(owner, () {
-    final found = targets().whereType<String>().where((id) => id.isNotEmpty).toSet();
+    final found = targets()
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet();
     final ids = found.isEmpty ? null : found;
     if (!setEquals(seen, ids)) changed(seen = ids);
   });
@@ -797,12 +799,11 @@ String protoPreference(BuildContext context, String key) {
     'preference.colorScheme' =>
       media.platformBrightness == Brightness.dark ? 'dark' : 'light',
     'preference.controlProfile' => switch (defaultTargetPlatform) {
-        TargetPlatform.macOS ||
-        TargetPlatform.windows ||
-        TargetPlatform.linux =>
-          'fine',
-        _ => 'coarse',
-      },
+      TargetPlatform.macOS ||
+      TargetPlatform.windows ||
+      TargetPlatform.linux => 'fine',
+      _ => 'coarse',
+    },
     _ => 'unknown',
   };
 }
@@ -1257,7 +1258,8 @@ String protoWidgetText(Widget? widget) {
   }
   if (widget is RichText) return widget.text.toPlainText();
   if (widget is ProxyWidget) return protoWidgetText(widget.child);
-  if (widget is SingleChildRenderObjectWidget) return protoWidgetText(widget.child);
+  if (widget is SingleChildRenderObjectWidget)
+    return protoWidgetText(widget.child);
   if (widget is MultiChildRenderObjectWidget) {
     final text = StringBuffer();
     for (final child in widget.children) text.write(protoWidgetText(child));
@@ -1362,14 +1364,15 @@ final class ProtoTextSelection {
   final String direction;
 }
 
-typedef ProtoTextEditSink = void Function(
-  String type,
-  String value,
-  bool composing,
-  String? data,
-  String? inputType,
-  ProtoTextSelection? selection,
-);
+typedef ProtoTextEditSink =
+    void Function(
+      String type,
+      String value,
+      bool composing,
+      String? data,
+      String? inputType,
+      ProtoTextSelection? selection,
+    );
 
 /// A [TextEditingController] that reports portable editing facts and separates
 /// controlled writes from user edits.
@@ -1455,7 +1458,14 @@ final class ProtoTextController extends TextEditingController {
     if (!_dirty) return;
     _dirty = false;
     final current = value;
-    _emit('change', current.text, _composing(current), null, null, _selectionOf(current));
+    _emit(
+      'change',
+      current.text,
+      _composing(current),
+      null,
+      null,
+      _selectionOf(current),
+    );
   }
 
   @override
@@ -1559,15 +1569,42 @@ final class ProtoTextController extends TextEditingController {
     final isComposing = _composing(current);
     final textChanged = previous.text != current.text;
     final selection = _selectionOf(current);
-    final insertedText = textChanged ? _inserted(previous.text, current.text) : null;
-    final inserted = insertedText == null || insertedText.isEmpty ? null : insertedText;
-    final inputType = textChanged ? _inputType(previous.text, current.text) : null;
+    final insertedText = textChanged
+        ? _inserted(previous.text, current.text)
+        : null;
+    final inserted = insertedText == null || insertedText.isEmpty
+        ? null
+        : insertedText;
+    final inputType = textChanged
+        ? _inputType(previous.text, current.text)
+        : null;
     if (isComposing && !wasComposing) {
-      _emit('compositionStart', current.text, true, inserted, 'insertCompositionText', selection);
+      _emit(
+        'compositionStart',
+        current.text,
+        true,
+        inserted,
+        'insertCompositionText',
+        selection,
+      );
     } else if (isComposing && wasComposing && textChanged) {
-      _emit('compositionUpdate', current.text, true, inserted, 'insertCompositionText', selection);
+      _emit(
+        'compositionUpdate',
+        current.text,
+        true,
+        inserted,
+        'insertCompositionText',
+        selection,
+      );
     } else if (!isComposing && wasComposing) {
-      _emit('compositionEnd', current.text, false, inserted, 'insertCompositionText', selection);
+      _emit(
+        'compositionEnd',
+        current.text,
+        false,
+        inserted,
+        'insertCompositionText',
+        selection,
+      );
     }
     if (textChanged) {
       _dirty = true;
@@ -1580,13 +1617,23 @@ final class ProtoTextController extends TextEditingController {
         selection,
       );
     } else if (!_sameSelection(previous.selection, current.selection)) {
-      _emit('selectionChange', current.text, isComposing, null, null, selection);
+      _emit(
+        'selectionChange',
+        current.text,
+        isComposing,
+        null,
+        null,
+        selection,
+      );
     }
     if (wasComposing && !isComposing && _pendingText != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final latest = _pendingText;
         _pendingText = null;
-        if (!_disposed && latest != null && !_composing(value)) {
+        if (!_disposed &&
+            latest != null &&
+            value.text != latest &&
+            !_composing(value)) {
           _applyOwnerText(latest);
         }
       });

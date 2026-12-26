@@ -261,7 +261,7 @@ class SingleState extends State<Single> {
           return;
         }
         final nextText = widget.value;
-        if (nextText != null && _textCtrl.text != nextText) {
+        if (nextText != null) {
           _textCtrl.applyText(nextText);
         }
       });
@@ -280,7 +280,7 @@ class SingleState extends State<Single> {
     super.didUpdateWidget(oldWidget);
     _textCtrl.defaultValue = widget.defaultValue;
     final nextText = widget.value;
-    if (nextText != null && _textCtrl.text != nextText) {
+    if (nextText != null) {
       _textCtrl.applyText(nextText);
     }
   }

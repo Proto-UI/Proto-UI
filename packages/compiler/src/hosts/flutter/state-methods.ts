@@ -168,6 +168,31 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
         )
       ),
     });
+    // Controlled ProtoTextController sync must always call applyText so the
+    // authoritative _ownerText and _pendingText update even when the visible
+    // text already equals widget.value (e.g. owner accepts a composition).
+    const controlledSyncStmt = (nextText: string): Stmt => {
+      const stmt = customizable
+        ? call(member(name(textCtrl), 'applyText'), [name(nextText)])
+        : bin('=', member(name(textCtrl), 'text'), name(nextText));
+      const cond = customizable
+        ? valNullable
+          ? bin('!=', name(nextText), { kind: 'null' })
+          : undefined
+        : valNullable
+          ? bin(
+              '&&',
+              bin('!=', name(nextText), { kind: 'null' }),
+              bin('!=', member(name(textCtrl), 'text'), name(nextText))
+            )
+          : bin('!=', member(name(textCtrl), 'text'), name(nextText));
+      if (!cond) return { kind: 'expr', expr: stmt };
+      return {
+        kind: 'if',
+        cond,
+        then: [{ kind: 'expr', expr: stmt }],
+      };
+    };
     if (textCap.callback) {
       const eventType = 'eventType';
       const eventValue = 'eventValue';
@@ -189,24 +214,7 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
       if (valInput) {
         const nextText = createHostLocals(ctx).take('nextText');
         const nextValue = lowered.value(valInput.fn);
-        const syncThen: Stmt[] = [
-          {
-            kind: 'if',
-            cond: valNullable
-              ? bin(
-                  '&&',
-                  bin('!=', name(nextText), { kind: 'null' }),
-                  bin('!=', member(name(textCtrl), 'text'), name(nextText))
-                )
-              : bin('!=', member(name(textCtrl), 'text'), name(nextText)),
-            then: [
-              {
-                kind: 'expr',
-                expr: call(member(name(textCtrl), 'applyText'), [name(nextText)]),
-              },
-            ],
-          },
-        ];
+        const syncThen: Stmt[] = [controlledSyncStmt(nextText)];
         listenerBody.push({
           kind: 'expr',
           expr: call(
@@ -282,24 +290,7 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
       const nextText = createHostLocals(ctx).take('nextText');
       nativeUpdateStmts.push(
         { kind: 'final', name: nextText, init: lowered.value(valInput.fn) },
-        {
-          kind: 'if',
-          cond: valNullable
-            ? bin(
-                '&&',
-                bin('!=', name(nextText), { kind: 'null' }),
-                bin('!=', member(name(textCtrl), 'text'), name(nextText))
-              )
-            : bin('!=', member(name(textCtrl), 'text'), name(nextText)),
-          then: [
-            {
-              kind: 'expr',
-              expr: customizable
-                ? call(member(name(textCtrl), 'applyText'), [name(nextText)])
-                : bin('=', member(name(textCtrl), 'text'), name(nextText)),
-            },
-          ],
-        }
+        controlledSyncStmt(nextText)
       );
     }
   }

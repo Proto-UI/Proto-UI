@@ -768,6 +768,8 @@ test('Flutter lowers text-control inputs, edit facts, and reset', () => {
   assert.match(dart, /textInputAction: protoTextInputAction\(_prop_enterKeyHint, false\)/);
   assert.match(dart, /bool resetValue\(\[String\? value\]\)/);
   assert.match(dart, /_state\._textCtrl\.resetValue\(value\)/);
+  assert.doesNotMatch(dart, /_textCtrl\.text != nextText/);
+  assert.equal(dart.match(/_textCtrl\.applyText\(nextText\);/g)?.length, 2);
 });
 
 const EDIT_PROBE_PROTO = `import { definePrototype, type TextEditFacts } from '@proto.ui/core/authoring';
@@ -809,10 +811,25 @@ test('Flutter part identity, maxLength and text controller honor the editing con
   if (!env) return;
   writeFileSync(path.join(env.dir, 'lib/edit_probe.dart'), emitted);
   env.ok(env.dart, ['format', 'lib/edit_probe.dart']);
+  const baseInputFile = path.join(repository, 'packages/prototypes/base/src/input/root.proto.ts');
+  const baseProgram = createProtoProgram({
+    rootNames: [baseInputFile],
+    project: path.join(repository, 'tsconfig.json'),
+  });
+  const baseProduced = produceComponentIR(baseProgram, {
+    fileName: baseInputFile,
+    publicName: 'Part',
+  });
+  assert.equal(baseProduced.status, 'produced', JSON.stringify(baseProduced.diagnostics));
+  const baseDart = emitFlutter(baseProduced.component, { onWarning: () => {} });
+  assert.doesNotMatch(baseDart, /_textCtrl\.text != nextText/);
+  writeFileSync(path.join(env.dir, 'lib/base_input_part.dart'), baseDart);
+  env.ok(env.dart, ['format', 'lib/base_input_part.dart']);
   writeFileSync(
     path.join(env.dir, 'test/editing_contract_test.dart'),
     String.raw`import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/base_input_part.dart' show Part, PartState;
 import 'package:ledger_probe/edit_probe.dart';
 import 'package:ledger_probe/proto_support.dart';
 
@@ -1008,6 +1025,172 @@ void main() {
     await tester.pump();
     expect(tfController.text, 'owner');
   });
+
+  testWidgets('Base Input owner accepting onCompositionEnd keeps accepted candidate', (tester) async {
+    final partKey = GlobalKey<PartState>();
+    await tester.pumpWidget(
+      wrap(
+        OwnerHost(
+          partKey: partKey,
+          initial: 'owner',
+          acceptOnCompositionEnd: true,
+        ),
+      ),
+    );
+    final tf = tester.widget<TextField>(find.byType(TextField)).controller!;
+    final fieldFinder = find.byType(TextField);
+    await tester.tap(fieldFinder);
+    await tester.pump();
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange(start: 5, end: 6),
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019');
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange.empty,
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019');
+    expect(tf.value.composing.isValid, isFalse);
+
+    final handle = partKey.currentState!.handle;
+    expect(handle.resetValue(), isFalse);
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019');
+    expect(handle.value, 'owner\u5019');
+  });
+
+  testWidgets('Base Input owner accepting on final valueChange keeps committed candidate', (tester) async {
+    final partKey = GlobalKey<PartState>();
+    await tester.pumpWidget(
+      wrap(
+        OwnerHost(
+          partKey: partKey,
+          initial: 'owner',
+          acceptOnValueChange: true,
+        ),
+      ),
+    );
+    final tf = tester.widget<TextField>(find.byType(TextField)).controller!;
+    final fieldFinder = find.byType(TextField);
+    await tester.tap(fieldFinder);
+    await tester.pump();
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange(start: 5, end: 6),
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019');
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019\u9009',
+        selection: TextSelection.collapsed(offset: 7),
+        composing: TextRange.empty,
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019\u9009');
+    expect(tf.value.composing.isValid, isFalse);
+  });
+
+  testWidgets('Base Input owner rejecting composition end restores owner text', (tester) async {
+    final partKey = GlobalKey<PartState>();
+    await tester.pumpWidget(
+      wrap(
+        OwnerHost(
+          partKey: partKey,
+          initial: 'owner',
+        ),
+      ),
+    );
+    final tf = tester.widget<TextField>(find.byType(TextField)).controller!;
+    final fieldFinder = find.byType(TextField);
+    await tester.tap(fieldFinder);
+    await tester.pump();
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange(start: 5, end: 6),
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019');
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange.empty,
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner');
+    expect(tf.value.composing.isValid, isFalse);
+  });
+}
+
+final class OwnerHost extends StatefulWidget {
+  const OwnerHost({
+    required this.partKey,
+    required this.initial,
+    this.acceptOnCompositionEnd = false,
+    this.acceptOnValueChange = false,
+    super.key,
+  });
+
+  final GlobalKey<PartState> partKey;
+  final String initial;
+  final bool acceptOnCompositionEnd;
+  final bool acceptOnValueChange;
+
+  @override
+  State<OwnerHost> createState() => OwnerHostState();
+}
+
+final class OwnerHostState extends State<OwnerHost> {
+  late String ownerValue = widget.initial;
+
+  @override
+  Widget build(BuildContext context) {
+    return Part(
+      key: widget.partKey,
+      value: ownerValue,
+      onCompositionEnd: (event) {
+        if (widget.acceptOnCompositionEnd) {
+          setState(() => ownerValue = event.value);
+        }
+      },
+      onValueChange: (event) {
+        if (!event.composing && widget.acceptOnValueChange) {
+          setState(() => ownerValue = event.value);
+        }
+      },
+    );
+  }
+}
+
+Future<void> pumpFrames(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    tester.binding.scheduleFrame();
+    await tester.pump();
+  }
 }
 `
   );
@@ -1015,6 +1198,7 @@ void main() {
     'analyze',
     '--fatal-infos',
     'lib/edit_probe.dart',
+    'lib/base_input_part.dart',
     'lib/proto_support.dart',
     'test/editing_contract_test.dart',
   ]);
