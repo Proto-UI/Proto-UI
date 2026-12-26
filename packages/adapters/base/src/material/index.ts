@@ -12,4 +12,4 @@ export {
   type MaterialPalette,
   type MaterialPaletteSource,
   type MaterialPaletteSnapshot,
-} from './style';
+} from '@proto.ui/module-feedback/internal/style';

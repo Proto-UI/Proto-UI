@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colorContrast } from '../../../adapters/base/src/material/style';
+import { colorContrast } from '@proto.ui/module-feedback/internal/style';
 import { THEME } from '../src/theme';
 
 const channels = (color: string) => {

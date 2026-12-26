@@ -36,7 +36,7 @@ import { TEXT_CONTROL_DECLARATION } from '@proto.ui/module-text-control';
 import { asInputRoot } from '@proto.ui/prototypes-base/input';
 import { asTextareaRoot } from '@proto.ui/prototypes-base/textarea';
 import { asFieldTextarea } from '@proto.ui/prototypes-base/field';
-import { resolveMaterialStyle, colorContrast } from '../../../adapters/base/src/material/style';
+import { resolveMaterialStyle, colorContrast } from '@proto.ui/module-feedback/internal/style';
 import { checkboxRoot, checkboxIndicator } from '../src/checkbox';
 import labelRoot from '../src/label';
 import { switchRoot, switchThumb } from '../src/switch';
