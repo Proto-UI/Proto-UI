@@ -26,6 +26,7 @@ import { DuostrapTabsList } from '../../generated/compiled/wc/duostrap-tabs-list
 import { DuostrapTabsTrigger } from '../../generated/compiled/wc/duostrap-tabs-trigger';
 import { DuostrapTabsContent } from 'virtual:proto-ui/wc/duostrap-tabs-content';
 import { DuostrapTabsIndicator } from '../../generated/compiled/wc/duostrap-tabs-indicator';
+import { LiquidGlassSurfaceRoot } from 'virtual:proto-ui/wc/liquid-glass-surface-root';
 import { LiquidGlassTabsRoot } from '../../generated/compiled/wc/liquid-glass-tabs-root';
 import { LiquidGlassTabsList } from '../../generated/compiled/wc/liquid-glass-tabs-list';
 import { LiquidGlassTabsTrigger } from '../../generated/compiled/wc/liquid-glass-tabs-trigger';
@@ -36,6 +37,8 @@ type CompiledWcRegistration = {
   readonly tagName?: string;
   readonly ctor: CustomElementConstructor;
   readonly propKeys: readonly string[];
+  /** This host can only serve a fixed material choice for its entire lifetime. */
+  readonly staticMaterial?: 'opaque';
   /** Only for an element that draws its root as a child, and so has no display of its own. */
   readonly defaultDisplay?: 'block' | 'inline-block' | 'contents';
   readonly supportsAssociations?: boolean;
@@ -85,13 +88,12 @@ const TABS_INDICATOR_PUBLIC = {
   exposeReadKeys: ['value', 'activeValue', 'orientation'],
 } as const;
 
-// A linked anatomy also includes virtual parts with no standalone registry entry.
-// Check its public inputs and exposes against the generated constructors.
+// Virtual products have no standalone registry entry. Check their public inputs
+// and exposes against the generated constructors.
 function linkedPart<T extends HTMLElement & { setProps(props: never): void }>(
   ctor: new () => T,
   propKeys: readonly (keyof Parameters<NoInfer<T>['setProps']>[0] & string)[],
-  surface?: {
-    defaultDisplay?: CompiledWcRegistration['defaultDisplay'];
+  surface?: Pick<CompiledWcRegistration, 'defaultDisplay' | 'staticMaterial'> & {
     exposeReadKeys?: readonly (keyof NoInfer<T> & string)[];
     exposeMethods?: readonly (keyof NoInfer<T> & string)[];
   }
@@ -101,6 +103,11 @@ function linkedPart<T extends HTMLElement & { setProps(props: never): void }>(
 
 const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   ...compiledPreviewWc,
+  'liquid-glass-surface-root': linkedPart(
+    LiquidGlassSurfaceRoot,
+    [...compiledPreviewWc['base-surface-root'].propKeys, 'material'],
+    { staticMaterial: 'opaque' }
+  ),
   'base-tabs-root': linkedPart(BaseTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
   'base-tabs-list': linkedPart(BaseTabsList, BASE_TABS_LIST_KEYS, TABS_LIST_PUBLIC),
   'base-tabs-trigger': linkedPart(BaseTabsTrigger, BASE_TABS_TRIGGER_KEYS, TABS_TRIGGER_PUBLIC),
@@ -227,15 +234,24 @@ export function usesCompiledWc(
   node: Extract<DemoNode, { kind: 'proto' }>,
   scope: WcComposition
 ): boolean {
-  return usesCompiledPart(node.prototypeId, scope, node.children);
+  // Refs allow imperative patches. A retained keyed subtree can replace props
+  // even on a descendant without a ref.
+  const fixedProps = node.ref === undefined && !scope.dynamic ? node.props : undefined;
+  return usesCompiledPart(node.prototypeId, scope, node.children, fixedProps);
 }
 
 function usesCompiledPart(
   id: string,
   scope: WcComposition,
-  children?: readonly DemoChild[]
+  children?: readonly DemoChild[],
+  fixedProps?: Record<string, unknown>
 ): boolean {
   if (!isCompiledPreviewWc(id)) return false;
+  const staticMaterial = COMPILED_PREVIEW_WC[id]?.staticMaterial;
+  if (staticMaterial) {
+    if (!fixedProps || !Object.hasOwn(fixedProps, 'material')) return false;
+    if (fixedProps.material !== staticMaterial) return false;
+  }
   if (id.endsWith('-tabs-root')) {
     // A keyed update can replace List props without a ref or a new Root.
     if (scope.dynamic && scope.material && id === 'liquid-glass-tabs-root') return false;
