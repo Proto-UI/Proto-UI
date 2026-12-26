@@ -579,9 +579,9 @@ class TokenTheme extends InheritedWidget {
   const TokenTheme.animated({
     super.key,
     required this.animated,
+    this.surface,
     required super.child,
-  }) : style = null,
-       surface = null;
+  }) : style = null;
 
   final Widget Function(List<String> tokens, Widget child)? style;
   final TokenSurface? Function(List<String> tokens)? surface;
@@ -1371,7 +1371,6 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
   Offset _start = Offset.zero, _at = Offset.zero;
   Size _box = Size.zero;
   _Spring get _spring => (response: widget.response, damping: widget.damping);
-  _Spring get _back => _box.longestSide < 120 ? _shortBack : _longBack;
   bool get _pulling => _pointer != null && (widget.pull ?? 0) > 0;
   bool get _gone => _fade.target == 0 && _fade.value <= _fade.distance;
 
@@ -1496,13 +1495,16 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
         (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
     _last = elapsed;
     setState(() {
-      final size = widget.pull != null && widget.grow == 0 && _back == _longBack
-          ? _back
-          : _spring;
+      // 键盘和辅助技术也能触发增长。每次回弹按已布局的根尺寸选择弹簧。
+      final back =
+          widget.pull != null && (context.size?.longestSide ?? 0) >= 120
+          ? _longBack
+          : _shortBack;
+      final size = widget.grow == 0 && back == _longBack ? back : _spring;
       _size.advance(size, dt);
       _across.advance(size, dt);
       _fade.advance(_spring, dt);
-      final pull = _pulling ? _held : _back;
+      final pull = _pulling ? _held : back;
       _x.advance(pull, dt);
       _y.advance(pull, dt);
       _schedule();
@@ -1656,27 +1658,44 @@ final class _OpaqueLightBox extends RenderProxyBox {
     }
   }
 
-  Rect get _surfaceRect {
-    RenderObject? root = parent;
-    while (root != null && root is! _MotionBox) {
-      root = root.parent;
+  Rect _boundsOf(RenderBox box) =>
+      -localToGlobal(Offset.zero, ancestor: box) & box.size;
+
+  // 没有表面解析器时，使用主题当前帧的实际装饰路径。装饰本身不会裁剪子节点。
+  Rect _surfaceRect([Canvas? canvas, Offset offset = Offset.zero]) {
+    for (RenderObject? node = parent; node != null; node = node.parent) {
+      if (node is _MotionBox)
+        return node.hasSize ? _boundsOf(node) : super.paintBounds;
+      if (canvas != null &&
+          _painter?.surface == null &&
+          node is RenderDecoratedBox &&
+          node.position == DecorationPosition.background) {
+        final decoration = node.decoration;
+        if (decoration is BoxDecoration || decoration is ShapeDecoration) {
+          canvas.clipPath(
+            decoration.getClipPath(
+              _boundsOf(node).shift(offset),
+              node.configuration.textDirection ?? TextDirection.ltr,
+            ),
+          );
+        }
+      }
     }
-    if (root is! _MotionBox || !root.hasSize) return super.paintBounds;
-    return -localToGlobal(Offset.zero, ancestor: root) & root.size;
+    return super.paintBounds;
   }
 
   @override
   Rect get paintBounds => _painter == null
       ? super.paintBounds
-      : super.paintBounds.expandToInclude(_surfaceRect);
+      : super.paintBounds.expandToInclude(_surfaceRect());
 
   @override
   void paint(PaintingContext context, Offset offset) {
     final painter = _painter;
     if (painter != null) {
-      final rect = _surfaceRect.shift(offset);
       final canvas = context.canvas;
       canvas.save();
+      final rect = _surfaceRect(canvas, offset).shift(offset);
       canvas.translate(rect.left, rect.top);
       painter.paint(canvas, rect.size);
       canvas.restore();

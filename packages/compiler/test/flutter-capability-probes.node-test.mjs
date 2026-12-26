@@ -1384,6 +1384,53 @@ void main() {
     }
   });
 
+  testWidgets('growth release selects its spring by layout without pointer contact', (t) async {
+    Future<double> release(double width, {bool reference = false}) async {
+      final long = reference && width >= 120;
+      Widget scene(double grow) => host(ProtoRootMotion(
+        grow: grow, pull: reference ? null : 1,
+        response: long ? 0.38 : 0.42, damping: long ? 0.6 : 0.36,
+        child: SizedBox(width: width, height: 40, child: const RepaintBoundary()),
+      ));
+      await t.pumpWidget(scene(16));
+      await t.pumpWidget(scene(0));
+      await t.pump(const Duration(milliseconds: 100));
+      final extra = (matrix(t)[0] - 1) * width;
+      await t.pumpWidget(const SizedBox());
+      return extra;
+    }
+    for (final width in [119.0, 120.0, 240.0]) {
+      final expected = await release(width, reference: true);
+      expect(expected, isNot(0));
+      expect(await release(width), closeTo(expected, 1e-7));
+    }
+  });
+
+  testWidgets('light follows rounded static and animated decorations without a resolver', (t) async {
+    final boundary = GlobalKey();
+    const decoration = BoxDecoration(color: Color(0xff000000),
+      borderRadius: BorderRadius.all(Radius.circular(20)));
+    const part = StyledProbe(child: box);
+    for (final animated in [false, true]) {
+      final theme = animated
+        ? TokenTheme.animated(animated: (_, transition, child) => AnimatedContainer(
+            duration: transition.duration, decoration: decoration, child: child), child: part)
+        : TokenTheme(style: (_, child) => Container(decoration: decoration, child: child), child: part);
+      await t.pumpWidget(host(RepaintBoundary(key: boundary, child: theme)));
+      final held = await t.startGesture(t.getCenter(root));
+      await t.pump();
+      final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await t.runAsync(() => render.toImage());
+      final bytes = await t.runAsync(() => image!.toByteData(format: ui.ImageByteFormat.rawRgba));
+      final width = image!.width;
+      image.dispose();
+      expect(bytes!.getUint8((20 * width + 50) * 4), greaterThan(10));
+      expect(bytes.getUint8((width + 1) * 4 + 3), 0, reason: 'transparent corner');
+      await held.up();
+      await t.pumpAndSettle();
+    }
+  });
+
   testWidgets('opaque light leaves the theme shadow intact and reaches inside the padding', (t) async {
     final boundary = GlobalKey();
     const fill = Color(0xff000000);
