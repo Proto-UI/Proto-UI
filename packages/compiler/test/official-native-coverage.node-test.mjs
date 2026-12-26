@@ -280,7 +280,6 @@ const targets = {
     rejects: {
       'host-lowering': [
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/hover-card/root`,
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
         ]),
@@ -402,6 +401,7 @@ const targets = {
         `${library}/toolbar/separator`,
         `${library}/meter/root`,
         `${library}/progress/root`,
+        `${library}/hover-card/root`,
         `${library}/live-region/root`,
         `${library}/separator/root`,
         `${library}/toggle-group/root`,
