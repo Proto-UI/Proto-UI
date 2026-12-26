@@ -148,10 +148,10 @@ const activeManager =
 
 <script>
   import { enhanceDocumentation } from './docs-preview-startup';
-  enhanceDocumentation(document, async (doc) => {
-    const { initInstallCommandCards } = await import('./install-command-card-client');
-    initInstallCommandCards(doc);
-  });
+  enhanceDocumentation(
+    document,
+    async () => (await import('./install-command-card-client')).initInstallCommandCards
+  );
 </script>
 
 <script>

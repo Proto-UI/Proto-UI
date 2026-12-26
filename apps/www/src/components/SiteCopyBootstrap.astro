@@ -12,12 +12,14 @@ page.codeStartupStyle = true;
 
 <script>
   import { enhanceDocumentation } from './docs-preview-startup';
-  enhanceDocumentation(document, async (doc) => {
+  enhanceDocumentation(document, async () => {
     const [{ initSiteCopyCommands }, { initSiteCodeSurfaces }] = await Promise.all([
       import('./site-copy-client'),
       import('./site-code-surface'),
     ]);
-    initSiteCodeSurfaces(doc);
-    initSiteCopyCommands(doc);
+    return (doc) => {
+      initSiteCodeSurfaces(doc);
+      initSiteCopyCommands(doc);
+    };
   });
 </script>

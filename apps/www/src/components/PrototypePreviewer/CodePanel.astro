@@ -195,13 +195,15 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
 
 <script>
   import { enhanceDocumentation } from '../docs-preview-startup';
-  enhanceDocumentation(document, async (doc) => {
+  enhanceDocumentation(document, async () => {
     const [{ initSiteControls }, { initCodePanels }] = await Promise.all([
       import('../site-shadcn-controls'),
       import('./code-panel-client'),
     ]);
-    initSiteControls(doc);
-    initCodePanels(doc);
+    return (doc) => {
+      initSiteControls(doc);
+      initCodePanels(doc);
+    };
   });
 </script>
 

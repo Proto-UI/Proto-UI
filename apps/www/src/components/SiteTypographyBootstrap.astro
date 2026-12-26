@@ -1,7 +1,7 @@
 <script>
   import { enhanceDocumentation } from './docs-preview-startup';
-  enhanceDocumentation(document, async (doc) => {
-    const { initDocumentationTypography } = await import('./site-typography-client');
-    initDocumentationTypography(doc);
-  });
+  enhanceDocumentation(
+    document,
+    async () => (await import('./site-typography-client')).initDocumentationTypography
+  );
 </script>

@@ -7,7 +7,6 @@ import '../styles/documentation-image-preview.css';
   import { enhanceDocumentation } from './docs-preview-startup';
   enhanceDocumentation(document, async () => {
     const { mountDocumentationImagePreview } = await import('./documentation-image-preview');
-    if (customElements.get('documentation-image-preview')) return;
     class DocumentationImagePreview extends HTMLElement {
       dispose?: () => void;
       connectedCallback() {
@@ -19,6 +18,9 @@ import '../styles/documentation-image-preview.css';
         this.dispose = undefined;
       }
     }
-    customElements.define('documentation-image-preview', DocumentationImagePreview);
+    return () => {
+      if (!customElements.get('documentation-image-preview'))
+        customElements.define('documentation-image-preview', DocumentationImagePreview);
+    };
   });
 </script>

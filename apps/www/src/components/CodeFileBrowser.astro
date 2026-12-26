@@ -209,10 +209,10 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
 />
 <script>
   import { enhanceDocumentation } from './docs-preview-startup';
-  enhanceDocumentation(document, async (doc) => {
-    const { initCodeFileBrowsers } = await import('./code-file-browser-client');
-    initCodeFileBrowsers(doc);
-  });
+  enhanceDocumentation(
+    document,
+    async () => (await import('./code-file-browser-client')).initCodeFileBrowsers
+  );
 </script>
 <style>
   .code-file-browser {
