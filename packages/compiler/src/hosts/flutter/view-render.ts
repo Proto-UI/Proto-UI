@@ -23,25 +23,65 @@ function renderNativeControlNode(
   const { textCap, textCtrl, host, lowered } = ctx;
   const { fw } = ctx.lib;
   if (textCap && textCtrl) {
+    const multiline = textCap.mode === 'multiline';
     const disabled = capInputExpr(lowered, textCap, 'disabled');
     const readOnly = capInputExpr(lowered, textCap, 'readOnly');
     const placeholder = capInputExpr(lowered, textCap, 'placeholder');
+    const required = capInputExpr(lowered, textCap, 'required');
+    const nameInput = capInputExpr(lowered, textCap, 'name');
+    const autoComplete = capInputExpr(lowered, textCap, 'autoComplete');
     const maxLength = capInputExpr(lowered, textCap, 'maxLength');
-    const args: Arg[] = [
-      named('controller', name(textCtrl)),
-      named(
-        'maxLines',
-        textCap.mode === 'multiline' ? { kind: 'null' } : { kind: 'int', value: 1 }
-      ),
-    ];
+    const inputMode = capInputExpr(lowered, textCap, 'inputMode');
+    const enterKeyHint = capInputExpr(lowered, textCap, 'enterKeyHint');
+    const rows = capInputExpr(lowered, textCap, 'rows');
+    const maxLines: Expr = rows
+      ? call(name(host.support('protoLineCount')), [rows])
+      : multiline
+        ? { kind: 'null' }
+        : { kind: 'int', value: 1 };
+    const args: Arg[] = [named('controller', name(textCtrl)), named('maxLines', maxLines)];
+    if (rows) args.push(named('minLines', { kind: 'int', value: 1 }));
     if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
     if (readOnly) args.push(named('readOnly', readOnly));
-    if (maxLength) args.push(named('maxLength', call(member(maxLength, 'toInt'))));
+    if (maxLength)
+      args.push(named('maxLength', call(name(host.support('protoMaxLength')), [maxLength])));
+    if (autoComplete)
+      args.push(
+        named('autofillHints', call(name(host.support('protoAutofillHints')), [autoComplete]))
+      );
+    if (inputMode || multiline)
+      args.push(
+        named(
+          'keyboardType',
+          call(name(host.support('protoKeyboardType')), [
+            inputMode ?? { kind: 'string', value: 'text' },
+            { kind: 'bool', value: multiline },
+          ])
+        )
+      );
+    if (enterKeyHint || multiline)
+      args.push(
+        named(
+          'textInputAction',
+          call(name(host.support('protoTextInputAction')), [
+            enterKeyHint ?? { kind: 'string', value: '' },
+            { kind: 'bool', value: multiline },
+          ])
+        )
+      );
     if (placeholder)
       args.push(
         named('decoration', call(name(fw('InputDecoration')), [named('hintText', placeholder)]))
       );
-    return call(name(fw('TextField')), args);
+    let w: Expr = call(name(fw('TextField')), args);
+    if (required || nameInput) {
+      const semantics: Arg[] = [];
+      if (required) semantics.push(named('isRequired', required));
+      if (nameInput) semantics.push(named('identifier', nameInput));
+      semantics.push(named('child', w));
+      w = call(name(fw('Semantics')), semantics);
+    }
+    return w;
   }
   const imageCap = ctx.capOf('image-view');
   if (imageCap) {
@@ -311,7 +351,8 @@ export function createFlutterViewRenderer(
         named('children', { kind: 'list', items: kids }),
       ]);
     };
-    let w: Expr = renderChildren(node.children, node.tag);
+    const content: Expr = renderChildren(node.children, node.tag);
+    let w: Expr = content;
     const matRules: readonly CapabilityUse<'material-rule'>[] =
       root && ctx.capOf('material')
         ? body.capabilities.filter(
@@ -333,6 +374,10 @@ export function createFlutterViewRenderer(
       const disabled = node.disabled
         ? lowered.value(node.disabled)
         : capInputExpr(lowered, ctx.capOf('accessible'), 'disabled');
+      const runtimeText =
+        controlLabel.opaqueText?.kind === 'slot'
+          ? call(name(host.support('protoWidgetText')), [content])
+          : undefined;
       w = presentControlLabel({
         fact: controlLabel,
         content: w,
@@ -340,6 +385,7 @@ export function createFlutterViewRenderer(
         framework: fw,
         value: (fn) => lowered.value(fn),
         texts: controlLabel.text.map((text) => lowered.value(text.value)),
+        ...(runtimeText ? { runtimeText } : {}),
         button: node.tag === 'button' || ctx.capOf('accessible')?.meta?.role === 'button',
         activate: controlLabel.activate
           ? guardedActivation(

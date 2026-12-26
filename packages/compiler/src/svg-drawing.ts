@@ -8,6 +8,7 @@ import {
   bitsToNumber,
   trivialPureValue,
   type ComponentBody,
+  type Expr,
   type SourceSpan,
   type SvgView,
 } from './ir.ts';
@@ -536,6 +537,24 @@ export function planSvg(
         return undefined;
     }
   };
+  /** Path data chosen from constant subpaths by a pure condition. */
+  const dynamicPath = (
+    a: Attributes
+  ): { selector: string; choices: readonly string[] } | undefined => {
+    const value = a.read('d');
+    if (typeof value !== 'object') return undefined;
+    const fn = behaviors.get(value.fn);
+    if (!fn || fn.params.length || fn.body.length !== 1) return undefined;
+    const statement = fn.body[0]!;
+    const expr = statement.kind === 'return' ? statement.value : undefined;
+    if (expr?.kind !== 'cond') return undefined;
+    const text = (part: Expr): string | undefined =>
+      part.kind === 'lit' && part.value.kind === 'text' ? part.value.value : undefined;
+    const thenText = text(expr.then);
+    const elseText = text(expr.else);
+    if (thenText === undefined || elseText === undefined) return undefined;
+    return { selector: value.fn, choices: [...new Set([thenText, elseText])] };
+  };
   const nodes = (views: SvgView['children'], inherited: Inherited): SvgDrawNode[] =>
     views.flatMap((view): SvgDrawNode[] => {
       if (view.kind === 'geometry-choice')
@@ -556,16 +575,42 @@ export function planSvg(
       let node: SvgDrawNode;
       if (view.tag === 'g') node = { kind: 'group', children: nodes(view.children, own) };
       else {
-        const geometry = shape(view, a);
-        if (!geometry) return [];
-        node = {
-          kind: 'shape',
-          shape: geometry,
-          fill: encloses(geometry) ? own.fill : 'none',
-          evenOdd: own.evenOdd,
-          stroke: own.stroke,
-          opacity: 1,
-        };
+        const chosen = view.tag === 'path' ? dynamicPath(a) : undefined;
+        if (chosen) {
+          const cases = chosen.choices.map((text) => {
+            const commands = parseSvgPath(text) ?? a.invalid('d', text);
+            const geometry: SvgShape | undefined = commands.length
+              ? { kind: 'path', commands }
+              : undefined;
+            return {
+              key: text,
+              children: geometry
+                ? [
+                    {
+                      kind: 'shape' as const,
+                      shape: geometry,
+                      fill: encloses(geometry) ? own.fill : 'none',
+                      evenOdd: own.evenOdd,
+                      stroke: own.stroke,
+                      opacity: 1,
+                    },
+                  ]
+                : [],
+            };
+          });
+          node = { kind: 'choice', selector: chosen.selector, cases };
+        } else {
+          const geometry = shape(view, a);
+          if (!geometry) return [];
+          node = {
+            kind: 'shape',
+            shape: geometry,
+            fill: encloses(geometry) ? own.fill : 'none',
+            evenOdd: own.evenOdd,
+            stroke: own.stroke,
+            opacity: 1,
+          };
+        }
       }
       // A matrix without an inverse disables rendering.
       const singular = matrix && Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2]) < 1e-12;

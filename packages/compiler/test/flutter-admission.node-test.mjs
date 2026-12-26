@@ -354,6 +354,12 @@ test('Flutter draws static SVG and diagnoses each attribute it cannot keep dynam
     return () => emitFlutter(component);
   };
   assert.match(source(`view.svg.path({ d: 'M1 1L2 2H1Z' })`)(), /canvas\.drawPath\(/);
+  const chosen = source(
+    `view.svg.path({ d: view.get(props.n) > 0 ? 'M1 1L2 2H1Z' : 'M2 1L1 2H2Z' })`
+  )();
+  assert.match(chosen, /switch \(/);
+  assert.match(chosen, /M1 1L2 2H1Z/);
+  assert.match(chosen, /M2 1L1 2H2Z/);
   for (const [body, message] of [
     ['view.svg.path({ d: view.get(props.d) })', /SVG path d must be a constant/],
     ['view.svg.circle({ cx: 1, cy: 1, r: view.get(props.n) })', /SVG circle r must be a constant/],

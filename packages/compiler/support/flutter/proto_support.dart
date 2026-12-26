@@ -16,12 +16,15 @@ import 'package:flutter/gestures.dart'
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
     show
+        AutofillHints,
         HardwareKeyboard,
         KeyDownEvent,
         KeyEvent,
         KeyRepeatEvent,
         KeyUpEvent,
         LogicalKeyboardKey,
+        TextInputAction,
+        TextInputType,
         kWebLocationMap,
         kWebToLogicalKey,
         kWebToPhysicalKey;
@@ -93,11 +96,7 @@ void protoCleanup(void Function() body, List<FlutterErrorDetails> errors) {
     body();
   } catch (error, stack) {
     errors.add(
-      FlutterErrorDetails(
-        exception: error,
-        stack: stack,
-        library: 'proto_ui',
-      ),
+      FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'),
     );
   }
 }
@@ -162,6 +161,13 @@ List<T> protoListWithoutAll<T>(List<T> values, List<T> blocked) {
 
 List<String> protoPartsValues<T>(List<T> parts, String Function(T) read) =>
     parts.map(read).toList();
+
+double protoPartsIndexOfId<T extends Object>(List<T> parts, String id) =>
+    id.isEmpty
+    ? -1
+    : parts.indexWhere((part) => _partIdentity(part) == id).toDouble();
+
+String protoPartId<T extends Object>(T part) => _partIdentity(part);
 
 bool _isWholeNumber(double value) =>
     !value.isNaN && !value.isInfinite && value == value.truncateToDouble();
@@ -243,7 +249,10 @@ String protoSubstituteStyleVars(String token, List<(String, String)> vars) {
   return changed ? out.toString() : token;
 }
 
-List<String> protoStyleTokens(List<String> tokens, List<(String, String)> vars) {
+List<String> protoStyleTokens(
+  List<String> tokens,
+  List<(String, String)> vars,
+) {
   if (vars.isEmpty) return tokens;
   return [
     for (final token in tokens)
@@ -358,6 +367,8 @@ final class ProtoContextProvider<K, T> extends InheritedWidget {
 
 final Expando<String> _partIds = Expando<String>('proto.partId');
 int _partSerial = 0;
+String _partIdentity<T extends Object>(T part) =>
+    _partIds[part] ??= 'pui-part-${++_partSerial}';
 
 /// The mounted parts that hold one role under one family root.
 final class ProtoParts<T extends Object> {
@@ -375,11 +386,7 @@ final class ProtoParts<T extends Object> {
   /// The stable identity of a joined [part], or empty when it is not mounted here.
   String idOfSelf(T part) {
     if (!_members.containsKey(part)) return '';
-    final known = _partIds[part];
-    if (known != null) return known;
-    final id = 'pui-part-${++_partSerial}';
-    _partIds[part] = id;
-    return id;
+    return _partIdentity(part);
   }
 
   /// The current parts in tree order. The tree has to be whole: a keyed reorder that is still
@@ -517,7 +524,10 @@ void protoWatchControls(
 ) {
   Set<String>? seen;
   _afterEachFrame(owner, () {
-    final found = targets().nonNulls.toSet();
+    final found = targets()
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet();
     final ids = found.isEmpty ? null : found;
     if (!setEquals(seen, ids)) changed(seen = ids);
   });
@@ -789,12 +799,11 @@ String protoPreference(BuildContext context, String key) {
     'preference.colorScheme' =>
       media.platformBrightness == Brightness.dark ? 'dark' : 'light',
     'preference.controlProfile' => switch (defaultTargetPlatform) {
-        TargetPlatform.macOS ||
-        TargetPlatform.windows ||
-        TargetPlatform.linux =>
-          'fine',
-        _ => 'coarse',
-      },
+      TargetPlatform.macOS ||
+      TargetPlatform.windows ||
+      TargetPlatform.linux => 'fine',
+      _ => 'coarse',
+    },
     _ => 'unknown',
   };
 }
@@ -1235,6 +1244,401 @@ void syncOverlayPortal(State owner, OverlayPortalController ctrl, bool open) {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (owner.mounted && open != ctrl.isShowing) ctrl.toggle();
   });
+}
+
+/// The visible plain text of a generated label's slot child. The label names
+/// its target before the slot's render objects exist, so it reads the widget
+/// tree directly; an unrecognized composite widget contributes no name.
+String protoWidgetText(Widget? widget) {
+  if (widget == null) return '';
+  if (widget is Text) {
+    final data = widget.data;
+    if (data != null) return data;
+    return widget.textSpan?.toPlainText() ?? '';
+  }
+  if (widget is RichText) return widget.text.toPlainText();
+  if (widget is ProxyWidget) return protoWidgetText(widget.child);
+  if (widget is SingleChildRenderObjectWidget)
+    return protoWidgetText(widget.child);
+  if (widget is MultiChildRenderObjectWidget) {
+    final text = StringBuffer();
+    for (final child in widget.children) text.write(protoWidgetText(child));
+    return text.toString();
+  }
+  return '';
+}
+
+TextInputType protoKeyboardType(String mode, bool multiline) {
+  switch (mode) {
+    case 'none':
+      return TextInputType.none;
+    case 'tel':
+      return TextInputType.phone;
+    case 'url':
+      return TextInputType.url;
+    case 'email':
+      return TextInputType.emailAddress;
+    case 'numeric':
+      return TextInputType.number;
+    case 'decimal':
+      return TextInputType.numberWithOptions(decimal: true);
+    default:
+      return multiline ? TextInputType.multiline : TextInputType.text;
+  }
+}
+
+TextInputAction protoTextInputAction(String hint, bool multiline) {
+  switch (hint) {
+    case 'done':
+      return TextInputAction.done;
+    case 'go':
+      return TextInputAction.go;
+    case 'next':
+      return TextInputAction.next;
+    case 'previous':
+      return TextInputAction.previous;
+    case 'search':
+      return TextInputAction.search;
+    case 'send':
+      return TextInputAction.send;
+    default:
+      return multiline ? TextInputAction.newline : TextInputAction.done;
+  }
+}
+
+List<String>? protoAutofillHints(String value) {
+  final hints = <String>[];
+  for (final token in value.trim().split(RegExp(r'\s+'))) {
+    switch (token) {
+      case 'name':
+        hints.add(AutofillHints.name);
+      case 'given-name':
+        hints.add(AutofillHints.givenName);
+      case 'family-name':
+        hints.add(AutofillHints.familyName);
+      case 'email':
+        hints.add(AutofillHints.email);
+      case 'password':
+        hints.add(AutofillHints.password);
+      case 'new-password':
+        hints.add(AutofillHints.newPassword);
+      case 'username':
+        hints.add(AutofillHints.username);
+      case 'tel':
+        hints.add(AutofillHints.telephoneNumber);
+      case 'url':
+        hints.add(AutofillHints.url);
+      case 'one-time-code':
+        hints.add(AutofillHints.oneTimeCode);
+      case 'postal-code':
+        hints.add(AutofillHints.postalCode);
+      case 'street-address':
+        hints.add(AutofillHints.streetAddressLine1);
+      case 'organization':
+        hints.add(AutofillHints.organizationName);
+      case 'cc-number':
+        hints.add(AutofillHints.creditCardNumber);
+      case 'cc-csc':
+        hints.add(AutofillHints.creditCardSecurityCode);
+      case 'cc-exp':
+        hints.add(AutofillHints.creditCardExpirationDate);
+      case 'bday':
+        hints.add(AutofillHints.birthday);
+      default:
+        break;
+    }
+  }
+  return hints.isEmpty ? null : hints;
+}
+
+int? protoMaxLength(double value) =>
+    !value.isFinite || value < 0 ? null : value.truncate();
+
+int protoLineCount(double value) => value < 1 ? 1 : value.toInt();
+
+/// A text selection in the portable facts shape.
+final class ProtoTextSelection {
+  const ProtoTextSelection(this.start, this.end, this.direction);
+  final double start;
+  final double end;
+  final String direction;
+}
+
+typedef ProtoTextEditSink =
+    void Function(
+      String type,
+      String value,
+      bool composing,
+      String? data,
+      String? inputType,
+      ProtoTextSelection? selection,
+    );
+
+/// A [TextEditingController] that reports portable editing facts and separates
+/// controlled writes from user edits.
+final class ProtoTextController extends TextEditingController {
+  ProtoTextController({
+    String? text,
+    String? defaultValue,
+    bool controlled = false,
+  }) : _defaultValue = defaultValue ?? '',
+       _controlled = controlled,
+       _ownerText = text ?? '',
+       super(text: text ?? defaultValue ?? '');
+
+  final bool _controlled;
+  String _defaultValue;
+  String _ownerText;
+  String? _pendingText;
+  ProtoTextEditSink? onEvent;
+  bool _listening = false;
+  bool _silent = false;
+  bool _dirty = false;
+  bool _emitting = false;
+  bool _disposed = false;
+  TextEditingValue? _previous;
+
+  set defaultValue(String? value) {
+    _defaultValue = value ?? '';
+  }
+
+  void listen(ProtoTextEditSink sink) {
+    onEvent = sink;
+    if (_listening) return;
+    _listening = true;
+    _previous = value;
+    addListener(_changed);
+  }
+
+  void applyText(String text) {
+    _ownerText = text;
+    if (_composing(value)) {
+      _pendingText = value.text == text ? null : text;
+      return;
+    }
+    _pendingText = null;
+    _applyOwnerText(text);
+  }
+
+  bool resetValue([String? value]) {
+    final controlled = _controlled;
+    final next = controlled ? _ownerText : (value ?? _defaultValue);
+    _pendingText = null;
+    _applyOwnerText(next);
+    _dirty = false;
+    _emit('reset', next, false, null, null, _selectionOf(this.value));
+    return !controlled;
+  }
+
+  void _applyOwnerText(String text) {
+    final current = value;
+    if (current.text == text && !current.composing.isValid) return;
+    final length = text.length;
+    final selection = current.selection;
+    final base = selection.isValid
+        ? selection.baseOffset.clamp(0, length).toInt()
+        : length;
+    final extent = selection.isValid
+        ? selection.extentOffset.clamp(0, length).toInt()
+        : length;
+    _silent = true;
+    try {
+      value = TextEditingValue(
+        text: text,
+        selection: TextSelection(baseOffset: base, extentOffset: extent),
+        composing: TextRange.empty,
+      );
+    } finally {
+      _silent = false;
+      _previous = value;
+    }
+  }
+
+  void blur() {
+    if (!_dirty) return;
+    _dirty = false;
+    final current = value;
+    _emit(
+      'change',
+      current.text,
+      _composing(current),
+      null,
+      null,
+      _selectionOf(current),
+    );
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    if (_listening) {
+      removeListener(_changed);
+      _listening = false;
+    }
+    super.dispose();
+  }
+
+  bool _composing(TextEditingValue value) =>
+      value.composing.isValid && !value.composing.isCollapsed;
+
+  bool _sameSelection(TextSelection a, TextSelection b) =>
+      a.start == b.start &&
+      a.end == b.end &&
+      a.baseOffset == b.baseOffset &&
+      a.extentOffset == b.extentOffset;
+
+  ProtoTextSelection? _selectionOf(TextEditingValue value) {
+    final selection = value.selection;
+    if (!selection.isValid) return null;
+    final direction = selection.baseOffset == selection.extentOffset
+        ? 'none'
+        : selection.baseOffset < selection.extentOffset
+        ? 'forward'
+        : 'backward';
+    return ProtoTextSelection(
+      selection.start.toDouble(),
+      selection.end.toDouble(),
+      direction,
+    );
+  }
+
+  String _inserted(String before, String after) {
+    var start = 0;
+    while (start < before.length &&
+        start < after.length &&
+        before.codeUnitAt(start) == after.codeUnitAt(start)) {
+      start++;
+    }
+    var end = 0;
+    while (end < before.length - start &&
+        end < after.length - start &&
+        before.codeUnitAt(before.length - 1 - end) ==
+            after.codeUnitAt(after.length - 1 - end)) {
+      end++;
+    }
+    return after.substring(start, after.length - end);
+  }
+
+  String _inputType(String before, String after) {
+    var start = 0;
+    while (start < before.length &&
+        start < after.length &&
+        before.codeUnitAt(start) == after.codeUnitAt(start)) {
+      start++;
+    }
+    var end = 0;
+    while (end < before.length - start &&
+        end < after.length - start &&
+        before.codeUnitAt(before.length - 1 - end) ==
+            after.codeUnitAt(after.length - 1 - end)) {
+      end++;
+    }
+    final removed = before.substring(start, before.length - end);
+    final inserted = after.substring(start, after.length - end);
+    if (inserted.isEmpty && removed.isEmpty) return 'insertText';
+    if (inserted.isEmpty) return 'deleteContentBackward';
+    if (removed.isEmpty) return 'insertText';
+    return 'insertReplacementText';
+  }
+
+  void _emit(
+    String type,
+    String value,
+    bool composing,
+    String? data,
+    String? inputType,
+    ProtoTextSelection? selection,
+  ) {
+    final sink = onEvent;
+    if (sink == null) return;
+    _emitting = true;
+    try {
+      sink(type, value, composing, data, inputType, selection);
+    } finally {
+      _emitting = false;
+    }
+  }
+
+  void _changed() {
+    if (_silent || _emitting) return;
+    final current = value;
+    final previous = _previous ?? current;
+    if (previous == current) return;
+    _previous = current;
+    final wasComposing = _composing(previous);
+    final isComposing = _composing(current);
+    final textChanged = previous.text != current.text;
+    final selection = _selectionOf(current);
+    final insertedText = textChanged
+        ? _inserted(previous.text, current.text)
+        : null;
+    final inserted = insertedText == null || insertedText.isEmpty
+        ? null
+        : insertedText;
+    final inputType = textChanged
+        ? _inputType(previous.text, current.text)
+        : null;
+    if (isComposing && !wasComposing) {
+      _emit(
+        'compositionStart',
+        current.text,
+        true,
+        inserted,
+        'insertCompositionText',
+        selection,
+      );
+    } else if (isComposing && wasComposing && textChanged) {
+      _emit(
+        'compositionUpdate',
+        current.text,
+        true,
+        inserted,
+        'insertCompositionText',
+        selection,
+      );
+    } else if (!isComposing && wasComposing) {
+      _emit(
+        'compositionEnd',
+        current.text,
+        false,
+        inserted,
+        'insertCompositionText',
+        selection,
+      );
+    }
+    if (textChanged) {
+      _dirty = true;
+      _emit(
+        'input',
+        current.text,
+        isComposing,
+        inserted,
+        isComposing ? 'insertCompositionText' : inputType,
+        selection,
+      );
+    } else if (!_sameSelection(previous.selection, current.selection)) {
+      _emit(
+        'selectionChange',
+        current.text,
+        isComposing,
+        null,
+        null,
+        selection,
+      );
+    }
+    if (wasComposing && !isComposing && _pendingText != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final latest = _pendingText;
+        _pendingText = null;
+        if (!_disposed &&
+            latest != null &&
+            value.text != latest &&
+            !_composing(value)) {
+          _applyOwnerText(latest);
+        }
+      });
+    }
+  }
 }
 
 /// Associations that a consumer supplies to one instance, apart from its inputs.

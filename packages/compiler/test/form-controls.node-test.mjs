@@ -204,7 +204,18 @@ test('the native targets compile a form control or refuse it as not lowered', ()
       (error) => error instanceof ComponentIRDiagnostic && error.category === 'backend-missing',
       name
     );
-  for (const name of ['single', 'multiline']) refuses(emitFlutter, name);
+  // `single` binds focus.focusSelf, which Flutter does not implement; multiline lowers natively.
+  refuses(emitFlutter, 'single');
+  const multilineWarnings = [];
+  const multilineFlutter = emitFlutter(irs.multiline, {
+    onWarning: (warning) => multilineWarnings.push(warning.message),
+  });
+  assert.match(multilineFlutter, /TextField\b/);
+  for (const dropped of ['minLength', 'cols', 'wrap'])
+    assert.ok(
+      multilineWarnings.some((message) => message.includes(`without its ${dropped}.`)),
+      dropped
+    );
   const relationWarnings = [];
   assert.ok(emitFlutter(irs.relation, { onWarning: (warning) => relationWarnings.push(warning) }));
   assert.deepEqual(relationWarnings.map(({ message }) => message.replace(/^\S+ /, '')).sort(), [

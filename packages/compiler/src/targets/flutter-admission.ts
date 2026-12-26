@@ -41,6 +41,7 @@ import {
 } from './extern-bindings.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { textChoices } from '../semantic/text-choices.ts';
+import { FLUTTER_SEMANTICS_ROLES } from '../ir/flutter-roles.ts';
 import { reject, unsupportedHostName } from './validate.ts';
 
 const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
@@ -216,7 +217,7 @@ export function admitFlutter(
       }
     }
     checkFlutterTopology(body);
-    admitNativeControlLabel('Flutter', body, analysis.controlLabel, true);
+    admitNativeControlLabel('Flutter', body, analysis.controlLabel, true, true);
 
     const widgetFields = new Set<string>();
     for (const prop of body.props) {
@@ -279,8 +280,9 @@ export function admitFlutter(
     }
 
     for (const { key, target } of capabilityOf(body.capabilities, 'accessible')?.meta?.relations ??
-      [])
-      if (key !== 'controls' || typeof target !== 'object' || !('kind' in target))
+      []) {
+      const part = typeof target === 'object' && 'kind' in target;
+      if (key !== 'controls' || (!part && typeof target !== 'string' && !('fn' in target)))
         reject(
           'host-lowering',
           capabilityOf(body.capabilities, 'accessible')!.source,
@@ -289,6 +291,7 @@ export function admitFlutter(
             : `Flutter Semantics relates a part only to the parts it controls; it has no ${key} relation here.`,
           [body.id]
         );
+    }
 
     const entry = capabilityOf(body.capabilities, 'focusEntry');
     if (entry && capabilityOf(body.capabilities, 'focus'))
@@ -299,10 +302,34 @@ export function admitFlutter(
         [body.id]
       );
     const accessible = capabilityOf(body.capabilities, 'accessible');
+    const roleInput = accessible?.inputs.find((input) => input.name === 'role');
+    const roleChoices = roleInput ? textChoices(ir.types, body)(roleInput.fn) : undefined;
+    if (
+      roleInput &&
+      (!roleChoices ||
+        [...roleChoices].some(
+          (value) => value !== '' && !Object.hasOwn(FLUTTER_SEMANTICS_ROLES, value)
+        ))
+    )
+      reject(
+        'host-lowering',
+        roleInput.source,
+        'Flutter: a role that changes must be one of a known set of roles that Flutter Semantics has and that do not require surrounding structure.',
+        [body.id, roleInput.fn]
+      );
     const liveInput = accessible?.inputs.find((input) => input.name === 'live');
     if (liveInput) {
       const choices = textChoices(ir.types, body)(liveInput.fn);
-      if (!choices || [...choices].some((value) => value !== 'off' && value !== 'polite'))
+      const liveRoles =
+        accessible?.meta?.role === 'alert' ||
+        accessible?.meta?.role === 'status' ||
+        (roleInput &&
+          roleChoices &&
+          [...roleChoices]
+            .filter((value) => value !== '')
+            .every((value) => value === 'alert' || value === 'status'));
+      const allowed = new Set(['off', 'polite', ...(liveRoles ? ['assertive'] : [])]);
+      if (!choices || [...choices].some((value) => !allowed.has(value)))
         reject(
           'host-lowering',
           liveInput.source,

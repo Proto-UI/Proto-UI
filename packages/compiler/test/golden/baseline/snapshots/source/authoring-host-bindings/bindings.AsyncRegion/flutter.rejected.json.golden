@@ -1,5 +1,0 @@
-{
-  "code": "host-lowering",
-  "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt:494-508: flutter does not implement accessible metadata role=region."
-}

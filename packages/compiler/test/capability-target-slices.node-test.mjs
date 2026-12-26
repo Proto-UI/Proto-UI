@@ -151,7 +151,7 @@ test('target analysis rejects unsupported callbacks and payloads before emission
   const control = component({ kind: 'text-control' });
   control.view = edit.view;
   selected(control, 'flutter');
-  missing(edit, 'flutter', /text-control callbacks/);
+  selected(edit, 'flutter');
   const boundary = component({ kind: 'boundary', callback: 'onSample' }, ['text']);
   selected(component({ kind: 'boundary', callback: 'onSample' }), 'gpui');
   missing(boundary, 'gpui', /without a payload/);
@@ -208,7 +208,8 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
   selected(component({ kind: 'accessible', meta: { role: 'checkbox' } }), 'flutter');
   const namedControl = component({ kind: 'text-control', inputs: [input('name', 'label')] });
   namedControl.view.tag = 'native-control';
-  missing(namedControl, 'flutter', /text-control input name/);
+  selected(namedControl, 'flutter');
+  assert.match(emitFlutter(namedControl), /identifier: 'label'/);
   selected(namedControl, 'react');
   // Immediate presence ends at once on the Web whatever its duration, so Flutter ignores nothing.
   const immediate = component({

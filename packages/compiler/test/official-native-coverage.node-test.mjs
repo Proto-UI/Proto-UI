@@ -267,17 +267,17 @@ const targets = {
   },
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
-    rejects: {
-      'host-lowering': [
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/toggle-group/root`
-        ),
-        ...['liquid-glass', 'shadcn'].map((library) => `${library}/accordion/trigger`),
-        'liquid-glass/accordion/content',
-      ],
-    },
     compiles: [
       ...both,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
+        `${library}/input/root`,
+        `${library}/textarea/root`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/label/root`
+      ),
+      ...['liquid-glass', 'shadcn'].map((library) => `${library}/accordion/trigger`),
+      'liquid-glass/toolbar/root',
       ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/meter/indicator`,
         `${library}/progress/indicator`,
@@ -288,6 +288,7 @@ const targets = {
         (library) => `${library}/accordion/root`
       ),
       ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/accordion/trigger`),
+      ...['base', 'liquid-glass', 'shadcn'].map((library) => `${library}/accordion/content`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/heading`
       ),
@@ -382,7 +383,16 @@ const targets = {
         `${library}/toolbar/separator`,
         `${library}/meter/root`,
         `${library}/progress/root`,
+        `${library}/live-region/root`,
+        `${library}/separator/root`,
+        `${library}/toggle-group/root`,
       ]),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+        `${library}/toolbar/root`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/dropdown/trigger`
+      ),
       ...[
         'button/button',
         'meter/track',
@@ -400,6 +410,15 @@ const targets = {
       ]),
     ],
     warns: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
+        `${library}/input/root labelledBy`,
+        `${library}/input/root describedBy`,
+        `${library}/input/root minLength`,
+        `${library}/textarea/root labelledBy`,
+        `${library}/textarea/root describedBy`,
+        `${library}/textarea/root minLength`,
+        `${library}/textarea/root wrap`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/meter/root labelledBy`,
         `${library}/meter/root meter`,
@@ -436,6 +455,24 @@ const targets = {
         'toggle-group/indicator',
         'toggle/toggle',
       ].map((part) => `liquid-glass/${part} motion`),
+      ...['base', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/accordion/content labelledBy`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/live-region/root atomic`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/toggle-group/root orientation`,
+        `${library}/separator/root orientation`,
+        `${library}/separator/root separator`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+        `${library}/toolbar/root orientation`,
+        `${library}/toolbar/root toolbar`,
+      ]),
+      'liquid-glass/toolbar/root motion',
+      'liquid-glass/toolbar/root orientation',
+      'liquid-glass/toolbar/root toolbar',
     ],
   },
 };

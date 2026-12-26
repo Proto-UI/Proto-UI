@@ -307,6 +307,30 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
       ],
     });
   }
+  const textResetCommand =
+    typeof ctx.textCap?.meta?.reset === 'string' ? ctx.textCap.meta.reset : undefined;
+  if (textResetCommand && ctx.textCtrl) {
+    const exposed = claim(textResetCommand, body.id);
+    const resetBody: Stmt[] = [guard];
+    if (retiring) {
+      resetBody.push({
+        kind: 'if',
+        cond: member(state, retiring),
+        then: [{ kind: 'return', value: { kind: 'bool', value: false } }],
+      });
+    }
+    resetBody.push({
+      kind: 'return',
+      value: call(member(member(state, ctx.textCtrl), 'resetValue'), [name('value')]),
+    });
+    handleMembers.push({
+      kind: 'method',
+      ret: { name: 'bool' },
+      ...exposed,
+      optionalParams: [{ name: 'value', type: { name: 'String', nullable: true } }],
+      body: resetBody,
+    });
+  }
   checkHiddenTypes(handleMembers, seen);
   const partTypes = joined.map(({ role }): Type => ({ name: role.type }));
   return { handleMembers, partTypes };

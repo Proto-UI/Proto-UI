@@ -7,6 +7,7 @@ import type {
 } from './capabilities.ts';
 import type { ProtoTarget } from './ir.ts';
 import { GPUI_ROLES } from './ir/gpui-roles.ts';
+import { FLUTTER_ROLES } from './ir/flutter-roles.ts';
 
 type Missing = {
   readonly role: 'unsupported';
@@ -250,9 +251,30 @@ const flutter = {
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
     ...native,
-    inputs: ['value', 'defaultValue', 'disabled', 'readOnly', 'placeholder', 'maxLength'],
-    metadata: [],
-    callback: 'none',
+    inputs: [
+      'value',
+      'defaultValue',
+      'disabled',
+      'readOnly',
+      'placeholder',
+      'required',
+      'autoComplete',
+      'minLength',
+      'maxLength',
+      'name',
+      'inputMode',
+      'enterKeyHint',
+      'rows',
+      'cols',
+      'wrap',
+    ],
+    metadata: ['reset'],
+    unexpressed: [
+      { input: 'minLength', reason: 'Flutter TextField has no minimum-length validation.' },
+      { input: 'wrap', reason: 'Flutter TextField has no hard-wrap mode.' },
+      { input: 'cols', reason: 'Flutter TextField has no column count.' },
+    ],
+    callback: 'declared',
   },
   'image-view': translated('Report the request of the shown image through its stream.'),
   'file-picker': missing('There is no native file selection binding.'),
@@ -266,6 +288,8 @@ const flutter = {
     ...native,
     inputs: [
       'name',
+      'role',
+      'orientation',
       'pressed',
       'disabled',
       'checked',
@@ -287,37 +311,20 @@ const flutter = {
     },
     unexpressed: [
       { input: 'busy', reason: 'Flutter Semantics has no busy property.' },
+      { input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
       { input: 'hasPopup', reason: 'Flutter Semantics has no hasPopup property.' },
       { input: 'atomic', reason: 'Flutter Semantics has no atomic property.' },
       { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
-      { role: 'group', relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
-      { role: 'tablist', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
-      { role: 'separator', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
-      {
-        role: 'tabpanel',
-        relation: 'labelledBy',
-        reason: FLUTTER_NO_LABELLED_BY,
-      },
-      { role: 'progressbar', relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
-      { role: 'meter', relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
+      { relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
     ],
     unexpressedRoles: {
       separator: 'Flutter Semantics has no separator role.',
       meter: 'Flutter Semantics has no meter role.',
+      toolbar: 'Flutter Semantics has no toolbar role.',
     },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {
-      role: [
-        'button',
-        'checkbox',
-        'group',
-        'heading',
-        'progressbar',
-        'switch',
-        'tab',
-        'tablist',
-        'tabpanel',
-      ],
+      role: FLUTTER_ROLES,
     },
   },
   trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),

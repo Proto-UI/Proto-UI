@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
+import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
 
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
 const span = { file: 'flutter-rejections.proto.ts', start: 0, end: 1 };
 
-function produce(t, code) {
+function produce(t, code, publicName) {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'pui-flutter-rejections-')));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(path.join(dir, 'node_modules/@proto.ui'), { recursive: true });
@@ -23,7 +24,11 @@ function produce(t, code) {
   const file = path.join(dir, 'sample.proto.ts');
   writeFileSync(file, code);
   const program = createProtoProgram({ rootNames: [file], currentDirectory: dir });
-  const produced = produceComponentIR(program, { fileName: file, exportName: 'default' });
+  const produced = produceComponentIR(program, {
+    fileName: file,
+    exportName: 'default',
+    ...(publicName ? { publicName } : {}),
+  });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   return produced.component;
 }
@@ -190,6 +195,20 @@ test('Flutter warns host-limit for unexpressed accessible facts and keeps native
       [/Semantics\(label: widget\.label/],
       [/SemanticsRole/],
     ],
+    [
+      `const props = def.props.define({ label: { type: 'string', default: 'Group' }, orientation: { type: 'enum', options: ['horizontal', 'vertical'], default: 'horizontal' } });
+    const a = asAccessible(); a.role('group'); a.name(props.label); a.state('orientation', props.orientation);`,
+      [['accessible orientation', 'Flutter Semantics has no orientation property.']],
+      [/label: widget\.label/],
+      [/orientation/],
+    ],
+    [
+      `const props = def.props.define({ role: { type: 'enum', options: ['', 'separator'], default: 'separator' } });
+    const a = asAccessible(); a.role(props.role); a.name('Sep');`,
+      [['accessible separator role', 'Flutter Semantics has no separator role.']],
+      [/label: 'Sep'/],
+      [/SemanticsRole/],
+    ],
   ]) {
     const warnings = [];
     const dart = emitFlutter(produce(t, accessibleProto(body)), {
@@ -344,6 +363,17 @@ export default definePrototype({
     def.rule({ when: () => true, style: tw('rounded-lg bg-primary') });
     ${rules}
     return (view) => view.el('div', {}, ['glass']);
+  },
+});
+`;
+
+const SLOT_LABEL_PROTO = `import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'slot-label-probe',
+  setup() {
+    asControlLabel().label({ naming: true, activation: true });
+    return (view) => view.el('span', {}, [view.slot()]);
   },
 });
 `;
@@ -697,4 +727,486 @@ test('Flutter refuses axis configurations it cannot express without losing behav
         Boolean(error.source?.file),
       `emitFlutter should refuse ${label}`
     );
+});
+
+test('Flutter names a slot control label from its built child text', (t) => {
+  const dart = emitFlutter(produce(t, SLOT_LABEL_PROTO));
+  assert.match(dart, /protoWidgetText\(/);
+  assert.match(dart, /ProtoControlLabel\(/);
+});
+
+test('Flutter lowers text-control inputs, edit facts, and reset', () => {
+  const fileName = path.join(repository, 'packages/prototypes/base/src/input/root.proto.ts');
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    project: path.join(repository, 'tsconfig.json'),
+  });
+  const produced = produceComponentIR(program, { fileName, publicName: 'Part' });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const warnings = [];
+  const dart = emitFlutter(produced.component, {
+    onWarning: ({ message }) => warnings.push(message),
+  });
+  assert.ok(warnings.some((message) => message.includes('without its minLength')));
+  assert.match(
+    dart,
+    /ProtoTextController\(\s*text: widget\.value \?\? _prop_defaultValue,\s*defaultValue: [\w.]+,\s*controlled: widget\.value != null,?\s*\)/s
+  );
+  assert.match(dart, /_textCtrl\.listen\(/);
+  assert.match(dart, /type: eventType,/);
+  assert.match(dart, /value: eventValue,/);
+  assert.match(dart, /PartData\d+_none\(PartData\d+\(\)\)/);
+  assert.match(dart, /PartData\d+_some\(PartData\d+\(value: eventData\)\)/);
+  assert.match(
+    dart,
+    /PartData\d+\(\s*direction: eventSelection\.direction,\s*end: eventSelection\.end,\s*start: eventSelection\.start,?\s*\)/s
+  );
+  assert.match(dart, /isRequired: _prop_required,/);
+  assert.match(dart, /identifier: _prop_name,/);
+  assert.match(dart, /autofillHints: protoAutofillHints\(_prop_autoComplete\)/);
+  assert.match(dart, /keyboardType: protoKeyboardType\(_prop_inputMode, false\)/);
+  assert.match(dart, /textInputAction: protoTextInputAction\(_prop_enterKeyHint, false\)/);
+  assert.match(dart, /bool resetValue\(\[String\? value\]\)/);
+  assert.match(dart, /_state\._textCtrl\.resetValue\(value\)/);
+  assert.doesNotMatch(dart, /_textCtrl\.text != nextText/);
+  assert.equal(dart.match(/_textCtrl\.applyText\(nextText\);/g)?.length, 2);
+});
+
+const EDIT_PROBE_PROTO = `import { definePrototype, type TextEditFacts } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'edit-probe',
+  setup(def) {
+    const props = def.props.define({
+      value: { type: 'string', optional: true, controlMode: 'dynamic' },
+      defaultValue: { type: 'string', default: 'seed' },
+      maxLength: { type: 'number', default: -1 },
+    });
+    const last = def.state.define<string>('last', { initialize: () => '' });
+    const lastType = def.state.define<string>('lastType', { initialize: () => '' });
+    const onEdit = def.action<[TextEditFacts], void>('onEdit', (run, facts) => {
+      run.set(last, facts.value);
+      run.set(lastType, facts.type);
+    });
+    const control = def.native.textControl({
+      lineMode: 'single',
+      value: props.value,
+      defaultValue: props.defaultValue,
+      maxLength: props.maxLength,
+      onEdit,
+    });
+    def.expose.state('last', last);
+    def.expose.state('lastType', lastType);
+    def.expose.method('resetValue', control.resetValue);
+    return (r) => r.nativeControl();
+  },
+});
+`;
+
+test('Flutter part identity, maxLength and text controller honor the editing contract in the SDK', (t) => {
+  const component = produce(t, EDIT_PROBE_PROTO, 'EditProbe');
+  const emitted = emitFlutter(component, { onWarning: () => {} });
+  assert.match(emitted, /bool resetValue\(\[String\? value\]\)/);
+  const env = sdk(t);
+  if (!env) return;
+  writeFileSync(path.join(env.dir, 'lib/edit_probe.dart'), emitted);
+  env.ok(env.dart, ['format', 'lib/edit_probe.dart']);
+  const baseInputFile = path.join(repository, 'packages/prototypes/base/src/input/root.proto.ts');
+  const baseProgram = createProtoProgram({
+    rootNames: [baseInputFile],
+    project: path.join(repository, 'tsconfig.json'),
+  });
+  const baseProduced = produceComponentIR(baseProgram, {
+    fileName: baseInputFile,
+    publicName: 'Part',
+  });
+  assert.equal(baseProduced.status, 'produced', JSON.stringify(baseProduced.diagnostics));
+  const baseDart = emitFlutter(baseProduced.component, { onWarning: () => {} });
+  assert.doesNotMatch(baseDart, /_textCtrl\.text != nextText/);
+  writeFileSync(path.join(env.dir, 'lib/base_input_part.dart'), baseDart);
+  env.ok(env.dart, ['format', 'lib/base_input_part.dart']);
+  writeFileSync(
+    path.join(env.dir, 'test/editing_contract_test.dart'),
+    String.raw`import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/base_input_part.dart' show Part, PartState;
+import 'package:ledger_probe/edit_probe.dart';
+import 'package:ledger_probe/proto_support.dart';
+
+final class FakePart {
+  FakePart(this.label);
+  final String label;
+}
+
+void main() {
+  test('protoMaxLength keeps zero, truncates fractions and drops negative or non-finite bounds', () {
+    expect(protoMaxLength(0), 0);
+    expect(protoMaxLength(8), 8);
+    expect(protoMaxLength(6.75), 6);
+    expect(protoMaxLength(-1), isNull);
+    expect(protoMaxLength(-0.5), isNull);
+    expect(protoMaxLength(double.nan), isNull);
+    expect(protoMaxLength(double.infinity), isNull);
+    expect(protoMaxLength(double.negativeInfinity), isNull);
+  });
+
+  test('part identity helpers accept typed non-null parts', () {
+    final a = FakePart('a');
+    final b = FakePart('b');
+    final parts = <FakePart>[a, b];
+    expect(protoPartId(a), protoPartId(a));
+    expect(protoPartId(a), isNot(protoPartId(b)));
+    expect(protoPartsIndexOfId(parts, protoPartId(b)), 1.0);
+    final missing = protoPartId(FakePart('c'));
+    expect(protoPartsIndexOfId(parts, missing), -1.0);
+  });
+
+  testWidgets(
+    'controlled applyText defers during composition and preserves bounded selection',
+    (tester) async {
+      final events = <String>[];
+      final c = ProtoTextController(text: 'owner', defaultValue: 'seed', controlled: true)
+        ..listen((type, value, composing, data, inputType, selection) {
+          events.add(type);
+        });
+      c.value = const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange(start: 5, end: 6),
+      );
+      events.clear();
+      c.applyText('owner');
+      expect(c.value.text, 'owner\u5019');
+      expect(c.value.composing, const TextRange(start: 5, end: 6));
+      expect(events, isEmpty);
+
+      c.value = const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange.empty,
+      );
+      tester.binding.scheduleFrame();
+      await tester.pump();
+      expect(c.value.text, 'owner');
+      expect(c.value.composing.isValid, isFalse);
+
+      final accepted = ProtoTextController(text: 'owner', defaultValue: 'seed', controlled: true);
+      accepted.value = const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange(start: 5, end: 6),
+      );
+      accepted.applyText('owner');
+      accepted.applyText('owner\u5019');
+      accepted.value = const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange.empty,
+      );
+      tester.binding.scheduleFrame();
+      await tester.pump();
+      expect(accepted.value.text, 'owner\u5019');
+      accepted.dispose();
+
+      c.value = const TextEditingValue(
+        text: 'abcdef',
+        selection: TextSelection(baseOffset: 5, extentOffset: 3),
+      );
+      c.applyText('abc');
+      expect(c.value.text, 'abc');
+      expect(c.value.selection.baseOffset, inInclusiveRange(0, 3));
+      expect(c.value.selection.extentOffset, inInclusiveRange(0, 3));
+      c.dispose();
+    }
+  );
+
+  test('resetValue follows ownership and retires composition without input or change', () {
+    final controlledEvents = <String>[];
+    final controlled = ProtoTextController(text: 'owner', defaultValue: 'seed', controlled: true)
+      ..listen((type, value, composing, data, inputType, selection) {
+        controlledEvents.add(type);
+      });
+    controlled.value = const TextEditingValue(
+      text: 'owner\u5019',
+      selection: TextSelection.collapsed(offset: 6),
+      composing: TextRange(start: 5, end: 6),
+    );
+    controlled.applyText('owner');
+    controlledEvents.clear();
+    expect(controlled.resetValue('ignored'), isFalse);
+    expect(controlled.value.text, 'owner');
+    expect(controlled.value.composing.isValid, isFalse);
+    expect(controlledEvents, ['reset']);
+
+    final uncontrolledEvents = <String>[];
+    final uncontrolled = ProtoTextController(text: 'seed', defaultValue: 'seed')
+      ..listen((type, value, composing, data, inputType, selection) {
+        uncontrolledEvents.add(type);
+      });
+    uncontrolled.defaultValue = 'latest';
+    expect(uncontrolled.resetValue(), isTrue);
+    expect(uncontrolled.value.text, 'latest');
+    expect(uncontrolled.resetValue('explicit'), isTrue);
+    expect(uncontrolled.value.text, 'explicit');
+    expect(uncontrolledEvents, ['reset', 'reset']);
+    controlled.dispose();
+    uncontrolled.dispose();
+  });
+
+  Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
+
+  testWidgets('positive maxLength projects to TextField and detached handle rejects after dispose',
+      (tester) async {
+    final key = GlobalKey<EditProbeState>();
+    await tester.pumpWidget(wrap(EditProbe(key: key, maxLength: 20)));
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.maxLength, 20);
+    final handle = key.currentState!.handle;
+    await tester.pumpWidget(const SizedBox());
+    expect(() => handle.resetValue(), throwsStateError);
+  });
+
+  testWidgets('uncontrolled resetValue adopts explicit value and latest defaultValue', (tester) async {
+    final key = GlobalKey<EditProbeState>();
+    Future<void> pumpWithDefault(String def) =>
+        tester.pumpWidget(wrap(EditProbe(key: key, defaultValue: def)));
+    await pumpWithDefault('seed');
+    final handle = key.currentState!.handle;
+
+    expect(handle.resetValue('typed'), isTrue);
+    await tester.pump();
+    final ctrl = tester.widget<TextField>(find.byType(TextField)).controller!;
+    expect(ctrl.text, 'typed');
+    expect(handle.lastType, 'reset');
+    expect(handle.last, 'typed');
+
+    await pumpWithDefault('next-default');
+    expect(handle.resetValue(), isTrue);
+    await tester.pump();
+    expect(ctrl.text, 'next-default');
+  });
+
+  testWidgets('controlled IME composition survives owner sync and reset refuses cleanly', (tester) async {
+    final key = GlobalKey<EditProbeState>();
+    await tester.pumpWidget(wrap(EditProbe(key: key, value: 'owner')));
+    final handle = key.currentState!.handle;
+    final fieldFinder = find.byType(TextField);
+    final tfController = tester.widget<TextField>(fieldFinder).controller!;
+    await tester.tap(fieldFinder);
+    await tester.pump();
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange(start: 5, end: 6),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(tfController.text, 'owner\u5019');
+    expect(tfController.value.composing, const TextRange(start: 5, end: 6));
+
+    expect(handle.resetValue('ignored'), isFalse);
+    expect(tfController.text, 'owner');
+    expect(tfController.value.composing.isValid, isFalse);
+    expect(handle.lastType, 'reset');
+    expect(handle.last, 'owner');
+    await tester.pump();
+    expect(tfController.text, 'owner');
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'ownerX',
+        selection: TextSelection.collapsed(offset: 6),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(tfController.text, 'owner');
+  });
+
+  testWidgets('Base Input owner accepting onCompositionEnd keeps accepted candidate', (tester) async {
+    final partKey = GlobalKey<PartState>();
+    await tester.pumpWidget(
+      wrap(
+        OwnerHost(
+          partKey: partKey,
+          initial: 'owner',
+          acceptOnCompositionEnd: true,
+        ),
+      ),
+    );
+    final tf = tester.widget<TextField>(find.byType(TextField)).controller!;
+    final fieldFinder = find.byType(TextField);
+    await tester.tap(fieldFinder);
+    await tester.pump();
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange(start: 5, end: 6),
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019');
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange.empty,
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019');
+    expect(tf.value.composing.isValid, isFalse);
+
+    final handle = partKey.currentState!.handle;
+    expect(handle.resetValue(), isFalse);
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019');
+    expect(handle.value, 'owner\u5019');
+  });
+
+  testWidgets('Base Input owner accepting on final valueChange keeps committed candidate', (tester) async {
+    final partKey = GlobalKey<PartState>();
+    await tester.pumpWidget(
+      wrap(
+        OwnerHost(
+          partKey: partKey,
+          initial: 'owner',
+          acceptOnValueChange: true,
+        ),
+      ),
+    );
+    final tf = tester.widget<TextField>(find.byType(TextField)).controller!;
+    final fieldFinder = find.byType(TextField);
+    await tester.tap(fieldFinder);
+    await tester.pump();
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange(start: 5, end: 6),
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019');
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019\u9009',
+        selection: TextSelection.collapsed(offset: 7),
+        composing: TextRange.empty,
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019\u9009');
+    expect(tf.value.composing.isValid, isFalse);
+  });
+
+  testWidgets('Base Input owner rejecting composition end restores owner text', (tester) async {
+    final partKey = GlobalKey<PartState>();
+    await tester.pumpWidget(
+      wrap(
+        OwnerHost(
+          partKey: partKey,
+          initial: 'owner',
+        ),
+      ),
+    );
+    final tf = tester.widget<TextField>(find.byType(TextField)).controller!;
+    final fieldFinder = find.byType(TextField);
+    await tester.tap(fieldFinder);
+    await tester.pump();
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange(start: 5, end: 6),
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner\u5019');
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'owner\u5019',
+        selection: TextSelection.collapsed(offset: 6),
+        composing: TextRange.empty,
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tf.text, 'owner');
+    expect(tf.value.composing.isValid, isFalse);
+  });
+}
+
+final class OwnerHost extends StatefulWidget {
+  const OwnerHost({
+    required this.partKey,
+    required this.initial,
+    this.acceptOnCompositionEnd = false,
+    this.acceptOnValueChange = false,
+    super.key,
+  });
+
+  final GlobalKey<PartState> partKey;
+  final String initial;
+  final bool acceptOnCompositionEnd;
+  final bool acceptOnValueChange;
+
+  @override
+  State<OwnerHost> createState() => OwnerHostState();
+}
+
+final class OwnerHostState extends State<OwnerHost> {
+  late String ownerValue = widget.initial;
+
+  @override
+  Widget build(BuildContext context) {
+    return Part(
+      key: widget.partKey,
+      value: ownerValue,
+      onCompositionEnd: (event) {
+        if (widget.acceptOnCompositionEnd) {
+          setState(() => ownerValue = event.value);
+        }
+      },
+      onValueChange: (event) {
+        if (!event.composing && widget.acceptOnValueChange) {
+          setState(() => ownerValue = event.value);
+        }
+      },
+    );
+  }
+}
+
+Future<void> pumpFrames(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    tester.binding.scheduleFrame();
+    await tester.pump();
+  }
+}
+`
+  );
+  env.ok(env.dart, [
+    'analyze',
+    '--fatal-infos',
+    'lib/edit_probe.dart',
+    'lib/base_input_part.dart',
+    'lib/proto_support.dart',
+    'test/editing_contract_test.dart',
+  ]);
+  env.ok(flutter, [
+    'test',
+    '--suppress-analytics',
+    '-r',
+    'expanded',
+    'test/editing_contract_test.dart',
+  ]);
 });

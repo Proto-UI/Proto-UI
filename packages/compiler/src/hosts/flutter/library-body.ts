@@ -117,6 +117,8 @@ function collectBodyFeatures(
     typeof focusCap?.meta?.blurCommand === 'string' ? focusCap.meta.blurCommand : undefined;
   const focusPublish =
     typeof focusCap?.meta?.publish === 'string' ? focusCap.meta.publish : undefined;
+  const textResetCommand =
+    typeof textCap?.meta?.reset === 'string' ? textCap.meta.reset : undefined;
   const prefPublish =
     prefCap && typeof prefCap.meta?.publish === 'string' && Array.isArray(prefCap.meta.items)
       ? {
@@ -129,7 +131,8 @@ function collectBodyFeatures(
   const hasHandle =
     body.projections.length + body.actions.length > 0 ||
     Boolean(focusCommand) ||
-    Boolean(blurCommand);
+    Boolean(blurCommand) ||
+    Boolean(textResetCommand);
   /** What other parts see. A handle refuses every call after disposal. */
   const partSelf = (): Expr => name(hasHandle ? 'handle' : 'this');
   const allConnections = body.connections ?? [];
@@ -305,9 +308,10 @@ function allocateBodyPrivates(
     );
   };
   // As on the web, a relation that replaces drops every other one, and the last of those wins.
-  const allControls = (capOf('accessible')?.meta?.relations ?? []).flatMap(({ target, mode }) =>
-    typeof target === 'object' && 'kind' in target ? [{ target, mode }] : []
-  );
+  const allControls = (capOf('accessible')?.meta?.relations ?? []).map(({ target, mode }) => ({
+    target,
+    mode,
+  }));
   const replacing = allControls.findLast(({ mode }) => mode === 'replace');
   const controls = replacing ? [replacing] : allControls;
   const controlsField = controls.length ? takePriv('controls') : '';

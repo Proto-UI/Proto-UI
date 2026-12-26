@@ -98,12 +98,15 @@ export interface PreferencePublish {
 }
 
 export interface AccessibleControlRef {
-  readonly target: {
-    readonly kind: 'part';
-    readonly family: string;
-    readonly role: string;
-    readonly key: string | { readonly fn: string };
-  };
+  readonly target:
+    | {
+        readonly kind: 'part';
+        readonly family: string;
+        readonly role: string;
+        readonly key: string | { readonly fn: string };
+      }
+    | string
+    | { readonly fn: string };
   readonly mode?: 'replace' | 'append';
 }
 
