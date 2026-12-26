@@ -53,12 +53,14 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
     });
     const host = document.createElement('div');
     document.body.append(host);
-    await loadPrototypes([...previewPrototypeIds(composition.demo.root, 'wc')]);
+    const sources = previewPrototypeIds(composition.demo.root, 'wc');
+    if (family !== 'shadcn') expect([...sources].filter((id) => id.includes('-tabs-'))).toEqual([]);
+    await loadPrototypes([...sources]);
     const rendered = await renderDemo({ runtime: 'wc', demo: composition.demo, host });
     cleanups.push(rendered.destroy);
     const tabs = [...host.querySelectorAll<HTMLElement>('[role=tab]')];
     await vi.waitFor(() => expect(tabs[0]!.getAttribute('aria-selected')).toBe('true'));
-    if (family === 'brutalist' || family === 'duostrap') {
+    if (family !== 'shadcn') {
       const panels = [...host.querySelectorAll<HTMLElement>(`wc-${family}-tabs-content`)];
       expect(panels).toHaveLength(tabs.length);
       for (const panel of panels) expect(panel.style.display).toBe('contents');

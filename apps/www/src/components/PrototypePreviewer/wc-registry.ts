@@ -12,6 +12,11 @@ import type { RuntimeId } from './runtimes/ids';
 import { normalizeVueSurfaceStyle } from './renderers/shared';
 import { getPreviewWcName } from './wc-name';
 import { compiledPreviewWc } from '../../generated/compiled/wc/previewer-registry.generated';
+import { BaseTabsRoot } from '../../generated/compiled/wc/base-tabs-root';
+import { BaseTabsList } from '../../generated/compiled/wc/base-tabs-list';
+import { BaseTabsTrigger } from '../../generated/compiled/wc/base-tabs-trigger';
+import { BaseTabsContent } from 'virtual:proto-ui/wc/base-tabs-content';
+import { BaseTabsIndicator } from '../../generated/compiled/wc/base-tabs-indicator';
 import { BrutalistTabsRoot } from '../../generated/compiled/wc/brutalist-tabs-root';
 import { BrutalistTabsList } from '../../generated/compiled/wc/brutalist-tabs-list';
 import { BrutalistTabsTrigger } from '../../generated/compiled/wc/brutalist-tabs-trigger';
@@ -21,6 +26,11 @@ import { DuostrapTabsList } from '../../generated/compiled/wc/duostrap-tabs-list
 import { DuostrapTabsTrigger } from '../../generated/compiled/wc/duostrap-tabs-trigger';
 import { DuostrapTabsContent } from 'virtual:proto-ui/wc/duostrap-tabs-content';
 import { DuostrapTabsIndicator } from '../../generated/compiled/wc/duostrap-tabs-indicator';
+import { LiquidGlassTabsRoot } from '../../generated/compiled/wc/liquid-glass-tabs-root';
+import { LiquidGlassTabsList } from '../../generated/compiled/wc/liquid-glass-tabs-list';
+import { LiquidGlassTabsTrigger } from '../../generated/compiled/wc/liquid-glass-tabs-trigger';
+import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
+import { LiquidGlassTabsIndicator } from '../../generated/compiled/wc/liquid-glass-tabs-indicator';
 
 type CompiledWcRegistration = {
   readonly tagName?: string;
@@ -44,19 +54,14 @@ const TABS_ROOT_PUBLIC = {
   exposeReadKeys: ['value', 'activeValue', 'orientation', 'activationMode'],
   exposeMethods: ['requestValue', 'setActiveValue', 'validateSelection'],
 } as const;
-const TABS_LIST_KEYS = [
-  'appearance',
-  'variant',
-  'orientation',
-  'loop',
-  'a11yLabel',
-  'styleProjection',
-] as const;
+const BASE_TABS_LIST_KEYS = ['orientation', 'loop', 'a11yLabel', 'styleProjection'] as const;
+const TABS_LIST_KEYS = ['appearance', 'variant', ...BASE_TABS_LIST_KEYS] as const;
 const TABS_LIST_PUBLIC = {
   exposeReadKeys: ['orientation', 'a11yLabel'],
   exposeMethods: ['focusFirst', 'focusLast', 'focusNext', 'focusPrev', 'focusSelected'],
 } as const;
-const TABS_TRIGGER_KEYS = ['value', 'disabled', 'appearance', 'styleProjection'] as const;
+const BASE_TABS_TRIGGER_KEYS = ['value', 'disabled', 'styleProjection'] as const;
+const TABS_TRIGGER_KEYS = [...BASE_TABS_TRIGGER_KEYS, 'appearance'] as const;
 const TABS_TRIGGER_PUBLIC = {
   exposeReadKeys: [
     'value',
@@ -76,6 +81,9 @@ const TABS_CONTENT_PUBLIC = {
   defaultDisplay: 'contents',
   exposeReadKeys: ['value', 'current', 'hidden'],
 } as const;
+const TABS_INDICATOR_PUBLIC = {
+  exposeReadKeys: ['value', 'activeValue', 'orientation'],
+} as const;
 
 // A linked anatomy also includes virtual parts with no standalone registry entry.
 // Check its public inputs and exposes against the generated constructors.
@@ -93,6 +101,11 @@ function linkedPart<T extends HTMLElement & { setProps(props: never): void }>(
 
 const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   ...compiledPreviewWc,
+  'base-tabs-root': linkedPart(BaseTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
+  'base-tabs-list': linkedPart(BaseTabsList, BASE_TABS_LIST_KEYS, TABS_LIST_PUBLIC),
+  'base-tabs-trigger': linkedPart(BaseTabsTrigger, BASE_TABS_TRIGGER_KEYS, TABS_TRIGGER_PUBLIC),
+  'base-tabs-content': linkedPart(BaseTabsContent, TABS_CONTENT_KEYS, TABS_CONTENT_PUBLIC),
+  'base-tabs-indicator': linkedPart(BaseTabsIndicator, ['styleProjection'], TABS_INDICATOR_PUBLIC),
   'brutalist-tabs-root': linkedPart(BrutalistTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
   'brutalist-tabs-list': linkedPart(BrutalistTabsList, TABS_LIST_KEYS, TABS_LIST_PUBLIC),
   'brutalist-tabs-trigger': linkedPart(
@@ -109,9 +122,32 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'duostrap-tabs-list': linkedPart(DuostrapTabsList, TABS_LIST_KEYS, TABS_LIST_PUBLIC),
   'duostrap-tabs-trigger': linkedPart(DuostrapTabsTrigger, TABS_TRIGGER_KEYS, TABS_TRIGGER_PUBLIC),
   'duostrap-tabs-content': linkedPart(DuostrapTabsContent, TABS_CONTENT_KEYS, TABS_CONTENT_PUBLIC),
-  'duostrap-tabs-indicator': linkedPart(DuostrapTabsIndicator, ['styleProjection'], {
-    exposeReadKeys: ['value', 'activeValue', 'orientation'],
-  }),
+  'duostrap-tabs-indicator': linkedPart(
+    DuostrapTabsIndicator,
+    ['styleProjection'],
+    TABS_INDICATOR_PUBLIC
+  ),
+  'liquid-glass-tabs-root': linkedPart(LiquidGlassTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
+  'liquid-glass-tabs-list': linkedPart(
+    LiquidGlassTabsList,
+    [...TABS_LIST_KEYS, 'material', 'prominence'],
+    { ...TABS_LIST_PUBLIC, exposeMethods: [...TABS_LIST_PUBLIC.exposeMethods, 'hold'] }
+  ),
+  'liquid-glass-tabs-trigger': linkedPart(
+    LiquidGlassTabsTrigger,
+    TABS_TRIGGER_KEYS,
+    TABS_TRIGGER_PUBLIC
+  ),
+  'liquid-glass-tabs-content': linkedPart(
+    LiquidGlassTabsContent,
+    TABS_CONTENT_KEYS,
+    TABS_CONTENT_PUBLIC
+  ),
+  'liquid-glass-tabs-indicator': linkedPart(
+    LiquidGlassTabsIndicator,
+    ['styleProjection'],
+    TABS_INDICATOR_PUBLIC
+  ),
 };
 
 const DISPLAY_CLASS_RE =
@@ -137,6 +173,7 @@ export function isShadcnPreviewProvider(id: string): boolean {
 
 export type WcComposition = Readonly<{
   material: boolean;
+  dynamic?: boolean;
   trigger?: boolean;
   adapterCheckbox?: boolean;
   compiledTabs?: boolean;
@@ -158,17 +195,31 @@ const tabsPart = /-tabs-(?:list|trigger|content|indicator)$/;
 
 // The nearest Tabs root owns the entire anatomy, including parts inside layout
 // boxes. A nested Tabs demo in a runtime panel starts its own independent group.
-function hasForeignTabsPart(node: DemoChild, prefix: string): boolean {
+function needsTabsAdapter(node: DemoChild, prefix: string, material: boolean): boolean {
   if (typeof node === 'string' || node.kind === 'text') return false;
   if (node.kind === 'proto') {
     const id = node.prototypeId;
     if (id.endsWith('-tabs-root')) return false;
     if (tabsPart.test(id) && (!id.startsWith(prefix) || !isCompiledPreviewWc(id))) return true;
-  } else if (node.dynamicChildren?.prototypeIds.some((id) => tabsPart.test(id))) {
+    // Only the List can sample a backdrop. A ref allows setup to change even
+    // an initially opaque or line List into a glass bar after registration.
+    if (material && id === 'liquid-glass-tabs-list') {
+      const props = node.props;
+      if (
+        node.ref !== undefined ||
+        (props?.variant !== 'line' &&
+          props?.appearance !== 'underline' &&
+          props?.material !== 'opaque')
+      )
+        return true;
+    }
+  } else {
     // An open slot can change which parts share the current owner after mount.
-    return true;
+    if (node.dynamicChildren?.prototypeIds.some((id) => tabsPart.test(id))) return true;
+    // A stage may wrap just the List, with the owning Root outside its scope.
+    material ||= !!node.materialStage;
   }
-  return node.children?.some((child) => hasForeignTabsPart(child, prefix)) ?? false;
+  return node.children?.some((child) => needsTabsAdapter(child, prefix, material)) ?? false;
 }
 
 /** Keep each end of a private Adapter protocol in the same composition. */
@@ -179,8 +230,10 @@ export function usesCompiledWc(
   const id = node.prototypeId;
   if (!isCompiledPreviewWc(id)) return false;
   if (id.endsWith('-tabs-root')) {
+    // A keyed update can replace List props without a ref or a new Root.
+    if (scope.dynamic && scope.material && id === 'liquid-glass-tabs-root') return false;
     const prefix = id.slice(0, -'root'.length);
-    return !node.children?.some((child) => hasForeignTabsPart(child, prefix));
+    return !node.children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
   }
   if (tabsPart.test(id)) return scope.compiledTabs === true;
   if (scope.material && (id === 'liquid-glass-button' || id === 'liquid-glass-toggle'))
@@ -196,7 +249,10 @@ export function wcChildComposition(
   scope: WcComposition,
   compiled: boolean
 ): WcComposition {
-  if (node.kind === 'box') return node.materialStage ? { ...scope, material: true } : scope;
+  if (node.kind === 'box') {
+    if (node.dynamicChildren) return { ...scope, dynamic: true };
+    return node.materialStage ? { ...scope, material: true } : scope;
+  }
   const id = node.prototypeId;
   if (id.endsWith('-tabs-root')) return { ...scope, compiledTabs: compiled };
   // FieldCheckbox and CheckboxGroup use their own Adapter control as the root.

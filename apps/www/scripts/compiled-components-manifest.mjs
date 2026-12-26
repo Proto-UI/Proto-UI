@@ -1409,14 +1409,14 @@ export const LINKED_WC_ENTRIES = Object.freeze(
       `${family}-checkbox-root`,
       `${family}-checkbox-indicator`,
     ]),
-    ...['brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [
+    ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [
       `${family}-tabs-root`,
       `${family}-tabs-list`,
       `${family}-tabs-trigger`,
       `${family}-tabs-content`,
+      ...(family === 'brutalist' ? [] : [`${family}-tabs-indicator`]),
     ]),
     ...PREVIEW_LAYOUT_ENTRIES.map((entry) => entry.id),
-    'duostrap-tabs-indicator',
     'shadcn-style-scope',
     'shadcn-button',
     'shadcn-toggle',

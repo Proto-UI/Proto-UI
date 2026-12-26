@@ -1,18 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
+import { BaseTabsRoot } from '../../generated/compiled/wc/base-tabs-root';
+import { BaseTabsContent } from 'virtual:proto-ui/wc/base-tabs-content';
+import { BaseTabsIndicator } from '../../generated/compiled/wc/base-tabs-indicator';
 import { BrutalistTabsRoot } from '../../generated/compiled/wc/brutalist-tabs-root';
 import { BrutalistTabsContent } from 'virtual:proto-ui/wc/brutalist-tabs-content';
 import { DuostrapTabsRoot } from '../../generated/compiled/wc/duostrap-tabs-root';
 import { DuostrapTabsContent } from 'virtual:proto-ui/wc/duostrap-tabs-content';
 import { DuostrapTabsIndicator } from '../../generated/compiled/wc/duostrap-tabs-indicator';
+import { LiquidGlassTabsRoot } from '../../generated/compiled/wc/liquid-glass-tabs-root';
+import { LiquidGlassTabsList } from '../../generated/compiled/wc/liquid-glass-tabs-list';
+import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
+import { LiquidGlassTabsIndicator } from '../../generated/compiled/wc/liquid-glass-tabs-indicator';
 import { loadDemo } from './demo-modules';
 import { renderDemo } from './demo-renderer';
 import { loadPrototype, loadPrototypes } from './prototype-modules';
 import { getPrototype } from './registry';
 import { assertDemoSpec, type DemoChild, type DemoSpec } from './demo-types';
 import { PROJECTION_FAMILY_MANIFESTS, resolveProjectionRecipe } from './projection-families';
-import { previewPrototypeIds } from './wc-registry';
+import { getCompiledPreviewWcCtor, previewPrototypeIds } from './wc-registry';
 
 function prototypes(node: DemoChild): string[] {
   if (typeof node === 'string' || node.kind === 'text') return [];
@@ -85,25 +92,33 @@ const TABS_FAMILIES = [
 ] as const;
 
 describe('Tabs actual DemoSpec registration', () => {
-  for (const [family, Root, Content] of [
-    ['brutalist', BrutalistTabsRoot, BrutalistTabsContent],
-    ['duostrap', DuostrapTabsRoot, DuostrapTabsContent],
+  for (const [family, Root, Content, Indicator] of [
+    ['base', BaseTabsRoot, BaseTabsContent, BaseTabsIndicator],
+    ['brutalist', BrutalistTabsRoot, BrutalistTabsContent, null],
+    ['duostrap', DuostrapTabsRoot, DuostrapTabsContent, DuostrapTabsIndicator],
+    ['liquid-glass', LiquidGlassTabsRoot, LiquidGlassTabsContent, LiquidGlassTabsIndicator],
   ] as const) {
     it(`${family} shares selection and panel ownership across the compiled demo parts`, async () => {
       const demo: DemoSpec = await loadDemo(`demo-${family}-tabs`);
       const host = document.createElement('div');
       document.body.append(host);
-      const view = await renderDemo({ runtime: 'wc', demo, host });
+      const view = await renderDemo({ runtime: 'wc', demo, host, automaticMaterialScene: false });
       try {
         const root = await vi.waitFor(() => {
-          const owner = host.querySelector<BrutalistTabsRoot | DuostrapTabsRoot>('[role=group]')!;
+          const owner = host.querySelector<InstanceType<typeof Root>>('[role=group]')!;
           expect(owner.querySelector('[role=tab]')?.getAttribute('aria-selected')).toBe('true');
           return owner;
         });
         expect(root).toBeInstanceOf(Root);
         const tabs = root.querySelectorAll<HTMLElement>('[role=tab]');
-        const indicator = root.querySelector<DuostrapTabsIndicator>('wc-duostrap-tabs-indicator');
-        if (family === 'duostrap') expect(indicator).toBeInstanceOf(DuostrapTabsIndicator);
+        expect(root.querySelector('[role=tablist]')).toBeInstanceOf(
+          getCompiledPreviewWcCtor(`${family}-tabs-list`)!
+        );
+        expect(tabs[0]).toBeInstanceOf(getCompiledPreviewWcCtor(`${family}-tabs-trigger`)!);
+        const indicator = root.querySelector<InstanceType<NonNullable<typeof Indicator>>>(
+          `wc-${family}-tabs-indicator`
+        );
+        if (Indicator) expect(indicator).toBeInstanceOf(Indicator);
         const initial = root.value;
         tabs[1]!.click();
         await vi.waitFor(() => {
@@ -128,6 +143,35 @@ describe('Tabs actual DemoSpec registration', () => {
       }
     });
   }
+
+  it('keeps a glass bar on the scene sink beside an independently compiled opaque group', async () => {
+    const demo: DemoSpec = await loadDemo('demo-liquid-glass-tabs-prominence');
+    await loadPrototypes([...previewPrototypeIds(demo.root, 'wc')]);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const view = await renderDemo({ runtime: 'wc', demo, host });
+    try {
+      const [glass, opaque] = await vi.waitFor(() => {
+        const groups = host.querySelectorAll<HTMLElement>('[role=group]');
+        expect(groups[0]?.querySelector('[role=tab]')?.getAttribute('aria-selected')).toBe('true');
+        expect(groups[1]?.querySelector('[role=tab]')?.getAttribute('aria-selected')).toBe('true');
+        return groups;
+      });
+      expect(glass).not.toBeInstanceOf(LiquidGlassTabsRoot);
+      expect(glass!.querySelector('[role=tablist]')).not.toBeInstanceOf(LiquidGlassTabsList);
+      expect(opaque).toBeInstanceOf(LiquidGlassTabsRoot);
+      const list = opaque!.querySelector<LiquidGlassTabsList>('[role=tablist]')!;
+      expect(list).toBeInstanceOf(LiquidGlassTabsList);
+      expect(list.material).toBe('opaque');
+      const tabs = glass!.querySelectorAll<HTMLElement>('[role=tab]');
+      tabs[1]!.click();
+      await vi.waitFor(() => expect(tabs[1]!.getAttribute('aria-selected')).toBe('true'));
+      expect(list.querySelector('[role=tab]')!.getAttribute('aria-selected')).toBe('true');
+    } finally {
+      await view.destroy();
+      host.remove();
+    }
+  });
 
   it('keeps a mixed Tabs anatomy on one Adapter even beside a compiled group', async () => {
     const example: DemoSpec = await loadDemo('demo-duostrap-tabs');
