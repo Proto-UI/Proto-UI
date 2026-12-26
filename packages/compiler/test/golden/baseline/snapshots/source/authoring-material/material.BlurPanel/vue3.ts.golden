@@ -53,7 +53,11 @@ const BlurPanel = defineComponent({
         sample: (_v: Data4) => true
     },
     setup(props, { emit: $emit }) {
-        let $rendered: readonly unknown[];
+        let $rendered: readonly [
+            string,
+            boolean,
+            ...Parameters<typeof $material.update>
+        ];
         const $owner = new LiveInputs(() => ({
             mode: props.mode as unknown === undefined ? "auto" : readEnum(props.mode, ["auto", "opaque"], "BlurPanel.mode"),
             preferenceSource: props.preferenceSource,
@@ -62,14 +66,10 @@ const BlurPanel = defineComponent({
         $owner.read();
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
-        watch(() => [props.preferenceSource, props.materialProvider], () => {
-            $material.update(props.preferenceSource, props.materialProvider);
-        }, {
+        const $materialInputs = { current: [] as readonly unknown[] };
+        watch(() => [props.preferenceSource, props.materialProvider], () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], props.preferenceSource, props.materialProvider), {
             immediate: true
         });
-        const $commitView = () => {
-            $geometry.commitRender($rendered);
-        };
         function recordBlur(value: Data4): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -81,14 +81,19 @@ const BlurPanel = defineComponent({
                 });
             });
         }
+        const $commitView = () => {
+            $materialInputs.current = $rendered;
+            $material.update($rendered[2], $rendered[3]);
+            $material.commitStyle($rendered[0]);
+            $geometry.commitRender($rendered);
+        };
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.mode === "auto", "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs.mode === "auto") {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "adaptive-blur", tone: "light" });
                 }
                 return $candidates;
@@ -117,13 +122,11 @@ const BlurPanel = defineComponent({
         });
         return () => {
             const $renderInputs = $owner.read();
-            void props.preferenceSource;
-            void props.materialProvider;
-            $rendered = [$renderInputs.mode === "auto", "blur-panel", props.preferenceSource, props.materialProvider];
+            $rendered = ["blur-panel bg-card text-card-foreground", $renderInputs.mode === "auto", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
             return h("div", {
                 ref: $bindView,
-                class: "blur-panel"
+                class: $rendered[0]
             }, ["Blur"]);
         };
     }
