@@ -57,15 +57,13 @@ export function evaluateRulesToPlan<Props extends PropsBaseType>(
   rules: RuleIR<Props>[],
   ctx: RuleEvalCtx<Props>
 ): RulePlanV0 {
-  const active = rules
-    .map((r, idx) => ({ r, idx }))
-    .filter(({ r }) => evalExpr(r.when, ctx))
-    .sort((a, b) => a.idx - b.idx);
+  // 先固定本轮规则，再按声明顺序求值。读取状态时重入不会改动本轮成员。
+  const active = rules.slice().filter((rule) => evalExpr(rule.when, ctx));
 
   const tokens: string[] = [];
   const decorations = new Map<OwnedDecorationTarget, StyleHandle[]>();
   const materials: MaterialCandidate[] = [];
-  for (const { r } of active) {
+  for (const r of active) {
     if (r.intent.kind !== 'ops') continue;
     for (const op of r.intent.ops) {
       if (op.kind === 'feedback.material.use')
