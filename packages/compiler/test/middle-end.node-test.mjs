@@ -7,6 +7,7 @@ import ts from 'typescript';
 import { createProtoProgram, PROTO_TARGETS } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { affectedObservers } from '../src/middle/body-facts.ts';
+import { passiveSelection } from './fixtures/backend-programs.ts';
 import {
   analyzeComponent,
   expandActionHelpers,
@@ -363,6 +364,24 @@ test('lowerControlledInputs normalizes fixed-instance and generates presence-mat
     assert.deepEqual(analysis.observers.inputDependencies, [value], target);
     assert.deepEqual(analysis.inputPublication.bindings, [value, local], target);
   }
+});
+
+test('a controlled initializer cannot shadow an authored fallback', () => {
+  const ir = passiveSelection();
+  const fallback = ir.behaviors.find((fn) => fn.binding.id === 'initial');
+  fallback.binding.id = 'selection:initialize';
+  ir.fields[0].init = fallback.binding.id;
+  const signal = ir.signals[0];
+  signal.id = 'selection:initialize:1:accepted';
+  ir.controlled[0].signal = signal.id;
+  const lowered = analyzeComponent(ir).ir;
+  const init = lowered.behaviors.find((fn) => fn.binding.id === lowered.fields[0].init);
+  const omitted = init.body[0].cases.find((arm) => arm.tag === 'omitted');
+  const present = init.body[0].cases.find((arm) => arm.tag === 'present');
+  assert.notEqual(present.binding.id, signal.id);
+  assert.equal(present.body[0].value.id, present.binding.id);
+  assert.notEqual(init.binding.id, fallback.binding.id);
+  assert.equal(omitted.body[0].value.fn, fallback.binding.id);
 });
 
 test('affectedObservers filters observers by published field dependencies and lastUse marks final local reads', () => {
