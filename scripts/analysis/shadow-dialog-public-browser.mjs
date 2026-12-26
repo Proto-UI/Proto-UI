@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { assertShadowCompiledInputs, shadowCompiledPlugin } from './shadow-compiled-inputs.mjs';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -7,6 +8,7 @@ const app = new URL('../../apps/www/', import.meta.url);
 const bundle = await build({
   entryPoints: ['apps/www/src/components/PrototypePreviewer/shadow-split-dialog.ts'],
   nodePaths: [new URL('node_modules', app).pathname],
+  plugins: [shadowCompiledPlugin()],
   bundle: true,
   write: false,
   platform: 'browser',
@@ -18,7 +20,7 @@ const bundle = await build({
 const inputs = Object.keys(bundle.metafile.inputs);
 assert.ok(inputs.some((p) => p.includes('adapters/web-component/dist/')));
 assert.ok(inputs.some((p) => p.includes('prototypes/shadcn/dist/dialog/')));
-assert.ok(!inputs.some((p) => /packages\/.+\/src\//.test(p)));
+assertShadowCompiledInputs(bundle.metafile.inputs);
 const css = (
   await Promise.all(
     [

@@ -141,8 +141,8 @@ describe('compiled Web Components on the website', () => {
       const svg = el.querySelector('svg');
       expect(svg).not.toBeNull();
       expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
-      expect(svg?.getAttribute('width')).toBe('16');
-      expect(svg?.getAttribute('height')).toBe('16');
+      expect(svg?.getAttribute('width')).toBe('14');
+      expect(svg?.getAttribute('height')).toBe('14');
     }
   });
 

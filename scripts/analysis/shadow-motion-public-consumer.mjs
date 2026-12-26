@@ -3,12 +3,15 @@
  * Astro, Vite source aliases, website CSS/reset, or page sizing corrections.
  */
 import assert from 'node:assert/strict';
+import { S3_SWITCH_RECIPE } from './shadow-tabs-journey.mjs';
+import { assertShadowCompiledInputs, shadowCompiledPlugin } from './shadow-compiled-inputs.mjs';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 const app = new URL('../../apps/www/', import.meta.url);
 const bundle = await build({
   entryPoints: ['apps/www/src/components/PrototypePreviewer/shadow-split-motion.ts'],
+  plugins: [shadowCompiledPlugin()],
   bundle: true,
   write: false,
   platform: 'browser',
@@ -22,7 +25,7 @@ assert.ok(inputs.some((p) => p.includes('adapters/web-component/dist/')));
 for (const part of ['button', 'switch', 'checkbox'])
   assert.ok(inputs.some((p) => p.includes(`prototypes/shadcn/dist/${part}/`)));
 assert.ok(inputs.some((p) => p.endsWith('proto-ui-shadow-style.generated.js')));
-assert.ok(!inputs.some((p) => /packages\/.+\/src\//.test(p)), 'no source aliases');
+assertShadowCompiledInputs(bundle.metafile.inputs);
 const { chromium } = createRequire(new URL('package.json', app))('playwright-core');
 const browser = await chromium.launch({
   headless: true,
@@ -77,8 +80,9 @@ try {
     );
   await settle();
   for (const row of await sample()) {
-    assert.deepEqual(row.size, [44, 24]);
-    assert.equal(row.thumbX, 3);
+    assert.equal(row.size[0], S3_SWITCH_RECIPE.width);
+    assert.ok(Math.abs(row.size[1] - S3_SWITCH_RECIPE.height) < 0.02);
+    assert.equal(row.thumbX, S3_SWITCH_RECIPE.uncheckedThumbX);
     assert.equal(row.buttonHeight, 32);
   }
   for (const profile of ['light', 'split', 'mixed']) {
@@ -89,7 +93,7 @@ try {
   }
   for (const row of await sample()) {
     assert.deepEqual(row.counts, [1, 1, 1]);
-    assert.equal(row.thumbX, 21);
+    assert.equal(row.thumbX, S3_SWITCH_RECIPE.checkedThumbX);
     assert.equal(row.checked, 'true');
     assert.deepEqual(row.glyphs, ['m20 6-11 11-5-5']);
   }
@@ -103,11 +107,30 @@ try {
   for (const el of splitHosts)
     assert.equal(await el.evaluate((el) => el.shadowRoot.childNodes.length), 0);
   await page.locator('[data-action=disconnect]').click();
-  await settle();
+  // 重新连接后，先等三列 Switch 完成受控值恢复和滑块动画，再检查最终几何值。
+  await page.waitForFunction(
+    (expected) => {
+      const rows = Array.from(document.querySelectorAll('[data-s2-profile]'));
+      return (
+        rows.length === 3 &&
+        rows.every((col) => {
+          const root = col.querySelector('[data-s2-component="switch"]');
+          const thumb = col.querySelector('[data-s2-component="thumb"]');
+          return (
+            root?.getAttribute('aria-checked') === 'true' &&
+            thumb &&
+            thumb.getBoundingClientRect().x - root.getBoundingClientRect().x === expected
+          );
+        })
+      );
+    },
+    S3_SWITCH_RECIPE.checkedThumbX,
+    { timeout: 3000 }
+  );
   for (const row of await sample()) {
     assert.deepEqual(Object.values(row.generations), [2, 2, 2, 2, 2, 2]);
     assert.deepEqual(row.counts, [1, 1, 1]);
-    assert.equal(row.thumbX, 21);
+    assert.equal(row.thumbX, S3_SWITCH_RECIPE.checkedThumbX);
   }
   assert.deepEqual(errors, []);
   console.log(

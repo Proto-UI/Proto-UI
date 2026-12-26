@@ -1,4 +1,9 @@
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { ShadcnCheckboxRoot } from '../../generated/compiled/wc/shadcn-checkbox-root';
+import { ShadcnCheckboxIndicator } from '../../generated/compiled/wc/shadcn-checkbox-indicator';
+import { ShadcnButton } from '../../generated/compiled/wc/shadcn-button';
+import { BrutalistBadgeRoot as CompiledBadge } from '../../generated/compiled/wc/brutalist-badge-root';
+import { lightElement, setShadowProps, type LightConstructor } from './shadow-split-compiled';
+import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 import { tabsRoot, tabsList, tabsTrigger, tabsContent } from '@proto.ui/prototypes-shadcn/tabs';
 import button from '@proto.ui/prototypes-shadcn/button';
 import { switchRoot, switchThumb } from '@proto.ui/prototypes-shadcn/switch';
@@ -8,7 +13,7 @@ import { protoShadowStyleArtifact } from '../../styles/proto-ui-shadow-style.gen
 
 // S3 acceptance consumer; the split profile remains draft.
 // Consumer-owned configuration/model only. Tabs navigation, visibility, focus
-// and lifecycle are supplied by the complete public prototypes and Adapter.
+// and lifecycle belong to the public components.
 export function mountShadowSplitTabs(
   section: HTMLElement,
   options: { profiles?: Array<'light' | 'split' | 'mixed'>; compact?: boolean } = {}
@@ -96,10 +101,42 @@ export function mountShadowSplitTabs(
           .map((k) => `${k}: ${JSON.stringify(counts[k])}`)
           .join('\n');
     }
-    function make(key: string, proto: Parameters<typeof AdaptToWebComponent>[0]) {
+    function make(
+      key: string,
+      proto: Parameters<typeof AdaptToWebComponent>[0],
+      Base?: LightConstructor
+    ) {
       counts[key] = { setup: 0, mount: 0, unmount: 0, dispose: 0 };
+      const registerAs = `pui-s3-${profile}-${key}-${serial}`;
+      function remember(el: HTMLElement) {
+        el.dataset.s3Component = key;
+        if (splitFor(key)) el.dataset.s3Split = '';
+        elements[key] = el;
+        return el;
+      }
+      if (Base && !splitFor(key)) {
+        return remember(
+          lightElement(
+            registerAs,
+            Base,
+            () => {
+              counts[key].setup++;
+              counts[key].mount++;
+              requestAnimationFrame(report);
+            },
+            () => {
+              counts[key].unmount++;
+              counts[key].dispose++;
+              requestAnimationFrame(report);
+            }
+          )
+        );
+      }
+      // Tabs Root/List need the same Context as the unlowered Trigger/Content.
+      // Switch lacks a Shadcn WC pair. Split presentation needs the adapter surface.
+      // Keep the mixed Checkbox Root on the same Context as its split Indicator.
       const C = AdaptToWebComponent(proto, {
-        registerAs: `pui-s3-${profile}-${key}-${serial}`,
+        registerAs,
         shadow: splitFor(key)
           ? { mode: 'open', presentation: 'split', styleArtifact: protoShadowStyleArtifact }
           : false,
@@ -120,11 +157,7 @@ export function mountShadowSplitTabs(
           },
         },
       });
-      const el = new C();
-      el.dataset.s3Component = key;
-      if (splitFor(key)) el.dataset.s3Split = '';
-      elements[key] = el;
-      return el;
+      return remember(new C());
     }
     const root = make('root', tabsRoot),
       list = make('list', tabsList);
@@ -134,7 +167,7 @@ export function mountShadowSplitTabs(
     for (const v of ['a', 'd', 'b', 'c'] as const) {
       const trigger = make(`trigger-${v}`, tabsTrigger);
       trigger.textContent = labels[v];
-      setElementProps(trigger, { value: v, disabled: v === 'd' });
+      setShadowProps(trigger, { value: v, disabled: v === 'd' });
       list.append(trigger);
     }
     const panels = ['a', 'b', 'c', 'd'].map((v) => make(`content-${v}`, tabsContent));
@@ -148,10 +181,14 @@ export function mountShadowSplitTabs(
     settings.className = 's3-settings';
     const sw = make('switch', switchRoot),
       thumb = make('thumb', switchThumb),
-      cb = make('checkbox', checkboxRoot),
-      indicator = make('indicator', checkboxIndicator),
-      save = make('button', button),
-      badge = make('badge', BrutalistBadgeRoot);
+      cb = make('checkbox', checkboxRoot, profile === 'light' ? ShadcnCheckboxRoot : undefined),
+      indicator = make(
+        'indicator',
+        checkboxIndicator,
+        profile === 'light' ? ShadcnCheckboxIndicator : undefined
+      ),
+      save = make('button', button, ShadcnButton),
+      badge = make('badge', BrutalistBadgeRoot, CompiledBadge);
     sw.setAttribute('aria-label', 'Auto sync');
     cb.setAttribute('aria-label', 'Receive notifications');
     sw.append(thumb);
@@ -182,22 +219,21 @@ export function mountShadowSplitTabs(
       : 'No focusable descendants: entry falls back to the panel.';
     panels[3].textContent = 'Disabled panel';
     function sync() {
-      setElementProps(root, {
+      setShadowProps(root, {
         value,
         orientation: config.orientation,
         activationMode: config.activationMode,
       });
-      setElementProps(list, { loop: config.loop, a11yLabel: `S3 ${profile}` });
+      setShadowProps(list, { loop: config.loop, a11yLabel: `S3 ${profile}` });
       panels.forEach((panel, i) =>
-        setElementProps(panel, { value: ['a', 'b', 'c', 'd'][i], keepMounted: config.keepMounted })
+        setShadowProps(panel, { value: ['a', 'b', 'c', 'd'][i], keepMounted: config.keepMounted })
       );
       // Keep this acceptance fixture on the source-bound New York/default
       // recipe even when the surrounding documentation selects another style.
-      setElementProps(sw, { checked, disabled, styleProfile: 'new-york-v4', size: 'default' });
-      setElementProps(cb, { checked: checkboxChecked, disabled });
-      setElementProps(save, { disabled });
-      setElementProps(badge, { tone: tones[tone] });
-      Object.values(elements).forEach((el) => el.update?.());
+      setShadowProps(sw, { checked, disabled, styleProfile: 'new-york-v4', size: 'default' });
+      setShadowProps(cb, { checked: checkboxChecked, disabled });
+      setShadowProps(save, { disabled });
+      setShadowProps(badge, { tone: tones[tone] });
       requestAnimationFrame(report);
     }
     function slots() {

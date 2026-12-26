@@ -3,6 +3,7 @@
  * Shares assertions with the real demo-matrix page test.
  */
 import assert from 'node:assert/strict';
+import { assertShadowCompiledInputs, shadowCompiledPlugin } from './shadow-compiled-inputs.mjs';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -12,6 +13,7 @@ const app = new URL('../../apps/www/', import.meta.url);
 const bundle = await build({
   entryPoints: ['apps/www/src/components/PrototypePreviewer/shadow-split-tabs.ts'],
   nodePaths: [fileURLToPath(new URL('node_modules', app))],
+  plugins: [shadowCompiledPlugin()],
   bundle: true,
   write: false,
   platform: 'browser',
@@ -24,7 +26,7 @@ const inputs = Object.keys(bundle.metafile.inputs);
 assert.ok(inputs.some((p) => p.includes('adapters/web-component/dist/')));
 assert.ok(inputs.some((p) => p.includes('prototypes/shadcn/dist/tabs/')));
 assert.ok(inputs.some((p) => p.endsWith('proto-ui-shadow-style.generated.js')));
-assert.ok(!inputs.some((p) => /packages\/.+\/src\//.test(p)));
+assertShadowCompiledInputs(bundle.metafile.inputs);
 const css = (
   await Promise.all(
     [

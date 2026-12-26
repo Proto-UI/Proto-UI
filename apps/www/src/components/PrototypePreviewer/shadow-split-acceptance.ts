@@ -1,8 +1,8 @@
-import {
-  AdaptToWebComponent,
-  setElementProps,
-  type ShadowColorSchemeSource,
-} from '@proto.ui/adapter-web-component';
+import { ShadcnCheckboxRoot } from '../../generated/compiled/wc/shadcn-checkbox-root';
+import { ShadcnCheckboxIndicator } from '../../generated/compiled/wc/shadcn-checkbox-indicator';
+import { BrutalistBadgeRoot as CompiledBadge } from '../../generated/compiled/wc/brutalist-badge-root';
+import { lightElement, setShadowProps, type LightConstructor } from './shadow-split-compiled';
+import { AdaptToWebComponent, type ShadowColorSchemeSource } from '@proto.ui/adapter-web-component';
 import { BrutalistBadgeRoot, type BrutalistBadgeTone } from '@proto.ui/prototypes-brutalist/badge';
 import { checkboxRoot, checkboxIndicator } from '@proto.ui/prototypes-shadcn/checkbox';
 import { protoShadowStyleArtifact } from '../../styles/proto-ui-shadow-style.generated.js';
@@ -71,12 +71,23 @@ export function mountShadowSplitAcceptance(section: HTMLElement) {
         },
       },
     });
-    const Badge = AdaptToWebComponent(BrutalistBadgeRoot, options('badge'));
-    const Root = AdaptToWebComponent(checkboxRoot, options('checkbox'));
-    const Indicator = AdaptToWebComponent(checkboxIndicator, options('indicator'));
-    const badge = new Badge(),
-      root = new Root(),
-      indicator = new Indicator();
+    function make(
+      kind: keyof typeof generations,
+      proto: Parameters<typeof AdaptToWebComponent>[0],
+      Base?: LightConstructor
+    ) {
+      const config = options(kind);
+      if (Base && !config.shadow)
+        return lightElement(config.registerAs, Base, () => generations[kind]++);
+      // Generated hosts lack split surfaces, style artifacts and per-host color scheme subscriptions.
+      const Adapter = AdaptToWebComponent(proto, config);
+      return new Adapter();
+    }
+    const badge = make('badge', BrutalistBadgeRoot, CompiledBadge),
+      root = make('checkbox', checkboxRoot, ShadcnCheckboxRoot),
+      indicator = make('indicator', checkboxIndicator, ShadcnCheckboxIndicator);
+    // split 宿主会限制表面宽度，light 列的长插槽也应服从同一容器约束。
+    if (badge instanceof CompiledBadge) badge.style.maxWidth = '100%';
     badge.dataset.s1Component = 'badge';
     root.dataset.s1Component = 'checkbox';
     indicator.dataset.s1Component = 'indicator';
@@ -99,10 +110,16 @@ export function mountShadowSplitAcceptance(section: HTMLElement) {
       surfaceClassName: classed ? 's1-consumer-paint' : undefined,
     });
     const sync = () => {
-      setElementProps(badge, { tone: tones[tone], ...surfaceProps() });
-      setElementProps(root, { checked, indeterminate, disabled, ...surfaceProps() });
-      badge.update?.();
-      root.update?.();
+      const paint = surfaceProps();
+      function update(host: HTMLElement, props: Record<string, unknown>) {
+        if (host instanceof CompiledBadge || host instanceof ShadcnCheckboxRoot) {
+          setShadowProps(host, props);
+          host.style.backgroundColor = paint.surfaceStyle?.backgroundColor ?? '';
+          host.classList.toggle('s1-consumer-paint', classed);
+        } else setShadowProps(host, { ...props, ...paint });
+      }
+      update(badge, { tone: tones[tone] });
+      update(root, { checked, indeterminate, disabled });
     };
     const report = () => {
       const boundary = root.getBoundingClientRect();
