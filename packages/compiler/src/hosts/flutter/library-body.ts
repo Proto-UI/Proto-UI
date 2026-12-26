@@ -686,9 +686,13 @@ function buildBodyDeclarations(ctx: FlutterBodyContext): Decl[] {
       name: handleCls,
       ...(partTypes.length ? { implements: partTypes } : {}),
       members: [
-        { kind: 'ctor', name: `${handleCls}._`, params: [{ name: '_state', formal: 'this' }] },
+        {
+          kind: 'ctor',
+          selector: '_',
+          params: [{ name: '_state', formal: 'this' }],
+        },
         undefined,
-        { kind: 'field', mods: 'final', type: { name: stateCls }, name: '_state' },
+        { kind: 'field', final: true, type: { name: stateCls }, name: '_state' },
         ...handleMembers.flatMap((m) => [undefined, m]),
       ],
     });

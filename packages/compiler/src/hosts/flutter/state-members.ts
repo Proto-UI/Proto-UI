@@ -37,10 +37,10 @@ export function buildStateStorage(ctx: FlutterBodyContext): {
   for (const f of lowered.fields()) {
     // A literal initial value needs no lifecycle hook.
     const constant = /^(bool|double|string|list|unary)$/.test(f.init.kind);
-    const mods = `${constant ? '' : 'late '}${f.written ? '' : 'final'}`.trim();
     storage.push({
       kind: 'field',
-      mods,
+      late: !constant,
+      final: !f.written,
       type: f.type,
       name: f.name,
       ...(constant ? { init: f.init } : {}),
@@ -99,7 +99,6 @@ export function buildContextMembers(ctx: FlutterBodyContext): ContextMembers {
       if (c.read) {
         contextFields.push({
           kind: 'field',
-          mods: '',
           type: { name: host.support('ProtoContextSource'), args: [c.type], nullable: true },
           name: c.member,
         });
@@ -122,7 +121,7 @@ export function buildContextMembers(ctx: FlutterBodyContext): ContextMembers {
     if (c.read) {
       contextFields.push({
         kind: 'field',
-        mods: 'late',
+        late: true,
         type: { name: host.support('ProtoContextSource'), args: [c.type] },
         name: c.member,
       });
@@ -224,7 +223,8 @@ export function appendDispatchTaskFields(
   if (dispatcher)
     stateMembers.push({
       kind: 'field',
-      mods: 'late final',
+      late: true,
+      final: true,
       ...(featureFormatting ? {} : { type: { name: host.support('ProtoActionDispatcher') } }),
       name: dispatcher,
       init: call(name(host.support('ProtoActionDispatcher')), [
@@ -234,17 +234,15 @@ export function appendDispatchTaskFields(
   if (retiring)
     stateMembers.push({
       kind: 'field',
-      mods: '',
       type: { name: 'bool' },
       name: retiring,
       init: { kind: 'bool', value: false },
     });
   if (globalPointer)
-    stateMembers.push({ kind: 'field', mods: 'late', type: { name: 'int' }, name: globalViewId });
+    stateMembers.push({ kind: 'field', late: true, type: { name: 'int' }, name: globalViewId });
   if (globalAttached)
     stateMembers.push({
       kind: 'field',
-      mods: '',
       type: { name: 'bool' },
       name: globalAttached,
       init: { kind: 'bool', value: false },
@@ -253,7 +251,8 @@ export function appendDispatchTaskFields(
     const resultType = type(body.behaviors.find((b) => b.binding.id === task.fn)!.binding.type);
     stateMembers.push({
       kind: 'field',
-      mods: 'late final',
+      late: true,
+      final: true,
       type: { name: host.support('OwnedTaskGroup'), args: [resultType] },
       name: taskGroups.get(task.fn)!,
       init: call(name(host.support('OwnedTaskGroup')), [
@@ -266,7 +265,6 @@ export function appendDispatchTaskFields(
   if (observersReady) {
     stateMembers.push({
       kind: 'field',
-      mods: '',
       type: { name: 'bool' },
       name: observersReady,
       init: { kind: 'bool', value: false },
@@ -274,7 +272,7 @@ export function appendDispatchTaskFields(
     for (const [id, cache] of observerCache) {
       const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!.binding
         .type;
-      stateMembers.push({ kind: 'field', mods: 'late', type: type(watchedType), name: cache });
+      stateMembers.push({ kind: 'field', late: true, type: type(watchedType), name: cache });
     }
   }
 }
@@ -295,11 +293,11 @@ export function appendInputInstanceFields(
   } = ctx;
   const { type } = ctx.lowered;
   if (fixed.length)
-    stateMembers.push({ kind: 'field', mods: 'late', type: { name: widget }, name: inputs });
+    stateMembers.push({ kind: 'field', late: true, type: { name: widget }, name: inputs });
   for (const p of fallbackProps) {
     stateMembers.push({
       kind: 'field',
-      mods: 'late',
+      late: true,
       type: type(p.type),
       name: fallbackFields.get(p.name)!,
     });
@@ -307,7 +305,8 @@ export function appendInputInstanceFields(
   if (hasHandle)
     stateMembers.push({
       kind: 'field',
-      mods: 'late final',
+      late: true,
+      final: true,
       type: { name: handleCls },
       name: 'handle',
       init: call(member(name(handleCls), '_'), [name('this')]),
@@ -315,7 +314,6 @@ export function appendInputInstanceFields(
   if (createdFlag)
     stateMembers.push({
       kind: 'field',
-      mods: '',
       type: { name: 'bool' },
       name: createdFlag,
       init: { kind: 'bool', value: false },
@@ -343,7 +341,7 @@ export function appendCapabilityFields(
   if (overlayCtrl)
     stateMembers.push({
       kind: 'field',
-      mods: 'final',
+      final: true,
       type: { name: fw('OverlayPortalController') },
       name: overlayCtrl,
       init: call(name(fw('OverlayPortalController'))),
@@ -351,7 +349,7 @@ export function appendCapabilityFields(
   if (axisCtrl)
     stateMembers.push({
       kind: 'field',
-      mods: 'final',
+      final: true,
       type: { name: host.support('ProtoAxisController') },
       name: axisCtrl,
       init: call(name(host.support('ProtoAxisController'))),
@@ -359,7 +357,8 @@ export function appendCapabilityFields(
   if (textCtrl)
     stateMembers.push({
       kind: 'field',
-      mods: 'late final',
+      late: true,
+      final: true,
       type: {
         name: Boolean(textCap?.callback || textCap?.meta?.reset)
           ? host.support('ProtoTextController')
@@ -371,7 +370,8 @@ export function appendCapabilityFields(
   if (focusNode)
     stateMembers.push({
       kind: 'field',
-      mods: statusArgs.length ? 'late final' : 'final',
+      late: statusArgs.length > 0,
+      final: true,
       ...(statusArgs.length ? {} : { type: { name: fw('FocusNode') } }),
       name: focusNode,
       init: statusArgs.length
@@ -382,7 +382,8 @@ export function appendCapabilityFields(
     const cap = ctx.capOf('focusRoving')!;
     stateMembers.push({
       kind: 'field',
-      mods: 'late final',
+      late: true,
+      final: true,
       name: roving,
       init: call(name(host.support('ProtoRovingGroup')), [
         ...Object.entries(cap.policies ?? {}).map(([key, value]) =>
@@ -400,14 +401,13 @@ export function appendCapabilityFields(
   if (entryNode)
     stateMembers.push({
       kind: 'field',
-      mods: 'final',
+      final: true,
       name: entryNode,
       init: call(name(host.support('ProtoEntryNode'))),
     });
   if (controlsField)
     stateMembers.push({
       kind: 'field',
-      mods: '',
       type: { name: 'Set', args: [{ name: 'String' }], nullable: true },
       name: controlsField,
     });
@@ -426,7 +426,8 @@ export function appendPartAndContextFields(
   for (const { id, at, root, family, role } of joined)
     stateMembers.push({
       kind: 'field',
-      mods: root ? 'final' : 'late final',
+      late: !root,
+      final: true,
       name: at,
       init: root
         ? call(name(family.type))
@@ -452,14 +453,13 @@ export function appendPartAndContextFields(
     stateMembers.push(
       {
         kind: 'field',
-        mods: 'final',
+        final: true,
         type: { name: fw('GlobalKey') },
         name: viewKey,
         init: call(name(fw('GlobalKey'))),
       },
       {
         kind: 'field',
-        mods: '',
         type: { name: 'bool' },
         name: viewMounted,
         init: { kind: 'bool', value: false },

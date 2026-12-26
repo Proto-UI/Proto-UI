@@ -222,7 +222,7 @@ function svgOnce(state: SvgPainterState, hint: string, plan: unknown, init: () =
   let found = shared.get(key);
   if (!found) {
     const constName = `_${names.take(hint)}`;
-    statics.push({ kind: 'field', mods: 'static final', name: constName, init: init() });
+    statics.push({ kind: 'field', static: true, final: true, name: constName, init: init() });
     shared.set(key, (found = name(constName)));
   }
   return found;
@@ -465,14 +465,13 @@ export function buildSvgPainterClass(
   const changed = declared.map((item) => bin('!=', name(item.name), member(old, item.name)));
   const painterClass: Class = {
     kind: 'class',
-    mods: 'final',
+    modifier: 'final',
     name: painter,
     extends: type('CustomPainter'),
     members: [
       {
         kind: 'ctor',
         const: true,
-        name: painter,
         params: [],
         ...(ctor.length ? { named: ctor } : {}),
       },
@@ -482,7 +481,7 @@ export function buildSvgPainterClass(
             ...declared.map(
               (item): Member => ({
                 kind: 'field',
-                mods: 'final',
+                final: true,
                 type: item.type,
                 name: item.name,
               })
