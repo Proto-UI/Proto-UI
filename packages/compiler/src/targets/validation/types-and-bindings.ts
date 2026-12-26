@@ -29,15 +29,23 @@ import { literalType, validSequence } from './literal.ts';
 import {
   isObjectRecord,
   repeatCheck,
-  requireBindingRecord,
+  requireBindingFields,
   sourceSpanOf,
   type Raw,
 } from './shape.ts';
 
+export function someParameter(
+  behavior: Behavior,
+  matches: (type: ValueType, index: number) => boolean
+): boolean {
+  for (let i = 0; i < behavior.params.length; i++)
+    if (matches(behavior.params[i]!.type, i)) return true;
+  return false;
+}
+
 export interface UnitValidationContext {
-  readonly ir: ComponentIR;
-  readonly rootSource: SourceSpan | undefined;
   readonly families: ReadonlyMap<string, AnatomyFamilyIR>;
+  readonly recordFields: ReadonlyMap<ValueType, ReadonlyMap<string, ValueType>>;
   readonly partTypes: ReadonlySet<ValueType>;
   readonly keyMap: ReadonlyMap<string, Binding>;
   readonly externs: ReadonlyMap<string, ExternIR>;
@@ -47,7 +55,7 @@ export interface UnitValidationContext {
   isText(t: ValueType): boolean;
   checkPrior(t: ValueType, before: number, src: SourceSpan | undefined): void;
   checkBinding(binding: Binding): void;
-  uniqueBindings(bindings: readonly Binding[]): ReadonlySet<string>;
+  checkDeclaration(binding: Binding, scope: { has(id: string): boolean }): string;
   unwrapPres(t: ValueType): ValueType;
 }
 
@@ -55,8 +63,7 @@ export interface BodyValidationContext {
   readonly body: ComponentBody;
   readonly bodySource: SourceSpan | undefined;
   readonly fail: BodyFail;
-  readonly domainBindings: readonly Binding[];
-  readonly bindingIds: ReadonlySet<string>;
+  readonly domainStates: ReadonlyMap<string, Binding>;
   readonly fns: ReadonlyMap<string, Behavior>;
   readonly props: ReadonlyMap<string, InputBinding>;
   readonly sigs: ReadonlyMap<string, Binding>;
@@ -79,6 +86,7 @@ export function validateTypesAndExterns(
   const hasRole = (family: unknown, role: unknown): boolean =>
     families.get(family as string)?.roles.some((item) => item.name === role) ?? false;
   const dtOf = (t?: ValueType) => (t ? lookupDataType(ir.types, t) : undefined);
+  const recordFields = new Map<ValueType, ReadonlyMap<string, ValueType>>();
   const partTypes = new Set<ValueType>();
   const isText = (t: ValueType): boolean => t === 'text' || dtOf(t)?.kind === 'text-literal';
   const checkPrior = (t: ValueType, before: number, src: SourceSpan | undefined): void => {
@@ -91,22 +99,16 @@ export function validateTypesAndExterns(
   };
   const checkBinding = (binding: Binding): void => {
     if (!isObjectRecord(binding)) reject('ir-shape', rootSource, 'Binding must be an object.');
-    requireBindingRecord(binding, rootSource, 'Local');
-    checkPrior(binding.type, ir.types.length, sourceSpanOf(binding.source) ?? rootSource);
+    const source = sourceSpanOf(binding.source) ?? rootSource;
+    requireBindingFields(binding, source, 'Local');
+    checkPrior(binding.type, ir.types.length, source);
   };
-  const uniqueBindings = (bindings: readonly Binding[]): ReadonlySet<string> => {
-    const ids = new Set<string>();
-    for (const binding of bindings) {
-      checkBinding(binding);
-      if (ids.has(binding.id))
-        reject(
-          'ir-shape',
-          sourceSpanOf(binding.source) ?? rootSource,
-          `Duplicate binding ${binding.id}.`
-        );
-      ids.add(binding.id);
-    }
-    return ids;
+  // Root shape has checked declaration and parameter records. Statement locals enter separately.
+  const checkDeclaration: UnitValidationContext['checkDeclaration'] = (binding, scope) => {
+    const source = sourceSpanOf(binding.source) ?? rootSource;
+    checkPrior(binding.type, ir.types.length, source);
+    if (scope.has(binding.id)) reject('ir-shape', source, `Duplicate binding ${binding.id}.`);
+    return binding.id;
   };
   ir.types.forEach((dt, i) => {
     if (
@@ -124,14 +126,20 @@ export function validateTypesAndExterns(
       reject('ir-shape', dt.source, `Unknown data type ${dt.kind}.`);
     if (dt.kind === 'text-literal' && !isScalarText(dt.value))
       reject('ir-shape', dt.source, 'Invalid text literal type.');
-    if (dt.kind === 'presence') checkPrior(dt.value, i, dt.source);
-    else if (dt.kind === 'record') {
-      const isRepeatedField = repeatCheck();
+    let containsPart = dt.kind === 'part' || dt.kind === 'parts';
+    if (dt.kind === 'presence') {
+      checkPrior(dt.value, i, dt.source);
+      containsPart = partTypes.has(dt.value);
+    } else if (dt.kind === 'record') {
+      const fields = new Map<string, ValueType>();
       for (const f of dt.fields) {
         if (!isScalarText(f.name)) reject('ir-shape', f.source, 'Invalid record field name.');
-        if (isRepeatedField(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
+        if (fields.has(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
         checkPrior(f.type, i, f.source);
+        fields.set(f.name, f.type);
+        containsPart ||= partTypes.has(f.type);
       }
+      recordFields.set(`data:${i}`, fields);
     } else if (dt.kind === 'tagged') {
       if (!isScalarText(dt.discriminant) || !dt.cases.length)
         reject(
@@ -144,36 +152,31 @@ export function validateTypesAndExterns(
         if (!isScalarText(arm.tag)) reject('ir-shape', arm.source, 'Invalid tag text.');
         if (isRepeatedTag(arm.tag)) reject('ir-shape', arm.source, `Duplicate tag ${arm.tag}.`);
         checkPrior(arm.payload, i, arm.source);
-        const payload = lookupDataType(ir.types, arm.payload, i);
-        if (payload?.kind !== 'record')
+        const fields = recordFields.get(arm.payload);
+        if (!fields)
           reject('ir-shape', arm.source, `Tagged arm ${arm.tag} requires record payload.`);
-        if (payload.fields.some((field) => field.name === dt.discriminant))
+        if (fields.has(dt.discriminant))
           reject(
             'ir-shape',
             arm.source,
             `Payload would overwrite discriminant ${dt.discriminant}.`
           );
+        containsPart ||= partTypes.has(arm.payload);
       }
     }
-    if (
-      dt.kind === 'part' ||
-      dt.kind === 'parts' ||
-      (dt.kind === 'presence'
-        ? partTypes.has(dt.value)
-        : dt.kind === 'record'
-          ? dt.fields.some((f) => partTypes.has(f.type))
-          : dt.kind === 'tagged' && dt.cases.some((c) => partTypes.has(c.payload)))
-    )
-      partTypes.add(`data:${i}`);
+    if (containsPart) partTypes.add(`data:${i}`);
   });
 
-  uniqueBindings(ir.externs.map((ext) => ext.binding));
-  uniqueBindings(ir.keys.map((key) => key.binding));
-  const keyMap = new Map(ir.keys.map((key) => [key.binding.id, key.binding]));
-  const externs = new Map(ir.externs.map((ext) => [ext.binding.id, ext]));
+  const externs = new Map<string, ExternIR>();
+  for (const ext of ir.externs) externs.set(checkDeclaration(ext.binding, externs), ext);
+  const keyMap = new Map<string, Binding>();
+  for (const { binding } of ir.keys) keyMap.set(checkDeclaration(binding, keyMap), binding);
   let externalCount = 0;
   for (const ext of ir.externs) {
-    uniqueBindings(ext.params);
+    if (ext.params.length) {
+      const ids = new Set<string>();
+      for (let i = 0; i < ext.params.length; i++) ids.add(checkDeclaration(ext.params[i]!, ids));
+    }
     if (ext.intrinsic !== undefined) {
       if (ext.intrinsic !== 'delay')
         reject('ir-shape', ext.binding.source, `Unknown intrinsic ${ext.intrinsic}.`);
@@ -202,9 +205,8 @@ export function validateTypesAndExterns(
     return dt?.kind === 'presence' ? dt.value : t;
   };
   return {
-    ir,
-    rootSource,
     families,
+    recordFields,
     partTypes,
     keyMap,
     externs,
@@ -214,7 +216,7 @@ export function validateTypesAndExterns(
     isText,
     checkPrior,
     checkBinding,
-    uniqueBindings,
+    checkDeclaration,
     unwrapPres,
   };
 }
@@ -226,7 +228,7 @@ export function validateBodyBindings(
   fail: BodyFail,
   options: ValidateOptions
 ): BodyValidationContext {
-  const { ir, partTypes, keyMap, dtOf, isText, uniqueBindings, unwrapPres } = unit;
+  const { partTypes, keyMap, dtOf, isText, unwrapPres } = unit;
   const domainBindings: Binding[] = [];
   const isRepeatedDomain = repeatCheck();
   for (const domain of body.domains ?? []) {
@@ -268,22 +270,26 @@ export function validateBodyBindings(
       }
     }
   }
-  const bindingIds = uniqueBindings([
-    ...body.props,
-    ...body.signals,
-    ...body.fields.map((f) => f.binding),
-    ...domainBindings,
-    ...body.consumes.map((c) => c.binding),
-    ...body.behaviors.map((b) => b.binding),
-  ]);
-  const fns = new Map(body.behaviors.map((b) => [b.binding.id, b]));
-  const props = new Map(body.props.map((p) => [p.id, p]));
-  const sigs = new Map(body.signals.map((s) => [s.id, s]));
+  const bindingIds = new Set<string>();
+  const declare = (binding: Binding): string => {
+    const id = unit.checkDeclaration(binding, bindingIds);
+    bindingIds.add(id);
+    return id;
+  };
+  const props = new Map<string, InputBinding>();
+  for (const prop of body.props) props.set(declare(prop), prop);
+  const sigs = new Map<string, Binding>();
+  for (const signal of body.signals) sigs.set(declare(signal), signal);
   const states = new Map<string, Binding>();
   const captures = new Map<string, Binding>();
   for (const { kind, binding } of body.fields)
-    (kind === 'state' ? states : captures).set(binding.id, binding);
-  const ctxs = new Map(body.consumes.map((c) => [c.binding.id, c.binding]));
+    (kind === 'state' ? states : captures).set(declare(binding), binding);
+  const domainStates = new Map<string, Binding>();
+  for (const binding of domainBindings) domainStates.set(declare(binding), binding);
+  const ctxs = new Map<string, Binding>();
+  for (const { binding } of body.consumes) ctxs.set(declare(binding), binding);
+  const fns = new Map<string, Behavior>();
+  for (const fn of body.behaviors) fns.set(declare(fn.binding), fn);
   const claimedFams = new Set<string>();
   const behaviorRef = (id: string, source: SourceSpan, phase?: Behavior['phase']) => {
     const fn = fns.get(id) ?? fail('unknown-binding', source, `Unknown behavior ${id}.`);
@@ -342,21 +348,20 @@ export function validateBodyBindings(
       keyMap.get(context.key) ??
       fail('unknown-binding', context.binding.source, `Unknown context key ${context.key}.`);
     if (context.optional) {
-      const opt = lookupDataType(ir.types, context.binding.type);
+      const opt = dtOf(context.binding.type);
       const arm = (tag: string) => {
-        const payload = opt?.kind === 'tagged' && opt.cases.find((c) => c.tag === tag)?.payload;
-        const record = payload && lookupDataType(ir.types, payload);
-        return record && record.kind === 'record' ? record.fields : undefined;
+        if (opt?.kind !== 'tagged') return undefined;
+        const payload = opt.cases.find((c) => c.tag === tag)?.payload;
+        return payload && unit.recordFields.get(payload);
       };
       const some = arm('some');
       const validOption =
         opt?.kind === 'tagged' &&
         opt.discriminant === 'kind' &&
         opt.cases.length === 2 &&
-        arm('none')?.length === 0 &&
-        some?.length === 1 &&
-        some[0]!.name === 'value' &&
-        some[0]!.type === key.type;
+        arm('none')?.size === 0 &&
+        some?.size === 1 &&
+        some.get('value') === key.type;
       if (!validOption)
         fail(
           'type-mismatch',
@@ -386,7 +391,7 @@ export function validateBodyBindings(
   }
   for (const action of body.actions) {
     const fn = actionRef(action.fn, sourceOf(action.fn));
-    if (partTypes.has(fn.binding.type) || fn.params.some((p) => partTypes.has(p.type)))
+    if (partTypes.has(fn.binding.type) || someParameter(fn, (type) => partTypes.has(type)))
       fail('type-mismatch', fn.binding.source, `Public action ${action.name} cannot expose part.`);
   }
   for (const created of body.created) actionRef(created, sourceOf(created), true);
@@ -497,10 +502,12 @@ export function validateBodyBindings(
     if (typeof name !== 'string' || !name || isRepeatedName(name))
       fail('ir-shape', source, `Exposed name ${JSON.stringify(name)} is empty or not unique.`);
   }
-  for (const obs of body.observers ?? []) {
+  const observers = body.observers ?? [];
+  for (let i = 0; i < observers.length; i++) {
+    const obs = observers[i]!;
     if (!obs.watched.length)
       fail('ir-shape', obs.source, 'Observer requires at least one watched binding.');
-    for (const watched of obs.watched) behaviorRef(watched, obs.source, 'pure');
+    for (let j = 0; j < obs.watched.length; j++) pureRef(obs.watched[j]!, obs.source);
     actionRef(obs.fn, obs.source, true);
   }
   for (const c of body.connections ?? []) {
@@ -534,8 +541,7 @@ export function validateBodyBindings(
     body,
     bodySource,
     fail,
-    domainBindings,
-    bindingIds,
+    domainStates,
     fns,
     props,
     sigs,

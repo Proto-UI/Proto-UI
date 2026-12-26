@@ -344,8 +344,13 @@ test('GPUI roving admission rejects unsupported inputs, policies, callbacks, and
   orphan.capabilities = orphan.capabilities.filter(({ kind }) => kind !== 'focusRoving');
   const orphanRejected = rejected(orphan);
   assert.equal(orphanRejected.entered, false);
-  assert.equal(orphanRejected.error.code, 'host-lowering');
-  assert.match(orphanRejected.error.message, /does not implement focusRoving\.focusFirst/);
+  assert.equal(orphanRejected.error.code, 'ir-shape');
+  assert.equal(orphanRejected.error.category, 'invalid-ir');
+  assert.match(
+    orphanRejected.error.message,
+    /focusRoving\.focusFirst requires a focusRoving provider/
+  );
+  assert.deepEqual(orphanRejected.error.source, actionEffect(orphan, 'focusFirst').source);
   assert.deepEqual(orphanRejected.error.bindings, [orphan.id]);
 });
 
