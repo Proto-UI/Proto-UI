@@ -334,10 +334,9 @@ class LiquidGlassButton extends HTMLElement {
         }
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
+        const $materialInputs = { current: [] as readonly unknown[] };
         const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_2 = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_2 = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], $materialInputs.current[2], $materialInputs.current[3], $materialInputs.current[4], $materialInputs.current[5], $materialInputs.current[6], $materialInputs.current[7], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_2 = $syncDeps_2();
         $syncEffect_2();
         const $sync_2 = () => {
@@ -600,29 +599,28 @@ class LiquidGlassButton extends HTMLElement {
             $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.variant === "regular" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "regular" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "regular" && $inputs.material === "auto" && disabled, $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs.variant === "regular" && $inputs.material === "auto" && !disabled && !pressed) {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if ($inputs.variant === "regular" && $inputs.material === "auto" && !disabled && pressed) {
+                if ($materialInputs.current[2]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if ($inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && !pressed) {
+                if ($materialInputs.current[3]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if ($inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && pressed) {
+                if ($materialInputs.current[4]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if ($inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && !pressed) {
+                if ($materialInputs.current[5]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if ($inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && pressed) {
+                if ($materialInputs.current[6]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if ($inputs.variant === "regular" && $inputs.material === "auto" && disabled) {
+                if ($materialInputs.current[7]) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -757,9 +755,19 @@ class LiquidGlassButton extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && disabled, this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly [
+                string,
+                boolean,
+                boolean,
+                boolean,
+                boolean,
+                boolean,
+                boolean,
+                boolean,
+                ...Parameters<typeof $material.update>
+            ] = [[...$merged.values()].join(" "), $renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && disabled, $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.classes($rendered[0]);
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,
@@ -771,8 +779,11 @@ class LiquidGlassButton extends HTMLElement {
             this.#hostRoot.attribute("role", "button");
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
-            $geometry.commitRender($rendered);
             $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            $materialInputs.current = $rendered;
+            $material.update($rendered[8], $rendered[9]);
+            $material.commitStyle($rendered[0]);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: this,

@@ -110,7 +110,24 @@ export const release = (place: ts.Expression, clear = true): ts.Statement[] => [
   ...(clear ? [assign(place, id('undefined'))] : []),
 ];
 
-export const method = (name: string, statements: readonly ts.Statement[]) =>
+export const elementClass = (name: string, members: readonly ts.ClassElement[]) =>
+  f.createClassDeclaration(
+    undefined,
+    name,
+    undefined,
+    [
+      f.createHeritageClause(ts.SyntaxKind.ExtendsKeyword, [
+        f.createExpressionWithTypeArguments(id('HTMLElement'), undefined),
+      ]),
+    ],
+    members
+  );
+
+export const method = (
+  name: string,
+  statements: readonly ts.Statement[],
+  returnType?: ts.TypeNode
+) =>
   f.createMethodDeclaration(
     undefined,
     undefined,
@@ -118,16 +135,16 @@ export const method = (name: string, statements: readonly ts.Statement[]) =>
     undefined,
     undefined,
     [],
-    voidType(),
+    returnType,
     block(statements)
   );
 
-export const field = (name: string, type: ts.TypeNode, initializer?: ts.Expression) =>
+export const field = (name: string, type: ts.TypeNode | undefined, initializer?: ts.Expression) =>
   f.createPropertyDeclaration(
     undefined,
     f.createPrivateIdentifier(name),
     undefined,
-    initializer ? undefined : type,
+    type,
     initializer
   );
 

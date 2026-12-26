@@ -4,7 +4,6 @@ import PreviewSettings from './PreviewSettings.astro';
 import CodePanel from './CodePanel.astro';
 import { formatPreviewCode } from './code-format';
 import { highlightCode, type CodeLang } from './code-highlight';
-import { tryResolveProjectionRecipe } from './projection-families';
 import { resolvePreviewControlFamily } from '../site-library-family';
 
 function codeLangForRuntime(runtime: RuntimeId): CodeLang {
@@ -98,7 +97,7 @@ const {
   code: codeSnippet,
   hasCode = false,
   codePanel = true,
-  lazy = false,
+  lazy,
   allowExperimentalRuntimes = false,
 } = Astro.props;
 
@@ -138,10 +137,9 @@ function inferDemoControlFamily(
   if (/^(?:demo-)?shadcn-/.test(id)) return 'shadcn';
   return undefined;
 }
-const projectionRecipe = demoId ? tryResolveProjectionRecipe(demoId) : null;
 const controlFamily = resolvePreviewControlFamily(
   Astro.url.pathname,
-  projectionRecipe?.projectionFamilyId ?? inferDemoControlFamily(demoId, prototypeId)
+  inferDemoControlFamily(demoId, prototypeId)
 );
 
 const highlights: Record<string, string> = {};
@@ -181,15 +179,11 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
   data-runtimes={JSON.stringify(effectiveRuntimes)}
   data-code-map={formattedCodeMap ? JSON.stringify(formattedCodeMap) : ''}
   data-code-highlights={Object.keys(highlights).length ? JSON.stringify(highlights) : ''}
-  data-lazy={lazy ? 'true' : 'false'}
-  data-projection-mode={projectionRecipe ? 'fixed-family' : undefined}
-  data-projection-family={projectionRecipe?.projectionFamilyId}
+  data-lazy={lazy === undefined ? 'auto' : String(lazy)}
   data-preview-control-family={controlFamily}
-  data-projection-component={projectionRecipe?.familyId}
-  data-projection-toolbar={projectionRecipe ? String(toolbar) : undefined}
 >
   {
-    toolbar && !projectionRecipe && (
+    toolbar && (
       <div class="proto-previewer__runtime-tabs" data-runtime-tabs-mount>
         <div class="proto-previewer__runtime-fallback" aria-label="Runtime">
           {effectiveRuntimes.map((runtime) => (
@@ -207,22 +201,6 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
   <div id={`${rid}-preview`} class="proto-previewer__preview-panel" data-panel="preview">
     <div class="proto-previewer__preview" role="region" aria-live="polite">
       <div class="host">
-        {
-          toolbar && projectionRecipe && (
-            <div
-              class="proto-previewer__runtime-tabs proto-previewer__startup-tabs"
-              data-previewer-startup-tabs
-            >
-              <div class="proto-previewer__runtime-fallback" aria-label="Runtime">
-                {effectiveRuntimes.map((runtime) => (
-                  <span aria-current={runtime === effectiveInitialRuntime ? 'true' : undefined}>
-                    {runtimeLabels[runtime] ?? runtime}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )
-        }
         <div class="proto-previewer__skeleton" role="status">
           <span class="proto-previewer__loading-title">
             {isZh ? '正在加载交互示例…' : 'Loading interactive preview…'}
@@ -271,23 +249,16 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       min-width: 0;
     }
 
+    /* Tabs also owns the active panel. Only the label row may clip or scroll,
+       otherwise material portals cannot use the scene overlay inside the panel. */
     .proto-previewer__runtime-tabs {
       min-width: 0;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
+      overflow: visible;
     }
-    .proto-previewer__runtime-tabs::-webkit-scrollbar,
-    .proto-previewer__runtime-fallback::-webkit-scrollbar,
-    .proto-previewer[data-projection-mode='fixed-family']
-      :global(.pui-runtime-tabs-control)::-webkit-scrollbar {
+    .proto-previewer__runtime-fallback::-webkit-scrollbar {
       display: none;
       width: 0;
       height: 0;
-    }
-    .proto-previewer__startup-tabs {
-      margin-bottom: 0.75rem;
     }
     .proto-previewer__runtime-fallback {
       display: flex;
@@ -358,74 +329,8 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       justify-content: center;
     }
 
-    .proto-previewer[data-projection-mode='fixed-family'] .proto-previewer__preview {
-      padding: 0;
-      display: block;
-    }
-
-    .proto-previewer[data-projection-mode='fixed-family'] .proto-previewer__preview .host {
-      position: relative;
-      display: block;
-    }
-
-    .proto-previewer[data-projection-mode='fixed-family'] :global(.pui-projection-generation),
-    .proto-previewer[data-projection-mode='fixed-family'] :global(.pui-projection-scope) {
-      width: 100%;
-    }
-
-    .proto-previewer[data-projection-mode='fixed-family'] :global(.pui-projection-scope) {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
-    }
-
-    .proto-previewer[data-projection-mode='fixed-family'] :global(.pui-projection-controls) {
-      display: flex;
-      min-width: 0;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.875rem;
-      padding: var(--runtime-box-toolbar-padding);
-    }
-
-    .proto-previewer[data-projection-mode='fixed-family'] :global(.pui-projection-controls:empty) {
-      display: none;
-    }
-
-    .proto-previewer[data-projection-mode='fixed-family'] :global(.pui-projection-control) {
-      display: flex;
-      align-items: center;
-      flex-wrap: nowrap;
-      gap: 0.75rem;
-      min-width: 0;
-    }
-
-    .proto-previewer[data-projection-mode='fixed-family'] :global(.pui-runtime-tabs-controls) {
-      padding: 0;
-      width: 100%;
-    }
-    .proto-previewer[data-projection-mode='fixed-family'] :global(.pui-runtime-tabs-control) {
-      width: 100%;
-      max-width: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-
-    .proto-previewer :global([data-runtime-tabs] [role='tablist'] > div),
     .proto-previewer :global([data-runtime-tabs-root] [role='tablist'] > div) {
       display: contents;
-    }
-
-    .proto-previewer[data-projection-mode='fixed-family'] :global(.pui-projection-content) {
-      padding: 0;
-      min-width: 0;
-      max-width: 100%;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     .proto-previewer__skeleton {

@@ -18,9 +18,15 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
+const checkboxGroupParts = ['base/checkbox-group/all', 'base/checkbox-group/item'];
+const numberFieldSteps = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
+  (library) => [`${library}/number-field/decrement`, `${library}/number-field/increment`]
+);
 const both = [
   'liquid-glass/fieldset/rows',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/field/error`,
+    `${library}/field/validity`,
     `${library}/input/root`,
     `${library}/textarea/root`,
   ]),
@@ -190,7 +196,9 @@ const targets = {
     compiles: gpui,
     rejects: {
       'host-lowering': [
+        ...checkboxGroupParts,
         ...dialogCommands,
+        ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
         ),
@@ -249,7 +257,9 @@ const targets = {
     ],
     rejects: {
       'host-lowering': [
+        ...checkboxGroupParts,
         ...dialogCommands,
+        ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
         ),
@@ -310,6 +320,7 @@ const targets = {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     rejects: {
       'host-lowering': [
+        ...checkboxGroupParts,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
@@ -321,6 +332,7 @@ const targets = {
     },
     compiles: [
       ...both,
+      ...numberFieldSteps,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/slider/root`,
         `${library}/slider/label`,
@@ -626,7 +638,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 502;
+const partCount = 524;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
@@ -637,16 +649,19 @@ const withoutIR = [
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
   'base/src/behaviors/disclosure-content.ts',
+  'base/src/checkbox-group/authoring.ts',
   'base/src/field/types.ts',
   'base/src/fieldset/index.ts',
   'base/src/form/shared.ts',
   'base/src/label/index.ts',
+  'base/src/number-field/authoring.ts',
   'base/src/surface/index.ts',
   'base/src/text/index.ts',
   'base/src/transition/types.ts',
   'duostrap/src/form/action-visual.ts',
   'liquid-glass/src/content-action.ts',
   'shadcn/src/form/action-visual.ts',
+  'shadcn/src/number-field/step-visual.ts',
   'shadcn/src/style-scope/context.ts',
 ];
 

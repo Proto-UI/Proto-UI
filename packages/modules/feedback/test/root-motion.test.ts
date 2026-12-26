@@ -605,11 +605,14 @@ describe('the answer to a pointer', () => {
       run(800);
       expect(drawn()).not.toBe(first);
       expect(stretch()).toBeGreaterThan(across);
+      expect(RootMotion.isPulled(root)).toBe(true);
 
       if (end === 'abort') lifetime.abort();
       else if (end === 'blur') window.dispatchEvent(new Event('blur'));
       else send(window, end, 240);
+      expect(RootMotion.isPulled(root)).toBe(end !== 'abort');
       run(3000);
+      expect(RootMotion.isPulled(root)).toBe(false);
       expect(drawn()).toBe('');
       expect(root.style.getPropertyValue('scale')).toBe('');
       expect(root.hasAttribute('data-touch-light')).toBe(false);

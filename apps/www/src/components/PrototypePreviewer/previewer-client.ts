@@ -1,7 +1,7 @@
 import { observePreviewerRemoval } from './previewer-removal';
 import { createRuntimeTabs, type RuntimeTabsFocusLease } from './runtime-tabs';
 // src/next-www/src/components/PrototypePreviewer/previewer-client.ts
-import { loadPrototype, loadPrototypes } from './prototype-modules';
+import { loadPrototype, loadPrototypes } from './preview-prototype-loader';
 import { loadDemo } from './demo-modules';
 import { renderDemo } from './demo-renderer';
 import type { DemoSpec } from './demo-types';
@@ -24,12 +24,11 @@ import {
   setSelectValue,
   type SiteSelectRoot,
 } from '../site-shadcn-controls';
-import { initProjectedPreviewer } from './projected-previewer-client';
-import type { ProjectionComponentId, ProjectionFamilyId } from './projection-families';
 import { describeLazyChunkFailure, isLazyChunkFailure } from './lazy-chunk-recovery';
 import { PREVIEW_ERROR_MARKER, PREVIEW_RECOVERY_ATTRIBUTE } from './preview-error-surface';
 import { deferUntilDocsHeaderPrepared } from '../docs-header-preparation';
 
+export { preloadPreviewer } from './preview-sources';
 export { demoModuleCount, warmDemoModules } from './demo-modules';
 
 const PREFERRED_ADAPTER_KEY = 'preferred-prototypes-adapter';
@@ -47,28 +46,9 @@ interface PreviewerOptions {
   initialRuntime: RuntimeId;
   demoProps: Record<string, unknown>;
   runtimeList: RuntimeId[];
-  projectionFamilyId?: ProjectionFamilyId;
-  projectionComponentId?: ProjectionComponentId;
-  projectionToolbar?: boolean;
 }
 
 export function initPreviewer(options: PreviewerOptions) {
-  if (options.projectionFamilyId || options.projectionComponentId) {
-    if (!options.demoId || !options.projectionFamilyId || !options.projectionComponentId) {
-      throw new Error(
-        '[PrototypePreviewer] fixed-family projection requires demoId, projectionFamilyId, and projectionComponentId.'
-      );
-    }
-    return initProjectedPreviewer({
-      root: options.root,
-      initialRuntime: options.initialRuntime,
-      runtimeList: options.runtimeList,
-      projectionFamilyId: options.projectionFamilyId,
-      componentId: options.projectionComponentId,
-      toolbar: options.projectionToolbar !== false,
-    });
-  }
-
   const { root, prototypeId, demoId, initialRuntime, demoProps, runtimeList } = options;
 
   // 防重复初始化

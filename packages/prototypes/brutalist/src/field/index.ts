@@ -1,8 +1,14 @@
-import type { Prototype } from '@proto.ui/core';
+import fieldErrorProto from './error.proto';
+import fieldValidityProto from './validity.proto';
 import type {
   FieldDescriptionExposes,
   FieldDescriptionProps,
+  FieldErrorExposes,
+  FieldErrorProps,
+  FieldValidityExposes,
+  FieldValidityProps,
 } from '@proto.ui/prototypes-base/field';
+import type { Prototype } from '@proto.ui/core';
 import fieldDescriptionProto from './description.proto';
 
 export { default as fieldRoot, default as brutalistFieldRoot } from './root.proto';
@@ -11,8 +17,12 @@ export { default as fieldControl, default as brutalistFieldControl } from './con
 export const fieldDescription: Prototype<FieldDescriptionProps, FieldDescriptionExposes> =
   fieldDescriptionProto as Prototype<FieldDescriptionProps, FieldDescriptionExposes>;
 export { fieldDescription as brutalistFieldDescription };
-export { default as fieldError, default as brutalistFieldError } from './error.proto';
-export { default as fieldValidity, default as brutalistFieldValidity } from './validity.proto';
+export const fieldError: Prototype<FieldErrorProps, FieldErrorExposes> =
+  fieldErrorProto as Prototype<FieldErrorProps, FieldErrorExposes>;
+export { fieldError as brutalistFieldError };
+export const fieldValidity: Prototype<FieldValidityProps, FieldValidityExposes> =
+  fieldValidityProto as Prototype<FieldValidityProps, FieldValidityExposes>;
+export { fieldValidity as brutalistFieldValidity };
 export { default as fieldTextarea, default as brutalistFieldTextarea } from './textarea.proto';
 export type {
   FieldRootProps,

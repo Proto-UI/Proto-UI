@@ -1,4 +1,4 @@
-import { codeScrollTarget, enhanceCodeScrollArea } from './code-scroll-area-client';
+import { codeScrollTarget, enhanceVisibleCodeScrollArea } from './code-scroll-area-client';
 import { isSiteButtonActivation } from '../site-button-activation';
 
 export interface RefreshCodePanelOptions {
@@ -60,6 +60,13 @@ export function refreshCodePanel(shell: HTMLElement, options: RefreshCodePanelOp
     setExpanded(shell, false, true);
     // Runtime changes replace the pre, but keep the same viewport anatomy.
     if (scroller?.matches('[data-code-scroll-viewport]')) {
+      // Measure the new source against the collapsed viewport, even if the
+      // previous runtime was expanded when its highlighted code was replaced.
+      for (const animation of scroller.getAnimations?.() ?? []) {
+        if ('transitionProperty' in animation && animation.transitionProperty === 'max-height') {
+          animation.finish();
+        }
+      }
       scroller.scrollLeft = 0;
       scroller.scrollTop = 0;
     }
@@ -152,7 +159,7 @@ function initCodePanel(shell: HTMLElement): void {
   shell.ownerDocument.addEventListener('astro:before-swap', dispose);
   panels.set(shell, dispose);
   if (shell.querySelector('[data-code-scroll-root]')) {
-    void enhanceCodeScrollArea(shell).then(scheduleRefresh, () => {
+    void enhanceVisibleCodeScrollArea(shell).then(scheduleRefresh, () => {
       // An unavailable enhancement leaves the original native source usable.
     });
   }

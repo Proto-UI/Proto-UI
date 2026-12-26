@@ -124,7 +124,37 @@ function createHtmlTextEditor(localName = 'input') {
   };
 }
 
+const materialStyle = 'bg-background text-foreground';
+
+function createMaterialPalette(t) {
+  let snapshot = {
+    revision: 0,
+    scheme: 'light',
+    colors: { background: '#f0f0f0', foreground: '#141414' },
+  };
+  const listeners = new Set();
+  t.after(() => assert.equal(listeners.size, 0));
+  return {
+    current: () => snapshot,
+    publish(next) {
+      snapshot = next;
+      for (const invalidate of [...listeners]) invalidate();
+    },
+    subscribe(invalidate) {
+      listeners.add(invalidate);
+      return () => listeners.delete(invalidate);
+    },
+  };
+}
+
+function commitMaterial(geometry, surface, revision) {
+  geometry.publish(revision);
+  surface.commitStyle(materialStyle);
+  geometry.commit(revision);
+}
+
 function createMaterialHostNode() {
+  const tokens = new Set(materialStyle.split(' '));
   const inline = new Map();
   const style = {
     getPropertyValue(prop) {
@@ -154,6 +184,11 @@ function createMaterialHostNode() {
       return inline.get('backdrop-filter')?.[0] || 'none';
     },
     borderTopLeftRadius: '12px',
+    borderTopRightRadius: '12px',
+    borderBottomRightRadius: '12px',
+    get borderBottomLeftRadius() {
+      return style.getPropertyValue('border-bottom-left-radius') || '12px';
+    },
     transform: 'none',
     getPropertyValue(prop) {
       if (prop === '-webkit-backdrop-filter') return inline.get('backdrop-filter')?.[0] || 'none';
@@ -162,6 +197,7 @@ function createMaterialHostNode() {
   };
   return {
     isConnected: true,
+    classList: { contains: (token) => tokens.has(token), remove: (token) => tokens.delete(token) },
     style,
     ownerDocument: {
       defaultView: {
@@ -406,8 +442,9 @@ test('createTextControl preserves live value when defaultValue updates on an und
   }
 });
 
-test('MaterialSurface releases provider after a throwing first commit and on throwing provider switch', (t) => {
+function materialInputs(t) {
   mockResizeObserver(t);
+  const palette = createMaterialPalette(t);
   const slot = {
     version: 2,
     shape: { kind: 'rounded-rect', geometry: 'style' },
@@ -446,10 +483,130 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
     sameScope: true,
     excludesOwnOutput: true,
   });
+  return { palette, slot, candidate, prefs, providerFacts, sourceFacts };
+}
+
+function mountMaterial(t) {
+  const { palette, slot, candidate, prefs, providerFacts, sourceFacts } = materialInputs(t);
+  const root = createMaterialHostNode();
+  const geometry = new ViewGeometry();
+  const surface = new MaterialSurface();
+  const controller = new AbortController();
+  const frames = [];
+  const releases = [];
+  const samples = [];
+  geometry.attach(root, controller.signal);
+  surface.attach(
+    geometry,
+    root,
+    controller.signal,
+    slot,
+    () => [candidate],
+    (sample) => samples.push(sample),
+    prefs,
+    {
+      palette,
+      facts: providerFacts,
+      sourceFacts,
+      commit: (frame) => frames.push(frame),
+      release: (element) => releases.push(element),
+    }
+  );
+  const commit = (authored = materialStyle) => {
+    geometry.land();
+    surface.commitStyle(authored);
+    geometry.commitRender([authored]);
+  };
+  return { root, geometry, surface, controller, palette, frames, releases, samples, commit };
+}
+
+test('MaterialSurface requires the committed style and geometry even when the DOM still matches', (t) => {
+  const { root, geometry, surface, controller, palette, frames, releases, samples, commit } =
+    mountMaterial(t);
+  // Matching classes and computed colours alone cannot authorize a first frame.
+  geometry.commitRender([]);
+  assert.deepEqual(samples.at(-1).diagnostics, ['unresolved-owned-opaque-fallback']);
+  assert.equal(frames.length, 0);
+  commit();
+  assert.equal(frames.length, 1);
+  assert.deepEqual(frames[0].geometry, {
+    width: 120,
+    height: 40,
+    radius: 12,
+    dpr: 2,
+    axisAligned: true,
+  });
+  assert.equal(root.style.getPropertyValue('background-color'), 'transparent');
+
+  // A palette notification during a render cannot repaint the previous geometry.
+  const previous = samples.at(-1);
+  geometry.land();
+  palette.publish({ ...palette.current(), revision: 1, scheme: 'dark' });
+  assert.equal(samples.at(-1), previous);
+  assert.equal(frames.length, 1);
+  assert.deepEqual(releases, [root]);
+  assert.equal(root.style.getPropertyValue('background-color'), '');
+  surface.commitStyle('');
+  geometry.commitRender(['']);
+  assert.equal(samples.at(-1).decision, 'unavailable');
+  assert.deepEqual(samples.at(-1).diagnostics, ['unresolved-owned-opaque-fallback']);
+  commit('bg-background');
+  assert.equal(frames.length, 1);
+  commit();
+  assert.equal(frames.length, 2);
+  assert.equal(frames.at(-1).scheme, 'dark');
+
+  root.style.setProperty('border-bottom-left-radius', '12px 8px');
+  commit();
+  assert.deepEqual(samples.at(-1).diagnostics, ['geometry-or-provider-budget-unavailable']);
+  assert.equal(root.style.getPropertyValue('background-color'), '');
+  root.style.removeProperty('border-bottom-left-radius');
+  root.classList.remove('text-foreground');
+  commit();
+  assert.deepEqual(samples.at(-1).diagnostics, ['unresolved-owned-opaque-fallback']);
+  assert.equal(frames.length, 2);
+  controller.abort();
+});
+
+test('MaterialSurface withdraws stale or mismatched palette paint and recovers on a fresh palette alone', (t) => {
+  const { root, controller, palette, frames, releases, samples, commit } = mountMaterial(t);
+  const initial = palette.current();
+  commit();
+  palette.publish({ ...initial, revision: 3, scheme: 'dark' });
+  assert.deepEqual(
+    frames.map((frame) => frame.scheme),
+    ['light', 'dark']
+  );
+  palette.publish(initial);
+  assert.equal(samples.at(-1).decision, 'unavailable');
+  assert.deepEqual(releases, [root]);
+  assert.equal(root.style.getPropertyValue('background-color'), '');
+  // The rejected older snapshot cannot lower the revision required for re-entry.
+  palette.publish({ ...initial, revision: 2 });
+  assert.equal(frames.length, 2);
+  palette.publish({ ...initial, revision: 4, scheme: undefined });
+  assert.equal(samples.at(-1).decision, 'opaque-fallback');
+  assert.deepEqual(samples.at(-1).diagnostics, ['scheme-missing']);
+  palette.publish({ ...initial, revision: 5, colors: { ...initial.colors, foreground: '#000' } });
+  assert.deepEqual(samples.at(-1).diagnostics, ['unresolved-owned-opaque-fallback']);
+  assert.equal(frames.length, 2);
+  palette.publish({ ...initial, revision: 6 });
+  assert.equal(samples.at(-1).decision, 'eligible');
+  assert.equal(frames.length, 3);
+  assert.equal(frames.at(-1).revision, frames[0].revision);
+  assert.deepEqual(frames.at(-1).fallback.foreground, [20 / 255, 20 / 255, 20 / 255, 1]);
+  controller.abort();
+  assert.deepEqual(releases, [root, root]);
+  assert.equal(root.style.getPropertyValue('background-color'), '');
+});
+
+test('MaterialSurface releases provider after a throwing first commit and on throwing provider switch', (t) => {
+  const { palette, slot, candidate, prefs, providerFacts, sourceFacts } = materialInputs(t);
 
   // Case 1: first commit mutates root and throws -> provider.release(root) must still run.
   const events1 = [];
   const throwingFirst = {
+    palette,
     facts: providerFacts,
     sourceFacts,
     commit({ root }) {
@@ -479,8 +636,7 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
     prefs,
     throwingFirst
   );
-  geometry1.publish(1);
-  geometry1.commit(1);
+  commitMaterial(geometry1, binding1, 1);
 
   assert.deepEqual(events1, ['commit', 'release']);
   assert.equal(root1.style.getPropertyValue('backdrop-filter'), '');
@@ -493,6 +649,7 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
   // releases both A (before switching) and B (on commit error).
   const events2 = [];
   const providerA = {
+    palette,
     facts: providerFacts,
     sourceFacts,
     commit({ root }) {
@@ -505,6 +662,7 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
     },
   };
   const providerB = {
+    palette,
     facts: providerFacts,
     sourceFacts,
     commit({ root }) {
@@ -534,8 +692,7 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
     prefs,
     providerA
   );
-  geometry2.publish(1);
-  geometry2.commit(1);
+  commitMaterial(geometry2, binding2, 1);
   assert.equal(samples2.at(-1)?.decision, 'eligible');
 
   binding2.update(prefs, providerB);
@@ -562,6 +719,7 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
   let mutateOnFactsRead = false;
   const events3 = [];
   const mutatingProvider = {
+    palette,
     facts: {
       ...providerFacts,
       get variants() {
@@ -599,8 +757,7 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
     mutatingProvider
   );
   assert.doesNotThrow(() => {
-    geometry3a.publish(1);
-    geometry3a.commit(1);
+    commitMaterial(geometry3a, binding3a, 1);
   });
   assert.deepEqual(events3, []);
   assert.equal(root3a.style.getPropertyValue('background-color'), '');
@@ -627,14 +784,12 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
     prefs,
     mutatingProvider
   );
-  geometry3b.publish(1);
-  geometry3b.commit(1);
+  commitMaterial(geometry3b, binding3b, 1);
   assert.equal(samples3b.at(-1)?.decision, 'eligible');
 
   mutateOnFactsRead = true;
   assert.doesNotThrow(() => {
-    geometry3b.publish(2);
-    geometry3b.commit(2);
+    commitMaterial(geometry3b, binding3b, 2);
   });
   assert.deepEqual(events3, ['commit', 'release']);
   assert.equal(root3b.style.getPropertyValue('backdrop-filter'), '');
@@ -645,36 +800,7 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
 });
 
 test('MaterialSurface rolls back leaked provider paint styles on throwing/incomplete release and avoids poisoning host baseline on provider switch', (t) => {
-  mockResizeObserver(t);
-  const slot = {
-    version: 2,
-    shape: { kind: 'rounded-rect', geometry: 'style' },
-    source: { kind: 'in-app-backdrop' },
-    fallback: { fill: 'style', foreground: 'style' },
-  };
-  const candidate = {
-    intent: 'liquid-glass',
-    variant: 'regular',
-    tint: 'style-fill',
-  };
-  const providerFacts = {
-    backend: 'self-optical',
-    profile: 'glass-v1',
-    ready: true,
-    sourceKind: 'in-app-backdrop',
-    staticSupported: true,
-    pressDeformationSupported: false,
-    variants: ['regular'],
-    styleTintVariants: ['regular'],
-    tones: [],
-    maxSurfacePixels: 1_000_000,
-  };
-  const sourceFacts = () => ({
-    kind: 'in-app-backdrop',
-    current: true,
-    sameScope: true,
-    excludesOwnOutput: true,
-  });
+  const { palette, slot, candidate, providerFacts, sourceFacts } = materialInputs(t);
 
   // Case 1: fallback (reducedTransparency -> reduce) and teardown when provider.release() throws
   // before clearing backdrop-filter / background-image must restore host paint baseline.
@@ -692,6 +818,7 @@ test('MaterialSurface rolls back leaked provider paint styles on throwing/incomp
     },
   };
   const leakyProvider = {
+    palette,
     facts: providerFacts,
     sourceFacts,
     commit({ root }) {
@@ -718,8 +845,7 @@ test('MaterialSurface rolls back leaked provider paint styles on throwing/incomp
     prefs,
     leakyProvider
   );
-  geometry1.publish(1);
-  geometry1.commit(1);
+  commitMaterial(geometry1, surface1, 1);
   assert.equal(samples1.at(-1)?.decision, 'eligible');
   assert.equal(root1.style.getPropertyValue('backdrop-filter'), 'blur(8px)');
   assert.equal(root1.style.getPropertyValue('background-image'), 'linear-gradient(#fff, #eee)');
@@ -748,6 +874,7 @@ test('MaterialSurface rolls back leaked provider paint styles on throwing/incomp
     () => {},
     prefs,
     {
+      palette,
       facts: providerFacts,
       sourceFacts,
       commit({ root }) {
@@ -759,8 +886,7 @@ test('MaterialSurface rolls back leaked provider paint styles on throwing/incomp
       },
     }
   );
-  geometry2.publish(1);
-  geometry2.commit(1);
+  commitMaterial(geometry2, surface2, 1);
   // External host edits background-image; backdrop-filter remains provider-owned.
   root2.style.setProperty('background-image', 'url(/host.png)');
   ac2.abort();
@@ -775,6 +901,7 @@ test('MaterialSurface rolls back leaked provider paint styles on throwing/incomp
   const ac3 = new AbortController();
   const samples3 = [];
   const healthyProviderB = {
+    palette,
     facts: providerFacts,
     sourceFacts,
     commit({ root }) {
@@ -795,8 +922,7 @@ test('MaterialSurface rolls back leaked provider paint styles on throwing/incomp
     prefs,
     leakyProvider
   );
-  geometry3.publish(1);
-  geometry3.commit(1);
+  commitMaterial(geometry3, surface3, 1);
   assert.equal(samples3.at(-1)?.decision, 'eligible');
 
   surface3.update(prefs, healthyProviderB);
@@ -805,8 +931,7 @@ test('MaterialSurface rolls back leaked provider paint styles on throwing/incomp
   assert.equal(root3.style.getPropertyValue('background-image'), '');
 
   // Second sync must NOT misclassify providerA's old blur(8px) as competing host backdrop paint.
-  geometry3.publish(2);
-  geometry3.commit(2);
+  commitMaterial(geometry3, surface3, 2);
   assert.equal(samples3.at(-1)?.decision, 'eligible');
   assert.equal(root3.style.getPropertyValue('backdrop-filter'), 'blur(12px)');
 

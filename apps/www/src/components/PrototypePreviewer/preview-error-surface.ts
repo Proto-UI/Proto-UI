@@ -1,12 +1,11 @@
 /**
  * Canonical markers and detection for the preview error surface.
  *
- * Three renderers report a failed preview:
+ * Two renderers report a failed preview:
  *
- * - the generic previewer (`previewer-client.ts`), which additionally marks
+ * - the previewer (`previewer-client.ts`), which additionally marks
  *   the failure kind so a recovery control can be offered for a failed lazy
  *   chunk;
- * - the projected previewer (`projected-previewer-client.ts`);
  * - the bootstrap fallback (`previewer-bootstrap.ts`).
  *
  * The demo matrix and the browser harness recognize a failed preview by

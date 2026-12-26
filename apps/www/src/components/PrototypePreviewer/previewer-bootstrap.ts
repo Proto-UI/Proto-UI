@@ -1,5 +1,4 @@
 import type { RuntimeId } from './runtimes/ids';
-import type { ProjectionComponentId, ProjectionFamilyId } from './projection-families';
 import { PREVIEW_ERROR_MARKER } from './preview-error-surface';
 import { previewerStartupTask } from './previewer-startup-task';
 import {
@@ -7,7 +6,8 @@ import {
   hasPendingDocsHeaderPreparation,
 } from '../docs-header-preparation';
 type PreviewerRoot = HTMLElement & { __previewer__?: { destroy(): unknown } };
-type Client = typeof import('./previewer-client');
+type ClientModule = typeof import('./previewer-client');
+type Client = Pick<ClientModule, 'initPreviewer'> & Partial<Pick<ClientModule, 'preloadPreviewer'>>;
 const importPreviewerClient = () => import('./previewer-client');
 type Matrix = HTMLElement & {
   warmDemoModules?: () => Promise<{ delivered: number; registered: number } | null>;
@@ -23,7 +23,7 @@ const documents = new WeakMap<Document, () => void>();
  * to own its runtime generations; removal and Astro swaps revoke both scopes. */
 export function initPreviewerBootstrap(
   document: Document,
-  loadClient: () => Promise<Pick<Client, 'initPreviewer'>> = importPreviewerClient
+  loadClient: () => Promise<Client> = importPreviewerClient
 ): () => void {
   const existing = documents.get(document);
   if (existing) return existing;
@@ -35,7 +35,7 @@ export function initPreviewerBootstrap(
   const nonDocumentRoots = new Set<PreviewerRoot>();
   let disposed = false;
   let matrix: Matrix | null = null;
-  let matrixClient: Pick<Client, 'initPreviewer'> | undefined;
+  let matrixClient: Client | undefined;
   let intersection: IntersectionObserver | undefined;
   // One eager init per macrotask. A background postTask per matrix cell never
   // drains inside the Shadow split budgets, and running every init in one turn
@@ -111,11 +111,26 @@ export function initPreviewerBootstrap(
         ? matrix.warmDemoModules
         : undefined;
     try {
+      const signal = entry.owner.signal;
+      const demoId = root.dataset.demoId;
+      // Start the recipe alongside the client. Only the live generation owns
+      // errors and UI, including reload recovery for a rejected chunk.
+      const recipe =
+        loadClient === importPreviewerClient && demoId && !matrixOwner
+          ? import('./demo-modules').then(({ loadDemo }) =>
+              signal.aborted ? undefined : loadDemo(demoId)
+            )
+          : undefined;
+      void recipe?.catch(() => {});
       let client = matrixOwner ? matrixClient : undefined;
       // Keep an independent browser task for each warmed previewer so a
       // preference change or Astro swap can run between initializations.
       if (client) await previewerStartupTask(root, entry.owner.signal, 'user-visible');
       else client = await loadClient();
+      if (signal.aborted || !root.isConnected || !panelVisible(root)) return;
+      if (!matrixOwner && 'preloadPreviewer' in client) {
+        client.preloadPreviewer?.(root, signal, recipe);
+      }
       const { initPreviewer } = client;
       if (root.dataset.lazy !== 'true') {
         if (hasPendingDocsHeaderPreparation(document)) {
@@ -158,13 +173,6 @@ export function initPreviewerBootstrap(
         runtimeList: root.dataset.runtimes
           ? JSON.parse(root.dataset.runtimes)
           : ['wc', 'react', 'vue', 'vue2'],
-        projectionFamilyId: (root.dataset.projectionFamily || undefined) as
-          | ProjectionFamilyId
-          | undefined,
-        projectionComponentId: (root.dataset.projectionComponent || undefined) as
-          | ProjectionComponentId
-          | undefined,
-        projectionToolbar: root.dataset.projectionToolbar !== 'false',
       });
       if (
         matrixOwner &&
@@ -240,9 +248,13 @@ export function initPreviewerBootstrap(
       '.proto-previewer[data-previewer-id]'
     )) {
       if (pending.has(root) || root.dataset.inited === '1') continue;
+      // The first default example starts immediately. Subsequent examples
+      // share the lazy observer but still publish one eager root per turn.
+      const waitForViewport =
+        root.dataset.lazy === 'true' || (root.dataset.lazy === 'auto' && pending.size > 0);
       const entry: PendingPreview = {
         owner: new AbortController(),
-        ready: root.dataset.lazy !== 'true' || typeof view.IntersectionObserver === 'undefined',
+        ready: !waitForViewport || typeof view.IntersectionObserver === 'undefined',
       };
       pending.set(root, entry);
       if (entry.ready) {

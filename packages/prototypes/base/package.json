@@ -198,6 +198,12 @@
       "import": "./dist/tooltip/content.proto.js",
       "default": "./dist/tooltip/content.proto.js"
     },
+    "./tooltip/trigger/proto": {
+      "proto": "./src/tooltip/trigger.proto.ts",
+      "types": "./dist/tooltip/trigger.proto.d.ts",
+      "import": "./dist/tooltip/trigger.proto.js",
+      "default": "./dist/tooltip/trigger.proto.js"
+    },
     "./select": {
       "proto": "./src/select/index.ts",
       "types": "./dist/select/index.d.ts",
@@ -804,11 +810,35 @@
       "import": "./dist/input-otp/index.js",
       "default": "./dist/input-otp/index.js"
     },
+    "./checkbox-group/all/proto": {
+      "proto": "./src/checkbox-group/all.proto.ts",
+      "types": "./dist/checkbox-group/all.proto.d.ts",
+      "import": "./dist/checkbox-group/all.proto.js",
+      "default": "./dist/checkbox-group/all.proto.js"
+    },
+    "./checkbox-group/item/proto": {
+      "proto": "./src/checkbox-group/item.proto.ts",
+      "types": "./dist/checkbox-group/item.proto.d.ts",
+      "import": "./dist/checkbox-group/item.proto.js",
+      "default": "./dist/checkbox-group/item.proto.js"
+    },
     "./field/description/proto": {
       "proto": "./src/field/description.proto.ts",
       "types": "./dist/field/description.proto.d.ts",
       "import": "./dist/field/description.proto.js",
       "default": "./dist/field/description.proto.js"
+    },
+    "./field/error/proto": {
+      "proto": "./src/field/error.proto.ts",
+      "types": "./dist/field/error.proto.d.ts",
+      "import": "./dist/field/error.proto.js",
+      "default": "./dist/field/error.proto.js"
+    },
+    "./field/validity/proto": {
+      "proto": "./src/field/validity.proto.ts",
+      "types": "./dist/field/validity.proto.d.ts",
+      "import": "./dist/field/validity.proto.js",
+      "default": "./dist/field/validity.proto.js"
     },
     "./form/reset/proto": {
       "proto": "./src/form/reset.proto.ts",
@@ -821,6 +851,18 @@
       "types": "./dist/form/submit.proto.d.ts",
       "import": "./dist/form/submit.proto.js",
       "default": "./dist/form/submit.proto.js"
+    },
+    "./number-field/decrement/proto": {
+      "proto": "./src/number-field/decrement.proto.ts",
+      "types": "./dist/number-field/decrement.proto.d.ts",
+      "import": "./dist/number-field/decrement.proto.js",
+      "default": "./dist/number-field/decrement.proto.js"
+    },
+    "./number-field/increment/proto": {
+      "proto": "./src/number-field/increment.proto.ts",
+      "types": "./dist/number-field/increment.proto.d.ts",
+      "import": "./dist/number-field/increment.proto.js",
+      "default": "./dist/number-field/increment.proto.js"
     },
     "./radio-group/indicator/proto": {
       "proto": "./src/radio-group/indicator.proto.ts",
@@ -1028,6 +1070,7 @@
     "src/carousel/previous.proto.ts",
     "src/carousel/types.ts",
     "src/checkbox-group/all.proto.ts",
+    "src/checkbox-group/authoring.ts",
     "src/checkbox-group/index.ts",
     "src/checkbox-group/item-setup.ts",
     "src/checkbox-group/item.proto.ts",
@@ -1200,6 +1243,7 @@
     "src/native-file-input/root.proto.ts",
     "src/native-file-input/types.ts",
     "src/navigation-menu/index.ts",
+    "src/number-field/authoring.ts",
     "src/number-field/control.proto.ts",
     "src/number-field/decrement.proto.ts",
     "src/number-field/format.ts",

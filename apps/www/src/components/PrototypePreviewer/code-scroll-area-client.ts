@@ -1,9 +1,48 @@
+import { observePreviewerRemoval } from './previewer-removal';
 import { getPreviewWcName } from './wc-name';
 
 const parts = ['root', 'viewport', 'scrollbar', 'thumb'] as const;
 const names = parts.map((part) => `shadcn-scroll-area-${part}`);
 
-export async function enhanceCodeScrollArea(shell: HTMLElement): Promise<void> {
+/** Native scrolling works immediately, including in hidden source tabs. Only
+ * adopt a visible scrollport and retire pending work with its document. */
+export async function enhanceVisibleCodeScrollArea(shell: HTMLElement): Promise<void> {
+  const doc = shell.ownerDocument;
+  const view = doc.defaultView;
+  const target = shell.querySelector<HTMLElement>('[data-code-scroll-root]');
+  if (!target || !shell.isConnected || target.hasAttribute('data-code-scroll-ready')) return;
+  if (!view?.IntersectionObserver) return enhanceCodeScrollArea(shell);
+  const owner = new AbortController();
+  const cancel = () => owner.abort();
+  const release = observePreviewerRemoval(doc.body, shell, () => {
+    if (!shell.isConnected) cancel();
+  });
+  doc.addEventListener('astro:before-swap', cancel, { once: true });
+  try {
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        observer.disconnect();
+        owner.signal.removeEventListener('abort', finish);
+        resolve();
+      };
+      const observer = new view.IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) finish();
+      });
+      owner.signal.addEventListener('abort', finish, { once: true });
+      observer.observe(target);
+    });
+    if (!owner.signal.aborted && shell.isConnected)
+      await enhanceCodeScrollArea(shell, owner.signal);
+  } finally {
+    release();
+    doc.removeEventListener('astro:before-swap', cancel);
+  }
+}
+
+export async function enhanceCodeScrollArea(
+  shell: HTMLElement,
+  signal?: AbortSignal
+): Promise<void> {
   const container = shell.querySelector<HTMLElement>('[data-code-scroll-root]');
   const content = container?.querySelector<HTMLElement>('[data-code-content]');
   if (!container || !content || container.hasAttribute('data-code-scroll-ready')) return;
@@ -19,8 +58,10 @@ export async function enhanceCodeScrollArea(shell: HTMLElement): Promise<void> {
     import('./registry'),
     import('./wc-adapter'),
   ]);
+  if (signal?.aborted) return;
   await loadPrototypes(names);
-  if (!content.isConnected || container.hasAttribute('data-code-scroll-ready')) return;
+  if (signal?.aborted || !content.isConnected || container.hasAttribute('data-code-scroll-ready'))
+    return;
 
   const doc = shell.ownerDocument;
   const selection = doc.getSelection();
