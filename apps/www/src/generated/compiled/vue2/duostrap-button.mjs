@@ -2,8 +2,8 @@
 // packages/prototypes/duostrap/src/button/button.proto.ts
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
-import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";import{hasVueProp,prevProp,readBool,readCallback,readFallbackBool,
-readFallbackEnum,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const Vue=runtime;function preventDefault(focused_2,disabled_3,event){
+import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";import{prevProp,readBool,readCallback,readFallbackBool,
+readFallbackEnum,retainInputs,vue2Inputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const Vue=runtime;function preventDefault(focused_2,disabled_3,event){
 return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map([["default",[17,18,19,20]],["large",[21,22,23,24]],["small",[25,26,27,
 28]],["mini",[29,30,31,28]]]),$tokens=["select-none","inline-flex","shrink-0","items-center","justify-center","border","font-normal",
 "leading-[20px]","cursor-pointer","transition-none","transition-[background-position]","duration-100","ease-linear","h-auto","min-h-\
@@ -26,39 +26,40 @@ _none_0_0_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0
 ing-offset-2","ring-offset-background","opacity-65","pointer-events-none","cursor-default"],$groups=[0,1,2,3,4,5,6,7,8,9,9,10,11,12,
 13,14,15,16,17,18,19,16,17,19,18,16,17,19,18,16,17,19,20,21,22,21,22,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,
 23,23,23,23,23,23,23,20,22,23,20,23,23,24,25,26,27,28,29,30,31,32,33,8],DuostrapButtonKey=Symbol(),readDuostrapButtonOwner=vm=>vm[DuostrapButtonKey];
-return Vue.extend({name:"DuostrapButton",props:{disabled:{type:null,default:!1},variant:{type:null,default:void 0},size:{type:null,default:void 0},
-colorContext:{type:null,default:void 0},wrap:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},styleProjection:{
-type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},data(){const $vm=this,$readInputs=retainInputs($prev=>({disabled:$vm.
-disabled===void 0?!1:readBool($vm.disabled,"DuostrapButton.disabled"),variant:readFallbackEnum(hasVueProp($vm.$options.propsData,"va\
-riant"),$vm.variant,prevProp($prev,"variant"),"default",["default","primary","warning","danger","success","info","inverse"]),size:readFallbackEnum(
-hasVueProp($vm.$options.propsData,"size"),$vm.size,prevProp($prev,"size"),"default",["default","large","small","mini"]),colorContext:readFallbackEnum(
-hasVueProp($vm.$options.propsData,"colorContext","color-context"),$vm.colorContext,prevProp($prev,"colorContext"),"default",["defaul\
-t","navbar"]),wrap:readFallbackBool(hasVueProp($vm.$options.propsData,"wrap"),$vm.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:$vm.
-puiTriggerParent})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,focusVisible=!1,disabled=$initialInputs.
-disabled,hovered=!1,pressed=!1,stateCell=Vue.observable({value:Object.freeze({"st_focused:10":focused,"st_focusVisible:11":focusVisible})}),
-stateCell_2=Vue.observable({value:Object.freeze({"st_disabled:3":disabled,"st_hovered:7":hovered,"st_pressed:15":pressed})}),$triggerRoute=new TriggerRoute,
-$focusTarget=createFocusTarget();function clearTransientInteraction($dispatch=dispatchAction){return $dispatch($owner,()=>{let hovered_2=stateCell_2.
-value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_di\
-sabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function syncDisabled(){return dispatchAction(
-$owner,$inputs=>{let disabled_3=stateCell_2.value["st_disabled:3"],hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.
-value["st_pressed:15"];const nextDisabled=$inputs.disabled;disabled_3=nextDisabled,nextDisabled&&(hovered_2=!1,pressed_2=!1),stateCell_2.
-value=Object.freeze({"st_disabled:3":disabled_3,"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function activate(){return dispatchAction(
-$owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"],pendingEffect;if(!stateCell_2.value["st_disabled:3"])return pressed_2=!1,
-pendingEffect=[],stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":stateCell_2.value["\
-st_hovered:7"],"st_pressed:15":pressed_2}),sendSignals($owner,pendingEffect===void 0?void 0:()=>{$vm.$emit("click")})})}function preventSpace(){
-return dispatchAction($owner,()=>{})}function pointerEnter(){return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_h\
-overed:7"];stateCell_2.value["st_disabled:3"]||(hovered_2=!0),stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st\
-_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":stateCell_2.value["st_pressed:15"]})})}function pointerLeave(){return dispatchAction(
-$owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.
-value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function pointerCancel(){
-return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=
+return Vue.extend({name:"DuostrapButton",props:{disabled:{type:null,default:!1},variant:null,size:null,colorContext:null,wrap:null,puiTriggerParent:{
+type:null,default:void 0},styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},data(){const $vm=this,
+$frame=vue2Inputs(Vue,$vm,"disabled","variant","size","colorContext","wrap","puiTriggerParent","styleProjection","instanceAssociatio\
+ns"),$readInputs=retainInputs($prev=>({disabled:$frame.value.disabled===void 0?!1:readBool($frame.value.disabled,"DuostrapButton.dis\
+abled"),variant:readFallbackEnum($frame.has("variant"),$frame.value.variant,prevProp($prev,"variant"),"default",["default","primary",
+"warning","danger","success","info","inverse"]),size:readFallbackEnum($frame.has("size"),$frame.value.size,prevProp($prev,"size"),"d\
+efault",["default","large","small","mini"]),colorContext:readFallbackEnum($frame.has("colorContext"),$frame.value.colorContext,prevProp(
+$prev,"colorContext"),"default",["default","navbar"]),wrap:readFallbackBool($frame.has("wrap"),$frame.value.wrap,prevProp($prev,"wra\
+p"),!1),puiTriggerParent:$frame.value.puiTriggerParent})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,
+focusVisible=!1,disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=Vue.observable({value:Object.freeze({"st_focused:10":focused,
+"st_focusVisible:11":focusVisible})}),stateCell_2=Vue.observable({value:Object.freeze({"st_disabled:3":disabled,"st_hovered:7":hovered,
+"st_pressed:15":pressed})}),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget();function clearTransientInteraction($dispatch=dispatchAction){
+return $dispatch($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=
 !1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pre\
-ssed:15":pressed_2})})}function pointerDown(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];stateCell_2.
-value["st_disabled:3"]||(pressed_2=!0),stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hover\
-ed:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2})})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.
-value["st_pressed:15"];pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:\
-7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2})})}function publishFocus(value0,value1){return $owner.active()?(readBool(
-value0,"DuostrapButton.publishFocus.value0"),readBool(value1,"DuostrapButton.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.
+ssed:15":pressed_2})})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=stateCell_2.value["st_disabled:\
+3"],hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];const nextDisabled=$inputs.disabled;disabled_3=
+nextDisabled,nextDisabled&&(hovered_2=!1,pressed_2=!1),stateCell_2.value=Object.freeze({"st_disabled:3":disabled_3,"st_hovered:7":hovered_2,
+"st_pressed:15":pressed_2})})}function activate(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"],
+pendingEffect;if(!stateCell_2.value["st_disabled:3"])return pressed_2=!1,pendingEffect=[],stateCell_2.value=Object.freeze({"st_disab\
+led:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2}),sendSignals($owner,
+pendingEffect===void 0?void 0:()=>{$vm.$emit("click")})})}function preventSpace(){return dispatchAction($owner,()=>{})}function pointerEnter(){
+return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"];stateCell_2.value["st_disabled:3"]||(hovered_2=!0),
+stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":stateCell_2.
+value["st_pressed:15"]})})}function pointerLeave(){return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],
+pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.
+value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function pointerCancel(){return dispatchAction($owner,
+()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.
+value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function pointerDown(){
+return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];stateCell_2.value["st_disabled:3"]||(pressed_2=!0),
+stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":stateCell_2.value["st_hovered:7"],
+"st_pressed:15":pressed_2})})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];
+pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":stateCell_2.value["s\
+t_hovered:7"],"st_pressed:15":pressed_2})})}function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"DuostrapBu\
+tton.publishFocus.value0"),readBool(value1,"DuostrapButton.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.
 value["st_focused:10"],focusVisible_2=stateCell.value["st_focusVisible:11"];focused_2=value0,focusVisible_2=value1,stateCell.value=Object.
 freeze({"st_focused:10":focused_2,"st_focusVisible:11":focusVisible_2})})):disposed}const $labelParticipant=createLabelParticipant(),
 $viewEpoch=bindViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,
@@ -112,17 +113,17 @@ value["st_disabled:3"]&&$t.push(65),$renderInputs.colorContext==="default"&&stat
 value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])?$t.push(70,68):stateCell_2.value["st_p\
 ressed:15"]&&$t.push(69)),stateCell.value["st_focusVisible:11"]&&$t.push(71,72,73,74)),stateCell_2.value["st_disabled:3"]&&$t.push(79,
 80,81,68);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{class:[...$merged.values()].
-join(" "),style:readCallback($vm.styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.value["st_d\
-isabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_focu\
-sVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),attrs:{tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-\
-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"}},[...$vm.$slots.default??[]])},handle:Object.
+join(" "),style:readCallback($frame.value.styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.value["\
+st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_\
+focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),attrs:{tabindex:String($renderInputs.disabled?-1:0),role:"button","a\
+ria-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"}},[...$vm.$slots.default??[]])},handle:Object.
 freeze({get disabled(){return $owner.read(),stateCell_2.value["st_disabled:3"]},get hovered(){return $owner.read(),stateCell_2.value["\
 st_hovered:7"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.read(),stateCell.
 value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:15"]},focusSelf(options){$focusTarget.
 focusSelf(options)}}),created(){$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{$before.disabled!==
-$after.disabled&&observeCallback(syncDisabled())}))),$vm.$watch(()=>[$vm.instanceAssociations,$vm.instanceAssociations?.controlLabel],
-()=>$labelParticipant.update($vm.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el),observeNativeAction(syncDisabled())},
-activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.release()}}}}),
-{}},render(h){return readDuostrapButtonOwner(this).render(h)},computed:{handle(){return readDuostrapButtonOwner(this).handle}},created(){
-readDuostrapButtonOwner(this).created()},mounted(){readDuostrapButtonOwner(this).mounted()},activated(){readDuostrapButtonOwner(this).
-activated()},deactivated(){readDuostrapButtonOwner(this).deactivated()},beforeDestroy(){readDuostrapButtonOwner(this).beforeDestroy()}})}export{bind as default};
+$after.disabled&&observeCallback(syncDisabled())}))),$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.value.instanceAssociations?.
+controlLabel],()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el),observeNativeAction(
+syncDisabled())},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.
+release()}}}}),{}},render(h){return readDuostrapButtonOwner(this).render(h)},computed:{handle(){return readDuostrapButtonOwner(this).
+handle}},created(){readDuostrapButtonOwner(this).created()},mounted(){readDuostrapButtonOwner(this).mounted()},activated(){readDuostrapButtonOwner(
+this).activated()},deactivated(){readDuostrapButtonOwner(this).deactivated()},beforeDestroy(){readDuostrapButtonOwner(this).beforeDestroy()}})}export{bind as default};

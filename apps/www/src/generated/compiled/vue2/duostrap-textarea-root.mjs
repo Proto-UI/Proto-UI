@@ -3,41 +3,38 @@
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createAccessiblePartRelations}from"@proto.ui/compiler/support/anatomy";import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";
 import{bindViewEpoch}from"@proto.ui/compiler/support/elements";import{createTextControl}from"@proto.ui/compiler/support/native-controls";
-import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{hasVueProp,omittedInput,ownMember,presentInput,
-prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,readFallbackText,readNumber,readObject,
-readText,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const Vue=runtime;function sameData0(a,b){return a.
-kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){return(o=>{switch(readEnum(ownMember(
-o,"kind",$o),["none","some"],$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readText(
-ownMember(o,"value",$o),$o+".value")})}})(readObject($v,$o))}function readData6($v,$o){return(o=>Object.freeze({direction:readText(ownMember(
-o,"direction",$o),$o+".direction"),end:readNumber(ownMember(o,"end",$o),$o+".end"),start:readNumber(ownMember(o,"start",$o),$o+".sta\
-rt")}))(readObject($v,$o))}function readData8($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"non\
-e":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readData6(ownMember(o,"value",$o),$o+".val\
-ue")})}})(readObject($v,$o))}function readData9($v,$o){return(o=>Object.freeze({composing:readBool(ownMember(o,"composing",$o),$o+".\
-composing"),data:readData3(ownMember(o,"data",$o),$o+".data"),inputType:readData3(ownMember(o,"inputType",$o),$o+".inputType"),selection:readData8(
+import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{omittedInput,ownMember,presentInput,prevProp,
+readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,readFallbackText,readNumber,readObject,readText,
+retainInputs,vue2Inputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const Vue=runtime;function sameData0(a,b){
+return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){return(o=>{switch(readEnum(
+ownMember(o,"kind",$o),["none","some"],$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"so\
+me",value:readText(ownMember(o,"value",$o),$o+".value")})}})(readObject($v,$o))}function readData6($v,$o){return(o=>Object.freeze({direction:readText(
+ownMember(o,"direction",$o),$o+".direction"),end:readNumber(ownMember(o,"end",$o),$o+".end"),start:readNumber(ownMember(o,"start",$o),
+$o+".start")}))(readObject($v,$o))}function readData8($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"\
+none":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readData6(ownMember(o,"value",$o),$o+".\
+value")})}})(readObject($v,$o))}function readData9($v,$o){return(o=>Object.freeze({composing:readBool(ownMember(o,"composing",$o),$o+
+".composing"),data:readData3(ownMember(o,"data",$o),$o+".data"),inputType:readData3(ownMember(o,"inputType",$o),$o+".inputType"),selection:readData8(
 ownMember(o,"selection",$o),$o+".selection"),type:readText(ownMember(o,"type",$o),$o+".type"),value:readText(ownMember(o,"value",$o),
 $o+".value")}))(readObject($v,$o))}function init___authoring_controlledMode(value_3){return value_3.kind==="present"}function init___authoring_initialValue(value_3,defaultValue_2){
 const controlled=value_3;return controlled.kind==="present"?controlled.value:defaultValue_2}function init_value(value_3,defaultValue_2){
 const controlled=value_3;return controlled.kind==="present"?controlled.value:defaultValue_2}const DuostrapTextareaRootKey=Symbol(),readDuostrapTextareaRootOwner=vm=>vm[DuostrapTextareaRootKey];
-return Vue.extend({name:"DuostrapTextareaRoot",props:{value:{type:String,default:void 0},defaultValue:{type:null,default:void 0},disabled:{
-type:null,default:void 0},readOnly:{type:null,default:void 0},placeholder:{type:null,default:void 0},rows:{type:null,default:void 0},
-required:{type:null,default:void 0},name:{type:null,default:void 0},autoComplete:{type:null,default:void 0},minLength:{type:null,default:void 0},
-maxLength:{type:null,default:void 0},wrap:{type:null,default:void 0},ariaLabel:{type:null,default:void 0},labelledBy:{type:null,default:void 0},
-describedBy:{type:null,default:void 0},styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},data(){
-const $vm=this,$readInputs=retainInputs($prev=>({value:$vm.value===void 0?omittedInput:presentInput(readText($vm.value,"DuostrapText\
-areaRoot.value")),defaultValue:readFallbackText(hasVueProp($vm.$options.propsData,"defaultValue","default-value"),$vm.defaultValue,prevProp(
-$prev,"defaultValue"),""),disabled:readFallbackBool(hasVueProp($vm.$options.propsData,"disabled"),$vm.disabled,prevProp($prev,"disab\
-led"),!1),readOnly:readFallbackBool(hasVueProp($vm.$options.propsData,"readOnly","read-only"),$vm.readOnly,prevProp($prev,"readOnly"),
-!1),placeholder:readFallbackText(hasVueProp($vm.$options.propsData,"placeholder"),$vm.placeholder,prevProp($prev,"placeholder"),""),
-rows:readFallbackNumber(hasVueProp($vm.$options.propsData,"rows"),$vm.rows,prevProp($prev,"rows"),2),required:readFallbackBool(hasVueProp(
-$vm.$options.propsData,"required"),$vm.required,prevProp($prev,"required"),!1),name:readFallbackText(hasVueProp($vm.$options.propsData,
-"name"),$vm.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(hasVueProp($vm.$options.propsData,"autoComplete","auto-com\
-plete"),$vm.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackNumber(hasVueProp($vm.$options.propsData,"minLengt\
-h","min-length"),$vm.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackNumber(hasVueProp($vm.$options.propsData,"maxLe\
-ngth","max-length"),$vm.maxLength,prevProp($prev,"maxLength"),-1),wrap:readFallbackEnum(hasVueProp($vm.$options.propsData,"wrap"),$vm.
-wrap,prevProp($prev,"wrap"),"soft",["soft","hard"]),ariaLabel:readFallbackText(hasVueProp($vm.$options.propsData,"ariaLabel","aria-l\
-abel"),$vm.ariaLabel,prevProp($prev,"ariaLabel"),""),labelledBy:readFallbackText(hasVueProp($vm.$options.propsData,"labelledBy","lab\
-elled-by"),$vm.labelledBy,prevProp($prev,"labelledBy"),""),describedBy:readFallbackText(hasVueProp($vm.$options.propsData,"described\
-By","described-by"),$vm.describedBy,prevProp($prev,"describedBy"),"")})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),
+return Vue.extend({name:"DuostrapTextareaRoot",props:{value:{type:String,default:void 0},defaultValue:null,disabled:null,readOnly:null,
+placeholder:null,rows:null,required:null,name:null,autoComplete:null,minLength:null,maxLength:null,wrap:null,ariaLabel:null,labelledBy:null,
+describedBy:null,styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},data(){const $vm=this,$frame=vue2Inputs(
+Vue,$vm,"value","defaultValue","disabled","readOnly","placeholder","rows","required","name","autoComplete","minLength","maxLength","\
+wrap","ariaLabel","labelledBy","describedBy","styleProjection","instanceAssociations"),$readInputs=retainInputs($prev=>({value:$frame.
+value.value===void 0?omittedInput:presentInput(readText($frame.value.value,"DuostrapTextareaRoot.value")),defaultValue:readFallbackText(
+$frame.has("defaultValue"),$frame.value.defaultValue,prevProp($prev,"defaultValue"),""),disabled:readFallbackBool($frame.has("disabl\
+ed"),$frame.value.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool($frame.has("readOnly"),$frame.value.readOnly,prevProp(
+$prev,"readOnly"),!1),placeholder:readFallbackText($frame.has("placeholder"),$frame.value.placeholder,prevProp($prev,"placeholder"),
+""),rows:readFallbackNumber($frame.has("rows"),$frame.value.rows,prevProp($prev,"rows"),2),required:readFallbackBool($frame.has("req\
+uired"),$frame.value.required,prevProp($prev,"required"),!1),name:readFallbackText($frame.has("name"),$frame.value.name,prevProp($prev,
+"name"),""),autoComplete:readFallbackText($frame.has("autoComplete"),$frame.value.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackNumber(
+$frame.has("minLength"),$frame.value.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackNumber($frame.has("maxLength"),
+$frame.value.maxLength,prevProp($prev,"maxLength"),-1),wrap:readFallbackEnum($frame.has("wrap"),$frame.value.wrap,prevProp($prev,"wr\
+ap"),"soft",["soft","hard"]),ariaLabel:readFallbackText($frame.has("ariaLabel"),$frame.value.ariaLabel,prevProp($prev,"ariaLabel"),""),
+labelledBy:readFallbackText($frame.has("labelledBy"),$frame.value.labelledBy,prevProp($prev,"labelledBy"),""),describedBy:readFallbackText(
+$frame.has("describedBy"),$frame.value.describedBy,prevProp($prev,"describedBy"),"")})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),
 focused=!1,focusVisible=!1,__authoring_controlledMode=init___authoring_controlledMode($initialInputs.value),__authoring_initialValue=init___authoring_initialValue(
 $initialInputs.value,$initialInputs.defaultValue),value=init_value($initialInputs.value,$initialInputs.defaultValue),disabled=$initialInputs.
 disabled,readOnly=$initialInputs.readOnly,composing=!1,stateCell=Vue.observable({value:Object.freeze({"st_focused:15":focused,"st_fo\
@@ -84,12 +81,12 @@ ont-normal","leading-[20px]","text-[#555]","placeholder:text-muted-foreground","
 %)]","outline-none","transition-[border,box-shadow]","duration-200","ease-linear","h-auto","min-h-16","resize-y",...stateCell.value["\
 st_focused:15"]?["border-[rgb(82_168_236/80%)]","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"]:[],...stateCell.
 value["st_focusVisible:16"]?["forced-colors-focus-outline"]:[],...stateCell_2.value["st_disabled:9"]||stateCell_2.value["st_readOnly\
-:11"]?["bg-[#eee]","cursor-not-allowed"]:[]]).tokens.join(" "),style:readCallback($vm.styleProjection,"DuostrapTextareaRoot.stylePro\
-jection")?.(Object.freeze({value:stateCell_2.value["st_value:6"],disabled:stateCell_2.value["st_disabled:9"],readOnly:stateCell_2.value["\
-st_readOnly:11"],composing:stateCell_2.value["st_composing:13"],focused:stateCell.value["st_focused:15"],focusVisible:stateCell.value["\
-st_focusVisible:16"]})),attrs:{tabindex:String(stateCell_2.value["st_disabled:9"]?-1:0),role:"textbox","aria-label":$renderInputs.ariaLabel||
-void 0,"aria-disabled":stateCell_2.value["st_disabled:9"]?"true":"false","aria-readonly":stateCell_2.value["st_readOnly:11"]?"true":
-"false"}},[])},handle:Object.freeze({get value(){return $owner.read(),stateCell_2.value["st_value:6"]},get disabled(){return $owner.
+:11"]?["bg-[#eee]","cursor-not-allowed"]:[]]).tokens.join(" "),style:readCallback($frame.value.styleProjection,"DuostrapTextareaRoot\
+.styleProjection")?.(Object.freeze({value:stateCell_2.value["st_value:6"],disabled:stateCell_2.value["st_disabled:9"],readOnly:stateCell_2.
+value["st_readOnly:11"],composing:stateCell_2.value["st_composing:13"],focused:stateCell.value["st_focused:15"],focusVisible:stateCell.
+value["st_focusVisible:16"]})),attrs:{tabindex:String(stateCell_2.value["st_disabled:9"]?-1:0),role:"textbox","aria-label":$renderInputs.
+ariaLabel||void 0,"aria-disabled":stateCell_2.value["st_disabled:9"]?"true":"false","aria-readonly":stateCell_2.value["st_readOnly:1\
+1"]?"true":"false"}},[])},handle:Object.freeze({get value(){return $owner.read(),stateCell_2.value["st_value:6"]},get disabled(){return $owner.
 read(),stateCell_2.value["st_disabled:9"]},get readOnly(){return $owner.read(),stateCell_2.value["st_readOnly:11"]},get composing(){
 return $owner.read(),stateCell_2.value["st_composing:13"]},get focused(){return $owner.read(),stateCell.value["st_focused:15"]},get focusVisible(){
 return $owner.read(),stateCell.value["st_focusVisible:16"]},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):
@@ -101,10 +98,10 @@ defaultValue,disabled:stateCell_2.value["st_disabled:9"],readOnly:stateCell_2.va
 required:$inputs.required,name:$inputs.name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,
 rows:$inputs.rows,wrap:$inputs.wrap})},{immediate:!0}),$vm.$watch(()=>[$owner.read().labelledBy,$owner.read().describedBy],()=>$partRelations.
 sync(void 0,[{kind:"id",attribute:"aria-labelledby",targetId:$owner.read().labelledBy,mode:"append"},{kind:"id",attribute:"aria-desc\
-ribedby",targetId:$owner.read().describedBy,mode:"append"}]),{immediate:!0}),$vm.$watch(()=>[$vm.instanceAssociations,$vm.instanceAssociations?.
-controlLabel],()=>$labelParticipant.update($vm.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el),observeNativeAction(
-syncProps())},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.release()}}}}),
-{}},render(h){return readDuostrapTextareaRootOwner(this).render(h)},computed:{handle(){return readDuostrapTextareaRootOwner(this).handle}},
-created(){readDuostrapTextareaRootOwner(this).created()},mounted(){readDuostrapTextareaRootOwner(this).mounted()},activated(){readDuostrapTextareaRootOwner(
-this).activated()},deactivated(){readDuostrapTextareaRootOwner(this).deactivated()},beforeDestroy(){readDuostrapTextareaRootOwner(this).
-beforeDestroy()}})}export{bind as default};
+ribedby",targetId:$owner.read().describedBy,mode:"append"}]),{immediate:!0}),$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.
+value.instanceAssociations?.controlLabel],()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0})},mounted(){
+$viewEpoch($vm.$el),observeNativeAction(syncProps())},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){
+try{$viewEpoch(null)}finally{$owner.release()}}}}),{}},render(h){return readDuostrapTextareaRootOwner(this).render(h)},computed:{handle(){
+return readDuostrapTextareaRootOwner(this).handle}},created(){readDuostrapTextareaRootOwner(this).created()},mounted(){readDuostrapTextareaRootOwner(
+this).mounted()},activated(){readDuostrapTextareaRootOwner(this).activated()},deactivated(){readDuostrapTextareaRootOwner(this).deactivated()},
+beforeDestroy(){readDuostrapTextareaRootOwner(this).beforeDestroy()}})}export{bind as default};
