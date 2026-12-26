@@ -31,32 +31,92 @@ const isSelfContainedModule = (file: ts.SourceFile): boolean =>
           (statement.flags & ts.NodeFlags.GlobalAugmentation) !== 0))
   );
 
+// Store only successful validations, never a Program, checker, symbol or mutable diagnostic.
+const checkedRuntimes = new Set<string>();
+const MAX_CHECKED_RUNTIMES = 16;
+
 /**
- * Semantic diagnostics of the Program without checking the compiler's own declarations again.
- * On their own they are clean under every module option, which `incremental-cache-invalidation.node-test.mjs`
- * proves. Only a missing or replaced compiler file, or another file that declares globals or
- * augments a module, can change that; then the whole Program is checked.
+ * Reuse the runtime pass only for a closed set of disk modules. The prelude is its only
+ * global input. Any augmentation, override of a runtime file, or edge back into authored
+ * code makes the pass depend on this Program and prevents reuse.
  */
-export function semanticDiagnostics(program: ts.Program): readonly ts.Diagnostic[] {
+function runtimeKey(
+  closure: ProtoSourceClosure,
+  runtime: ReadonlyMap<string, ts.SourceFile>
+): string | undefined {
+  if (!closure.complete) return;
+  const imports = [];
+  for (const edge of closure.resolutions) {
+    if (!runtime.has(edge.from)) continue;
+    if (!edge.resolvedPath || !runtime.has(edge.resolvedPath)) return;
+    imports.push(edge);
+  }
+  const inputs = closure.files
+    .filter((file) => runtime.has(file.path))
+    .map((file) => [file.path, file.sha256, runtime.get(file.path)!.impliedNodeFormat]);
+  return sha256(
+    JSON.stringify([closure.configurationHash, inputs, imports, closure.resolutionFiles])
+  );
+}
+
+export interface SourceChecks {
+  sources: readonly ts.SourceFile[];
+  wholeProgram: boolean;
+  runtimeKey?: string;
+}
+
+/** Keep checking the entire Program when global bindings or compiler declarations can change. */
+export function planSourceChecks(program: ts.Program, closure: ProtoSourceClosure): SourceChecks {
   const record = programRecords.get(program)!,
     files = program.getSourceFiles();
-  const settled =
-    record.missing.length === 0 &&
-    files.every((file) => {
-      const prelude = isPreludeDeclaration(file.fileName);
-      return (
-        (prelude || isSelfContainedModule(file)) &&
-        (!(prelude || isTrustedRuntimeImplementationSource(file.fileName)) ||
-          record.files.get(path.resolve(file.fileName))?.sourceKind === 'disk')
-      );
-    });
-  return settled
-    ? ts.sortAndDeduplicateDiagnostics(
-        files
-          .filter((file) => !isPreludeDeclaration(file.fileName))
-          .flatMap((file) => program.getSemanticDiagnostics(file))
-      )
-    : program.getSemanticDiagnostics();
+  const full = { sources: files, wholeProgram: true };
+  if (record.missing.length) return full;
+  const modules: ts.SourceFile[] = [],
+    authored: ts.SourceFile[] = [];
+  const runtime = new Map<string, ts.SourceFile>();
+  for (const file of files) {
+    const prelude = isPreludeDeclaration(file.fileName);
+    if (!prelude) {
+      if (!isSelfContainedModule(file)) return full;
+      modules.push(file);
+      if (!isTrustedRuntimeImplementationSource(file.fileName)) {
+        authored.push(file);
+        continue;
+      }
+    }
+    const name = path.resolve(file.fileName);
+    if (record.files.get(name)?.sourceKind !== 'disk') return full;
+    runtime.set(name, file);
+  }
+  const key = modules.length > authored.length ? runtimeKey(closure, runtime) : undefined;
+  if (key && checkedRuntimes.has(key)) return { sources: authored, wholeProgram: false };
+  return { sources: modules, wholeProgram: false, runtimeKey: key };
+}
+
+export function semanticDiagnostics(
+  program: ts.Program,
+  checks: SourceChecks
+): readonly ts.Diagnostic[] {
+  if (checks.wholeProgram) return program.getSemanticDiagnostics();
+  let key = checks.runtimeKey;
+  const diagnostics = checks.sources.flatMap((file) => {
+    const result = program.getSemanticDiagnostics(file);
+    // Only local runtime diagnostics are suppressed by the reporter. Never memoize a
+    // check that contributed a diagnostic to a different source or to the whole Program.
+    if (
+      key &&
+      isTrustedRuntimeImplementationSource(file.fileName) &&
+      result.some((diag) => diag.file !== file)
+    )
+      key = undefined;
+    return result;
+  });
+  if (key) {
+    checkedRuntimes.add(key);
+    if (checkedRuntimes.size > MAX_CHECKED_RUNTIMES)
+      checkedRuntimes.delete(checkedRuntimes.values().next().value!);
+  }
+  return ts.sortAndDeduplicateDiagnostics(diagnostics);
 }
 
 export function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
