@@ -35,13 +35,16 @@ it('首例真正挂载并绘制前不会启动任何次要模块', async () => {
   expect(load).toHaveBeenCalledTimes(2);
 });
 
-it.each(['pointerdown', 'keydown', 'focusin'])('用户操作 %s 直接放行且不重复初始化', async (event) => {
-  const init = vi.fn();
-  enhanceDocumentation(doc, async () => init);
-  doc.dispatchEvent(new Event(event));
-  preview.dispatchEvent(new CustomEvent('previewer:mounted'));
-  await vi.waitFor(() => expect(init).toHaveBeenCalledOnce());
-});
+it.each(['pointerdown', 'keydown', 'focusin'])(
+  '用户操作 %s 直接放行且不重复初始化',
+  async (event) => {
+    const init = vi.fn();
+    enhanceDocumentation(doc, async () => init);
+    doc.dispatchEvent(new Event(event));
+    preview.dispatchEvent(new CustomEvent('previewer:mounted'));
+    await vi.waitFor(() => expect(init).toHaveBeenCalledOnce());
+  }
+);
 
 it('多个入口只升级一次共享控件，首次交互在事件到达目标前放行', () => {
   const upgrade = vi.fn();

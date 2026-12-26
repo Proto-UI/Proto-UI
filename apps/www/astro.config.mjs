@@ -52,7 +52,11 @@ function websiteManualChunk(id) {
   if (/^apps\/www\/src\/generated\/compiled\/wc\/lucide-[\w-]+-icon\.ts$/u.test(modulePath ?? ''))
     return 'preview-wc-icons';
   // 站点 Select 总是整族同步注册。不要让原型目录的动态入口把它们再次拆散。
-  if (/^packages\/prototypes\/(?:base|brutalist|duostrap|shadcn)\/src\/select\//u.test(modulePath ?? ''))
+  if (
+    /^packages\/prototypes\/(?:base|brutalist|duostrap|shadcn)\/src\/select\//u.test(
+      modulePath ?? ''
+    )
+  )
     return 'site-shadcn-controls';
   // 文档的 Shadcn Tabs 共用同一套 Root、List、Trigger 和 Content。
   if (/^packages\/prototypes\/(?:base|shadcn)\/src\/tabs\//u.test(modulePath ?? ''))
