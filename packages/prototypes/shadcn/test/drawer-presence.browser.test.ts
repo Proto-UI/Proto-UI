@@ -11,21 +11,18 @@ import {
   renderProtoStyleTokenCss,
 } from '../../../cli/src/services/proto-style-css';
 import { collectProtoStyleTokensFromFiles } from '../../../cli/src/services/prototype-style-tokens';
-import { DRAWER_PRESENCE_SOURCE_FILES } from './fixtures/drawer-presence-sources';
+import { drawerPresenceTokens as tokens } from './fixtures/drawer-presence-sources';
 import {
   buildPublicDrawerEntryProbe,
   buildPublicDrawerBoxCss,
 } from './fixtures/drawer-entry-build';
-let browser: Awaited<ReturnType<typeof launchBrowser>>, script: string, tokens: string[];
+let browser: Awaited<ReturnType<typeof launchBrowser>>, script: string;
 const output =
   process.env.PUI_FEATURE_EVIDENCE_DIR ??
   (process.env.PROTO_UI_RUNTIME_EVIDENCE_DIR
     ? path.join(process.env.PROTO_UI_RUNTIME_EVIDENCE_DIR, 'shadcn-drawer-presence')
     : path.join(tmpdir(), 'pui-drawer-presence-evidence'));
 beforeAll(async () => {
-  tokens = (await collectProtoStyleTokensFromFiles(DRAWER_PRESENCE_SOURCE_FILES)).filter(
-    (x): x is string => typeof x === 'string'
-  );
   await mkdir(output, { recursive: true });
   script = (
     await build({
