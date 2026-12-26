@@ -1228,6 +1228,7 @@ export default definePrototype({
   setup(def) {
     const p = def.props.define({
       factor: { type: "number", default: 1 },
+      level: { type: "number", default: 1 },
       alpha: { type: "number", default: 1 },
       period: { type: "number", default: 0.37 },
       ratio: { type: "number", default: 0.34 },
@@ -1235,7 +1236,7 @@ export default definePrototype({
     });
     ${style ? `def.rule({ when: () => true, style: tw("${style}") });` : ''}
     def.view.presence({ mode: "${mode}", present: p.shown, until: "motion" });
-    def.view.motion({ ${size}, response: p.period, damping: p.ratio, opacity: p.alpha${touch ? ', pull: 1, light: 1' : ''} });
+    def.view.motion({ ${size}, response: p.period, damping: p.ratio, opacity: p.alpha${touch ? ', pull: 1, light: p.level' : ''} });
     return view => view.el("div", {}, [view.slot()]);
   },
 });`;
@@ -1268,7 +1269,11 @@ test('Flutter root motion follows the shared spring table, contact and preferenc
   );
   writeFileSync(path.join(env.dir, 'lib/immediate_probe.dart'), immediate);
   const styled = emitFlutter(
-    produce(t, motionSource('scale: p.factor', { style: 'opacity-50 bg-primary' }), 'StyledProbe')
+    produce(
+      t,
+      motionSource('scale: p.factor', { style: 'opacity-50 bg-primary shadow-lg' }),
+      'StyledProbe'
+    )
   );
   writeFileSync(path.join(env.dir, 'lib/styled_probe.dart'), styled);
   const fade = motionSource('scale: p.factor', { style: 'opacity-50', touch: false });
@@ -1379,13 +1384,53 @@ void main() {
     }
   });
 
+  testWidgets('opaque light leaves the theme shadow intact and reaches inside the padding', (t) async {
+    final boundary = GlobalKey();
+    const fill = Color(0xff000000);
+    const shadow = BoxShadow(color: Color(0xff00ff00), offset: Offset(0, 6));
+    Widget scene(double level) => host(RepaintBoundary(key: boundary,
+      child: Padding(padding: const EdgeInsets.all(10), child: TokenTheme(
+        style: (tokens, child) => Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: tokens.contains('bg-primary') ? fill : null,
+            boxShadow: tokens.contains('shadow-lg') ? const [shadow] : null,
+          ), child: child),
+        surface: (tokens) => const TokenSurface(fill: fill, radius: 0,
+          scheme: Brightness.dark, contentTokens: ['opacity-50']),
+        child: StyledProbe(level: level, child: box),
+      )),
+    ));
+    Future<void> check({bool pressed = false}) async {
+      final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await t.runAsync(() => render.toImage());
+      final bytes = await t.runAsync(() => image!.toByteData(format: ui.ImageByteFormat.rawRgba));
+      final width = image!.width;
+      image.dispose();
+      int green(int y) => bytes!.getUint8((y * width + width ~/ 2) * 4 + 1);
+      expect(green(69), 255, reason: 'shadow below the 56px root');
+      expect(green(14), pressed ? greaterThan(10) : equals(0), reason: 'top padding');
+    }
+    await t.pumpWidget(scene(0));
+    await check();
+    await t.pumpWidget(scene(1));
+    await check();
+    final held = await t.startGesture(t.getTopLeft(root) + const Offset(58, 4));
+    await t.pump();
+    await check(pressed: true);
+    await held.up();
+    await t.pumpAndSettle();
+    await check();
+  });
+
   testWidgets('fade replaces only authored root opacity and restores the whole surface', (t) async {
     final boundary = GlobalKey();
     const ink = Color(0xffff0000);
     const fill = Color(0xff000000);
     Widget scene(double alpha, {bool dark = true}) => host(RepaintBoundary(key: boundary,
       child: TokenTheme(
-        style: (tokens, child) => Opacity(opacity: tokens.contains('opacity-50') ? 0.5 : 1, child: child),
+        style: (tokens, child) => Opacity(opacity: tokens.contains('opacity-50') ? 0.5 : 1,
+          child: tokens.contains('bg-primary') ? ColoredBox(color: fill, child: child) : child),
         surface: (tokens) => TokenSurface(fill: fill, radius: 0,
           scheme: dark ? Brightness.dark : Brightness.light,
           contentTokens: tokens.where((v) => v != 'bg-primary').toList()),

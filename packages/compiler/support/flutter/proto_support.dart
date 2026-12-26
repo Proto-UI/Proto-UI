@@ -611,47 +611,38 @@ class TokenStyle extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext c) =>
-      _styleTokens(c, tokens, child, motionRoot: motionRoot);
-}
-
-Widget _styleTokens(
-  BuildContext c,
-  List<String> tokens,
-  Widget child, {
-  required bool motionRoot,
-  Widget Function(Widget)? decorate,
-}) {
-  final theme = TokenTheme.maybeOf(c);
-  final animated = theme?.animated;
-  final fading =
-      motionRoot &&
-      (c.dependOnInheritedWidgetOfExactType<_MotionScope>()?.fading ?? false);
-  Widget resolve(List<String> active) => animated == null
-      ? theme?.style?.call(active, child) ?? child
-      : animated(
-          active,
-          MediaQuery.maybeDisableAnimationsOf(c) ?? false
-              ? TokenTransition.none
-              : TokenTransition.of(active),
-          child,
-        );
-  final styled = resolve(tokens);
-  // 只接管主题添加的根透明度，原有子节点和它自己的透明度不变。
-  if (motionRoot && styled is Opacity && !identical(styled, child)) {
-    final content = styled.child;
-    return Opacity(
-      key: styled.key,
-      opacity: fading ? 1 : styled.opacity,
-      alwaysIncludeSemantics: styled.alwaysIncludeSemantics,
-      child: content == null || decorate == null ? content : decorate(content),
-    );
+  Widget build(BuildContext c) {
+    final theme = TokenTheme.maybeOf(c);
+    final animated = theme?.animated;
+    final fading =
+        motionRoot &&
+        (c.dependOnInheritedWidgetOfExactType<_MotionScope>()?.fading ?? false);
+    Widget resolve(List<String> active) => animated == null
+        ? theme?.style?.call(active, child) ?? child
+        : animated(
+            active,
+            MediaQuery.maybeDisableAnimationsOf(c) ?? false
+                ? TokenTransition.none
+                : TokenTransition.of(active),
+            child,
+          );
+    final styled = resolve(tokens);
+    // 只接管主题添加的根透明度，原有子节点和它自己的透明度不变。
+    if (motionRoot && styled is Opacity && !identical(styled, child)) {
+      return Opacity(
+        key: styled.key,
+        opacity: fading ? 1 : styled.opacity,
+        alwaysIncludeSemantics: styled.alwaysIncludeSemantics,
+        child: styled.child,
+      );
+    }
+    // 将透明度嵌入其他装饰的主题也应收到去掉根透明度的样式。
+    return fading && tokens.any((token) => token.startsWith("opacity-"))
+        ? resolve(
+            tokens.where((token) => !token.startsWith("opacity-")).toList(),
+          )
+        : styled;
   }
-  // 将透明度嵌入其他装饰的主题也应收到去掉根透明度的样式。
-  final active = fading && tokens.any((token) => token.startsWith("opacity-"))
-      ? resolve(tokens.where((token) => !token.startsWith("opacity-")).toList())
-      : styled;
-  return decorate?.call(active) ?? active;
 }
 
 /// The transition that style tokens declare. As in CSS, a later token replaces
@@ -1620,34 +1611,77 @@ final class ProtoSurfaceLight extends StatelessWidget {
     final dark =
         (resolved?.scheme ?? MediaQuery.maybePlatformBrightnessOf(context)) ==
         Brightness.dark;
-    Widget layer(Widget content) => CustomPaint(
-      painter: light == null
-          ? null
-          : _TouchLight(light, resolved, tinted, dark),
-      child: Opacity(
-        opacity: dark ? 1 : 1 - 0.25 * (light?.level ?? 0),
-        child: content,
-      ),
+    final painter = light == null
+        ? null
+        : _TouchLight(light, resolved, tinted, dark);
+    final label = Opacity(
+      opacity: dark ? 1 : 1 - 0.25 * (light?.level ?? 0),
+      child: child,
     );
-    // 玻璃已有独立的填充层。普通根有表面数据时，以完整盒子绘制背景和光斑。
-    if (style == null) return layer(child);
-    if (resolved?.fill != null) {
-      return _styleTokens(
-        context,
-        resolved!.contentTokens,
-        child,
-        motionRoot: true,
-        decorate: (styled) => DecoratedBox(
-          decoration: BoxDecoration(
-            color: resolved.fill,
-            borderRadius: BorderRadius.circular(resolved.radius),
-          ),
-          child: layer(styled),
-        ),
-      );
+    if (style == null) return CustomPaint(painter: painter, child: label);
+    // 普通表面交给主题完整绘制，保留填充、边框、阴影和布局。只有玻璃替换填充。
+    return TokenStyle(
+      tokens: style,
+      motionRoot: true,
+      child: _OpaqueLight(painter: painter, child: label),
+    );
+  }
+}
+
+// 光斑位于主题装饰和内容之间。主题可能已给内容加了内边距，
+// 因此在绘制时将整个根的矩形换算到内容坐标，触点仍相对根定位。
+final class _OpaqueLight extends SingleChildRenderObjectWidget {
+  const _OpaqueLight({required this.painter, required super.child});
+  final _TouchLight? painter;
+
+  @override
+  _OpaqueLightBox createRenderObject(BuildContext context) =>
+      _OpaqueLightBox(painter);
+
+  @override
+  void updateRenderObject(BuildContext context, _OpaqueLightBox renderObject) =>
+      renderObject.update(painter);
+}
+
+final class _OpaqueLightBox extends RenderProxyBox {
+  _OpaqueLightBox(this._painter);
+  _TouchLight? _painter;
+
+  void update(_TouchLight? next) {
+    final old = _painter;
+    _painter = next;
+    if (old != next &&
+        (old == null || next == null || next.shouldRepaint(old))) {
+      markNeedsPaint();
     }
-    // 未提供表面解析器时，由主题包住光斑和内容，保留主题自己的填充。
-    return TokenStyle(tokens: style, motionRoot: true, child: layer(child));
+  }
+
+  Rect get _surfaceRect {
+    RenderObject? root = parent;
+    while (root != null && root is! _MotionBox) {
+      root = root.parent;
+    }
+    if (root is! _MotionBox || !root.hasSize) return super.paintBounds;
+    return -localToGlobal(Offset.zero, ancestor: root) & root.size;
+  }
+
+  @override
+  Rect get paintBounds => _painter == null
+      ? super.paintBounds
+      : super.paintBounds.expandToInclude(_surfaceRect);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final painter = _painter;
+    if (painter != null) {
+      final rect = _surfaceRect.shift(offset);
+      final canvas = context.canvas;
+      canvas.save();
+      canvas.translate(rect.left, rect.top);
+      painter.paint(canvas, rect.size);
+      canvas.restore();
+    }
+    super.paint(context, offset);
   }
 }
 
