@@ -21,6 +21,11 @@
       "import": "./dist/web/actions.js",
       "default": "./dist/web/actions.js"
     },
+    "./web/presentation-scale": {
+      "types": "./dist/web/presentation-scale.d.ts",
+      "import": "./dist/web/presentation-scale.js",
+      "default": "./dist/web/presentation-scale.js"
+    },
     "./web/pointer-ownership": {
       "types": "./dist/web/pointer-ownership.d.ts",
       "import": "./dist/web/pointer-ownership.js",

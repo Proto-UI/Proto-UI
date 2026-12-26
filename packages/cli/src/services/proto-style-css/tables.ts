@@ -494,6 +494,26 @@ export function createStaticUtilities({
     'wrap-anywhere': ['overflow-wrap: anywhere;'],
     'bg-clip-padding': ['background-clip: padding-box;'],
     'will-change-transform': ['will-change: transform;'],
+    'animate-slide-in': [
+      'animation-name: pui-slide-in;',
+      'animation-duration: var(--pui-animation-duration, 150ms);',
+      'animation-fill-mode: both;',
+    ],
+    'animate-slide-out': [
+      'animation-name: pui-slide-out;',
+      'animation-duration: var(--pui-animation-duration, 150ms);',
+      'animation-fill-mode: both;',
+    ],
+    'slide-in-from-bottom': ['--pui-slide-anchor: 0 -100%;'],
+    'slide-in-from-top': ['--pui-slide-anchor: 0 100%;'],
+    'slide-in-from-left': ['--pui-slide-anchor: 100% 0;'],
+    'slide-in-from-right': ['--pui-slide-anchor: -100% 0;'],
+    'transition-[translate,width,height]': ['transition-property: translate, width, height;'],
+    'duration-500': ['transition-duration: 500ms;', '--pui-animation-duration: 500ms;'],
+    'ease-[cubic-bezier(0.326,0.677,0.114,1)]': [
+      'transition-timing-function: cubic-bezier(0.326, 0.677, 0.114, 1);',
+      'animation-timing-function: cubic-bezier(0.326, 0.677, 0.114, 1);',
+    ],
     'animate-in': [
       'animation-name: pui-enter;',
       'animation-duration: var(--pui-animation-duration, 150ms);',

@@ -177,12 +177,18 @@ function hasPseudoPaint(element: Element): boolean {
 /** Why the visible canvas is no picture of what lies behind the target, or nothing if it is. */
 function sceneReason(frame: CanvasBackdropFrame, source: DOMRect, target: DOMRect, win: Window) {
   if (source.width <= 0 || source.height <= 0) return 'source-bounds-unavailable';
-  // A part that slides in from outside shows only the piece that lies over the scene.
-  if (
-    !holds(source, target) &&
-    !(clips(win.getComputedStyle(frame.scope)) && overlaps(target, source))
-  )
-    return 'source-bounds-unavailable';
+  const canvasCss = win.getComputedStyle(frame.canvas);
+  if (!holds(source, target)) {
+    // 滑入或按压时，固定画布只有覆盖整个视口才能保证越界部分不可见。
+    const coversViewport =
+      canvasCss.position === 'fixed' &&
+      source.left === 0 &&
+      source.top === 0 &&
+      source.right === win.innerWidth &&
+      source.bottom === win.innerHeight;
+    if (!overlaps(target, source) || (!coversViewport && !clips(win.getComputedStyle(frame.scope))))
+      return 'source-bounds-unavailable';
+  }
   const dpr = win.devicePixelRatio;
   if (
     Math.ceil(source.width * dpr) !== frame.width ||
@@ -191,7 +197,6 @@ function sceneReason(frame: CanvasBackdropFrame, source: DOMRect, target: DOMRec
     frame.canvas.height !== frame.height
   )
     return 'source-resize-or-dpr-stale';
-  const canvasCss = win.getComputedStyle(frame.canvas);
   if (
     ['Top', 'Right', 'Bottom', 'Left']
       .flatMap((side) => [`border${side}Width`, `padding${side}`])

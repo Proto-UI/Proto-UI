@@ -1,4 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import {
+  publishPresentationScale,
+  releasePresentationScale,
+} from '@proto.ui/module-base/web/presentation-scale';
 import type { AvailableLayoutSnapshot, AvailableSpaceRect } from '@proto.ui/core';
 import { createWebAvailableSpaceHost } from '../src/web/available-space-host';
 const layout = (patch: Partial<AvailableLayoutSnapshot> = {}): AvailableLayoutSnapshot => ({
@@ -160,6 +164,23 @@ it('restores an original display owner exactly without changing hidden or inert'
   expect(target.style.getPropertyPriority('display')).toBe('important');
   expect(target.hidden).toBe(true);
   expect(target.inert).toBe(true);
+});
+it('keeps the resting box during a live uniform press and rejects stale or replaced scale', () => {
+  const { target, lease } = fixture();
+  const owner = {};
+  target.style.setProperty('scale', '1.0087');
+  publishPresentationScale(target, owner, '1.0087');
+  releasePresentationScale(target, {});
+  lease.requestUpdate();
+  expect(lease.getLayoutStatus?.()).toBe('ready');
+  expect(target.style.getPropertyValue('translate')).toBe('0px -100%');
+  target.style.setProperty('scale', '1.1');
+  lease.requestUpdate();
+  expect(lease.getLayoutStatus?.()).toBe('unsupported-transform');
+  target.style.setProperty('scale', '1.0087');
+  releasePresentationScale(target, owner);
+  lease.requestUpdate();
+  expect(lease.getLayoutStatus?.()).toBe('unsupported-transform');
 });
 it.each(['rotate', 'scale', 'transform'])(
   'rejects unsupported target %s on each apply',

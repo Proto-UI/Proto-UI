@@ -1,6 +1,8 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { asDrawerContent, type DrawerContentExposes } from '@proto.ui/prototypes-base/drawer';
 import { asHeldSheet } from '../held-panel.proto';
+import { EDGE } from '../overlay-surface';
+import { sheetTiming } from './motion';
 import type { DrawerContentProps } from './types';
 
 export default definePrototype<DrawerContentProps, DrawerContentExposes>({
@@ -15,7 +17,7 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
 
     def.feedback.style.use(
       tw(
-        'border border-border bg-secondary text-secondary-foreground shadow-lg ring-1 ring-inset ring-foreground/10 p-5 flex flex-col gap-4 outline-none'
+        'rounded-[38px] bg-background text-foreground px-4 pb-4 flex flex-col gap-4 outline-none transition-none'
       )
     );
 
@@ -25,21 +27,44 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
     );
     def.lifecycle.onCreated(() => side.set(behavior.acceptedSide.read() ?? ''));
 
-    for (const [value, radius] of [
-      ['bottom', tw('rounded-t-xl')],
-      ['top', tw('rounded-b-xl')],
-      ['left', tw('rounded-r-xl')],
-      ['right', tw('rounded-l-xl')],
+    const { asTransition, stateHandles } = behavior;
+    asTransition.configure(sheetTiming);
+    for (const [value, edge] of [
+      ['bottom', tw('slide-in-from-bottom pt-[5px]')],
+      ['top', tw('slide-in-from-top pt-4')],
+      ['left', tw('slide-in-from-left pt-4')],
+      ['right', tw('slide-in-from-right pt-4')],
     ] as const) {
       def.rule({
         when: (w) => w.state(side).eq(value),
-        intent: (i) => i.feedback.style.use(radius),
+        intent: (i) => i.feedback.style.use(edge),
       });
     }
-
-    // Content owns the material slot. Combined material/presence projection is
-    // not admitted yet; retain the supported static policy and Base phase owner.
-    behavior.asTransition.configure({ enterDuration: 0, leaveDuration: 0 });
+    // Base 管理挂载和四个阶段。位移与玻璃共享同一次样式提交，避免两个投影争用填色。
+    for (const [phase, motion] of [
+      ['entering', tw('animate-slide-in')],
+      ['leaving', tw('animate-slide-out transition-[translate,width,height]')],
+      ['entered', tw('transition-[translate,width,height]')],
+    ] as const) {
+      def.rule({
+        when: (w) =>
+          w.all(
+            w.state(asTransition.transitionState).eq(phase),
+            w.state(stateHandles.dragging).eq(false),
+            w.meta('preference.reducedMotion').eq('no-preference')
+          ),
+        intent: (i) =>
+          i.feedback.style.use(motion, tw('duration-500 ease-[cubic-bezier(0.326,0.677,0.114,1)]')),
+      });
+    }
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    });
 
     def.feedback.material.declare({
       version: 2,
@@ -48,8 +73,7 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
       fallback: { fill: 'style', foreground: 'style' },
     });
     def.rule({
-      when: (w) =>
-        w.all(w.state(behavior.stateHandles.open).eq(true), w.prop('material').eq('auto')),
+      when: (w) => w.all(w.state(asTransition.isPresent).eq(true), w.prop('material').eq('auto')),
       intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
     });
   },

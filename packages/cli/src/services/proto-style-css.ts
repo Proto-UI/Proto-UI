@@ -146,6 +146,21 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
     );
   }
 
+  // 固定路径原点，移动相对于盒子自身的锚点。布局独占 translate，按压独占 scale。
+  for (const direction of ['in', 'out']) {
+    if (!rules.some((rule) => splitVariants(rule.token).at(-1) === `animate-slide-${direction}`))
+      continue;
+    const offset = 'var(--pui-slide-anchor, 0 -100%)';
+    const path = 'offset-path: path("M0 0 h1"); offset-rotate: 0deg;';
+    lines.push(
+      `  @keyframes pui-slide-${direction} {`,
+      `    from { ${path} offset-anchor: ${direction === 'in' ? offset : '0 0'}; }`,
+      `    to { ${path} offset-anchor: ${direction === 'out' ? offset : '0 0'}; }`,
+      '  }',
+      ''
+    );
+  }
+
   if (
     rules.some((rule) => {
       const utility = splitVariants(rule.token).at(-1);
@@ -170,10 +185,9 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
     const declarations =
       target === 'shadow-split'
         ? rule.css.map((declaration) =>
-            declaration.replace(
-              /^animation-name: pui-(enter|exit);$/,
-              'animation-name: pui-split-paint-$1;'
-            )
+            declaration
+              .replace(/^animation-name: pui-slide-(in|out);$/, 'animation-name: none;')
+              .replace(/^animation-name: pui-(enter|exit);$/, 'animation-name: pui-split-paint-$1;')
           )
         : rule.css;
     pushCssRule(lines, selectors, declarations, 1, receipt);

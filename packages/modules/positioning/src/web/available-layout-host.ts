@@ -1,3 +1,4 @@
+import { isPresentationScale } from '@proto.ui/module-base/web/presentation-scale';
 import { acquireWebTranslation } from './translation-composition';
 import type { AvailableLayoutFrame, AvailableSpaceRect } from '@proto.ui/core';
 import { resolveAvailableExtent } from '../available-layout';
@@ -84,7 +85,7 @@ export function createWebAvailableLayout(target: HTMLElement) {
       return;
     }
     const computed = view.getComputedStyle(target);
-    // Only untransformed fixed-coordinate compositions are currently realized.
+    // 独立绘制层的等比缩放不影响静止尺寸，其他变换仍会使固定坐标失效。
     let element: Element | null = target;
     while (element) {
       const style = view.getComputedStyle(element);
@@ -95,7 +96,9 @@ export function createWebAvailableLayout(target: HTMLElement) {
       const transformed =
         effect('transform') ||
         effect('rotate') ||
-        (effect('scale') && style.getPropertyValue('scale') !== '1');
+        (effect('scale') &&
+          style.getPropertyValue('scale') !== '1' &&
+          (element !== target || !isPresentationScale(target, style.getPropertyValue('scale'))));
       const ancestorBlock =
         element !== target &&
         (effect('translate') ||

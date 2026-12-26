@@ -1,3 +1,7 @@
+import {
+  publishPresentationScale,
+  releasePresentationScale,
+} from '@proto.ui/module-base/web/presentation-scale';
 import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
 import { createTouchLight, readTouchLook, showTouchLight, watchGlassFill } from './touch-light';
@@ -753,12 +757,16 @@ function createMotion(owner: RootMotion) {
     }
     style.setProperty(name, value);
     const written = style.getPropertyValue(name);
+    if (name === 'scale') publishPresentationScale(element, owner, written);
     if (claim) claim.written = written;
     else applied.set(name, { baseline: current, written });
   }
 
   function restore(): void {
-    if (element) pulled.delete(element);
+    if (element) {
+      pulled.delete(element);
+      releasePresentationScale(element, owner);
+    }
     for (const [name, { baseline, written }] of applied)
       if (element!.style.getPropertyValue(name) === written) put(name, baseline);
     applied.clear();

@@ -50,6 +50,23 @@ describe('visible in-app canvas backdrop lease', () => {
     lease.dispose();
   });
 
+  it('admits a partly visible slide only against a fixed canvas covering the viewport', () => {
+    const { canvas, host, lease } = fixture();
+    const inspect = () => inspectCanvasBackdrop(host, lease.current()).reason;
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(rect(40, 220, 100, 40));
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(400);
+    const height = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(240);
+    expect(inspect()).toBe('source-bounds-unavailable');
+    canvas.style.position = 'fixed';
+    expect(inspect()).toBe('visible-app-canvas');
+    height.mockReturnValue(241);
+    expect(inspect()).toBe('source-bounds-unavailable');
+    height.mockReturnValue(240);
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(rect(40, 240, 100, 40));
+    expect(inspect()).toBe('source-bounds-unavailable');
+    lease.dispose();
+  });
+
   it('retains independent snapshot bytes across canvas redraw and revocation', () => {
     const { canvas, lease } = fixture();
     const canvasPixels = new Uint8ClampedArray(400 * 240 * 4).fill(255);

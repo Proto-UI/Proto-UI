@@ -225,7 +225,47 @@ function createScene(
     // visible footprint in this application scene. This observer only measures; the Adapter exclusively
     // owns projection. Left/top overflow and over-budget scenes still fail the
     // ordinary source checks rather than moving controls or inventing pixels.
+    let viewport: HTMLCanvasElement | undefined;
+    let viewportLease: ReturnType<typeof createCanvasBackdropLease> | undefined;
+    let viewportSignature = '';
+    let unregisterViewport: (() => void) | undefined;
+    function releaseViewport() {
+      unregisterViewport?.();
+      unregisterViewport = undefined;
+      viewportLease?.dispose();
+      viewportLease = undefined;
+      viewport?.remove();
+      viewport = undefined;
+      viewportSignature = '';
+    }
+    releases.push(releaseViewport);
     function layout() {
+      const full = presentation === 'preview' && mount.querySelector('[data-viewport-backdrop]');
+      if (!full && viewport) releaseViewport();
+      if (full && !viewport) {
+        viewport = doc.createElement('canvas');
+        viewport.setAttribute('data-viewport-canvas', '');
+        viewport.setAttribute('aria-hidden', 'true');
+        Object.assign(viewport.style, {
+          position: 'fixed',
+          inset: '0',
+          width: '100%',
+          height: '100%',
+          pointerEvents: 'none',
+        });
+        overlayMount.prepend(viewport);
+        viewportLease = createCanvasBackdropLease(overlayMount, viewport);
+        unregisterViewport = registerSource(overlayMount, viewportLease);
+      }
+      if (viewport) {
+        const hidden = !full || !overlayMount.querySelector('[data-is-present]');
+        if (hidden !== viewport.hidden) {
+          viewport.hidden = hidden;
+          viewportSignature = '';
+          viewportLease?.revoke();
+        }
+        if (full) return;
+      }
       const scene = scope.getBoundingClientRect();
       const flow = mount.getBoundingClientRect();
       // Rectangles are viewport pixels; reserve and padding use local CSS pixels.
@@ -278,6 +318,56 @@ function createScene(
         });
         for (const listener of [...paletteListeners]) listener();
       }
+      if (viewport && !viewport.hidden && viewportLease) {
+        const box = viewport.getBoundingClientRect();
+        const key = [box.width, box.height, win.devicePixelRatio, dark].join('/');
+        if (force || key !== viewportSignature) {
+          viewportSignature = key;
+          viewportLease.draw(paintSettings);
+        }
+      }
+      drawLocalBackdrop(force);
+    }
+    function paintSettings(ctx: CanvasRenderingContext2D, width: number, height: number) {
+      paintPreviewBackdrop(ctx, width, height, dark, 0);
+      const rows = [
+        ['#ec6032', '★', 'Focus', 'Personal'],
+        ['#1577ec', '◉', 'Connections', 'Home network'],
+        ['#26a967', '↗', 'Location', 'While in use'],
+        ['#8652da', '♫', 'Audio', 'Studio Speakers'],
+        ['#e79612', '☀', 'Display', 'Automatic'],
+        ['#dc4268', '♡', 'Health', 'Activity summary'],
+        ['#4d68d3', '☁', 'Storage', 'On this device'],
+        ['#269baa', '◷', 'Screen Time', 'Daily average'],
+        ['#cf5d46', '◎', 'Notifications', 'Scheduled delivery'],
+        ['#8168c7', '◐', 'Appearance', 'System'],
+      ] as const;
+      const unit = Math.min(width / 402, win.devicePixelRatio);
+      const left = Math.max(24 * unit, (width - 440 * unit) / 2);
+      for (const [i, [color, icon, title, subtitle]] of rows.entries()) {
+        const y = (48 + i * 82) * unit;
+        ctx.fillStyle = dark ? '#121924bf' : '#ffffffbd';
+        ctx.beginPath();
+        ctx.roundRect(left, y, width - 2 * left, 68 * unit, 18 * unit);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(left + 12 * unit, y + 12 * unit, 44 * unit, 44 * unit, 12 * unit);
+        ctx.fill();
+        ctx.fillStyle = 'white';
+        ctx.font = `600 ${22 * unit}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.fillText(icon, left + 34 * unit, y + 41 * unit);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = dark ? '#e3effc' : '#223247';
+        ctx.font = `600 ${16 * unit}px system-ui`;
+        ctx.fillText(title, left + 72 * unit, y + 30 * unit);
+        ctx.fillStyle = dark ? '#b0bdd1' : '#536479';
+        ctx.font = `${13 * unit}px system-ui`;
+        ctx.fillText(subtitle, left + 72 * unit, y + 49 * unit);
+      }
+    }
+    function drawLocalBackdrop(force: boolean) {
       const rect = canvas.getBoundingClientRect();
       const matte = roundedPaintAvailable ? opaquePreviewMatte(scope, win) : null;
       const signature = JSON.stringify([
@@ -402,22 +492,24 @@ function createScene(
       }
       if (animate() && raf === null) raf = win.requestAnimationFrame(tick);
     }
-    const unregister = registerPreviewMaterialProvider(scope, (host, effects) =>
-      createWebMaterialSink(host, effects, {
-        source: lease,
-        preferences,
-        palette: {
-          current: () => palette,
-          subscribe(fn) {
-            paletteListeners.add(fn);
-            return () => {
-              paletteListeners.delete(fn);
-            };
+    function registerSource(owner: HTMLElement, source: typeof lease) {
+      return registerPreviewMaterialProvider(owner, (host, effects) =>
+        createWebMaterialSink(host, effects, {
+          source,
+          preferences,
+          palette: {
+            current: () => palette,
+            subscribe(fn) {
+              paletteListeners.add(fn);
+              return () => {
+                paletteListeners.delete(fn);
+              };
+            },
           },
-        },
-      })
-    );
-    releases.push(unregister);
+        })
+      );
+    }
+    releases.push(registerSource(scope, lease));
     releases.push(() => paletteListeners.clear());
     const resize = win.ResizeObserver ? new win.ResizeObserver(scheduleLayout) : null;
     releases.push(() => resize?.disconnect());
@@ -460,8 +552,16 @@ function createScene(
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['style', 'class', 'hidden'],
+      attributeFilter: ['style', 'class', 'hidden', 'data-is-present'],
     });
+    if (presentation === 'preview') {
+      overlayChanges.observe(mount, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-viewport-backdrop'],
+      });
+    }
     const visibility = win.IntersectionObserver
       ? new win.IntersectionObserver(
           (entries) => {
@@ -518,7 +618,10 @@ function createScene(
       sourceAvailable(value: boolean) {
         available = value;
         if (value) draw(true);
-        else lease.revoke();
+        else {
+          lease.revoke();
+          viewportLease?.revoke();
+        }
         refresh();
       },
       redraw() {
