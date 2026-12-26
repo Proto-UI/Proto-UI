@@ -268,7 +268,12 @@ const flutter = {
     metadata: ['material'],
     callback: 'none',
   },
-  motion: native,
+  motion: {
+    ...native,
+    unexpressed: [
+      { input: 'stretch', reason: 'Flutter keeps the size spring without velocity stretch.' },
+    ],
+  },
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
     ...native,

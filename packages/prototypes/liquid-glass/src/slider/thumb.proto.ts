@@ -74,6 +74,7 @@ export default definePrototype({
     );
     def.view.motion({
       scale: def.derive('scale', (read) => (read.get(grows) ? HELD.scale : LET_GO.scale)),
+      stretch: def.derive('stretch', (read) => (read.get(grows) ? HELD.stretch : LET_GO.stretch)),
       response: def.derive('response', (read) =>
         read.get(grows) ? HELD.response : LET_GO.response
       ),

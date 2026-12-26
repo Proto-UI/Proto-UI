@@ -288,6 +288,18 @@ test('Flutter paints the root and GPUI reports the omitted motion', () => {
   assert.match(warnings[0].message, /without its motion/);
 });
 
+test('Flutter reports just the omitted velocity stretch and keeps the size spring', () => {
+  const warnings = [];
+  const part = component(
+    `{ scale: 1.55, response: 0.25, damping: 0.58, stretch: ${touched('stretch')} }`
+  );
+  const dart = emitFlutter(part, { onWarning: (warning) => warnings.push(warning) });
+  assert.match(dart, /ProtoRootMotion\(/);
+  assert.doesNotMatch(dart, /stretch:/);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0].message, /without its stretch/);
+});
+
 test('a leave until the motion settles needs a motion', () => {
   assert.throws(
     () => emitters.react(component(undefined, 'true', UNTIL_MOTION)),
@@ -300,6 +312,7 @@ test('a constant that no spring can use is a compile error', () => {
     ['{ scale: 1.2, response: 0, damping: 1 }', 'motion.response must be greater than 0.'],
     ['{ scale: 1.2, response: 0.3, damping: -1 }', 'motion.damping must be greater than 0.'],
     ['{ scale: 1, pull: 2, response: 0.3, damping: 1 }', 'motion.pull must be from 0 to 1.'],
+    ['{ scale: 1, stretch: -1, response: 0.3, damping: 1 }', 'motion.stretch must be from 0 to 1.'],
     ['{ scale: -1, response: 0.3, damping: 1 }', 'motion.scale must not be negative.'],
   ]) {
     const result = produce(motion);

@@ -38,6 +38,7 @@ cases:
     covers:
       - C-FEEDBACK-ROOT-MOTION-0001-POINTER
       - C-FEEDBACK-ROOT-MOTION-0001-PULL
+      - C-FEEDBACK-ROOT-MOTION-0001-STRETCH
       - C-FEEDBACK-ROOT-MOTION-0001-LIGHT
     expectation: pull-and-light-at-the-holding-pointer-only
 implementations:

@@ -25,6 +25,8 @@ export type RootMotionValues = Readonly<{
   grow?: number;
   /** Growth of the shorter side in CSS px. Without it, that side grows in proportion. */
   growAcross?: number;
+  /** 沿长轴按指针速度形变的强度，范围为 0 到 1。 */
+  stretch?: number;
   /** Share of the pull towards the pointer that holds the root, from 0 to 1. */
   pull?: number;
   /** Share of the light under that pointer, from 0 to 1. */
