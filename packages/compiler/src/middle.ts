@@ -764,7 +764,6 @@ function selectBody(
   const inlinedPureBehaviors = collectInlinedPureBehaviors(
     body,
     reachedBehaviors,
-    byId,
     styleRulePlan
   );
 

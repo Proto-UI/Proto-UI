@@ -754,7 +754,6 @@ export function analyzeBodyStyleRules(
 export function collectInlinedPureBehaviors(
   body: ComponentBody,
   reachedBehaviors: ReadonlySet<string>,
-  byId: ReadonlyMap<string, Behavior>,
   styleRulePlan: StyleRulePlan | undefined
 ): ReadonlySet<string> {
   const inlined = new Set<string>();

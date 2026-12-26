@@ -327,7 +327,7 @@ function drawSvgShape(
   }
 }
 
-function transformSvgMatrix(state: SvgPainterState, [a, b, c, d, e, f]: SvgMatrix): Stmt[] {
+function transformSvgMatrix([a, b, c, d, e, f]: SvgMatrix): Stmt[] {
   const scaleX = Math.hypot(a, b);
   const scaleY = (a * d - b * c) / scaleX;
   const near = (value: number, target: number) => Math.abs(value - target) < 1e-9;
@@ -429,7 +429,7 @@ function drawSvgNode(
             },
           ])
     ),
-    ...(node.matrix ? transformSvgMatrix(state, node.matrix) : []),
+    ...(node.matrix ? transformSvgMatrix(node.matrix) : []),
     ...node.children.flatMap((child) => drawSvgNode(state, child, scope, locals)),
     run(svgCanvas('restore', [])),
   ];
