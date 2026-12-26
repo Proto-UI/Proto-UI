@@ -67,6 +67,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/scroll-end-follow.browser.test.ts',
   'apps/www/test/docs/anchored-positioning-cold-size.browser.test.ts',
   'apps/www/test/docs/anchored-side-glide.browser.test.ts',
+  'apps/www/test/docs/anchored-motion.browser.test.ts',
   'apps/www/test/docs/demo-families.browser.test.ts',
   'apps/www/test/docs/site-journeys.browser.test.ts',
   'apps/www/test/docs/demo-select-first-paint.browser.test.ts',

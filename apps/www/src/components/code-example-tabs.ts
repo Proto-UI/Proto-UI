@@ -1,20 +1,86 @@
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as shadcn from '@proto.ui/prototypes-shadcn/tabs';
-import * as brutalist from '@proto.ui/prototypes-brutalist/tabs';
-import * as bootstrap from '@proto.ui/prototypes-duostrap/tabs';
-import * as liquid from '@proto.ui/prototypes-liquid-glass/tabs';
-import { runtimePreviewFamily } from './site-library-family';
+import { BrutalistTabsRoot } from '../generated/compiled/wc/brutalist-tabs-root';
+import { BrutalistTabsList } from '../generated/compiled/wc/brutalist-tabs-list';
+import { BrutalistTabsTrigger } from '../generated/compiled/wc/brutalist-tabs-trigger';
+import { BrutalistTabsContent } from 'virtual:proto-ui/wc/brutalist-tabs-content';
+import { DuostrapTabsRoot } from '../generated/compiled/wc/duostrap-tabs-root';
+import { DuostrapTabsList } from '../generated/compiled/wc/duostrap-tabs-list';
+import { DuostrapTabsTrigger } from '../generated/compiled/wc/duostrap-tabs-trigger';
+import { DuostrapTabsContent } from 'virtual:proto-ui/wc/duostrap-tabs-content';
+import { LiquidGlassTabsRoot } from '../generated/compiled/wc/liquid-glass-tabs-root';
+import { LiquidGlassTabsList } from '../generated/compiled/wc/liquid-glass-tabs-list';
+import { LiquidGlassTabsTrigger } from '../generated/compiled/wc/liquid-glass-tabs-trigger';
+import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
+import { runtimePreviewFamily, type PreviewControlFamily } from './site-library-family';
 import {
   UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
   underlineTabsListSurfaceStyle,
 } from './underline-tabs-style';
 
-const familyDefinitions = {
-  shadcn,
-  brutalist,
-  'duostrap': bootstrap,
-  'liquid-glass': liquid,
+// Shadcn's decorated trigger is still adapter-only. Keep its complete anatomy
+// together. Each other family shares Context and parts in the compiled graph.
+const shadcnTabs = {
+  root: shadcn.tabsRoot,
+  list: shadcn.tabsList,
+  trigger: shadcn.tabsTrigger,
+  content: shadcn.tabsContent,
 } as const;
+const compiledTabs = {
+  brutalist: {
+    root: BrutalistTabsRoot,
+    list: BrutalistTabsList,
+    trigger: BrutalistTabsTrigger,
+    content: BrutalistTabsContent,
+  },
+  duostrap: {
+    root: DuostrapTabsRoot,
+    list: DuostrapTabsList,
+    trigger: DuostrapTabsTrigger,
+    content: DuostrapTabsContent,
+  },
+  'liquid-glass': {
+    root: LiquidGlassTabsRoot,
+    list: LiquidGlassTabsList,
+    trigger: LiquidGlassTabsTrigger,
+    content: LiquidGlassTabsContent,
+  },
+} as const;
+
+type TabProps = Record<string, unknown> & { surfaceStyle: Record<string, string> };
+
+function tabElements(
+  doc: Document,
+  family: PreviewControlFamily,
+  scope: 'code-example' | 'install-command'
+) {
+  const registry = doc.defaultView!.customElements;
+  const update = (node: HTMLElement, props: TabProps) => {
+    if (family === 'shadcn') {
+      setElementProps(node, props);
+      return;
+    }
+    const { surfaceStyle, ...inputs } = props;
+    const host = node as HTMLElement & { setProps(inputs: Record<string, unknown>): void };
+    host.setProps({ ...inputs, styleProjection: () => surfaceStyle });
+  };
+  const element = (part: keyof typeof shadcnTabs, props: TabProps) => {
+    const tag = `pui-${scope}-${family}-tabs-${part}`;
+    if (!registry.get(tag)) {
+      if (family === 'shadcn') {
+        registry.define(tag, AdaptToWebComponent(shadcnTabs[part], { register: false }));
+      } else {
+        // The same emitted constructor also serves the other strip and previewer.
+        const Part: CustomElementConstructor = compiledTabs[family][part];
+        registry.define(tag, class extends Part {});
+      }
+    }
+    const node = doc.createElement(tag);
+    update(node, props);
+    return node;
+  };
+  return { element, update };
+}
 
 /** Reveal only along the tab strip; never scroll the document vertically. */
 export function revealCodeExampleTab(tab: HTMLElement, viewport: HTMLElement): void {
@@ -27,9 +93,7 @@ export function revealCodeExampleTab(tab: HTMLElement, viewport: HTMLElement): v
 
 export type TabProjection = { select(index: number): void; destroy(): void };
 
-/** Progressive legacy chrome, like runtime-tabs.ts: real family Tabs rendered
- * by WC, independently of the host whose source is being read. This is not a
- * claim that CodeExample has joined the page-wide runtime transaction. */
+/** The documentation's Tabs family is independent of the example's host. */
 export function enhanceCodeExampleTabs(options: {
   list: HTMLElement;
   tabs: HTMLElement[];
@@ -47,24 +111,7 @@ export function enhanceCodeExampleTabs(options: {
   // Host strips stay on a single row with native prototype Tabs styling and
   // reveal clipped tabs horizontally on narrow viewports. File strips wrap.
   const isHostStrip = list.hasAttribute('data-code-host-tabs');
-  const definitions = familyDefinitions[family];
-  const entries = {
-    root: definitions.tabsRoot,
-    list: definitions.tabsList,
-    trigger: definitions.tabsTrigger,
-    content: definitions.tabsContent,
-  };
-  for (const [part, proto] of Object.entries(entries)) {
-    const tag = `pui-code-example-${family}-tabs-${part}`;
-    if (!customElements.get(tag)) {
-      customElements.define(tag, AdaptToWebComponent(proto, { register: false }));
-    }
-  }
-  const element = (part: keyof typeof entries, props: Record<string, unknown>) => {
-    const node = doc.createElement(`pui-code-example-${family}-tabs-${part}`);
-    setElementProps(node, props);
-    return node;
-  };
+  const { element, update } = tabElements(doc, family, 'code-example');
   let value = Math.max(
     0,
     tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true')
@@ -187,7 +234,7 @@ export function enhanceCodeExampleTabs(options: {
     queueMicrotask(() => {
       queued = false;
       if (!destroyed) {
-        setElementProps(root, {
+        update(root, {
           ...rootProps(),
           surfaceStyle: { display: 'block', minWidth: '0', width: '100%' },
         });
@@ -282,23 +329,7 @@ export function enhanceInstallCommandTabs(options: {
     return { select() {}, destroy() {} };
   }
   const family = runtimePreviewFamily(container);
-  const definitions = familyDefinitions[family];
-  const entries = {
-    root: definitions.tabsRoot,
-    list: definitions.tabsList,
-    trigger: definitions.tabsTrigger,
-  };
-  for (const [part, proto] of Object.entries(entries)) {
-    const tag = `pui-install-command-${family}-tabs-${part}`;
-    if (!customElements.get(tag)) {
-      customElements.define(tag, AdaptToWebComponent(proto, { register: false }));
-    }
-  }
-  const element = (part: keyof typeof entries, props: Record<string, unknown>) => {
-    const node = doc.createElement(`pui-install-command-${family}-tabs-${part}`);
-    setElementProps(node, props);
-    return node;
-  };
+  const { element, update } = tabElements(doc, family, 'install-command');
   let value = managers.includes(options.activeManager) ? options.activeManager : managers[0]!;
   let destroyed = false;
   const rootProps = () => ({
@@ -377,7 +408,7 @@ export function enhanceInstallCommandTabs(options: {
     queueMicrotask(() => {
       queued = false;
       if (!destroyed) {
-        setElementProps(root, {
+        update(root, {
           ...rootProps(),
           surfaceStyle: { display: 'inline-flex', minWidth: '0', maxWidth: '100%' },
         });

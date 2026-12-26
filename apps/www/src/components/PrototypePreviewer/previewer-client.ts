@@ -4,7 +4,8 @@ import { createRuntimeTabs, type RuntimeTabsFocusLease } from './runtime-tabs';
 import { loadPrototype, loadPrototypes } from './prototype-modules';
 import { loadDemo } from './demo-modules';
 import { renderDemo } from './demo-renderer';
-import { collectPrototypeIds, type DemoSpec } from './demo-types';
+import type { DemoSpec } from './demo-types';
+import { previewPrototypeIds } from './wc-registry';
 import { createRuntimePreviewSurface } from './runtime-preview-surface';
 import { runtimePreviewFamily } from '../site-library-family';
 import {
@@ -367,7 +368,6 @@ export function initPreviewer(options: PreviewerOptions) {
         demo = await loadDemo(demoId);
       } else {
         if (!prototypeId) throw new Error('[PrototypePreviewer] missing prototypeId');
-        await ensurePrototypeLoaded();
         demo = { type: 'demo', root: { kind: 'proto', prototypeId, props: { ...demoProps } } };
       }
       if (destroyed || myVersion !== version) return;
@@ -378,11 +378,12 @@ export function initPreviewer(options: PreviewerOptions) {
         resolveProjectionThemeSurfaceStyle(family, root),
         runtime
       );
-      const ids = new Set<string>();
-      collectPrototypeIds(surface.demo.root, ids);
-      // The direct Prototype was already loaded above, including a caller's
-      // custom loader. Only newly composed parts require this module table.
-      if (!demoId && prototypeId) ids.delete(prototypeId);
+      const ids = previewPrototypeIds(surface.demo.root, runtime);
+      if (!demoId && prototypeId && ids.has(prototypeId)) {
+        await ensurePrototypeLoaded();
+        if (destroyed || myVersion !== version) return;
+        ids.delete(prototypeId);
+      }
       await loadPrototypes(Array.from(ids));
       if (destroyed || myVersion !== version) return;
       const result = await renderDemo({

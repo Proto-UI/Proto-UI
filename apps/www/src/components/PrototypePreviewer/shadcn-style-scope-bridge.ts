@@ -7,12 +7,9 @@
  * - 0.3 Adapter `shadcn-style-scope` provides `SHADCN_STYLE_SCOPE` +
  *   `SHADCN_STYLE_SCOPE_04` through `@proto.ui/module-context` (in-memory
  *   adapter parent tree) so existing 0.3 Shadcn components keep working.
- * - Independently compiled 0.4 Web Components request `SHADCN_STYLE_SCOPE_04`
- *   via bubbling `context-request` events on the DOM tree.
- * - Until `@proto.ui/compiler` lowers shared cross-module context keys across
- *   separate compiled files (`localOnlyContextKeys: false`), this bridge lets
- *   every compiled `shadcn-*` WC under `<wc-shadcn-style-scope>` receive live
- *   `styleProfile` updates and nested scope inheritance with zero 0.3 regression.
+ * - Compiled Web Components request `SHADCN_STYLE_SCOPE_04` via bubbling
+ *   `context-request` events. Install a bridge only on an Adapter provider with
+ *   compiled descendants. Native providers already own their subscriptions.
  */
 
 const SHADCN_STYLE_SCOPE_04_DEBUG_NAME = 'shadcn-style-scope-04';
@@ -50,6 +47,7 @@ type ContextRequestLike = Event & {
 };
 
 type ScopeBridgeRecord = {
+  readonly element: HTMLElement;
   explicit: StyleScopeValue04;
   resolved: StyleScopeValue04;
   subs: Set<() => void>;
@@ -79,29 +77,25 @@ function findAncestorBridge(el: HTMLElement): ScopeBridgeRecord | undefined {
   return undefined;
 }
 
-function computeResolved(el: HTMLElement, record: ScopeBridgeRecord): StyleScopeValue04 {
-  const ancestor = findAncestorBridge(el);
+function computeResolved(record: ScopeBridgeRecord): StyleScopeValue04 {
+  const ancestor = findAncestorBridge(record.element);
   if (record.parent !== ancestor) {
     record.parent?.children.delete(record);
     record.parent = ancestor;
     ancestor?.children.add(record);
   }
   if (record.explicit !== 'inherit') return record.explicit;
-  return ancestor ? computeResolvedParent(ancestor) : 'inherit';
-}
-
-function computeResolvedParent(record: ScopeBridgeRecord): StyleScopeValue04 {
-  if (record.explicit !== 'inherit') return record.explicit;
-  return record.parent ? computeResolvedParent(record.parent) : 'inherit';
+  if (!ancestor) return 'inherit';
+  // A single native child may be the first subscriber anywhere in a nested
+  // Adapter tree. Its request stops at the nearest provider, so link every
+  // inheriting provider to its own parent before returning the initial value.
+  ancestor.resolved = computeResolved(ancestor);
+  return ancestor.resolved;
 }
 
 function notifyBridgeTree(record: ScopeBridgeRecord): void {
   const next =
-    record.explicit !== 'inherit'
-      ? record.explicit
-      : record.parent
-        ? computeResolvedParent(record.parent)
-        : 'inherit';
+    record.explicit !== 'inherit' ? record.explicit : (record.parent?.resolved ?? 'inherit');
   if (record.resolved === next) return;
   record.resolved = next;
   for (const notify of [...record.subs]) {
@@ -124,6 +118,7 @@ export function attachShadcnStyleScopeBridge(
 
   const explicit = normalizeStyleChoice04(rawProps.styleProfile);
   const record: ScopeBridgeRecord = {
+    element: el,
     explicit,
     resolved: explicit,
     subs: new Set(),
@@ -140,7 +135,7 @@ export function attachShadcnStyleScopeBridge(
       event.stopPropagation();
       // Refresh ancestor linkage at subscription time in case this scope was
       // connected inside a parent scope after initial creation.
-      record.resolved = computeResolved(el, record);
+      record.resolved = computeResolved(record);
       const read = () => record.resolved;
       const receive = req.callback;
       if (!req.subscribe) {
@@ -173,7 +168,7 @@ export function updateShadcnStyleScopeBridge(
   if (!record) return;
   record.explicit = normalizeStyleChoice04(rawProps.styleProfile);
   // Ensure parent linkage is current before propagating.
-  const next = computeResolved(el, record);
+  const next = computeResolved(record);
   if (record.resolved !== next) {
     record.resolved = next;
     for (const notify of [...record.subs]) {

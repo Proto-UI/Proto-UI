@@ -1,6 +1,7 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
 import { pointerForm } from '../control-profile';
+import { asHeldDialogPart } from '../held-panel.proto';
 import {
   EDGE,
   FILL_DISABLED,
@@ -22,6 +23,7 @@ export default definePrototype<AlertDialogCancelProps, AlertDialogCancelExposes>
   modules: asAlertDialogCancel.modules,
   setup(def) {
     const behavior = asAlertDialogCancel();
+    asHeldDialogPart();
     const state = behavior.getState!;
     def.feedback.style.use(tw(FLAT_COMMAND));
     pointerForm(def, FLAT_COMMAND_FINE);

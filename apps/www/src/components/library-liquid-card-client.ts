@@ -1,5 +1,5 @@
 import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
-import { libraryCardPrototypes } from './library-card-prototypes';
+import LiquidGlassSurface from '@proto.ui/prototypes-liquid-glass/surface';
 import { initLibraryCards } from './library-card-client';
 import { withNativeContentLease } from './PrototypePreviewer/native-content-lease';
 import { withLibraryStyleSeed } from './library-style-seed';
@@ -12,13 +12,14 @@ import {
 /** Only the explicit candidate route imports this material-bearing entry. */
 export function initLibraryLiquidCardCandidate(scope: ParentNode = document) {
   if (!scope.querySelector(LIQUID_CARD_CANDIDATE_TAG)) return () => {};
-  const releaseScene = initLibraryLiquidScenes(scope);
-  if (!customElements.get(LIQUID_CARD_CANDIDATE_TAG))
-    withNativeContentLease(document.documentElement, () => {
-      customElements.define(
+  const doc = scope.ownerDocument ?? (scope as Document);
+  const registry = doc.defaultView!.customElements;
+  if (!registry.get(LIQUID_CARD_CANDIDATE_TAG))
+    withNativeContentLease(doc.documentElement, () => {
+      registry.define(
         LIQUID_CARD_CANDIDATE_TAG,
         withLibraryStyleSeed(
-          AdaptToWebComponent(libraryCardPrototypes['liquid-glass-surface'], {
+          AdaptToWebComponent(LiquidGlassSurface, {
             register: false,
             registerAs: LIQUID_CARD_CANDIDATE_TAG,
             getProps: (element) => JSON.parse(element.dataset.libraryProps ?? '{}'),
@@ -28,6 +29,7 @@ export function initLibraryLiquidCardCandidate(scope: ParentNode = document) {
       );
     });
   const releaseCards = initLibraryCards(scope);
+  const releaseScene = initLibraryLiquidScenes(scope);
   let released = false;
   return () => {
     if (released) return;

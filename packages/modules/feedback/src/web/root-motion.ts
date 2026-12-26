@@ -15,6 +15,8 @@ type Contact = {
   readonly zoom: number;
   /** Whether a touch pulls the root, or pans what is around it. Set by its first move. */
   keeps?: boolean;
+  /** Whether the active pointer has left the root box. */
+  left?: boolean;
 };
 const AT_REST: SpringState = { position: 1e-4, velocity: 2e-3 };
 /** One step of an 8-bit channel: what is left cannot be seen. */
@@ -272,8 +274,29 @@ export class RootMotion {
         signal.addEventListener('abort', over, { once: true, signal: end.signal });
         for (const type of ['pointerup', 'pointercancel'] as const)
           win.addEventListener(type, (last) => last.pointerId === event.pointerId && over(), on);
+        root.addEventListener(
+          'pointerleave',
+          (leave) => {
+            if (this.#contact?.id === leave.pointerId) this.#contact.left = true;
+          },
+          { passive: true, signal: end.signal }
+        );
+        root.addEventListener(
+          'pointerenter',
+          (enter) => {
+            if (this.#contact?.id === enter.pointerId) this.#contact.left = false;
+          },
+          { passive: true, signal: end.signal }
+        );
         // Elements that lose the focus pass here too, for example when this press takes it.
-        win.addEventListener('blur', (lost) => lost.target === win && over(), on);
+        // Treat any non-Node blur target (such as window or a Window proxy in happy-dom) as a window blur.
+        win.addEventListener(
+          'blur',
+          (lost) =>
+            (lost.target === win || (lost.target != null && !('nodeType' in lost.target))) &&
+            over(),
+          on
+        );
         win.addEventListener(
           'pointermove',
           (move) => {
@@ -315,7 +338,7 @@ export class RootMotion {
   };
 
   #left(): boolean {
-    return !(this.#root as Element).matches(':hover');
+    return this.#contact?.left === true && !(this.#root as Element).matches(':hover');
   }
 
   /** The light is on while the part asks for it and a pointer is down. */

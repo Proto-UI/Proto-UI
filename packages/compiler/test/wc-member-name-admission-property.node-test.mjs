@@ -119,8 +119,8 @@ test('Every component of one module has the public method setProps', async (t) =
   export const ${name} = definePrototype({
     name: 'named-${name}',
     setup(def) {
-      const props = def.props.define({ label: { type: 'string', default: '' } });
-      asAccessible().name(props.label);
+      const props = def.props.define({ ariaLabel: { type: 'string', default: '' } });
+      asAccessible().name(props.ariaLabel);
       return (r) => r.el('div', {}, []);
     },
   });`;
@@ -132,16 +132,36 @@ test('Every component of one module has the public method setProps', async (t) =
   export default definePrototype({
     name: 'named-shell',
     setup: () => (r) => r.el('div', {}, [
-      r.child(First, { key: 'first', props: {} }),
+      r.child(First, { key: 'first', props: { ariaLabel: 'nested' } }),
       r.child(Second, { key: 'second', props: {} }),
     ]),
   });`,
   });
-  const parts = loadCompiled('web-components', component('base/set-props'));
+  const ir = component('base/set-props');
+  const parts = loadCompiled('web-components', ir);
   for (const use of [parts.First, parts.Second]) {
-    const mounted = await mount('web-components', { name: 'Part', use, props: { label: 'one' } });
-    await mounted.setProps({ label: 'two' });
+    const mounted = await mount('web-components', {
+      name: 'Part',
+      use,
+      props: { ariaLabel: 'one' },
+    });
+    assert.ok(mounted.host.querySelector('[aria-label="one"]'));
+    await mounted.setProps({ ariaLabel: 'two' });
     assert.ok(mounted.host.querySelector('[aria-label="two"]'));
     await mounted.dispose();
+  }
+  const shell = await mount('web-components', { name: 'Shell', use: parts.Part });
+  assert.ok(shell.host.querySelector('[aria-label="nested"]'));
+  await shell.dispose();
+});
+
+test('a reflected input exception never admits an unrelated projection', () => {
+  for (const name of ['dir', 'ariaLabel', 'draggable', 'hidden']) {
+    const ir = structuredClone(readonlyBadge());
+    ir.capabilities = [
+      { kind: 'accessible', inputs: [], meta: { role: 'group' }, source: ir.source },
+    ];
+    ir.projections = [{ fn: 'badgeLabel', name }];
+    assertHostName(ir, name, 'text projection');
   }
 });

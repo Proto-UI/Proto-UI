@@ -8,10 +8,12 @@ import * as shadcnDialog from '@proto.ui/prototypes-shadcn/dialog';
 import brutalistButton from '@proto.ui/prototypes-brutalist/button';
 import * as brutalistDialog from '@proto.ui/prototypes-brutalist/dialog';
 import { BRUTALIST_THEME } from '@proto.ui/prototypes-brutalist/theme';
-import baseButton from '@proto.ui/prototypes-base/button';
 import { dialogContent, dialogMask } from '@proto.ui/prototypes-base/dialog';
+import { BaseButton } from '../generated/compiled/wc/base-button';
+import { BrutalistLiveRegionRoot } from '../generated/compiled/wc/brutalist-live-region-root';
 import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
 import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root';
+import { ShadcnLiveRegionRoot } from '../generated/compiled/wc/shadcn-live-region-root';
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
 import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import './documentation-image-zoom.css';
@@ -38,25 +40,29 @@ const compiledParts: Readonly<
   >
 > = {
   shadcn: {
+    imageTrigger: { ctor: BaseButton, prototypeName: 'base-button' },
+    liveRegion: { ctor: ShadcnLiveRegionRoot, prototypeName: 'shadcn-live-region-root' },
     surface: { ctor: ShadcnSurfaceRoot, prototypeName: 'shadcn-surface-root' },
     text: { ctor: ShadcnTextRoot, prototypeName: 'shadcn-text-root' },
   },
   brutalist: {
+    imageTrigger: { ctor: BaseButton, prototypeName: 'base-button' },
+    liveRegion: { ctor: BrutalistLiveRegionRoot, prototypeName: 'brutalist-live-region-root' },
     surface: { ctor: BrutalistSurfaceRoot, prototypeName: 'brutalist-surface-root' },
     text: { ctor: BrutalistTextRoot, prototypeName: 'brutalist-text-root' },
   },
 };
+// DialogClose and its Button share the adapter's trigger route. Only DialogClose
+// carries the original keyboard/pointer reason into the dialog's return focus.
 const adapterParts = {
   shadcn: {
     button: shadcnButton,
-    imageTrigger: baseButton,
     ...shadcnDialog,
     dialogContent,
     dialogMask,
   },
   brutalist: {
     button: brutalistButton,
-    imageTrigger: baseButton,
     ...brutalistDialog,
     dialogContent,
     dialogMask,
@@ -66,6 +72,7 @@ const roles = [
   'button',
   'surface',
   'text',
+  'liveRegion',
   'imageTrigger',
   'dialogRoot',
   'dialogMask',
@@ -78,6 +85,9 @@ export type PreviewPart = (typeof roles)[number];
 
 function isCompiledPreviewControl(host: HTMLElement): boolean {
   return (
+    host instanceof BaseButton ||
+    host instanceof ShadcnLiveRegionRoot ||
+    host instanceof BrutalistLiveRegionRoot ||
     host instanceof ShadcnSurfaceRoot ||
     host instanceof BrutalistSurfaceRoot ||
     host instanceof ShadcnTextRoot ||
@@ -163,6 +173,25 @@ export function bindPreviewSurface(
   key: 'focusVisible' | 'transitionState',
   signal: AbortSignal
 ): void {
+  if (owner instanceof BaseButton && key === 'focusVisible') {
+    // The compiled Button publishes a render projection, not adapter State handles.
+    // Project its focus fact onto the same family Surface that paints the thumbnail.
+    let previous: boolean | undefined;
+    owner.styleProjection = ({ focusVisible }) => {
+      if (
+        !signal.aborted &&
+        owner.isConnected &&
+        surface.isConnected &&
+        previous !== focusVisible
+      ) {
+        previous = focusVisible;
+        setPreviewProps(surface, { focusVisible });
+      }
+      return { cursor: 'zoom-in' };
+    };
+    signal.addEventListener('abort', () => (owner.styleProjection = undefined), { once: true });
+    return;
+  }
   const bind = () => {
     if (signal.aborted || !owner.isConnected || !surface.isConnected) return;
     const fact = owner.getExposes?.()[key];

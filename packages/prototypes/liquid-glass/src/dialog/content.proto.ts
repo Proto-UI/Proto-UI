@@ -4,7 +4,9 @@ import {
   type DialogContentProps,
   type DialogContentExposes,
 } from '@proto.ui/prototypes-base/dialog';
-import { EDGE, PANEL } from '../overlay-surface';
+import { pointerForm } from '../control-profile';
+import { asHeldDialog } from '../held-panel.proto';
+import { EDGE, PANEL, PANEL_FINE } from '../overlay-surface';
 
 export type LiquidGlassDialogContentProps = DialogContentProps & {
   material?: 'auto' | 'opaque';
@@ -14,6 +16,7 @@ export default definePrototype<LiquidGlassDialogContentProps, DialogContentExpos
   name: 'liquid-glass-dialog-content',
   setup(def) {
     const behavior = asDialogContent();
+    asHeldDialog();
     def.props.define({
       material: { type: 'enum', empty: 'fallback', options: ['auto', 'opaque'] },
     });
@@ -25,6 +28,7 @@ export default definePrototype<LiquidGlassDialogContentProps, DialogContentExpos
         'fixed z-50 left-[calc(var(--proto-ui-available-region-center-x,50%)_-_var(--proto-ui-available-region-width,100%)/2)] right-[calc(100%_-_var(--proto-ui-available-region-center-x,50%)_-_var(--proto-ui-available-region-width,100%)/2)] top-[calc(var(--proto-ui-available-region-center-y,50%)_-_var(--proto-ui-available-region-height,100%)/2)] bottom-[calc(100%_-_var(--proto-ui-available-region-center-y,50%)_-_var(--proto-ui-available-region-height,100%)/2)] mx-auto my-auto h-fit w-full max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100%)_-_2rem)] overflow-y-auto grid gap-[19px] outline-none transition-opacity duration-200'
       )
     );
+    pointerForm(def, `${PANEL_FINE} gap-4`);
     behavior.asTransition.configure({ enterDuration: 200, leaveDuration: 150 });
     // The glass draws its own edge. Without it the shape needs a line.
     def.rule({

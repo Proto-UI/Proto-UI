@@ -105,14 +105,14 @@ export function createSiteSearchComposition(options: {
     tag: 'div',
     className: 'flex shrink-0 min-w-0 flex-wrap items-center gap-2 p-2',
     children: [
-      {
-        kind: 'box',
-        tag: 'div',
-        ref: 'status',
+      proto('live-region-root', {
+        ref: 'status-region',
         className: 'min-w-0 grow',
-        attrs: { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' },
-        children: [copy.hint],
-      },
+        props: { politeness: 'polite', atomic: true },
+        // Only the author-owned payload changes. Keep the live region mounted
+        // and leave its accessibility semantics to the family implementation.
+        children: [{ kind: 'box', tag: 'span', ref: 'status', children: [copy.hint] }],
+      }),
       {
         kind: 'box',
         tag: 'div',

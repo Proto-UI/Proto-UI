@@ -8,6 +8,8 @@ import {
   IR_ONLY_PROTOTYPE_ENTRIES,
 } from '../../scripts/compiled-components-manifest.mjs';
 import { BaseButton } from '../generated/compiled/wc/base-button';
+import { BaseCheckboxIndicator } from '../generated/compiled/wc/base-checkbox-indicator';
+import { BaseCheckboxRoot } from '../generated/compiled/wc/base-checkbox-root';
 import { BaseMeterIndicator } from '../generated/compiled/wc/base-meter-indicator';
 import { BaseProgressIndicator } from '../generated/compiled/wc/base-progress-indicator';
 import { BaseSurfaceRoot } from '../generated/compiled/wc/base-surface-root';
@@ -57,7 +59,6 @@ import { isSiteButtonActivation as reexportedIsSiteButtonActivation } from './si
 import { WEBSITE_SHADCN_THEME_TOKENS } from './PrototypePreviewer/projection-theme';
 import { initSiteNativeControls } from './site-native-controls';
 import type { DemoRuntimeApi } from './PrototypePreviewer/demo-types';
-import { loadPrototype } from './PrototypePreviewer/prototype-modules';
 import { renderDemoWc } from './PrototypePreviewer/renderers/wc';
 import { claimHostMount } from './PrototypePreviewer/runtimes/host-mount';
 import {
@@ -454,7 +455,6 @@ describe('compiled Web Components on the website', () => {
     expect(getCompiledPreviewWcCtor('duostrap-label-root')).toBe(DuostrapLabelRoot);
     expect(getCompiledPreviewWcCtor('liquid-glass-label-root')).toBe(LiquidGlassLabelRoot);
 
-    await loadPrototype('base-checkbox-root');
     const host = document.createElement('div');
     document.body.append(host);
     const lease = claimHostMount(host);
@@ -496,6 +496,9 @@ describe('compiled Web Components on the website', () => {
                 ref: 'duoCheckbox',
                 associations: { controlLabel: 'duo-check' },
                 props: { defaultChecked: false },
+                children: [
+                  { kind: 'proto', prototypeId: 'base-checkbox-indicator', ref: 'duoIndicator' },
+                ],
               },
               {
                 kind: 'proto',
@@ -543,13 +546,18 @@ describe('compiled Web Components on the website', () => {
     expect(brutalLive.getAttribute('role')).toBe('alert');
     expect(brutalLive.getAttribute('aria-live')).toBe('assertive');
 
-    // 2. Live compiled Duostrap & LiquidGlass Labels interoperating with 0.3 base-checkbox-root
+    // A label activates its own checkbox. Its child reads the same Context as its parent.
     const duoLabel = host.querySelector<HTMLElement>('[data-demo-ref="duoLabel"]')!;
     const duoCheckbox = host.querySelector<HTMLElement>('[data-demo-ref="duoCheckbox"]')!;
+    const indicator = host.querySelector<BaseCheckboxIndicator>('[data-demo-ref="duoIndicator"]')!;
     const glassLabel = host.querySelector<HTMLElement>('[data-demo-ref="glassLabel"]')!;
     const glassCheckbox = host.querySelector<HTMLElement>('[data-demo-ref="glassCheckbox"]')!;
     expect(duoLabel).toBeInstanceOf(DuostrapLabelRoot);
     expect(glassLabel).toBeInstanceOf(LiquidGlassLabelRoot);
+    expect(duoCheckbox).toBeInstanceOf(BaseCheckboxRoot);
+    expect(glassCheckbox).toBeInstanceOf(BaseCheckboxRoot);
+    expect(indicator).toBeInstanceOf(BaseCheckboxIndicator);
+    expect(indicator.checked).toBe(false);
     expect(duoLabel.hasAttribute('data-pui-root')).toBe(false);
     expect(glassLabel.hasAttribute('data-pui-root')).toBe(false);
 
@@ -560,7 +568,10 @@ describe('compiled Web Components on the website', () => {
     expect(glassLabel.className).toContain('text-muted-foreground');
     expect(glassLabel.className).toContain('select-text');
 
-    // Pointer activation on compiled Label toggles the associated 0.3 Checkbox
+    const changes: unknown[] = [];
+    duoCheckbox.addEventListener('checkedChange', (event) => {
+      changes.push((event as CustomEvent).detail);
+    });
     for (const type of ['pointerdown', 'pointerup']) {
       duoLabel.dispatchEvent(
         new PointerEvent(type, {
@@ -577,6 +588,16 @@ describe('compiled Web Components on the website', () => {
     duoLabel.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, button: 0 }));
     await settle();
     expect(duoCheckbox.getAttribute('aria-checked')).toBe('true');
+    expect(indicator.checked).toBe(true);
+    expect(changes).toEqual([{ checked: true, indeterminate: false }]);
+    expect(glassCheckbox.getAttribute('aria-checked')).toBe('false');
+
+    api.setProps('duoCheckbox', { checked: false, indeterminate: true });
+    await settle();
+    expect(duoCheckbox.getAttribute('aria-checked')).toBe('mixed');
+    expect(indicator.indeterminate).toBe(true);
+    expect(indicator.checked).toBe(false);
+    expect(changes).toHaveLength(1);
 
     // Updating label props via DemoRuntimeApi retains instanceAssociations
     api.setProps('glassLabel', { tone: 'primary' });
@@ -585,69 +606,72 @@ describe('compiled Web Components on the website', () => {
     expect(glassCheckbox.getAttribute('aria-labelledby')).toBe(glassLabel.id);
   });
 
-  it('bridges shadcn-style-scope context-request to compiled ShadcnButton and ShadcnToggle natively', async () => {
-    const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
-      if (!customElements.get(tag)) customElements.define(tag, class extends ctor {});
-    };
-    defineOnce('pui-dogfood-shadcn-style-scope-04', ShadcnStyleScope);
-    defineOnce('pui-dogfood-shadcn-button', ShadcnButton);
-    defineOnce('pui-dogfood-shadcn-toggle', ShadcnToggle);
+  it.each(['compiled', 'adapter'])(
+    'inherits and overrides a %s style scope across compiled controls',
+    async (owner) => {
+      const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
+        if (!customElements.get(tag)) customElements.define(tag, class extends ctor {});
+      };
+      defineOnce('pui-dogfood-shadcn-style-scope-04', ShadcnStyleScope);
+      defineOnce('pui-dogfood-shadcn-button', ShadcnButton);
+      defineOnce('pui-dogfood-shadcn-toggle', ShadcnToggle);
 
-    // 1. Standalone compiled ShadcnStyleScope mounts and updates styleProfile cleanly
-    const pureScope = document.createElement('pui-dogfood-shadcn-style-scope-04') as InstanceType<
-      typeof ShadcnStyleScope
-    >;
-    pureScope.setProps({ styleProfile: 'vega' });
-    document.body.append(pureScope);
-    await settle();
-    expect(pureScope.styleProfile).toBe('vega');
+      const createScope = (styleProfile: 'nova' | 'inherit') => {
+        if (owner === 'compiled') {
+          const scope = document.createElement(
+            'pui-dogfood-shadcn-style-scope-04'
+          ) as ShadcnStyleScope;
+          scope.setProps({ styleProfile });
+          return scope;
+        }
+        const scope = document.createElement('div');
+        attachShadcnStyleScopeBridge(scope, { styleProfile });
+        cleanups.push(() => disposeShadcnStyleScopeBridge(scope));
+        return scope;
+      };
+      const setProfile = (scope: HTMLElement, styleProfile: 'inherit' | 'new-york' | 'rhea') => {
+        if (scope instanceof ShadcnStyleScope) scope.setProps({ styleProfile });
+        else updateShadcnStyleScopeBridge(scope, { styleProfile });
+      };
+      const outerScope = createScope('nova');
+      const innerScope = createScope('inherit');
 
-    // 2. DOM context-request bridge delivers SHADCN_STYLE_SCOPE_04 to compiled ShadcnButton/Toggle
-    //    across nested scopes and live updates (including new-york -> new-york-v4 alias)
-    const outerScope = document.createElement('div');
-    const innerScope = document.createElement('div');
-    attachShadcnStyleScopeBridge(outerScope, { styleProfile: 'nova' });
-    attachShadcnStyleScopeBridge(innerScope, { styleProfile: 'inherit' });
-    cleanups.push(() => {
-      disposeShadcnStyleScopeBridge(innerScope);
-      disposeShadcnStyleScopeBridge(outerScope);
-    });
+      const scopedBtn = document.createElement('pui-dogfood-shadcn-button') as InstanceType<
+        typeof ShadcnButton
+      >;
+      scopedBtn.textContent = 'Scoped button';
+      const scopedToggle = document.createElement('pui-dogfood-shadcn-toggle') as InstanceType<
+        typeof ShadcnToggle
+      >;
+      scopedToggle.textContent = 'Scoped toggle';
 
-    const scopedBtn = document.createElement('pui-dogfood-shadcn-button') as InstanceType<
-      typeof ShadcnButton
-    >;
-    scopedBtn.textContent = 'Scoped button';
-    const scopedToggle = document.createElement('pui-dogfood-shadcn-toggle') as InstanceType<
-      typeof ShadcnToggle
-    >;
-    scopedToggle.textContent = 'Scoped toggle';
+      innerScope.append(scopedBtn, scopedToggle);
+      outerScope.append(innerScope);
+      document.body.append(outerScope);
+      await settle();
 
-    innerScope.append(scopedBtn, scopedToggle);
-    outerScope.append(innerScope);
-    document.body.append(outerScope);
-    await settle();
+      // Nova uses rounded-lg on button and rounded-lg on toggle (vs rhea rounded-2xl)
+      expect(scopedBtn.getAttribute('role')).toBe('button');
+      expect(scopedBtn.className).toContain('rounded-lg');
+      expect(scopedToggle.getAttribute('role')).toBe('button');
+      expect(scopedToggle.className).toContain('rounded-lg');
 
-    // Nova uses rounded-lg on button and rounded-lg on toggle (vs rhea rounded-2xl)
-    expect(scopedBtn.getAttribute('role')).toBe('button');
-    expect(scopedBtn.className).toContain('rounded-lg');
-    expect(scopedToggle.getAttribute('role')).toBe('button');
-    expect(scopedToggle.className).toContain('rounded-lg');
+      // Updating outer scope to rhea propagates through inheriting inner scope
+      setProfile(outerScope, 'rhea');
+      await settle();
+      expect(scopedToggle.className).toContain('rounded-[var(--pui-radius-2xl)]');
 
-    // Updating outer scope to rhea propagates through inheriting inner scope
-    updateShadcnStyleScopeBridge(outerScope, { styleProfile: 'rhea' });
-    await settle();
-    expect(scopedToggle.className).toContain('rounded-[var(--pui-radius-2xl)]');
+      // Inner scope explicit override wins over outer scope; reverting to inherit restores outer
+      setProfile(innerScope, 'new-york');
+      await settle();
+      expect(scopedBtn.className).toContain('rounded-md');
+      expect(scopedToggle.className).not.toContain('rounded-[var(--pui-radius-2xl)]');
 
-    // Inner scope explicit override wins over outer scope; reverting to inherit restores outer
-    updateShadcnStyleScopeBridge(innerScope, { styleProfile: 'new-york' });
-    await settle();
-    expect(scopedBtn.className).toContain('rounded-md');
-    expect(scopedToggle.className).not.toContain('rounded-[var(--pui-radius-2xl)]');
-
-    updateShadcnStyleScopeBridge(innerScope, { styleProfile: 'inherit' });
-    await settle();
-    expect(scopedToggle.className).toContain('rounded-[var(--pui-radius-2xl)]');
-  });
+      setProfile(innerScope, 'inherit');
+      await settle();
+      expect(scopedToggle.className).toContain('rounded-[var(--pui-radius-2xl)]');
+    }
+  );
 
   it('cuts over site-native-controls (6/6) and library-card-client (17/18) to compiled WCs', async () => {
     // Static source invariants: site-native-controls.ts and library-style-seed.ts
@@ -661,8 +685,7 @@ describe('compiled Web Components on the website', () => {
       expect(source, file).not.toContain('@proto.ui/prototypes-');
       expect(source, file).not.toContain('AdaptToWebComponent');
     }
-    // library-card-client.ts retains only the single blocked liquid-glass-surface
-    // prototype (ir-shape: presentation capability on slot root, proto-compiler/slim-90).
+    // The library retains its scoped optical provider for the Liquid Glass surface.
     const librarySource = readFileSync(
       path.resolve('apps/www/src/components/library-card-client.ts'),
       'utf8'

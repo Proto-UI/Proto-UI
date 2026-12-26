@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { renderDemo } from '../PrototypePreviewer/demo-renderer';
 import type { DemoNode } from '../PrototypePreviewer/demo-types';
+import { LucideArrowRightIcon } from '../../generated/compiled/wc/lucide-arrow-right-icon';
+import { LucideLayoutGridIcon } from '../../generated/compiled/wc/lucide-layout-grid-icon';
+import { LucidePlusIcon } from '../../generated/compiled/wc/lucide-plus-icon';
 import {
   appendHomepageGalleryActivityBars,
-  appendHomepageGalleryGlyph,
   appendHomepageGallerySampleBars,
   HOMEPAGE_GALLERY_ICONS,
   homepageGalleryIcon,
+  prepareHomepageGalleryGlyph,
   type HomepageGalleryIcon,
 } from './homepage-gallery-icons';
 
@@ -25,16 +29,28 @@ describe('homepage gallery decorative artwork', () => {
     expect(refs).toEqual(names.map((name) => `gallery-icon-${name}`));
   });
 
-  it('renders real Lucide geometry as decorative SVG without accessible names', () => {
+  it('renders each decorative glyph once with its selected size and real Lucide geometry', async () => {
     const host = document.createElement('div');
     document.body.append(host);
+    const names = Object.keys(HOMEPAGE_GALLERY_ICONS) as HomepageGalleryIcon[];
+    const view = await renderDemo({
+      runtime: 'wc',
+      host,
+      demo: {
+        type: 'demo',
+        root: { kind: 'box', children: names.map((name) => homepageGalleryIcon(name, name, 14)) },
+        setup({ refs }) {
+          for (const name of names) prepareHomepageGalleryGlyph(refs[name]!, name, 14);
+        },
+      },
+    });
     try {
-      for (const name of Object.keys(HOMEPAGE_GALLERY_ICONS) as HomepageGalleryIcon[]) {
-        const slot = document.createElement('span');
-        host.append(slot);
-        appendHomepageGalleryGlyph(slot, name);
+      for (const name of names) {
+        const slot = host.querySelector(`[data-gallery-icon="${name}"]`)!;
+        expect(slot.querySelectorAll('svg')).toHaveLength(1);
         const svg = slot.querySelector('svg')!;
-        expect(svg).not.toBeNull();
+        expect(svg.getAttribute('width')).toBe('14');
+        expect(svg.getAttribute('height')).toBe('14');
         expect(svg.getAttribute('aria-hidden')).toBe('true');
         expect(svg.getAttribute('focusable')).toBe('false');
         expect(svg.getAttribute('stroke')).toBe('currentColor');
@@ -43,7 +59,17 @@ describe('homepage gallery decorative artwork', () => {
         for (const path of svg.querySelectorAll('path'))
           expect(path.getAttribute('d')?.length).toBeGreaterThan(0);
       }
+      for (const [name, ctor] of [
+        ['release-plus', LucidePlusIcon],
+        ['nav-grid', LucideLayoutGridIcon],
+        ['arrow-right', LucideArrowRightIcon],
+      ] as const) {
+        const slot = host.querySelector(`[data-gallery-icon="${name}"]`)!;
+        expect(slot.firstElementChild).toBeInstanceOf(ctor);
+        expect(slot.querySelector('[data-pui-root]')).toBeNull();
+      }
     } finally {
+      await view.destroy();
       host.remove();
     }
   });

@@ -204,8 +204,19 @@ function setupControlLabelDemo({ refs, api }: DemoSetupContext) {
       output.textContent = state.get() ? 'On' : 'Off';
     };
     paint();
-    const unsubscribe = state.subscribe?.(paint);
-    if (unsubscribe) off.push(unsubscribe);
+    if (state.subscribe) {
+      off.push(state.subscribe(paint));
+    } else if ('styleProjection' in refs[name]!) {
+      // Native Checkbox publishes committed facts during presentation. A
+      // checkedChange request can also come from a controlled, unchanged value.
+      const styles = {};
+      api.setProps(name, {
+        styleProjection({ checked }: { checked: boolean }) {
+          if (active) output.textContent = checked ? 'On' : 'Off';
+          return styles;
+        },
+      });
+    }
   }
   return () => {
     active = false;

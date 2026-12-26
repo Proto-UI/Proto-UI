@@ -201,6 +201,26 @@ const labelId = `language-select-label-${Math.random().toString(36).slice(2)}`;
         : select.dataset.currentLocale || '';
     }
 
+    function bindLocaleChange(
+      select: HTMLElement,
+      type: 'change' | 'valueChange',
+      change: EventListener
+    ) {
+      const listener = (event: Event) => {
+        if (select.isConnected && event.composedPath()[0] === select) change(event);
+      };
+      select.dataset.languageSelectInitialized = 'true';
+      select.addEventListener(type, listener);
+      document.addEventListener(
+        'astro:before-swap',
+        () => {
+          select.removeEventListener(type, listener);
+          delete select.dataset.languageSelectInitialized;
+        },
+        { once: true }
+      );
+    }
+
     function initLanguageSelect(select: LanguageSelectRoot) {
       if (select.dataset.languageSelectInitialized === 'true') return;
 
@@ -238,8 +258,7 @@ const labelId = `language-select-label-${Math.random().toString(36).slice(2)}`;
         // ignore storage errors
       }
 
-      select.dataset.languageSelectInitialized = 'true';
-      select.addEventListener('valueChange', handleLanguageChange);
+      bindLocaleChange(select, 'valueChange', handleLanguageChange);
     }
 
     function initLanguageSelects() {
@@ -253,8 +272,7 @@ const labelId = `language-select-label-${Math.random().toString(36).slice(2)}`;
           } catch {
             return;
           }
-          select.dataset.languageSelectInitialized = 'true';
-          select.addEventListener('change', () =>
+          bindLocaleChange(select, 'change', () =>
             navigateSiteLocale(window, select.dataset.currentLocale || '', paths, select.value)
           );
         });

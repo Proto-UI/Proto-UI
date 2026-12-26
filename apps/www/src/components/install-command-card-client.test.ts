@@ -139,11 +139,15 @@ describe('InstallCommandCard navigation lifetime', () => {
       expect(tabs.map((tab) => tab.dataset.managerTab)).toEqual(['npm', 'pnpm']);
       expect(card.querySelector<HTMLElement>('[data-install-managers]')?.hidden).toBe(true);
 
-      projectedRoot!.dispatchEvent(new CustomEvent('valueChange', { detail: { value: 'pnpm' } }));
-      await Promise.resolve();
+      expect(tabs[1]!.getAttribute('aria-controls')).toBe('p-pnpm');
+      tabs[1]!.click();
+      await vi.waitFor(() => expect(tabs[1]!.getAttribute('aria-selected')).toBe('true'));
       expect(card.dataset.activeManager).toBe('pnpm');
       expect(card.querySelector<HTMLElement>('[data-command-panel="pnpm"]')!.hidden).toBe(false);
       expect(card.querySelector<HTMLElement>('[data-command-panel="npm"]')!.hidden).toBe(true);
+      expect(card.querySelector('[data-command-panel="pnpm"] [data-command]')?.textContent).toBe(
+        'pnpm dlx @proto.ui/cli add'
+      );
 
       document.dispatchEvent(new Event('astro:before-swap'));
       expect(card.querySelector('[data-install-command-tabs-projection]')).toBeNull();

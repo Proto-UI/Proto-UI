@@ -3,12 +3,35 @@ export {};
 declare const asyncResult: unique symbol;
 declare global {
   type Record<K extends string | number | symbol, V> = { [P in K]: V };
-  interface Object {} interface Function {} interface CallableFunction extends Function {} interface NewableFunction extends Function {}
-  interface Boolean {} interface Number {} interface String {} interface RegExp {}
-  interface IArguments { readonly length: number; readonly [i: number]: unknown }
-  interface Array<T> { readonly length: number; readonly [i: number]: T }
-  interface ReadonlyArray<T> { readonly length: number; readonly [i: number]: T }
+  interface Object {}
+  interface Function {}
+  interface CallableFunction extends Function {}
+  interface NewableFunction extends Function {}
+  interface Boolean {}
+  interface Number {}
+  interface String {}
+  interface RegExp {}
+  interface IArguments {
+    readonly length: number;
+    readonly [i: number]: unknown;
+  }
+  interface Array<T> {
+    readonly length: number;
+    readonly [i: number]: T;
+  }
+  interface ReadonlyArray<T> {
+    readonly length: number;
+    readonly [i: number]: T;
+  }
+  // The producer lowers throws to a failure reason, including a coded Error.
+  interface Error {
+    readonly message: string;
+  }
+  const Error: { new (message: string): Error };
+  const Object: { assign(error: Error, fields: { code: string }): Error & { code: string } };
   const NaN: number, Infinity: number, Promise: unique symbol;
-  interface Promise<T> { readonly [asyncResult]: T }
+  interface Promise<T> {
+    readonly [asyncResult]: T;
+  }
   type Awaited<T> = T extends Promise<infer U> ? Awaited<U> : T;
 }

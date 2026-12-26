@@ -109,19 +109,19 @@ function copyButtonRecipe(
 export function createCopyCommandDemo(
   root: HTMLElement,
   owner: CopyController,
-  runtime: RuntimeId,
   family: PreviewControlFamily,
   isActive: () => boolean
 ): DemoSpec {
   const labels = copyLabels(root);
   const recipe = copyButtonRecipe(root, family);
-  const buttonProps = recipe.props;
+  // Keep the Button focusable during Copy. The controller owns pending writes.
+  const buttonProps = { ...recipe.props, disabled: false };
   const copyButton: DemoNode = {
     kind: 'proto',
     prototypeId: `${family}-button`,
     ref: 'copy-button',
     ...(recipe.className ? { className: recipe.className } : {}),
-    props: { ...buttonProps, disabled: false },
+    props: buttonProps,
     ...(recipe.surfaceStyle ? { surfaceStyle: recipe.surfaceStyle } : {}),
     children: [
       {
@@ -166,34 +166,27 @@ export function createCopyCommandDemo(
     setup(context) {
       const button = context.refs['copy-button'];
       const feedback = context.refs['copy-feedback'];
-      const view = root.ownerDocument.defaultView!;
       let alive = true;
       let queued = false;
-      let latest = owner.snapshot();
-      const activate = () => {
-        if (alive && isActive()) void owner.copy();
-      };
-      const click = (event: Event) => {
-        if (event instanceof view.CustomEvent) activate();
-      };
+      let latest: CopySnapshot;
+      context.api.setProps('copy-button', {
+        ...buttonProps,
+        onClick() {
+          // Clipboard access needs the original user activation. Only the
+          // feedback paint is deferred beyond the Button callback.
+          if (alive && button.isConnected && isActive()) void owner.copy();
+        },
+      });
       const paint = () => {
         queued = false;
         if (!alive) return;
-        context.api.setProps('copy-button', {
-          ...buttonProps,
-          // Pending Copy remains focusable. The logical effect owner synchronously
-          // deduplicates activations; Base disabled would deliberately blur it.
-          disabled: false,
-          ...(runtime === 'wc' ? {} : { onClick: activate }),
-        });
         for (const state of Object.keys(COPY_GLYPHS))
           context.refs[`copy-glyph-${state}`]!.hidden = state !== latest.state;
         button.setAttribute(
           'title',
           latest.state === 'idle' ? labels.command : labels[latest.state]
         );
-        // The stable authored label supplies the accessible name. Do not race
-        // the Adapter's accessible-name projection with an imperative aria-label.
+        // The stable authored label supplies the accessible name.
         button.dataset.copyState = latest.state;
         // Content belongs to the application; LiveRegion owns announcement semantics.
         feedback.textContent = latest.state === 'idle' ? '' : labels[latest.state];
@@ -202,16 +195,13 @@ export function createCopyCommandDemo(
         latest = snapshot;
         if (queued) return;
         queued = true;
-        // WC outward events are emitted inside a runtime callback. Render only after it exits.
         queueMicrotask(paint);
       };
-      if (runtime === 'wc') button.addEventListener('click', click);
       const unsubscribe = owner.subscribe(update);
       return () => {
         if (!alive) return;
         alive = false;
         unsubscribe();
-        button.removeEventListener('click', click);
       };
     },
   };
@@ -282,13 +272,11 @@ export function initCopyCommand(root: HTMLElement, readText: () => string): Site
     const scope: ProjectionScopeController = createProjectionScopeController({
       initialSelection,
       async materialize(request) {
-        const runtime = request.selection.runtimeId as RuntimeId;
         const family = request.selection.projectionFamilyId as PreviewControlFamily;
         let candidate: MaterializedProjectionCandidate | null = null;
         const demo = createCopyCommandDemo(
           root,
           owner,
-          runtime,
           family,
           () =>
             alive &&

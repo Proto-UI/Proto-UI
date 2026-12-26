@@ -5,11 +5,13 @@ import {
   type DrawerHandleProps,
   type DrawerHandleExposes,
 } from '@proto.ui/prototypes-base/drawer';
+import { asHeldSheetPart } from '../held-panel.proto';
 
 export default definePrototype<DrawerHandleProps, DrawerHandleExposes>({
   name: 'liquid-glass-drawer-handle',
   setup(def) {
     const behavior = asDrawerHandle();
+    asHeldSheetPart();
     const side = behavior.getState!('side')!;
     const focusVisible = behavior.getState!('focusVisible')!;
     useDrawerHandleEdgeStyle(def, { bottom: false });

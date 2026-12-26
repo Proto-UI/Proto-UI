@@ -5,6 +5,7 @@ import {
 } from '@proto.ui/prototypes-base/alert-dialog';
 import type { LiquidGlassAlertDialogContentProps } from './types';
 import { pointerForm } from '../control-profile';
+import { asHeldDialog } from '../held-panel.proto';
 import { EDGE, PANEL, PANEL_FINE } from '../overlay-surface';
 
 export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogContentExposes>({
@@ -17,6 +18,7 @@ export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogCo
     });
     def.props.setDefaults({ size: 'default', material: 'auto' });
     const behavior = asAlertDialogContent();
+    asHeldDialog();
     const { open } = behavior.stateHandles;
     def.feedback.style.use(
       tw(

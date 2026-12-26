@@ -103,12 +103,13 @@ function buildSetProps(
           return [
             f.createIfStatement(
               present,
-              stmt(
-                f.createAssignment(
-                  member(f.createThis(), name),
-                  f.createAsExpression(value, optional(type))
-                )
-              ),
+              NATIVE_CONTROL_INPUTS.has(name)
+                ? block([
+                    ...(setField ? [assign(priv(setField), f.createTrue())] : []),
+                    assign(priv(key), value),
+                    ...inputEffects(name),
+                  ])
+                : assign(member(f.createThis(), name), f.createAsExpression(value, optional(type))),
               f.createIfStatement(
                 setField ? priv(setField) : f.createStrictInequality(priv(key), id('undefined')),
                 block([
@@ -173,24 +174,7 @@ export function assembleWebComponentModule(
   const { fields: contextFields, unpublished } = buildContextAndAnatomyFields(state);
   const { bind, created = [] } = lifecycle ?? {};
   const disconnected = () => f.createLogicalNot(member(f.createThis(), 'isConnected'));
-  const nativeControlInputType = (name: string) => {
-    const kind = NATIVE_CONTROL_INPUTS.get(name);
-    if (kind === 'nullable-string')
-      return f.createUnionTypeNode([
-        f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
-        f.createLiteralTypeNode(f.createNull()),
-      ]);
-    if (kind === 'boolean') return f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword);
-    return f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
-  };
-  const nativeControlInputFallback = (name: string) => {
-    const kind = NATIVE_CONTROL_INPUTS.get(name);
-    return kind === 'nullable-string'
-      ? f.createNull()
-      : kind === 'boolean'
-        ? f.createFalse()
-        : f.createStringLiteral('');
-  };
+  const properties = inputs.filter(({ name }) => !NATIVE_CONTROL_INPUTS.has(name));
 
   return [
     ...types,
@@ -204,7 +188,7 @@ export function assembleWebComponentModule(
         ]),
       ],
       [
-        ...(inputs.length || unpublished.length
+        ...(properties.length || unpublished.length
           ? [
               f.createConstructorDeclaration(
                 undefined,
@@ -212,7 +196,7 @@ export function assembleWebComponentModule(
                 block([
                   stmt(call(f.createSuper())),
                   ...unpublished,
-                  ...(inputs.length
+                  ...(properties.length
                     ? [
                         stmt(
                           call(
@@ -225,7 +209,7 @@ export function assembleWebComponentModule(
                             [
                               f.createThis(),
                               f.createArrayLiteralExpression(
-                                inputs.map(({ name }) => f.createStringLiteral(name))
+                                properties.map(({ name }) => f.createStringLiteral(name))
                               ),
                             ]
                           )
@@ -251,61 +235,31 @@ export function assembleWebComponentModule(
                 ),
               ]
             : []),
-          ...(projected.has(name)
+          ...(NATIVE_CONTROL_INPUTS.has(name)
             ? []
             : [
-                f.createGetAccessorDeclaration(
+                ...(projected.has(name)
+                  ? []
+                  : [
+                      f.createGetAccessorDeclaration(
+                        undefined,
+                        propertyName(name),
+                        [],
+                        optional(type),
+                        block([f.createReturnStatement(priv(key))])
+                      ),
+                    ]),
+                f.createSetAccessorDeclaration(
                   undefined,
                   propertyName(name),
-                  [],
-                  NATIVE_CONTROL_INPUTS.has(name) ? nativeControlInputType(name) : optional(type),
+                  [param('value', optional(type))],
                   block([
-                    f.createReturnStatement(
-                      NATIVE_CONTROL_INPUTS.has(name)
-                        ? f.createBinaryExpression(
-                            priv(key),
-                            ts.SyntaxKind.QuestionQuestionToken,
-                            nativeControlInputFallback(name)
-                          )
-                        : priv(key)
-                    ),
+                    ...(setField ? [assign(priv(setField), f.createTrue())] : []),
+                    assign(priv(key), id('value')),
+                    ...inputEffects(name),
                   ])
                 ),
               ]),
-          f.createSetAccessorDeclaration(
-            undefined,
-            propertyName(name),
-            [
-              param(
-                'value',
-                NATIVE_CONTROL_INPUTS.has(name)
-                  ? f.createUnionTypeNode([
-                      nativeControlInputType(name),
-                      f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
-                    ])
-                  : optional(type)
-              ),
-            ],
-            block([
-              ...(setField ? [assign(priv(setField), f.createTrue())] : []),
-              assign(
-                priv(key),
-                NATIVE_CONTROL_INPUTS.has(name)
-                  ? f.createAsExpression(
-                      f.createParenthesizedExpression(
-                        f.createBinaryExpression(
-                          id('value'),
-                          ts.SyntaxKind.QuestionQuestionToken,
-                          id('undefined')
-                        )
-                      ),
-                      optional(type)
-                    )
-                  : id('value')
-              ),
-              ...inputEffects(name),
-            ])
-          ),
         ]),
         ...setProps,
         field('#root', optional(rootType)),

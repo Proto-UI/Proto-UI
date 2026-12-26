@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { ShadcnButton } from '../../generated/compiled/wc/shadcn-button';
+import { initSiteControls } from '../site-shadcn-controls';
 
 it('uses the same public header recipe for theme SSR paint and runtime props', () => {
   const theme = readFileSync('apps/www/src/components/override/ThemeToggle.astro', 'utf8');
@@ -13,16 +15,32 @@ it('uses the same public header recipe for theme SSR paint and runtime props', (
   expect(theme).toContain('event instanceof CustomEvent');
 });
 
-it('seeds connected site Button props before custom element upgrade', () => {
-  const source = readFileSync('apps/www/src/components/site-shadcn-controls.ts', 'utf8');
-  const registration = source.slice(
-    source.indexOf('export function registerSiteControls()'),
-    source.indexOf('export function selectValue')
-  );
-  expect(registration.indexOf('.forEach(initializeButton)')).toBeGreaterThan(-1);
-  expect(registration.indexOf('.forEach(initializeButton)')).toBeLessThan(
-    registration.indexOf('customElements.define(')
-  );
+it('hands SSR theme paint to the first compiled render and preserves later public changes', async () => {
+  const header = document.createElement('header');
+  header.dataset.siteHeader = '';
+  header.innerHTML = `<wc-site-shadcn-button data-site-button data-theme-toggle
+    data-pui-style="bg-secondary" data-size="icon" aria-label="Theme"></wc-site-shadcn-button>`;
+  document.body.append(header);
+  try {
+    initSiteControls(header);
+    const button = header.querySelector<ShadcnButton>('wc-site-shadcn-button')!;
+    expect(button).toBeInstanceOf(ShadcnButton);
+    expect(button.styleProfile).toBe('luma');
+    expect(button.classList.contains('bg-secondary')).toBe(true);
+    expect(button.hasAttribute('data-pui-style')).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe('Theme');
+    expect(customElements.get('wc-shadcn-select-root')).toBeUndefined();
+    button.setProps({ variant: 'ghost', size: 'sm' });
+    button.remove();
+    await Promise.resolve();
+    header.append(button);
+    initSiteControls(header);
+    expect(button.variant).toBe('ghost');
+    expect(button.size).toBe('sm');
+    expect(button.classList.contains('bg-transparent')).toBe(true);
+  } finally {
+    header.remove();
+  }
 });
 
 it('shares theme target geometry before and after both homepage and docs enhancement', () => {

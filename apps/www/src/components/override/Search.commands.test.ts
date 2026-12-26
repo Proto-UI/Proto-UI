@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getElementProps } from '@proto.ui/adapter-web-component';
+import { BrutalistButton } from '../../generated/compiled/wc/brutalist-button';
+import { DuostrapButton } from '../../generated/compiled/wc/duostrap-button';
+import { ShadcnButton } from '../../generated/compiled/wc/shadcn-button';
 import { siteSearchShortcutLabel } from '../site-search-shortcut';
 import { PREFERRED_ADAPTER_EVENT } from '../adapter-preference';
 import { searchCommandParticipant, initDocumentationSearchCommands } from '../site-search-commands';
@@ -806,7 +808,8 @@ it('retains the Bootstrap documentation family through opener, lazy Dialog and r
   const f = await mount('duostrap', true, true);
   expect(f.root.dataset.searchFamily).toBe('duostrap');
   expect(f.trigger.dataset.siteControlFamily).toBe('duostrap');
-  expect(f.trigger.getAttribute('data-pui-style')).toContain('linear-gradient(#fff,#e6e6e6)');
+  expect(f.trigger).toBeInstanceOf(DuostrapButton);
+  expect(f.trigger.className).toContain('linear-gradient(#fff,#e6e6e6)');
   f.trigger.focus();
   click(f.trigger);
   await vi.waitFor(() => expect(f.open).toBe(true));
@@ -846,16 +849,16 @@ it('uses declared Bootstrap action paint through failed preparation, retry and a
   await vi.waitFor(() => expect(f.retry).toBeDefined());
   const assertAction = () => {
     const action = f.retry!;
-    expect(action.localName).toContain('duostrap');
-    expect(getElementProps(action)?.variant).toBe('default');
-    expect(action.getAttribute('data-pui-style')).toContain('linear-gradient(#fff,#e6e6e6)');
+    expect(action).toBeInstanceOf(DuostrapButton);
+    expect((action as DuostrapButton).variant).toBe('default');
+    expect(action.className).toContain('linear-gradient(#fff,#e6e6e6)');
   };
   assertAction();
   f.setProbe(true);
   const release = f.holdProbe();
   click(f.retry!);
   await vi.waitFor(() => expect(f.retry!.getAttribute('aria-disabled')).toBe('true'));
-  expect(getElementProps(f.retry!)?.variant).toBe('default');
+  expect((f.retry as DuostrapButton).variant).toBe('default');
   release();
   await vi.waitFor(() => expect(f.retry).toBeUndefined());
   await vi.waitFor(() => expect(f.input).toBeDefined());
@@ -885,6 +888,7 @@ for (const family of ['shadcn', 'brutalist'] as const) {
     it('opens once from the descendant and ignores a later native echo of the outward callback', async () => {
       const f = await mount(family);
       const trigger = f.trigger;
+      expect(trigger).toBeInstanceOf(family === 'shadcn' ? ShadcnButton : BrutalistButton);
       // The opener holds focus before the Dialog opens.  A synthetic click does
       // not move focus, so without this the Dialog has no opener to restore
       // focus to on dismissal and the return-to-opener contract is unproven.
@@ -962,7 +966,8 @@ for (const family of ['shadcn', 'brutalist'] as const) {
       await vi.waitFor(() => expect(f.retry).toBeDefined());
       expect(f.retry).toBe(document.activeElement);
       const variant = family === 'brutalist' ? 'bg-secondary-background' : 'bg-secondary';
-      expect(f.retry!.getAttribute('data-pui-style')).toContain(variant);
+      expect(f.retry).toBeInstanceOf(family === 'shadcn' ? ShadcnButton : BrutalistButton);
+      expect(f.retry!.classList.contains(variant)).toBe(true);
       f.setProbe(true);
       const release = f.holdProbe();
       click(f.retry!);

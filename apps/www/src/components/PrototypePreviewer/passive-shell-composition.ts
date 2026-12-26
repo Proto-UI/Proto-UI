@@ -3,6 +3,7 @@ import { registerNativeContentContainer, withNativeContentLease } from './native
 import { createProjectionScopeController } from './projection-scope';
 import { renderDemo } from './demo-renderer';
 import { loadPrototypes } from './prototype-modules';
+import { isCompiledPreviewWc } from './wc-registry';
 import {
   applyProjectionThemeSurfaceStyle,
   type ProjectionThemeSurfaceStyle,
@@ -112,7 +113,8 @@ export function createPassiveShellComposition(options: {
       // with its family request, and exposes both through the scope commit.
       const theme = requestedTheme;
       const prototypeId = options.prototypeId(request.selection.projectionFamilyId);
-      await loadPrototypes([prototypeId]);
+      const compiled = options.runtime === 'wc' && isCompiledPreviewWc(prototypeId);
+      await loadPrototypes(compiled ? [] : [prototypeId]);
       if (!alive) throw new Error('Passive shell composition disposed');
       const automaticMaterialScene = options.automaticMaterialScene?.();
       const host = document.createElement('div');

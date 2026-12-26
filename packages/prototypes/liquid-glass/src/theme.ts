@@ -55,7 +55,9 @@ export const THEME = {
     'destructive-strong': '#e9152d',
     'strong-foreground': '#ffffff',
     'fill': 'rgb(0 0 0 / 0.12)',
-    'fill-pressed': 'rgb(0 0 0 / 0.2)',
+    // Measured on Apple's light alert (motion-magnet-Alert.mp4): flat buttons sit at 208/237 (12% black)
+    // at rest and brighten towards white to 229/239 (4% black) while pressed, matching dark mode.
+    'fill-pressed': 'rgb(0 0 0 / 0.04)',
     'dim': 'rgb(0 0 0 / 0.2)',
     'disabled-foreground': '#c4c4c4',
     // The row under the pointer in a macOS menu.

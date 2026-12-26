@@ -2,8 +2,19 @@ import { createCanonicalMotionPalette } from './canonical-motion-palette';
 import { createPreviewMaterialSink } from './preview-material-provider';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import type { Prototype } from '@proto.ui/core';
+import {
+  collectPrototypeIds,
+  type DemoChild,
+  type DemoNode,
+  type DemoSurfaceStyle,
+} from './demo-types';
+import type { RuntimeId } from './runtimes/ids';
+import { normalizeVueSurfaceStyle } from './renderers/shared';
 import { getPreviewWcName } from './wc-name';
 import { BaseAsyncRegionRoot } from '../../generated/compiled/wc/base-async-region-root';
+import { BaseButton } from '../../generated/compiled/wc/base-button';
+import { BaseCheckboxIndicator } from '../../generated/compiled/wc/base-checkbox-indicator';
+import { BaseCheckboxRoot } from '../../generated/compiled/wc/base-checkbox-root';
 import { BaseImageRoot } from '../../generated/compiled/wc/base-image-root';
 import { BaseLabelRoot } from '../../generated/compiled/wc/base-label-root';
 import { BaseSeparatorRoot } from '../../generated/compiled/wc/base-separator-root';
@@ -12,10 +23,13 @@ import { BaseTextRoot } from '../../generated/compiled/wc/base-text-root';
 import { BaseToggle } from '../../generated/compiled/wc/base-toggle';
 import { BrutalistAsyncRegionRoot } from '../../generated/compiled/wc/brutalist-async-region-root';
 import { BrutalistBadgeRoot } from '../../generated/compiled/wc/brutalist-badge-root';
+import { BrutalistButton } from '../../generated/compiled/wc/brutalist-button';
 import { BrutalistCardContent } from '../../generated/compiled/wc/brutalist-card-content';
 import { BrutalistCardFooter } from '../../generated/compiled/wc/brutalist-card-footer';
 import { BrutalistCardHeader } from '../../generated/compiled/wc/brutalist-card-header';
 import { BrutalistCardRoot } from '../../generated/compiled/wc/brutalist-card-root';
+import { BrutalistCheckboxIndicator } from '../../generated/compiled/wc/brutalist-checkbox-indicator';
+import { BrutalistCheckboxRoot } from '../../generated/compiled/wc/brutalist-checkbox-root';
 import { BrutalistLabelRoot } from '../../generated/compiled/wc/brutalist-label-root';
 import { BrutalistLiveRegionRoot } from '../../generated/compiled/wc/brutalist-live-region-root';
 import { BrutalistSkeletonRoot } from '../../generated/compiled/wc/brutalist-skeleton-root';
@@ -23,6 +37,9 @@ import { BrutalistSpinnerRoot } from '../../generated/compiled/wc/brutalist-spin
 import { BrutalistSurfaceRoot } from '../../generated/compiled/wc/brutalist-surface-root';
 import { BrutalistTextRoot } from '../../generated/compiled/wc/brutalist-text-root';
 import { BrutalistSeparatorRoot } from '../../generated/compiled/wc/brutalist-separator-root';
+import { DuostrapButton } from '../../generated/compiled/wc/duostrap-button';
+import { DuostrapCheckboxIndicator } from '../../generated/compiled/wc/duostrap-checkbox-indicator';
+import { DuostrapCheckboxRoot } from '../../generated/compiled/wc/duostrap-checkbox-root';
 import { DuostrapImageRoot } from '../../generated/compiled/wc/duostrap-image-root';
 import { BaseLiveRegionRoot } from '../../generated/compiled/wc/base-live-region-root';
 import { DuostrapTextRoot } from '../../generated/compiled/wc/duostrap-text-root';
@@ -34,15 +51,23 @@ import { DuostrapLabelRoot } from '../../generated/compiled/wc/duostrap-label-ro
 import { DuostrapSurfaceRoot } from '../../generated/compiled/wc/duostrap-surface-root';
 import { DuostrapToggle } from '../../generated/compiled/wc/duostrap-toggle';
 import { LiquidGlassAsyncRegionRoot } from '../../generated/compiled/wc/liquid-glass-async-region-root';
+import { LiquidGlassButton } from '../../generated/compiled/wc/liquid-glass-button';
+import { LiquidGlassToggle } from '../../generated/compiled/wc/liquid-glass-toggle';
 import { LiquidGlassLabelRoot } from '../../generated/compiled/wc/liquid-glass-label-root';
 import { LiquidGlassLiveRegionRoot } from '../../generated/compiled/wc/liquid-glass-live-region-root';
 import { LiquidGlassTextRoot } from '../../generated/compiled/wc/liquid-glass-text-root';
 import { LiquidGlassSeparatorRoot } from '../../generated/compiled/wc/liquid-glass-separator-root';
 import { LiquidGlassImageRoot } from '../../generated/compiled/wc/liquid-glass-image-root';
 import { ShadcnAsyncRegionRoot } from '../../generated/compiled/wc/shadcn-async-region-root';
+import { ShadcnButton } from '../../generated/compiled/wc/shadcn-button';
 import { ShadcnCardContent } from '../../generated/compiled/wc/shadcn-card-content';
 import { ShadcnCardFooter } from '../../generated/compiled/wc/shadcn-card-footer';
 import { ShadcnCardHeader } from '../../generated/compiled/wc/shadcn-card-header';
+import { ShadcnCardRoot } from '../../generated/compiled/wc/shadcn-card-root';
+import { ShadcnCheckboxIndicator } from '../../generated/compiled/wc/shadcn-checkbox-indicator';
+import { ShadcnCheckboxRoot } from '../../generated/compiled/wc/shadcn-checkbox-root';
+import { ShadcnLabelRoot } from '../../generated/compiled/wc/shadcn-label-root';
+import { ShadcnStyleScope } from '../../generated/compiled/wc/shadcn-style-scope';
 import { ShadcnSurfaceRoot } from '../../generated/compiled/wc/shadcn-surface-root';
 import { ShadcnTextRoot } from '../../generated/compiled/wc/shadcn-text-root';
 import { ShadcnLiveRegionRoot } from '../../generated/compiled/wc/shadcn-live-region-root';
@@ -87,7 +112,18 @@ import { LucideUnderlineIcon } from '../../generated/compiled/wc/lucide-underlin
 import { LucideXIcon } from '../../generated/compiled/wc/lucide-x-icon';
 
 const LUCIDE_ICON_PROP_KEYS = ['size', 'strokeWidth', 'stroke', 'fill'] as const;
-const BASE_TOGGLE_PROP_KEYS = ['active', 'defaultActive', 'disabled'] as const;
+const BUTTON_KEYS = ['disabled', 'styleProjection'] as const;
+const STYLED_BUTTON_KEYS = [...BUTTON_KEYS, 'variant', 'size', 'wrap'] as const;
+const BASE_TOGGLE_PROP_KEYS = [...BUTTON_KEYS, 'active', 'defaultActive'] as const;
+const CHECKBOX_KEYS = [
+  ...BUTTON_KEYS,
+  'checked',
+  'defaultChecked',
+  'indeterminate',
+  'defaultIndeterminate',
+  'readOnly',
+  'required',
+] as const;
 const BASE_ASYNC_REGION_PROP_KEYS = ['busy'] as const;
 const BASE_SURFACE_PROP_KEYS = [
   'variant',
@@ -149,15 +185,22 @@ const SHADCN_CARD_DIVIDER_PROP_KEYS = ['divider', 'styleProfile'] as const;
 const SHADCN_CARD_CONTENT_PROP_KEYS = ['styleProfile'] as const;
 const SPINNER_PROP_KEYS = ['size'] as const;
 const EMPTY_PROP_KEYS = [] as const;
-const TOGGLE_EXPOSE_READ_KEYS = [
-  'active',
-  'disabled',
-  'hovered',
-  'focused',
-  'focusVisible',
-  'pressed',
-] as const;
-const TOGGLE_EXPOSE_METHODS = ['focusSelf'] as const;
+const BUTTON_FACTS = ['disabled', 'hovered', 'focused', 'focusVisible', 'pressed'] as const;
+const BUTTON_PUBLIC = {
+  supportsAssociations: true,
+  exposeReadKeys: BUTTON_FACTS,
+  exposeMethods: ['focusSelf'],
+} as const;
+const TOGGLE_PUBLIC = { ...BUTTON_PUBLIC, exposeReadKeys: [...BUTTON_FACTS, 'active'] } as const;
+const CHECKBOX_PUBLIC = {
+  supportsAssociations: true,
+  exposeReadKeys: [...BUTTON_FACTS, 'checked', 'indeterminate', 'readOnly', 'required'],
+  exposeMethods: ['focusSelf', 'resetValue'],
+} as const;
+const INDICATOR_PUBLIC = {
+  exposeReadKeys: ['checked', 'indeterminate'],
+  exposeMethods: ['isChecked', 'isIndeterminate'],
+} as const;
 
 type CompiledWcRegistration = {
   readonly ctor: CustomElementConstructor;
@@ -168,6 +211,24 @@ type CompiledWcRegistration = {
   readonly exposeReadKeys?: readonly string[];
   readonly exposeMethods?: readonly string[];
 };
+
+// Check the site-facing whitelist against the actual generated constructor. Host
+// channels such as instanceAssociations are supplied by the owning demo only.
+function product<T extends HTMLElement & { setProps(props: never): void }>(
+  ctor: new () => T,
+  propKeys: readonly (keyof Parameters<NoInfer<T>['setProps']>[0] & string)[],
+  surface?: {
+    supportsAssociations?: 'instanceAssociations' extends keyof Parameters<
+      NoInfer<T>['setProps']
+    >[0]
+      ? boolean
+      : never;
+    exposeReadKeys?: readonly (keyof NoInfer<T> & string)[];
+    exposeMethods?: readonly (keyof NoInfer<T> & string)[];
+  }
+): CompiledWcRegistration {
+  return { ctor, propKeys, ...surface };
+}
 
 const iconEntry = (ctor: CustomElementConstructor): CompiledWcRegistration => ({
   ctor,
@@ -180,13 +241,55 @@ const iconEntry = (ctor: CustomElementConstructor): CompiledWcRegistration => ({
  * instead of executing through @proto.ui/adapter-web-component + @proto.ui/runtime.
  */
 const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
-  // Interactive stateful, passive & media Base prototypes (Slice 1b & 2A)
-  'base-toggle': {
-    ctor: BaseToggle,
-    propKeys: BASE_TOGGLE_PROP_KEYS,
-    exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
-    exposeMethods: TOGGLE_EXPOSE_METHODS,
-  },
+  'base-button': product(BaseButton, BUTTON_KEYS, BUTTON_PUBLIC),
+  'shadcn-button': product(ShadcnButton, [...STYLED_BUTTON_KEYS, 'styleProfile'], BUTTON_PUBLIC),
+  'brutalist-button': product(BrutalistButton, [...STYLED_BUTTON_KEYS, 'color'], BUTTON_PUBLIC),
+  'duostrap-button': product(
+    DuostrapButton,
+    [...STYLED_BUTTON_KEYS, 'colorContext'],
+    BUTTON_PUBLIC
+  ),
+  'liquid-glass-button': product(
+    LiquidGlassButton,
+    [...STYLED_BUTTON_KEYS, 'material'],
+    BUTTON_PUBLIC
+  ),
+  'base-toggle': product(BaseToggle, BASE_TOGGLE_PROP_KEYS, TOGGLE_PUBLIC),
+  'shadcn-toggle': product(ShadcnToggle, SHADCN_TOGGLE_PROP_KEYS, TOGGLE_PUBLIC),
+  'brutalist-toggle': product(BrutalistToggle, BRUTALIST_TOGGLE_PROP_KEYS, TOGGLE_PUBLIC),
+  'duostrap-toggle': product(DuostrapToggle, DUOSTRAP_TOGGLE_PROP_KEYS, TOGGLE_PUBLIC),
+  'liquid-glass-toggle': product(
+    LiquidGlassToggle,
+    [...BASE_TOGGLE_PROP_KEYS, 'material', 'size'],
+    TOGGLE_PUBLIC
+  ),
+
+  // Both parts are emitted with the same Context and anatomy declarations.
+  'base-checkbox-root': product(BaseCheckboxRoot, CHECKBOX_KEYS, CHECKBOX_PUBLIC),
+  'base-checkbox-indicator': product(BaseCheckboxIndicator, ['styleProjection'], INDICATOR_PUBLIC),
+  'shadcn-checkbox-root': product(
+    ShadcnCheckboxRoot,
+    [...CHECKBOX_KEYS, 'styleProfile'],
+    CHECKBOX_PUBLIC
+  ),
+  'shadcn-checkbox-indicator': product(
+    ShadcnCheckboxIndicator,
+    ['styleProjection'],
+    INDICATOR_PUBLIC
+  ),
+  'brutalist-checkbox-root': product(BrutalistCheckboxRoot, CHECKBOX_KEYS, CHECKBOX_PUBLIC),
+  'brutalist-checkbox-indicator': product(
+    BrutalistCheckboxIndicator,
+    ['styleProjection'],
+    INDICATOR_PUBLIC
+  ),
+  'duostrap-checkbox-root': product(DuostrapCheckboxRoot, CHECKBOX_KEYS, CHECKBOX_PUBLIC),
+  'duostrap-checkbox-indicator': product(
+    DuostrapCheckboxIndicator,
+    ['styleProjection'],
+    INDICATOR_PUBLIC
+  ),
+
   'base-async-region-root': {
     ctor: BaseAsyncRegionRoot,
     propKeys: BASE_ASYNC_REGION_PROP_KEYS,
@@ -225,26 +328,6 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     propKeys: IMAGE_PROP_KEYS,
     defaultDisplay: 'inline-block',
     exposeReadKeys: ['source', 'loadingStatus', 'fit'],
-  },
-
-  // Live styled toggles across all 4 families (Slice 1c & 2A)
-  'shadcn-toggle': {
-    ctor: ShadcnToggle,
-    propKeys: SHADCN_TOGGLE_PROP_KEYS,
-    exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
-    exposeMethods: TOGGLE_EXPOSE_METHODS,
-  },
-  'brutalist-toggle': {
-    ctor: BrutalistToggle,
-    propKeys: BRUTALIST_TOGGLE_PROP_KEYS,
-    exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
-    exposeMethods: TOGGLE_EXPOSE_METHODS,
-  },
-  'duostrap-toggle': {
-    ctor: DuostrapToggle,
-    propKeys: DUOSTRAP_TOGGLE_PROP_KEYS,
-    exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
-    exposeMethods: TOGGLE_EXPOSE_METHODS,
   },
 
   // Live styled surfaces & async-region roots (Slice 2A)
@@ -306,10 +389,11 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     ctor: DuostrapLiveRegionRoot,
     propKeys: LIVE_REGION_PROP_KEYS,
   },
-  'shadcn-input-shell-root': {
-    ctor: ShadcnInputShellRoot,
-    propKeys: SHADCN_INPUT_SHELL_PROP_KEYS,
-  },
+  'shadcn-input-shell': product(ShadcnInputShellRoot, SHADCN_INPUT_SHELL_PROP_KEYS),
+  'shadcn-style-scope': product(ShadcnStyleScope, ['styleProfile']),
+  'shadcn-label-root': product(ShadcnLabelRoot, [...BASE_LABEL_PROP_KEYS, 'styleProfile'], {
+    supportsAssociations: true,
+  }),
   'shadcn-image-root': {
     ctor: ShadcnImageRoot,
     propKeys: SHADCN_IMAGE_PROP_KEYS,
@@ -395,6 +479,7 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     ctor: BrutalistSpinnerRoot,
     propKeys: SPINNER_PROP_KEYS,
   },
+  'shadcn-card-root': product(ShadcnCardRoot, ['size', 'styleProfile']),
   'shadcn-card-header': {
     ctor: ShadcnCardHeader,
     propKeys: SHADCN_CARD_DIVIDER_PROP_KEYS,
@@ -451,9 +536,9 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
 const DISPLAY_CLASS_RE =
   /^(?:block|inline-block|inline|flex|inline-flex|grid|inline-grid|contents|hidden|table|inline-table|flow-root)$/;
 
-const registeredPreviewWc = new Map<string, string>();
 const appliedSurfaceClasses = new WeakMap<HTMLElement, string[]>();
 const appliedSurfaceStyleKeys = new WeakMap<HTMLElement, string[]>();
+const compiledExposes = new WeakMap<HTMLElement, Record<string, unknown>>();
 
 export function isCompiledPreviewWc(prototypeId: string): boolean {
   return Object.hasOwn(COMPILED_PREVIEW_WC, prototypeId);
@@ -465,38 +550,138 @@ export function getCompiledPreviewWcCtor(
   return COMPILED_PREVIEW_WC[prototypeId]?.ctor;
 }
 
+export function isShadcnPreviewProvider(id: string): boolean {
+  return id === 'shadcn-style-scope' || id === 'shadcn-card-root' || id === 'shadcn-input-shell';
+}
+
+export type WcComposition = Readonly<{
+  material: boolean;
+  trigger?: boolean;
+  adapterCheckbox?: boolean;
+  commandInput?: boolean;
+}>;
+
+function isShadcnAdapter(id: string): boolean {
+  return id.startsWith('shadcn-') && !isCompiledPreviewWc(id);
+}
+
+function hasAdapterConsumer(node: DemoChild): boolean {
+  if (typeof node === 'string' || node.kind === 'text') return false;
+  if (node.kind === 'proto' && isShadcnAdapter(node.prototypeId)) return true;
+  if (node.kind === 'box' && node.dynamicChildren?.prototypeIds.some(isShadcnAdapter)) return true;
+  return node.children?.some(hasAdapterConsumer) ?? false;
+}
+
+/** Keep each end of a private Adapter protocol in the same composition. */
+export function usesCompiledWc(
+  node: Extract<DemoNode, { kind: 'proto' }>,
+  scope: WcComposition
+): boolean {
+  const id = node.prototypeId;
+  if (!isCompiledPreviewWc(id)) return false;
+  if (scope.material && (id === 'liquid-glass-button' || id === 'liquid-glass-toggle'))
+    return false;
+  if (scope.trigger && /-(button|toggle|checkbox-root)$/.test(id)) return false;
+  if (scope.adapterCheckbox && id.endsWith('-checkbox-indicator')) return false;
+  if (scope.commandInput && id === 'shadcn-input-shell') return false;
+  return !isShadcnPreviewProvider(id) || !node.children?.some(hasAdapterConsumer);
+}
+
+export function wcChildComposition(
+  node: Exclude<DemoNode, { kind: 'text' }>,
+  scope: WcComposition,
+  compiled: boolean
+): WcComposition {
+  if (node.kind === 'box') return node.materialStage ? { ...scope, material: true } : scope;
+  const id = node.prototypeId;
+  // FieldCheckbox and CheckboxGroup use their own Adapter control as the root.
+  // A real CheckboxRoot starts a new domain even inside another composition.
+  if (id.endsWith('-checkbox-root')) return { ...scope, adapterCheckbox: !compiled };
+  if (/-(field-checkbox|checkbox-group-(item|all))$/.test(id))
+    return { ...scope, adapterCheckbox: true };
+  if (id === 'shadcn-command-input-wrapper') return { ...scope, commandInput: true };
+  if (/-(trigger|close|alert-dialog-action|alert-dialog-cancel|toast-action)$/.test(id))
+    return { ...scope, trigger: true };
+  return scope;
+}
+
+/** Framework samples still need all prototypes. WC needs definitions only for
+ * the Adapter-owned members and open-ended dynamic composition declarations. */
+export function previewPrototypeIds(root: DemoChild, runtime: RuntimeId): Set<string> {
+  const ids = new Set<string>();
+  if (runtime !== 'wc') {
+    collectPrototypeIds(root, ids);
+    return ids;
+  }
+  function visit(node: DemoChild, scope: WcComposition) {
+    if (typeof node === 'string' || node.kind === 'text') return;
+    const compiled = node.kind === 'proto' && usesCompiledWc(node, scope);
+    if (node.kind === 'proto' && !compiled) ids.add(node.prototypeId);
+    if (node.kind === 'box') {
+      for (const id of node.dynamicChildren?.prototypeIds ?? []) ids.add(id);
+    }
+    if (!node.children?.length) return;
+    const next = wcChildComposition(node, scope, compiled);
+    for (const child of node.children) visit(child, next);
+  }
+  // The caller can claim or inherit a material scene after module acquisition.
+  visit(root, { material: true });
+  return ids;
+}
+
+// A composed Adapter trigger, material scene or Context provider and a standalone
+// product may coexist in one document. The first mounted instance cannot select
+// the implementation of later ones. Keep existing tags on mixed provider trees.
+export function ensurePreviewAdapterRegistered(
+  prototypeId: string,
+  proto: Prototype<any, any>
+): string {
+  const separate = isCompiledPreviewWc(prototypeId) && !isShadcnPreviewProvider(prototypeId);
+  const wcName = getPreviewWcName(separate ? `adapter-${prototypeId}` : prototypeId);
+  if (!customElements.get(wcName)) {
+    const Ctor = AdaptToWebComponent(proto, {
+      register: false,
+      createVisualSink: createPreviewMaterialSink,
+      residentMotion: { palette: createCanonicalMotionPalette },
+      registerAs: wcName,
+    });
+    customElements.define(wcName, Ctor);
+  }
+  return wcName;
+}
+
 export function ensurePreviewWcRegistered(
   prototypeId: string,
   proto?: Prototype<any, any>
 ): string {
-  const cached = registeredPreviewWc.get(prototypeId);
-  if (cached) return cached;
-
-  const wcName = getPreviewWcName(prototypeId);
-  if (!customElements.get(wcName)) {
-    const compiled = COMPILED_PREVIEW_WC[prototypeId];
-    if (compiled) {
-      customElements.define(wcName, compiled.ctor);
-    } else {
-      if (!proto) {
-        throw new Error(`[PrototypePreviewer] missing prototype definition for ${prototypeId}`);
-      }
-      const Ctor = AdaptToWebComponent(proto, {
-        register: false,
-        createVisualSink: createPreviewMaterialSink,
-        residentMotion: { palette: createCanonicalMotionPalette },
-        registerAs: wcName,
-      });
-      customElements.define(wcName, Ctor);
-    }
+  const ctor = getCompiledPreviewWcCtor(prototypeId);
+  if (!ctor) {
+    if (!proto)
+      throw new Error(`[PrototypePreviewer] missing prototype definition for ${prototypeId}`);
+    return ensurePreviewAdapterRegistered(prototypeId, proto);
   }
-
-  registeredPreviewWc.set(prototypeId, wcName);
+  const wcName = getPreviewWcName(
+    isShadcnPreviewProvider(prototypeId) ? `compiled-${prototypeId}` : prototypeId
+  );
+  const registered = customElements.get(wcName);
+  if (!registered) customElements.define(wcName, ctor);
+  else if (registered !== ctor)
+    throw new Error(`[PrototypePreviewer] conflicting WC registration for ${wcName}`);
   return wcName;
 }
 
 function setHostStyleProperty(element: HTMLElement, key: string, value: string): void {
-  if (key.startsWith('--') || key.includes('-')) {
+  const important = /\s*!important\s*$/i;
+  if (important.test(value)) {
+    const property = key.startsWith('--')
+      ? key
+      : key === 'cssFloat'
+        ? 'float'
+        : key
+            .replace(/^ms(?=[A-Z])/, '-ms')
+            .replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
+    element.style.setProperty(property, value.replace(important, ''), 'important');
+  } else if (key.startsWith('--') || key.includes('-')) {
     element.style.setProperty(key, value);
   } else {
     (element.style as unknown as Record<string, string>)[key] = value;
@@ -567,24 +752,9 @@ export function applyCompiledPreviewWcProps(
     return DISPLAY_CLASS_RE.test(base);
   });
 
-  const nextStyleEntries: Record<string, string> = {};
-  if (typeof surfaceProps.surfaceStyle === 'string') {
-    for (const declaration of surfaceProps.surfaceStyle.split(';')) {
-      const colon = declaration.indexOf(':');
-      if (colon === -1) continue;
-      const key = declaration.slice(0, colon).trim();
-      const value = declaration.slice(colon + 1).trim();
-      if (key && value) nextStyleEntries[key] = value;
-    }
-  } else if (surfaceProps.surfaceStyle && typeof surfaceProps.surfaceStyle === 'object') {
-    for (const [key, value] of Object.entries(
-      surfaceProps.surfaceStyle as Record<string, unknown>
-    )) {
-      if (value !== undefined && value !== null) {
-        nextStyleEntries[key] = String(value);
-      }
-    }
-  }
+  const nextStyleEntries: Record<string, string> = surfaceProps.surfaceStyle
+    ? normalizeVueSurfaceStyle(surfaceProps.surfaceStyle as DemoSurfaceStyle, element.ownerDocument)
+    : {};
   if (
     entry.defaultDisplay &&
     !hasExplicitDisplayClass &&
@@ -611,6 +781,8 @@ export function getCompiledPreviewWcExposes(
 ): Record<string, unknown> | undefined {
   const entry = COMPILED_PREVIEW_WC[prototypeId];
   if (!entry) return undefined;
+  const existing = compiledExposes.get(element);
+  if (existing) return existing;
   const target = element as unknown as Record<string, unknown>;
   const exposes: Record<string, unknown> = {};
   for (const key of entry.exposeReadKeys ?? []) {
@@ -622,6 +794,7 @@ export function getCompiledPreviewWcExposes(
       return typeof fn === 'function' ? fn.apply(element, args) : undefined;
     };
   }
+  compiledExposes.set(element, exposes);
   return exposes;
 }
 

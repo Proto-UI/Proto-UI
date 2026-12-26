@@ -46,4 +46,32 @@ describe('Liquid Glass theme contrast', () => {
           ).toBeGreaterThanOrEqual(4.5);
     expect(contrast(mode, 'switch-on-strong', 'strong-foreground')).toBeGreaterThanOrEqual(4.5);
   });
+  it.each(['light', 'dark'] as const)(
+    '%s flat button press brightens towards white and preserves >= 4.5:1 text contrast',
+    (mode) => {
+      const palette: Readonly<Record<string, string>> = THEME[mode];
+      const base = channels(palette.secondary!).rgb;
+      const compositeLuma = (fill: string) => {
+        const top = channels(palette[fill]!);
+        const mixed = top.rgb.map((v, i) => v * top.alpha + base[i]! * (1 - top.alpha));
+        return 0.2126 * mixed[0]! + 0.7152 * mixed[1]! + 0.0722 * mixed[2]!;
+      };
+      expect(compositeLuma('fill-pressed')).toBeGreaterThan(compositeLuma('fill'));
+      for (const fill of ['fill', 'fill-pressed']) {
+        expect(
+          contrast(mode, fill, 'foreground', 'secondary'),
+          `foreground on ${fill}`
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      if (mode === 'light') {
+        expect(
+          contrast('light', 'fill-pressed', 'destructive-ink', 'secondary'),
+          'light destructive-ink on fill-pressed'
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(contrast('light', 'fill-pressed', 'destructive-ink', 'secondary')).toBeGreaterThan(
+          contrast('light', 'fill', 'destructive-ink', 'secondary')
+        );
+      }
+    }
+  );
 });

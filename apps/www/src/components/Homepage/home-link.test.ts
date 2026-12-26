@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ShadcnButton } from '../../generated/compiled/wc/shadcn-button';
 import { assertDemoSpec, type DemoSpec } from '../PrototypePreviewer/demo-types';
 import { renderDemo } from '../PrototypePreviewer/demo-renderer';
 import { getDemoSourcePath } from '../PrototypePreviewer/demo-modules';
@@ -54,7 +55,7 @@ describe('Website native-link host composition', () => {
     );
     expect(() => getDemoSourcePath('invented-demo')).toThrow('missing source path');
   });
-  it('annotates the real icon Button DOM with its name and title instead of relying on undeclared props', async () => {
+  it('keeps the compiled icon Button and its accessible name during a live theme change', async () => {
     await loadPrototypes(['shadcn-button']);
     const host = document.createElement('div');
     host.dataset.homepageThemeIcon = 'true';
@@ -77,6 +78,9 @@ describe('Website native-link host composition', () => {
     const rendered = await renderDemo({ runtime: 'wc', demo: content, host });
     try {
       const button = host.querySelector<HTMLElement>('[data-demo-ref="home-theme"]')!;
+      expect(button).toBeInstanceOf(ShadcnButton);
+      expect(button.hasAttribute('data-pui-root')).toBe(false);
+      const label = button.querySelector('.home-theme-accessible-label');
       expect(button.getAttribute('role')).toBe('button');
       expect(button.querySelector('.site-header-theme-icon')?.getAttribute('aria-hidden')).toBe(
         'true'
@@ -90,6 +94,8 @@ describe('Website native-link host composition', () => {
       document.dispatchEvent(
         new CustomEvent('starlight-theme:change', { detail: { theme: 'dark' } })
       );
+      expect(host.querySelector('[data-demo-ref="home-theme"]')).toBe(button);
+      expect(button.querySelector('.home-theme-accessible-label')).toBe(label);
       expect(button.querySelector('.home-theme-accessible-label')?.textContent).toBe(
         'Toggle color theme'
       );

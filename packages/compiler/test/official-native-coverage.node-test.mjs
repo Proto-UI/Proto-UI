@@ -526,27 +526,6 @@ const targets = {
     ],
   },
 };
-const web = {
-  rejects: {
-    'host-lowering': [
-      'base/date-picker/content',
-      'base/hover-card/content',
-      'base/popover/content',
-      'brutalist/date-picker/content',
-      'brutalist/hover-card/content',
-      'brutalist/popover/content',
-      'duostrap/date-picker/content',
-      'duostrap/hover-card/content',
-      'duostrap/popover/content',
-      'liquid-glass/date-picker/content',
-      'liquid-glass/hover-card/content',
-      'liquid-glass/popover/content',
-      'shadcn/date-picker/content',
-      'shadcn/hover-card/content',
-      'shadcn/popover/content',
-    ],
-  },
-};
 const webTargets = {
   react: {
     emit: emitReact,
@@ -628,7 +607,7 @@ const webTargets = {
       ],
     },
   },
-  'web-components': { emit: emitWebComponents, ...web },
+  'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
 const partCount = 485;
@@ -641,10 +620,7 @@ const withoutIR = [
 ].sort();
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
-  'base/src/accordion/item.proto.ts',
-  'base/src/accordion/shared.ts',
   'base/src/behaviors/disclosure-content.ts',
-  'base/src/collapsible/shared.ts',
   'base/src/field/types.ts',
   'base/src/fieldset/index.ts',
   'base/src/form/shared.ts',
