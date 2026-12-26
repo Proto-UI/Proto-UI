@@ -28,18 +28,20 @@ vi.mock('@floating-ui/dom', () => ({
   offset: () => ({}),
   flip: () => ({}),
   shift: () => ({}),
-  size: (options: unknown) => options,
+  size: (options: object) => ({ name: 'size', ...options }),
   computePosition: vi.fn(
     (_anchor, floating, options) =>
       new Promise((resolve) => {
         pending.push({
           applySize: () =>
-            options.middleware.at(-1).apply({
-              availableWidth: 123,
-              availableHeight: 234,
-              rects: { reference: { width: 50, height: 20 } },
-              elements: { floating },
-            }),
+            options.middleware
+              .find((item: { name: string }) => item.name === 'size')
+              .apply({
+                availableWidth: 123,
+                availableHeight: 234,
+                rects: { reference: { width: 50, height: 20 } },
+                elements: { floating },
+              }),
           finish: (x) =>
             resolve({
               x,

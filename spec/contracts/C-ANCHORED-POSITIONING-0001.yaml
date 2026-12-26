@@ -32,8 +32,8 @@ criteria:
       en: The host must write coordinates through position, left, and top without taking ownership of transform so Transition or downstream styling can own transform independently; it also projects resolved data-side and data-align plus available-size variables.
   - id: C-ANCHORED-POSITIONING-0001-E
     text:
-      zh-CN: 自动更新只能在 active view 的 lease 生命周期内监听 scroll、resize 与 element resize，默认不得启用逐帧 animation-frame polling，detach/dispose 必须撤销全部监听。
-      en: Automatic updates may observe scroll, resize, and element resize only for the lifetime of an active-view lease, must not enable per-frame animation-frame polling by default, and must revoke every observer on detach or dispose.
+      zh-CN: 自动更新只能在 active view 的 lease 生命周期内监听 scroll、resize 与 element resize。锚点或其祖先的运动改变渲染几何时，边缘定位和目标对齐都必须逐帧跟随。运动或失效信号可触发短暂采样，几何稳定后必须停止请求帧，detach/dispose 必须撤销全部监听与待执行帧。
+      en: Automatic updates may observe scroll, resize and element resize only during an active-view lease. Edge placement and target alignment must follow rendered anchor geometry each frame while the anchor or its ancestors move. Motion or invalidation may trigger bounded sampling. Frame requests must stop after geometry settles. Detach or disposal must revoke all observation and pending frames.
   - id: C-ANCHORED-POSITIONING-0001-F
     text:
       zh-CN: collision detection 与 Portal 不得合并为同一策略；inline floating 使用实际 clipping ancestors，Portal 可改变宿主 containing/clipping context，但 logical owner 必须保持不变。
@@ -52,13 +52,15 @@ criteria:
       en: Host completion must pass through the instance Runtime callback scope before invoking consumer callbacks. Both before dispatch and inside dispatch, the module must reject replaced connections, provider epochs, disconnected or terminal owners. Reentrant lease attach, update or disposal must not install or restore an obsolete lease. Disconnect clears the categorical snapshot and terminal disposal cannot be revived by reconnect. This guard supplements rather than replaces host-side geometry-write cancellation.
   - id: C-ANCHORED-POSITIONING-0001-SIDE-CHANGE
     text:
-      en: 'A surface that a frame has shown must move to its new place when its resolved side or alignment changes. The move starts from the place and speed drawn now, is kept relative to the anchor, and leaves scrolling followed without lag. A surface that no frame has shown, a new anchor, and reduced or unknown motion preference take the resolved place at once. After a change of side the host returns to the configured side only when it fits with additional room. Frames may be requested only while the surface moves or until it was first shown.'
-      zh-CN: '已由某一帧显示过的浮层在 resolved side 或 align 变化时必须移动到新位置。移动从当前绘制的位置与速度开始，相对 anchor 保持，滚动跟随不得滞后。尚未被任何帧显示的浮层、更换 anchor、以及减弱动效或未知动效偏好时，必须直接取用 resolved 位置。换侧之后，仅当配置侧在额外余量下也能容纳时才返回。只允许在移动期间或首次显示之前请求动画帧。'
+      en: 'A surface that a frame has shown must move to its new place when its resolved side or alignment changes. The move starts from the place and speed drawn now, is kept relative to the anchor, and leaves scrolling followed without lag. A surface that no frame has shown, a new anchor, and reduced or unknown motion preference take the resolved place at once. After a change of side the host returns to the configured side only when it fits with additional room. The side-change glide may request frames only while the surface moves or until it was first shown.'
+      zh-CN: '已由某一帧显示过的浮层在 resolved side 或 align 变化时必须移动到新位置。移动从当前绘制的位置与速度开始，相对 anchor 保持，滚动跟随不得滞后。尚未被任何帧显示的浮层、更换 anchor、以及减弱动效或未知动效偏好时，必须直接取用 resolved 位置。换侧之后，仅当配置侧在额外余量下也能容纳时才返回。换侧滑动只允许在移动期间或首次显示之前请求动画帧。'
 sources:
   - path: packages/core/src/positioning.ts
   - path: packages/modules/positioning/src/impl.ts
   - path: packages/modules/positioning/src/web/floating-ui-host.ts
   - path: packages/modules/positioning/src/web/placement-glide.ts
+  - path: packages/modules/positioning/src/web/anchor-motion.ts
+  - path: packages/modules/positioning/src/web/target-alignment-host.ts
 dependsOn:
   decisions:
     - D-ANATOMY-PARTVIEW-TARGET-0001
@@ -66,6 +68,9 @@ verifies:
   tests:
     - T-ANCHORED-POSITIONING-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Follow anchor motion each frame in both placement policies and stop sampling after settlement.
   - version: 0.4.0-alpha.0
     change: revised
     summary: Remove the visual-gap definition. It was never implemented, and glass paints only inside the border box.

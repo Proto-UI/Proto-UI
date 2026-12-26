@@ -1,3 +1,4 @@
+import { composedParent, observeAnchorMotion } from './anchor-motion';
 import {
   createTargetAlignmentLease,
   isHtmlElement as isElement,
@@ -45,11 +46,6 @@ function fromPlacement(placement: Placement): {
 } {
   const [side, align] = placement.split('-') as [AnchoredPositionSide, AnchoredPositionAlign?];
   return { side, align: align ?? 'center' };
-}
-
-function composedParent(node: Node): Node | null {
-  if (node.nodeType === 1 && (node as Element).assignedSlot) return (node as Element).assignedSlot;
-  return node.parentNode ?? (node.nodeType === 11 ? ((node as ShadowRoot).host ?? null) : null);
 }
 
 function isStrictComposedAncestor(target: EventTarget | null, element: HTMLElement): boolean {
@@ -476,6 +472,11 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
       let projectedSize: ReturnType<typeof ownStyles> | null = null;
       let glide: PlacementGlide | null = null;
       let scrollObservation: ReturnType<typeof observePositionScroll> | null = null;
+      let motion: ReturnType<typeof observeAnchorMotion> | null = null;
+      const invalidate = () => {
+        if (motion) motion.invalidate();
+        else void position();
+      };
       const retireProjectedSize = () => {
         const previous = projectedSize;
         projectedSize = null;
@@ -530,6 +531,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           return;
         }
         scrollObservation?.refresh();
+        motion?.refresh();
         if (sizing) retireProjectedSize();
         if (!isCurrent()) return;
         const ownProjection = projectedSize ?? ownStyles(floating);
@@ -705,7 +707,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             ? connection.floating.ownerDocument.defaultView
             : null;
           sizeObservers = observeResizeBoxes(view, sizing.observed, () => {
-            if (!disposed && currentSizing === sizingEpoch) void position();
+            if (!disposed && currentSizing === sizingEpoch) invalidate();
           });
         }
         const { anchor, floating } = connection;
@@ -714,23 +716,20 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           if (connection.sizeMatch) void position();
           return;
         }
-        const stopAuto = autoUpdate(
-          reference.reference,
-          floating,
-          () => {
-            void position();
-          },
-          {
-            animationFrame: false,
-          }
-        );
+        // 首次求解仍在 attach 内启动，后续失效会唤醒短时采样。
+        // 重入 restart 时新旧监听可能短暂共存，每次注册需要独立的回调身份。
+        const update = () => {
+          if (!disposed && epoch === restartEpoch) invalidate();
+        };
+        const stopAuto = autoUpdate(reference.reference, floating, update, {
+          animationFrame: false,
+        });
         if (disposed || epoch !== restartEpoch) {
           stopAuto();
           return;
         }
-        const stopRoot = observeRootSpace(reference.element.ownerDocument, () => {
-          void position();
-        });
+        const ownMotion = observeAnchorMotion(reference.element, floating, position);
+        const stopRoot = observeRootSpace(reference.element.ownerDocument, update);
         // autoUpdate records overflow ancestors only once. A scroller that
         // becomes overflow:auto after the popup opens (nested demo panes)
         // never notifies that list, so the fixed popper keeps its pre-scroll
@@ -739,13 +738,13 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         // release the available-size cap and clamp its native scroll offset.
         // Native scroll is not composed, so observe the relevant shadow roots
         // as well as the document; a composed event is handled only once.
-        const ownScroll = observePositionScroll(reference.element, floating, () => {
-          void position();
-        });
+        const ownScroll = observePositionScroll(reference.element, floating, update);
         const stopInvalidation =
           resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(retireAll);
         const teardown = () => {
           stopAuto();
+          ownMotion.dispose();
+          if (motion === ownMotion) motion = null;
           stopRoot();
           stopInvalidation?.();
           ownScroll.dispose();
@@ -755,6 +754,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           teardown();
           return;
         }
+        motion = ownMotion;
         scrollObservation = ownScroll;
         cleanup = teardown;
       };
@@ -780,10 +780,10 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           // when its element identities stay equal. Reentrant config/status
           // handoffs must not leave the prior synchronous size writer current.
           if (targetsChanged || next.sizeMatch) restart();
-          else void position();
+          else invalidate();
         },
         requestUpdate() {
-          void position();
+          invalidate();
         },
         dispose() {
           disposed = true;

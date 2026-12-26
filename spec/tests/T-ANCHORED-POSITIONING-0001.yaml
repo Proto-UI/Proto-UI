@@ -63,7 +63,23 @@ cases:
     title: An open surface moves to its new side in Chromium
     covers: [C-ANCHORED-POSITIONING-0001-SIDE-CHANGE]
     expectation: opens-in-place-follows-scroll-no-step-larger-than-the-spring-allows-returns-with-room-and-no-move-under-reduced-motion
+  - id: T-ANCHORED-POSITIONING-0001-CASE-MOTION
+    title: Edge and target placements follow the rendered reference and stop sampling at rest
+    covers: [C-ANCHORED-POSITIONING-0001-E, C-ANCHORED-POSITIONING-0001-G]
+    expectation: track-each-transformed-frame-stop-at-rest-and-revoke-on-disposal
 implementations:
+  - id: positioning-anchor-motion
+    kind: module-test
+    status: passing
+    path: packages/modules/positioning/test/anchor-motion.test.ts
+    required: true
+    consumesCases: [T-ANCHORED-POSITIONING-0001-CASE-MOTION]
+  - id: positioning-anchor-motion-browser
+    kind: module-test
+    status: passing
+    path: apps/www/test/docs/anchored-motion.browser.test.ts
+    required: true
+    consumesCases: [T-ANCHORED-POSITIONING-0001-CASE-MOTION]
   - id: positioning-side-glide
     kind: module-test
     status: passing
@@ -178,6 +194,9 @@ exercises:
   modules: [M-POSITIONING-0001]
   hostCaps: [HC-ANCHORED-POSITION-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Exercise per-frame anchor tracking and observation cleanup for both placement policies.
   - version: 0.4.0-alpha.0
     change: revised
     summary: Remove the visual-gap definition. It was never implemented, and glass paints only inside the border box.
