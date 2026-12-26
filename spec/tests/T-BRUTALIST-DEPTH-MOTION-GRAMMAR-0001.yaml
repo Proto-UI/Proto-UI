@@ -6,7 +6,7 @@ since: 0.3.0-alpha.1
 lifecycleRationale:
   en: Draft coverage for one family's typed depth and motion grammar. The cases name the category expectations they exercise, but a passing source-level or unit-level run is not native raster, portal compositing or public design-contract acceptance; no lifecycle promotion is claimed by this entity.
 summary: >-
-  Covers the typed depth/motion categories and finite exceptions of D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001 against the actual Brutalist prototypes in Light and Dark, including the no-shadow passive/loading/editable/scroll categories, flat selection and binary capsule controls, and the raised panel exception.
+  Covers the typed depth/motion categories and finite exceptions of D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001 against the actual Brutalist prototypes in Light and Dark, including the no-shadow passive/loading/editable/scroll categories, flat selection Tabs Trigger, latching paper-cut Toggle and Switch track controls, and the raised panel exception.
 
 
 cases:
@@ -31,7 +31,7 @@ cases:
     covers: [P-BRUTALIST-SCROLL-AREA-VISUAL-GRAMMAR]
     expectation: brutalist-grammar-scroll-chrome-no-shadow-light-dark
   - id: T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-FLAT-SELECTION
-    title: Flat selection Toggle keeps no translation or outer shadow through hover, press, and active states
+    title: Latching paper-cut Toggle travels through 4px rest, half-press hover/active, and full press sink
     covers: [P-BRUTALIST-TOGGLE-INTERACTION, P-BRUTALIST-TOGGLE-ACTIVE-SIGNAL]
     expectation: brutalist-grammar-flat-selection-toggle-hover-press-active
   - id: T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-FLAT-TAB
@@ -39,7 +39,7 @@ cases:
     covers: [P-BRUTALIST-TABS-TRIGGER-INTERACTION, P-BRUTALIST-TABS-TRIGGER-SELECTED-PAIR-INVARIANT]
     expectation: brutalist-grammar-flat-selection-tabs-selected-and-unselected
   - id: T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-BINARY-CAPSULE
-    title: Binary capsule Switch consumes no hover visual, keeps Root shadow-free on press, and leaves travel to the Thumb
+    title: Paper-cut Switch Root travels on hover/press while Thumb keeps its 2px hard shadow and sole checked travel
     covers:
       [
         P-BRUTALIST-SWITCH-INTERACTION,

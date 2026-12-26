@@ -1,11 +1,19 @@
 import { tw, type DefHandle, type ObservedStateHandle, type RunHandle } from '@proto.ui/core';
 import type { SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
-import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
+import {
+  BRUTALIST_DISABLED_TOKENS,
+  BRUTALIST_FOCUS_TOKENS,
+  BRUTALIST_HOVER_LIFT_TOKENS,
+  BRUTALIST_MOTION_HIT_TOKENS,
+  BRUTALIST_PRESS_TOKENS,
+} from '../style';
+import { setupBrutalistActionMotion } from '../motion';
 import type { BrutalistSwitchRootProps, BrutalistSwitchRootExposes } from './types';
 import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize } from './visual';
 
-// Source: neobrutalism-components switch.tsx@3306a802, default 24x48 capsule.
-// The private visual Thumb remains the only checked-motion source.
+// Paper-cut rocker slot: 24x48 rounded-base track on a 4px hard shadow.
+// Hover half-presses the track and press bottoms it out along the shadow axis,
+// while the paper Thumb remains the only checked-motion source.
 const ROOT_BASE_TOKENS = [
   'peer',
   'inline-flex',
@@ -14,7 +22,7 @@ const ROOT_BASE_TOKENS = [
   'w-12',
   'shrink-0',
   'items-center',
-  'rounded-full',
+  'rounded-base',
   'border-2',
   'border-black',
   'bg-secondary-background',
@@ -23,8 +31,7 @@ const ROOT_BASE_TOKENS = [
   'select-none',
   'font-sans',
   'font-medium',
-  'transition-colors',
-  'duration-150',
+  'shadow-[4px_4px_0_0_#000]',
 ].join(' ');
 
 export function setupSwitchRootVisual(
@@ -54,14 +61,11 @@ export function setupSwitchRootVisual(
   def.lifecycle.onUpdated(sync);
   def.props.watch(['size'], sync);
 
-  const { checked, disabled, focusVisible } = switchState;
+  const { checked, disabled, focusVisible, hovered, pressed } = switchState;
 
   def.feedback.style.use(tw(ROOT_BASE_TOKENS));
+  setupBrutalistActionMotion(def);
 
-  def.rule({
-    when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-    intent: (i) => i.feedback.style.use(tw('transition-none')),
-  });
   def.rule({
     when: (w) => w.state(size).eq('sm'),
     intent: (i) => i.feedback.style.use(tw('h-5 w-9')),
@@ -70,6 +74,20 @@ export function setupSwitchRootVisual(
   def.rule({
     when: (w) => w.state(checked).eq(true),
     intent: (i) => i.feedback.style.use(tw('bg-main')),
+  });
+  // P-BRUTALIST-SWITCH-INTERACTION — hover half-press along the hard shadow axis
+  def.rule({
+    when: (w) => w.all(w.state(hovered).eq(true), w.state(pressed).eq(false)),
+    intent: (i) =>
+      i.feedback.style.use(
+        tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)
+      ),
+  });
+  // P-BRUTALIST-SWITCH-INTERACTION — press bottoms out and clears the track shadow
+  def.rule({
+    when: (w) => w.state(pressed).eq(true),
+    intent: (i) =>
+      i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
   });
   // P-BRUTALIST-SWITCH-INTERACTION — focus-visible
   def.rule({

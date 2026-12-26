@@ -1,9 +1,12 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToggle } from '@proto.ui/prototypes-base/toggle/proto';
 import {
+  BRUTALIST_ACTION_MOTION_TOKENS,
   BRUTALIST_DISABLED_TOKENS,
   BRUTALIST_FOCUS_TOKENS,
-  BRUTALIST_FLAT_MOTION_TOKENS,
+  BRUTALIST_HOVER_LIFT_TOKENS,
+  BRUTALIST_MOTION_HIT_TOKENS,
+  BRUTALIST_PRESS_TOKENS,
 } from '../style';
 
 export type BrutalistToggleSize = 'default' | 'sm' | 'lg';
@@ -13,7 +16,7 @@ const TOGGLE_VARIANTS = ['default', 'outline'] as const;
 const TOGGLE_SIZES = ['default', 'sm', 'lg'] as const;
 
 const TOGGLE_BASE_TOKENS =
-  'group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer';
+  'group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer shadow-[4px_4px_0_0_#000]';
 
 const SIZE_TOKENS: Record<BrutalistToggleSize, string> = {
   default: `${TOGGLE_BASE_TOKENS} h-10 min-w-10 px-3 text-sm`,
@@ -21,8 +24,11 @@ const SIZE_TOKENS: Record<BrutalistToggleSize, string> = {
   lg: `${TOGGLE_BASE_TOKENS} h-11 min-w-11 px-4 text-sm`,
 };
 
-const ACTIVE_FRAME_TOKENS = 'shadow-[inset_0_0_0_2px_#000]';
-const ACTIVE_PRESSED_FRAME_TOKENS = 'shadow-[inset_0_0_0_2px_#000]';
+// Paper-cut latching key: rest sits on a 4px hard shadow; active locks halfway
+// down along the shadow axis (2px offset, 2px shadow); press bottoms out at 4px
+// with the shadow cleared. The non-color cue is the shortened shadow + offset.
+const ACTIVE_LATCH_TOKENS = `${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`;
+const PRESS_SINK_TOKENS = `${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`;
 
 const toggle = definePrototype({
   // P-BRUTALIST-TOGGLE-ENTRY
@@ -47,7 +53,7 @@ const toggle = definePrototype({
 
     def.rule({
       when: (read) => read.get(reducedMotion) === 'no-preference',
-      style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
+      style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
     });
 
     for (let i = 0; i < TOGGLE_SIZES.length; i++) {
@@ -68,25 +74,25 @@ const toggle = definePrototype({
       when: (read) => read.get(active),
       style: tw('bg-main text-main-foreground'),
     });
-    // P-BRUTALIST-TOGGLE-ACTIVE-SIGNAL — an inset frame persists independently of color.
+    // P-BRUTALIST-TOGGLE-ACTIVE-SIGNAL — latched half-pressed travel + shorter hard shadow
     def.rule({
       when: (read) => read.get(active) && !read.get(pressed),
-      style: tw(ACTIVE_FRAME_TOKENS),
+      style: tw(ACTIVE_LATCH_TOKENS),
     });
-    // P-BRUTALIST-TOGGLE-INTERACTION — hover feedback (non-active)
+    // P-BRUTALIST-TOGGLE-INTERACTION — hover half-press (non-active, released)
     def.rule({
       when: (read) => read.get(hovered) && !read.get(active) && !read.get(pressed),
-      style: tw('bg-muted text-foreground border-black'),
+      style: tw('bg-muted text-foreground border-black', ACTIVE_LATCH_TOKENS),
     });
-    // P-BRUTALIST-TOGGLE-INTERACTION — press (non-active)
+    // P-BRUTALIST-TOGGLE-INTERACTION — press bottoms out (non-active)
     def.rule({
       when: (read) => read.get(pressed) && !read.get(active),
-      style: tw('bg-main text-main-foreground border-black'),
+      style: tw('bg-main text-main-foreground border-black', PRESS_SINK_TOKENS),
     });
-    // Keep the active inset marker and paired fill while pressed; no outer elevation applies.
+    // P-BRUTALIST-TOGGLE-INTERACTION — press bottoms out past the latched rest
     def.rule({
       when: (read) => read.get(active) && read.get(pressed),
-      style: tw('border-black', ACTIVE_PRESSED_FRAME_TOKENS),
+      style: tw('bg-main text-main-foreground border-black', PRESS_SINK_TOKENS),
     });
     // P-BRUTALIST-TOGGLE-INTERACTION — focus-visible
     def.rule({

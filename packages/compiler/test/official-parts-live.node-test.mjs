@@ -322,7 +322,7 @@ const parts = {
     steps: [
       { has: ['bg-secondary-background', 'h-10'] },
       { props: { variant: 'outline', size: 'sm' }, has: ['bg-transparent', 'h-9'] },
-      { ...press, has: ['bg-main', 'shadow-[inset_0_0_0_2px_#000]'], events: 1 },
+      { ...press, has: ['bg-main', 'shadow-[0_0_0_0_#000]'], events: 1 },
       { props: { disabled: true }, has: ['opacity-50'] },
       { ...press, state: { active: true }, events: 0 },
     ],

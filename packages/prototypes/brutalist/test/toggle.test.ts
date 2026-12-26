@@ -151,13 +151,16 @@ describe('prototypes/brutalist: toggle', () => {
     invokeUnmounted();
   });
 
-  it('uses a persistent inset frame as the active non-color signal', () => {
+  it('uses a latched half-pressed hard shadow as the active non-color signal', () => {
     // T-BRUTALIST-TOGGLE-0001-CASE-7
     const { context, controller, invokeUnmounted } = executeToggle({ defaultActive: true });
     const tokens = controller.getRuleStyleTokens();
 
     expect(context.getExposes().active.get()).toBe(true);
-    expect(tokens).toContain('shadow-[inset_0_0_0_2px_#000]');
+    expect(tokens).toContain('shadow-[2px_2px_0_0_#000]');
+    expect(tokens).toContain('translate-y-0.5');
+    expect(tokens).not.toContain('shadow-[inset_0_0_0_2px_#000]');
+    expect(tokens).not.toContain('shadow-[4px_4px_0_0_#000]');
 
     invokeUnmounted();
   });
@@ -217,7 +220,7 @@ describe('prototypes/brutalist: toggle', () => {
     invokeUnmounted();
   });
 
-  it('keeps square borders, a hard shadow, and flat paired fills', () => {
+  it('keeps rounded-base borders, a 4px hard shadow, and paired fills', () => {
     // T-BRUTALIST-TOGGLE-0001-CASE-5
     const { controller, invokeUnmounted } = executeToggle();
     const tokens = controller.getRuleStyleTokens();
@@ -280,7 +283,7 @@ describe('prototypes/brutalist: toggle', () => {
     invokeUnmounted();
   });
 
-  it('gives press precedence over hover and outer active elevation', () => {
+  it('gives full press sink precedence over hover and the active latched half-press', () => {
     // T-BRUTALIST-TOGGLE-0001-CASE-8
     const { context, controller, invokeUnmounted } = executeToggle();
 
@@ -290,9 +293,11 @@ describe('prototypes/brutalist: toggle', () => {
     expect(context.getExposes().hovered.get()).toBe(true);
     expect(context.getExposes().pressed.get()).toBe(true);
     expect(tokens).toEqual(expect.arrayContaining(['border-black']));
-    expect(tokens).not.toContain('translate-x-1');
-    expect(tokens).not.toContain('translate-y-1');
+    expect(tokens).toContain('translate-x-1');
+    expect(tokens).toContain('translate-y-1');
+    expect(tokens).toContain('shadow-[0_0_0_0_#000]');
     expect(tokens).not.toContain('shadow-[4px_4px_0_0_#000]');
+    expect(tokens).not.toContain('shadow-[2px_2px_0_0_#000]');
 
     context.rootTarget.dispatchEvent(new CustomEvent('pointer.leave'));
     expect(context.getExposes().hovered.get()).toBe(false);
@@ -303,12 +308,15 @@ describe('prototypes/brutalist: toggle', () => {
     tokens = controller.getRuleStyleTokens();
     expect(context.getExposes().active.get()).toBe(true);
     expect(context.getExposes().pressed.get()).toBe(true);
-    expect(tokens).toContain('shadow-[inset_0_0_0_2px_#000]');
-    expect(tokens).not.toContain('shadow-[4px_4px_0_0_#000]');
+    expect(tokens).toContain('shadow-[0_0_0_0_#000]');
+    expect(tokens).toContain('translate-y-1');
+    expect(tokens).not.toContain('shadow-[2px_2px_0_0_#000]');
+    expect(tokens).not.toContain('shadow-[inset_0_0_0_2px_#000]');
 
     context.rootTarget.dispatchEvent(new CustomEvent('pointer.leave'));
     tokens = controller.getRuleStyleTokens();
-    expect(tokens).toContain('shadow-[inset_0_0_0_2px_#000]');
+    expect(tokens).toContain('shadow-[2px_2px_0_0_#000]');
+    expect(tokens).not.toContain('shadow-[inset_0_0_0_2px_#000]');
 
     invokeUnmounted();
   });

@@ -1,6 +1,6 @@
 ---
 title: 'Brutalist Switch'
-description: '胶囊轨道、2px 黑边与机械式滑块行程的 Brutalist 风格开关组件，支持尺寸切换与表单组合。'
+description: '圆角方槽轨道、硬阴影纸片滑块与按压下沉回弹的 Brutalist 剪纸开关组件，支持尺寸切换与表单组合。'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -13,7 +13,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
-Switch 用于在开启与关闭两种状态之间切换。Brutalist 风格采用 2px 黑色边框的胶囊轨道与白色圆形滑块，无外侧阴影，强调清晰的机械式状态切换。
+Switch 用于在开启与关闭两种状态之间切换。剪纸风格采用落在 4px 黑色硬阴影上的 `rounded-base` 2px 黑边方槽轨道，搭配自带 2px 硬影的白色圆角方形纸片滑块，呈现真实的机械层叠感。
 
 ## 预览
 
@@ -40,8 +40,8 @@ Switch 用于在开启与关闭两种状态之间切换。Brutalist 风格采用
   label="Brutalist Switch 用法示例"
 />
 
-- **几何与配色**：默认尺寸轨道为 `24×48px`（`16px` 白色圆形滑块，位移 `20px`）；`size="sm"` 轨道为 `20×36px`（`12px` 滑块，位移 `12px`）。关闭时轨道为中性底色，开启时切换为主色蓝。
-- **状态与动效**：滑块与轨道过渡时长为 `150ms`，开启 `prefers-reduced-motion: reduce` 后自动取消过渡动画；按下时轨道不位移、不增加阴影；键盘聚焦时显示外偏移焦点环。
+- **几何与配色**：默认尺寸轨道为 `24×48px`（`16px` 白色圆角方形滑块，位移 `20px`）；`size="sm"` 轨道为 `20×36px`（`12px` 滑块，位移 `12px`）。关闭时轨道为中性底色，开启时切换为主色蓝。
+- **状态与动效**：悬停使轨道半压、按压压到底后以 200ms 回弹曲线释放，滑块以 `150ms` 曲线滑动；开启 `prefers-reduced-motion: reduce` 后自动取消过渡动画；键盘聚焦时显示外偏移焦点环。
 - **交互说明**：支持点击与 `Space` 键切换及受控模式 `checked`。当前版本暂未启用滑动手势拖动，`draggable` 固定为 `false`。
 
 ## 示例
