@@ -330,3 +330,73 @@ it('keeps off-centre lens dispersion equal to a full blur while moving and revis
     await browser.close();
   }
 }, 120_000);
+
+it('preserves fine lines inside a held lens without splitting their sharp edges into spikes', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const result = await page.evaluate(async () => {
+      // The bare slider on the lines-x card from apple-glass-reference, at 3x.
+      const width = 360,
+        height = 270;
+      const pixels = new Uint8Array(width * height * 4);
+      for (let i = 0; i < pixels.length; i += 4) {
+        const x = ((i / 4) % width) + 0.5 - width / 2;
+        const value = Math.abs(x - Math.round(x / 24) * 24) < 1.5 ? 0 : 255;
+        pixels.set([value, value, value, 255], i);
+      }
+      const program = (window as any).glass.acquireGlassProgram(document, () => {});
+      const picture = new Image();
+      picture.src = program.render({
+        variant: 'lens',
+        scheme: 'light',
+        dpr: 3,
+        radius: 18.5,
+        width: 172 / 3,
+        height: 37,
+        source: { width, height, pixels },
+        bounds: [94 / width, 79 / height, 172 / width, 111 / height],
+      }).image;
+      program.release();
+      await picture.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = picture.width;
+      canvas.height = picture.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(picture, 0, 0);
+      // One period at the top of the lens, where the blur gives way to detail.
+      const { data } = context.getImageData(74, 13, 24, 7);
+      let squares = 0,
+        peak = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const gap = Math.abs(data[i]! - data[i + 2]!);
+        squares += gap * gap;
+        peak = Math.max(peak, gap);
+      }
+      const line = context.getImageData(132, 56, 4, 1).data;
+      return {
+        rms: Math.sqrt(squares / (data.length / 4)),
+        peak,
+        line: [line[0]!, line[4]!, line[8]!, line[12]!],
+      };
+    });
+    // Two independent holds on iOS 26.5 gave RMS 11.73, peak 29 and a two-pixel line.
+    // Splitting the sharp image throughout the band gave RMS 31 and peak 93.
+    expect(result.rms).toBeGreaterThan(8);
+    expect(result.rms).toBeLessThan(18);
+    expect(result.peak).toBeLessThan(55);
+    [246, 25, 25, 246].forEach((value, i) =>
+      expect(Math.abs(result.line[i]! - value)).toBeLessThan(4)
+    );
+  } finally {
+    await browser.close();
+  }
+}, 120_000);

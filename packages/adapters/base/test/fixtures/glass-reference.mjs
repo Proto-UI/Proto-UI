@@ -4,6 +4,7 @@ import {
   direction,
   edge as edgeOf,
   lens,
+  lensEdge,
   measures,
   optics,
   outsideShift,
@@ -73,7 +74,8 @@ export function reference({
       return top * (1 - (row - r)) + low * (row - r);
     });
   };
-  const edge = (left, top) => edgeOf({ width, height, radius }, { x: left, y: top });
+  const outline = variant === 'lens' ? lensEdge : edgeOf;
+  const edge = (left, top) => outline({ width, height, radius }, { x: left, y: top });
 
   const margin = optics.constants['small-margin'][0] * side;
   let [total, count] = [0, 0];
