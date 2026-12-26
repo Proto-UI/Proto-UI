@@ -1,6 +1,7 @@
 import { initLibraryLiquidCardCandidate } from './library-liquid-card-client';
 import { describe, it, expect } from 'vitest';
 import { setElementProps } from '@proto.ui/adapter-web-component';
+import { LiquidGlassSurfaceRoot } from 'virtual:proto-ui/wc/liquid-glass-surface-root';
 import { initLibraryCards } from './library-card-client';
 import { snapshotLibraryPart } from './library-card-snapshot';
 import { renderSnapshotTokenCss } from './snapshot-prototype-style';
@@ -56,20 +57,25 @@ it('hands the serialized Library style contribution to the live Surface before n
   document.body.append(owner);
   const release = initLibraryCards(owner);
   await flush();
-  const rendered = link.querySelector<HTMLElement>('[data-library-part]')!;
+  const rendered =
+    link.querySelector<InstanceType<typeof LiquidGlassSurfaceRoot>>('[data-library-part]')!;
+  expect(rendered).toBeInstanceOf(LiquidGlassSurfaceRoot);
+  expect(paintedClasses(rendered).sort()).toEqual([...tokens].sort());
+  expect(rendered.hasAttribute('data-pui-style')).toBe(false);
   link.dispatchEvent(new Event('pointerenter'));
   await flush();
-  const hovered = (rendered.getAttribute('data-pui-style') ?? '').split(/\s+/);
+  const hovered = paintedClasses(rendered);
   expect(hovered).toContain('bg-muted');
   expect(hovered).not.toContain('bg-background');
   expect(rendered.hasAttribute('data-library-style-seed')).toBe(false);
   expect(rendered.firstElementChild).toBe(child);
   expect(link.getAttribute('href')).toBe('/liquid-glass/');
-  setElementProps(rendered, { ...props, radius: 'none' });
+  rendered.radius = 'none';
   link.dispatchEvent(new Event('pointerleave'));
   await flush();
-  expect(rendered.getAttribute('data-pui-style')).toContain('rounded-none');
-  expect(rendered.getAttribute('data-pui-style')).not.toContain('rounded-full');
+  expect(paintedClasses(rendered)).toContain('rounded-none');
+  expect(paintedClasses(rendered)).not.toContain('rounded-full');
+  expect(paintedClasses(rendered)).toContain('bg-background');
   expect(rendered.firstElementChild).toBe(child);
   release();
   owner.remove();
@@ -220,16 +226,9 @@ describe('real library card enhancement', () => {
       document.body.append(owner);
       initLibraryCards(owner);
       await flush();
-      if (part === 'liquid-glass-surface') {
-        expect(
-          (element.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort()
-        ).toEqual([...tokens].sort());
-        expect(element.hasAttribute('data-pui-style')).toBe(tokens.length > 0);
-      } else {
-        expect(paintedClasses(element).sort()).toEqual([...tokens].sort());
-        expect(element.hasAttribute('data-pui-style')).toBe(false);
-        expect(element.hasAttribute('data-pui-root')).toBe(false);
-      }
+      expect(paintedClasses(element).sort()).toEqual([...tokens].sort());
+      expect(element.hasAttribute('data-pui-style')).toBe(false);
+      expect(element.hasAttribute('data-pui-root')).toBe(false);
       expect(element.hasAttribute('data-library-style-seed')).toBe(false);
       expect(owner.querySelector('a')).toBe(anchor);
       expect(element.tabIndex).toBe(-1);
@@ -238,11 +237,11 @@ describe('real library card enhancement', () => {
       await flush();
     }
   );
-  it('keeps 17 compiled card parts and only liquid-glass-surface on the adapter bridge', async () => {
+  it('upgrades every ordinary card part to its compiled constructor', async () => {
     const release = initLibraryCards(document.createElement('div'));
     const parts = Object.keys(libraryCardPrototypes) as LibraryPart[];
     expect(parts).toHaveLength(18);
-    const compiledParts: Partial<Record<LibraryPart, CustomElementConstructor>> = {
+    const compiledParts: Record<LibraryPart, CustomElementConstructor> = {
       'base-surface': BaseSurfaceRoot,
       'base-text': BaseTextRoot,
       'shadcn-card': ShadcnCardRoot,
@@ -259,9 +258,9 @@ describe('real library card enhancement', () => {
       'brutalist-footer': BrutalistCardFooter,
       'duostrap-surface': DuostrapSurfaceRoot,
       'duostrap-text': DuostrapTextRoot,
+      'liquid-glass-surface': LiquidGlassSurfaceRoot,
       'liquid-glass-text': LiquidGlassTextRoot,
     };
-    expect(Object.keys(compiledParts)).toHaveLength(17);
     for (const part of parts) {
       const tag = `wc-library-${part}`;
       await customElements.whenDefined(tag);
@@ -274,18 +273,13 @@ describe('real library card enhancement', () => {
       document.body.append(element);
       await flush();
       const info = `${part} ctor=${ctor.name} instanceCtor=${element.constructor.name}`;
-      if (part === 'liquid-glass-surface') {
-        expect(compiledParts[part], info).toBeUndefined();
-        expect(typeof element.getExposes, info).toBe('function');
-      } else {
-        const compiled = compiledParts[part]!;
-        expect(element instanceof compiled, info).toBe(true);
-        expect(element.getExposes, info).toBeUndefined();
-        // A compiled part declares setProps only when its source has props;
-        // brutalist-card-content is a pure context-driven slot with none.
-        if (typeof (compiled.prototype as { setProps?: unknown }).setProps === 'function') {
-          expect(typeof element.setProps, info).toBe('function');
-        }
+      const compiled = compiledParts[part];
+      expect(element, info).toBeInstanceOf(compiled);
+      expect(element.getExposes, info).toBeUndefined();
+      // A compiled part declares setProps only when its source has props;
+      // brutalist-card-content is a pure context-driven slot with none.
+      if (typeof Reflect.get(compiled.prototype, 'setProps') === 'function') {
+        expect(typeof element.setProps, info).toBe('function');
       }
       element.remove();
     }
@@ -398,11 +392,18 @@ it('keeps the candidate native action recipe when the ordinary gallery registers
   const release = initLibraryLiquidCardCandidate(owner);
   await flush();
   const rendered = link.querySelector<HTMLElement>('wc-library-liquid-optical-surface')!;
+  expect(rendered).not.toBeInstanceOf(LiquidGlassSurfaceRoot);
+  expect(typeof Reflect.get(rendered, 'getExposes')).toBe('function');
   expect(rendered.getAttribute('data-pui-style')).toContain('rounded-full');
   link.dispatchEvent(new Event('pointerenter'));
   await flush();
   expect(rendered.getAttribute('data-pui-style')).toContain('bg-muted');
   expect(rendered.getAttribute('data-pui-style')).not.toContain('bg-primary');
+  setElementProps(rendered, { ...JSON.parse(rendered.dataset.libraryProps!), radius: 'none' });
+  link.dispatchEvent(new Event('pointerleave'));
+  await flush();
+  expect(rendered.getAttribute('data-pui-style')).toContain('rounded-none');
+  expect(rendered.getAttribute('data-pui-style')).not.toContain('rounded-full');
   expect(link.hasAttribute('tabindex')).toBe(false);
   expect(link.localName).toBe('a');
   expect(rendered.tabIndex).toBe(-1);
