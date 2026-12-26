@@ -41,12 +41,21 @@ async function produce(t, source) {
 
 const span = { file: 'test.ts', start: 0, end: 1 };
 
-test('TARGET_DESCRIPTIONS covers five targets and the Flutter probe', () => {
+test('TARGET_DESCRIPTIONS covers all six targets', () => {
   assert.deepEqual(Object.keys(TARGET_DESCRIPTIONS).sort(), [...PROTO_TARGETS].sort());
   assert.equal(TARGET_DESCRIPTIONS.flutter.events, 'listener-props');
   assert.equal(TARGET_DESCRIPTIONS.vue3.publication, 'synchronous');
   assert.equal(TARGET_DESCRIPTIONS.vue2.publication, 'synchronous');
   assert.equal(TARGET_DESCRIPTIONS.react.publication, 'deferred');
+});
+
+test('a consumer cannot change the root inputs or nested policy of a subsequent lowering', () => {
+  const { react, gpui, flutter } = TARGET_DESCRIPTIONS;
+  assert.throws(() => react.rootProps.push('outside'), TypeError);
+  assert.throws(() => gpui.realizations.focusRoving.policies.navigation.pop(), TypeError);
+  assert.throws(() => {
+    flutter.realizations.accessible.unexpressed[0].reason = 'outside';
+  }, TypeError);
 });
 
 test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and true when required', async (t) => {
