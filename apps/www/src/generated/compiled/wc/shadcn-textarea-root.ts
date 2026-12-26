@@ -8,7 +8,7 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnTextareaRootWrap = ("soft" | "hard");
@@ -144,7 +144,9 @@ export interface ShadcnTextareaRootHandle extends ShadcnTextareaRootProjection {
     focusSelf(options?: FocusRequestOptions): void;
     blurSelf(): void;
 }
-const $tw = new Map<string, string>([["vega", "bg-input/30"], ["nova", "bg-input/30"], ["lyra", "bg-input/30"], ["mira", "bg-input/30"], ["new-york-v4", "bg-input/30"]]);
+const $tw = new Map<string, number[]>([["vega", [43]], ["nova", [43]], ["lyra", [43]], ["mira", [43]], ["new-york-v4", [43]]]);
+const $tokens = ["flex", "field-sizing-content", "min-h-16", "w-full", "border", "text-foreground", "outline-none", "placeholder:text-muted-foreground", "resize-y", "rounded-md", "border-input", "bg-transparent", "px-3", "py-2", "text-base", "shadow-xs", "transition-[color,box-shadow]", "text-sm", "border-ring", "ring-ring/50", "ring-3", "resize-none", "rounded-[var(--pui-radius-2xl)]", "border-transparent", "bg-input/50", "px-2.5", "duration-200", "ring-ring/30", "rounded-none", "border-b-input", "px-0", "py-3", "transition-[color,border-color]", "border-b-ring", "transition-[color,box-shadow,background-color]", "bg-input/20", "px-2", "transition-colors", "text-xs", "leading-relaxed", "ring-2", "ring-1", "rounded-xl", "bg-input/30", "rounded-lg", "cursor-not-allowed", "opacity-50", "bg-input/80"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 14, 10, 17, 18, 8, 9, 10, 11, 12, 19, 20, 9, 21, 12, 13, 16, 21, 16, 11, 12, 16, 14, 22, 23, 24, 9, 11, 9, 25, 26, 11];
 type ShadcnTextareaRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -834,107 +836,110 @@ class ShadcnTextareaRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
-            const $t: string[] = [];
-            $t.push(..."flex field-sizing-content min-h-16 w-full border text-foreground outline-none placeholder:text-muted-foreground".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7);
             if ($s === "vega") {
-                $t.push(..."rounded-md border-input bg-transparent px-2.5 py-2 text-base shadow-xs transition-[color,box-shadow]".split(" "));
+                $t.push(9, 10, 11, 25, 13, 14, 15, 16);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(17);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/50", "ring-3");
+                    $t.push(18, 19, 20);
             }
             else if ($s === "nova") {
-                $t.push(..."rounded-lg border-input bg-transparent px-2.5 py-2 text-base transition-colors".split(" "));
+                $t.push(44, 10, 11, 25, 13, 14, 37);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(17);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/50", "ring-3");
+                    $t.push(18, 19, 20);
             }
             else if ($s === "maia") {
-                $t.push(..."resize-none rounded-xl border-input bg-input/30 px-3 py-3 text-base transition-colors".split(" "));
+                $t.push(21, 42, 10, 43, 12, 31, 14, 37);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(17);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/50", "ring-3");
+                    $t.push(18, 19, 20);
             }
             else if ($s === "lyra") {
-                $t.push(..."rounded-none border-input bg-transparent px-2.5 py-2 text-xs transition-colors".split(" "));
+                $t.push(28, 10, 11, 25, 13, 38, 37);
                 if (preference_viewport === "wide")
-                    $t.push("text-xs");
+                    $t.push(38);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/50", "ring-1");
+                    $t.push(18, 19, 41);
             }
             else if ($s === "mira") {
-                $t.push(..."resize-none rounded-md border-input bg-input/20 px-2 py-2 text-sm transition-colors".split(" "));
+                $t.push(21, 9, 10, 35, 36, 13, 17, 37);
                 if (preference_viewport === "wide")
-                    $t.push("text-xs", "leading-relaxed");
+                    $t.push(38, 39);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/30", "ring-2");
+                    $t.push(18, 27, 40);
             }
             else if ($s === "luma") {
-                $t.push(..."resize-none rounded-[var(--pui-radius-2xl)] border-transparent bg-input/50 px-3 py-3 text-base transition-[color,box-shadow,background-color]".split(" "));
+                $t.push(21, 22, 23, 24, 12, 31, 14, 34);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(17);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/30", "ring-3");
+                    $t.push(18, 27, 20);
             }
             else if ($s === "sera") {
-                $t.push(..."resize-none rounded-none border-transparent border-b-input bg-transparent px-0 py-3 text-base transition-[color,border-color]".split(" "));
+                $t.push(21, 28, 23, 29, 11, 30, 31, 14, 32);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(17);
                 if (focusVisible)
-                    $t.push("border-b-ring");
+                    $t.push(33);
             }
             else if ($s === "rhea") {
-                $t.push(..."resize-none rounded-[var(--pui-radius-2xl)] border-transparent bg-input/50 px-2.5 py-2 text-base transition-[color,box-shadow] duration-200".split(" "));
+                $t.push(21, 22, 23, 24, 25, 13, 14, 16, 26);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(17);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/30", "ring-3");
+                    $t.push(18, 27, 20);
             }
             else if ($s === "new-york-v4") {
-                $t.push(..."resize-y rounded-md border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow]".split(" "));
+                $t.push(8, 9, 10, 11, 12, 13, 14, 15, 16);
                 if (preference_viewport === "wide")
-                    $t.push("text-sm");
+                    $t.push(17);
                 if (focusVisible)
-                    $t.push("border-ring", "ring-ring/50", "ring-3");
+                    $t.push(18, 19, 20);
             }
             if (disabled)
-                $t.push("cursor-not-allowed", "opacity-50");
+                $t.push(45, 46);
             if (preference_colorScheme === "dark") {
                 const $m = $tw.get($s);
                 if ($m)
-                    $t.push($m);
+                    $t.push(...$m);
             }
             if (disabled) {
                 if ($s === "nova") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(47);
                 }
                 else if ($s === "maia") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(47);
                 }
                 else if ($s === "lyra") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(47);
                 }
                 else if ($s === "luma") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(47);
                 }
                 else if ($s === "rhea") {
-                    $t.push("bg-input/50");
+                    $t.push(24);
                     if (preference_colorScheme === "dark")
-                        $t.push("bg-input/80");
+                        $t.push(47);
                 }
             }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.className = mergeTwTokensV0($t).tokens.join(" ");
+            _root.className = [...$merged.values()].join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,

@@ -4,7 +4,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { prevProp, readCallback, readFallbackBool, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type LiquidGlassSeparatorRootMaterial = ("auto" | "opaque");
 type LiquidGlassSeparatorRootOrientation = ("horizontal" | "vertical");
@@ -14,6 +13,8 @@ export interface LiquidGlassSeparatorRootProjection {
 }
 export interface LiquidGlassSeparatorRootHandle extends LiquidGlassSeparatorRootProjection {
 }
+const $tokens = ["block", "shrink-0", "bg-border", "bg-muted-foreground", "bg-foreground/20", "w-px", "self-stretch", "h-px", "w-full"];
+const $groups = [0, 1, 2, 2, 2, 3, 4, 5, 3];
 type LiquidGlassSeparatorRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -184,18 +185,21 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push("block", "shrink-0", "bg-border");
+            const $t: number[] = [];
+            $t.push(0, 1, 2);
             if ($renderInputs.material === "auto" && preference_reducedTransparency === "no-preference" && preference_contrast === "no-preference" && preference_forcedColors === "none")
-                $t.push("bg-foreground/20");
+                $t.push(4);
             else if (preference_contrast === "more" || preference_forcedColors === "active")
-                $t.push("bg-muted-foreground");
+                $t.push(3);
             if ($renderInputs.orientation === "horizontal")
-                $t.push("h-px", "w-full");
+                $t.push(7, 8);
             else if ($renderInputs.orientation === "vertical")
-                $t.push("w-px", "self-stretch");
+                $t.push(5, 6);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassSeparatorRoot.styleProjection")?.(Object.freeze({
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative

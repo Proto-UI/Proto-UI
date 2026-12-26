@@ -360,16 +360,21 @@ function collectSlotAdapters(
   const declared = slot.dynamicChildren?.prototypeIds;
   if (!declared?.length) return;
   let possible = wcChildComposition(slot, scope, false);
-  for (const id of declared) possible = partChildComposition(id, possible, false);
+  let firstTrigger: string | undefined;
+  let parentTrigger = scope.parentTrigger === true;
   for (const id of declared) {
-    const parentTrigger =
-      scope.parentTrigger || declared.some((other) => other !== id && trigger(other));
-    // 同一声明不能自己形成命令对。其他 Provider 必须接受整个插槽。
-    const children = trigger(id) ? undefined : [slot];
-    if (
-      !usesCompiledWc({ kind: 'proto', prototypeId: id, children }, { ...possible, parentTrigger })
-    )
-      ids.add(id);
+    possible = partChildComposition(id, possible, false);
+    // 只有 Trigger 会读取 parentTrigger。两个不同的 Trigger 才能在插槽内互为父子。
+    if (possible.parentTrigger) {
+      firstTrigger ??= id;
+      if (id !== firstTrigger) parentTrigger = true;
+    }
+  }
+  const slotScope = { ...possible, parentTrigger };
+  const slotChildren = [slot];
+  for (const id of declared) {
+    const children = trigger(id) ? undefined : slotChildren;
+    if (!usesCompiledWc({ kind: 'proto', prototypeId: id, children }, slotScope)) ids.add(id);
   }
 }
 

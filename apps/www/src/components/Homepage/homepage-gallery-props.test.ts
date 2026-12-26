@@ -16,6 +16,7 @@ import { ShadcnCheckboxRoot } from '../../generated/compiled/wc/shadcn-checkbox-
 import { ShadcnCheckboxIndicator } from '../../generated/compiled/wc/shadcn-checkbox-indicator';
 import { ShadcnLabelRoot } from '../../generated/compiled/wc/shadcn-label-root';
 import { renderDemo } from '../PrototypePreviewer/demo-renderer';
+import { updateShadcnStyleScopeBridge } from '../PrototypePreviewer/shadcn-style-scope-bridge';
 import { loadPrototypes } from '../PrototypePreviewer/prototype-modules';
 import { createHomepageShowcase } from './homepage-showcase';
 import { homepageButtonVariant } from './homepage-button-variants';
@@ -135,13 +136,13 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
     const verify = () => {
       if (family === 'shadcn') {
         for (const name of ['settings-note', 'editor-text']) {
-          const tokens = input(name).getAttribute('data-pui-style')?.split(/\s+/) ?? [];
+          const tokens = [...input(name).classList];
           expect(tokens).toContain('rounded-[var(--pui-radius-2xl)]');
           expect(tokens).toContain('resize-none');
           expect(tokens).toContain('bg-input/50');
           expect(tokens).not.toContain('resize-y');
           expect(tokens).not.toContain('shadow-xs');
-          expect(getElementProps(ref(name))).not.toHaveProperty('styleProfile');
+          expect(ref(name)).toHaveProperty('styleProfile', undefined);
         }
         const tabsList = host.querySelector<HTMLElement>('wc-shadcn-tabs-list')!;
         expect(tabsList.getAttribute('data-pui-style')?.split(/\s+/)).toContain('rounded-full');
@@ -442,16 +443,17 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       const tabsList = card.querySelector<HTMLElement>('wc-shadcn-tabs-list')!;
       for (const styleProfile of ['new-york-v4', 'luma'] as const) {
         setElementProps(card, { styleProfile });
+        updateShadcnStyleScopeBridge(card, { styleProfile });
         await settle();
         expect(input('editor-text')).toBe(editor);
         expect(editor.value).toBe('A meaningful edit');
-        const tokens = editor.getAttribute('data-pui-style')?.split(/\s+/) ?? [];
+        const tokens = [...editor.classList];
         expect(tokens).toContain(styleProfile === 'luma' ? 'resize-none' : 'resize-y');
         expect(tokens).not.toContain(styleProfile === 'luma' ? 'resize-y' : 'resize-none');
         expect(tabsList.getAttribute('data-pui-style')?.split(/\s+/)).toContain(
           styleProfile === 'luma' ? 'rounded-full' : 'rounded-lg'
         );
-        expect(getElementProps(ref('editor-text'))).not.toHaveProperty('styleProfile');
+        expect(ref('editor-text')).toHaveProperty('styleProfile', undefined);
         expect(getElementProps(tabsList)).not.toHaveProperty('styleProfile');
       }
       const select = ref('settings-view');
@@ -460,6 +462,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       const note = input('settings-note');
       for (const styleProfile of ['new-york-v4', 'luma'] as const) {
         setElementProps(settingsCard, { styleProfile });
+        updateShadcnStyleScopeBridge(settingsCard, { styleProfile });
         await settle();
         expect(ref('settings-view')).toBe(select);
         expect(ref('settings-view-trigger')).toBe(trigger);

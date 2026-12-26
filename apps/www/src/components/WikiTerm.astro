@@ -67,6 +67,7 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
 
     const setCardHidden = (hidden) => {
       if (!(card instanceof HTMLElement)) return;
+      trigger.setAttribute('aria-expanded', hidden ? 'false' : 'true');
       if (hidden) {
         card.setAttribute('aria-hidden', 'true');
         card.setAttribute('inert', '');
@@ -89,7 +90,6 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
 
     const setPinned = (next) => {
       root.dataset.pinned = next ? 'true' : 'false';
-      trigger.setAttribute('aria-expanded', next ? 'true' : 'false');
       syncCardVisibility();
     };
 

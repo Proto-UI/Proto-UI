@@ -6,7 +6,6 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { prevProp, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_scroll_areaParts {
@@ -19,6 +18,8 @@ interface Base_scroll_areaParts {
 }
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
 type LiquidGlassScrollAreaThumbMaterial = ("auto" | "opaque");
+const $tokens = ["relative", "h-full", "w-full", "rounded-full", "border", "border-transparent", "bg-muted-foreground", "text-background", "transition-shadow", "ring-1", "ring-inset", "ring-foreground/10", "bg-foreground", "border-border", "box-border", "border-current", "transition-none"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 5, 12, 5, 8];
 type LiquidGlassScrollAreaThumbView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -191,20 +192,23 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."relative h-full w-full rounded-full border border-transparent bg-muted-foreground text-background transition-shadow".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8);
             if (preference_reducedTransparency === "no-preference" && preference_forcedColors === "none")
-                $t.push("ring-1", "ring-inset", "ring-foreground/10");
+                $t.push(9, 10, 11);
             if (preference_contrast === "more")
-                $t.push("bg-foreground", "border-border");
+                $t.push(12, 13);
             if (preference_forcedColors === "active")
-                $t.push("box-border", "border", "border-current");
+                $t.push(14, 4, 15);
             if (preference_reducedMotion === "reduce")
-                $t.push("transition-none");
+                $t.push(16);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
             const $rendered: readonly unknown[] = [$renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             $geometry.commitRender($rendered);
         };
         return this.#view = {
