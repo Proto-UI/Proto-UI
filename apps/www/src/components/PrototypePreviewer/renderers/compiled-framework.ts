@@ -12,9 +12,9 @@ export type HostEntry = {
 };
 export type CompiledHost = Omit<HostEntry, 'load'> & { Component: any };
 const registries = {
-  react: () => import('../../../generated/compiled/react/index'),
-  vue: () => import('../../../generated/compiled/vue/index'),
-  vue2: () => import('../../../generated/compiled/vue2/index'),
+  react: () => import('../../../generated/compiled/react/index.mjs'),
+  vue: () => import('../../../generated/compiled/vue/index.mjs'),
+  vue2: () => import('../../../generated/compiled/vue2/index.mjs'),
 };
 
 // Never share constructors (or React hook bindings) across runtime instances.
@@ -49,7 +49,7 @@ export async function loadCompiledHost(host: Framework, id: string, runtime: obj
 }
 
 // The native targets expose getters, while demo bindings expect a stable
-// { get, subscribe } per fact. Only publish committed values on host updates.
+// { get, subscribe } per fact. Deduplicate signal and render notifications.
 type Listener = (
   event: { type: 'next'; next: unknown; prev: unknown } | { type: 'disconnect'; reason: 'unmount' }
 ) => void;
@@ -139,6 +139,10 @@ export function compiledInstances(refs: Map<string, DemoInstance>, changed: () =
 }
 
 type Props = Record<string, unknown>;
+function eventCallback(event: string) {
+  return `on${event[0].toUpperCase()}${event.slice(1)}`;
+}
+
 export function compiledProps(
   host: CompiledHost,
   framework: Framework,
@@ -158,6 +162,19 @@ export function compiledProps(
     'data-demo-ref': ref,
     ...props
   } = input;
+  // Signals run after the native state commit and before a caller can trigger
+  // another action in the same tick. Render hooks also cover silent prop updates.
+  if (publish && host.facts.length) {
+    for (const event of host.events) {
+      const key = eventCallback(event);
+      const callback = props[key];
+      if (callback !== undefined && typeof callback !== 'function') continue;
+      props[key] = (...args: unknown[]) => {
+        publish();
+        return callback?.(...args);
+      };
+    }
+  }
   if (host.associations && instanceAssociations) props.instanceAssociations = instanceAssociations;
   const attrs = {
     'data-disabled': props.disabled === true ? '' : undefined,
@@ -194,11 +211,11 @@ export function compiledVue2Data(host: CompiledHost, input: Props, publish?: () 
     'data-pui-root': root,
     'data-demo-ref': ref,
     ...props
-  } = compiledProps(host, 'vue2', input);
+  } = compiledProps(host, 'vue2', input, publish);
   const on: Record<string, any> = {};
   if (publish) on['hook:updated'] = publish;
   for (const event of host.events) {
-    const callback = `on${event[0].toUpperCase()}${event.slice(1)}`;
+    const callback = eventCallback(event);
     if (typeof props[callback] === 'function')
       on[event.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()] = props[callback];
     delete props[callback];

@@ -210,12 +210,17 @@ export async function compileFrameworkHosts() {
       );
     }
   }
-  for (const [host, rows] of Object.entries(registries))
+  for (const [host, rows] of Object.entries(registries)) {
     outputs.set(
-      `${host}/index.ts`,
-      banner +
-        `import type { HostEntry } from '../../../components/PrototypePreviewer/renderers/compiled-framework';\nexport default new Map<string,HostEntry>([\n${rows.join('\n')}\n]);\n`
+      `${host}/index.mjs`,
+      banner + `export default new Map([\n${rows.join('\n')}\n]);\n`
     );
+    outputs.set(
+      `${host}/index.d.mts`,
+      banner +
+        `import type { HostEntry } from '../../../components/PrototypePreviewer/renderers/compiled-framework';\ndeclare const registry: Map<string, HostEntry>;\nexport default registry;\n`
+    );
+  }
   return outputs;
 }
 
@@ -228,7 +233,7 @@ async function run(check) {
     for (const file of await readdir(dir)) {
       if (expected.has(`${host}/${file}`)) continue;
       changed.push(`${host}/${file}`);
-      if (!check && /\.(mjs|ts)$/.test(file)) await rm(path.join(dir, file));
+      if (!check && /\.(mjs|ts|d\.mts)$/.test(file)) await rm(path.join(dir, file));
     }
   }
   for (const [key, text] of expected) {

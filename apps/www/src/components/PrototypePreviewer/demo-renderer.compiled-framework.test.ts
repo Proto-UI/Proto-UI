@@ -95,11 +95,22 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       };
       const events = vi.fn();
       active.subscribe(events);
+      // A pair of commits in one framework tick must survive render batching.
+      toggle.click();
+      toggle.click();
+      expect(active.get()).toBe(false);
+      expect(changed.mock.calls).toEqual([[{ active: true }], [{ active: false }]]);
+      expect(events.mock.calls).toEqual([
+        [{ type: 'next', prev: false, next: true }],
+        [{ type: 'next', prev: true, next: false }],
+      ]);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      expect(events).toHaveBeenCalledTimes(2);
       toggle.click();
       await vi.waitFor(() => expect(toggle.getAttribute('aria-pressed')).toBe('true'));
-      expect(changed.mock.calls).toEqual([[{ active: true }]]);
+      expect(changed).toHaveBeenLastCalledWith({ active: true });
       expect(active.get()).toBe(true);
-      expect(events).toHaveBeenCalledWith({ type: 'next', prev: false, next: true });
+      expect(events).toHaveBeenLastCalledWith({ type: 'next', prev: false, next: true });
       api.setProps('toggle', { disabled: true });
       api.setSurfaceStyle!('toggle', { 'background-color': 'red' });
       await vi.waitFor(() => {
@@ -108,7 +119,7 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       });
       expect(api.getPublicInstance!('toggle')).toBe(instance);
       toggle.click();
-      expect(changed).toHaveBeenCalledTimes(1);
+      expect(changed).toHaveBeenCalledTimes(3);
       await views.pop()!.destroy();
       expect(events).toHaveBeenLastCalledWith({ type: 'disconnect', reason: 'unmount' });
       expect(host.childElementCount).toBe(0);
