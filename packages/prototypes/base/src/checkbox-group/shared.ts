@@ -1,19 +1,6 @@
-import { createAnatomyFamily, createContextKey, type RunHandle } from '@proto.ui/core';
-export const CHECKBOX_GROUP_FAMILY = createAnatomyFamily('base-checkbox-group', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    item: { cardinality: { min: 0, max: '*' } },
-    all: { cardinality: { min: 0, max: 1 } },
-  },
-  relations: ['item', 'all'].map((child) => ({ kind: 'contains' as const, parent: 'root', child })),
-});
-export const CHECKBOX_GROUP_CONTEXT = createContextKey<{
-  value: string[];
-  disabled: boolean;
-  readOnly: boolean;
-  checked: boolean;
-  indeterminate: boolean;
-}>('base-checkbox-group');
+import type { RunHandle } from '@proto.ui/core';
+import { CHECKBOX_GROUP_FAMILY } from './authoring';
+export { CHECKBOX_GROUP_FAMILY, CHECKBOX_GROUP_CONTEXT } from './authoring';
 export function normalizeSelection(value: unknown): string[] {
   return Array.isArray(value)
     ? [...new Set(value.filter((item): item is string => typeof item === 'string'))]

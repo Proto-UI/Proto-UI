@@ -84,6 +84,32 @@ afterEach(async () => {
   await flush();
 });
 describe('Base Field canonical ownership and lifecycle', () => {
+  it('publishes visibility and the current message atomically when validity changes', async () => {
+    const f = await mount(fixture({ invalid: false }));
+    const error = f.error.getExposes();
+    const observed: unknown[] = [];
+    const stop = error.invalid.subscribe((event: { type: string }) => {
+      if (event.type === 'next') {
+        observed.push([error.invalid.get(), error.hidden.get(), error.message.get()]);
+      }
+    });
+    try {
+      setElementProps(f.root, { invalid: true, errors: ['First', 'Second'] });
+      await flush();
+      expect(observed).toEqual([[true, false, 'First Second']]);
+      setElementProps(f.error, { message: 'Override', keepMounted: true });
+      await flush();
+      expect(error.message.get()).toBe('Override');
+      setElementProps(f.root, { invalid: false });
+      await flush();
+      expect(observed).toEqual([
+        [true, false, 'First Second'],
+        [false, true, 'Override'],
+      ]);
+    } finally {
+      stop();
+    }
+  });
   it('links one actual editor to label, description and current error, without phantom validation', async () => {
     const f = await mount(fixture({ required: true }));
     const e = editor(f);
@@ -365,8 +391,10 @@ describe('Field finite value and negative boundaries', () => {
     await mount(f);
     const id = f.error.id;
     expect(editor(f).getAttribute('aria-errormessage')).toBe(id);
+    expect(f.error.hasAttribute('hidden')).toBe(false);
     setElementProps(f.root, { invalid: false });
     await flush();
+    expect(f.error.hasAttribute('hidden')).toBe(true);
     expect(f.error.getAttribute('aria-hidden')).toBe('true');
     expect(editor(f).hasAttribute('aria-errormessage')).toBe(false);
     f.description.remove();
