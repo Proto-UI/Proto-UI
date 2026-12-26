@@ -755,6 +755,11 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
             (kind === 'entry' && !args.isEntryAcquisitionReady(target))
           )
             return false;
+          // 首次定位会暂时隐藏浮层。此时找不到可见子项，不能把回退容器当作已取得焦点。
+          if (kind === 'entry' && target.style.visibility === 'hidden') {
+            args.retryTargetReady();
+            return false;
+          }
           target.focus(nativeFocusOptions(options));
           // Native focus scrolling does not reach every custom-element scroll
           // container (observed: a flex custom-element list with overflow-x
