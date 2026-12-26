@@ -48,6 +48,7 @@ import {
 Toast 由 `Root`、`Viewport`、`Title`、`Description`、`Action` 和 `Close` 六个部件组成：
 
 - 默认展示 `5000ms`；将 `duration` 设为 `0` 可保持常驻不自动关闭。
+- **堆叠与滑动**：多条通知默认按 `12px` 阶梯叠放并钳制后排高度，悬停或调用 `Viewport.setExpanded(true)` 时利落展开至实测高度的累积偏移，并支持跟手滑动关闭。
 - 鼠标悬停在通知上，或焦点位于 `Action` / `Close` 按钮上时，剩余倒计时会自动暂停。
 - 点击 `Close`、在通知聚焦时按 `Escape` 或触发 `Action` 都会请求关闭。受控模式（传入 `open`）下，超时后仅发出一次关闭请求并等待调用方更新状态。
 - `Viewport` 提供默认的 `F8` 快捷键用于快速将焦点移入通知区；多条通知队列由应用层自行编排。
@@ -101,6 +102,8 @@ Toast 由 `Root`、`Viewport`、`Title`、`Description`、`Action` 和 `Close` �
       type: "'default' | 'success' | 'info' | 'warning' | 'error' | 'loading'",
       default: "'default'",
     },
+    { name: 'dismissible', type: 'boolean', default: 'true' },
+    { name: 'hideOverflow', type: 'boolean', default: 'false' },
     { name: 'appear', type: 'boolean', default: 'false' },
     { name: 'enterDuration', type: 'number', default: '0' },
     { name: 'leaveDuration', type: 'number', default: '0' },
@@ -115,8 +118,23 @@ Toast 由 `Root`、`Viewport`、`Title`、`Description`、`Action` 和 `Close` �
   rows={[
     { name: 'Viewport.a11yLabel', type: 'string', default: "'Notifications'" },
     { name: 'Viewport.hotkey', type: 'string', default: "'F8'" },
+    {
+      name: 'Viewport.position',
+      type: "'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'",
+      default: "'bottom-right'",
+    },
+    { name: 'Viewport.expand', type: 'boolean', default: 'false' },
+    { name: 'Viewport.visibleToasts', type: 'number', default: '3' },
+    { name: 'Viewport.gap', type: 'number', default: '12' },
+    { name: 'Viewport.duration', type: 'number', default: '—' },
+    {
+      name: 'Viewport.swipeDirection',
+      type: "'right' | 'left' | 'up' | 'down' | 'none'",
+      default: "'right'",
+    },
     { name: 'Action.disabled', type: 'boolean', default: 'false' },
     { name: 'Action.a11yLabel', type: 'string', default: '—' },
+    { name: 'Action.keepOpen', type: 'boolean', default: 'false' },
     { name: 'Close.disabled', type: 'boolean', default: 'false' },
   ]}
 />
@@ -124,7 +142,7 @@ Toast 由 `Root`、`Viewport`、`Title`、`Description`、`Action` 和 `Close` �
 事件与暴露方法：
 
 - **事件**：`Root` 暴露 `openChange`（`{ open: boolean; reason: string }`）；`Action` 暴露 `action`（`void`）。
-- **方法**：`Root` 暴露 `openToast()`、`close(reason?)`、`pause()`、`resume()`；`Viewport` 暴露 `focusFirst()`。
+- **方法**：`Root` 暴露 `openToast()`、`close(reason?)`、`pause()`、`resume()`；`Viewport` 暴露 `focusFirst()`、`setExpanded(next)`、`toggleExpanded()`、`pauseAll()`、`resumeAll()`、`dismissAll(reason?)`。
 
 ## 参考
 

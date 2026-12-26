@@ -48,6 +48,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 Toast is composed of `Root`, `Viewport`, `Title`, `Description`, `Action`, and `Close`:
 
 - Stays open for `5000ms` by default; set `duration={0}` to keep a notification open until dismissed.
+- **Stacking & swipe**: Multiple toasts stack with crisp `12px` steps and front-height clamping, expanding cleanly on hover or `Viewport.setExpanded(true)` to their measured cumulative offsets, with live pointer-following swipe dismissal.
 - Hovering over the toast or focusing `Action` / `Close` pauses the remaining timer automatically.
 - Activating `Close`, pressing `Escape` while focused, or activating `Action` requests dismissal. In controlled mode (`open`), timeout emits a single dismissal request until your state updates.
 - `Viewport` provides a configurable `F8` focus hotkey; manage multi-toast queuing at the application level.
@@ -101,6 +102,8 @@ Combine controlled `open` with `duration={0}` for notifications that stay visibl
       type: "'default' | 'success' | 'info' | 'warning' | 'error' | 'loading'",
       default: "'default'",
     },
+    { name: 'dismissible', type: 'boolean', default: 'true' },
+    { name: 'hideOverflow', type: 'boolean', default: 'false' },
     { name: 'appear', type: 'boolean', default: 'false' },
     { name: 'enterDuration', type: 'number', default: '0' },
     { name: 'leaveDuration', type: 'number', default: '0' },
@@ -115,8 +118,23 @@ Combine controlled `open` with `duration={0}` for notifications that stay visibl
   rows={[
     { name: 'Viewport.a11yLabel', type: 'string', default: "'Notifications'" },
     { name: 'Viewport.hotkey', type: 'string', default: "'F8'" },
+    {
+      name: 'Viewport.position',
+      type: "'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'",
+      default: "'bottom-right'",
+    },
+    { name: 'Viewport.expand', type: 'boolean', default: 'false' },
+    { name: 'Viewport.visibleToasts', type: 'number', default: '3' },
+    { name: 'Viewport.gap', type: 'number', default: '12' },
+    { name: 'Viewport.duration', type: 'number', default: '—' },
+    {
+      name: 'Viewport.swipeDirection',
+      type: "'right' | 'left' | 'up' | 'down' | 'none'",
+      default: "'right'",
+    },
     { name: 'Action.disabled', type: 'boolean', default: 'false' },
     { name: 'Action.a11yLabel', type: 'string', default: '—' },
+    { name: 'Action.keepOpen', type: 'boolean', default: 'false' },
     { name: 'Close.disabled', type: 'boolean', default: 'false' },
   ]}
 />
@@ -124,7 +142,7 @@ Combine controlled `open` with `duration={0}` for notifications that stay visibl
 Events and exposed methods:
 
 - **Events**: `Root` emits `openChange` (`{ open: boolean; reason: string }`); `Action` emits `action` (`void`).
-- **Methods**: `Root` exposes `openToast()`, `close(reason?)`, `pause()`, and `resume()`; `Viewport` exposes `focusFirst()`.
+- **Methods**: `Root` exposes `openToast()`, `close(reason?)`, `pause()`, and `resume()`; `Viewport` exposes `focusFirst()`, `setExpanded(next)`, `toggleExpanded()`, `pauseAll()`, `resumeAll()`, and `dismissAll(reason?)`.
 
 ## References
 

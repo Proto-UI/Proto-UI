@@ -38,6 +38,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 Compose `Root`, `Viewport`, `Title`, `Description`, `Action`, and `Close`:
 
 - **Timing and pause**: `Root` stays open for `5000ms` by default (set `duration={0}` to keep it open indefinitely). Hovering the toast or focusing `Action`/`Close` pauses the remaining timer until interaction leaves.
+- **Stacking geometry & live swipe**: `Viewport` tracks opening chronology, measures each open card's natural height, and publishes `--pui-stack-index`, `--pui-stack-offset`, `--pui-front-height`, `--pui-card-height`, and `--pui-stack-height` so styled layers can collapse, expand, and fan out mixed-height decks with CSS transforms. Dragging along `swipeDirection` streams signed pixel offsets to `--pui-swipe-offset` and `data-swiping`, and `setExpanded(next)` / `toggleExpanded()` let touch or keyboard callers expand the stack without pointer hover.
 - **Dismissal and actions**: `Close`, pressing `Escape` while focused, and `Action` all request dismissal while leaving action side effects to your application. In controlled mode (`open`), timeout emits one dismissal request until the caller updates `open`.
 - **Shortcuts and politeness**: `Viewport` provides a focus shortcut (`F8` by default, configurable via `hotkey`), and `politeness` (`'polite'` or `'assertive'`) sets the live-region announcement priority.
 
@@ -56,6 +57,8 @@ Compose `Root`, `Viewport`, `Title`, `Description`, `Action`, and `Close`:
     { name: 'duration', type: 'number', default: '5000' },
     { name: 'paused', type: 'boolean', default: 'false' },
     { name: 'politeness', type: "'polite' | 'assertive'", default: 'polite' },
+    { name: 'dismissible', type: 'boolean', default: 'true' },
+    { name: 'hideOverflow', type: 'boolean', default: 'true' },
   ]}
 />
 
@@ -63,8 +66,8 @@ Pass `open` to control visibility.
 
 ### Part Props
 
-- **Viewport**: `a11yLabel` (default `'Notifications'`), `hotkey` (default `'F8'`).
-- **Action**: `disabled` (default `false`), `a11yLabel` (optional).
+- **Viewport**: `a11yLabel` (default `'Notifications'`), `hotkey` (default `'F8'`), `position` (default `'bottom-right'`), `expand` (default `false`), `visibleToasts` (default `3`), `gap` (default `14`), `duration` (optional), `swipeDirection` (default `'right'`). Exposes `focusFirst()`, `setExpanded(next)`, `toggleExpanded()`, `pauseAll()`, `resumeAll()`, `dismissAll(reason?)`, plus `frontHeight` and `stackHeight`.
+- **Action**: `disabled` (default `false`), `a11yLabel` (optional), `keepOpen` (default `false`).
 - **Close**: `disabled` (default `false`).
 - **Title**, **Description**: No additional props.
 

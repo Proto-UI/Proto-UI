@@ -190,7 +190,7 @@ describe.each(RUNTIMES)('Toast positioning in the documentation viewport (%s)', 
           { timeout: 4000 }
         )
         .toEqual({
-          positions: ['absolute', 'absolute', 'relative'],
+          positions: ['absolute', 'absolute', 'absolute'],
           order: [2, 1, 0],
           newestPaintsAboveOlder: true,
         });

@@ -48,6 +48,7 @@ import {
 Toast 由 `Root`、`Viewport`、`Title`、`Description`、`Action` 和 `Close` 六个部件组成：
 
 - `Root` 默认持续显示 `5000ms` 后自动请求关闭；将 `duration` 设为 `0` 可保持常驻不自动关闭。
+- **堆叠展开与滑动跟手**：多条通知默认以 Sonner 风格叠放——后排卡片钳制为前排高度并按 `14px` 阶梯与缩放露出，鼠标悬停或调用 `Viewport.setExpanded(true)` 时平滑展开至各自实测高度的累积偏移；沿 `swipeDirection` 拖动时跟手位移且自动关闭拖动期间的过渡，超出 `visibleToasts` 的卡片默认软淡出（`hideOverflow` 默认为 `false`）。
 - 指针悬停在通知上，或键盘焦点位于 `Action` / `Close` 上时，剩余倒计时会自动暂停，离开后继续计时。
 - 点击 `Close`、在获得焦点时按下 `Escape` 或激活 `Action` 都会发出关闭请求，实际业务副作用由应用事件回调处理。
 - 受控模式下（传入 `open`），超时后只会发出一次关闭请求并等待外部状态更新。
@@ -137,6 +138,7 @@ Toast 由 `Root`、`Viewport`、`Title`、`Description`、`Action` 和 `Close` �
       default: "'default'",
     },
     { name: 'dismissible', type: 'boolean', default: 'true' },
+    { name: 'hideOverflow', type: 'boolean', default: 'false' },
     { name: 'richColors', type: 'boolean', default: 'false' },
     {
       name: 'position',
@@ -165,6 +167,7 @@ Toast 由 `Root`、`Viewport`、`Title`、`Description`、`Action` 和 `Close` �
     },
     { name: 'Viewport.expand', type: 'boolean', default: 'false' },
     { name: 'Viewport.visibleToasts', type: 'number', default: '3' },
+    { name: 'Viewport.gap', type: 'number', default: '14' },
     { name: 'Viewport.duration', type: 'number', default: '—' },
     {
       name: 'Viewport.swipeDirection',
@@ -181,7 +184,7 @@ Toast 由 `Root`、`Viewport`、`Title`、`Description`、`Action` 和 `Close` �
 事件与暴露方法：
 
 - **事件**：`Root` 暴露 `openChange`（`{ open: boolean; reason: string }`）；`Action` 暴露 `action`（`void`）。
-- **方法**：`Root` 暴露 `openToast()`、`close(reason?)`、`pause()`、`resume()`；`Viewport` 暴露 `focusFirst()`、`pauseAll()`、`resumeAll()`、`dismissAll(reason?)`。
+- **方法**：`Root` 暴露 `openToast()`、`close(reason?)`、`pause()`、`resume()`；`Viewport` 暴露 `focusFirst()`、`setExpanded(next)`、`toggleExpanded()`、`pauseAll()`、`resumeAll()`、`dismissAll(reason?)`。
 
 ## 参考
 

@@ -5,7 +5,7 @@ import type {
   ExposeEvent,
   State,
 } from '@proto.ui/core';
-import type { TransitionProps, TransitionExposes } from '../transition/types';
+import type { TransitionProps, TransitionExposes, TransitionHandles } from '../transition/types';
 
 export type ToastPosition =
   | 'top-left'
@@ -118,6 +118,9 @@ export type ToastRootAsHookContract = {
     swipeOffset: State<number>;
     swiping: State<boolean>;
     limited: State<boolean>;
+  };
+  asHooks: {
+    asTransition: TransitionHandles;
   };
 };
 

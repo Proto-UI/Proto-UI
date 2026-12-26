@@ -59,6 +59,7 @@ import {
 ```
 
 - **定时与暂停**：`Root` 默认显示 `5000ms` 后请求关闭；设置 `duration={0}` 可保持常驻显示。鼠标悬停在通知上，或焦点位于 `Action` / `Close` 上时，自动暂停剩余倒计时。
+- **堆叠与滑动**：多条通知默认以 `10px` 阶梯叠放并钳制后排高度，悬停或调用 `Viewport.setExpanded(true)` 时平滑展开至实测高度的累积偏移，并支持跟手滑动关闭。
 - **操作与关闭**：点击 `Close`、聚焦通知时按 `Escape` 或点击 `Action` 都会请求关闭通知；`Action` 对应的业务逻辑由应用监听处理。受控 `open` 模式下，超时后仅发出一次关闭请求并等待父组件更新。
 - **快捷聚焦**：`Viewport` 支持按 `F8` 快速将焦点移至通知区域。全局队列编排由应用层自行管理。
 
@@ -107,6 +108,8 @@ import {
     { name: 'paused', type: 'boolean', default: 'false' },
     { name: 'politeness', type: "'polite' | 'assertive'", default: "'polite'" },
     { name: 'variant', type: "'default' | 'info' | 'success' | 'error'", default: "'default'" },
+    { name: 'dismissible', type: 'boolean', default: 'true' },
+    { name: 'hideOverflow', type: 'boolean', default: 'false' },
     { name: 'appear', type: 'boolean', default: 'false' },
     { name: 'enterDuration', type: 'number', default: '0' },
     { name: 'leaveDuration', type: 'number', default: '0' },
@@ -121,8 +124,23 @@ import {
   rows={[
     { name: 'Viewport.a11yLabel', type: 'string', default: "'Notifications'" },
     { name: 'Viewport.hotkey', type: 'string', default: "'F8'" },
+    {
+      name: 'Viewport.position',
+      type: "'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'",
+      default: "'bottom-right'",
+    },
+    { name: 'Viewport.expand', type: 'boolean', default: 'false' },
+    { name: 'Viewport.visibleToasts', type: 'number', default: '3' },
+    { name: 'Viewport.gap', type: 'number', default: '10' },
+    { name: 'Viewport.duration', type: 'number', default: '—' },
+    {
+      name: 'Viewport.swipeDirection',
+      type: "'right' | 'left' | 'up' | 'down' | 'none'",
+      default: "'right'",
+    },
     { name: 'Action.disabled', type: 'boolean', default: 'false' },
     { name: 'Action.a11yLabel', type: 'string', default: '—' },
+    { name: 'Action.keepOpen', type: 'boolean', default: 'false' },
     { name: 'Close.disabled', type: 'boolean', default: 'false' },
   ]}
 />
@@ -130,7 +148,7 @@ import {
 事件与暴露方法：
 
 - **事件**：`Root` 暴露 `openChange`（`{ open: boolean; reason: string }`）；`Action` 暴露 `action`（`void`）。
-- **方法**：`Root` 暴露 `openToast()`、`close(reason?)`、`pause()`、`resume()`；`Viewport` 暴露 `focusFirst()`。
+- **方法**：`Root` 暴露 `openToast()`、`close(reason?)`、`pause()`、`resume()`；`Viewport` 暴露 `focusFirst()`、`setExpanded(next)`、`toggleExpanded()`、`pauseAll()`、`resumeAll()`、`dismissAll(reason?)`。
 
 ## 参考
 

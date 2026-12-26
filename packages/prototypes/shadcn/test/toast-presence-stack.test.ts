@@ -15,9 +15,17 @@ const flush = async () => {
 beforeEach(() => {
   vi.useFakeTimers();
   const stylesheet = document.createElement('style');
-  // Happy DOM has no cascade layers. Keep the shipped selectors/declarations
-  // while unwrapping their layer, as in the existing CSS consumer tests.
-  stylesheet.textContent = unwrapGeneratedTokenLayer(renderProtoStyleTokenCss(SHADCN_STYLE_TOKENS));
+  // Happy DOM has no cascade layers and cannot parse unescaped literal brackets
+  // inside quoted attribute values (`[data-pui-style~="data-[open]:..."]`).
+  // Unwrap the single outer layer and escape literal brackets equivalently,
+  // matching `scripts/release/consumer-smoke-css.mjs`, so every lowered state
+  // selector (`[data-open]`, `[data-limited][data-open]`, etc.) evaluates.
+  stylesheet.textContent = unwrapGeneratedTokenLayer(
+    renderProtoStyleTokenCss(SHADCN_STYLE_TOKENS)
+  ).replace(
+    /\[data-pui-style~="((?:\\.|[^"\\])*)"\]/g,
+    (_selector, value) => `[data-pui-style~="${value.replace(/\[/g, '\\[').replace(/\]/g, '\\]')}"]`
+  );
   document.head.append(stylesheet);
   owned.push(stylesheet);
 });
@@ -49,7 +57,7 @@ describe('Shadcn Toast retained leaving presentation', () => {
       const presentationOwner = api.getPresentationOwner();
       expect(api.open.get()).toBe(true);
       expect(api.transitionState.get()).toBe('entered');
-      expect(getComputedStyle(root).position).toBe('relative');
+      expect(getComputedStyle(root).position).toBe('absolute');
       expect(getComputedStyle(root).width).toBe('100%');
       expect(getComputedStyle(root).display).toBe('flex');
       expect(getComputedStyle(root).pointerEvents).toBe('auto');
@@ -62,14 +70,14 @@ describe('Shadcn Toast retained leaving presentation', () => {
       expect(api.stackIndex.get()).toBe(-1);
       expect(api.transitionState.get()).toBe('leaving');
       expect(api.isPresent.get()).toBe(true);
-      // An outgoing view must not reserve the next notification's anchor or
-      // intercept input while its nonzero leave interval completes.
+      // An outgoing view stays out of layout flow and hit testing while fading
+      // out over its nonzero leave interval, never reserving the next anchor.
       expect(getComputedStyle(root).position).toBe('absolute');
       expect(getComputedStyle(root).zIndex).toBe('0');
       expect(getComputedStyle(root).pointerEvents).toBe('none');
       expect(getComputedStyle(root).width).toBe('100%');
       expect(getComputedStyle(root).display).toBe('flex');
-      expect(getComputedStyle(root).opacity).toBe('1');
+      expect(getComputedStyle(root).opacity).toBe('0');
 
       await vi.advanceTimersByTimeAsync(499);
       expect(api.transitionState.get()).toBe('leaving');
@@ -91,7 +99,7 @@ describe('Shadcn Toast retained leaving presentation', () => {
       expect(api.open.get()).toBe(true);
       expect(api.transitionState.get()).toBe('entered');
       expect(api.stackIndex.get()).toBe(0);
-      expect(getComputedStyle(root).position).toBe('relative');
+      expect(getComputedStyle(root).position).toBe('absolute');
       expect(getComputedStyle(root).width).toBe('100%');
       expect(getComputedStyle(root).display).toBe('flex');
       expect(getComputedStyle(root).pointerEvents).toBe('auto');
@@ -190,5 +198,77 @@ describe('Shadcn Toast retained leaving presentation', () => {
     const richWrapper = root.querySelector('svg')?.parentElement;
     expect(richWrapper?.getAttribute('data-pui-style')).toContain('text-current');
     expect(richWrapper?.getAttribute('data-pui-style')).not.toContain('text-destructive');
+  });
+
+  it('uses unified transform-based stacking, soft-fade overflow, and live swipe rules across collapsed and expanded states', async () => {
+    const viewport = new Viewport();
+    setElementProps(viewport, { position: 'bottom-right', visibleToasts: 3, duration: 0 });
+    const roots = Array.from({ length: 4 }, (_, index) => {
+      const root = new Root();
+      setElementProps(root, { defaultOpen: true, duration: 0 });
+      root.textContent = `Toast ${index + 1}`;
+      viewport.append(root);
+      return root;
+    });
+    document.body.append(viewport);
+    owned.push(viewport);
+    await flush();
+
+    const styleTokens = (el: HTMLElement) =>
+      (el.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+    const front = roots[3]!;
+    const second = roots[2]!;
+    const overflow = roots[0]!;
+
+    expect(front.getExposes().stackIndex.get()).toBe(0);
+    expect(second.getExposes().stackIndex.get()).toBe(1);
+    expect(overflow.getExposes().limited.get()).toBe(true);
+
+    // Bottom placement anchors at bottom-0 with origin-top so behind cards peel cleanly.
+    expect(styleTokens(front)).toEqual(
+      expect.arrayContaining([
+        'absolute',
+        'bottom-0',
+        'origin-top',
+        'translate-y-0',
+        'scale-[1]',
+        'transition-[transform,opacity,height,visibility]',
+        'translate-x-[calc(var(--pui-swipe-offset)*1px)]',
+      ])
+    );
+    expect(styleTokens(second)).toEqual(
+      expect.arrayContaining([
+        'translate-y-[calc(var(--pui-stack-index)*-14px)]',
+        'scale-[calc(1_-_var(--pui-stack-index)*0.05)]',
+        'opacity-[calc(1_-_var(--pui-stack-index)*0.08)]',
+      ])
+    );
+    // Overflow stays in DOM with soft-fade + invisible (excluded from Tab order & paint).
+    expect(styleTokens(overflow)).toEqual(
+      expect.arrayContaining([
+        'data-[limited]:data-[open]:opacity-0',
+        'data-[limited]:data-[open]:invisible',
+        'data-[limited]:data-[open]:pointer-events-none',
+      ])
+    );
+    expect(getComputedStyle(overflow).opacity).toBe('0');
+    expect(getComputedStyle(overflow).visibility).toBe('hidden');
+    expect(getComputedStyle(overflow).pointerEvents).toBe('none');
+    expect(styleTokens(overflow)).not.toContain('hidden');
+    expect(overflow.getAttribute('aria-hidden')).toBe('true');
+
+    // Programmatic expand shifts behind cards to cumulative --pui-stack-offset and full scale.
+    viewport.getExposes().setExpanded(true);
+    await flush();
+    expect(viewport.getExposes().expanded.get()).toBe(true);
+    expect(styleTokens(second)).toEqual(
+      expect.arrayContaining(['translate-y-[calc(var(--pui-stack-offset)*-1px)]', 'scale-[1]'])
+    );
+
+    // Switching to top placement mirrors anchor to top-0 origin-bottom.
+    setElementProps(viewport, { position: 'top-right', visibleToasts: 3, duration: 0 });
+    await flush();
+    expect(styleTokens(front)).toEqual(expect.arrayContaining(['top-0', 'origin-bottom']));
+    expect(styleTokens(second)).toContain('translate-y-[calc(var(--pui-stack-offset)*1px)]');
   });
 });

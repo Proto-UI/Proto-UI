@@ -93,7 +93,7 @@ implementations:
     consumesCases: [T-TOAST-STACK-0001-CASE-LEAVE, T-TOAST-STACK-0001-CASE-HOVER-STABILITY]
     exercises: [P-BASE-TOAST, P-SHADCN-TOAST]
     notes:
-      - Controlled and uncontrolled Shadcn consumer cases use public Transition observations and computed CLI CSS to verify an absolute, noninteractive retained surface at 499ms, withdrawal at 500ms and reopening with the same presentation owner. These simulated-DOM checks do not prove native layout or hit testing.
+      - Controlled and uncontrolled Shadcn consumer cases use public Transition observations and computed CLI CSS to verify unified absolute transform stacking, leaving fade-out and noninteractive surface retention at 499ms, withdrawal at 500ms, reopening with the same presentation owner, soft-fade overflow, and programmatic expand/placement transitions. These simulated-DOM checks do not prove native layout or hit testing.
   - id: toast-css-delivery
     kind: module-test
     status: passing
@@ -118,6 +118,9 @@ verifies:
 references:
   tests: [T-AS-OVERLAY-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Extend simulated-DOM presence and CSS token checks for unified transform-based stacking, soft-fade overflow, and live swipe-offset delivery.
   - version: 0.3.0
     change: refined
     summary: Add hover-stability gap-coordinate coverage and empty-viewport pointer-events reset checks.

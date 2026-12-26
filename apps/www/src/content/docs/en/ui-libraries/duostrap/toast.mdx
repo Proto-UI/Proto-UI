@@ -59,6 +59,7 @@ Follow Duostrap's `.alert` markup convention by placing `Close` (`×`) first ins
 ```
 
 - **Timing and pause**: `Root` stays open for `5000ms` by default; pass `duration={0}` to keep it open indefinitely. Hovering over the toast or focusing `Action` / `Close` pauses the remaining timer.
+- **Stacking & swipe**: Multiple alerts collapse into a `10px` stepped deck and expand smoothly on hover or `Viewport.setExpanded(true)` to measured cumulative offsets, with live pointer-following swipe dismissal.
 - **Actions and dismissal**: `Close`, pressing `Escape` while focused, and `Action` all request dismissal, while your application handles any side effects from `Action`. In controlled `open` mode, timeout emits a single dismissal request until the parent updates state.
 - **Shortcut**: `Viewport` binds `F8` to move keyboard focus to the notification region.
 
@@ -107,6 +108,8 @@ Pass controlled `open` with `duration={0}` to keep a critical alert visible unti
     { name: 'paused', type: 'boolean', default: 'false' },
     { name: 'politeness', type: "'polite' | 'assertive'", default: "'polite'" },
     { name: 'variant', type: "'default' | 'info' | 'success' | 'error'", default: "'default'" },
+    { name: 'dismissible', type: 'boolean', default: 'true' },
+    { name: 'hideOverflow', type: 'boolean', default: 'false' },
     { name: 'appear', type: 'boolean', default: 'false' },
     { name: 'enterDuration', type: 'number', default: '0' },
     { name: 'leaveDuration', type: 'number', default: '0' },
@@ -121,8 +124,23 @@ Pass controlled `open` with `duration={0}` to keep a critical alert visible unti
   rows={[
     { name: 'Viewport.a11yLabel', type: 'string', default: "'Notifications'" },
     { name: 'Viewport.hotkey', type: 'string', default: "'F8'" },
+    {
+      name: 'Viewport.position',
+      type: "'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'",
+      default: "'bottom-right'",
+    },
+    { name: 'Viewport.expand', type: 'boolean', default: 'false' },
+    { name: 'Viewport.visibleToasts', type: 'number', default: '3' },
+    { name: 'Viewport.gap', type: 'number', default: '10' },
+    { name: 'Viewport.duration', type: 'number', default: '—' },
+    {
+      name: 'Viewport.swipeDirection',
+      type: "'right' | 'left' | 'up' | 'down' | 'none'",
+      default: "'right'",
+    },
     { name: 'Action.disabled', type: 'boolean', default: 'false' },
     { name: 'Action.a11yLabel', type: 'string', default: '—' },
+    { name: 'Action.keepOpen', type: 'boolean', default: 'false' },
     { name: 'Close.disabled', type: 'boolean', default: 'false' },
   ]}
 />
@@ -130,7 +148,7 @@ Pass controlled `open` with `duration={0}` to keep a critical alert visible unti
 Events and exposed methods:
 
 - **Events**: `Root` emits `openChange` (`{ open: boolean; reason: string }`); `Action` emits `action` (`void`).
-- **Methods**: `Root` exposes `openToast()`, `close(reason?)`, `pause()`, and `resume()`; `Viewport` exposes `focusFirst()`.
+- **Methods**: `Root` exposes `openToast()`, `close(reason?)`, `pause()`, and `resume()`; `Viewport` exposes `focusFirst()`, `setExpanded(next)`, `toggleExpanded()`, `pauseAll()`, `resumeAll()`, and `dismissAll(reason?)`.
 
 ## References
 

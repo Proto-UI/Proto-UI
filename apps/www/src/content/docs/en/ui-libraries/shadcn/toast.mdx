@@ -48,6 +48,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 Toast consists of `Root`, `Viewport`, `Title`, `Description`, `Action`, and `Close`:
 
 - `Root` stays open for `5000ms` by default before requesting dismissal; set `duration={0}` to keep a notification open until explicitly dismissed.
+- **Transform-based stacking & swipe**: Multiple open toasts collapse into a Sonner-style deck—clamping behind cards to the front card's height with `14px` peeling and depth scaling—and fan out smoothly to their measured cumulative offsets on hover or `Viewport.setExpanded(true)`. Dragging along `swipeDirection` tracks the pointer live with transitions disabled while swiping; overflow cards beyond `visibleToasts` softly fade out (`hideOverflow` defaults to `false`).
 - Hovering over the toast or focusing `Action` or `Close` pauses the remaining timer until the pointer or focus leaves.
 - Clicking `Close`, pressing `Escape` while focused, or activating `Action` requests dismissal; your application handles the action's side effects.
 - In controlled mode (`open` supplied), reaching the timeout emits a single dismissal request until your state updates.
@@ -137,6 +138,7 @@ Supply `open` and `duration={0}` when your application controls when a critical 
       default: "'default'",
     },
     { name: 'dismissible', type: 'boolean', default: 'true' },
+    { name: 'hideOverflow', type: 'boolean', default: 'false' },
     { name: 'richColors', type: 'boolean', default: 'false' },
     {
       name: 'position',
@@ -165,6 +167,7 @@ Supply `open` and `duration={0}` when your application controls when a critical 
     },
     { name: 'Viewport.expand', type: 'boolean', default: 'false' },
     { name: 'Viewport.visibleToasts', type: 'number', default: '3' },
+    { name: 'Viewport.gap', type: 'number', default: '14' },
     { name: 'Viewport.duration', type: 'number', default: '—' },
     {
       name: 'Viewport.swipeDirection',
@@ -181,7 +184,7 @@ Supply `open` and `duration={0}` when your application controls when a critical 
 Events and exposed methods:
 
 - **Events**: `Root` emits `openChange` (`{ open: boolean; reason: string }`); `Action` emits `action` (`void`).
-- **Methods**: `Root` exposes `openToast()`, `close(reason?)`, `pause()`, and `resume()`; `Viewport` exposes `focusFirst()`, `pauseAll()`, `resumeAll()`, and `dismissAll(reason?)`.
+- **Methods**: `Root` exposes `openToast()`, `close(reason?)`, `pause()`, and `resume()`; `Viewport` exposes `focusFirst()`, `setExpanded(next)`, `toggleExpanded()`, `pauseAll()`, `resumeAll()`, and `dismissAll(reason?)`.
 
 ## References
 

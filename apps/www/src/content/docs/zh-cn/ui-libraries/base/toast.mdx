@@ -38,6 +38,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 由 `Root`、`Viewport`、`Title`、`Description`、`Action` 和 `Close` 组成：
 
 - **计时与暂停**：`Root` 默认显示 `5000ms`（设为 `duration={0}` 则保持常驻不自动关闭）。鼠标悬停在通知上，或焦点移入 `Action`/`Close` 时会自动暂停剩余计时，离开后继续。
+- **堆叠几何与实时滑动**：`Viewport` 跟踪打开时序并测量每张卡片的自然高度，通过 `--pui-stack-index`、`--pui-stack-offset`、`--pui-front-height`、`--pui-card-height` 与 `--pui-stack-height` 驱动样式层实现不等高卡片的折叠与平滑展开；沿 `swipeDirection` 拖动时会实时输出带符号的 `--pui-swipe-offset` 与 `data-swiping`，并可通过 `setExpanded(next)` / `toggleExpanded()` 以点击或编程方式展开通知栈。
 - **关闭与操作**：触发 `Close`、在通知内聚焦时按 `Escape` 或点击 `Action` 都会请求关闭通知；具体业务操作由应用监听并执行。传入 `open` 进入受控模式时，超时仅发出一次关闭请求，等待外部更新 `open`。
 - **快捷键与实时区域**：`Viewport` 提供 `F8`（可通过 `hotkey` 自定义）快捷聚焦通知区域，并通过 `politeness`（`'polite'` / `'assertive'`）控制辅助技术播报级别。
 
@@ -56,6 +57,8 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
     { name: 'duration', type: 'number', default: '5000' },
     { name: 'paused', type: 'boolean', default: 'false' },
     { name: 'politeness', type: "'polite' | 'assertive'", default: 'polite' },
+    { name: 'dismissible', type: 'boolean', default: 'true' },
+    { name: 'hideOverflow', type: 'boolean', default: 'true' },
   ]}
 />
 
@@ -63,8 +66,8 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 ### 其他部件属性
 
-- **Viewport**：`a11yLabel`（默认 `'Notifications'`）、`hotkey`（默认 `'F8'`）。
-- **Action**：`disabled`（默认 `false`）、`a11yLabel`（可选）。
+- **Viewport**：`a11yLabel`（默认 `'Notifications'`）、`hotkey`（默认 `'F8'`）、`position`（默认 `'bottom-right'`）、`expand`（默认 `false`）、`visibleToasts`（默认 `3`）、`gap`（默认 `14`）、`duration`（可选）、`swipeDirection`（默认 `'right'`）；暴露 `focusFirst()`、`setExpanded(next)`、`toggleExpanded()`、`pauseAll()`、`resumeAll()`、`dismissAll(reason?)` 以及 `frontHeight`、`stackHeight` 状态。
+- **Action**：`disabled`（默认 `false`）、`a11yLabel`（可选）、`keepOpen`（默认 `false`）。
 - **Close**：`disabled`（默认 `false`）。
 - **Title**、**Description**：无额外属性。
 
