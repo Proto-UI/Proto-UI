@@ -1,7 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { readCopyText } from '../site-copy-client';
 import { refreshCodePanel } from './code-panel-client';
-import { codeScrollTarget, enhanceCodeScrollArea } from './code-scroll-area-client';
+import {
+  codeScrollTarget,
+  enhanceCodeScrollArea,
+  enhanceVisibleCodeScrollArea,
+} from './code-scroll-area-client';
 
 function sourcePanel(): HTMLElement {
   const shell = document.createElement('figure');
@@ -19,6 +23,39 @@ type Facts = HTMLElement & {
 };
 
 afterEach(() => document.body.replaceChildren());
+
+it.each(['visible', 'swap', 'removed'])('按视口增强代码滚动区，正确处理 %s', async (action) => {
+  const shell = sourcePanel();
+  const pre = shell.querySelector('pre')!;
+  let notify!: (visible: boolean) => void;
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        notify = (isIntersecting) => callback([{ isIntersecting }]);
+      }
+      observe() {}
+      disconnect = disconnect;
+    }
+  );
+  try {
+    const pending = enhanceVisibleCodeScrollArea(shell);
+    notify(false);
+    await Promise.resolve();
+    expect(codeScrollTarget(shell)).toBe(pre);
+    expect(disconnect).not.toHaveBeenCalled();
+    if (action === 'swap') document.dispatchEvent(new Event('astro:before-swap'));
+    if (action === 'removed') shell.remove();
+    if (action === 'visible') notify(true);
+    await pending;
+    expect(disconnect).toHaveBeenCalledOnce();
+    expect(!!shell.querySelector('[data-code-scroll-ready]')).toBe(action === 'visible');
+    expect(shell.querySelector('pre')).toBe(pre);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 it('enhances the original highlighted node with real Shadcn dual-axis anatomy', async () => {
   const shell = sourcePanel();
