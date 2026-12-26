@@ -11,37 +11,37 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex w-full max-w-xl flex-col gap-3',
+    className: 'flex w-full max-w-xl flex-col gap-3.5',
     children: [
       {
         kind: 'box',
-        className: 'flex flex-wrap items-center gap-2',
+        className: 'flex flex-wrap items-center gap-2.5',
         children: [
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-button',
-            props: { variant: 'regular' },
+            props: { variant: 'regular', size: 'sm' },
             ref: 'btnTop',
             children: ['Jump to #1'],
           },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-button',
-            props: { variant: 'regular' },
+            props: { variant: 'regular', size: 'sm' },
             ref: 'btnMid',
             children: ['Center #250'],
           },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-button',
-            props: { variant: 'regular' },
+            props: { variant: 'regular', size: 'sm' },
             ref: 'btnDeep',
             children: ['Center #750'],
           },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-button',
-            props: { variant: 'prominent' },
+            props: { variant: 'prominent', size: 'sm' },
             ref: 'btnEnd',
             children: ['Jump to #1000'],
           },
@@ -76,11 +76,18 @@ export default {
       },
       {
         kind: 'box',
-        className: 'text-xs text-foreground/80',
         attrs: { role: 'status', 'aria-live': 'polite' },
-        ref: 'status',
         children: [
-          'Floating regular glass actions scroll the opaque list via ensureVisible(key, align).',
+          {
+            kind: 'proto',
+            prototypeId: 'liquid-glass-text-root',
+            rootTag: 'span',
+            ref: 'status',
+            props: { size: 'xs', tone: 'muted' },
+            children: [
+              'Glass actions scroll the list via ensureVisible(key, align) with a highlighted target row.',
+            ],
+          },
         ],
       },
     ],
@@ -93,10 +100,12 @@ export default {
     let highlightedKey = '';
     const rowNodes = new Map<string, HTMLElement>();
 
+    const paintHighlight = (row: HTMLElement, key: string) => {
+      row.classList.toggle('bg-muted/80', key === highlightedKey);
+    };
+
     const updateHighlight = () => {
-      for (const [key, node] of rowNodes) {
-        node.style.backgroundColor = key === highlightedKey ? 'var(--pui-muted, #e8e8ed)' : '';
-      }
+      for (const [key, node] of rowNodes) paintHighlight(node, key);
     };
 
     const collection = api.call('list', 'getCollection') as WindowedCollection;
@@ -109,18 +118,15 @@ export default {
         const index = Number(key.slice(5));
         const row = doc.createElement('div');
         row.className =
-          'flex items-center justify-between gap-3 border-b border-border/50 px-4 py-3 text-sm';
-        if (key === highlightedKey) {
-          row.style.backgroundColor = 'var(--pui-muted, #e8e8ed)';
-        }
+          'flex items-center justify-between gap-3 border-b border-border/40 px-4 py-3 text-sm text-foreground transition-colors';
+        paintHighlight(row, key);
 
         const title = doc.createElement('span');
-        title.className = 'font-medium';
+        title.className = 'font-medium text-foreground';
         title.textContent = `Release entry #${index}`;
 
         const tag = doc.createElement('span');
-        tag.className = 'text-xs tabular-nums';
-        tag.style.color = 'var(--pui-muted-foreground, #626267)';
+        tag.className = 'font-mono text-xs tabular-nums text-muted-foreground';
         tag.textContent = key;
 
         row.append(title, tag);
