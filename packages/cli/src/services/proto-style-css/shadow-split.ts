@@ -8,12 +8,9 @@ import {
   isReducedMotionTransition,
   isStaticPlaceholderColorToken,
   isStaticSelectionToken,
-  sortUtilityOverrides,
   splitVariants,
   type CssRule,
-  type ProtoStyleCssTarget,
 } from './selectors.js';
-import { renderTokenRule } from './utilities.js';
 
 const SPLIT_COMPILED_RECEIPT = '--pui-split-compiled-receipt';
 const SPLIT_METRIC_SIDES = ['top', 'right', 'bottom', 'left'] as const;
@@ -27,7 +24,7 @@ const SPLIT_LOGICAL_PADDING_EDGES = new Set([
 
 // Bind each generated split selector to its declaration recipe. This detects
 // stale or locally altered companions; it is not an authenticity signature.
-export function splitCompiledReceipt(selector: string, declarations: readonly string[]): string {
+function splitCompiledReceipt(selector: string, declarations: readonly string[]): string {
   const input = `${selector.replace(/\s/g, '')}{${declarations.join('').replace(/\s/g, '')}}`;
   let hash = 2166136261;
   for (let index = 0; index < input.length; index += 1) {
@@ -36,24 +33,25 @@ export function splitCompiledReceipt(selector: string, declarations: readonly st
   return `${SPLIT_COMPILED_RECEIPT}: ${(hash >>> 0).toString(36)};`;
 }
 
-export function pushSplitRule(
+const RULE_INDENT = ['', '  ', '    ', '      '] as const;
+
+/** Write a selector list and its declarations at the containing layer or media depth. */
+export function pushCssRule(
   lines: string[],
-  selector: string,
-  declarations: readonly string[]
+  selectors: string | readonly string[],
+  declarations: readonly string[],
+  depth: 0 | 1 | 2 | 3,
+  receipt?: 'split'
 ): void {
-  lines.push(
-    `  ${selector} {`,
-    ...[...declarations, splitCompiledReceipt(selector, declarations)].map(
-      (declaration) => `    ${declaration}`
-    ),
-    '  }'
-  );
+  const indent = RULE_INDENT[depth];
+  const selector = typeof selectors === 'string' ? selectors : selectors.join(`,\n${indent}`);
+  lines.push(`${indent}${selector} {`);
+  for (const declaration of declarations) lines.push(`${indent}  ${declaration}`);
+  if (receipt) lines.push(`${indent}  ${splitCompiledReceipt(selector, declarations)}`);
+  lines.push(`${indent}}`);
 }
 
-export function renderShadowSplitCss(
-  tokens: string[],
-  renderTokenCssForTarget: (tokens: string[], target: ProtoStyleCssTarget) => string
-): string {
+export function renderShadowSplitCss(rules: readonly CssRule[], surfaceCss: string): string {
   const baseSelector = `:host([${SPLIT_ROOT_ATTR}])`;
   const baseDeclarations = [
     '--pui-split-motion-recipe: h1;',
@@ -90,10 +88,9 @@ export function renderShadowSplitCss(
   const lines = [
     '/* Private E1 split recipe; generated synchronously from the document token closure. */',
     '@layer proto-ui {',
-    `${baseSelector} {`,
-    ...baseDeclarations.map((declaration) => `  ${declaration}`),
-    `  ${splitCompiledReceipt(baseSelector, baseDeclarations)}`,
-    '}',
+  ];
+  pushCssRule(lines, baseSelector, baseDeclarations, 0, 'split');
+  lines.push(
     // Preserve intrinsic contributions through a one-child flex shell for
     // this bounded combination. An explicit min-content/max-content minimum
     // would incorrectly force the cross-axis size in a narrow column parent.
@@ -132,11 +129,9 @@ export function renderShadowSplitCss(
     '}',
     // Keep composed-property defaults and animation ordering in the existing renderer.
     // Only Root-selected surface tokens reach this data attribute.
-    renderTokenCssForTarget(tokens, 'shadow-split'),
-    '@layer proto-ui {',
-  ];
-  const rules = tokens.map(renderTokenRule).filter((rule): rule is CssRule => rule !== null);
-  sortUtilityOverrides(rules);
+    surfaceCss,
+    '@layer proto-ui {'
+  );
   const isSurfacePseudoOnly = (token: string) =>
     isStaticSelectionToken(token) ||
     isStaticPlaceholderColorToken(token) ||
@@ -156,28 +151,36 @@ export function renderShadowSplitCss(
       hostDeclarations.push('outline: none;');
     }
     if (hostDeclarations.length) {
-      pushSplitRule(targetLines, selector, hostDeclarations);
+      pushCssRule(targetLines, selector, hostDeclarations, 1, 'split');
     }
     const nativeTextHostReset = rule.css.flatMap(splitNativeTextHostResetDeclarations);
     if (nativeTextHostReset.length) {
-      pushSplitRule(
+      pushCssRule(
         targetLines,
         `${selector}:host([data-pui-split-text-control])`,
-        nativeTextHostReset
+        nativeTextHostReset,
+        1,
+        'split'
       );
     }
     const surfaceCompensation = rule.css.flatMap(splitSurfaceCompensationDeclarations);
     if (surfaceCompensation.length) {
-      pushSplitRule(
+      pushCssRule(
         targetLines,
         `${selector} > [${SPLIT_SURFACE_ATTR}]:not(input, textarea)`,
-        surfaceCompensation
+        surfaceCompensation,
+        1,
+        'split'
       );
     }
     if (splitVariants(rule.token).at(-1) === 'hidden') {
-      pushSplitRule(targetLines, `${selector}:host([data-pui-split-text-control])`, [
-        'display: none;',
-      ]);
+      pushCssRule(
+        targetLines,
+        `${selector}:host([data-pui-split-text-control])`,
+        ['display: none;'],
+        1,
+        'split'
+      );
     }
   };
   for (const rule of rules) {
@@ -203,7 +206,13 @@ export function renderShadowSplitCss(
     lines.push(`@media ${SYSTEM_REDUCED_MOTION_MEDIA_QUERY} {`);
     lines.push(...motionReduceHostLines);
     for (const rule of motionRules)
-      pushSplitRule(lines, buildSplitHostSelector(rule.token), ['transition-property: none;']);
+      pushCssRule(
+        lines,
+        buildSplitHostSelector(rule.token),
+        ['transition-property: none;'],
+        1,
+        'split'
+      );
     lines.push('}');
   }
   lines.push('}', '');

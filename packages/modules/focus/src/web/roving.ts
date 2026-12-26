@@ -271,14 +271,28 @@ export function createFocusRovingProvider() {
 export function createFocusRovingMember() {
   return {
     attach(root: HTMLElement, signal: AbortSignal, read: () => RovingMemberStatus) {
-      const provider = root.closest<HTMLElement>('[data-pui-focus-roving]');
-      const controller = provider && rovingProviders.get(provider);
-      controller?.register(root, signal, read);
+      if (signal.aborted) return;
+      const controller = nearestProvider(root);
+      if (controller && root.isConnected) {
+        controller.register(root, signal, read);
+        return;
+      }
+      // Child refs can attach before the provider in the same host commit.
+      // Resolve again once the tree is connected, using the current view's lease.
+      queueMicrotask(() => {
+        if (!signal.aborted && root.isConnected)
+          nearestProvider(root)?.register(root, signal, read);
+      });
     },
   };
 }
 
 const rovingProviders = new WeakMap<HTMLElement, ReturnType<typeof createFocusRovingProvider>>();
+
+function nearestProvider(root: HTMLElement) {
+  const provider = root.closest<HTMLElement>('[data-pui-focus-roving]');
+  return provider && rovingProviders.get(provider);
+}
 
 export function createRegisteredFocusRovingProvider() {
   const provider = createFocusRovingProvider();

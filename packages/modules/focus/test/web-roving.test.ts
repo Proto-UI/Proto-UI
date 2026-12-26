@@ -45,6 +45,40 @@ describe('module-focus/web: roving eligibility and options', () => {
     document.body.replaceChildren();
   });
 
+  it('registers initial child refs with the nearest provider and ignores retired views', async () => {
+    const outer = document.createElement('div');
+    const group = document.createElement('div');
+    const first = document.createElement('button');
+    const retired = document.createElement('button');
+    const last = document.createElement('button');
+    group.append(first, retired, last);
+    outer.append(group);
+    document.body.append(outer);
+    const lifetime = new AbortController();
+    const removed = new AbortController();
+    const inner = createRegisteredFocusRovingProvider();
+    const parent = createRegisteredFocusRovingProvider();
+    try {
+      createFocusRovingMember().attach(first, lifetime.signal, () => ({}));
+      createFocusRovingMember().attach(retired, removed.signal, () => ({ selected: true }));
+      createFocusRovingMember().attach(last, lifetime.signal, () => ({ selected: true }));
+      removed.abort();
+      inner.attach(group, lifetime.signal, () => ({ navigation: 'arrow', entry: 'selected' }));
+      parent.attach(outer, lifetime.signal, () => ({ navigation: 'arrow' }));
+      await Promise.resolve();
+      expect(parent.focusFirst()).toBe(false);
+      expect([first.tabIndex, last.tabIndex]).toEqual([-1, 0]);
+      expect(inner.focusFirst()).toBe(true);
+      expect(document.activeElement).toBe(first);
+      first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      expect(document.activeElement).toBe(last);
+      last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      expect(document.activeElement).toBe(first);
+    } finally {
+      lifetime.abort();
+    }
+  });
+
   it('assigns tabIndex=0 to at most one eligible tabStop even when multiple status flags are true', () => {
     const f = mountRoving({ navigation: 'arrow', orientation: 'horizontal', entry: 'selected' }, [
       { disabled: true, status: { selected: true, active: true } },

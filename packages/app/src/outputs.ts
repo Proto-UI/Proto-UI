@@ -1,6 +1,7 @@
-import { randomUUID } from 'node:crypto';
-import { lstat, mkdir, open, readFile, readdir, rename, rm } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { lstat, mkdir, open, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
+import type { Seen } from './compile.ts';
 
 /** The file in `outDir` that lists what the tool wrote there. */
 export const RECORD_FILE = '.pui-outputs.json';
@@ -83,15 +84,36 @@ async function respell(held: string, destination: string): Promise<void> {
   }
 }
 
-/** True when something other than a regular file with these bytes is at `destination`. */
-export async function occupied(destination: string, text: string): Promise<boolean> {
+/** Return what prevented adoption. Watch must compare the same bytes that caused the
+ * refusal, even if the file is replaced before its directory is watched. */
+export async function occupied(destination: string, text: string): Promise<Seen | undefined> {
+  let link;
   try {
-    const info = await lstat(destination);
-    if (!info.isFile()) return true;
-    return (await compareOutput(destination, text)) !== 'fresh';
-  } catch {
-    return true;
+    link = await lstat(destination);
+  } catch (error) {
+    // The caller found an entry during its spelling check. Keep the refusal and let
+    // the registration scan detect a disappearance between that check and this one.
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? { present: true } : {};
   }
+  const symbolicLink = link.isSymbolicLink();
+  const info = symbolicLink ? await stat(destination).catch(() => undefined) : link;
+  const blocked: Seen = {
+    file: info?.isFile() ?? false,
+    directory: info?.isDirectory() ?? false,
+    present: true,
+    symbolicLink,
+  };
+  if (!link.isFile()) return blocked;
+  let bytes;
+  try {
+    bytes = await existing(destination);
+  } catch {
+    return blocked;
+  }
+  if (!bytes) return blocked;
+  if (bytes.equals(Buffer.from(text, 'utf8'))) return undefined;
+  blocked.sha256 = createHash('sha256').update(bytes).digest('hex');
+  return blocked;
 }
 
 function isEntry(value: unknown): value is RecordEntry {

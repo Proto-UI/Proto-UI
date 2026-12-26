@@ -4,6 +4,10 @@ import { fileURLToPath } from 'node:url';
 
 import { format, resolveConfig } from 'prettier';
 
+import {
+  presetHeader,
+  printPresetManifest,
+} from '../../packages/cli/src/services/emission/preset-manifest.js';
 import { collectFamilyStyleClosure } from './family-style-closure.js';
 
 const root = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -16,13 +20,15 @@ const { tokens } = await collectFamilyStyleClosure(
 );
 const prettierConfig = (await resolveConfig(outputPath)) ?? {};
 const source = await format(
-  `/**
- * Generated from packages/prototypes/shadcn/src by
- * scripts/styles/generate-shadcn-style-tokens.ts.
- * Do not edit by hand.
- */
-export const SHADCN_STYLE_TOKENS: string[] = ${JSON.stringify(tokens, null, 2)};
-`,
+  printPresetManifest({
+    comments: [
+      presetHeader(
+        'packages/prototypes/shadcn/src',
+        'scripts/styles/generate-shadcn-style-tokens.ts'
+      ),
+    ],
+    declarations: [{ name: 'SHADCN_STYLE_TOKENS', form: 'tokens', value: tokens }],
+  }),
   { ...prettierConfig, filepath: outputPath }
 );
 

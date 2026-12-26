@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
+import { printPresetManifest } from '../../packages/cli/src/services/emission/preset-manifest.js';
 import { collectFamilyStyleClosure } from './family-style-closure.js';
 import { renderProtoStyleTokenCss } from '../../packages/cli/src/services/proto-style-css.js';
 
@@ -19,7 +20,12 @@ for (const family of ['duostrap', 'liquid-glass']) {
   entries[family] = tokens;
 }
 const source = await format(
-  `/** Generated from the two draft Prototype families by scripts/styles/generate-draft-family-style-tokens.ts. Do not edit. */\nexport const DRAFT_FAMILY_STYLE_TOKENS = ${JSON.stringify(entries, null, 2)} as const;\n`,
+  printPresetManifest({
+    comments: [
+      '* Generated from the two draft Prototype families by scripts/styles/generate-draft-family-style-tokens.ts. Do not edit. ',
+    ],
+    declarations: [{ name: 'DRAFT_FAMILY_STYLE_TOKENS', form: 'as-const', value: entries }],
+  }),
   { ...(await resolveConfig(output)), filepath: output }
 );
 if (process.argv.includes('--check')) {

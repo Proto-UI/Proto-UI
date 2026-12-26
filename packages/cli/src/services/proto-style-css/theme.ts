@@ -3,6 +3,7 @@ import {
   SYSTEM_DARK_MEDIA_QUERY,
   SYSTEM_THEME_FALLBACK_ROOT,
 } from './selectors.js';
+import { pushCssRule } from './shadow-split.js';
 
 export function renderProtoStyleEntryCss({
   themeImport,
@@ -76,13 +77,8 @@ export function appendSystemDarkThemeFallback(css: string): string {
     .filter(Boolean);
   if (declarations.length === 0) return css;
 
-  return [
-    css.trimEnd(),
-    '',
-    `@media ${SYSTEM_DARK_MEDIA_QUERY} {`,
-    `  ${SYSTEM_THEME_FALLBACK_ROOT} {`,
-    ...declarations.map((declaration) => `    ${declaration}`),
-    '  }',
-    '}',
-  ].join('\n');
+  const lines = [css.trimEnd(), '', `@media ${SYSTEM_DARK_MEDIA_QUERY} {`];
+  pushCssRule(lines, SYSTEM_THEME_FALLBACK_ROOT, declarations, 1);
+  lines.push('}');
+  return lines.join('\n');
 }

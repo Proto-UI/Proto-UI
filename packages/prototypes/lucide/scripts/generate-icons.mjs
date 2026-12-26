@@ -6,6 +6,12 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
+import ts from 'typescript';
+import {
+  factory as f,
+  numberExpression,
+  printSourceFile,
+} from '../../../cli/src/services/emission/typescript-printer.ts';
 
 const require = createRequire(import.meta.url);
 const defaultPkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -53,29 +59,147 @@ function toPosix(rel) {
   return rel.split(path.sep).join('/');
 }
 
-function toLiteral(value) {
-  if (typeof value === 'number') return String(value);
-  if (typeof value !== 'string') return JSON.stringify(value);
-  if (/^-?\d+(\.\d+)?$/.test(value)) return String(Number(value));
-  return JSON.stringify(value);
+const { SyntaxKind: k, NodeFlags } = ts;
+const id = f.createIdentifier;
+const ref = (name, args) => f.createTypeReferenceNode(name, args);
+const stringType = () => f.createKeywordTypeNode(k.StringKeyword);
+const exported = () => [f.createModifier(k.ExportKeyword)];
+const asConst = (value) => f.createAsExpression(value, ref('const'));
+const str = (value) => ts.setEmitFlags(f.createStringLiteral(value), ts.EmitFlags.NoAsciiEscaping);
+const param = (name, type, initial) =>
+  f.createParameterDeclaration(undefined, undefined, name, undefined, type, initial);
+const field = (name, type) => f.createPropertySignature(undefined, name, undefined, type);
+const member = (name, key) => f.createPropertyAccessExpression(id(name), key);
+const at = (name, key) => f.createElementAccessExpression(id(name), key);
+const call = (fn, args) => f.createCallExpression(fn, undefined, args);
+const binary = (left, operator, right) => f.createBinaryExpression(left, operator, right);
+const returnValue = f.createReturnStatement;
+
+function declareConst(name, initializer, type, isExported = true) {
+  return f.createVariableStatement(
+    isExported ? exported() : undefined,
+    f.createVariableDeclarationList(
+      [f.createVariableDeclaration(name, undefined, type, initializer)],
+      NodeFlags.Const
+    )
+  );
 }
 
-function toSvgPropKey(key) {
-  return key.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+function fn(name, parameters, body, type, typeParameters, isExported = true) {
+  return f.createFunctionDeclaration(
+    isExported ? exported() : undefined,
+    undefined,
+    name,
+    typeParameters,
+    parameters,
+    type,
+    f.createBlock(body, true)
+  );
 }
 
-function normalizeAttrs(attrs) {
-  const out = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    out[toSvgPropKey(key)] = typeof value === 'string' ? value.trim() : value;
+function arrow(parameters, body) {
+  return f.createArrowFunction(
+    undefined,
+    undefined,
+    parameters,
+    undefined,
+    f.createToken(k.EqualsGreaterThanToken),
+    body
+  );
+}
+
+function imports(path, names, typeOnly = false) {
+  return f.createImportDeclaration(
+    undefined,
+    f.createImportClause(
+      typeOnly ? k.TypeKeyword : undefined,
+      undefined,
+      f.createNamedImports(
+        names.map((name) =>
+          typeof name === 'string' ? f.createImportSpecifier(false, undefined, id(name)) : name
+        )
+      )
+    ),
+    str(path)
+  );
+}
+
+function namedExports(specifiers, path, typeOnly = false) {
+  return f.createExportDeclaration(
+    undefined,
+    typeOnly,
+    f.createNamedExports(
+      specifiers.map((item) =>
+        typeof item === 'string' ? f.createExportSpecifier(false, undefined, item) : item
+      )
+    ),
+    path === undefined ? undefined : str(path)
+  );
+}
+
+// The formatter preserves blank lines between sections. Each section, including the
+// comment-only header, is an independently printed list of TypeScript statements.
+function section(statements) {
+  return printSourceFile(
+    f.createSourceFile(statements, f.createToken(k.EndOfFileToken), NodeFlags.None)
+  );
+}
+
+function buildHeader(upstream) {
+  const anchor = f.createNotEmittedStatement(f.createEmptyStatement());
+  for (const line of [
+    ' AUTO-GENERATED FILE. DO NOT EDIT.',
+    ` Source: ${upstream.name}@${upstream.version} icon-nodes.json (license ${upstream.license}) + icons.config.json`,
+    ` Command: ${GENERATE_COMMAND}`,
+  ]) {
+    ts.addSyntheticLeadingComment(anchor, k.SingleLineCommentTrivia, line, true);
   }
-  return out;
+  return section([anchor]);
 }
 
-function attrsToObjectLiteral(attrs) {
-  const entries = Object.entries(attrs);
-  if (entries.length === 0) return '{}';
-  return `{ ${entries.map(([key, value]) => `${key}: ${toLiteral(value)}`).join(', ')} }`;
+function printModule(header, ...groups) {
+  return [header, ...groups.map(section)].join('\n');
+}
+
+function dataLiteral(value) {
+  if (typeof value === 'string') return str(value);
+  if (typeof value === 'number') return numberExpression(value);
+  if (value === null) return f.createNull();
+  if (typeof value === 'boolean') return value ? f.createTrue() : f.createFalse();
+  if (value === undefined) return id('undefined');
+  if (Array.isArray(value)) return f.createArrayLiteralExpression(value.map(dataLiteral));
+  return f.createObjectLiteralExpression(
+    Object.entries(value).map(([key, item]) =>
+      f.createPropertyAssignment(str(key), dataLiteral(item))
+    )
+  );
+}
+
+function shapeBody(nodes, iconName) {
+  const calls = nodes.map(([tag, rawAttrs]) => {
+    if (!SUPPORTED_TAGS.has(tag)) {
+      throw new Error(
+        `Icon '${iconName}' uses unsupported svg tag '${tag}'. Extend renderer.svg.* before generating this icon.`
+      );
+    }
+    const attrs = {};
+    for (const [key, value] of Object.entries(rawAttrs ?? {})) {
+      const prop = key.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+      const normalized = typeof value === 'string' ? value.trim() : value;
+      attrs[prop] =
+        typeof normalized === 'string' && /^-?\d+(\.\d+)?$/.test(normalized)
+          ? Number(normalized)
+          : normalized;
+    }
+    const props = Object.entries(attrs).map(([key, value]) =>
+      f.createPropertyAssignment(key, dataLiteral(value))
+    );
+    return call(member('svg', tag), [f.createObjectLiteralExpression(props)]);
+  });
+  if (!calls.length) {
+    throw new Error(`Icon '${iconName}' has no drawable nodes in lucide-static icon-nodes.json.`);
+  }
+  return calls.length === 1 ? calls[0] : f.createArrayLiteralExpression(calls, true);
 }
 
 function toPascalCase(value) {
@@ -88,35 +212,6 @@ function toConstCase(value) {
     .replace(/[^a-zA-Z0-9]+/g, '_')
     .replace(/([a-z])([A-Z])/g, '$1_$2')
     .toUpperCase();
-}
-
-function buildShapeFactoryBody(nodes, iconName) {
-  const calls = [];
-  for (const node of nodes) {
-    const [tag, rawAttrs] = node;
-    if (!SUPPORTED_TAGS.has(tag)) {
-      throw new Error(
-        `Icon '${iconName}' uses unsupported svg tag '${tag}'. Extend renderer.svg.* before generating this icon.`
-      );
-    }
-    const attrs = normalizeAttrs(rawAttrs ?? {});
-    calls.push(`svg.${tag}(${attrsToObjectLiteral(attrs)})`);
-  }
-
-  if (calls.length === 0) {
-    throw new Error(`Icon '${iconName}' has no drawable nodes in lucide-static icon-nodes.json.`);
-  }
-
-  if (calls.length === 1) return calls[0];
-  return `[\n    ${calls.join(',\n    ')},\n  ]`;
-}
-
-function buildHeader(upstream) {
-  return [
-    '// AUTO-GENERATED FILE. DO NOT EDIT.',
-    `// Source: ${upstream.name}@${upstream.version} icon-nodes.json (license ${upstream.license}) + icons.config.json`,
-    `// Command: ${GENERATE_COMMAND}`,
-  ].join('\n');
 }
 
 export function normalizeIconNames(configuredIcons, nodeMap) {
@@ -149,164 +244,257 @@ export function normalizeIconNames(configuredIcons, nodeMap) {
   return [...raw].sort(compareCodepoint);
 }
 
-function createIconModuleSource(iconName, nodes, header) {
+function createIconModules(iconName, nodes, header) {
   const pascal = toPascalCase(iconName);
-  const constant = toConstCase(iconName);
-  const shapeFactoryName = `LUCIDE_${constant}_SHAPE_FACTORY`;
-  const renderName = `renderLucide${pascal}Icon`;
-  const asHookName = `asLucide${pascal}Icon`;
-  const prototypeName = `lucide${pascal}Icon`;
-
-  return `${header}
-
-import { createLucideFixedIcon } from '../icon/fixed';
-import type { LucideShapeFactory, SvgRendererHandle } from '../icon/contracts';
-import { renderLucideShape, type RenderLucideShapeOptions } from '../icon/render';
-
-export const LUCIDE_ICON_NAME = ${JSON.stringify(iconName)} as const;
-export const ${shapeFactoryName}: LucideShapeFactory = (svg) => ${buildShapeFactoryBody(nodes, iconName)};
-
-export function ${renderName}(
-  renderer: SvgRendererHandle,
-  options: RenderLucideShapeOptions = {}
-) {
-  return renderLucideShape(renderer, ${shapeFactoryName}, options);
+  const shapeFactory = `LUCIDE_${toConstCase(iconName)}_SHAPE_FACTORY`;
+  const prototype = `lucide${pascal}Icon`;
+  const shapeDeclarations = [
+    declareConst('LUCIDE_ICON_NAME', asConst(str(iconName))),
+    declareConst(
+      shapeFactory,
+      arrow([param('svg')], shapeBody(nodes, iconName)),
+      ref('LucideShapeFactory')
+    ),
+  ];
+  const icon = printModule(
+    header,
+    [
+      imports('../icon/fixed', ['createLucideFixedIcon']),
+      imports('../icon/contracts', ['LucideShapeFactory', 'SvgRendererHandle'], true),
+      imports('../icon/render', [
+        'renderLucideShape',
+        f.createImportSpecifier(true, undefined, id('RenderLucideShapeOptions')),
+      ]),
+    ],
+    shapeDeclarations,
+    [
+      fn(
+        `renderLucide${pascal}Icon`,
+        [
+          param('renderer', ref('SvgRendererHandle')),
+          param('options', ref('RenderLucideShapeOptions'), f.createObjectLiteralExpression()),
+        ],
+        [
+          returnValue(
+            call(id('renderLucideShape'), [id('renderer'), id(shapeFactory), id('options')])
+          ),
+        ]
+      ),
+    ],
+    [
+      declareConst(
+        'fixed',
+        call(id('createLucideFixedIcon'), [
+          f.createObjectLiteralExpression(
+            [
+              f.createPropertyAssignment('asHookName', str(`as-lucide-${iconName}-icon`)),
+              f.createPropertyAssignment('prototypeName', str(`lucide-${iconName}-icon`)),
+              f.createPropertyAssignment('shapeFactory', id(shapeFactory)),
+            ],
+            true
+          ),
+        ]),
+        undefined,
+        false
+      ),
+    ],
+    [
+      declareConst(`asLucide${pascal}Icon`, member('fixed', 'asHook')),
+      declareConst(prototype, member('fixed', 'prototype')),
+      f.createExportAssignment(undefined, false, id(prototype)),
+    ]
+  );
+  const shape = printModule(
+    header,
+    [imports('../icon/contracts', ['LucideShapeFactory'], true)],
+    shapeDeclarations,
+    [f.createExportAssignment(undefined, false, id(shapeFactory))]
+  );
+  return { icon, shape };
 }
 
-const fixed = createLucideFixedIcon({
-  asHookName: ${JSON.stringify(`as-lucide-${iconName}-icon`)},
-  prototypeName: ${JSON.stringify(`lucide-${iconName}-icon`)},
-  shapeFactory: ${shapeFactoryName},
-});
-
-export const ${asHookName} = fixed.asHook;
-export const ${prototypeName} = fixed.prototype;
-export default ${prototypeName};
-`;
-}
-
-function createShapeModuleSource(iconName, nodes, header) {
-  const constant = toConstCase(iconName);
-  const shapeFactoryName = `LUCIDE_${constant}_SHAPE_FACTORY`;
-
-  return `${header}
-
-import type { LucideShapeFactory } from '../icon/contracts';
-
-export const LUCIDE_ICON_NAME = ${JSON.stringify(iconName)} as const;
-export const ${shapeFactoryName}: LucideShapeFactory = (svg) => ${buildShapeFactoryBody(nodes, iconName)};
-
-export default ${shapeFactoryName};
-`;
+function scanEntries(collection, statements) {
+  return f.createForStatement(
+    f.createVariableDeclarationList(
+      [f.createVariableDeclaration('index', undefined, undefined, f.createNumericLiteral(0))],
+      NodeFlags.Let
+    ),
+    binary(id('index'), k.LessThanToken, member(collection, 'length')),
+    binary(id('index'), k.PlusEqualsToken, f.createNumericLiteral(1)),
+    f.createBlock(statements, true)
+  );
 }
 
 function createIconNamesSource(iconNames, header) {
-  return `${header}
-
-export const LUCIDE_ICON_NAMES = [
-${iconNames.map((name) => `  ${JSON.stringify(name)},`).join('\n')}
-] as const;
-
-export type LucideIconName = (typeof LUCIDE_ICON_NAMES)[number];
-
-export function isLucideIconName(value: string): value is LucideIconName {
-  for (let index = 0; index < LUCIDE_ICON_NAMES.length; index += 1) {
-    if (LUCIDE_ICON_NAMES[index] === value) return true;
-  }
-  return false;
-}
-`;
+  const names = 'LUCIDE_ICON_NAMES';
+  return printModule(
+    header,
+    [declareConst(names, asConst(f.createArrayLiteralExpression(iconNames.map(str), true)))],
+    [
+      f.createTypeAliasDeclaration(
+        exported(),
+        'LucideIconName',
+        undefined,
+        f.createIndexedAccessTypeNode(
+          f.createParenthesizedType(f.createTypeQueryNode(id(names))),
+          f.createKeywordTypeNode(k.NumberKeyword)
+        )
+      ),
+    ],
+    [
+      fn(
+        'isLucideIconName',
+        [param('value', stringType())],
+        [
+          scanEntries(names, [
+            ts.setEmitFlags(
+              f.createIfStatement(
+                binary(at(names, id('index')), k.EqualsEqualsEqualsToken, id('value')),
+                returnValue(f.createTrue())
+              ),
+              ts.EmitFlags.SingleLine
+            ),
+          ]),
+          returnValue(f.createFalse()),
+        ],
+        f.createTypePredicateNode(undefined, 'value', ref('LucideIconName'))
+      ),
+    ]
+  );
 }
 
 // Pure metadata literals: zero runtime value imports, zero helper functions.
 function createManifestSource(iconNames, upstream, header) {
-  const toEntryLiteral = (name) => {
+  const entryType = 'LucideIconManifestEntry';
+  const entries = iconNames.map((name) => {
     const pascal = toPascalCase(name);
-    return `{ name: ${JSON.stringify(name)}, importPath: ${JSON.stringify(`@proto.ui/prototypes-lucide/icons/${name}`)}, asHookExport: ${JSON.stringify(`asLucide${pascal}Icon`)}, prototypeExport: ${JSON.stringify(`lucide${pascal}Icon`)}, renderExport: ${JSON.stringify(`renderLucide${pascal}Icon`)} }`;
-  };
-
-  const entries = iconNames.map((name) => `  ${toEntryLiteral(name)},`).join('\n');
-  const mapEntries = iconNames
-    .map((name) => `  ${JSON.stringify(name)}: ${toEntryLiteral(name)},`)
-    .join('\n');
-
-  return `${header}
-
-import type { LucideIconName } from './icon-names';
-
-export const LUCIDE_UPSTREAM_PACKAGE = ${JSON.stringify(upstream.name)};
-export const LUCIDE_UPSTREAM_VERSION = ${JSON.stringify(upstream.version)};
-export const LUCIDE_UPSTREAM_LICENSE = ${JSON.stringify(upstream.license)};
-
-export interface LucideIconManifestEntry {
-  name: LucideIconName;
-  importPath: string;
-  asHookExport: string;
-  prototypeExport: string;
-  renderExport: string;
-}
-
-export const LUCIDE_ICON_MANIFEST = [
-${entries}
-] as const satisfies readonly LucideIconManifestEntry[];
-
-export const LUCIDE_ICON_MANIFEST_MAP: Record<LucideIconName, LucideIconManifestEntry> = {
-${mapEntries}
-};
-`;
+    return f.createObjectLiteralExpression([
+      f.createPropertyAssignment('name', str(name)),
+      f.createPropertyAssignment('importPath', str(`@proto.ui/prototypes-lucide/icons/${name}`)),
+      f.createPropertyAssignment('asHookExport', str(`asLucide${pascal}Icon`)),
+      f.createPropertyAssignment('prototypeExport', str(`lucide${pascal}Icon`)),
+      f.createPropertyAssignment('renderExport', str(`renderLucide${pascal}Icon`)),
+    ]);
+  });
+  return printModule(
+    header,
+    [imports('./icon-names', ['LucideIconName'], true)],
+    [
+      declareConst('LUCIDE_UPSTREAM_PACKAGE', dataLiteral(upstream.name)),
+      declareConst('LUCIDE_UPSTREAM_VERSION', dataLiteral(upstream.version)),
+      declareConst('LUCIDE_UPSTREAM_LICENSE', dataLiteral(upstream.license)),
+    ],
+    [
+      f.createInterfaceDeclaration(exported(), entryType, undefined, undefined, [
+        field('name', ref('LucideIconName')),
+        field('importPath', stringType()),
+        field('asHookExport', stringType()),
+        field('prototypeExport', stringType()),
+        field('renderExport', stringType()),
+      ]),
+    ],
+    [
+      declareConst(
+        'LUCIDE_ICON_MANIFEST',
+        f.createSatisfiesExpression(
+          asConst(f.createArrayLiteralExpression(entries, true)),
+          f.createTypeOperatorNode(k.ReadonlyKeyword, f.createArrayTypeNode(ref(entryType)))
+        )
+      ),
+    ],
+    [
+      declareConst(
+        'LUCIDE_ICON_MANIFEST_MAP',
+        f.createObjectLiteralExpression(
+          iconNames.map((name, index) => f.createPropertyAssignment(str(name), entries[index])),
+          true
+        ),
+        ref('Record', [ref('LucideIconName'), ref(entryType)])
+      ),
+    ]
+  );
 }
 
 function createIconRegistrySource(iconNames, header) {
-  const imports = iconNames
-    .map((name) => {
-      const constant = toConstCase(name);
-      return `import { LUCIDE_${constant}_SHAPE_FACTORY } from '../shapes/${name}';`;
-    })
-    .join('\n');
-
-  const entries = iconNames
-    .map((name) => {
-      const constant = toConstCase(name);
-      return `  ${JSON.stringify(name)}: LUCIDE_${constant}_SHAPE_FACTORY,`;
-    })
-    .join('\n');
-
-  return `${header}
-
-import type { LucideShapeFactory } from '../icon/contracts';
-import { LUCIDE_ICON_NAMES, isLucideIconName } from './icon-names';
-import type { LucideIconName } from './icon-names';
-${imports}
-
-export { LUCIDE_ICON_NAMES, isLucideIconName };
-export type { LucideIconName };
-
-export const LUCIDE_ICON_REGISTRY: Record<LucideIconName, LucideShapeFactory> = {
-${entries}
-};
-`;
+  const names = ['LUCIDE_ICON_NAMES', 'isLucideIconName'];
+  const dependencies = [
+    imports('../icon/contracts', ['LucideShapeFactory'], true),
+    imports('./icon-names', names),
+    imports('./icon-names', ['LucideIconName'], true),
+  ];
+  const entries = iconNames.map((name) => {
+    const factoryName = `LUCIDE_${toConstCase(name)}_SHAPE_FACTORY`;
+    dependencies.push(imports(`../shapes/${name}`, [factoryName]));
+    return f.createPropertyAssignment(str(name), id(factoryName));
+  });
+  return printModule(
+    header,
+    dependencies,
+    [namedExports(names), namedExports(['LucideIconName'], undefined, true)],
+    [
+      declareConst(
+        'LUCIDE_ICON_REGISTRY',
+        f.createObjectLiteralExpression(entries, true),
+        ref('Record', [ref('LucideIconName'), ref('LucideShapeFactory')])
+      ),
+    ]
+  );
 }
 
 function createIconExportsSource(iconNames, header) {
-  const lines = iconNames.flatMap((name) => {
+  const declarations = iconNames.flatMap((name) => {
     const pascal = toPascalCase(name);
     const constant = toConstCase(name);
+    const path = `../icons/${name}`;
     return [
-      `export { default as lucide${pascal}Icon, asLucide${pascal}Icon, renderLucide${pascal}Icon } from '../icons/${name}';`,
-      `export { LUCIDE_ICON_NAME as LUCIDE_${constant}_ICON_NAME, LUCIDE_${constant}_SHAPE_FACTORY } from '../icons/${name}';`,
+      namedExports(
+        [
+          f.createExportSpecifier(false, 'default', `lucide${pascal}Icon`),
+          `asLucide${pascal}Icon`,
+          `renderLucide${pascal}Icon`,
+        ],
+        path
+      ),
+      namedExports(
+        [
+          f.createExportSpecifier(false, 'LUCIDE_ICON_NAME', `LUCIDE_${constant}_ICON_NAME`),
+          `LUCIDE_${constant}_SHAPE_FACTORY`,
+        ],
+        path
+      ),
     ];
   });
-
-  return `${header}
-
-${lines.join('\n')}
-`;
+  return printModule(header, declarations);
 }
 
-function createAsHookSnippet(iconName) {
-  const pascal = toPascalCase(iconName);
-  return `import { definePrototype } from '@proto.ui/core';
-import { asLucide${pascal}Icon, renderLucide${pascal}Icon } from '@proto.ui/prototypes-lucide/icons/${iconName}';
+// These are the two documentation examples returned to callers. Keep interpolation in
+// the public helper so its module needs neither a printer nor per-icon example bodies.
+function example(parts, ...expressions) {
+  return f.createTemplateExpression(
+    f.createTemplateHead(parts[0]),
+    expressions.map((expression, index) =>
+      f.createTemplateSpan(
+        expression,
+        index === expressions.length - 1
+          ? f.createTemplateTail(parts[index + 1])
+          : f.createTemplateMiddle(parts[index + 1])
+      )
+    )
+  );
+}
+
+function createSnippetsSource(iconNames, header) {
+  const pairs = 'LUCIDE_SNIPPET_PAIRS';
+  const pascal = id('pascal');
+  const name = id('name');
+  const render = example`import { renderLucide${pascal}Icon } from '@proto.ui/prototypes-lucide/icons/${name}';
+
+return (renderer) =>
+  renderer.el('span', [
+    renderLucide${pascal}Icon(renderer, { size: 16, strokeWidth: 2 }),
+  ]);`;
+  const asHook = example`import { definePrototype } from '@proto.ui/core';
+import { asLucide${pascal}Icon, renderLucide${pascal}Icon } from '@proto.ui/prototypes-lucide/icons/${name}';
 
 const iconLikeTrigger = definePrototype({
   name: 'my-trigger',
@@ -318,117 +506,140 @@ const iconLikeTrigger = definePrototype({
     ];
   },
 });`;
-}
-
-function createRenderSnippet(iconName) {
-  const pascal = toPascalCase(iconName);
-  return `import { renderLucide${pascal}Icon } from '@proto.ui/prototypes-lucide/icons/${iconName}';
-
-return (renderer) =>
-  renderer.el('span', [
-    renderLucide${pascal}Icon(renderer, { size: 16, strokeWidth: 2 }),
-  ]);`;
-}
-
-function createSnippetsSource(iconNames, header) {
-  const pairs = iconNames
-    .map((name) => `  [${JSON.stringify(name)}, ${JSON.stringify(toPascalCase(name))}],`)
-    .join('\n');
-  return [
+  const entries = iconNames.map((name) =>
+    f.createArrayLiteralExpression([str(name), str(toPascalCase(name))])
+  );
+  return printModule(
     header,
-    '',
-    "import type { LucideIconName } from './icon-names';",
-    '',
-    "export type LucideIconSnippetKind = 'asHook' | 'render';",
-    '',
-    'export interface LucideIconSnippets {',
-    '  asHook: string;',
-    '  render: string;',
-    '}',
-    '',
-    'const LUCIDE_SNIPPET_PAIRS = [',
-    pairs,
-    '] as const;',
-    '',
-    'function pascalForIcon(name: string): string {',
-    '  for (let index = 0; index < LUCIDE_SNIPPET_PAIRS.length; index += 1) {',
-    '    const pair = LUCIDE_SNIPPET_PAIRS[index];',
-    '    if (pair[0] === name) return pair[1];',
-    '  }',
-    '  return name;',
-    '}',
-    '',
-    'export function getLucideIconSnippet(',
-    '  name: LucideIconName,',
-    "  kind: LucideIconSnippetKind = 'asHook'",
-    '): string {',
-    '  const pascal = pascalForIcon(name);',
-    "  if (kind === 'render') {",
-    "    return `import { renderLucide${pascal}Icon } from '@proto.ui/prototypes-lucide/icons/${name}';\n\nreturn (renderer) =>\n  renderer.el('span', [\n    renderLucide${pascal}Icon(renderer, { size: 16, strokeWidth: 2 }),\n  ]);`;",
-    '  }',
-    "  return `import { definePrototype } from '@proto.ui/core';\nimport { asLucide${pascal}Icon, renderLucide${pascal}Icon } from '@proto.ui/prototypes-lucide/icons/${name}';\n\nconst iconLikeTrigger = definePrototype({\n  name: 'my-trigger',\n  setup() {\n    asLucide${pascal}Icon();\n    return (renderer) => [\n      renderer.r.slot(),\n      renderLucide${pascal}Icon(renderer, { size: 16 }),\n    ];\n  },\n});`;",
-    '}',
-    '',
-  ].join('\n');
+    [imports('./icon-names', ['LucideIconName'], true)],
+    [
+      f.createTypeAliasDeclaration(
+        exported(),
+        'LucideIconSnippetKind',
+        undefined,
+        f.createUnionTypeNode([
+          f.createLiteralTypeNode(str('asHook')),
+          f.createLiteralTypeNode(str('render')),
+        ])
+      ),
+    ],
+    [
+      f.createInterfaceDeclaration(exported(), 'LucideIconSnippets', undefined, undefined, [
+        field('asHook', stringType()),
+        field('render', stringType()),
+      ]),
+    ],
+    [declareConst(pairs, asConst(f.createArrayLiteralExpression(entries, true)), undefined, false)],
+    [
+      fn(
+        'pascalForIcon',
+        [param('name', stringType())],
+        [
+          scanEntries(pairs, [
+            declareConst('pair', at(pairs, id('index')), undefined, false),
+            ts.setEmitFlags(
+              f.createIfStatement(
+                binary(at('pair', 0), k.EqualsEqualsEqualsToken, id('name')),
+                returnValue(at('pair', 1))
+              ),
+              ts.EmitFlags.SingleLine
+            ),
+          ]),
+          returnValue(id('name')),
+        ],
+        stringType(),
+        undefined,
+        false
+      ),
+    ],
+    [
+      fn(
+        'getLucideIconSnippet',
+        [
+          param('name', ref('LucideIconName')),
+          param('kind', ref('LucideIconSnippetKind'), str('asHook')),
+        ],
+        [
+          declareConst('pascal', call(id('pascalForIcon'), [id('name')]), undefined, false),
+          f.createIfStatement(
+            binary(id('kind'), k.EqualsEqualsEqualsToken, str('render')),
+            f.createBlock([returnValue(render)], true)
+          ),
+          returnValue(asHook),
+        ],
+        stringType()
+      ),
+    ]
+  );
 }
 
 function createLoadersSource(iconNames, header) {
-  const mapEntries = iconNames
-    .map((name) => `  ${JSON.stringify(name)}: typeof import('../icons/${name}');`)
-    .join('\n');
-
-  const loaderEntries = iconNames
-    .map((name) => `  ${JSON.stringify(name)}: () => import('../icons/${name}'),`)
-    .join('\n');
-
-  const shapeMapEntries = iconNames
-    .map((name) => `  ${JSON.stringify(name)}: typeof import('../shapes/${name}');`)
-    .join('\n');
-
-  const shapeLoaderEntries = iconNames
-    .map((name) => `  ${JSON.stringify(name)}: () => import('../shapes/${name}'),`)
-    .join('\n');
-
-  return `${header}
-
-import type { LucideIconName } from './icon-names';
-
-export type LucideIconModuleMap = {
-${mapEntries}
-};
-
-export type LucideIconModule = LucideIconModuleMap[LucideIconName];
-
-const LUCIDE_ICON_LOADERS: {
-  [K in LucideIconName]: () => Promise<LucideIconModuleMap[K]>;
-} = {
-${loaderEntries}
-};
-
-export function loadLucideIcon<N extends LucideIconName>(
-  name: N
-): Promise<LucideIconModuleMap[N]> {
-  return LUCIDE_ICON_LOADERS[name]();
-}
-
-export type LucideIconShapeModuleMap = {
-${shapeMapEntries}
-};
-
-export type LucideIconShapeModule = LucideIconShapeModuleMap[LucideIconName];
-
-const LUCIDE_ICON_SHAPE_LOADERS: {
-  [K in LucideIconName]: () => Promise<LucideIconShapeModuleMap[K]>;
-} = {
-${shapeLoaderEntries}
-};
-
-export function loadLucideIconShape<N extends LucideIconName>(
-  name: N
-): Promise<LucideIconShapeModuleMap[N]> {
-  return LUCIDE_ICON_SHAPE_LOADERS[name]();
-}
-`;
+  function loaderGroups(directory, prefix, table) {
+    const moduleMap = `${prefix}ModuleMap`;
+    const lookup = (key) => f.createIndexedAccessTypeNode(ref(moduleMap), ref(key));
+    const promise = (key) => ref('Promise', [lookup(key)]);
+    const modules = [];
+    const loaders = [];
+    for (const name of iconNames) {
+      const path = `../${directory}/${name}`;
+      const type = f.createImportTypeNode(
+        f.createLiteralTypeNode(str(path)),
+        undefined,
+        undefined,
+        undefined,
+        true
+      );
+      modules.push(field(str(name), type));
+      loaders.push(
+        f.createPropertyAssignment(
+          str(name),
+          arrow([], call(f.createToken(k.ImportKeyword), [str(path)]))
+        )
+      );
+    }
+    const index = f.createMappedTypeNode(
+      undefined,
+      f.createTypeParameterDeclaration(undefined, 'K', ref('LucideIconName')),
+      undefined,
+      undefined,
+      f.createFunctionTypeNode(undefined, [], promise('K')),
+      undefined
+    );
+    return [
+      [
+        f.createTypeAliasDeclaration(
+          exported(),
+          moduleMap,
+          undefined,
+          f.createTypeLiteralNode(modules)
+        ),
+      ],
+      [
+        f.createTypeAliasDeclaration(
+          exported(),
+          `${prefix}Module`,
+          undefined,
+          lookup('LucideIconName')
+        ),
+      ],
+      [declareConst(table, f.createObjectLiteralExpression(loaders, true), index, false)],
+      [
+        fn(
+          `load${prefix}`,
+          [param('name', ref('N'))],
+          [returnValue(call(at(table, id('name')), []))],
+          promise('N'),
+          [f.createTypeParameterDeclaration(undefined, 'N', ref('LucideIconName'))]
+        ),
+      ],
+    ];
+  }
+  return printModule(
+    header,
+    [imports('./icon-names', ['LucideIconName'], true)],
+    ...loaderGroups('icons', 'LucideIcon', 'LUCIDE_ICON_LOADERS'),
+    ...loaderGroups('shapes', 'LucideIconShape', 'LUCIDE_ICON_SHAPE_LOADERS')
+  );
 }
 
 function createDataManifestSource(iconNames, upstream, iconNodesSha256) {
@@ -482,15 +693,16 @@ export async function computeLucideGeneratedOutputs({
   const rawTasks = [];
   for (const iconName of iconNames) {
     const nodes = nodeMap[iconName];
+    const { icon, shape } = createIconModules(iconName, nodes, header);
     rawTasks.push(
       {
         relPath: `${LUCIDE_LAYOUT.iconDir}/${iconName}.ts`,
-        source: createIconModuleSource(iconName, nodes, header),
+        source: icon,
         parser: 'typescript',
       },
       {
         relPath: `${LUCIDE_LAYOUT.shapeDir}/${iconName}.ts`,
-        source: createShapeModuleSource(iconName, nodes, header),
+        source: shape,
         parser: 'typescript',
       },
       {

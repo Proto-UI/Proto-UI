@@ -13,7 +13,7 @@ import {
   type CssRule,
   type ProtoStyleCssTarget,
 } from './proto-style-css/selectors.js';
-import { renderShadowSplitCss, splitCompiledReceipt } from './proto-style-css/shadow-split.js';
+import { pushCssRule, renderShadowSplitCss } from './proto-style-css/shadow-split.js';
 import { renderTokenRule } from './proto-style-css/utilities.js';
 
 export { renderPrefixedThemeCss, renderProtoStyleEntryCss } from './proto-style-css/theme.js';
@@ -66,7 +66,7 @@ export function renderProtoShadowSplitStyleArtifact(
     version: PROTO_SHADOW_STYLE_ARTIFACT_VERSION,
     environment: PROTO_SHADOW_STYLE_ENVIRONMENT,
     cssText: [
-      renderShadowSplitCss(rootClosure, renderProtoStyleTokenCssForTarget),
+      renderProtoStyleTokenCssForTarget(rootClosure, 'shadow-split'),
       // Ordinary rules follow the Root renderer's zero-specificity resets.
       // Root surface selectors remain more specific for tokens used on both.
       ...(templateClosure.length ? [renderProtoShadowStyleTokenCss(templateClosure)] : []),
@@ -162,26 +162,21 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
     );
   }
 
+  const receipt = target === 'shadow-split' ? 'split' : undefined;
   for (const rule of rules) {
     if (hasMotionReduceVariant(rule.token)) continue;
     const selectors = buildSelectors(rule.token, { target });
     if (selectors.length === 0 || rule.css.length === 0) continue;
-    lines.push(`  ${selectors.join(',\n  ')} {`);
-    const declarations = rule.css.map((declaration) =>
+    const declarations =
       target === 'shadow-split'
-        ? declaration.replace(
-            /^animation-name: pui-(enter|exit);$/,
-            'animation-name: pui-split-paint-$1;'
+        ? rule.css.map((declaration) =>
+            declaration.replace(
+              /^animation-name: pui-(enter|exit);$/,
+              'animation-name: pui-split-paint-$1;'
+            )
           )
-        : declaration
-    );
-    for (const declaration of declarations) {
-      lines.push(`    ${declaration}`);
-    }
-    if (target === 'shadow-split') {
-      lines.push(`    ${splitCompiledReceipt(selectors.join(','), declarations)}`);
-    }
-    lines.push('  }');
+        : rule.css;
+    pushCssRule(lines, selectors, declarations, 1, receipt);
     lines.push('');
   }
 
@@ -198,9 +193,7 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
         systemPreferenceFallback: true,
       });
       if (selectors.length === 0 || rule.css.length === 0) continue;
-      lines.push(`    ${selectors.join(',\n    ')} {`);
-      for (const decl of rule.css) lines.push(`      ${decl}`);
-      lines.push('    }');
+      pushCssRule(lines, selectors, rule.css, 2);
       lines.push('');
     }
     lines.push('  }');
@@ -230,12 +223,7 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
     for (const rule of reducedMotionBlocks) {
       const selectors = buildSelectors(rule.token, { target });
       if (selectors.length === 0 || rule.css.length === 0) continue;
-      lines.push(`    ${selectors.join(',\n    ')} {`);
-      for (const decl of rule.css) lines.push(`      ${decl}`);
-      if (target === 'shadow-split') {
-        lines.push(`      ${splitCompiledReceipt(selectors.join(','), rule.css)}`);
-      }
-      lines.push('    }');
+      pushCssRule(lines, selectors, rule.css, 2, receipt);
       lines.push('');
     }
     const systemDarkMotionRules =
@@ -245,9 +233,7 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
       for (const rule of systemDarkMotionRules) {
         const selectors = buildSelectors(rule.token, { target, systemPreferenceFallback: true });
         if (selectors.length === 0 || rule.css.length === 0) continue;
-        lines.push(`      ${selectors.join(',\n      ')} {`);
-        for (const decl of rule.css) lines.push(`        ${decl}`);
-        lines.push('      }');
+        pushCssRule(lines, selectors, rule.css, 3);
       }
       lines.push('    }');
     }
@@ -263,14 +249,7 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
     for (const rule of surfaceFadeRules) {
       const selectors = buildSelectors(rule.token, { target });
       if (selectors.length === 0) continue;
-      lines.push(`    ${selectors.join(',\n    ')} {`);
-      lines.push('      transition-duration: 0ms;');
-      if (target === 'shadow-split') {
-        lines.push(
-          `      ${splitCompiledReceipt(selectors.join(','), ['transition-duration: 0ms;'])}`
-        );
-      }
-      lines.push('    }');
+      pushCssRule(lines, selectors, ['transition-duration: 0ms;'], 2, receipt);
     }
     lines.push('  }');
     lines.push('  @starting-style {');
@@ -280,9 +259,7 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
       const startingSelectors = selectors.map(
         (selector) => `${selector}:where([${PUI_STYLE_ATTR}~="opacity-100"])`
       );
-      lines.push(`    ${startingSelectors.join(',\n    ')} {`);
-      lines.push('      opacity: 0;');
-      lines.push('    }');
+      pushCssRule(lines, startingSelectors, ['opacity: 0;'], 2);
     }
     lines.push('  }', '');
   }
@@ -295,14 +272,7 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
     for (const rule of forcedColorsOutlineRules) {
       const selectors = buildSelectors(rule.token, { target });
       if (selectors.length === 0) continue;
-      lines.push(`    ${selectors.join(',\n    ')} {`);
-      lines.push('      outline-color: Highlight;');
-      if (target === 'shadow-split') {
-        lines.push(
-          `      ${splitCompiledReceipt(selectors.join(','), ['outline-color: Highlight;'])}`
-        );
-      }
-      lines.push('    }');
+      pushCssRule(lines, selectors, ['outline-color: Highlight;'], 2, receipt);
     }
     lines.push('  }', '');
   }
@@ -316,5 +286,7 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
 
   lines.push('}');
   lines.push('');
-  return lines.join('\n');
+  const css = lines.join('\n');
+  // The host and surface share the same ordered Root rules, including empty markers.
+  return target === 'shadow-split' ? renderShadowSplitCss(rules, css) : css;
 }
