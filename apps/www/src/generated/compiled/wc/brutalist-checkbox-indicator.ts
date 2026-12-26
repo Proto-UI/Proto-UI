@@ -6,7 +6,6 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
     readonly root: {
@@ -43,6 +42,8 @@ export interface BrutalistCheckboxIndicatorHandle extends BrutalistCheckboxIndic
     isChecked(): ActionDispatch<boolean>;
     isIndeterminate(): ActionDispatch<boolean>;
 }
+const $tokens = ["flex", "size-4", "items-center", "justify-center", "text-main-foreground", "transition-none", "transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150", "opacity-0", "opacity-100"];
+const $groups = [0, 1, 2, 3, 4, 5, 5, 6, 7, 7];
 type BrutalistCheckboxIndicatorView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -229,15 +230,18 @@ class BrutalistCheckboxIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $t: string[] = [];
-            $t.push(..."flex size-4 items-center justify-center text-main-foreground transition-none".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5);
             if (preference_reducedMotion === "no-preference")
-                $t.push("transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150");
+                $t.push(6, 7);
             if (checked || indeterminate)
-                $t.push("opacity-100");
+                $t.push(9);
             else
-                $t.push("opacity-0");
-            _root.className = mergeTwTokensV0($t).tokens.join(" ");
+                $t.push(8);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
+            _root.className = [...$merged.values()].join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,

@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, d
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
@@ -99,7 +99,9 @@ export interface ShadcnCollapsibleTriggerProjection {
 export interface ShadcnCollapsibleTriggerHandle extends ShadcnCollapsibleTriggerProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tw = new Map<string, string>([["rhea", "rounded-xl shadow-xs"], ["luma", "rounded-xl shadow-xs"], ["maia", "rounded-xl shadow-xs"], ["lyra", "rounded-none shadow-none"], ["vega", "rounded-lg shadow-xs"], ["nova", "rounded-lg shadow-xs"], ["mira", "rounded-lg shadow-xs"], ["sera", "rounded-lg shadow-xs"]]);
+const $tw = new Map<string, number[]>([["rhea", [20, 21]], ["luma", [20, 21]], ["maia", [20, 21]], ["lyra", [22, 23]], ["vega", [24, 21]], ["nova", [24, 21]], ["mira", [24, 21]], ["sera", [24, 21]]]);
+const $tokens = ["min-w-0", "max-w-full", "text-foreground", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "inline-flex", "items-center", "justify-start", "gap-2", "rounded-md", "border", "border-border", "bg-background", "text-sm", "font-medium", "shadow-sm", "transition-colors", "rounded-xl", "shadow-xs", "rounded-none", "shadow-none", "rounded-lg", "border-0", "border-transparent", "bg-transparent", "p-0", "px-2.5", "py-1.5", "px-3", "py-2", "size-8", "justify-center", "bg-muted", "bg-muted/50", "bg-accent", "text-accent-foreground", "outline-none", "forced-colors-focus-outline", "border-ring", "ring-[3px]", "ring-ring/50", "opacity-50", "pointer-events-none", "cursor-default"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 12, 18, 12, 18, 12, 13, 14, 15, 20, 21, 22, 21, 22, 23, 10, 15, 15, 15, 2, 24, 25, 14, 26, 27, 28, 29, 6];
 type ShadcnCollapsibleTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -595,43 +597,46 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."min-w-0 max-w-full text-foreground wrap-anywhere whitespace-break-spaces text-left cursor-pointer select-none inline-flex items-center justify-start gap-2 rounded-md border border-border bg-background text-sm font-medium shadow-sm transition-colors".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
             const $m = $tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx_2()));
             if ($m)
-                $t.push(...$m.split(" "));
+                $t.push(...$m);
             if ($renderInputs.variant === "ghost")
-                $t.push("border-transparent", "bg-transparent", "shadow-none");
+                $t.push(26, 27, 23);
             else if ($renderInputs.variant === "outline")
-                $t.push("border-border", "bg-background", "shadow-xs");
+                $t.push(14, 15, 21);
             else if ($renderInputs.variant === "plain")
-                $t.push(..."border-0 border-transparent bg-transparent p-0 rounded-none shadow-none".split(" "));
+                $t.push(25, 26, 27, 28, 22, 23);
             if ($renderInputs.variant !== "plain") {
                 if ($renderInputs.size === "default")
-                    $t.push("px-3", "py-2");
+                    $t.push(31, 32);
                 else if ($renderInputs.size === "sm")
-                    $t.push("px-2.5", "py-1.5", "text-sm");
+                    $t.push(29, 30, 16);
             }
             if ($renderInputs.size === "icon")
-                $t.push("size-8", "p-0", "justify-center");
+                $t.push(33, 28, 34);
             if (expanded) {
                 if (!pressed) {
                     if ($renderInputs.variant === "default" || $renderInputs.variant === "outline")
-                        $t.push("bg-muted/50", "text-foreground");
+                        $t.push(36, 2);
                     else if ($renderInputs.variant === "ghost")
-                        $t.push("bg-muted", "text-foreground");
+                        $t.push(35, 2);
                 }
             }
             if (hovered)
-                $t.push("bg-accent", "text-accent-foreground");
+                $t.push(37, 38);
             if (pressed)
-                $t.push("bg-muted", "shadow-none");
+                $t.push(35, 23);
             if (focusVisible)
-                $t.push(..."outline-none forced-colors-focus-outline border-ring ring-[3px] ring-ring/50".split(" "));
+                $t.push(39, 40, 41, 42, 43);
             if (disabled)
-                $t.push("opacity-50", "pointer-events-none", "cursor-default");
+                $t.push(44, 45, 46);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
                 disabled: disabled,

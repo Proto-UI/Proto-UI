@@ -5,7 +5,6 @@ import { LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compi
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { prevProp, readBool, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 const INPUT_SHELL_PAINT_04 = createElementContext<Data0>("shadcn-input-shell-paint-04");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
@@ -66,6 +65,8 @@ function when_3(styleProfile_2: string, disabled_2: boolean, preference_colorSch
     const id = inputShellStyle(styleProfile_2, shadcn_style_scope_04);
     return (id === "nova" || id === "lyra") && !commandInputPaint(shadcn_command_input_paint_04) && disabled_2 && preference_colorScheme_2 === "dark";
 }
+const $tokens = ["relative", "flex", "w-full", "min-w-0", "items-center", "outline-none", "h-auto", "rounded-none", "border-0", "bg-transparent", "shadow-none", "border", "h-9", "rounded-md", "border-input", "shadow-xs", "transition-[color,box-shadow]", "border-destructive", "ring-destructive/20", "ring-destructive/40", "ring-3", "border-ring", "ring-ring/50", "h-8", "rounded-[var(--pui-radius-2xl)]", "border-transparent", "bg-input/50", "duration-200", "border-destructive/50", "ring-ring/30", "h-10", "border-b-input", "px-3", "transition-[color,border-color]", "border-b-destructive", "border-b-destructive/50", "border-b-ring", "rounded-[var(--pui-radius-4xl)]", "transition-[color,box-shadow,background-color]", "bg-input/20", "transition-colors", "h-7", "ring-2", "border-input/30", "bg-input/30", "ring-1", "rounded-lg", "flex-1", "cursor-not-allowed", "bg-input/80"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 8, 6, 7, 11, 10, 12, 11, 13, 14, 15, 11, 16, 6, 7, 11, 9, 17, 11, 18, 6, 19, 20, 12, 19, 19, 19, 7, 12, 9, 12, 6, 21, 11, 9, 22, 7, 23, 24, 9];
 type ShadcnInputShellRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -260,159 +261,162 @@ class ShadcnInputShellRoot extends HTMLElement {
             const $s = inputShellStyle($renderInputs.styleProfile, $ctx());
             const $s_2 = commandInputPaint($ctx_2());
             const $s_3 = commandMenuInputPaint($ctx_2());
-            const $t: string[] = [];
-            $t.push(..."relative flex w-full min-w-0 items-center outline-none".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5);
             if ($s === "vega") {
                 if (!$s_2)
-                    $t.push(..."border h-9 rounded-md border-input bg-transparent shadow-xs transition-[color,box-shadow]".split(" "));
+                    $t.push(11, 12, 13, 14, 9, 15, 16);
                 else if (!$s_3)
-                    $t.push(..."border h-8 rounded-lg border-input/30 bg-input/30 shadow-none".split(" "));
+                    $t.push(11, 23, 46, 43, 44, 10);
                 if (!$s_2) {
                     if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
-                        $t.push("border-ring", "ring-3", "ring-ring/50");
+                        $t.push(21, 20, 22);
                     else if ($renderInputs.invalid) {
-                        $t.push("border-destructive", "ring-destructive/20", "ring-3");
+                        $t.push(17, 18, 20);
                         if (preference_colorScheme === "dark")
-                            $t.push("border-destructive/50", "ring-destructive/40");
+                            $t.push(28, 19);
                     }
                 }
             }
             else if ($s === "nova") {
                 if (!$s_2)
-                    $t.push(..."border h-8 rounded-lg border-input bg-transparent transition-colors".split(" "));
+                    $t.push(11, 23, 46, 14, 9, 40);
                 else if (!$s_3)
-                    $t.push(..."border h-8 rounded-lg border-input/30 bg-input/30 shadow-none".split(" "));
+                    $t.push(11, 23, 46, 43, 44, 10);
                 if (!$s_2) {
                     if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
-                        $t.push("border-ring", "ring-3", "ring-ring/50");
+                        $t.push(21, 20, 22);
                     else if ($renderInputs.invalid) {
-                        $t.push("border-destructive", "ring-destructive/20", "ring-3");
+                        $t.push(17, 18, 20);
                         if (preference_colorScheme === "dark")
-                            $t.push("border-destructive/50", "ring-destructive/40");
+                            $t.push(28, 19);
                     }
                 }
             }
             else if ($s === "maia") {
                 if (!$s_2)
-                    $t.push(..."border h-9 rounded-[var(--pui-radius-4xl)] border-input bg-input/30 transition-colors".split(" "));
+                    $t.push(11, 12, 37, 14, 44, 40);
                 else if (!$s_3)
-                    $t.push(..."border h-9 rounded-[var(--pui-radius-4xl)] border-input bg-input/30 transition-colors".split(" "));
+                    $t.push(11, 12, 37, 14, 44, 40);
                 if (!$s_2) {
                     if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
-                        $t.push("border-ring", "ring-3", "ring-ring/50");
+                        $t.push(21, 20, 22);
                     else if ($renderInputs.invalid) {
-                        $t.push("border-destructive", "ring-destructive/20", "ring-3");
+                        $t.push(17, 18, 20);
                         if (preference_colorScheme === "dark")
-                            $t.push("border-destructive/50", "ring-destructive/40");
+                            $t.push(28, 19);
                     }
                 }
             }
             else if ($s === "lyra") {
                 if (!$s_2)
-                    $t.push(..."border h-8 rounded-none border-input bg-transparent transition-colors".split(" "));
+                    $t.push(11, 23, 7, 14, 9, 40);
                 else if (!$s_3)
-                    $t.push(..."h-8 rounded-none border-0 border-input/30 bg-input/30 shadow-none".split(" "));
+                    $t.push(23, 7, 8, 43, 44, 10);
                 if (!$s_2) {
                     if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
-                        $t.push("border-ring", "ring-1", "ring-ring/50");
+                        $t.push(21, 45, 22);
                     else if ($renderInputs.invalid) {
-                        $t.push("border-destructive", "ring-destructive/20", "ring-1");
+                        $t.push(17, 18, 45);
                         if (preference_colorScheme === "dark")
-                            $t.push("border-destructive/50", "ring-destructive/40");
+                            $t.push(28, 19);
                     }
                 }
             }
             else if ($s === "mira") {
                 if (!$s_2)
-                    $t.push(..."border h-7 rounded-md border-input bg-input/20 transition-colors".split(" "));
+                    $t.push(11, 41, 13, 14, 39, 40);
                 else if (!$s_3)
-                    $t.push(..."border h-8 rounded-md border-input bg-input/20 transition-colors".split(" "));
+                    $t.push(11, 23, 13, 14, 39, 40);
                 if (!$s_2) {
                     if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
-                        $t.push("border-ring", "ring-2", "ring-ring/30");
+                        $t.push(21, 42, 29);
                     else if ($renderInputs.invalid) {
-                        $t.push("border-destructive", "ring-destructive/20", "ring-2");
+                        $t.push(17, 18, 42);
                         if (preference_colorScheme === "dark")
-                            $t.push("border-destructive/50", "ring-destructive/40");
+                            $t.push(28, 19);
                     }
                 }
             }
             else if ($s === "luma") {
                 if (!$s_2)
-                    $t.push(..."border h-9 rounded-[var(--pui-radius-4xl)] border-transparent bg-input/50 transition-[color,box-shadow,background-color]".split(" "));
+                    $t.push(11, 12, 37, 25, 26, 38);
                 else if (!$s_3)
-                    $t.push(..."border h-9 rounded-[var(--pui-radius-4xl)] border-transparent bg-input/50 transition-[color,box-shadow,background-color]".split(" "));
+                    $t.push(11, 12, 37, 25, 26, 38);
                 if (!$s_2) {
                     if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
-                        $t.push("border-ring", "ring-3", "ring-ring/30");
+                        $t.push(21, 20, 29);
                     else if ($renderInputs.invalid) {
-                        $t.push("border-destructive", "ring-destructive/20", "ring-3");
+                        $t.push(17, 18, 20);
                         if (preference_colorScheme === "dark")
-                            $t.push("border-destructive/50", "ring-destructive/40");
+                            $t.push(28, 19);
                     }
                 }
             }
             else if ($s === "sera") {
                 if (!$s_2)
-                    $t.push(..."border h-10 rounded-none border-transparent border-b-input bg-transparent transition-[color,border-color]".split(" "));
+                    $t.push(11, 30, 7, 25, 31, 9, 33);
                 else if (!$s_3)
-                    $t.push(..."border h-10 rounded-none border-transparent border-b-input bg-transparent px-3 transition-[color,border-color]".split(" "));
+                    $t.push(11, 30, 7, 25, 31, 9, 32, 33);
                 if (!$s_2) {
                     if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
-                        $t.push("border-b-ring");
+                        $t.push(36);
                     else if ($renderInputs.invalid) {
-                        $t.push("border-b-destructive");
+                        $t.push(34);
                         if (preference_colorScheme === "dark")
-                            $t.push("border-b-destructive/50");
+                            $t.push(35);
                     }
                 }
             }
             else if ($s === "rhea") {
                 if (!$s_2)
-                    $t.push(..."border h-8 rounded-[var(--pui-radius-2xl)] border-transparent bg-input/50 transition-[color,box-shadow] duration-200".split(" "));
+                    $t.push(11, 23, 24, 25, 26, 16, 27);
                 else if (!$s_3)
-                    $t.push(..."border h-8 rounded-[var(--pui-radius-2xl)] border-transparent bg-input/50 transition-[color,box-shadow] duration-200".split(" "));
+                    $t.push(11, 23, 24, 25, 26, 16, 27);
                 if (!$s_2) {
                     if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
-                        $t.push("border-ring", "ring-3", "ring-ring/30");
+                        $t.push(21, 20, 29);
                     else if ($renderInputs.invalid) {
-                        $t.push("border-destructive", "ring-destructive/20", "ring-3");
+                        $t.push(17, 18, 20);
                         if (preference_colorScheme === "dark")
-                            $t.push("border-destructive/50", "ring-destructive/40");
+                            $t.push(28, 19);
                     }
                 }
             }
             else if ($s === "new-york-v4") {
                 if (!$s_2)
-                    $t.push(..."border h-9 rounded-md border-input bg-transparent shadow-xs transition-[color,box-shadow]".split(" "));
+                    $t.push(11, 12, 13, 14, 9, 15, 16);
                 else if (!$s_3)
-                    $t.push(..."h-auto rounded-none border-0 bg-transparent shadow-none".split(" "));
+                    $t.push(6, 7, 8, 9, 10);
                 if (!$s_2) {
                     if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
-                        $t.push("border-ring", "ring-3", "ring-ring/50");
+                        $t.push(21, 20, 22);
                     else if ($renderInputs.invalid) {
-                        $t.push("border-destructive", "ring-destructive/20");
+                        $t.push(17, 18);
                         if (preference_colorScheme === "dark")
-                            $t.push("ring-destructive/40");
+                            $t.push(19);
                         if ($renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
-                            $t.push("ring-3");
+                            $t.push(20);
                     }
                 }
             }
             if ($s_3)
-                $t.push(..."h-9 flex-1 rounded-none border-0 bg-transparent shadow-none".split(" "));
+                $t.push(12, 47, 7, 8, 9, 10);
             if (when($renderInputs.styleProfile, preference_colorScheme, $ctx(), $ctx_2()))
-                $t.push("bg-input/30");
+                $t.push(44);
             if ($s === "mira" && $s_2 && !$s_3 && preference_colorScheme === "dark")
-                $t.push("bg-input/30");
+                $t.push(44);
             else if (!$s_2 && $renderInputs.disabled)
-                $t.push("cursor-not-allowed");
+                $t.push(48);
             if (when_2($renderInputs.styleProfile, $renderInputs.disabled, $ctx(), $ctx_2()))
-                $t.push("bg-input/50");
+                $t.push(26);
             if (when_3($renderInputs.styleProfile, $renderInputs.disabled, preference_colorScheme, $ctx(), $ctx_2()))
-                $t.push("bg-input/80");
+                $t.push(49);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
         };
         return this.#view = {
             root: this,

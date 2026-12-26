@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant, createAccessiblePartRelations } from 
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
@@ -76,6 +76,8 @@ export interface DuostrapCollapsibleTriggerProjection {
 export interface DuostrapCollapsibleTriggerHandle extends DuostrapCollapsibleTriggerProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["block", "w-full", "min-w-0", "max-w-full", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "px-[15px]", "py-[8px]", "text-[14px]", "leading-[20px]", "font-normal", "text-ring", "text-[#08c]", "text-foreground", "underline", "text-[#005580]", "bg-muted/50", "outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "opacity-65", "pointer-events-none", "cursor-default"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14, 14, 15, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 7];
 type DuostrapCollapsibleTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -550,32 +552,35 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            const $t: string[] = [];
-            $t.push(..."block w-full min-w-0 max-w-full wrap-anywhere whitespace-break-spaces text-left cursor-pointer select-none px-[15px] py-[8px] text-[14px] leading-[20px] font-normal".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13);
             if (!hovered) {
                 if (!pressed) {
                     if (preference_colorScheme !== "dark")
-                        $t.push("text-[#08c]");
+                        $t.push(15);
                     else
-                        $t.push("text-ring");
+                        $t.push(14);
                 }
             }
             if (!disabled) {
                 if (hovered || pressed) {
                     if (preference_colorScheme !== "dark")
-                        $t.push("text-[#005580]", "underline");
+                        $t.push(18, 17);
                     else
-                        $t.push("text-foreground", "underline");
+                        $t.push(16, 17);
                 }
                 if (pressed)
-                    $t.push("bg-muted/50");
+                    $t.push(19);
             }
             if (focusVisible)
-                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                $t.push(20, 21, 22, 23, 24, 25);
             if (disabled)
-                $t.push("opacity-65", "pointer-events-none", "cursor-default");
+                $t.push(26, 27, 28);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
                 disabled: disabled,

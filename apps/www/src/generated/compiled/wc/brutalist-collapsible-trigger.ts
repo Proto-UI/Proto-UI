@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant, createAccessiblePartRelations } from 
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, prevProp, readBool, readCallback, readFallbackEnum, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
@@ -77,6 +77,8 @@ export interface BrutalistCollapsibleTriggerProjection {
 export interface BrutalistCollapsibleTriggerHandle extends BrutalistCollapsibleTriggerProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["min-w-0", "max-w-full", "text-main-foreground", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "inline-flex", "items-center", "justify-start", "gap-2", "rounded-base", "border-2", "border-border", "bg-main", "px-4", "py-2", "text-sm", "font-sans", "font-medium", "relative", "hit-envelope-translate-1", "transition-none", "transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]", "border-foreground", "shadow-[4px_4px_0_0_var(--pui-foreground)]", "shadow-[4px_4px_0_0_#000]", "bg-secondary-background", "text-foreground", "shadow-none", "translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "duration-100", "ease-out", "outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "opacity-50", "pointer-events-none", "cursor-default"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 23, 24, 25, 14, 26, 26, 15, 2, 26, 27, 28, 26, 24, 25, 29, 30, 31, 32, 33, 34, 35, 36, 6];
 type BrutalistCollapsibleTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -580,34 +582,37 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."min-w-0 max-w-full text-main-foreground wrap-anywhere whitespace-break-spaces text-left cursor-pointer select-none inline-flex items-center justify-start gap-2 rounded-base border-2 border-border bg-main px-4 py-2 text-sm font-sans font-medium relative hit-envelope-translate-1".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22);
             if (preference_reducedMotion === "no-preference")
-                $t.push("transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]");
+                $t.push(24, 25, 26);
             else
-                $t.push("transition-none");
+                $t.push(23);
             if (preference_colorScheme === "dark")
-                $t.push("border-foreground");
+                $t.push(27);
             if ($renderInputs.variant !== "noShadow") {
                 if (!pressed) {
                     if (preference_colorScheme !== "dark")
-                        $t.push("shadow-[4px_4px_0_0_#000]");
+                        $t.push(29);
                     else
-                        $t.push("shadow-[4px_4px_0_0_var(--pui-foreground)]");
+                        $t.push(28);
                 }
             }
             if ($renderInputs.variant === "neutral")
-                $t.push("bg-secondary-background", "text-foreground");
+                $t.push(30, 31);
             else if ($renderInputs.variant === "noShadow")
-                $t.push("bg-secondary-background", "text-foreground", "shadow-none");
+                $t.push(30, 31, 32);
             if (pressed && ($renderInputs.variant === "default" || $renderInputs.variant === "neutral"))
-                $t.push(..."translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out".split(" "));
+                $t.push(33, 34, 35, 36, 37);
             if (focusVisible)
-                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                $t.push(38, 39, 40, 41, 42, 43);
             if (disabled)
-                $t.push("opacity-50", "pointer-events-none", "cursor-default");
+                $t.push(44, 45, 46);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
                 disabled: disabled,

@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
 import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { prevProp, readBool, readCallback, readEnum, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
@@ -84,6 +84,8 @@ export interface DuostrapTabsListHandle extends DuostrapTabsListProjection {
     focusPrev(): ActionDispatch<void>;
     focusSelected(): ActionDispatch<void>;
 }
+const $tokens = ["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none", "w-full", "flex-nowrap", "items-center", "gap-6", "overflow-x-auto", "border-r", "border-border", "border-b", "border-[#ddd]", "max-w-full", "flex-wrap", "items-end"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 7, 16, 17, 18, 19, 18, 20, 21, 5];
 type DuostrapTabsListView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -393,31 +395,34 @@ class DuostrapTabsList extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
+            const $t: number[] = [];
             if ($renderInputs.appearance === "default") {
                 if ($renderInputs.variant === "default") {
                     if (orientation === "horizontal")
-                        $t.push(..."flex w-full min-w-0 max-w-full flex-wrap items-end border-b border-[#ddd]".split(" "));
+                        $t.push(0, 14, 1, 23, 24, 25, 21, 22);
                     else if (orientation === "vertical")
-                        $t.push(..."flex min-w-0 shrink-0 flex-col items-stretch border-r border-[#ddd]".split(" "));
+                        $t.push(0, 1, 2, 4, 5, 19, 22);
                     if (preference_colorScheme === "dark")
-                        $t.push("border-border");
+                        $t.push(20);
                 }
                 else if ($renderInputs.variant === "line") {
                     if (orientation === "horizontal")
-                        $t.push(..."flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 border-b border-border rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                        $t.push(0, 14, 1, 3, 15, 16, 6, 17, 18, 8, 21, 20, 9, 10, 11, 12, 13);
                     else if (orientation === "vertical")
-                        $t.push(..."flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 border-r border-border rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                        $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 19, 20, 9, 10, 11, 12, 13);
                 }
             }
             else if ($renderInputs.appearance === "underline") {
                 if (orientation === "horizontal")
-                    $t.push(..."flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                    $t.push(0, 14, 1, 3, 15, 16, 6, 17, 18, 8, 9, 10, 11, 12, 13);
                 else if (orientation === "vertical")
-                    $t.push(..."flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                    $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13);
             }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel

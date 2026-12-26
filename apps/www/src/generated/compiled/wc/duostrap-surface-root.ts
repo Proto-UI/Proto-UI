@@ -4,7 +4,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { prevProp, readEnum, readFallbackBool, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type DuostrapSurfaceRootVariant = ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim");
 type DuostrapSurfaceRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
@@ -13,7 +12,9 @@ type DuostrapSurfaceRootElevation = ("none" | "raised");
 type DuostrapSurfaceRootTransitionState = ("closed" | "preparing" | "entering" | "entered" | "leaving");
 type DuostrapSurfaceRootActionProfile = ("none" | "button");
 type DuostrapSurfaceRootColorContext = ("default" | "navbar");
-const $tw = new Map<string, string>([["default", "rounded-[4px]"], ["none", "rounded-none"], ["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["full", "rounded-full"]]);
+const $tw = new Map<string, number[]>([["default", [5]], ["none", [35]], ["sm", [36]], ["md", [37]], ["lg", [38]], ["xl", [39]], ["full", [40]]]);
+const $tokens = ["surface-fade", "opacity-100", "opacity-0", "px-[12px]", "py-[4px]", "rounded-[4px]", "inline-flex", "items-center", "justify-center", "border", "select-none", "bg-transparent", "text-foreground", "border-transparent", "shadow-none", "text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]", "bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]", "bg-[#e6e6e6_none_0_0_repeat-x]", "bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]", "bg-[#04c_none_0_-15px_repeat-x]", "bg-[#04c_none_0_0_repeat-x]", "bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]", "bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "bg-black/80", "rounded-none", "rounded-sm", "rounded-md", "rounded-lg", "rounded-xl", "rounded-full", "border-0", "border-b", "border-border", "border-[#ddd]", "bg-accent", "text-accent-foreground", "bg-muted", "bg-secondary", "text-secondary-foreground", "bg-background", "text-white", "bg-black/10", "bg-black/20", "ring-white", "ring-offset-0", "shadow-sm", "shadow-[0_1px_3px_rgb(0_0_0/5.5%)]", "translate-y-px"];
+const $groups = [0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 11, 12, 10, 13, 10, 10, 13, 10, 11, 12, 10, 10, 10, 10, 14, 15, 16, 17, 18, 10, 4, 4, 4, 4, 4, 4, 8, 19, 12, 12, 10, 11, 10, 10, 11, 10, 11, 10, 10, 20, 21, 13, 13, 22];
 type DuostrapSurfaceRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -331,185 +332,188 @@ class DuostrapSurfaceRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
+            const $t: number[] = [];
             if ($renderInputs.fade) {
-                $t.push("surface-fade");
+                $t.push(0);
                 if ($renderInputs.transitionState === "closed" || $renderInputs.transitionState === "preparing" || $renderInputs.transitionState === "leaving")
-                    $t.push("opacity-0");
+                    $t.push(2);
                 else if ($renderInputs.transitionState === "entering" || $renderInputs.transitionState === "entered")
-                    $t.push("opacity-100");
+                    $t.push(1);
             }
             if ($renderInputs.actionProfile === "none") {
                 if ($renderInputs.variant === "scrim")
-                    $t.push("bg-black/80");
+                    $t.push(34);
                 const $m = $tw.get($renderInputs.radius);
                 if ($m)
-                    $t.push($m);
+                    $t.push(...$m);
                 if ($renderInputs.border === "all") {
                     if ($renderInputs.variant !== "solid" && !($renderInputs.variant === "outline" && $renderInputs.elevation === "raised"))
-                        $t.push("border", "border-border");
+                        $t.push(9, 43);
                     if ($renderInputs.variant === "outline" && $renderInputs.elevation === "raised")
-                        $t.push("border", "border-[#ddd]");
+                        $t.push(9, 44);
                     else if ($renderInputs.variant === "solid")
-                        $t.push("border");
+                        $t.push(9);
                 }
                 else if ($renderInputs.border === "bottom")
-                    $t.push("border-b", "border-border");
+                    $t.push(42, 43);
                 else if ($renderInputs.border === "none")
-                    $t.push("border-0");
+                    $t.push(41);
                 if ($renderInputs.variant === "transparent") {
                     if ($renderInputs.colorContext === "default")
-                        $t.push("bg-transparent", "text-foreground");
+                        $t.push(11, 12);
                     else if ($renderInputs.colorContext === "navbar") {
-                        $t.push("text-white");
+                        $t.push(51);
                         if (!$renderInputs.pressed) {
                             if (!$renderInputs.current) {
                                 if (!$renderInputs.hovered)
-                                    $t.push("bg-transparent", "shadow-none");
+                                    $t.push(11, 14);
                                 else
-                                    $t.push("bg-black/10", "shadow-none");
+                                    $t.push(52, 14);
                             }
                         }
                         if ($renderInputs.pressed || $renderInputs.current)
-                            $t.push("bg-black/20", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(53, 18);
                         if ($renderInputs.focusVisible)
-                            $t.push(..."forced-colors-focus-outline ring-2 ring-white ring-offset-0".split(" "));
+                            $t.push(29, 30, 54, 55);
                     }
                 }
                 else if ($renderInputs.variant === "outline")
-                    $t.push("bg-background", "text-foreground");
+                    $t.push(50, 12);
                 else if ($renderInputs.variant === "secondary")
-                    $t.push("bg-secondary", "text-secondary-foreground");
+                    $t.push(48, 49);
                 else if ($renderInputs.variant === "muted")
-                    $t.push("bg-muted", "text-foreground");
+                    $t.push(47, 12);
                 else if ($renderInputs.variant === "accent")
-                    $t.push("bg-accent", "text-accent-foreground");
+                    $t.push(45, 46);
                 else if ($renderInputs.variant === "solid")
-                    $t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]", "text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]");
+                    $t.push(28, 23, 24);
                 if ($renderInputs.elevation === "raised") {
                     if (!($renderInputs.variant === "solid" || $renderInputs.variant === "outline"))
-                        $t.push("shadow-sm");
+                        $t.push(56);
                     if ($renderInputs.variant === "outline")
-                        $t.push("shadow-[0_1px_3px_rgb(0_0_0/5.5%)]");
+                        $t.push(57);
                     else if ($renderInputs.variant === "solid" && !$renderInputs.pressed)
-                        $t.push("shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                        $t.push(21);
                 }
                 if ($renderInputs.variant === "solid" && $renderInputs.pressed)
-                    $t.push("shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                    $t.push(18);
                 if ($renderInputs.focusVisible && !($renderInputs.variant === "transparent" && $renderInputs.colorContext === "navbar"))
-                    $t.push(..."forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                    $t.push(29, 30, 31, 32, 33);
                 if ($renderInputs.variant === "solid") {
                     if (($renderInputs.hovered || $renderInputs.focusVisible) && !$renderInputs.pressed)
-                        $t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]");
+                        $t.push(27);
                     else if ($renderInputs.pressed)
-                        $t.push("bg-[#04c_none_0_0_repeat-x]");
+                        $t.push(26);
                 }
                 else if ($renderInputs.pressed && !($renderInputs.variant === "transparent" && $renderInputs.colorContext === "navbar"))
-                    $t.push("translate-y-px", "shadow-none");
+                    $t.push(58, 14);
                 if ($renderInputs.variant === "secondary" && $renderInputs.hovered)
-                    $t.push("bg-muted", "text-foreground");
+                    $t.push(47, 12);
                 else if (($renderInputs.variant === "outline" || $renderInputs.variant === "transparent" && $renderInputs.colorContext === "default") && ($renderInputs.hovered || $renderInputs.current))
-                    $t.push("bg-muted", "text-foreground");
+                    $t.push(47, 12);
             }
             else if ($renderInputs.actionProfile === "button") {
-                $t.push(..."px-[12px] py-[4px] rounded-[4px] inline-flex items-center justify-center border select-none".split(" "));
+                $t.push(3, 4, 5, 6, 7, 8, 9, 10);
                 if ($renderInputs.variant === "solid") {
-                    $t.push("text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]");
+                    $t.push(23, 24);
                     if (!$renderInputs.pressed) {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(28, 21);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(27, 21);
                     }
                     else {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#04c_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(26, 18);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#04c_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(25, 18);
                     }
                 }
                 else if ($renderInputs.variant === "secondary") {
-                    $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                    $t.push(15, 16);
                     if (!$renderInputs.pressed) {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(22, 21);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(20, 21);
                     }
                     else {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(19, 18);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(17, 18);
                     }
                 }
                 else if ($renderInputs.variant === "outline") {
-                    $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                    $t.push(15, 16);
                     if (!$renderInputs.pressed) {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(22, 21);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(20, 21);
                     }
                     else {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(19, 18);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(17, 18);
                     }
                 }
                 else if ($renderInputs.variant === "muted") {
-                    $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                    $t.push(15, 16);
                     if (!$renderInputs.pressed) {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(22, 21);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(20, 21);
                     }
                     else {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(19, 18);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(17, 18);
                     }
                 }
                 else if ($renderInputs.variant === "accent") {
-                    $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                    $t.push(15, 16);
                     if (!$renderInputs.pressed) {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(22, 21);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(20, 21);
                     }
                     else {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(19, 18);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(17, 18);
                     }
                 }
                 else if ($renderInputs.variant === "scrim") {
-                    $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                    $t.push(15, 16);
                     if (!$renderInputs.pressed) {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(22, 21);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(20, 21);
                     }
                     else {
                         if (!$renderInputs.hovered && !$renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(19, 18);
                         else if ($renderInputs.hovered || $renderInputs.focusVisible)
-                            $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                            $t.push(17, 18);
                     }
                 }
                 else if ($renderInputs.variant === "transparent")
-                    $t.push(..."bg-transparent text-foreground border-transparent shadow-none".split(" "));
+                    $t.push(11, 12, 13, 14);
                 if ($renderInputs.focusVisible)
-                    $t.push(..."forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                    $t.push(29, 30, 31, 32, 33);
             }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
         };
         return this.#view = {
             root: this,

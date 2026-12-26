@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
-import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { prevProp, readBool, readCallback, readEnum, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
@@ -105,6 +105,8 @@ export interface ShadcnTabsListHandle extends ShadcnTabsListProjection {
     focusPrev(): ActionDispatch<void>;
     focusSelected(): ActionDispatch<void>;
 }
+const $tokens = ["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none", "inline-flex", "w-fit", "justify-center", "p-[3px]", "rounded-2xl", "rounded-full", "rounded-[var(--pui-radius-4xl)]", "rounded-lg", "p-1", "h-10", "h-8", "h-9", "gap-1", "bg-muted", "h-fit", "flex-col"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 6, 12, 10, 10, 10, 10, 12, 3, 3, 3, 7, 11, 3, 15];
 type ShadcnTabsListView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -396,48 +398,51 @@ class ShadcnTabsList extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = tabsListResolvedStyle($renderInputs.styleProfile, $ctx_2());
-            const $t: string[] = [];
+            const $t: number[] = [];
             if ($renderInputs.appearance === "default") {
-                $t.push(..."inline-flex w-fit items-center justify-center p-[3px] text-muted-foreground".split(" "));
+                $t.push(15, 16, 5, 17, 18, 13);
                 if ($s === "vega" || $s === "nova" || $s === "mira" || $s === "new-york-v4")
-                    $t.push("rounded-lg");
+                    $t.push(22);
                 else if ($s === "maia")
-                    $t.push("rounded-[var(--pui-radius-4xl)]");
+                    $t.push(21);
                 else if ($s === "lyra")
-                    $t.push("rounded-none");
+                    $t.push(10);
                 else if ($s === "luma")
-                    $t.push("rounded-full");
+                    $t.push(20);
                 else if ($s === "rhea")
-                    $t.push("rounded-2xl");
+                    $t.push(19);
                 if ($s === "luma" || $s === "sera")
-                    $t.push("p-1");
+                    $t.push(23);
                 if (orientation === "horizontal") {
                     if ($s === "vega" || $s === "maia" || $s === "luma" || $s === "new-york-v4")
-                        $t.push("h-9");
+                        $t.push(26);
                     else if ($s === "nova" || $s === "lyra" || $s === "mira" || $s === "rhea")
-                        $t.push("h-8");
+                        $t.push(25);
                     else if ($s === "sera")
-                        $t.push("h-10");
+                        $t.push(24);
                 }
                 else if (orientation === "vertical") {
                     if ($s === "maia" || $s === "luma")
-                        $t.push("rounded-2xl");
+                        $t.push(19);
                     else if ($s === "rhea")
-                        $t.push("p-1");
+                        $t.push(23);
                 }
                 if ($renderInputs.variant === "default")
-                    $t.push("bg-muted");
+                    $t.push(28);
                 else if ($renderInputs.variant === "line") {
-                    $t.push("gap-1", "bg-transparent");
+                    $t.push(27, 11);
                     if ($s !== "sera")
-                        $t.push("rounded-none");
+                        $t.push(10);
                 }
                 if (orientation === "vertical")
-                    $t.push("h-fit", "flex-col");
+                    $t.push(29, 30);
             }
             else if ($renderInputs.appearance === "underline")
-                $t.push(..."flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+                $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
