@@ -17,7 +17,7 @@ export function handleKindOf(host: ProducerHost, type: ts.Type): string | undefi
   return propType?.isStringLiteral() ? propType.value : undefined;
 }
 
-export function internType(host: ProducerHost, key: string, create: () => IR.DataType): IR.DataRef {
+function internType(host: ProducerHost, key: string, create: () => IR.DataType): IR.DataRef {
   const existing = host.typeKeys.get(key);
   if (existing) return existing;
   const ref: IR.DataRef = `data:${host.types.length}`;
@@ -26,26 +26,40 @@ export function internType(host: ProducerHost, key: string, create: () => IR.Dat
   return ref;
 }
 
+// Field names, discriminants and tag values may contain any separator. Prefix each
+// component with its UTF-16 length so tuple boundaries are unambiguous.
+const keyPart = (value: string) => `${value.length}:${value}`;
+
 export function internRecord(
   host: ProducerHost,
   fields: readonly IR.DataField[],
   source: IR.SourceSpan
 ): IR.DataRef {
-  return internType(host, `rec:${fields.map((f) => `${f.name}:${f.type}`).join(',')}`, () => ({
-    kind: 'record',
-    fields,
-    source,
-  }));
+  let key = 'rec:';
+  for (const field of fields) key += keyPart(field.name) + keyPart(field.type);
+  return internType(host, key, () => ({ kind: 'record', fields, source }));
 }
 
-export function internParts(
+export function internTagged(
   host: ProducerHost,
+  discriminant: string,
+  cases: readonly IR.TaggedCase[],
+  source: IR.SourceSpan
+): IR.DataRef {
+  let key = `tag:${keyPart(discriminant)}`;
+  for (const arm of cases) key += keyPart(arm.tag) + keyPart(arm.payload);
+  return internType(host, key, () => ({ kind: 'tagged', discriminant, cases, source }));
+}
+
+export function internPart(
+  host: ProducerHost,
+  kind: 'part' | 'parts',
   family: string,
   role: string,
   at: ts.Node
 ): IR.DataRef {
-  return internType(host, `parts:${family}:${role}`, () => ({
-    kind: 'parts',
+  return internType(host, `${kind}:${keyPart(family)}${keyPart(role)}`, () => ({
+    kind,
     family,
     role,
     source: host.spanOf(at),
@@ -97,11 +111,12 @@ export function lowerType(
   type: ts.Type,
   node: ts.Node,
   widen = false,
-  active = new Set<ts.Type>()
+  active?: Set<ts.Type>
 ): IR.ValueType {
   const ch = host.checker,
     sp = () => host.spanOf(node);
   const guardCycle = <T>(fn: () => T): T => {
+    active ??= new Set<ts.Type>();
     if (active.has(type))
       fail('producer/recursive-data', node, `Recursive data type ${ch.typeToString(type)}.`);
     active.add(type);
@@ -172,38 +187,30 @@ export function lowerType(
       }
     }
     if (type.types.every((p) => p.flags & (TF.Object | TF.Intersection) && !isAuthHandle(p, ch))) {
-      const disc = ch
-        .getPropertiesOfType(type.types[0]!)
-        .map((p) => p.name)
-        .find((nm) => {
-          const tags = new Set<string>();
-          return type.types.every((arm) => {
-            const p = arm.getProperty(nm),
-              pt = p && ch.getTypeOfSymbolAtLocation(p, node);
-            if (!pt?.isStringLiteral() || tags.has(pt.value)) return false;
-            tags.add(pt.value);
-            return true;
-          });
+      const tags = new Set<string>();
+      const disc = ch.getPropertiesOfType(type.types[0]!).find(({ name }) => {
+        tags.clear();
+        return type.types.every((arm) => {
+          const p = arm.getProperty(name),
+            pt = p && ch.getTypeOfSymbolAtLocation(p, node);
+          if (!pt?.isStringLiteral() || tags.has(pt.value)) return false;
+          tags.add(pt.value);
+          return true;
         });
+      })?.name;
       if (disc) {
         return guardCycle(() => {
-          const cases = type.types
-            .map((arm) => {
-              const tag = (
-                ch.getTypeOfSymbolAtLocation(arm.getProperty(disc)!, node) as ts.StringLiteralType
-              ).value;
-              return {
-                tag,
-                payload: internRecord(host, lowerObjectFields(host, arm, node, disc, active), sp()),
-                source: sp(),
-              };
-            })
-            .sort((a, b) => (a.tag < b.tag ? -1 : 1));
-          return internType(
-            host,
-            `tag:${disc}:${cases.map((c) => `${c.tag}=${c.payload}`).join('|')}`,
-            () => ({ kind: 'tagged', discriminant: disc, cases, source: sp() })
-          );
+          // A successful candidate inserted one distinct tag per arm, in checked union order.
+          const cases = Array.from(tags, (tag, i) => ({
+            tag,
+            payload: internRecord(
+              host,
+              lowerObjectFields(host, type.types[i]!, node, disc, active),
+              sp()
+            ),
+            source: sp(),
+          })).sort((a, b) => (a.tag < b.tag ? -1 : 1));
+          return internTagged(host, disc, cases, sp());
         });
       }
     }
@@ -280,15 +287,15 @@ export function externOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Extern
         source,
       }));
       const errPayload = internRecord(host, [{ name: 'error', type: errLit, source }], source);
-      const resType = internType(host, `tag:kind:err=${errPayload}|ok=${okPayload}`, () => ({
-        kind: 'tagged',
-        discriminant: 'kind',
-        cases: [
+      const resType = internTagged(
+        host,
+        'kind',
+        [
           { tag: 'err', payload: errPayload, source },
           { tag: 'ok', payload: okPayload, source },
         ],
-        source,
-      }));
+        source
+      );
       return {
         intrinsic: 'delay',
         binding: { id: `ext:${host.externs.length}`, name: 'delay', type: resType, source },
