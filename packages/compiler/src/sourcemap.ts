@@ -93,16 +93,18 @@ const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
 /** Encode a signed integer as a Base64 VLQ string per Source Map v3. */
 export function encodeVlq(value: number): string {
   if (!Number.isSafeInteger(value)) throw new RangeError(`VLQ requires a safe integer: ${value}`);
-  const mag = value < 0 ? -BigInt(value) : BigInt(value);
-  let vlq = (mag << 1n) | (value < 0 ? 1n : 0n);
+  // Take the sign and four low bits first. Doubling the whole magnitude could
+  // lose precision at the safe-integer limit. Only shift individual digits.
+  let magnitude = Math.abs(value);
+  let digit = ((magnitude & 15) << 1) | (value < 0 ? 1 : 0);
+  magnitude = Math.floor(magnitude / 16);
   let out = '';
-  do {
-    let digit = Number(vlq & 0x1fn);
-    vlq >>= 5n;
-    if (vlq > 0n) digit |= 0x20;
-    out += BASE64[digit]!;
-  } while (vlq > 0n);
-  return out;
+  while (magnitude) {
+    out += BASE64[digit | 32]!;
+    digit = magnitude & 31;
+    magnitude = Math.floor(magnitude / 32);
+  }
+  return out + BASE64[digit]!;
 }
 
 /** Decode one signed Base64 VLQ integer starting at `start`. */
@@ -184,10 +186,13 @@ export function findSpanSourceFile(
   name: string | undefined
 ): ts.SourceFile | undefined {
   if (!name) return undefined;
-  const matches = program
-    .getSourceFiles()
-    .filter((file) => canonicalSpanFileName(file.fileName, currentDirectory) === name);
-  return matches.length === 1 ? matches[0] : undefined;
+  let match: ts.SourceFile | undefined;
+  for (const file of program.getSourceFiles()) {
+    if (canonicalSpanFileName(file.fileName, currentDirectory) !== name) continue;
+    if (match) return undefined;
+    match = file;
+  }
+  return match;
 }
 
 /**
@@ -198,18 +203,16 @@ export function sourceTextsFromProgram(
   program: ts.Program,
   currentDirectory = program.getCurrentDirectory()
 ): ReadonlyMap<string, string> {
-  const buckets = new Map<string, string[]>();
+  const buckets = new Map<string, string | undefined>();
   for (const sf of program.getSourceFiles()) {
     if (sf.isDeclarationFile) continue;
     const key = canonicalSpanFileName(sf.fileName, currentDirectory);
-    let list = buckets.get(key);
-    if (!list) buckets.set(key, (list = []));
-    list.push(sf.text);
+    buckets.set(key, buckets.has(key) ? undefined : sf.text);
   }
   const map = new Map<string, string>();
   for (const key of [...buckets.keys()].sort(compareCanonical)) {
-    const texts = buckets.get(key)!;
-    if (texts.length === 1) map.set(key, texts[0]!);
+    const text = buckets.get(key);
+    if (text !== undefined) map.set(key, text);
   }
   return map;
 }
@@ -234,30 +237,27 @@ export function buildEmittedArtifact(
   marks: readonly GeneratedSpanMark[],
   options: SourceMapEmitOptions = {}
 ): EmittedArtifact {
-  const indexed = marks.map((mark, order) => ({ mark, order }));
-  indexed.sort(
-    (a, b) =>
-      a.mark.generatedLine - b.mark.generatedLine ||
-      a.mark.generatedColumn - b.mark.generatedColumn ||
-      a.order - b.order
-  );
-
-  // Deduplicate identical generated positions, preferring the most specific (narrowest) span.
-  const deduped: GeneratedSpanMark[] = [];
-  for (const { mark } of indexed) {
-    const prev = deduped.at(-1);
+  // Stable sort retains printer order for coincident marks. Compact the private
+  // copy in place, preferring the last of equally narrow spans.
+  const deduped = marks
+    .slice()
+    .sort((a, b) => a.generatedLine - b.generatedLine || a.generatedColumn - b.generatedColumn);
+  let count = 0;
+  for (const mark of deduped) {
+    const prev = deduped[count - 1];
     if (
       prev &&
       prev.generatedLine === mark.generatedLine &&
       prev.generatedColumn === mark.generatedColumn
     ) {
       if (spanWidth(mark.source) <= spanWidth(prev.source)) {
-        deduped[deduped.length - 1] = mark;
+        deduped[count - 1] = mark;
       }
       continue;
     }
-    deduped.push(mark);
+    deduped[count++] = mark;
   }
+  deduped.length = count;
 
   const sourceSet = new Set<string>();
   const nameSet = new Set<string>();
@@ -285,7 +285,7 @@ export function buildEmittedArtifact(
   }
 
   const generatedLineCount = computeLineStarts(code).length;
-  const lineBuckets: string[][] = Array.from({ length: generatedLineCount }, () => []);
+  const mappings = new Array<string>(generatedLineCount);
   const origins: SourceOriginEntry[] = [];
 
   let prevSourceIndex = 0;
@@ -322,7 +322,8 @@ export function buildEmittedArtifact(
       segment += encodeVlq(nameIndex - prevNameIndex);
       prevNameIndex = nameIndex;
     }
-    lineBuckets[mark.generatedLine]!.push(segment);
+    const line = mappings[mark.generatedLine];
+    mappings[mark.generatedLine] = line ? `${line},${segment}` : segment;
 
     origins.push({
       generatedLine: mark.generatedLine + 1,
@@ -342,7 +343,7 @@ export function buildEmittedArtifact(
     sources,
     ...(hasAnyContent ? { sourcesContent } : {}),
     names,
-    mappings: lineBuckets.map((segments) => segments.join(',')).join(';'),
+    mappings: mappings.join(';'),
   };
   return { code, sourceMap, origins };
 }
@@ -402,6 +403,20 @@ export function decodeSourceMapV3(map: SourceMapV3): readonly DecodedMapping[] {
   return out;
 }
 
+function precedingOnLine<T extends Pick<GeneratedSpanMark, 'generatedLine' | 'generatedColumn'>>(
+  entries: readonly T[],
+  line: number,
+  column: number
+): T | undefined {
+  let best: T | undefined;
+  for (const entry of entries) {
+    if (entry.generatedLine !== line) continue;
+    if (entry.generatedColumn <= column) best = entry;
+    else break;
+  }
+  return best;
+}
+
 /**
  * Resolve a 1-based `(generatedLine, generatedColumn)` in generated output back
  * to its authored source position via a Source Map v3.
@@ -411,13 +426,7 @@ export function resolveSourceMapPosition(
   generatedLine: number,
   generatedColumn = 1
 ): ResolvedSourcePosition | undefined {
-  const decoded = decodeSourceMapV3(map);
-  const onLine = decoded.filter((entry) => entry.generatedLine === generatedLine);
-  let best: DecodedMapping | undefined;
-  for (const entry of onLine) {
-    if (entry.generatedColumn <= generatedColumn) best = entry;
-    else break;
-  }
+  const best = precedingOnLine(decodeSourceMapV3(map), generatedLine, generatedColumn);
   if (!best) return undefined;
   return {
     source: best.source,
@@ -436,11 +445,5 @@ export function resolveOriginPosition(
   generatedLine: number,
   generatedColumn = 1
 ): SourceOriginEntry | undefined {
-  const onLine = origins.filter((entry) => entry.generatedLine === generatedLine);
-  let best: SourceOriginEntry | undefined;
-  for (const entry of onLine) {
-    if (entry.generatedColumn <= generatedColumn) best = entry;
-    else break;
-  }
-  return best;
+  return precedingOnLine(origins, generatedLine, generatedColumn);
 }
