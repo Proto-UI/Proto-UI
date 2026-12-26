@@ -1,13 +1,11 @@
-import { definePrototype } from '@proto.ui/core';
-import { asComboboxEmpty } from '@proto.ui/prototypes-base/combobox';
-import type { ComboboxEmptyProps, ComboboxEmptyExposes } from './types';
-import { setupSearchEmptyPaint } from './visual';
-export default definePrototype<ComboboxEmptyProps, ComboboxEmptyExposes>({
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asComboboxEmpty } from '@proto.ui/prototypes-base/combobox/empty/proto';
+import { setupSearchEmptyPaint } from './visual04';
+export default definePrototype({
   name: 'shadcn-combobox-empty',
-  modules: asComboboxEmpty.modules,
   setup(def) {
-    const behavior = asComboboxEmpty();
-    setupSearchEmptyPaint(def, behavior.getState!('visible')!);
-    return behavior.render;
+    const { visible } = asComboboxEmpty();
+    setupSearchEmptyPaint(def, visible);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
+import { createSearchFamily } from '../src/search-primitives/family';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
   asComboboxChip,
@@ -101,6 +102,36 @@ afterEach(async () => {
   for (const root of roots) root.remove();
   roots.clear();
   await flush();
+});
+
+it('keeps independently created Combobox families isolated and their leaf hooks usable', async () => {
+  const family = createSearchFamily('custom-picker', 'combobox');
+  const other = createSearchFamily('custom-picker', 'combobox');
+  expect(other.family).not.toBe(family.family);
+  expect(other.context).not.toBe(family.context);
+  expect(other.triggerHook).not.toBe(family.triggerHook);
+  const trigger = definePrototype({
+    name: 'custom-picker-opener',
+    setup: () => family.triggerHook().render,
+  });
+  for (const proto of [family.root, family.input, family.content, family.empty, trigger])
+    adapt(proto);
+  const root = document.createElement(family.root.name) as PublicElement;
+  const input = document.createElement(family.input.name);
+  const opener = document.createElement(trigger.name);
+  const content = document.createElement(family.content.name);
+  const empty = document.createElement(family.empty.name) as PublicElement;
+  content.append(empty);
+  root.append(input, opener, content);
+  roots.add(root);
+  document.body.append(root);
+  await flush();
+  opener.click();
+  await flush();
+  expect(root.getExposes().open.get()).toBe(true);
+  expect(empty.getExposes().visible.get()).toBe(true);
+  expect(opener.getAttribute('aria-expanded')).toBe('true');
+  expect(document.activeElement).toBe(input.querySelector('input'));
 });
 
 describe('Base Combobox accessible grouping (P-BASE-COMBOBOX-GROUPING)', () => {
@@ -236,6 +267,51 @@ describe('Base Combobox accessible grouping (P-BASE-COMBOBOX-GROUPING)', () => {
 });
 
 describe('Base Combobox multi-value and chips (P-BASE-COMBOBOX-MULTI-VALUE)', () => {
+  it('keeps the owner snapshot and input focus through rejected and accepted chip removals', async () => {
+    const root = part('root', { multiple: true, values: ['apple'], a11yLabel: 'Fruit' });
+    const input = part('input');
+    const chips = part('chips');
+    const chip = part('chip', { value: 'apple' });
+    const remove = part('chip-remove', { a11yLabel: 'Remove Apple' });
+    const events: ComboboxValuesChangeDetail[] = [];
+    root.addEventListener('valuesChange', (event) => {
+      events.push((event as CustomEvent<ComboboxValuesChangeDetail>).detail);
+    });
+    chip.append('Apple', remove);
+    chips.append(chip);
+    root.append(chips, input, part('content'));
+    roots.add(root);
+    document.body.append(root);
+    await flush();
+    const count = chips.getExposes().count;
+    const selected = chip.getExposes().selected;
+    expect(chips.getAttribute('aria-label')).toBe('Fruit');
+    expect(chip.getExposes().remove()).toBe(true);
+    await flush();
+    expect(events).toEqual([{ action: 'remove', value: 'apple', values: [], reason: 'chip' }]);
+    expect(count.get()).toBe(1);
+    expect(selected.get()).toBe(true);
+    expect(document.activeElement).toBe(input.querySelector('input'));
+
+    setElementProps(root, { multiple: true, values: ['apple'], readOnly: true });
+    await flush();
+    expect(remove.getExposes().disabled.get()).toBe(true);
+    expect(chip.getExposes().remove()).toBe(false);
+    remove.click();
+    await flush();
+    expect(events).toHaveLength(1);
+
+    setElementProps(root, { multiple: true, values: [], readOnly: false });
+    await flush();
+    expect(chips.getExposes().count).toBe(count);
+    expect(chip.getExposes().selected).toBe(selected);
+    expect(count.get()).toBe(0);
+    expect(selected.get()).toBe(false);
+    expect(remove.getExposes().disabled.get()).toBe(false);
+    expect(chip.getExposes().remove()).toBe(false);
+    expect(events).toHaveLength(1);
+  });
+
   it('supports multiple toggle without closing, aria-multiselectable, Backspace removal, and Chip/ChipRemove focus return', async () => {
     const events: ComboboxValuesChangeDetail[] = [];
     const root = part('root', {

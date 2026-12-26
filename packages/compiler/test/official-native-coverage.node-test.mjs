@@ -22,7 +22,22 @@ const checkboxGroupParts = ['base/checkbox-group/all', 'base/checkbox-group/item
 const numberFieldSteps = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
   (library) => [`${library}/number-field/decrement`, `${library}/number-field/increment`]
 );
+const searchButtons = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
+  (library) => [
+    `${library}/autocomplete/trigger`,
+    `${library}/combobox/trigger`,
+    `${library}/combobox/chip-remove`,
+  ]
+);
+const searchChips = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+  (library) => `${library}/combobox/chips`
+);
 const both = [
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/autocomplete/empty`,
+    `${library}/combobox/empty`,
+    `${library}/command/empty`,
+  ]),
   'liquid-glass/fieldset/rows',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/field/error`,
@@ -94,6 +109,7 @@ const both = [
 ];
 const gpui = [
   ...both,
+  ...searchChips,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/slider/label`,
     `${library}/slider/indicator`,
@@ -183,7 +199,9 @@ const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: [
+      'liquid-glass/autocomplete/trigger motion',
       'liquid-glass/button/button motion',
+      'liquid-glass/combobox/trigger motion',
       'liquid-glass/dropdown/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/slider/thumb motion',
@@ -197,6 +215,7 @@ const targets = {
     rejects: {
       'host-lowering': [
         ...checkboxGroupParts,
+        ...searchButtons,
         ...dialogCommands,
         ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -245,7 +264,9 @@ const targets = {
         ),
       }),
     warns: [
+      'liquid-glass/autocomplete/trigger motion',
       'liquid-glass/button/button motion',
+      'liquid-glass/combobox/trigger motion',
       'liquid-glass/dropdown/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/slider/thumb motion',
@@ -258,6 +279,7 @@ const targets = {
     rejects: {
       'host-lowering': [
         ...checkboxGroupParts,
+        ...searchButtons,
         ...dialogCommands,
         ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -321,6 +343,8 @@ const targets = {
     rejects: {
       'host-lowering': [
         ...checkboxGroupParts,
+        ...searchButtons,
+        ...searchChips,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
@@ -638,7 +662,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 524;
+const partCount = 559;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
