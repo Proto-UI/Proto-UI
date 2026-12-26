@@ -150,12 +150,20 @@ export class TouchLight {
 
 type GlassFill = Readonly<{ color: string; tinted: boolean }>;
 const glass = new WeakMap<object, GlassFill>();
-const lights = new WeakMap<object, () => void>();
+type ActiveLight = { refresh(): void; unlitColor(): string | undefined };
+const lights = new WeakMap<object, ActiveLight>();
 
 /** Only the root motion that currently paints a light needs changes to the optical fill. */
-export function watchGlassFill(root: object, refresh: () => void): () => void {
-  lights.set(root, refresh);
-  return () => lights.delete(root);
+export function watchGlassFill(root: object, light: ActiveLight): () => void {
+  lights.set(root, light);
+  return () => {
+    if (lights.get(root) === light) lights.delete(root);
+  };
+}
+
+/** A light may lend its own inline colour back for a fresh reading of the cascade. */
+export function unlitForeground(root: HTMLElement, css: CSSStyleDeclaration): string {
+  return lights.get(root)?.unlitColor() ?? css.color;
 }
 
 /** The painter of the glass says which colour its picture has. No CSS property shows it. */
@@ -164,7 +172,7 @@ export function setGlassFill(root: object, fill: GlassFill | null): void {
   if (previous?.color === fill?.color && previous?.tinted === fill?.tinted) return;
   if (fill) glass.set(root, fill);
   else glass.delete(root);
-  lights.get(root)?.();
+  lights.get(root)?.refresh();
 }
 
 /** Levels of a computed colour that can be seen, or null. */
@@ -192,7 +200,8 @@ const MARK = TOUCH_LIGHT_MARK;
 const PAINT = '--proto-ui-touch-light';
 /** Between the fill and the content. The `scale` of the root makes it the frame of this layer. */
 const RULE = `[${MARK}]::after{content:"";position:absolute;inset:0;z-index:-1;box-sizing:border-box;padding:1px;border-radius:inherit;background:var(${PAINT});pointer-events:none}`;
-const sheets = new WeakMap<object, CSSStyleSheet>();
+// Constructed sheets belong to their document. A shadow root can move to another one.
+const sheets = new WeakMap<Document, CSSStyleSheet>();
 
 /** Shows this paint on the root, or takes it away. */
 export function showTouchLight(root: HTMLElement | SVGElement, paint: string | null): void {
@@ -201,14 +210,16 @@ export function showTouchLight(root: HTMLElement | SVGElement, paint: string | n
     root.style.removeProperty(PAINT);
     return;
   }
-  const Sheet = (root.ownerDocument.defaultView as (Window & typeof globalThis) | null)
-    ?.CSSStyleSheet;
-  const scope = root.getRootNode() as Partial<DocumentOrShadowRoot> & object;
+  const doc = root.ownerDocument;
+  const Sheet = doc.defaultView?.CSSStyleSheet;
+  // A disconnected element may have neither a document nor a shadow root as its tree root.
+  const scope = root.getRootNode() as Node & Partial<DocumentOrShadowRoot>;
   if (!Sheet?.prototype.replaceSync || !scope.adoptedStyleSheets) return;
-  let sheet = sheets.get(scope);
+  let sheet = sheets.get(doc);
   if (!sheet) {
-    sheets.set(scope, (sheet = new Sheet()));
+    sheet = new Sheet();
     sheet.replaceSync(RULE);
+    sheets.set(doc, sheet);
   }
   if (!scope.adoptedStyleSheets.includes(sheet))
     scope.adoptedStyleSheets = [...scope.adoptedStyleSheets, sheet];

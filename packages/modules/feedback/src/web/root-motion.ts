@@ -113,6 +113,7 @@ export class RootMotion {
   /** Place of the spot in layout px, kept while the light fades. */
   #spot: Point = { x: 0, y: 0 };
   #label = '';
+  #colorPriority = '';
   readonly #baseline = new Map<Owned, string>();
   readonly #written = new Map<Owned, string>();
   /** The element's own translate, and the translation inside its own transform, in px. */
@@ -534,7 +535,7 @@ export class RootMotion {
     }
     const scheme = this.#window?.matchMedia?.('(prefers-color-scheme: dark)');
     scheme?.addEventListener?.('change', refresh);
-    const stop = watchGlassFill(root, refresh);
+    const stop = watchGlassFill(root, { refresh, unlitColor: () => this.#unlitColor() });
     this.#stopLight = () => {
       observer.disconnect();
       this.#colors = undefined;
@@ -550,6 +551,7 @@ export class RootMotion {
       if (!this.#stopLight) this.#watchLight();
       this.#giveBackColor();
       const root = this.#root!;
+      this.#colorPriority = root.style.getPropertyPriority('color');
       const css = this.#window?.getComputedStyle?.(root);
       this.#label = css?.color ?? '';
       this.#glow.look = readTouchLook(root, css?.backgroundColor ?? '', this.#dark(css));
@@ -588,10 +590,34 @@ export class RootMotion {
     this.#giveBackColor();
   }
 
-  #giveBackColor(): void {
+  #suspendColor(): string | undefined {
     const written = this.#written.get('color');
-    if (written !== undefined && this.#root!.style.getPropertyValue('color') === written)
-      this.#put('color', this.#baseline.get('color') ?? '');
+    const style = this.#root!.style;
+    if (
+      written === undefined ||
+      style.getPropertyValue('color') !== written ||
+      style.getPropertyPriority('color')
+    )
+      return;
+    const before = this.#baseline.get('color');
+    if (before) style.setProperty('color', before, this.#colorPriority);
+    else style.removeProperty('color');
+    return written;
+  }
+
+  #unlitColor(): string | undefined {
+    const written = this.#suspendColor();
+    if (written === undefined) return;
+    try {
+      // A theme or class change may precede delivery of the mutation observer.
+      return this.#window?.getComputedStyle(this.#root!).color;
+    } finally {
+      this.#put('color', written);
+    }
+  }
+
+  #giveBackColor(): void {
+    this.#suspendColor();
     this.#written.delete('color');
     this.#baseline.delete('color');
   }
