@@ -314,12 +314,25 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
     height: auto;
     margin: 0;
     padding: 0.3125rem 0.875rem;
+    border: 1px solid color-mix(in srgb, var(--color-foreground, #171717) 10%, transparent);
     border-radius: 9999px;
     font-size: 0.8125rem;
     line-height: 1.25rem;
     font-weight: 500;
     white-space: nowrap;
-    box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
+    color: var(--color-foreground, var(--foreground, #171717));
+    background-color: color-mix(in srgb, var(--color-background, var(--background, #ffffff)) 58%, transparent);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-background, var(--background, #ffffff)) 65%, transparent) 0%,
+      color-mix(in srgb, var(--color-background, var(--background, #ffffff)) 15%, transparent) 100%
+    );
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    box-shadow:
+      0 4px 14px rgb(0 0 0 / 10%),
+      0 1px 3px rgb(0 0 0 / 6%),
+      inset 0 1px 0 rgb(255 255 255 / 55%);
     pointer-events: auto;
   }
   [data-code-scroll-ready] [data-code-scroll-viewport] .proto-previewer__code {
