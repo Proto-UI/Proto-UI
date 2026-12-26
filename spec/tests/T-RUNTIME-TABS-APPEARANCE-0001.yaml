@@ -151,7 +151,7 @@ implementations:
     kind: adapter-test
     status: passing
     required: true
-    path: apps/www/src/components/PrototypePreviewer/projected-previewer-shell.integration.test.ts
+    path: apps/www/src/components/PrototypePreviewer/orthodox-previewer-shell.integration.test.ts
     consumesCases:
       - T-RUNTIME-TABS-APPEARANCE-0001-CASE-BASE-INHERITANCE
       - T-RUNTIME-TABS-APPEARANCE-0001-CASE-GENERATION-FOCUS

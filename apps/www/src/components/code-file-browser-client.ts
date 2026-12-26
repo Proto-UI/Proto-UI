@@ -1,6 +1,6 @@
 import { enhanceCodeExampleTree } from './code-example-tree';
 import { refreshCodePanel } from './PrototypePreviewer/code-panel-client';
-import { enhanceCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
+import { enhanceVisibleCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
 import { ensurePreviewWcRegistered } from './PrototypePreviewer/wc-registry';
 
 const nativeRevealOwners = new WeakSet<HTMLElement>();
@@ -152,7 +152,7 @@ export function initCodeFileBrowsers(scope: ParentNode = document): void {
     '[data-code-file-browser] [data-code-files]'
   )) {
     installNativeFileReveal(files);
-    void enhanceCodeScrollArea(files).catch((error) => {
+    void enhanceVisibleCodeScrollArea(files).catch((error) => {
       console.error(
         '[CodeFileBrowser] ScrollArea unavailable; retaining native file scrolling.',
         error

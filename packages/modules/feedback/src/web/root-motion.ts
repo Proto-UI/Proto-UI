@@ -64,6 +64,7 @@ function pans(element: Element, axis: 'x' | 'y', way: number): boolean {
 }
 const share = (value = 0) => (value > 0 ? Math.min(1, value) : 0);
 const short = (value: number) => Math.round(value * 1e5) / 1e5;
+const pulled = new WeakSet<Element>();
 
 /**
  * Moves the painted size of one root with a spring, pulls it towards the pointer that holds it and
@@ -79,6 +80,11 @@ const short = (value: number) => Math.round(value * 1e5) / 1e5;
  * The inputs of the part decide when it is held.
  */
 export class RootMotion {
+  /** 仅标记触点造成的形变，直到回弹结束。光斑可能先于回弹消退。 */
+  static isPulled(root: Element): boolean {
+    return pulled.has(root);
+  }
+
   // ES2020 对每个原生私有字段生成独立的 WeakMap。将状态留在闭包里，帧内直接读写局部变量。
   readonly #motion = createMotion(this);
 
@@ -543,6 +549,8 @@ function createMotion(owner: RootMotion) {
         `${shift(ownX, (1 - across) * x + dx)} ${shift(ownY, (1 - down) * y + dy)}`
       );
     }
+    if (element && activeContact && pullStrength > 0 && placement.translate === 'none')
+      pulled.add(element);
     if (lit && element) shine(changed);
   }
 
@@ -684,6 +692,7 @@ function createMotion(owner: RootMotion) {
   }
 
   function restore(): void {
+    if (element) pulled.delete(element);
     for (const [name, { baseline, written }] of applied)
       if (element!.style.getPropertyValue(name) === written) put(name, baseline);
     applied.clear();

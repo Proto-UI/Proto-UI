@@ -17,6 +17,7 @@ import {
   assign,
   callIfSet,
   either,
+  elementClass,
   field,
   leave,
   memberIfSet,
@@ -26,17 +27,32 @@ import {
   optionalThunk,
   priv,
   stmt,
-  typeRef,
   voidType,
 } from './ast.ts';
-import { NATIVE_CONTROL_INPUTS, type WcHostState, publishProvider, refuseWc } from './state.ts';
+import {
+  NATIVE_CONTROL_INPUTS,
+  type WcHostState,
+  type WcInputRecord,
+  publishProvider,
+  refuseWc,
+} from './state.ts';
 import { buildContextAndAnatomyFields } from './context-and-anatomy.ts';
 import { hoistRenderInputs, lowerDomView } from './dom-tree.ts';
 import { buildElementLifecycle } from './lifecycle.ts';
 
 type WcModuleParams = Parameters<LocalHost['module']>;
 
-function buildInputEffects(state: WcHostState, schedules: boolean) {
+interface PreparedInput extends WcInputRecord {
+  readonly native: boolean;
+  readonly property: ts.PropertyName;
+  readonly literal: ts.StringLiteral;
+  readonly effects: readonly ts.Statement[];
+}
+
+// Writes and withdrawals use the same ordered effects. Prepare their nodes once,
+// before the context fields decide which providers need publishing.
+function prepareInputs(state: WcHostState, schedules: boolean): PreparedInput[] {
+  if (!state.inputs.length) return [];
   const {
     syncs,
     syncAfterInputs,
@@ -49,43 +65,58 @@ function buildInputEffects(state: WcHostState, schedules: boolean) {
     inputObserver,
     publishers,
   } = state;
-  return (name: string): ts.Statement[] => [
-    ...(syncs.length && !syncAfterInputs ? [stmt(callIfSet(synchronizer))] : []),
-    ...(windowResets.length && name === 'renderItem'
-      ? [stmt(memberIfSet(opened, 'resetWindow'))]
-      : []),
-    ...(liveViewPublishes.length && name !== 'styleProjection' && name !== 'renderItem'
-      ? [stmt(memberIfSet(opened, 'publishView'))]
-      : []),
-    ...(schedules ? [stmt(callIfSet(scheduler))] : []),
-    ...(inputProviders.get(name) ?? []).map((at) => publishProvider(state, at)),
-    ...(inputObserver &&
-    name !== 'styleProjection' &&
-    name !== 'preferenceSource' &&
-    name !== 'materialProvider' &&
-    name !== 'instanceAssociations' &&
-    name !== 'puiTriggerParent' &&
-    name !== 'renderItem'
-      ? [stmt(memberIfSet(opened, 'observe'))]
-      : []),
-    ...(publishers.has(name) ? [stmt(memberIfSet(opened, publishers.get(name)![0]))] : []),
-  ];
+  const sync = syncs.length && !syncAfterInputs ? stmt(callIfSet(synchronizer)) : undefined;
+  const publishView = liveViewPublishes.length
+    ? stmt(memberIfSet(opened, 'publishView'))
+    : undefined;
+  const invalidate = schedules ? stmt(callIfSet(scheduler)) : undefined;
+  const observe = inputObserver ? stmt(memberIfSet(opened, 'observe')) : undefined;
+  return state.inputs.map(({ name, type, field, setField }) => {
+    const effects: ts.Statement[] = [];
+    if (sync) effects.push(sync);
+    if (windowResets.length && name === 'renderItem')
+      effects.push(stmt(memberIfSet(opened, 'resetWindow')));
+    if (publishView && name !== 'styleProjection' && name !== 'renderItem')
+      effects.push(publishView);
+    if (invalidate) effects.push(invalidate);
+    const providers = inputProviders.get(name);
+    if (providers) for (const at of providers) effects.push(publishProvider(state, at));
+    if (
+      observe &&
+      name !== 'styleProjection' &&
+      name !== 'preferenceSource' &&
+      name !== 'materialProvider' &&
+      name !== 'instanceAssociations' &&
+      name !== 'puiTriggerParent' &&
+      name !== 'renderItem'
+    )
+      effects.push(observe);
+    const publisher = publishers.get(name);
+    if (publisher) effects.push(stmt(memberIfSet(opened, publisher[0])));
+    return {
+      name,
+      native: NATIVE_CONTROL_INPUTS.has(name),
+      property: propertyName(name),
+      literal: f.createStringLiteral(name),
+      type: optional(type),
+      field,
+      setField,
+      effects,
+    };
+  });
 }
 
-function buildSetProps(
-  state: WcHostState,
-  inputEffects: (name: string) => ts.Statement[]
-): ts.ClassElement[] {
-  const { inputs, names } = state;
-  const nextPropsName = inputs.length ? names.take('$nextProps') : '';
+function buildSetProps(state: WcHostState, inputs: readonly PreparedInput[]): ts.ClassElement[] {
+  if (!inputs.length) return [];
+  const nextPropsName = state.names.take('$nextProps');
+  const next = id(nextPropsName);
   const inputRecordType = f.createTypeReferenceNode('Partial', [
     f.createTypeLiteralNode(
-      inputs.map(({ name, type }) =>
-        f.createPropertySignature(undefined, propertyName(name), undefined, optional(type))
+      inputs.map(({ property, type }) =>
+        f.createPropertySignature(undefined, property, undefined, type)
       )
     ),
   ]);
-  if (!inputs.length) return [];
   return [
     f.createMethodDeclaration(
       undefined,
@@ -96,30 +127,26 @@ function buildSetProps(
       [param(nextPropsName, inputRecordType)],
       voidType(),
       block(
-        inputs.flatMap(({ name, type, field: key, setField }) => {
-          const next = id(nextPropsName),
-            present = call(member(id('Object'), 'hasOwn'), [next, f.createStringLiteral(name)]),
-            value = f.createElementAccessExpression(next, f.createStringLiteral(name));
-          return [
-            f.createIfStatement(
-              present,
-              NATIVE_CONTROL_INPUTS.has(name)
-                ? block([
-                    ...(setField ? [assign(priv(setField), f.createTrue())] : []),
-                    assign(priv(key), value),
-                    ...inputEffects(name),
-                  ])
-                : assign(member(f.createThis(), name), f.createAsExpression(value, optional(type))),
-              f.createIfStatement(
-                setField ? priv(setField) : f.createStrictInequality(priv(key), id('undefined')),
-                block([
-                  ...(setField ? [assign(priv(setField), f.createFalse())] : []),
-                  assign(priv(key), id('undefined')),
-                  ...inputEffects(name),
+        inputs.map(({ name, native, literal, type, field: key, setField, effects }) => {
+          const value = f.createElementAccessExpression(next, literal);
+          return f.createIfStatement(
+            call(member(id('Object'), 'hasOwn'), [next, literal]),
+            native
+              ? block([
+                  ...(setField ? [assign(priv(setField), f.createTrue())] : []),
+                  assign(priv(key), value),
+                  ...effects,
                 ])
-              )
-            ),
-          ];
+              : assign(member(f.createThis(), name), f.createAsExpression(value, type)),
+            f.createIfStatement(
+              setField ? priv(setField) : f.createStrictInequality(priv(key), id('undefined')),
+              block([
+                ...(setField ? [assign(priv(setField), f.createFalse())] : []),
+                assign(priv(key), id('undefined')),
+                ...effects,
+              ])
+            )
+          );
         })
       )
     ),
@@ -144,7 +171,6 @@ export function assembleWebComponentModule(
     epoch,
     slotNodes,
     elements,
-    inputs,
     readers,
     anatomyBindings,
     syncs,
@@ -168,106 +194,87 @@ export function assembleWebComponentModule(
     unsubscribeAnatomy,
   } = buildElementLifecycle(state, lowered, scopedBody, rootSlot, handle, lifecycle);
 
-  const inputEffects = buildInputEffects(state, schedules);
-  const setProps = buildSetProps(state, inputEffects);
-  // The effects of the inputs and of the lifecycle settle which providers are published.
+  const inputs = prepareInputs(state, schedules);
+  const setProps = buildSetProps(state, inputs);
   const { fields: contextFields, unpublished } = buildContextAndAnatomyFields(state);
   const { bind, created = [] } = lifecycle ?? {};
   const disconnected = () => f.createLogicalNot(member(f.createThis(), 'isConnected'));
-  const properties = inputs.filter(({ name }) => !NATIVE_CONTROL_INPUTS.has(name));
+  const properties = inputs.filter(({ native }) => !native);
 
   return [
     ...types,
-    f.createClassDeclaration(
-      undefined,
-      localName,
-      undefined,
-      [
-        f.createHeritageClause(ts.SyntaxKind.ExtendsKeyword, [
-          f.createExpressionWithTypeArguments(id('HTMLElement'), undefined),
-        ]),
-      ],
-      [
-        ...(properties.length || unpublished.length
-          ? [
-              f.createConstructorDeclaration(
-                undefined,
-                [],
-                block([
-                  stmt(call(f.createSuper())),
-                  ...unpublished,
-                  ...(properties.length
-                    ? [
-                        stmt(
-                          call(
-                            id(
-                              imports.add(
-                                '@proto.ui/compiler/support/elements',
-                                'upgradeProperties'
-                              )
+    elementClass(localName, [
+      ...(properties.length || unpublished.length
+        ? [
+            f.createConstructorDeclaration(
+              undefined,
+              [],
+              block([
+                stmt(call(f.createSuper())),
+                ...unpublished,
+                ...(properties.length
+                  ? [
+                      stmt(
+                        call(
+                          id(
+                            imports.add('@proto.ui/compiler/support/elements', 'upgradeProperties')
+                          ),
+                          [
+                            f.createThis(),
+                            f.createArrayLiteralExpression(
+                              properties.map(({ literal }) => literal)
                             ),
-                            [
-                              f.createThis(),
-                              f.createArrayLiteralExpression(
-                                properties.map(({ name }) => f.createStringLiteral(name))
-                              ),
-                            ]
-                          )
-                        ),
-                      ]
-                    : []),
+                          ]
+                        )
+                      ),
+                    ]
+                  : []),
+              ])
+            ),
+          ]
+        : []),
+      ...(schedules ? [field('#invalidate', optionalThunk())] : []),
+      ...(reconnectRender ? [field('#rerender', optionalThunk())] : []),
+      ...(syncs.length ? [field('#sync', optionalThunk())] : []),
+      // A projection that shares an input's name reads the projection; writes set the input.
+      ...inputs.flatMap(({ name, native, property, type, field: key, setField, effects }) => [
+        field(key, type),
+        ...(setField ? [field(setField, undefined, f.createFalse())] : []),
+        ...(native
+          ? []
+          : [
+              ...(projected.has(name)
+                ? []
+                : [
+                    f.createGetAccessorDeclaration(
+                      undefined,
+                      property,
+                      [],
+                      type,
+                      block([f.createReturnStatement(priv(key))])
+                    ),
+                  ]),
+              f.createSetAccessorDeclaration(
+                undefined,
+                property,
+                [param('value', type)],
+                block([
+                  ...(setField ? [assign(priv(setField), f.createTrue())] : []),
+                  assign(priv(key), id('value')),
+                  ...effects,
                 ])
               ),
-            ]
-          : []),
-        ...(schedules ? [field('#invalidate', optionalThunk())] : []),
-        ...(reconnectRender ? [field('#rerender', optionalThunk())] : []),
-        ...(syncs.length ? [field('#sync', optionalThunk())] : []),
-        // A projection that shares an input's name reads the projection; writes set the input.
-        ...inputs.flatMap(({ name, type, field: key, setField }) => [
-          field(key, optional(type)),
-          ...(setField
-            ? [
-                field(
-                  setField,
-                  f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
-                  f.createFalse()
-                ),
-              ]
-            : []),
-          ...(NATIVE_CONTROL_INPUTS.has(name)
-            ? []
-            : [
-                ...(projected.has(name)
-                  ? []
-                  : [
-                      f.createGetAccessorDeclaration(
-                        undefined,
-                        propertyName(name),
-                        [],
-                        optional(type),
-                        block([f.createReturnStatement(priv(key))])
-                      ),
-                    ]),
-                f.createSetAccessorDeclaration(
-                  undefined,
-                  propertyName(name),
-                  [param('value', optional(type))],
-                  block([
-                    ...(setField ? [assign(priv(setField), f.createTrue())] : []),
-                    assign(priv(key), id('value')),
-                    ...inputEffects(name),
-                  ])
-                ),
-              ]),
-        ]),
-        ...setProps,
-        field('#root', optional(rootType)),
-        field('#epoch', typeRef('number'), f.createNumericLiteral(0)),
-        ...shell,
-        // One view owns its state. A move keeps both; retirement drops both.
-        ...contextFields,
-        method('connectedCallback', [
+            ]),
+      ]),
+      ...setProps,
+      field('#root', optional(rootType)),
+      field('#epoch', undefined, f.createNumericLiteral(0)),
+      ...shell,
+      // One view owns its state. A move keeps both; retirement drops both.
+      ...contextFields,
+      method(
+        'connectedCallback',
+        [
           // Every connection, a move included, asks its current providers again. A
           // view that binds a root, or an owner that runs creation, settles its own reentry.
           ...(bind ||
@@ -281,8 +288,12 @@ export function assembleWebComponentModule(
                 : [leave(either(disconnected(), mounted))]
               : [leave(either(disconnected(), mounted))]),
           ...connect,
-        ]),
-        method('disconnectedCallback', [
+        ],
+        voidType()
+      ),
+      method(
+        'disconnectedCallback',
+        [
           ...detach,
           variable(root, mounted),
           readers.length || anatomyBindings.length
@@ -305,8 +316,9 @@ export function assembleWebComponentModule(
             ),
             ...retired,
           ]),
-        ]),
-      ]
-    ),
+        ],
+        voidType()
+      ),
+    ]),
   ];
 }

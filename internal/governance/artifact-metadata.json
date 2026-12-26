@@ -860,6 +860,16 @@
       "productLayer": "docs-site",
       "permanentContract": false,
       "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "website-previewer-test-fixture",
+      "paths": ["apps/www/src/components/PrototypePreviewer/previewer-test-fixture.ts"],
+      "behavior": "Builds the preview panel and optional runtime toolbar in happy-dom and reads the active runtime for framework switching, Collapsible, and Select integration tests."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
       "requiresBrowser": true,
       "generatorInput": false,
       "id": "website-root-component-repair-fixtures",

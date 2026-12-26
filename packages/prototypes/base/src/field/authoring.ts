@@ -1,5 +1,8 @@
-import { createContextKey } from '@proto.ui/core';
-import { createAnatomyFamily, type AnatomyFamily } from '@proto.ui/core/authoring';
+import {
+  createContextKey,
+  createAnatomyFamily,
+  type AnatomyFamily,
+} from '@proto.ui/core/authoring';
 
 export const FIELD_FAMILY = createAnatomyFamily('base-field', {
   roles: {
@@ -29,6 +32,19 @@ export const FIELD_FAMILY = createAnatomyFamily('base-field', {
 
 export type FieldFamily = typeof FIELD_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-export const FIELD_CONTEXT = createContextKey<{ disabled: boolean; readOnly: boolean }>(
-  'base-field'
-);
+// 编译器的文本列表对应 string[]，根部件仍按 FieldValidityFlag 校验每个标志。
+export type FieldFeedback = {
+  status: string;
+  invalid: boolean;
+  pending: boolean;
+  dirty: boolean;
+  touched: boolean;
+  filled: boolean;
+  focused: boolean;
+  flags: string[];
+  errors: string[];
+  errorMessage: string;
+  disabled: boolean;
+  readOnly: boolean;
+};
+export const FIELD_CONTEXT = createContextKey<FieldFeedback>('base-field');

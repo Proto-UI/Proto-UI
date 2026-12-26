@@ -1,17 +1,13 @@
-import type {
-  NumberFieldPartProps,
-  NumberFieldStepExposes,
-} from '@proto.ui/prototypes-base/number-field';
-import { definePrototype } from '@proto.ui/core';
-import { asNumberFieldDecrement } from '@proto.ui/prototypes-base/number-field';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asNumberFieldDecrement } from '@proto.ui/prototypes-base/number-field/decrement/proto';
 import { setupNumberFieldStepVisual } from './step-visual';
 
-export default definePrototype<NumberFieldPartProps, NumberFieldStepExposes>({
+const numberFieldDecrement = definePrototype({
   name: 'brutalist-number-field-decrement',
-  modules: asNumberFieldDecrement.modules,
   setup(def) {
     const inherited = asNumberFieldDecrement();
-    setupNumberFieldStepVisual(def, inherited.stateHandles!);
-    return inherited.render;
+    setupNumberFieldStepVisual(def, inherited);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+export default numberFieldDecrement;

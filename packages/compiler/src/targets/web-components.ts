@@ -25,14 +25,12 @@ export type WebComponentsSourceMapOptions = WebComponentsEmitOptions & SourceMap
 function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmitOptions) {
   const unit = analyzeComponent(authored, 'web-components', options.onWarning);
   const spec = nativeButtonLocalBinding(unit);
-  const localButton = spec
-    ? lowerLocalModule(unit, spec.bind, {
-        ...(options.componentName === undefined ? {} : { publicName: options.componentName }),
-        localName: spec.localName,
-        sharedFunctions: options.sharedFunctions,
-      })
-    : undefined;
-  if (localButton) return localButton;
+  if (spec)
+    return lowerLocalModule(unit, spec.bind, {
+      ...(options.componentName === undefined ? {} : { publicName: options.componentName }),
+      localName: spec.localName,
+      sharedFunctions: options.sharedFunctions,
+    });
   const blocker = webComponentsBlocker(unit);
   if (blocker)
     reject(

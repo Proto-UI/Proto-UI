@@ -207,7 +207,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'data-[expanded]:data-[open]:scale-[1]',
     'data-[expanded]:not-[data-disabled]:bg-[#999]',
     'data-[expanded]:not-[data-disabled]:text-primary-foreground',
-    'data-[focus-visible]:bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]',
     'data-[focus-visible]:border-[rgb(82_168_236/80%)]',
     'data-[focus-visible]:data-[invalid]:border-[#953b39]',
     'data-[focus-visible]:data-[invalid]:border-destructive',
