@@ -617,31 +617,84 @@ class TokenStyle extends StatelessWidget {
     final fading =
         motionRoot &&
         (c.dependOnInheritedWidgetOfExactType<_MotionScope>()?.fading ?? false);
+    // 固定内容边界，主题样式之外的后代透明度由后代自行管理。
+    final content = motionRoot
+        ? _MotionContent(fading: fading, child: child)
+        : child;
     Widget resolve(List<String> active) => animated == null
-        ? theme?.style?.call(active, child) ?? child
+        ? theme?.style?.call(active, content) ?? content
         : animated(
             active,
             MediaQuery.maybeDisableAnimationsOf(c) ?? false
                 ? TokenTransition.none
                 : TokenTransition.of(active),
-            child,
+            content,
           );
     final styled = resolve(tokens);
-    // 只接管主题添加的根透明度，原有子节点和它自己的透明度不变。
-    if (motionRoot && styled is Opacity && !identical(styled, child)) {
-      return Opacity(
-        key: styled.key,
-        opacity: fading ? 1 : styled.opacity,
-        alwaysIncludeSemantics: styled.alwaysIncludeSemantics,
-        child: styled.child,
-      );
+    if (!fading) return styled;
+    final replaced = _replaceRootOpacity(styled, content);
+    if (!identical(replaced, styled)) return replaced;
+    // 对由其他主题组件解析的透明度，只移除根的透明度 token。
+    if (!tokens.any((token) => token.startsWith('opacity-'))) return styled;
+    return resolve(
+      tokens.where((token) => !token.startsWith('opacity-')).toList(),
+    );
+  }
+}
+
+// 保留原来的装饰、键和子树层级，避免淡入淡出时重新挂载内容。
+Widget _replaceRootOpacity(Widget widget, Widget content) {
+  if (identical(widget, content)) return widget;
+  if (widget is Opacity) {
+    return Opacity(
+      key: widget.key,
+      opacity: 1,
+      alwaysIncludeSemantics: widget.alwaysIncludeSemantics,
+      child: widget.child,
+    );
+  }
+  if (widget is! SingleChildRenderObjectWidget || widget.child == null)
+    return widget;
+  final child = widget.child!;
+  if (widget is DecoratedBox) {
+    final inner = _replaceRootOpacity(child, content);
+    if (identical(inner, child)) return widget;
+    return DecoratedBox(
+      key: widget.key,
+      decoration: widget.decoration,
+      position: widget.position,
+      child: inner,
+    );
+  }
+  if (widget is Padding) {
+    final inner = _replaceRootOpacity(child, content);
+    if (identical(inner, child)) return widget;
+    return Padding(key: widget.key, padding: widget.padding, child: inner);
+  }
+  return widget;
+}
+
+// 自定义组件内部硬编码的透明度无法通过样式 token 接管，明确报告冲突。
+final class _MotionContent extends StatelessWidget {
+  const _MotionContent({required this.fading, required this.child});
+  final bool fading;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fading) {
+      context.visitAncestorElements((element) {
+        final ancestor = element.widget;
+        if (ancestor is Opacity && ancestor.opacity < 1) {
+          throw FlutterError(
+            'TokenTheme must expose root opacity as the outer Opacity '
+            'or remove it when the opacity token is absent during motion.',
+          );
+        }
+        return ancestor is! TokenStyle;
+      });
     }
-    // 将透明度嵌入其他装饰的主题也应收到去掉根透明度的样式。
-    return fading && tokens.any((token) => token.startsWith("opacity-"))
-        ? resolve(
-            tokens.where((token) => !token.startsWith("opacity-")).toList(),
-          )
-        : styled;
+    return child;
   }
 }
 

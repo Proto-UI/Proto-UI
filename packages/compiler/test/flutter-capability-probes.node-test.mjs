@@ -1384,6 +1384,39 @@ void main() {
     }
   });
 
+  testWidgets('themed opacity under a root decoration yields during active and settled fades', (t) async {
+    Widget scene(double alpha) => host(TokenTheme(
+      style: (tokens, child) => DecoratedBox(
+        decoration: const BoxDecoration(color: Color(0xff000000)),
+        child: Opacity(opacity: 0.5, child: child),
+      ),
+      child: FadeProbe(alpha: alpha, child: box),
+    ));
+    double effective() => t.widgetList<Opacity>(find.ancestor(of: body, matching: find.byType(Opacity)))
+      .fold<double>(1, (value, layer) => value * layer.opacity);
+    await t.pumpWidget(scene(1));
+    expect(effective(), 0.5);
+    await t.pumpWidget(scene(0.5));
+    await t.pump(const Duration(milliseconds: 40));
+    final active = t.widget<Opacity>(under(Opacity).first).opacity;
+    expect(active, inExclusiveRange(0.5, 1));
+    expect(effective(), active);
+    await t.pumpAndSettle();
+    expect(effective(), 0.5);
+    await t.pumpWidget(scene(1));
+    await t.pumpAndSettle();
+    expect(effective(), 0.5);
+  });
+
+  testWidgets('an opaque theme wrapper cannot silently multiply a motion fade', (t) async {
+    await t.pumpWidget(host(TokenTheme(
+      style: (tokens, child) => Builder(builder: (_) => Opacity(opacity: 0.5, child: child)),
+      child: const FadeProbe(alpha: 0.5, child: box),
+    )));
+    expect(t.takeException(), isA<FlutterError>().having(
+      (error) => error.toString(), 'diagnostic', contains('TokenTheme must expose root opacity')));
+  });
+
   testWidgets('growth release selects its spring by layout without pointer contact', (t) async {
     Future<double> release(double width, {bool reference = false}) async {
       final long = reference && width >= 120;
