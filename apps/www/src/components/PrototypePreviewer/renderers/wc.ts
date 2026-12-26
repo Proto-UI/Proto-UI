@@ -124,7 +124,8 @@ export function renderDemoNodeWc(
   instances: HTMLElement[],
   associations: DemoRenderContext['associations'],
   owner: string,
-  isCurrent: () => boolean
+  isCurrent: () => boolean,
+  slotRefs?: Map<string, HTMLElement>
 ) {
   if (!isCurrent()) return;
   if (typeof node === 'string') {
@@ -137,11 +138,16 @@ export function renderDemoNodeWc(
   }
   const el = createDemoWcElement(node, parent, instances, associations, owner);
   if (!isCurrent()) return;
-  if (node.kind === 'box') parent.appendChild(el);
+  if (node.kind === 'box') {
+    // Presence can park the authored box before the first document ref scan.
+    if (node.dynamicChildren && node.ref) slotRefs?.set(node.ref, el);
+    parent.appendChild(el);
+  }
   // Materialize authored children before connecting the custom element so the
   // Web Component adapter can project slots or reject contentless children.
   const kids = node.children ?? [];
-  for (const child of kids) renderDemoNodeWc(child, el, instances, associations, owner, isCurrent);
+  for (const child of kids)
+    renderDemoNodeWc(child, el, instances, associations, owner, isCurrent, slotRefs);
   if (node.kind === 'proto' && isCurrent()) parent.appendChild(el);
 }
 
@@ -255,6 +261,7 @@ export async function renderDemoWc(
   let dynamicQueue: ReturnType<typeof createDynamicCommitQueue> | undefined;
   let dynamicCleanup = () => dynamic.dispose();
   let refs: Record<string, HTMLElement> = Object.create(null);
+  const slotRefs = dynamic.slotRefs.length ? new Map<string, HTMLElement>() : undefined;
   const instances: HTMLElement[] = [];
   const callbacks = createWcDemoCallbacks(() => ownsLease(opt, lease));
   let cleanup: ReturnType<NonNullable<typeof demo.setup>>;
@@ -286,6 +293,7 @@ export async function renderDemoWc(
       }
       cleanupSteps.push(() => associations.dispose());
       cleanupSteps.push(() => {
+        slotRefs?.clear();
         for (const ref of Object.keys(refs)) delete refs[ref];
       });
       runCleanupSteps(cleanupSteps);
@@ -293,9 +301,20 @@ export async function renderDemoWc(
   )
     return EMPTY_DEMO_RENDER;
 
-  renderDemoNodeWc(demo.root, host, instances, associations, owner, () => ownsLease(opt, lease));
+  renderDemoNodeWc(
+    demo.root,
+    host,
+    instances,
+    associations,
+    owner,
+    () => ownsLease(opt, lease),
+    slotRefs
+  );
   if (!ownsLease(opt, lease)) return abandonLease(lease);
   refs = ownedDemoRefs(host, owner);
+  slotRefs?.forEach((element, ref) => {
+    refs[ref] = element;
+  });
   const api: DemoRuntimeApi = {
     subscribePublicInstances(refs, listener) {
       return publicInstances!.subscribe(refs, listener);
@@ -657,7 +676,7 @@ export async function renderDemoWc(
     async (tx, current) => {
       try {
         if (!current()) return;
-        const parent = refs[tx.slotRef];
+        const parent = slotRefs?.get(tx.slotRef);
         if (!parent) throw new Error(`[PrototypePreviewer] missing dynamic slot ${tx.slotRef}`);
         const old = managed.get(tx.slotRef) ?? new Map<number, WcOwnedNode>();
         const next = new Map<number, WcOwnedNode>();
