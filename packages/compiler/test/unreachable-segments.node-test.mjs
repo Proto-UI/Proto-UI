@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import ts from 'typescript';
 import { analyzeComponent } from '../src/middle.ts';
-import { ownExpressionOccurrences } from '../src/segments.ts';
+import { expandActionHelpers, ownExpressionOccurrences } from '../src/segments.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { validateComponent } from '../src/targets/validate.ts';
 
@@ -133,6 +133,84 @@ test('only a fully covered checked match domain makes the following tail unreach
   const expressionTypes = new Map();
   validateComponent(ir, { expressionTypes });
   assert.equal(ownExpressionOccurrences(ir, expressionTypes).behaviors[0].body.length, 2);
+});
+
+const overlappingDomains = [
+  ...types,
+  {
+    ...types[1],
+    cases: [...types[1].cases, { tag: 'third', payload: 'data:0', source }],
+  },
+];
+
+test('a shared match keeps the fallthrough of its wider parameter in either declaration order', () => {
+  const shared = match('tagged', ['first', 'second']);
+  const choose = (id, type) =>
+    behavior(id, [shared, returns(call('tail'))], [binding('choice', type)]);
+  const narrow = choose('narrow', 'data:1');
+  const wide = choose('wide', 'data:3');
+  for (const order of [
+    [wide, narrow],
+    [narrow, wide],
+  ]) {
+    const ir = component(
+      [
+        behavior('tail', [returns(text('live'))]),
+        ...order,
+        behavior('render', [
+          returns(
+            call('wide', {
+              kind: 'tagged',
+              type: 'data:3',
+              tag: 'third',
+              payload: { kind: 'record', type: 'data:0', fields: [] },
+            })
+          ),
+        ]),
+      ],
+      overlappingDomains,
+      [{ kind: 'text', value: 'render', source }]
+    );
+    const expressionTypes = new Map();
+    validateComponent(ir, { expressionTypes });
+    const owned = ownExpressionOccurrences(ir, expressionTypes);
+    const body = (id) => owned.behaviors.find((fn) => fn.binding.id === id).body;
+    assert.deepEqual(
+      body('wide').map((stmt) => stmt.kind),
+      ['match', 'return']
+    );
+    assert.deepEqual(
+      body('narrow').map((stmt) => stmt.kind),
+      ['match']
+    );
+    assert.notEqual(body('wide')[0].value, body('narrow')[0].value);
+    assert.ok(analyzeComponent(ir, 'react').bodies.get(ir.id).reachedBehaviors.has('tail'));
+  }
+});
+
+test('direct action expansion fills only the unmatched tags in each lexical scope', () => {
+  const shared = match('tagged', ['first', 'second']);
+  for (const arm of shared.cases) arm.body = [{ kind: 'return', source }];
+  const action = (id, type) =>
+    behavior(
+      id,
+      [shared, { kind: 'fail', reason: 'third', source }],
+      [binding('choice', type)],
+      'action',
+      'unit'
+    );
+  const ir = component([action('wide', 'data:3'), action('narrow', 'data:1')], overlappingDomains);
+  const [wide, narrow] = expandActionHelpers(ir).behaviors;
+  assert.deepEqual(
+    wide.body[0].cases.map((arm) => arm.tag),
+    ['first', 'second', 'third']
+  );
+  assert.equal(wide.body[1].kind, 'fail');
+  assert.deepEqual(
+    narrow.body[0].cases.map((arm) => arm.tag),
+    ['first', 'second']
+  );
+  assert.equal(narrow.body.length, 1);
 });
 
 test('partial match fallthrough retains its helper and executes, while exhaustive matches omit dead helpers', () => {
