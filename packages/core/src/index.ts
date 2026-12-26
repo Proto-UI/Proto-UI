@@ -1,5 +1,13 @@
 export * from './handles';
 export * from './prototype';
+export type {
+  RootSurfaceContentModel,
+  RootSurfaceContract,
+  RootSurfaceLayoutPolicy,
+  RootSurfaceLayoutToken,
+  RootSurfaceResolution,
+  RootSurfaceTarget,
+} from './root-surface.ts';
 export { PROTO_TARGETS, type ProtoTarget } from './targets.ts';
 export * from './anatomy';
 

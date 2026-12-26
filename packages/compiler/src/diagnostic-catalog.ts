@@ -67,6 +67,7 @@ export const DIAGNOSTIC_CODES = {
   propSchema: 'PUI_PROP_SCHEMA',
   propType: 'PUI_PROP_TYPE',
   renderCycle: 'PUI_RENDER_CYCLE',
+  rootSurface: 'PUI_ROOT_SURFACE',
   ruleTarget: 'PUI_RULE_TARGET',
   slotDuplicate: 'PUI_SLOT_DUPLICATE',
   stateConstraint: 'PUI_STATE_CONSTRAINT',

@@ -7,6 +7,10 @@ import type {
   AuthoringPropEmptyMode,
   NumberConstraints,
   NumberListConstraints,
+  RootSurfaceContentModel,
+  RootSurfaceLayoutPolicy,
+  RootSurfaceLayoutToken,
+  RootSurfaceResolution,
 } from '@proto.ui/core/internal';
 import type { CapabilityKind } from './capabilities.ts';
 export type { CapabilityKind } from './capabilities.ts';
@@ -461,6 +465,24 @@ export type ViewNode =
   | GeometryChoice
   | ViewChoice;
 
+export interface RootSurfaceIR extends WithSource {
+  readonly layout: RootSurfaceLayoutPolicy;
+  readonly tag?: string;
+  readonly contentModel?: RootSurfaceContentModel;
+}
+
+/** Target-specific resolution of one explicit Root Surface contract. Every resolution is embodied. */
+export interface ResolvedRootSurfaceIR {
+  readonly owner: 'root-surface';
+  readonly resolution: RootSurfaceResolution;
+  readonly layout: RootSurfaceLayoutToken;
+  readonly layoutKind: RootSurfaceLayoutPolicy['kind'];
+  /** `same` when the resolved surface is the host object; `separate` when an unavoidable shell remains. */
+  readonly shell: 'same' | 'separate';
+  /** Shadow-projected inner surfaces alone own part=surface. */
+  readonly splitSurface: boolean;
+}
+
 export interface ComponentBody extends WithSource {
   id: string;
   name: string;
@@ -480,6 +502,9 @@ export interface ComponentBody extends WithSource {
   connections?: readonly EventConnection[];
   projections: readonly NamedBehavior[];
   actions: readonly NamedBehavior[];
+  /** Explicit embodied Root Surface contract; omitted only while callers are being migrated. */
+  rootSurface?: RootSurfaceIR;
+  /** TemplateChildren rendered inside the resolved Root Surface. Never the Root Surface itself. */
   view: RootView;
 }
 

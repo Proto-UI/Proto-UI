@@ -97,6 +97,8 @@ import {
   lowerTypeArg,
 } from './producer/types-and-decls.ts';
 import { lowerPrototypeView, validateAnatomyClaims } from './producer/view.ts';
+import { lowerRootSurface } from './producer/root-surface.ts';
+import { rootSurfaceCapabilityIssue } from './root-surface.ts';
 
 export { AUTHORING_DECLARATIONS };
 export type { ComponentEntry, DeclarationSite, ComponentProduction };
@@ -555,6 +557,7 @@ class ModuleProducer implements ProducerHost {
       this.exportNameOf(call) ??
       this.ownerName(call)?.text ??
       defaultComponentName(call.getSourceFile().fileName);
+    const declaredRootSurface = lowerRootSurface(this, p.decl, call);
     let compId = name;
     while (this.usedCompIds.has(compId)) compId = `${name}_${++this.globalSeq}`;
     this.usedCompIds.add(compId);
@@ -606,6 +609,22 @@ class ModuleProducer implements ProducerHost {
       this.staticEnv = merged;
       validateAnatomyClaims(this, comp, call);
       const rootView = lowerPrototypeView(this, comp, renderer.decl);
+      const rootSurface = declaredRootSurface?.contract;
+      const rootIssue =
+        rootSurface === undefined
+          ? undefined
+          : rootSurfaceCapabilityIssue({
+              capabilities: comp.capabilities,
+              connections: comp.connections,
+              rootSurface,
+            });
+      if (rootIssue !== undefined)
+        rejectSource(
+          DIAGNOSTIC_CODES.rootSurface,
+          'root-surface',
+          declaredRootSurface!.source,
+          rootIssue
+        );
       return {
         id: comp.compId,
         name,
@@ -626,6 +645,7 @@ class ModuleProducer implements ProducerHost {
         ...(comp.connections.length ? { connections: comp.connections } : {}),
         projections: comp.projections,
         actions: comp.actions,
+        ...(rootSurface === undefined ? {} : { rootSurface }),
         view: rootView,
       };
     } finally {

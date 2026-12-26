@@ -16,6 +16,7 @@ import {
 } from './validation/diagnostic.ts';
 import { sourceSpanOf, validateRootShape, validateViewShape } from './validation/shape.ts';
 import { validateBodyBindings, validateTypesAndExterns } from './validation/types-and-bindings.ts';
+import { validateBodyRootSurface } from './validation/root-surface.ts';
 import { collectReachedExterns, validateBodyViewNodes } from './validation/views.ts';
 
 export {
@@ -45,6 +46,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     ): never => reject(code, src, detail, path ? [body.id, ...path] : [body.id]);
 
     validateViewShape(body.view, bodySource, fail);
+    validateBodyRootSurface(body, bodySource, fail);
     const ctx = validateBodyBindings(unit, body, bodySource, fail, options);
     const { privatePublishers, nodes } = validateBodyCapabilities(unit, ctx);
 

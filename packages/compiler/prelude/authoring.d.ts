@@ -969,7 +969,49 @@ export interface Definition {
   ): TaskHandle<Args, Out>;
 }
 
-export interface Prototype extends Identity<'prototype'> {}
+export type RootSurfaceTarget = 'react' | 'vue3' | 'vue2' | 'web-components' | 'gpui' | 'flutter';
+export type RootSurfaceLayoutToken =
+  | 'contents'
+  | 'block'
+  | 'inline'
+  | 'inline-block'
+  | 'flex'
+  | 'inline-flex'
+  | 'grid'
+  | 'inline-grid'
+  | 'table-row'
+  | 'table-row-group'
+  | 'table-cell'
+  | 'table-column'
+  | 'table-column-group'
+  | 'list-item'
+  | 'boxless'
+  | 'carrier-neutral'
+  | 'box'
+  | 'row'
+  | 'cell'
+  | 'item'
+  | 'option';
+export type RootSurfaceContentModel = 'table-row' | 'table-cell' | 'list-item' | 'select-option';
+export type RootSurfaceResolution =
+  | { readonly kind: 'host' }
+  | { readonly kind: 'materialized' }
+  | { readonly kind: 'declared'; readonly tag: string };
+export type RootSurfaceLayoutPolicy =
+  | { readonly kind: 'neutral' }
+  | {
+      readonly kind: 'explicit';
+      readonly targets: { readonly [target in RootSurfaceTarget]?: RootSurfaceLayoutToken };
+    };
+export interface RootSurfaceContract {
+  readonly layout: RootSurfaceLayoutPolicy;
+  readonly tag?: string;
+  readonly contentModel?: RootSurfaceContentModel;
+}
+
+export interface Prototype extends Identity<'prototype'> {
+  readonly rootSurface?: RootSurfaceContract;
+}
 export interface TemplateNode extends Identity<'template-node'> {}
 export interface SvgNode extends TemplateNode {
   readonly svgNode: unique symbol;
@@ -1032,5 +1074,7 @@ export interface Renderer extends ReadContext {
 }
 export declare function definePrototype(decl: {
   name: string;
+  /** Explicit embodied Root Surface contract; staged migration keeps this optional. */
+  rootSurface?: RootSurfaceContract;
   setup: (def: Definition) => (render: Renderer) => TemplateNode | null;
 }): Prototype;

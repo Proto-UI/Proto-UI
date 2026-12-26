@@ -157,6 +157,7 @@ import type {
   WatchedHandle,
   WindowSample,
 } from './authoring-types.ts';
+import { normalizeRootSurfaceContract, type RootSurfaceContract } from './root-surface.ts';
 import { registerAuthoringPrototype } from './internal/authoring-host.ts';
 import { bindings } from './authoring-bindings.ts';
 import { createHandle, isCoreHandle } from './handle.ts';
@@ -689,6 +690,15 @@ export function defineAsHook<T>(declaration: {
   return install as AsHook<T>;
 }
 
+export type {
+  RootSurfaceContentModel,
+  RootSurfaceContract,
+  RootSurfaceLayoutPolicy,
+  RootSurfaceLayoutToken,
+  RootSurfaceResolution,
+  RootSurfaceTarget,
+} from './root-surface.ts';
+
 export interface AuthoringHost {
   target: TaskHost['target'];
   bind?: TaskHost['bind'];
@@ -697,6 +707,8 @@ export interface AuthoringHost {
 }
 interface Declaration {
   name: string;
+  /** Explicit embodied Root Surface contract; staged migration currently keeps this optional. */
+  rootSurface?: RootSurfaceContract;
   setup(def: Definition): (renderer: Renderer) => AuthoringTemplateNode | null;
 }
 type Bridge = (spec: Prototype) => Prototype;
@@ -705,9 +717,12 @@ export { bindAuthoring } from './internal/authoring-host.ts';
 export function definePrototype(decl: Declaration): Prototype {
   if (!decl.name.trim() || typeof decl.setup !== 'function')
     throw new TypeError('[Authoring] expected a named prototype with setup');
+  const rootSurface =
+    decl.rootSurface === undefined ? undefined : normalizeRootSurfaceContract(decl.rootSurface);
   const discoveredModules = discoverAuthoringModules(decl.setup);
   const proto: Prototype = {
     name: decl.name,
+    ...(rootSurface === undefined ? {} : { rootSurface }),
     ...(discoveredModules.length > 0 ? { modules: discoveredModules } : {}),
     setup: (def) => installOwner(def, decl, (child) => child),
   };

@@ -2,6 +2,27 @@ import type { AsHookRuntime, AsHookTraceEntry } from './prototype';
 import type { DefHandle } from './handles';
 
 export type * from './authoring-layer';
+export {
+  ROOT_SURFACE_CONTENT_MODEL_TAGS,
+  ROOT_SURFACE_CONTENT_MODELS,
+  ROOT_SURFACE_DOM_LAYOUTS,
+  ROOT_SURFACE_DOM_TARGETS,
+  ROOT_SURFACE_LAYOUT_TOKENS,
+  ROOT_SURFACE_NATIVE_LAYOUTS,
+  ROOT_SURFACE_NATIVE_TARGETS,
+  ROOT_SURFACE_NON_NEUTRAL_TAGS,
+  ROOT_SURFACE_TARGETS,
+  isNeutralRootSurfaceLayoutToken,
+  isRootSurfaceDomTarget,
+  normalizeRootSurfaceContract,
+  rootSurfaceIssue,
+  type RootSurfaceContentModel,
+  type RootSurfaceContract,
+  type RootSurfaceLayoutPolicy,
+  type RootSurfaceLayoutToken,
+  type RootSurfaceResolution,
+  type RootSurfaceTarget,
+} from './root-surface.ts';
 export { bindUnboundAuthoring } from './internal/authoring-host.ts';
 export * from './exposed-state-names.ts';
 export * from './spec/feedback/root-effect.ts';

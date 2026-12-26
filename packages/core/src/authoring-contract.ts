@@ -421,6 +421,12 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'SvgNode',
   'SvgFactories',
   'Renderer',
+  'RootSurfaceTarget',
+  'RootSurfaceResolution',
+  'RootSurfaceLayoutToken',
+  'RootSurfaceContentModel',
+  'RootSurfaceLayoutPolicy',
+  'RootSurfaceContract',
 ] as const;
 
 // A bundle of an app drops this table. Only checks of the compiler read it.

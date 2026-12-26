@@ -16,6 +16,11 @@ import type {
 import { CAPABILITY_REGISTRY } from '../capabilities.ts';
 import { capabilityOf, childExprs, rootBehaviorIds, walkStmts } from '../ir.ts';
 import { reject } from '../targets/validate.ts';
+import {
+  resolveRootSurface,
+  rootSurfaceCarrierKind,
+  rootSurfaceContractOf,
+} from '../root-surface.ts';
 
 type BehaviorEntry<TTask> = RawBehaviorFacts & {
   execution: {
@@ -105,6 +110,11 @@ export function selectBodyCapabilities(
       if (!reservedProps.includes(name)) reservedProps.push(name);
   };
   let needsCapabilityRecord = false;
+  const resolvedRoot = body.rootSurface
+    ? resolveRootSurface(rootSurfaceContractOf(body.rootSurface), description.name)
+    : undefined;
+  if (typeof resolvedRoot === 'string')
+    reject('host-lowering', body.rootSurface!.source, resolvedRoot, [body.id]);
   for (const cap of body.capabilities) {
     const binding = selectCapability(
       cap,
@@ -118,7 +128,11 @@ export function selectBodyCapabilities(
       ]);
     if (binding.roots) {
       const root = body.view;
-      const kind = root.kind === 'element' && root.tag === 'native-control' ? root.tag : root.kind;
+      const kind = resolvedRoot
+        ? rootSurfaceCarrierKind(resolvedRoot)
+        : root.kind === 'element' && root.tag === 'native-control'
+          ? root.tag
+          : root.kind;
       if (!binding.roots.includes(kind))
         reject(
           'host-lowering',

@@ -3,6 +3,7 @@ import type { DefHandle, RendererHandle } from './handles';
 import type { TemplateChildren } from './spec';
 import type { BorrowedStateHandle, ObservedStateHandle, OwnedStateHandle, State } from './state';
 import { asHookTrace, getActiveAsHookContext } from './internal.ts';
+import { normalizeRootSurfaceContract, type RootSurfaceContract } from './root-surface.ts';
 
 const MODULE_DECLARATION_TOKEN_BRAND = Symbol('@proto.ui/module-declaration-token');
 
@@ -46,6 +47,8 @@ export interface Prototype<
 > {
   name: string;
   modules?: readonly PrototypeModuleDeclaration[];
+  /** Explicit embodied Root Surface contract; hooks remain zero-node composition units. */
+  rootSurface?: RootSurfaceContract;
 
   setup: (def: DefHandle<Props, Exposes>) => RenderFn | void;
 }
@@ -313,6 +316,8 @@ export function definePrototype<P extends PropsBaseType, E = Record<string, unkn
   proto: Prototype<P, E>
 ): Prototype<P, E> {
   validateDefinition(proto, 'Prototype', 'definePrototype()');
+  if (proto.rootSurface !== undefined)
+    proto.rootSurface = normalizeRootSurfaceContract(proto.rootSurface);
   proto.modules = freezeModuleDeclarations(proto.modules, 'Prototype');
   asHookTrace(proto);
   return proto;
