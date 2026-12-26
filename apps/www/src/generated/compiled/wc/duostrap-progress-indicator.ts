@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, missingProvider, someContext } from 
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { checkConstrainedNumber, fallbackInputs, prevProp, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, prevProp, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
     readonly root: {};
     readonly label: {};
@@ -153,14 +153,14 @@ class DuostrapProgressIndicator extends HTMLElement {
         const context_base_progress = () => {
             return this.#ctx0.read();
         };
-        const context_duostrap_progress = () => {
+        const $ctx = () => {
             return this.#ctx1.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = retainInputs(($prev?: unknown) => ({
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "inherit", ["default", "info", "success", "warning", "danger", "inherit"]),
             preferenceSource: this.#in_preferenceSource,
             context_base_progress: context_base_progress,
-            context_duostrap_progress: context_duostrap_progress
+            $ctx: $ctx
         }));
         const $readInputs = () => ({ ...$accepted(), context_base_progressValue: context_base_progress() });
         const $owner = new LiveInputs($accepted);
@@ -272,7 +272,7 @@ class DuostrapProgressIndicator extends HTMLElement {
             $t.push(..."block h-full box-border text-[12px] text-center text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)] shadow-[inset_0_-1px_0_rgb(0_0_0/15%)] transition-none".split(" "));
             if (preference_reducedMotion === "no-preference")
                 $t.push("transition-[width]", "duration-600", "ease-[cubic-bezier(0.25,0.1,0.25,1)]");
-            const $m = $tw.get(duostrapProgressVariant($renderInputs.variant, context_duostrap_progress()));
+            const $m = $tw.get(duostrapProgressVariant($renderInputs.variant, $ctx()));
             if ($m)
                 $t.push($m);
             if (!indeterminate)
