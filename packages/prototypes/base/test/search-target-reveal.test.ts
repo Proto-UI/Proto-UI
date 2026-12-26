@@ -73,6 +73,9 @@ async function fixture(family: string, mode: string) {
   await flush();
   if (mode !== 'command') root.getExposes().openPopup();
   await flush();
+  if (mode !== 'command') {
+    await vi.waitFor(() => expect(content.style.visibility).not.toBe('hidden'));
+  }
   const editor = input.querySelector('input')!;
   expect(editor).toBeInstanceOf(HTMLInputElement);
   editor.focus();
