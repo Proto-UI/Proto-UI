@@ -28,10 +28,7 @@ export const AUTHORING_DECLARATIONS = normalizeTsPath(
   fileURLToPath(new URL('../../prelude/authoring.d.ts', import.meta.url))
 );
 export const CORE_RUNTIME_SOURCE_ROOT = path.resolve(path.dirname(PRELUDE_PATH), '../../core/src');
-export const TYPES_RUNTIME_SOURCE_ROOT = path.resolve(
-  path.dirname(PRELUDE_PATH),
-  '../../types/src'
-);
+const TYPES_RUNTIME_SOURCE_ROOT = path.resolve(path.dirname(PRELUDE_PATH), '../../types/src');
 export const HOOKS_RUNTIME_SOURCE_ROOT = path.resolve(
   path.dirname(PRELUDE_PATH),
   '../../hooks/src'
