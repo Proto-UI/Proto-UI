@@ -1,10 +1,10 @@
 import { type ActionDispatch, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const SPANId = Symbol();
-const SPAN = createNativeContext<string, typeof SPANId>(SPANId, "span", $contextValue => readText($contextValue, "Context \"span\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const SPAN = createTextContext(SPANId, "span");
 export { SPAN as SPAN };
 export interface SpanOwnerProps {
     readonly className?: string;
@@ -21,9 +21,7 @@ export interface SpanOwnerHandle extends SpanOwnerProjection {
     move(next: string): ActionDispatch<void>;
 }
 const SpanOwner = forwardRef<SpanOwnerHandle, SpanOwnerProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [from, set_from] = useState<string>(() => "a");
     const fromRef = useRef(from);
     const [to, set_to] = useState<string>(() => "a");
@@ -58,7 +56,6 @@ const SpanReader = forwardRef<SpanReaderHandle, SpanReaderProps>((props_2, ref_2
     const context_span = useRequiredContext(SPAN, "SpanReader.span");
     const context_spanValue = useContextSnapshot(context_span);
     const $owner_2 = useRetainedInputs({
-        className: props_2.className,
         context_span: context_span
     });
     const $handle_2 = useRef<SpanReaderHandle | null>(null);

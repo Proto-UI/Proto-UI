@@ -117,13 +117,23 @@ export function createReactStorageBindings(
     publicOwner: {
       expression: ownerExpr,
       admit(read, check) {
-        return call(
-          id(imports.add('@proto.ui/compiler/support/react', 'useFixedInputs')),
-          check ? [id(props), read, check] : [id(props), read]
-        );
+        if (!check)
+          return call(id(imports.add('@proto.ui/compiler/support/react', 'useFallbackInputs')), [
+            read,
+          ]);
+        return call(id(imports.add('@proto.ui/compiler/support/react', 'useFixedInputs')), [
+          id(props),
+          read,
+          check,
+        ]);
       },
       initialize(inputs) {
-        const useInputs = id(imports.add(retained, 'useRetainedInputs'));
+        const useInputs = id(
+          imports.add(
+            retained,
+            env.earlier && !env.needsRetentionMarker ? 'usePublishedInputs' : 'useRetainedInputs'
+          )
+        );
         return [variable(owner, call(useInputs, [inputs]))];
       },
       published(inputs, accept, dependencies) {

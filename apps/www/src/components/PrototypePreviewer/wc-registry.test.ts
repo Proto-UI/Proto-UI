@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { LiquidGlassSurfaceRoot } from 'virtual:proto-ui/wc/liquid-glass-surface-root';
 import { createSiteSearchComposition } from '../site-search-composition';
 import { createSiteSearchOwner } from '../site-search-owner';
 import { getPrototype } from './registry';
+import { registerPreviewMaterialProvider } from './preview-material-provider';
 import rowDemo from '../../content/docs/demo-base-selectable-row.demo';
+import surfaceDemo from '../../content/docs/demo_components/surface/demo-liquid-glass-surface-material.demo';
 import {
   PREVIEW_LAYOUT_ENTRIES,
   COMPILED_WC_ENTRIES,
@@ -62,14 +65,13 @@ describe('generated Previewer WC registry', () => {
         ).toBeTypeOf('function');
       }
     }
-    // Only these virtual panels have a complete linked Tabs family in the preview.
-    const linkedPanels = new Set(
-      LINKED_WC_ENTRIES.map(({ id }) => id).filter((id) => id.endsWith('-tabs-content'))
-    );
-    for (const { id } of guarded) expect(isCompiledPreviewWc(id), id).toBe(linkedPanels.has(id));
+    const virtual = new Set([
+      ...LINKED_WC_ENTRIES.map(({ id }) => id).filter((id) => id.endsWith('-tabs-content')),
+      'liquid-glass-surface-root',
+    ]);
+    for (const { id } of guarded) expect(isCompiledPreviewWc(id), id).toBe(virtual.has(id));
     for (const id of [
       'liquid-glass-fieldset-rows',
-      'liquid-glass-surface-root',
       'base-select-group',
       'liquid-glass-progress-track',
       'shadcn-tabs-root',
@@ -303,6 +305,65 @@ describe('generated Previewer WC registry', () => {
       ],
     });
     expect(usesCompiledWc(staged, { material: false })).toBe(false);
+  });
+
+  it('keeps the Surface adapter available for refs, keyed updates and ID-only requests', () => {
+    const id = 'liquid-glass-surface-root';
+    const leaf = { kind: 'proto', prototypeId: id } as const;
+    const opaque = { ...leaf, props: { material: 'opaque' } };
+    const mutable = { ...opaque, ref: 'card' };
+    const slot = { kind: 'box', ref: 'cards', dynamicChildren: { prototypeIds: [id] } } as const;
+    expect(previewPrototypeIds(opaque, 'wc').has(id)).toBe(false);
+    expect(previewPrototypeIds(opaque, 'vue').has(id)).toBe(true);
+    expect(previewPrototypeIds(mutable, 'wc').has(id)).toBe(true);
+    expect(previewPrototypeIds(slot, 'wc').has(id)).toBe(true);
+    for (const material of [false, true]) {
+      expect(usesCompiledWc(leaf, { material })).toBe(false);
+      expect(usesCompiledWc(mutable, { material })).toBe(false);
+      const keyed = wcChildComposition(slot, { material }, false);
+      expect(usesCompiledWc(opaque, keyed)).toBe(false);
+    }
+  });
+
+  it('renders opaque Surfaces inside and beside optical hosts in the material demo', async () => {
+    const id = 'liquid-glass-surface-root';
+    expect(previewPrototypeIds(surfaceDemo.root, 'wc')).toEqual(new Set([id]));
+    await loadPrototype(id);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const optical = new Set<HTMLElement>();
+    const unregister = registerPreviewMaterialProvider(host, (element) => ({
+      commit(frame) {
+        if (frame.material.candidates.length) optical.add(element);
+        else optical.delete(element);
+      },
+      release() {
+        optical.delete(element);
+      },
+    }));
+    try {
+      const view = await renderDemo({ host, runtime: 'wc', demo: surfaceDemo });
+      try {
+        await vi.waitFor(() => expect(optical.size).toBe(3));
+        const opaque = host.querySelectorAll(getPreviewWcName(id));
+        expect(opaque).toHaveLength(2);
+        for (const node of opaque) {
+          expect(node).toBeInstanceOf(LiquidGlassSurfaceRoot);
+          expect(node).toHaveProperty('material', 'opaque');
+        }
+        const inner = opaque[0]!;
+        expect([...optical].some((surface) => surface.contains(inner))).toBe(true);
+        expect(inner.textContent).toContain('Keep inner content opaque');
+        expect(inner.classList.contains('rounded-lg')).toBe(true);
+        expect(inner.classList.contains('border-0')).toBe(true);
+        expect(opaque[1]!.classList.contains('bg-background')).toBe(true);
+      } finally {
+        await view.destroy();
+      }
+      await vi.waitFor(() => expect(optical.size).toBe(0));
+    } finally {
+      unregister();
+    }
   });
 
   it('forwards and clears the authored Liquid Glass separator material', async () => {

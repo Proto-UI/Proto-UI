@@ -2,8 +2,8 @@
 // packages/prototypes/brutalist/src/image/root.proto.ts
 import{LiveInputs,committed,deferAction,dispatchAction,disposed,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{bindViewEpoch}from"@proto.ui/compiler/support/elements";import{createImageView}from"@proto.ui/compiler/support/native-controls";
-import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
-import{fallbackInputs,hasVueProp,prevProp,readCallback,readFallbackEnum,readFallbackText,readText}from"@proto.ui/compiler/support/values";
+import{colorSchemeObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
+import{hasVueProp,prevProp,readCallback,readFallbackEnum,readFallbackText,readText,retainInputs}from"@proto.ui/compiler/support/values";
 function bind(runtime,dom){const{defineComponent,getCurrentInstance,h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,
 shallowRef,watch,watchEffect}=runtime;function decorative(a11yMode_2){return a11yMode_2==="decorative"}function source(source_3,a11yMode_2,alternativeText_2){
 const requested=source_3,isDecorative=decorative(a11yMode_2),hasAlt=alternativeText_2!=="";return requested!==""&&(isDecorative?!hasAlt:
@@ -11,15 +11,14 @@ hasAlt)?requested:""}return defineComponent({name:"BrutalistImageRoot",props:{so
 default:void 0},alternativeText:{type:null,default:void 0},fit:{type:null,default:void 0},preferenceSource:{type:null,default:void 0},
 styleProjection:{type:null,default:void 0}},emits:{loadingStatusChange:_v=>!0},setup(props,{emit:$emit,expose:$expose}){const $vueInst=getCurrentInstance();
 let $lastVnodeProps=$vueInst?.vnode.props;const $propTick=shallowRef(0),publishedProps=shallowRef();watchEffect(()=>{publishedProps.
-value={...props}});const $owner=new LiveInputs(fallbackInputs($prev=>({source:readFallbackText(($propTick.value,hasVueProp($vueInst?.
-vnode.props,"source","source","source")),publishedProps.value.source,prevProp($prev,"source"),""),a11yMode:readFallbackEnum(($propTick.
-value,hasVueProp($vueInst?.vnode.props,"a11yMode","a11yMode","a11y-mode")),publishedProps.value.a11yMode,prevProp($prev,"a11yMode"),
-"informative",["informative","decorative"]),alternativeText:readFallbackText(($propTick.value,hasVueProp($vueInst?.vnode.props,"alte\
-rnativeText","alternativeText","alternative-text")),publishedProps.value.alternativeText,prevProp($prev,"alternativeText"),""),fit:readFallbackEnum(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"fit","fit","fit")),publishedProps.value.fit,prevProp($prev,"fit"),"contain",["con\
-tain","cover","fill"]),preferenceSource:publishedProps.value.preferenceSource})));$owner.read();const preference_colorScheme=shallowRef(
-"unknown"),loadingStatus=shallowRef("idle"),$preferences=new PreferenceObserver(["preference.colorScheme"]);watch(()=>[publishedProps.
-value.preferenceSource],()=>$preferences.update(publishedProps.value.preferenceSource),{immediate:!0});const $nativeControl=createImageView();
+value={...props}});const $owner=new LiveInputs(retainInputs($prev=>({source:readFallbackText(($propTick.value,hasVueProp($vueInst?.vnode.
+props,"source")),publishedProps.value.source,prevProp($prev,"source"),""),a11yMode:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.
+vnode.props,"a11yMode","a11y-mode")),publishedProps.value.a11yMode,prevProp($prev,"a11yMode"),"informative",["informative","decorati\
+ve"]),alternativeText:readFallbackText(($propTick.value,hasVueProp($vueInst?.vnode.props,"alternativeText","alternative-text")),publishedProps.
+value.alternativeText,prevProp($prev,"alternativeText"),""),fit:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"\
+fit")),publishedProps.value.fit,prevProp($prev,"fit"),"contain",["contain","cover","fill"]),preferenceSource:publishedProps.value.preferenceSource})));
+$owner.read();const preference_colorScheme=shallowRef("unknown"),loadingStatus=shallowRef("idle"),$preferences=colorSchemeObserver();
+watch(()=>[publishedProps.value.preferenceSource],()=>$preferences.update(publishedProps.value.preferenceSource),{immediate:!0});const $nativeControl=createImageView();
 watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.update({src:$inputs.source,alt:$inputs.alternativeText,decorative:decorative(
 $inputs.a11yMode),fit:$inputs.fit})},{immediate:!0});function handleStatus(status){return $owner.active()?(readText(status,"Brutalis\
 tImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatus.value,pendingEffect;const previousStatus=loadingStatus_2;

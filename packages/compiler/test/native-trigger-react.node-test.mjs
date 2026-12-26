@@ -91,5 +91,6 @@ test('a trigger surface without press connections keeps its parent route nativel
   }
   const react = emitReact(ir);
   assert.match(react, /\bref: \$bindView\b/);
-  assert.doesNotMatch(react, /\bbindInputView\b|\busePublishedInputs\b/);
+  assert.doesNotMatch(react, /\bbindInputView\b|\buseRetainedInputs\b/);
+  assert.equal(react.match(/\busePublishedInputs\(/g)?.length, 1);
 });

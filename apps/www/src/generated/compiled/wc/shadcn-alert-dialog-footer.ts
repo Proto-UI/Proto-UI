@@ -83,12 +83,12 @@ class ShadcnAlertDialogFooter extends HTMLElement {
     #view: ShadcnAlertDialogFooterView | undefined;
     #open(): ShadcnAlertDialogFooterView {
         const $part_fam_0 = new PartParticipant<Base_alert_dialogParts, "footer">("footer", false);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         const $owner = new LiveInputs(() => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnAlertDialogFooter.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         $owner.read();
         const $bindView = bindViewEpoch((_root_2, $signal) => {
@@ -108,7 +108,7 @@ class ShadcnAlertDialogFooter extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(["flex min-w-0 flex-wrap-reverse items-center justify-end", shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "nova" ? "gap-2 bg-muted/50 -mx-4 -mb-4 rounded-b-xl border-t border-border p-4" : "gap-2"].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["flex min-w-0 flex-wrap-reverse items-center justify-end", shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "nova" ? "gap-2 bg-muted/50 -mx-4 -mb-4 rounded-b-xl border-t border-border p-4" : "gap-2"].filter(Boolean).join(" "));
         };
         return this.#view = {
             root: this,

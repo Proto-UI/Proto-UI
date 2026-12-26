@@ -37,7 +37,6 @@ const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProp
     const value = props.value === undefined ? omittedInput : presentInput(readNumber(props.value, "ControlledNumber.value"));
     const $published = {
         value: value,
-        className: props.className,
         $signal_request: readCallback(props.onRequest, "ControlledNumber.onRequest"),
         $signal_observed: readCallback(props.onObserved, "ControlledNumber.onObserved")
     };

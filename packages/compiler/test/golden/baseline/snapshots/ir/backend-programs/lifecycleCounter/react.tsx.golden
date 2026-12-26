@@ -19,7 +19,6 @@ const LifecycleCounter = forwardRef<LifecycleCounterHandle, LifecycleCounterProp
     const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeCallback(unmounted(dispatchViewCleanup))));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_ended: readCallback(props.onEnded, "LifecycleCounter.onEnded")
     });
     const [count, set_count] = useState<string>(() => "initial");

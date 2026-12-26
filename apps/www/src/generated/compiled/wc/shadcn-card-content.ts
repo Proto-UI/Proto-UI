@@ -78,10 +78,10 @@ class ShadcnCardContent extends HTMLElement {
             this.#rerender?.();
             return;
         }
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const context_shadcn_card_density_04 = () => {
+        const $ctx_2 = () => {
             return this.#ctx1.read();
         };
         let $stale = false;
@@ -98,8 +98,8 @@ class ShadcnCardContent extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const styleProfile = this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnCardContent.styleProfile");
-            const $s = shadcnStyleSelection(styleProfile, context_shadcn_style_scope_04());
-            const $s_2 = cardPartDensity(context_shadcn_card_density_04());
+            const $s = shadcnStyleSelection(styleProfile, $ctx());
+            const $s_2 = cardPartDensity($ctx_2());
             this.#hostRoot.classes($s === "new-york-v4" ? "px-6" : $s === "rhea" ? $s_2 === "default" ? "px-5" : $s_2 === "sm" ? "px-4" : "" : $s === "luma" ? $s_2 === "default" ? "px-6" : $s_2 === "sm" ? "px-4" : "" : "");
         };
         this.#rerender = () => {

@@ -1,12 +1,12 @@
 import { fixtureLoadKeyedItem as loadItemExtern } from "./externs";
 import { type ActionDispatch, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const POLICY_ZONEId = Symbol();
-const POLICY_ZONE = createNativeContext<string, typeof POLICY_ZONEId>(POLICY_ZONEId, "policy-zone", $contextValue => readText($contextValue, "Context \"policy-zone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const POLICY_ZONE = createTextContext(POLICY_ZONEId, "policy-zone");
 export { POLICY_ZONE as POLICY_ZONE };
 export interface PolicyReaderProps {
     readonly className?: string;
@@ -39,7 +39,6 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((props, r
     const context_policy_zone = useRequiredContext(POLICY_ZONE, "PolicyReader.policy-zone");
     const context_policy_zoneValue = useContextSnapshot(context_policy_zone);
     const $owner = useRetainedInputs({
-        className: props.className,
         context_policy_zone: context_policy_zone
     });
     const [orderedLog, set_orderedLog] = useState<string>(() => "");

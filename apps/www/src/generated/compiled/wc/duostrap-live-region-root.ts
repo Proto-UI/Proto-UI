@@ -2,7 +2,7 @@
 // Source: packages/prototypes/duostrap/src/live-region/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readFallbackBool, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 type DuostrapLiveRegionRootPoliteness = ("polite" | "assertive");
 class DuostrapLiveRegionRoot extends HTMLElement {
     constructor() {
@@ -59,7 +59,7 @@ class DuostrapLiveRegionRoot extends HTMLElement {
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
-        const $admitInputs = fallbackInputs(($prev?: unknown) => ({
+        const $admitInputs = retainInputs(($prev?: unknown) => ({
             politeness: readFallbackEnum(this.#has_politeness, this.#in_politeness, prevProp($prev, "politeness"), "polite", ["polite", "assertive"]),
             atomic: readFallbackBool(this.#has_atomic, this.#in_atomic, prevProp($prev, "atomic"), true)
         }));

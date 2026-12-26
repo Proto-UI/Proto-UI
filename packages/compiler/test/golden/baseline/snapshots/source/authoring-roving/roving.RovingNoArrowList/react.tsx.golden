@@ -38,8 +38,7 @@ const RovingNoArrowList = forwardRef<RovingNoArrowListHandle, RovingNoArrowListP
     const loop_2 = Object.hasOwn(props, "loop") ? readBool(props.loop, "RovingNoArrowList.loop") : false;
     const $owner = useRetainedInputs({
         orientation: orientation_2,
-        loop: loop_2,
-        className: props.className
+        loop: loop_2
     });
     const [orientation, set_orientation] = useState<string>(() => orientation_2);
     const orientationRef = useRef(orientation);

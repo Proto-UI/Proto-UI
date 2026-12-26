@@ -23,7 +23,6 @@ const HTMLDivElement = forwardRef<HTMLDivElementHandle, HTMLDivElementProps>((pr
     const seed = Object.hasOwn(props, "seed") ? readText(props.seed, "HTMLDivElement.seed") : "unconfigured";
     const $owner = useRetainedInputs({
         seed: seed,
-        className: props.className,
         $signal_ready: readCallback(props.onReady, "HTMLDivElement.onReady")
     });
     const [phase, set_phase] = useState<string>(() => seed);

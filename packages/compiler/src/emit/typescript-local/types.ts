@@ -32,7 +32,10 @@ export const TRAIT_PROP_TYPES = {
   puiTriggerParent: ['traits', 'TriggerRoute'],
   preferenceSource: ['preferences', 'WebPreferenceSource'],
   materialProvider: ['material', 'MaterialHostProvider'],
-} as const satisfies Record<Exclude<ReservedHostProp, 'renderItem' | 'className'>, readonly [string, string]>;
+} as const satisfies Record<
+  Exclude<ReservedHostProp, 'renderItem' | 'className'>,
+  readonly [string, string]
+>;
 export type TraitProp = keyof typeof TRAIT_PROP_TYPES;
 
 export const exprStmt = (value: ts.Expression) => f.createExpressionStatement(value);
@@ -98,6 +101,7 @@ export interface LocalHostContext extends DeclarationContext {
   hasChildren: boolean;
   hasEvents: boolean;
   hasOwner: boolean;
+  needsRetentionMarker: boolean;
   projectsInputs: boolean;
   trustedHostTypes: boolean;
 }
@@ -410,6 +414,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   windowRefresh: { trigger: ts.Expression } | undefined;
 
   readonly typeOf: (type: ValueType) => ts.TypeNode;
+  inlinePublisher?: string;
   readonly support: (name: string) => ts.Identifier;
   readonly readValue: (
     type: ValueType,

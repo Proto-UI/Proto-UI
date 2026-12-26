@@ -46,7 +46,6 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
     const appear = Object.hasOwn(props, "appear") ? readBool(props.appear, "AuthoringTransition.appear") : false;
     const $owner = useRetainedInputs({
         appear: appear,
-        className: props.className,
         $signal_beforeEnter: readCallback(props.onBeforeEnter, "AuthoringTransition.onBeforeEnter"),
         $signal_afterEnter: readCallback(props.onAfterEnter, "AuthoringTransition.onAfterEnter"),
         $signal_beforeLeave: readCallback(props.onBeforeLeave, "AuthoringTransition.onBeforeLeave"),

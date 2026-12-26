@@ -17,8 +17,7 @@ export interface LocalCounterHandle extends LocalCounterProjection {
 const LocalCounter = forwardRef<LocalCounterHandle, LocalCounterProps>((props, ref) => {
     const initial = Object.hasOwn(props, "initial") ? readNumber(props.initial, "LocalCounter.initial") : 0;
     const $owner = useRetainedInputs({
-        initial: initial,
-        className: props.className
+        initial: initial
     });
     const [count, set_count] = useState<number>(() => initial);
     const countRef = useRef(count);

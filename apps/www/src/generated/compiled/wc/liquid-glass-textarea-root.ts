@@ -8,7 +8,7 @@ import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/ele
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type LiquidGlassTextareaRootWrap = ("soft" | "hard");
 interface LiquidGlassTextareaRootEvents {
     readonly valueChange: globalThis.CustomEvent<Data4>;
@@ -480,7 +480,7 @@ class LiquidGlassTextareaRoot extends HTMLElement {
     #view: LiquidGlassTextareaRootView | undefined;
     #open(): LiquidGlassTextareaRootView {
         const $host = this;
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "LiquidGlassTextareaRoot.value")),
             defaultValue: readFallbackText(this.#has_defaultValue, this.#in_defaultValue, prevProp($prev, "defaultValue"), ""),
             disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),

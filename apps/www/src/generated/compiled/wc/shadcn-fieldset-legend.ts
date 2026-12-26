@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, obser
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readEnum, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
     readonly root: {};
     readonly legend: {};
@@ -138,14 +138,14 @@ class ShadcnFieldsetLegend extends HTMLElement {
         const context_base_fieldset = () => {
             return this.#ctx0.read();
         };
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx1.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = retainInputs(($prev?: unknown) => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnFieldsetLegend.styleProfile"),
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "legend", ["legend", "label"]),
             context_base_fieldset: context_base_fieldset,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         const $readInputs = () => ({ ...$accepted(), context_base_fieldsetValue: context_base_fieldset() });
         const $owner = new LiveInputs($accepted);
@@ -222,7 +222,7 @@ class ShadcnFieldsetLegend extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             this.#sync?.();
             this.#hostRoot.classes([$s === "nova" ? "mb-1.5 font-medium" : $s === "lyra" ? "mb-2.5 font-medium" : $s === "mira" ? "mb-2 font-medium" : $s === "sera" ? "mb-3 font-semibold uppercase" : $s === "vega" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "mb-3 font-medium" : "", $renderInputs.variant === "legend" ? $s === "sera" ? "text-xs" : $s === "lyra" || $s === "mira" ? "text-sm" : $s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "text-base" : "" : $renderInputs.variant === "label" ? $s === "mira" ? "text-xs leading-relaxed" : $s === "lyra" || $s === "sera" ? "text-xs" : $s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "text-sm" : "" : "", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnFieldsetLegend.styleProjection")?.(Object.freeze({

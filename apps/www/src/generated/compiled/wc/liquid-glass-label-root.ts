@@ -4,7 +4,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readFallbackBool, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 type LiquidGlassLabelRootSelection = ("policy" | "auto" | "text" | "none");
 type LiquidGlassLabelRootTone = ("primary" | "secondary");
 type LiquidGlassLabelRootView = {
@@ -120,7 +120,7 @@ class LiquidGlassLabelRoot extends HTMLElement {
     }
     #view: LiquidGlassLabelRootView | undefined;
     #open(): LiquidGlassLabelRootView {
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             naming: readFallbackBool(this.#has_naming, this.#in_naming, prevProp($prev, "naming"), true),
             activation: readFallbackBool(this.#has_activation, this.#in_activation, prevProp($prev, "activation"), true),
             selection: readFallbackEnum(this.#has_selection, this.#in_selection, prevProp($prev, "selection"), "policy", ["policy", "auto", "text", "none"]),

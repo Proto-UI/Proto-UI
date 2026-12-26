@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
-import { fallbackInputs, prevProp, readCallback, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readFallbackEnum, readFallbackText, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type DuostrapImageRootAppearance = ("default" | "rounded" | "polaroid" | "circle");
 type DuostrapImageRootA11yMode = ("informative" | "decorative");
 type DuostrapImageRootFit = ("contain" | "cover" | "fill");
@@ -172,7 +172,7 @@ class DuostrapImageRoot extends HTMLElement {
     #view: DuostrapImageRootView | undefined;
     #open(): DuostrapImageRootView {
         const $host = this;
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             appearance: readFallbackEnum(this.#has_appearance, this.#in_appearance, prevProp($prev, "appearance"), "default", ["default", "rounded", "polaroid", "circle"]),
             source: readFallbackText(this.#has_source, this.#in_source, prevProp($prev, "source"), ""),
             a11yMode: readFallbackEnum(this.#has_a11yMode, this.#in_a11yMode, prevProp($prev, "a11yMode"), "informative", ["informative", "decorative"]),

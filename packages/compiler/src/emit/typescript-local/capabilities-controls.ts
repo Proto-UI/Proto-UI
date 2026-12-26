@@ -199,11 +199,17 @@ export function initPublicCapabilityControllers(ctx: LowerBodyContext): PublicCo
     body.push(
       host.stable(
         preferenceObserver.text,
-        f.createNewExpression(
-          id(imports.add('@proto.ui/compiler/support/preferences', 'PreferenceObserver')),
-          undefined,
-          [f.createArrayLiteralExpression(preferenceItems.map((key) => f.createStringLiteral(key)))]
-        )
+        preferenceItems.length === 1 && preferenceItems[0] === 'preference.colorScheme'
+          ? call(id(imports.add('@proto.ui/compiler/support/preferences', 'colorSchemeObserver')))
+          : f.createNewExpression(
+              id(imports.add('@proto.ui/compiler/support/preferences', 'PreferenceObserver')),
+              undefined,
+              [
+                f.createArrayLiteralExpression(
+                  preferenceItems.map((key) => f.createStringLiteral(key))
+                ),
+              ]
+            )
       )
     );
     const source = reservedProps.get('preferenceSource');

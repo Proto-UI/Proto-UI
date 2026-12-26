@@ -35,9 +35,7 @@ export interface ActionArityHandle extends ActionArityProjection {
     act3(input0: Data0, input1: Data1, input2: Data2): ActionDispatch<void>;
 }
 const ActionArity = forwardRef<ActionArityHandle, ActionArityProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [last, set_last] = useState<string>(() => "");
     const lastRef = useRef(last);
     function act0(): ActionDispatch<void> {

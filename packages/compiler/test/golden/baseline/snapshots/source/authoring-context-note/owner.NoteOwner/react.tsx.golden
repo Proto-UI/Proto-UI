@@ -1,10 +1,10 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
-import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
 const SPANId = Symbol();
-const SPAN = createNativeContext<string, typeof SPANId>(SPANId, "span", $contextValue => readText($contextValue, "Context \"span\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const SPAN = createTextContext(SPANId, "span");
 export { SPAN as SPAN };
 export interface NoteOwnerProps {
     readonly className?: string;
@@ -19,9 +19,7 @@ export interface NoteOwnerHandle extends NoteOwnerProjection {
     move(next: string): ActionDispatch<void>;
 }
 const NoteOwner = forwardRef<NoteOwnerHandle, NoteOwnerProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [from, set_from] = useState<string>(() => "a");
     const fromRef = useRef(from);
     const [to, set_to] = useState<string>(() => "a");
@@ -50,8 +48,7 @@ export { NoteOwner };
 function NoteReader(props_2: NoteReaderProps) {
     const context_span = useRequiredContext(SPAN, "NoteReader.span");
     const context_spanValue = useContextSnapshot(context_span);
-    const $owner_2 = useRetainedInputs({
-        className: props_2.className,
+    const $owner_2 = usePublishedInputs({
         context_span: context_span
     });
     const [noted, set_noted] = useState<string>(() => context_spanValue);

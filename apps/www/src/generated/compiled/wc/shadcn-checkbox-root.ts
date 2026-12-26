@@ -6,9 +6,9 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readObject, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
     readonly root: {
         readonly checked: () => boolean;
@@ -366,10 +366,10 @@ class ShadcnCheckboxRoot extends HTMLElement {
     #open(): ShadcnCheckboxRootView {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             checked: this.#in_checked as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_checked, "ShadcnCheckboxRoot.checked")),
             defaultChecked: readFallbackBool(this.#has_defaultChecked, this.#in_defaultChecked, prevProp($prev, "defaultChecked"), false),
             disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
@@ -380,7 +380,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnCheckboxRoot.styleProfile"),
             puiTriggerParent: this.#in_puiTriggerParent,
             preferenceSource: this.#in_preferenceSource,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         const $owner = new LiveInputs($readInputs);
         let $renderInputs = $owner.read();
@@ -399,7 +399,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
         let pressed: boolean = false;
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
-        const $preferences = new PreferenceObserver(["preference.colorScheme"]);
+        const $preferences = colorSchemeObserver();
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -853,7 +853,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             const $t: string[] = [];
             $t.push("shrink-0", "outline-none", "select-none");
             if ($s === "new-york-v4")

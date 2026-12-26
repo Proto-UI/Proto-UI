@@ -33,9 +33,7 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<Focus_evaluationParts, "root">("root", true));
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);
     const [focusVisible, set_focusVisible] = useState<boolean>(() => false);

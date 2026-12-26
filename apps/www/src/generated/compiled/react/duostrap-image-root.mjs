@@ -3,30 +3,30 @@
 import{dispatchAction,disposed,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";import{bindViewEpoch}from"@proto.ui/compiler/support/elements";
 import{createImageView}from"@proto.ui/compiler/support/native-controls";import{prevProp,readCallback,readFallbackEnum,readFallbackText,
 readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(
-runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFixedInputs}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{createElement,
+runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{createElement,
 forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;function decorative(a11yMode_2){return a11yMode_2==="decorati\
 ve"}function source(source_3,a11yMode_2,alternativeText_2){const requested=source_3,isDecorative=decorative(a11yMode_2),hasAlt=alternativeText_2!==
 "";return requested!==""&&(isDecorative?!hasAlt:hasAlt)?requested:""}return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});
 const[$bindView]=useState(()=>bindViewEpoch((_root,$signal)=>{$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(handleStatus(
-$facts))})}));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFixedInputs(props,(_,$prev)=>({appearance:readFallbackEnum(
+$facts))})}));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs($prev=>({appearance:readFallbackEnum(
 Object.hasOwn(props,"appearance"),props.appearance,prevProp($prev,"appearance"),"default",["default","rounded","polaroid","circle"]),
 source:readFallbackText(Object.hasOwn(props,"source"),props.source,prevProp($prev,"source"),""),a11yMode:readFallbackEnum(Object.hasOwn(
 props,"a11yMode"),props.a11yMode,prevProp($prev,"a11yMode"),"informative",["informative","decorative"]),alternativeText:readFallbackText(
 Object.hasOwn(props,"alternativeText"),props.alternativeText,prevProp($prev,"alternativeText"),""),fit:readFallbackEnum(Object.hasOwn(
-props,"fit"),props.fit,prevProp($prev,"fit"),"contain",["contain","cover","fill"]),className:props.className,$signal_loadingStatusChange:readCallback(
-props.onLoadingStatusChange,"DuostrapImageRoot.onLoadingStatusChange")})),$owner=useRetainedInputs($published),[loadingStatus,set_loadingStatus]=useState(
-()=>"idle"),loadingStatusRef=useRef(loadingStatus),[$nativeControl]=useState(()=>createImageView());useLayoutEffect(()=>{$nativeControl.
-update({src:$published.source,alt:$published.alternativeText,decorative:decorative($published.a11yMode),fit:$published.fit})},[$published.
-source,$published.alternativeText,decorative($published.a11yMode),$published.fit]);function handleStatus(status){return $owner.active()?
-(readText(status,"DuostrapImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatusRef.current,
-pendingEffect;const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=status,pendingEffect=[Object.freeze(
-{source:source($inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],set_loadingStatus(loadingStatusRef.
-current=loadingStatus_2),sendSignals($owner,pendingEffect===void 0?void 0:$inputs2=>{$inputs2.$signal_loadingStatusChange?.(pendingEffect[0])})})):
-disposed}const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get source(){const $inputs=$owner.
-read();return source($inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatusRef.
-current},get fit(){return $owner.read().fit}}),[$owner],createElement("img",{...props.previewRoot,ref:$bindView,className:[["max-w-f\
-ull h-auto align-middle",$published.appearance!=="polaroid"?"border-0":"",$published.appearance==="rounded"?"rounded-[6px]":$published.
-appearance==="polaroid"?"p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]":$published.appearance===
-"circle"?"rounded-[500px]":""].filter(Boolean).join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,
-"DuostrapImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),
-loadingStatus,fit:$published.fit}))}))})}export{bind as default};
+props,"fit"),props.fit,prevProp($prev,"fit"),"contain",["contain","cover","fill"]),$signal_loadingStatusChange:readCallback(props.onLoadingStatusChange,
+"DuostrapImageRoot.onLoadingStatusChange")})),$owner=useRetainedInputs($published),[loadingStatus,set_loadingStatus]=useState(()=>"i\
+dle"),loadingStatusRef=useRef(loadingStatus),[$nativeControl]=useState(()=>createImageView());useLayoutEffect(()=>{$nativeControl.update(
+{src:$published.source,alt:$published.alternativeText,decorative:decorative($published.a11yMode),fit:$published.fit})},[$published.source,
+$published.alternativeText,decorative($published.a11yMode),$published.fit]);function handleStatus(status){return $owner.active()?(readText(
+status,"DuostrapImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatusRef.current,pendingEffect;
+const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=status,pendingEffect=[Object.freeze({source:source(
+$inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],set_loadingStatus(loadingStatusRef.current=loadingStatus_2),
+sendSignals($owner,pendingEffect===void 0?void 0:$inputs2=>{$inputs2.$signal_loadingStatusChange?.(pendingEffect[0])})})):disposed}const $handle=useRef(
+null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get source(){const $inputs=$owner.read();return source(
+$inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatusRef.current},get fit(){
+return $owner.read().fit}}),[$owner],createElement("img",{...props.previewRoot,ref:$bindView,className:[["max-w-full h-auto align-mi\
+ddle",$published.appearance!=="polaroid"?"border-0":"",$published.appearance==="rounded"?"rounded-[6px]":$published.appearance==="po\
+laroid"?"p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]":$published.appearance==="circle"?"rounde\
+d-[500px]":""].filter(Boolean).join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"Duostr\
+apImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),loadingStatus,
+fit:$published.fit}))}))})}export{bind as default};

@@ -2,7 +2,7 @@
 // packages/prototypes/duostrap/src/surface/root.proto.ts
 import{LiveInputs,committed,deferAction,disposed,observeNativeAction}from"@proto.ui/compiler/support/actions";import{bindViewEpoch}from"@proto.ui/compiler/support/elements";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
-import{fallbackInputs,hasVueProp,prevProp,readEnum,readFallbackBool,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";
+import{hasVueProp,prevProp,readEnum,readFallbackBool,readFallbackEnum,readText,retainInputs}from"@proto.ui/compiler/support/values";
 function bind(runtime,dom){const{defineComponent,getCurrentInstance,h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,
 shallowRef,watch}=runtime,$tw=new Map([["default","rounded-[4px]"],["none","rounded-none"],["sm","rounded-sm"],["md","rounded-md"],[
 "lg","rounded-lg"],["xl","rounded-xl"],["full","rounded-full"]]);return defineComponent({name:"DuostrapSurfaceRoot",props:{variant:{
@@ -10,71 +10,69 @@ type:null,default:void 0},radius:{type:null,default:void 0},border:{type:null,de
 type:null,default:void 0},fade:{type:null,default:void 0},hovered:{type:null,default:void 0},focusVisible:{type:null,default:void 0},
 pressed:{type:null,default:void 0},current:{type:null,default:void 0},actionProfile:{type:String,default:"none"},colorContext:{type:String,
 default:"default"},preferenceSource:{type:null,default:void 0}},setup(props,{slots:$slots}){const $vueInst=getCurrentInstance();let $lastVnodeProps=$vueInst?.
-vnode.props;const $propTick=shallowRef(0),$owner=new LiveInputs(fallbackInputs($prev=>({variant:readFallbackEnum(($propTick.value,hasVueProp(
-$vueInst?.vnode.props,"variant","variant","variant")),props.variant,prevProp($prev,"variant"),"outline",["transparent","outline","se\
-condary","muted","accent","solid","scrim"]),radius:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"radius","radi\
-us","radius")),props.radius,prevProp($prev,"radius"),"default",["default","none","sm","md","lg","xl","full"]),border:readFallbackEnum(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"border","border","border")),props.border,prevProp($prev,"border"),"all",["all","b\
-ottom","none"]),elevation:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"elevation","elevation","elevation")),props.
-elevation,prevProp($prev,"elevation"),"none",["none","raised"]),transitionState:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.
-vnode.props,"transitionState","transitionState","transition-state")),props.transitionState,prevProp($prev,"transitionState"),"entere\
-d",["closed","preparing","entering","entered","leaving"]),fade:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,"f\
-ade","fade","fade")),props.fade,prevProp($prev,"fade"),!1),hovered:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,
-"hovered","hovered","hovered")),props.hovered,prevProp($prev,"hovered"),!1),focusVisible:readFallbackBool(($propTick.value,hasVueProp(
-$vueInst?.vnode.props,"focusVisible","focusVisible","focus-visible")),props.focusVisible,prevProp($prev,"focusVisible"),!1),pressed:readFallbackBool(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"pressed","pressed","pressed")),props.pressed,prevProp($prev,"pressed"),!1),current:readFallbackBool(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"current","current","current")),props.current,prevProp($prev,"current"),!1),actionProfile:props.
-actionProfile===void 0?"none":readEnum(props.actionProfile,["none","button"],"DuostrapSurfaceRoot.actionProfile"),colorContext:props.
-colorContext===void 0?"default":readEnum(props.colorContext,["default","navbar"],"DuostrapSurfaceRoot.colorContext"),preferenceSource:props.
-preferenceSource})));$owner.read();const preference_reducedMotion=shallowRef("unknown"),$preferences=new PreferenceObserver(["prefer\
-ence.reducedMotion"]);watch(()=>[props.preferenceSource],()=>$preferences.update(props.preferenceSource),{immediate:!0});function publishPreferences(value0){
-if(!$owner.active())return disposed;readText(value0,"DuostrapSurfaceRoot.publishPreferences.value0");const $run=()=>(preference_reducedMotion.
-value=value0,committed);return deferAction?deferAction($owner,$run):$run()}const $viewEpoch=bindViewEpoch((_root,$signal)=>{$preferences.
-attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource)}),
-$bindView=shallowRef(null);return onMounted(()=>{$viewEpoch($bindView.value)}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.
-props;$nextVnodeProps!==$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.
-value)}),onDeactivated(()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{$viewEpoch(null),$owner.release()}),()=>{const $renderInputs=$owner.
-read(),$t=[];if($renderInputs.fade&&($t.push("surface-fade"),$renderInputs.transitionState==="closed"||$renderInputs.transitionState===
-"preparing"||$renderInputs.transitionState==="leaving"?$t.push("opacity-0"):($renderInputs.transitionState==="entering"||$renderInputs.
-transitionState==="entered")&&$t.push("opacity-100")),$renderInputs.actionProfile==="none"){$renderInputs.variant==="scrim"&&$t.push(
-"bg-black/80");const $m=$tw.get($renderInputs.radius);$m&&$t.push($m),$renderInputs.border==="all"?($renderInputs.variant!=="solid"&&
-!($renderInputs.variant==="outline"&&$renderInputs.elevation==="raised")&&$t.push("border","border-border"),$renderInputs.variant===
-"outline"&&$renderInputs.elevation==="raised"?$t.push("border","border-[#ddd]"):$renderInputs.variant==="solid"&&$t.push("border")):
-$renderInputs.border==="bottom"?$t.push("border-b","border-border"):$renderInputs.border==="none"&&$t.push("border-0"),$renderInputs.
-variant==="transparent"?$renderInputs.colorContext==="default"?$t.push("bg-transparent","text-foreground"):$renderInputs.colorContext===
-"navbar"&&($t.push("text-white"),$renderInputs.pressed||$renderInputs.current||($renderInputs.hovered?$t.push("bg-black/10","shadow-\
-none"):$t.push("bg-transparent","shadow-none")),($renderInputs.pressed||$renderInputs.current)&&$t.push("bg-black/20","shadow-[inset\
-_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"),$renderInputs.focusVisible&&$t.push(..."forced-colors-focus-outline ring-2 ring\
--white ring-offset-0".split(" "))):$renderInputs.variant==="outline"?$t.push("bg-background","text-foreground"):$renderInputs.variant===
-"secondary"?$t.push("bg-secondary","text-secondary-foreground"):$renderInputs.variant==="muted"?$t.push("bg-muted","text-foreground"):
-$renderInputs.variant==="accent"?$t.push("bg-accent","text-accent-foreground"):$renderInputs.variant==="solid"&&$t.push("bg-[#006dcc\
-_linear-gradient(#08c,#04c)_0_0_repeat-x]","text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_\
-0_0/25%)_rgb(0_0_0/10%)]"),$renderInputs.elevation==="raised"&&($renderInputs.variant==="solid"||$renderInputs.variant==="outline"||
-$t.push("shadow-sm"),$renderInputs.variant==="outline"?$t.push("shadow-[0_1px_3px_rgb(0_0_0/5.5%)]"):$renderInputs.variant==="solid"&&
-!$renderInputs.pressed&&$t.push("shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]")),$renderInputs.variant==="sol\
-id"&&$renderInputs.pressed&&$t.push("shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"),$renderInputs.focusVisible&&!($renderInputs.
-variant==="transparent"&&$renderInputs.colorContext==="navbar")&&$t.push(..."forced-colors-focus-outline ring-2 ring-ring ring-offse\
-t-2 ring-offset-background".split(" ")),$renderInputs.variant==="solid"?($renderInputs.hovered||$renderInputs.focusVisible)&&!$renderInputs.
-pressed?$t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]"):$renderInputs.pressed&&$t.push("bg-[#04c_none_0_0_repeat-x]"):
-$renderInputs.pressed&&!($renderInputs.variant==="transparent"&&$renderInputs.colorContext==="navbar")&&$t.push("translate-y-px","sh\
-adow-none"),($renderInputs.variant==="secondary"&&$renderInputs.hovered||($renderInputs.variant==="outline"||$renderInputs.variant===
-"transparent"&&$renderInputs.colorContext==="default")&&($renderInputs.hovered||$renderInputs.current))&&$t.push("bg-muted","text-fo\
-reground")}else $renderInputs.actionProfile==="button"&&($t.push(..."px-[12px] py-[4px] rounded-[4px] inline-flex items-center justi\
-fy-center border select-none".split(" ")),$renderInputs.variant==="solid"?($t.push("text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]","bord\
-er-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"),$renderInputs.pressed?!$renderInputs.hovered&&!$renderInputs.focusVisible?
-$t.push("bg-[#04c_none_0_0_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"):($renderInputs.hovered||$renderInputs.
-focusVisible)&&$t.push("bg-[#04c_none_0_-15px_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"):!$renderInputs.
-hovered&&!$renderInputs.focusVisible?$t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]","shadow-[inset_0_1px_0_rgb(255_2\
-55_255/20%),0_1px_2px_rgb(0_0_0/5%)]"):($renderInputs.hovered||$renderInputs.focusVisible)&&$t.push("bg-[#04c_linear-gradient(#08c,#\
-04c)_0_-15px_repeat-x]","shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]")):$renderInputs.variant==="secondary"||
-$renderInputs.variant==="outline"||$renderInputs.variant==="muted"||$renderInputs.variant==="accent"||$renderInputs.variant==="scrim"?
-($t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"),$renderInputs.
-pressed?!$renderInputs.hovered&&!$renderInputs.focusVisible?$t.push("bg-[#e6e6e6_none_0_0_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_\
-0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"):($renderInputs.hovered||$renderInputs.focusVisible)&&$t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]",
-"shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"):!$renderInputs.hovered&&!$renderInputs.focusVisible?$t.push("bg-[\
-#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]","shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"):($renderInputs.
-hovered||$renderInputs.focusVisible)&&$t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]","shadow-[inset_0_1px_0_r\
-gb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]")):$renderInputs.variant==="transparent"&&$t.push(..."bg-transparent text-foreground bo\
-rder-transparent shadow-none".split(" ")),$renderInputs.focusVisible&&$t.push(..."forced-colors-focus-outline ring-2 ring-ring ring-\
-offset-2 ring-offset-background".split(" ")));return h("div",{ref:$bindView,class:mergeTwTokensV0($t).tokens.join(" ")},[...$slots.default?.()??
-[]])}}})}export{bind as default};
+vnode.props;const $propTick=shallowRef(0),$owner=new LiveInputs(retainInputs($prev=>({variant:readFallbackEnum(($propTick.value,hasVueProp(
+$vueInst?.vnode.props,"variant")),props.variant,prevProp($prev,"variant"),"outline",["transparent","outline","secondary","muted","ac\
+cent","solid","scrim"]),radius:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"radius")),props.radius,prevProp($prev,
+"radius"),"default",["default","none","sm","md","lg","xl","full"]),border:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.
+props,"border")),props.border,prevProp($prev,"border"),"all",["all","bottom","none"]),elevation:readFallbackEnum(($propTick.value,hasVueProp(
+$vueInst?.vnode.props,"elevation")),props.elevation,prevProp($prev,"elevation"),"none",["none","raised"]),transitionState:readFallbackEnum(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"transitionState","transition-state")),props.transitionState,prevProp($prev,"trans\
+itionState"),"entered",["closed","preparing","entering","entered","leaving"]),fade:readFallbackBool(($propTick.value,hasVueProp($vueInst?.
+vnode.props,"fade")),props.fade,prevProp($prev,"fade"),!1),hovered:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,
+"hovered")),props.hovered,prevProp($prev,"hovered"),!1),focusVisible:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,
+"focusVisible","focus-visible")),props.focusVisible,prevProp($prev,"focusVisible"),!1),pressed:readFallbackBool(($propTick.value,hasVueProp(
+$vueInst?.vnode.props,"pressed")),props.pressed,prevProp($prev,"pressed"),!1),current:readFallbackBool(($propTick.value,hasVueProp($vueInst?.
+vnode.props,"current")),props.current,prevProp($prev,"current"),!1),actionProfile:props.actionProfile===void 0?"none":readEnum(props.
+actionProfile,["none","button"],"DuostrapSurfaceRoot.actionProfile"),colorContext:props.colorContext===void 0?"default":readEnum(props.
+colorContext,["default","navbar"],"DuostrapSurfaceRoot.colorContext"),preferenceSource:props.preferenceSource})));$owner.read();const preference_reducedMotion=shallowRef(
+"unknown"),$preferences=new PreferenceObserver(["preference.reducedMotion"]);watch(()=>[props.preferenceSource],()=>$preferences.update(
+props.preferenceSource),{immediate:!0});function publishPreferences(value0){if(!$owner.active())return disposed;readText(value0,"Duo\
+strapSurfaceRoot.publishPreferences.value0");const $run=()=>(preference_reducedMotion.value=value0,committed);return deferAction?deferAction(
+$owner,$run):$run()}const $viewEpoch=bindViewEpoch((_root,$signal)=>{$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(
+publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource)}),$bindView=shallowRef(null);return onMounted(()=>{$viewEpoch(
+$bindView.value)}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==$lastVnodeProps&&($lastVnodeProps=
+$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(()=>{$viewEpoch(null)}),onBeforeUnmount(
+()=>{$viewEpoch(null),$owner.release()}),()=>{const $renderInputs=$owner.read(),$t=[];if($renderInputs.fade&&($t.push("surface-fade"),
+$renderInputs.transitionState==="closed"||$renderInputs.transitionState==="preparing"||$renderInputs.transitionState==="leaving"?$t.
+push("opacity-0"):($renderInputs.transitionState==="entering"||$renderInputs.transitionState==="entered")&&$t.push("opacity-100")),$renderInputs.
+actionProfile==="none"){$renderInputs.variant==="scrim"&&$t.push("bg-black/80");const $m=$tw.get($renderInputs.radius);$m&&$t.push($m),
+$renderInputs.border==="all"?($renderInputs.variant!=="solid"&&!($renderInputs.variant==="outline"&&$renderInputs.elevation==="raise\
+d")&&$t.push("border","border-border"),$renderInputs.variant==="outline"&&$renderInputs.elevation==="raised"?$t.push("border","borde\
+r-[#ddd]"):$renderInputs.variant==="solid"&&$t.push("border")):$renderInputs.border==="bottom"?$t.push("border-b","border-border"):$renderInputs.
+border==="none"&&$t.push("border-0"),$renderInputs.variant==="transparent"?$renderInputs.colorContext==="default"?$t.push("bg-transp\
+arent","text-foreground"):$renderInputs.colorContext==="navbar"&&($t.push("text-white"),$renderInputs.pressed||$renderInputs.current||
+($renderInputs.hovered?$t.push("bg-black/10","shadow-none"):$t.push("bg-transparent","shadow-none")),($renderInputs.pressed||$renderInputs.
+current)&&$t.push("bg-black/20","shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"),$renderInputs.focusVisible&&$t.push(
+..."forced-colors-focus-outline ring-2 ring-white ring-offset-0".split(" "))):$renderInputs.variant==="outline"?$t.push("bg-backgrou\
+nd","text-foreground"):$renderInputs.variant==="secondary"?$t.push("bg-secondary","text-secondary-foreground"):$renderInputs.variant===
+"muted"?$t.push("bg-muted","text-foreground"):$renderInputs.variant==="accent"?$t.push("bg-accent","text-accent-foreground"):$renderInputs.
+variant==="solid"&&$t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]","text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]","borde\
+r-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"),$renderInputs.elevation==="raised"&&($renderInputs.variant==="soli\
+d"||$renderInputs.variant==="outline"||$t.push("shadow-sm"),$renderInputs.variant==="outline"?$t.push("shadow-[0_1px_3px_rgb(0_0_0/5\
+.5%)]"):$renderInputs.variant==="solid"&&!$renderInputs.pressed&&$t.push("shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0\
+_0_0/5%)]")),$renderInputs.variant==="solid"&&$renderInputs.pressed&&$t.push("shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0\
+_0_0/5%)]"),$renderInputs.focusVisible&&!($renderInputs.variant==="transparent"&&$renderInputs.colorContext==="navbar")&&$t.push(..."\
+forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" ")),$renderInputs.variant==="solid"?($renderInputs.
+hovered||$renderInputs.focusVisible)&&!$renderInputs.pressed?$t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]"):$renderInputs.
+pressed&&$t.push("bg-[#04c_none_0_0_repeat-x]"):$renderInputs.pressed&&!($renderInputs.variant==="transparent"&&$renderInputs.colorContext===
+"navbar")&&$t.push("translate-y-px","shadow-none"),($renderInputs.variant==="secondary"&&$renderInputs.hovered||($renderInputs.variant===
+"outline"||$renderInputs.variant==="transparent"&&$renderInputs.colorContext==="default")&&($renderInputs.hovered||$renderInputs.current))&&
+$t.push("bg-muted","text-foreground")}else $renderInputs.actionProfile==="button"&&($t.push(..."px-[12px] py-[4px] rounded-[4px] inl\
+ine-flex items-center justify-center border select-none".split(" ")),$renderInputs.variant==="solid"?($t.push("text-paint-[#fff_0_-1\
+px_0_rgb(0_0_0/25%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"),$renderInputs.pressed?!$renderInputs.hovered&&
+!$renderInputs.focusVisible?$t.push("bg-[#04c_none_0_0_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"):
+($renderInputs.hovered||$renderInputs.focusVisible)&&$t.push("bg-[#04c_none_0_-15px_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_0_0/15\
+%),0_1px_2px_rgb(0_0_0/5%)]"):!$renderInputs.hovered&&!$renderInputs.focusVisible?$t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_\
+0_repeat-x]","shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"):($renderInputs.hovered||$renderInputs.focusVisible)&&
+$t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]","shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]")):
+$renderInputs.variant==="secondary"||$renderInputs.variant==="outline"||$renderInputs.variant==="muted"||$renderInputs.variant==="ac\
+cent"||$renderInputs.variant==="scrim"?($t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]","border-[rgb(0_0_0/10%)_rgb(0_0_0\
+/10%)_#b3b3b3_rgb(0_0_0/10%)]"),$renderInputs.pressed?!$renderInputs.hovered&&!$renderInputs.focusVisible?$t.push("bg-[#e6e6e6_none_\
+0_0_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"):($renderInputs.hovered||$renderInputs.focusVisible)&&
+$t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]","shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"):!$renderInputs.hovered&&
+!$renderInputs.focusVisible?$t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]","shadow-[inset_0_1px_0_rgb(255_255_255\
+/20%),0_1px_2px_rgb(0_0_0/5%)]"):($renderInputs.hovered||$renderInputs.focusVisible)&&$t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e\
+6e6)_0_-15px_repeat-x]","shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]")):$renderInputs.variant==="transparent"&&
+$t.push(..."bg-transparent text-foreground border-transparent shadow-none".split(" ")),$renderInputs.focusVisible&&$t.push(..."force\
+d-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" ")));return h("div",{ref:$bindView,class:mergeTwTokensV0(
+$t).tokens.join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};

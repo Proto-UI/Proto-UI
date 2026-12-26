@@ -111,7 +111,6 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((props
     const context_authoring_tab_selection = useRequiredContext(TAB_SELECTION, "AsyncTabPanel.authoring-tab-selection");
     const context_authoring_tab_selectionValue = useContextSnapshot(context_authoring_tab_selection);
     const $owner = useRetainedInputs({
-        className: props.className,
         context_authoring_tab_selection: context_authoring_tab_selection
     });
     const [panel, set_panel] = useState<Data8>(() => init_panel());

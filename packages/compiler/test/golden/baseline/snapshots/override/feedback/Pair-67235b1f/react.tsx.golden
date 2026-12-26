@@ -13,9 +13,7 @@ export interface PairProjection {
 export interface PairHandle extends PairProjection {
 }
 const Pair = forwardRef<PairHandle, PairProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [left] = useState<boolean>(() => false);
     const [right] = useState<boolean>(() => true);
     const $handle = useRef<PairHandle | null>(null);

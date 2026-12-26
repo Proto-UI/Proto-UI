@@ -24,13 +24,13 @@ attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.activ
 active===void 0?omittedInput:presentInput(readBool(props.active,"BaseToggle.active")),defaultActive=Object.hasOwn(props,"defaultActi\
 ve")?readBool(props.defaultActive,"BaseToggle.defaultActive"):!1,disabled_2=Object.hasOwn(props,"disabled")?readBool(props.disabled,
 "BaseToggle.disabled"):!1,puiTriggerParent=props.puiTriggerParent,$owner=useRetainedInputs({active:active_2,defaultActive,disabled:disabled_2,
-puiTriggerParent,className:props.className,$signal_activeChange:readCallback(props.onActiveChange,"BaseToggle.onActiveChange")}),[focused,
-set_focused]=useState(()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),
-[active,set_active]=useState(()=>init_active(active_2,defaultActive)),activeRef=useRef(active),[disabled,set_disabled]=useState(()=>disabled_2),
-disabledRef=useRef(disabled),[hovered,set_hovered]=useState(()=>!1),hoveredRef=useRef(hovered),[pressed,set_pressed]=useState(()=>!1),
-pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(()=>createFocusTarget());useInputPublication(
-{active:active_2,disabled:disabled_2},($before,$after)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.active,previous_2=$before.
-disabled,changed=!sameData0(previous,$after.active),changed_2=previous_2!==$after.disabled;changed&&observeCallback(syncActive()),changed_2&&
+puiTriggerParent,$signal_activeChange:readCallback(props.onActiveChange,"BaseToggle.onActiveChange")}),[focused,set_focused]=useState(
+()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),[active,set_active]=useState(
+()=>init_active(active_2,defaultActive)),activeRef=useRef(active),[disabled,set_disabled]=useState(()=>disabled_2),disabledRef=useRef(
+disabled),[hovered,set_hovered]=useState(()=>!1),hoveredRef=useRef(hovered),[pressed,set_pressed]=useState(()=>!1),pressedRef=useRef(
+pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(()=>createFocusTarget());useInputPublication({active:active_2,
+disabled:disabled_2},($before,$after)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.active,previous_2=$before.disabled,
+changed=!sameData0(previous,$after.active),changed_2=previous_2!==$after.disabled;changed&&observeCallback(syncActive()),changed_2&&
 observeCallback(syncDisabled())})),[active_2.kind==="present"?active_2.value:void 0,disabled_2]);function clearTransient($dispatch=dispatchAction){
 return $dispatch($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.
 current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function syncActive(){return dispatchAction($owner,$inputs=>{let active_3=activeRef.
