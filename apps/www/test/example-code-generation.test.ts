@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
+import { parse } from '@vue/compiler-sfc';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import {
   generateReactCode,
@@ -10,9 +12,12 @@ import {
   propsToVueAttrs,
 } from '../scripts/example_code_generation/generate-code';
 import {
+  generatePrototypeMapping,
   getPrefix,
   resolveImportPath,
 } from '../scripts/example_code_generation/generate-prototype';
+import { buildCodeFileContent } from '../scripts/example_code_generation/source';
+import type { DemoSpec } from '../src/components/PrototypePreviewer/demo-types';
 
 describe('example_code_generation prop serialization', () => {
   it('emits valid Vue v-bind bindings for non-string props and escapes string attributes', () => {
@@ -82,7 +87,67 @@ describe('example_code_generation prop serialization', () => {
   });
 });
 
+function readImports(script: string) {
+  const file = ts.createSourceFile('demo.tsx', script, ts.ScriptTarget.Latest);
+  return file.statements.filter(ts.isImportDeclaration).map((statement) => {
+    const names = statement.importClause?.namedBindings;
+    if (!ts.isStringLiteral(statement.moduleSpecifier) || !names || !ts.isNamedImports(names)) {
+      throw new Error('Expected named component imports');
+    }
+    return [statement.moduleSpecifier.text, names.elements.map((entry) => entry.name.text)];
+  });
+}
+
 describe('example_code_generation package mapping', () => {
+  const demo: DemoSpec = {
+    type: 'demo',
+    root: {
+      kind: 'box',
+      children: [
+        { kind: 'proto', prototypeId: 'liquid-glass-toggle', children: ['Toggle'] },
+        {
+          kind: 'box',
+          ref: 'options',
+          dynamicChildren: {
+            prototypeIds: ['base-tabs-trigger', 'liquid-glass-toggle', 'base-tabs-list'],
+          },
+        },
+      ],
+    },
+  };
+
+  it('groups static and declared dynamic dependencies per package without rendering future children', async () => {
+    const expected = [
+      ['@proto.ui/prototypes-liquid-glass', ['LiquidGlassToggle']],
+      ['@proto.ui/prototypes-base', ['BaseTabsList', 'BaseTabsTrigger']],
+    ];
+    const vue = parse(await generateVueCode(demo));
+    expect(vue.errors).toEqual([]);
+    expect(readImports(vue.descriptor.scriptSetup!.content)).toEqual(expected);
+    expect(vue.descriptor.template!.content).toContain(
+      '<LiquidGlassToggle>Toggle</LiquidGlassToggle>'
+    );
+    expect(vue.descriptor.template!.content).not.toContain('BaseTabs');
+    expect(readImports(await generateReactCode(demo))).toEqual(expected);
+    const next: DemoSpec = { type: 'demo', root: { kind: 'proto', prototypeId: 'shadcn-button' } };
+    expect(readImports(await generateReactCode(next))).toEqual([
+      ['@proto.ui/prototypes-shadcn', ['ShadcnButton']],
+    ]);
+  });
+
+  it('uses exactly one selected facade per host and keeps the requested React export', async () => {
+    const components = generatePrototypeMapping(demo.root);
+    const names = ['BaseTabsList', 'BaseTabsTrigger', 'LiquidGlassToggle'];
+    const reactPath = '../proto-ui/components/react';
+    const vuePath = '../proto-ui/components/vue';
+    const react = await generateReactCode(demo, 'ToggleDemo', { components, path: reactPath });
+    const vue = parse(await generateVueCode(demo, { components, path: vuePath }));
+    expect(readImports(react)).toEqual([[reactPath, names]]);
+    expect(react).toContain('export function ToggleDemo()');
+    expect(vue.errors).toEqual([]);
+    expect(readImports(vue.descriptor.scriptSetup!.content)).toEqual([[vuePath, names]]);
+  });
+
   it('maps single-word and multi-word prototype families to @proto.ui/prototypes-*', () => {
     expect(getPrefix('shadcn-tabs-root')).toBe('shadcn');
     expect(getPrefix('liquid-glass-toggle')).toBe('liquid-glass');
@@ -94,6 +159,36 @@ describe('example_code_generation package mapping', () => {
       '@proto.ui/prototypes-liquid-glass'
     );
   });
+});
+
+it('preserves authored snippets as literal data for every runtime, including nested substitutions', async () => {
+  const snippet = 'const label = `Hello ${name}`;\nconst slash = "\\\\";';
+  const demoId = "owner's-example";
+  const source = await buildCodeFileContent(
+    [{ demoId, wc: snippet, react: snippet, vue: snippet, vue2: snippet }],
+    'authored-code.ts'
+  );
+  const file = ts.createSourceFile('example.ts', source, ts.ScriptTarget.Latest);
+  const snippets: string[] = [];
+  function visit(node: ts.Node) {
+    if (
+      ts.isPropertyAssignment(node) &&
+      ts.isStringLiteral(node.name) &&
+      node.name.text === demoId
+    ) {
+      const expression = node.initializer;
+      if (
+        !ts.isCallExpression(expression) ||
+        !ts.isNoSubstitutionTemplateLiteral(expression.arguments[0])
+      ) {
+        throw new Error('Expected a literal example');
+      }
+      snippets.push(expression.arguments[0].text.trim());
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  expect(snippets).toEqual([snippet, snippet, snippet, snippet]);
 });
 
 describe('shadcn prototype evidence scripts flag parsing', () => {

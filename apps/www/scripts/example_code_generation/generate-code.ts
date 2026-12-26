@@ -1,276 +1,210 @@
-/**
- * DemoSpec -> Vue/React 代码生成器
- * 将 DemoSpec 树结构转换为框架特定的代码
- */
-import prettier from 'prettier';
-import type { DemoChild, DemoSpec } from '../../src/components/PrototypePreviewer/demo-types';
-import { collectPrototypeIds } from '../../src/components/PrototypePreviewer/demo-types';
-import { prototypeMappings } from './prototype-config';
+import ts from 'typescript';
+import {
+  factory as f,
+  numberExpression,
+} from '../../../../packages/cli/src/services/emission/typescript-printer.js';
+import type { DemoChild, DemoSpec } from '../../src/components/PrototypePreviewer/demo-types.js';
+import { generatePrototypeMapping, getPrefix, resolveImportPath } from './generate-prototype.js';
+import { formatSource, namedImport, printStatements } from './source.js';
 
-/** 使用 Prettier 格式化生成的代码（React 用 typescript 解析器，Vue 用 vue 解析器） */
-async function formatWithPrettier(code: string, parser: 'vue' | 'typescript'): Promise<string> {
-  const filepath = parser === 'vue' ? 'demo.vue' : 'demo.tsx';
-  const config = await prettier.resolveConfig(filepath, { editorconfig: true });
-  return prettier.format(code, {
-    ...(config ?? {}),
-    filepath,
-  });
+type Components = ReadonlyMap<string, string>;
+type HostImports = { components: Components; path: string };
+type Target = { runtime: 'wc' } | { runtime: 'react' | 'vue'; components: Components };
+
+const markupPrinter = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
+const markupFile = f.createSourceFile(
+  [],
+  f.createToken(ts.SyntaxKind.EndOfFileToken),
+  ts.NodeFlags.None
+);
+
+function printMarkup(node: ts.JsxChild | ts.JsxAttributes): string {
+  return markupPrinter.printNode(ts.EmitHint.Unspecified, node, markupFile);
 }
 
-function escapeHtmlAttr(val: string): string {
-  return `"${val
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')}"`;
+function escapeMarkup(value: string) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
-/** 将 props 对象转为 Vue 模板属性字符串 */
-export function propsToVueAttrs(props: Record<string, unknown>): string {
-  return Object.entries(props)
-    .flatMap(([k, v]) => {
-      if (v === undefined || typeof v === 'function') return [];
-      if (typeof v === 'boolean' && v) return [k];
-      if (typeof v === 'string') return [`${k}=${escapeHtmlAttr(v)}`];
-      const serialized = JSON.stringify(v);
-      if (serialized === undefined) return [];
-      const attrVal =
-        serialized.includes('"') && !serialized.includes("'")
-          ? `'${serialized}'`
-          : escapeHtmlAttr(serialized);
-      return [`:${k}=${attrVal}`];
+function jsonExpression(value: unknown): ts.Expression {
+  if (value === null) return f.createNull();
+  if (typeof value === 'string') return f.createStringLiteral(value);
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? numberExpression(value) : f.createNull();
+  }
+  if (typeof value === 'boolean') return value ? f.createTrue() : f.createFalse();
+  if (Array.isArray(value)) return f.createArrayLiteralExpression(value.map(jsonExpression));
+  if (typeof value !== 'object') throw new Error('[generate-code] Expected a JSON prop value.');
+  return f.createObjectLiteralExpression(
+    Object.entries(value).map(([key, item]) => {
+      const name = f.createStringLiteral(key);
+      return f.createPropertyAssignment(
+        key === '__proto__' ? f.createComputedPropertyName(name) : name,
+        jsonExpression(item)
+      );
     })
-    .join(' ');
-}
-
-/** 将 props 对象转为 React 属性 */
-export function propsToReactProps(props: Record<string, unknown>): string {
-  return Object.entries(props)
-    .flatMap(([k, v]) => {
-      if (v === undefined || typeof v === 'function') return [];
-      if (typeof v === 'boolean' && v) return [k];
-      if (typeof v === 'string') {
-        const val = /["\r\n]/.test(v) ? `{${JSON.stringify(v)}}` : `"${v}"`;
-        return [`${k}=${val}`];
-      }
-      const serialized = JSON.stringify(v);
-      if (serialized === undefined) return [];
-      return [`${k}={${serialized}}`];
-    })
-    .join(' ');
-}
-
-/** 将 camelCase 转为 kebab-case */
-function toKebabCase(s: string): string {
-  return s.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
-}
-
-/** 将 props 对象转为 WebComponent HTML 属性 */
-export function propsToHtmlAttrs(props: Record<string, unknown>): string {
-  return Object.entries(props)
-    .flatMap(([k, v]) => {
-      if (v === undefined || typeof v === 'function') return [];
-      const attr = toKebabCase(k);
-      if (typeof v === 'boolean') return v ? [attr] : [];
-      if (typeof v === 'string') return [`${attr}=${escapeHtmlAttr(v)}`];
-      if (typeof v === 'number') return [`${attr}="${String(v)}"`];
-      const serialized = JSON.stringify(v);
-      if (serialized === undefined) return [];
-      return [`${attr}=${escapeHtmlAttr(serialized)}`];
-    })
-    .join(' ');
-}
-
-/** 根据 prototypeId 获取 WebComponent 标签名 */
-function getWcTag(prototypeId: string): string {
-  const mapping = prototypeMappings[prototypeId];
-  return mapping?.webComponent?.tag ?? `wc-${prototypeId}`;
-}
-
-/** 判断是否为块级子节点（多个子节点或含组件） */
-function isBlockChildren(children: DemoChild[]): boolean {
-  if (children.length > 1) return true;
-  if (children.length === 0) return false;
-  const c = children[0];
-  return typeof c === 'object' && c.kind === 'proto';
-}
-
-/** 递归生成 Vue 模板（块级元素换行，避免 Prettier 将 > 断到下行） */
-function generateVueTemplate(node: DemoChild): string {
-  if (typeof node === 'string') return node.trim();
-  if (node.kind === 'text') return node.text.trim();
-
-  if (node.kind === 'box') {
-    const classAttr = node.className ? ` class="${node.className}"` : '';
-    const childList = (node.children ?? []).map(generateVueTemplate).filter(Boolean);
-    const block = isBlockChildren(node.children ?? []);
-    const inner = block ? '\n' + childList.join('\n') + '\n' : childList.join('');
-
-    return `<div${classAttr}>${inner}</div>`;
-  }
-
-  if (node.kind === 'proto') {
-    const mapping = prototypeMappings[node.prototypeId];
-    const component = mapping?.component ?? `Unknown-${node.prototypeId}`;
-    const props = node.props ?? {};
-    const attrs = propsToVueAttrs(props as Record<string, unknown>);
-
-    const childList = (node.children ?? []).map(generateVueTemplate).filter(Boolean);
-    const block = isBlockChildren(node.children ?? []);
-
-    if (childList.length > 0) {
-      const inner = block ? '\n' + childList.join('\n') + '\n' : childList.join('');
-      return attrs
-        ? `<${component} ${attrs}>${inner}</${component}>`
-        : `<${component}>${inner}</${component}>`;
-    }
-
-    return attrs ? `<${component} ${attrs} />` : `<${component} />`;
-  }
-
-  return '';
-}
-
-/** 递归生成 React JSX */
-function generateReactJsx(node: DemoChild): string {
-  if (typeof node === 'string') return node.trim();
-  if (node.kind === 'text') return node.text.trim();
-
-  if (node.kind === 'box') {
-    const classProp = node.className ? ` className="${node.className}"` : '';
-
-    const children = (node.children ?? []).map(generateReactJsx).filter(Boolean).join('');
-
-    return `<div${classProp}>${children}</div>`;
-  }
-
-  if (node.kind === 'proto') {
-    const mapping = prototypeMappings[node.prototypeId];
-    const component = mapping?.component ?? `Unknown${node.prototypeId}`;
-    const props = node.props ?? {};
-    const propsStr = propsToReactProps(props as Record<string, unknown>);
-
-    const children = (node.children ?? []).map(generateReactJsx).filter(Boolean).join('');
-
-    if (children) {
-      return propsStr
-        ? `<${component} ${propsStr}>${children}</${component}>`
-        : `<${component}>${children}</${component}>`;
-    }
-
-    return propsStr ? `<${component} ${propsStr} />` : `<${component} />`;
-  }
-
-  return '';
-}
-
-/** 递归生成 WebComponent HTML 模板（块级子节点换行并保留缩进） */
-function generateHtmlTemplate(node: DemoChild, depth = 0): string {
-  const indent = '  '.repeat(depth);
-  if (typeof node === 'string') return node.trim();
-  if (node.kind === 'text') return node.text.trim();
-
-  if (node.kind === 'box') {
-    const classAttr = node.className ? ` class="${node.className}"` : '';
-    const childList = (node.children ?? [])
-      .map((child) => generateHtmlTemplate(child, depth + 1))
-      .filter(Boolean);
-    const block = isBlockChildren(node.children ?? []);
-
-    if (childList.length === 0) return `${indent}<div${classAttr}></div>`;
-    if (!block) return `${indent}<div${classAttr}>${childList.join('')}</div>`;
-
-    const inner = childList.map((line) => `${line}`).join('\n');
-    return `${indent}<div${classAttr}>\n${inner}\n${indent}</div>`;
-  }
-
-  if (node.kind === 'proto') {
-    const tag = getWcTag(node.prototypeId);
-    const props = node.props ?? {};
-    const attrs = propsToHtmlAttrs(props as Record<string, unknown>);
-    const childList = (node.children ?? [])
-      .map((child) => generateHtmlTemplate(child, depth + 1))
-      .filter(Boolean);
-    const block = isBlockChildren(node.children ?? []);
-    const openTag = attrs ? `<${tag} ${attrs}>` : `<${tag}>`;
-
-    if (childList.length === 0) return `${indent}${openTag}</${tag}>`;
-    if (!block) return `${indent}${openTag}${childList.join('')}</${tag}>`;
-
-    const inner = childList.map((line) => `${line}`).join('\n');
-    return `${indent}${openTag}\n${inner}\n${indent}</${tag}>`;
-  }
-
-  return '';
-}
-
-/** 按 importPath 分组收集组件，生成合并的 import 语句 */
-function buildImports(ids: Set<string>): string[] {
-  const byPath = new Map<string, string[]>();
-  for (const id of ids) {
-    const m = prototypeMappings[id];
-    if (m) {
-      const list = byPath.get(m.importPath) ?? [];
-      if (!list.includes(m.component)) list.push(m.component);
-      byPath.set(m.importPath, list);
-    }
-  }
-  return [...byPath.entries()].map(
-    ([path, comps]) => `import { ${comps.sort().join(', ')} } from '${path}'`
   );
 }
 
-/** 生成 Vue 单文件组件代码（经 Prettier 格式化） */
-export async function generateVueCode(demo: DemoSpec): Promise<string> {
-  const ids = new Set<string>();
-  collectPrototypeIds(demo.root, ids);
-
-  const imports = buildImports(ids);
-  const template = generateVueTemplate(demo.root);
-
-  const raw = [
-    `<script setup lang="ts">`,
-    ...imports,
-    `</script>`,
-    ``,
-    `<template>`,
-    template,
-    `</template>`,
-  ]
-    .join('\n')
-    .trim();
-
-  return formatWithPrettier(raw, 'vue');
+function attributes(runtime: Target['runtime'], props: Record<string, unknown>) {
+  const result: ts.JsxAttribute[] = [];
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || typeof value === 'function' || typeof value === 'symbol') continue;
+    if (runtime === 'wc' && value === false) continue;
+    if (!/^[A-Za-z_$][\w$-]*$/.test(key)) {
+      throw new Error(`[generate-code] Invalid attribute name: ${key}`);
+    }
+    let name = runtime === 'wc' ? key.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase() : key;
+    let initializer: ts.JsxAttributeValue | undefined;
+    if (value !== true) {
+      if (runtime === 'react' && (typeof value !== 'string' || /["\r\n]/.test(value))) {
+        initializer = f.createJsxExpression(undefined, jsonExpression(value));
+      } else {
+        const bound = runtime === 'vue' && typeof value !== 'string';
+        if (bound) name = ':' + name;
+        const text = typeof value === 'string' ? value : JSON.stringify(value);
+        const singleQuote = bound && text.includes('"') && !text.includes("'");
+        initializer = f.createStringLiteral(escapeMarkup(text), singleQuote);
+      }
+    }
+    result.push(f.createJsxAttribute(f.createIdentifier(name), initializer));
+  }
+  return f.createJsxAttributes(result);
 }
 
-/** 生成 WebComponent HTML 代码（纯 HTML，需确保组件已通过脚本注册） */
+export function propsToVueAttrs(props: Record<string, unknown>): string {
+  return printMarkup(attributes('vue', props));
+}
+
+export function propsToReactProps(props: Record<string, unknown>): string {
+  return printMarkup(attributes('react', props));
+}
+
+export function propsToHtmlAttrs(props: Record<string, unknown>): string {
+  return printMarkup(attributes('wc', props));
+}
+
+function element(name: string, attrs: ts.JsxAttributes, children: ts.JsxChild[]) {
+  const tag = f.createIdentifier(name);
+  return f.createJsxElement(
+    f.createJsxOpeningElement(tag, undefined, attrs),
+    children,
+    f.createJsxClosingElement(tag)
+  );
+}
+
+function componentName(id: string, target: Target): string {
+  if (target.runtime === 'wc') {
+    if (!/^[\w-]+$/.test(id)) throw new Error(`[generate-code] Invalid WC tag suffix: ${id}`);
+    return 'wc-' + id;
+  }
+  const name = target.components.get(id);
+  if (!name) throw new Error(`[generate-code] Missing component mapping for ${id}.`);
+  return name;
+}
+
+function renderTree(
+  node: DemoChild,
+  target: Target,
+  depth = 0
+): ts.JsxElement | ts.JsxSelfClosingElement | ts.JsxText {
+  if (typeof node === 'string' || node.kind === 'text') {
+    const text = escapeMarkup((typeof node === 'string' ? node : node.text).trim());
+    return f.createJsxText(
+      target.runtime === 'wc' ? text : text.replaceAll('{', '&#123;').replaceAll('}', '&#125;')
+    );
+  }
+  return renderElement(node, target, depth);
+}
+
+function renderElement(
+  node: Extract<DemoChild, { kind: 'box' | 'proto' }>,
+  target: Target,
+  depth: number
+): ts.JsxElement | ts.JsxSelfClosingElement {
+  const { runtime } = target;
+  let tag = 'div';
+  let props: Record<string, unknown>;
+  if (node.kind === 'proto') {
+    tag = componentName(node.prototypeId, target);
+    props = node.props ?? {};
+  } else {
+    props = node.className ? { [runtime === 'react' ? 'className' : 'class']: node.className } : {};
+  }
+  const attrs = attributes(runtime, props);
+  const kids = node.children ?? [];
+  const block =
+    runtime !== 'react' &&
+    (kids.length > 1 || (typeof kids[0] === 'object' && kids[0].kind === 'proto'));
+  const children: ts.JsxChild[] = [];
+  for (const child of kids) {
+    const rendered = renderTree(child, target, depth + 1);
+    if (ts.isJsxText(rendered) && !rendered.text) continue;
+    if (block) children.push(f.createJsxText('\n' + '  '.repeat(depth + 1)));
+    children.push(rendered);
+  }
+  if (children.length === 0 && node.kind === 'proto' && runtime !== 'wc') {
+    return f.createJsxSelfClosingElement(f.createIdentifier(tag), undefined, attrs);
+  }
+  if (block && children.length) children.push(f.createJsxText('\n' + '  '.repeat(depth)));
+  return element(tag, attrs, children);
+}
+
+// CLI examples consume one host facade. Standalone examples import each family separately.
+function buildImports(components: Components, path?: string): ts.ImportDeclaration[] {
+  const groups = new Map<string, Set<string>>();
+  for (const [id, name] of components) {
+    const from = path ?? resolveImportPath(getPrefix(id));
+    let names = groups.get(from);
+    if (!names) {
+      names = new Set();
+      groups.set(from, names);
+    }
+    names.add(name);
+  }
+  return Array.from(groups, ([from, names]) => namedImport(from, [...names].sort()));
+}
+
+export function generateVueCode(demo: DemoSpec, host?: HostImports): Promise<string> {
+  const components = host?.components ?? generatePrototypeMapping(demo.root);
+  const imports = printStatements(buildImports(components, host?.path));
+  const script = element('script', attributes('vue', { setup: true, lang: 'ts' }), [
+    f.createJsxText(imports),
+  ]);
+  const template = element('template', f.createJsxAttributes([]), [
+    renderTree(demo.root, { runtime: 'vue', components }),
+  ]);
+  return formatSource([printMarkup(script), printMarkup(template)].join('\n\n'), 'demo.vue');
+}
+
 export function generateWebComponentCode(demo: DemoSpec): string {
-  const template = generateHtmlTemplate(demo.root);
-  return `${template}`;
+  return printMarkup(renderTree(demo.root, { runtime: 'wc' }));
 }
 
-/** 生成 React 组件代码（经 Prettier 格式化） */
-export async function generateReactCode(
+export function generateReactCode(
   demo: DemoSpec,
-  componentName = 'DemoComponent'
+  name = 'DemoComponent',
+  host?: HostImports
 ): Promise<string> {
-  const ids = new Set<string>();
-  collectPrototypeIds(demo.root, ids);
-
-  const imports = buildImports(ids).map((s) => s.replace(/'/g, '"'));
-  // 如需图标可添加
-  // imports.push(`import { ArrowUpIcon } from "lucide-react"`);
-
-  const jsx = generateReactJsx(demo.root);
-
-  const raw = `${imports.join('\n')}
-
-export function ${componentName}() {
-  return (
-    ${jsx}
-  )
-}
-`;
-
-  return formatWithPrettier(raw, 'typescript');
+  if (!/^[A-Za-z_$][\w$]*$/.test(name)) {
+    throw new Error(`[generate-code] Invalid React component name: ${name}`);
+  }
+  const components = host?.components ?? generatePrototypeMapping(demo.root);
+  const body =
+    demo.root.kind === 'text'
+      ? f.createStringLiteral(demo.root.text.trim())
+      : renderElement(demo.root, { runtime: 'react', components }, 0);
+  const component = f.createFunctionDeclaration(
+    [f.createModifier(ts.SyntaxKind.ExportKeyword)],
+    undefined,
+    name,
+    undefined,
+    [],
+    undefined,
+    f.createBlock([f.createReturnStatement(body)], true)
+  );
+  return formatSource(
+    printStatements([...buildImports(components, host?.path), component]),
+    'demo.tsx'
+  );
 }
