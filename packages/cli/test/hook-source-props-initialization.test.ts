@@ -145,8 +145,10 @@ describe('native Props initialization before authored hook capture', () => {
           `packages/prototypes/liquid-glass/src/number-field/${part}.proto.ts`
         ),
       ]);
-      for (const token of ['cursor-not-allowed', 'text-disabled-fill-foreground'])
-        expect(tokens).toContain(`data-[disabled]:${token}`);
+      for (const token of ['cursor-not-allowed', 'text-disabled-fill-foreground']) {
+        expect(tokens).toContain(token);
+        expect(tokens).not.toContain(`data-[disabled]:${token}`);
+      }
     }
   );
 
@@ -729,13 +731,13 @@ describe('native Props initialization before authored hook capture', () => {
     }
   });
 
-  it('retains the actual Brutalist Toggle active paint and pressed inset rules', async () => {
+  it('retains the actual Brutalist Toggle active paint and latched/pressed hard shadows', async () => {
     const tokens = await collectProtoStyleTokensFromFiles([
       path.resolve(process.cwd(), 'packages/prototypes/brutalist/src/toggle/toggle.proto.ts'),
     ]);
     expect(tokens).toContain('data-[active]:bg-main');
     expect(tokens).toContain('data-[active]:text-main-foreground');
-    expect(tokens).toContain('data-[active]:data-[pressed]:shadow-[inset_0_0_0_2px_#000]');
-    expect(tokens).toContain('data-[active]:not-[data-pressed]:shadow-[inset_0_0_0_2px_#000]');
+    expect(tokens).toContain('data-[active]:data-[pressed]:shadow-[0_0_0_0_#000]');
+    expect(tokens).toContain('data-[active]:not-[data-pressed]:shadow-[2px_2px_0_0_#000]');
   });
 });

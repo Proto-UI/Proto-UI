@@ -116,6 +116,10 @@ criteria:
     text:
       zh-CN: 仅准入精确 overflow-y-auto 为 canonical surface role。普通 split Root 的宿主保留尺寸约束与定位，内层 surface 拥有滚动和面板绘制。提交前必须校验同一来源的 overflow-y auto 声明与 surface selector。原生文本控件拒绝该 recipe，其他尚未治理的 overflow token 保持 unresolved。
       en: Admit exactly overflow-y-auto as a canonical surface role. For an ordinary split Root, the host retains sizing constraints and placement while the inner surface owns scrolling and panel paint. Validate the same-source overflow-y auto declaration and the surface selector before commit. Native text controls reject this recipe. Other ungoverned overflow tokens remain unresolved.
+  - id: D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-PRESS-SPACING
+    text:
+      zh-CN: 半压仅增加 translate-x-0.5 和 translate-y-0.5，全压仅增加 translate-x-1 和 translate-y-1。四个精确 token 均为 canonical root-geometry，依照 M 在完整 Root 上分别执行 0.125rem 和 0.25rem 的位移。Shadow 仍须校验同源 H1 recipe 和完整 provenance，其他未经准入的间距与负值保持 unresolved。
+      en: Admit translate-x-0.5 and translate-y-0.5 for half press and translate-x-1 and translate-y-1 for full press as canonical root-geometry. Under M these exact tokens move the entire Root by 0.125rem and 0.25rem respectively. Shadow requires the same-source H1 recipe and complete provenance. Other unadmitted spacings and negative values remain unresolved.
   - id: D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-RESIDENT-SPACING
     text:
       en: >-
@@ -218,6 +222,9 @@ verifies:
     - id: T-WEB-COMPONENT-SHADOW-PERCENTAGE-0001
       since: 0.3.0-alpha.2
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Admit the four exact half and full press translations as whole-Root geometry.
   - version: 0.3.0-alpha.2
     change: clarified
     summary: Complete seven exact RTL and font-relative translations required by the existing public Thumb endpoints and preview, preserving owner proof, same-source recipe checks and every other unresolved expression.

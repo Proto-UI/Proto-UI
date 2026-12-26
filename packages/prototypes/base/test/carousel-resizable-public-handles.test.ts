@@ -73,6 +73,7 @@ it('matches actual Resizable instance exposures and authored capture state keys'
   expect(keys(handle.getExposes())).toEqual(['disabled', 'focusVisible', 'readCapture', 'value']);
   expect(keys(handle.getExposes().readCapture().stateHandles)).toEqual([
     'disabled',
+    'dragging',
     'focusVisible',
     'max',
     'min',

@@ -153,19 +153,22 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
 
     {
       collapsible && (
-        <Button
-          data-site-button
-          data-site-control-family={effectiveControlFamily}
-          data-variant="outline"
-          data-size="sm"
-          class="absolute inset-0 m-auto w-fit z-10"
-          data-code-toggle
-          hidden
-          aria-expanded="false"
-          aria-label={expandLabel}
-        >
-          {expandLabel}
-        </Button>
+        <div class="code-panel__toggle-dock">
+          <Button
+            data-site-button
+            data-site-control-family={effectiveControlFamily}
+            data-variant="outline"
+            data-size="sm"
+            data-site-glass
+            class="code-panel__pill"
+            data-code-toggle
+            hidden
+            aria-expanded="false"
+            aria-label={expandLabel}
+          >
+            {expandLabel}
+          </Button>
+        </div>
       )
     }
   </div>
@@ -177,6 +180,8 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
           data-site-control-family={effectiveControlFamily}
           data-variant="outline"
           data-size="sm"
+          data-site-glass
+          class="code-panel__pill"
           data-code-collapse
           aria-expanded="true"
           aria-label={collapseLabel}
@@ -285,12 +290,28 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
   .code-panel__collapsed-guard[hidden] {
     display: none;
   }
-  /* Keep the outline on the intrinsic button, not the full collapsed viewport. */
-  .proto-previewer [data-site-control-family='liquid-glass'][data-code-toggle] {
+  .code-panel__toggle-dock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.625rem;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  [data-code-shell][data-code-expanded='true'] .code-panel__toggle-dock {
+    display: none;
+  }
+  /* Keep the outline on non-pill intrinsic buttons, not the collapsed viewport.
+     Pills draw their own 1px border and own their compact stadium geometry. */
+  .proto-previewer
+    [data-site-control-family='liquid-glass'][data-code-toggle]:not(.code-panel__pill) {
     height: fit-content;
   }
   .proto-previewer
     [data-site-control-family='liquid-glass']:is([data-code-toggle], [data-code-collapse]):not(
+      .code-panel__pill,
       :focus-visible
     ) {
     outline: 1px solid color-mix(in srgb, currentColor 22%, transparent);
@@ -303,6 +324,36 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
   }
   .code-panel__collapse-bar[hidden] {
     display: none;
+  }
+  [data-code-shell] .code-panel__pill {
+    width: max-content;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    padding: 0.3125rem 0.875rem;
+    border: 1px solid color-mix(in srgb, var(--color-foreground, #171717) 10%, transparent);
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--color-foreground, var(--foreground, #171717));
+    background-color: color-mix(in srgb, var(--color-background, var(--background, #ffffff)) 58%, transparent);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-background, var(--background, #ffffff)) 65%, transparent) 0%,
+      color-mix(in srgb, var(--color-background, var(--background, #ffffff)) 15%, transparent) 100%
+    );
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    box-shadow:
+      0 4px 14px rgb(0 0 0 / 10%),
+      0 1px 3px rgb(0 0 0 / 6%),
+      inset 0 1px 0 rgb(255 255 255 / 55%);
+    pointer-events: auto;
+  }
+  [data-code-shell] .code-panel__pill:not(:focus-visible) {
+    outline: none;
   }
   [data-code-scroll-ready] [data-code-scroll-viewport] .proto-previewer__code {
     box-sizing: border-box;

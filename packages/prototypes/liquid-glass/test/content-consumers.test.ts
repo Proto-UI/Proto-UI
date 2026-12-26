@@ -366,6 +366,29 @@ describe('Liquid content: data and collection ownership survives neutral paint',
     expectNeutral(root, first, second, handle);
   });
 
+  it('keeps the same decorative grip when the separator changes orientation or visibility', async () => {
+    const root = make(resize.resizableRoot, { defaultSizes: [50, 50] });
+    const handle = make(resize.resizableHandle, { withHandle: true });
+    root.append(
+      make(resize.resizablePanel, { index: 0 }),
+      handle,
+      make(resize.resizablePanel, { index: 1 })
+    );
+    document.body.append(root);
+    await flush();
+    const grip = handle.querySelector('[aria-hidden="true"][data-pui-style~="h-12"]')!;
+    expect(grip.getAttribute('data-pui-style')).toContain('w-1');
+    setElementProps(root, { defaultSizes: [50, 50], orientation: 'vertical' });
+    await flush();
+    expect(handle.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(grip.getAttribute('data-pui-style')).toContain('w-12');
+    setElementProps(handle, { withHandle: false });
+    await flush();
+    expect(grip.isConnected).toBe(true);
+    expect(grip.getAttribute('data-pui-style')).toContain('hidden');
+    expect(handle.getAttribute('role')).toBe('separator');
+  });
+
   it('keeps Carousel index controlled and slide visibility Base-owned, without autoplay', async () => {
     const root = make(carousel.carouselRoot, { index: 0 });
     const viewport = make(carousel.carouselViewport);

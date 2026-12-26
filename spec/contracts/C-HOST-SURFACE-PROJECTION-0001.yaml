@@ -28,8 +28,8 @@ criteria:
       en: Visible Root surface painting and adapter-normalized surface class/style must project to surfaceTarget without creating an extra visible border, background, misleading hit area, or unmatchable focus pseudo-class on the wrapper. An explicitly governed split profile may project Root placement to the boundary and provide necessary non-paint sizing contributions from surface intent to preserve layout semantics; this must not move surface painting or other domain ownership. Existing profile target mappings remain unchanged except the bounded non-split native w-full contribution in D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-NATIVE-FULL-WIDTH.
   - id: C-HOST-SURFACE-PROJECTION-0001-D
     text:
-      zh-CN: Surface role 不得被解释为通用 focus、a11y、event、hit-testing 或 native-property target；这些 domain 继续由各自 contract/host capability 决定，并可在具体 profile 中与 surfaceTarget 指向同一物理对象。
-      en: The surface role must not be treated as a universal focus, accessibility, event, hit-testing, or native-property target; those domains remain governed by their own contracts and host capabilities and may resolve to the same physical object as the surfaceTarget in a specific profile.
+      zh-CN: Visual surface role 本身不得被解释为通用 focus、a11y、event、hit-testing 或 native-property target；这些 domain 继续由各自 contract/host capability 决定。当该 surface 同时是 `C-ROOT-SURFACE-0001` 解析出的 Root Surface 时，其唯一 owner 归属由该合同规定，而不是由视觉角色自动推定。
+      en: The visual surface role by itself must not be treated as a universal focus, accessibility, event, hit-testing, or native-property target; those domains remain governed by their own contracts and host capabilities. When the surface is also the Root Surface resolved by `C-ROOT-SURFACE-0001`, that contract assigns the sole owner rather than deriving ownership automatically from the visual role.
   - id: C-HOST-SURFACE-PROJECTION-0001-E
     text:
       zh-CN: 当 view epoch 或 host projection 替换 surfaceTarget 时，adapter 必须从旧 target 撤销自己拥有的 surface class/style，并把当前视觉投影重放到新 target；不得删除宿主或 consumer 不属于该 adapter source 的样式。
@@ -56,6 +56,16 @@ criteria:
     text:
       zh-CN: I1 的 hidden 布局参与与 relative 坐标参照遵守 D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001 Q–R，在 WC split boundary 上投影；surface 不因这些职责成为 lifecycle、a11y 或坐标的第二个 owner。其它 Adapter 的既有 target 映射保持不变。
       en: I1 hidden participation and relative coordinate reference follow D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001 Q-R and project onto the WC split boundary. These responsibilities do not make the surface a second lifecycle, accessibility, or coordinate owner. Existing target mappings in other Adapters remain unchanged.
+  - id: C-HOST-SURFACE-PROJECTION-0001-J
+    text:
+      zh-CN: >-
+        `boundaryTarget` 与 `surfaceTarget` 是 host projection role，不是 Root Surface resolution mode；`C-ROOT-SURFACE-0001` 拥有唯一 embodied Root Surface 及其 capability owner。若受治理 profile 解析出 materialized 或 declared inner Root Surface，则 `surfaceTarget` 标识该 Root Surface，`boundaryTarget` 标识外层 host shell；root paint、`part="surface"`、role/ARIA、focus、interaction 与 DOM/native event attachment 全部留在 Root Surface 上，shell 只保留 instance identity、lifecycle、logical event boundary 及另行受治理的 whole-root geometry 或 hit-testing。Profile 不得把部分 root capability 投到 shell、另一部分投到 inner surface 来制造第二个 Root Surface。
+
+
+      en: >-
+        `boundaryTarget` and `surfaceTarget` are host projection roles, not Root Surface resolution modes; `C-ROOT-SURFACE-0001` owns the single embodied Root Surface and its capability owner. When a governed profile resolves a materialized or declared inner Root Surface, `surfaceTarget` identifies that Root Surface and `boundaryTarget` identifies the outer host shell; root paint, `part="surface"`, role and ARIA, focus, interaction, and DOM or native event attachment all remain on the Root Surface, while the shell retains only instance identity, lifecycle, the logical event boundary, and separately governed whole-root geometry or hit-testing. A profile must not project some root capabilities onto the shell and others onto an inner surface to create a second Root Surface.
+
+
 sources:
   - path: packages/adapters/web-component/src/native-text-layout.ts
   - path: internal/records/2026-09-13-shadow-g1-s1-approved-goal.zh-CN.md
@@ -67,16 +77,23 @@ dependsOn:
   contracts:
     - C-FEEDBACK-STYLE-0001
     - C-FEEDBACK-STYLE-0003
+    - id: C-ROOT-SURFACE-0001
+      since: 0.4.0-alpha.0
   knowledge:
     - K-HOST-SURFACE-ROLES-0001
 relates:
   decisions:
     - id: D-WEB-COMPONENT-SHADOW-PROFILE-0001
       since: 0.3.0-alpha.0
+    - id: D-ROOT-SURFACE-0001
+      since: 0.4.0-alpha.0
 verifies:
   tests:
     - T-HOST-SURFACE-PROJECTION-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Clarified that the presentation surface role is not automatically the Root Surface owner and subordinated boundary and surface projection roles to the single embodied Root Surface.
   - version: 0.3.0-alpha.0
     change: revised
     summary: Bound non-split native w-full parent allocation without moving paint or generalizing flex placement.

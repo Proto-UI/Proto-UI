@@ -124,7 +124,7 @@ describe('prototypes/brutalist: switch', () => {
     expect(styleContains(root, 'data-[disabled]:opacity-50')).toBe(true);
   });
 
-  it('keeps the reference capsule, centered white disc and reduced-motion grammar', async () => {
+  it('keeps the paper-cut track, rounded-square paper tab and reduced-motion grammar', async () => {
     // T-BRUTALIST-SWITCH-0001-CASE-5
     const { root, thumb } = createSwitch();
     await flush();
@@ -132,10 +132,11 @@ describe('prototypes/brutalist: switch', () => {
     for (const token of [
       'h-6',
       'w-12',
-      'rounded-full',
+      'rounded-base',
       'border-2',
       'border-black',
       'bg-secondary-background',
+      'shadow-[4px_4px_0_0_#000]',
     ]) {
       expect(styleContains(root, token)).toBe(true);
     }
@@ -146,10 +147,11 @@ describe('prototypes/brutalist: switch', () => {
       'top-1/2',
       '-translate-y-1/2',
       'size-4',
-      'rounded-full',
+      'rounded-base',
       'border-2',
       'border-black',
       'bg-white',
+      'shadow-[2px_2px_0_0_#000]',
     ]) {
       expect(styleContains(thumb, token)).toBe(true);
     }

@@ -402,22 +402,26 @@ function hasExactCompiledReceipt(
   const receipt = compiledReceiptSelector(token);
   if (!receipt) return false;
   const escaped = escapeCssAttr(token);
-  const selection = token.startsWith('selection:');
-  const placeholder = token.startsWith('placeholder:');
+  const pseudo =
+    splitReceiptVariants(token).at(-1) === 'hit-envelope-translate-1'
+      ? '::before'
+      : token.startsWith('selection:')
+        ? '::selection'
+        : token.startsWith('placeholder:')
+          ? '::placeholder'
+          : null;
   const surface = `${receipt}>[${SHADOW_SPLIT_SURFACE_ATTR}][data-pui-style~="${escaped}"]`;
   const allowed = new Set(
     entry.authorToken === 'overflow-y-auto'
       ? [surface]
-      : selection
-        ? [`${surface}::selection`]
-        : placeholder
-          ? [`${surface}::placeholder`]
-          : [
-              receipt,
-              `${receipt}:host([data-pui-split-text-control])`,
-              `${receipt}>[${SHADOW_SPLIT_SURFACE_ATTR}]:not(input,textarea)`,
-              surface,
-            ]
+      : pseudo
+        ? [`${surface}${pseudo}`]
+        : [
+            receipt,
+            `${receipt}:host([data-pui-split-text-control])`,
+            `${receipt}>[${SHADOW_SPLIT_SURFACE_ATTR}]:not(input,textarea)`,
+            surface,
+          ]
   );
   const candidates = rules.filter(({ selector }) => selector.includes(receipt));
   const matching = candidates.filter(
@@ -428,7 +432,7 @@ function hasExactCompiledReceipt(
     matching.length > 0 &&
     (!needsPercentageTranslationRecipe(entry.authorToken) ||
       matching.some((rule) => rule.selector.replace(/\s/g, '') === receipt)) &&
-    ((!selection && !placeholder && entry.roleSource === 'fallback') ||
+    ((!pseudo && entry.roleSource === 'fallback') ||
       matching.every(
         (rule) => hasValidDeclarationReceipt(rule) && hasCanonicalProjectionRecipe(rule, entry)
       ))

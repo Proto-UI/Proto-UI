@@ -3,9 +3,9 @@ import { asSwitchThumb, SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
 import type { BrutalistSwitchThumbExposes, BrutalistSwitchThumbProps } from './types';
 import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize } from './visual';
 
-// Source: switch.tsx@3306a802, 16px white disc and 20px checked travel.
-// Physical placement keeps identical 6px end insets even in an RTL parent;
-// only Thumb transform moves, and the containing Root never shifts padding.
+// Paper-cut square-ish thumb: rounded-base white paper tab with its own 2px hard
+// shadow. Physical placement keeps identical 6px end insets even in an RTL
+// parent; only Thumb transform moves, and the Root never shifts padding.
 const THUMB_TOKENS = [
   'pointer-events-none',
   'absolute',
@@ -13,10 +13,11 @@ const THUMB_TOKENS = [
   'top-1/2',
   '-translate-y-1/2',
   'block',
-  'rounded-full',
+  'rounded-base',
   'border-2',
   'border-black',
   'bg-white',
+  'shadow-[2px_2px_0_0_#000]',
   'translate-x-0',
 ].join(' ');
 
