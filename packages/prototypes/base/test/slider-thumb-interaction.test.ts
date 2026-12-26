@@ -448,24 +448,78 @@ it('track pointer start revokes its seek when the focus callback resets the Root
   expect(changes).toEqual([]);
 });
 
-it('scalar controlled Slider preserves Field change reporting after synchronous owner acceptance', async () => {
-  const f = await fixture('base', true, { value: 25 });
-  const owner = f.root.parentElement;
-  setElementProps(owner, { externalValidation: true, validationMode: 'onChange' });
+for (const action of ['cancelInteraction', 'resetValue'])
+  it(`clears Track-origin hover on ${action} without clearing a later hover`, async () => {
+    const f = await fixture('base', false);
+    const ex = f.root.getExposes();
+    f.track.dispatchEvent(pointer('pointerdown', { clientX: 160 }));
+    await flush();
+    f.thumb.dispatchEvent(pointer('pointerenter'));
+    await flush();
+    expect(ex.dragging.get()).toBe(true);
+    expect(f.facts.hovered.get()).toBe(true);
+    expect(f.facts.pressed.get()).toBe(false);
+    ex[action]();
+    await flush();
+    expect(ex.dragging.get()).toBe(false);
+    expect(f.facts.hovered.get()).toBe(false);
+    f.thumb.dispatchEvent(pointer('pointerenter'));
+    await flush();
+    setElementProps(f.root, { defaultValue: 25, ariaLabel: 'Volume' });
+    await flush();
+    expect(f.facts.hovered.get()).toBe(true);
+  });
+
+it('commits the persistent value reconciled by the dragging subscriber', async () => {
+  const f = await fixture('base', false, { value: 25 });
+  const ex = f.root.getExposes();
+  const commits: number[] = [];
+  f.root.addEventListener('valueCommit', (event: CustomEvent) => commits.push(event.detail.value));
+  const off = ex.dragging.subscribe((event: any) => {
+    if (event.type === 'next' && !event.next) setElementProps(f.root, { value: 60 });
+  });
+  expect(ex.beginInteraction()).toBe(true);
+  ex.commitValue();
   await flush();
-  const requests: any[] = [];
-  owner.addEventListener('validationRequest', (event: CustomEvent) => requests.push(event.detail));
-  f.root.addEventListener('valueChange', (event: CustomEvent) =>
-    setElementProps(f.root, { value: event.detail.value })
-  );
-  f.thumb.dispatchEvent(pointer('pointerdown'));
-  f.track.dispatchEvent(pointer('pointermove', { clientX: 160 }));
-  await flush();
-  expect(f.root.getExposes().value.get()).toBe(75);
-  expect(requests).toHaveLength(1);
-  expect(requests[0]).toMatchObject({ value: 75, reason: 'change' });
-  expect(typeof requests[0].requestId).toBe('string');
+  off();
+  expect(ex.value.get()).toBe(60);
+  expect(commits).toEqual([60]);
 });
+
+it.each([
+  [75, 75],
+  [70, 70],
+  [26, 25],
+])(
+  'validates a controlled Field edit only when owner feedback %i changes the canonical value',
+  async (feedback, expected) => {
+    const f = await fixture('base', true, { value: 25, step: 5 });
+    const owner = f.root.parentElement;
+    setElementProps(owner, { externalValidation: true, validationMode: 'onChange' });
+    await flush();
+    const requests: any[] = [];
+    const proposals: number[] = [];
+    owner.addEventListener('validationRequest', (event: CustomEvent) =>
+      requests.push(event.detail)
+    );
+    f.root.addEventListener('valueChange', (event: CustomEvent) => {
+      proposals.push(event.detail.value);
+      setElementProps(f.root, { value: feedback, step: 5 });
+    });
+    f.thumb.dispatchEvent(pointer('pointerdown'));
+    f.track.dispatchEvent(pointer('pointermove', { clientX: 160 }));
+    await flush();
+    expect(proposals).toEqual([75]);
+    expect(f.root.getExposes().value.get()).toBe(expected);
+    setElementProps(f.root, { value: 90, step: 5 });
+    await flush();
+    expect(requests).toHaveLength(expected === 25 ? 0 : 1);
+    if (expected !== 25) {
+      expect(requests[0]).toMatchObject({ value: expected, reason: 'change' });
+      expect(typeof requests[0].requestId).toBe('string');
+    }
+  }
+);
 
 it('uncontrolled scalar Slider cancel omits spurious valueChange when value did not change, and emits when restoring', async () => {
   const f = await fixture('base', false);

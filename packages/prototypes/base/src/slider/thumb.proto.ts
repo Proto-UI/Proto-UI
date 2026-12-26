@@ -63,8 +63,14 @@ export const asSliderThumb: AsHook<SliderThumbHookResult> = defineAsHook<SliderT
           run.set(pressed, run.get(origin));
           return;
         }
-        if (root.interactionPhase === 'cancel' && run.get(pressed)) run.set(hovered, false);
         if (run.get(pressed) || root.disabled || root.readOnly) release(run);
+      })
+    );
+    const session = def.derive<number>('session', (read) => read.get(context).session);
+    def.observe(
+      session,
+      def.action('clearCanceledHover', (run) => {
+        if (run.get(context).interactionPhase === 'cancel') run.set(hovered, false);
       })
     );
     const clearPointer = def.action('clearPointer', (run) => {

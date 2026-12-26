@@ -94,8 +94,6 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
     });
     const session = def.state.define<number>('session', { initialize: () => 0 });
     const changes = def.state.define<number>('changes', { initialize: () => 0 });
-    /** The value a controlled owner was last asked for, until it answers. */
-    const asked = def.state.define<number>('asked', { initialize: () => 0 });
     const awaiting = def.state.define<boolean>('awaiting', { initialize: () => false });
     /**
      * The change report a finished action owes its listeners. It is delivered
@@ -169,9 +167,9 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
     const retirePending = (run: ActionContext) => {
       run.set(pendingKind, '');
     };
-    const stagePending = (
+    const stageChange = (
       run: ActionContext,
-      kind: 'change' | 'change-silent' | 'commit',
+      kind: 'change' | 'change-silent',
       nextValue: number,
       nextSession: number,
       controlledKind: 'present' | 'omitted',
@@ -215,7 +213,7 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
       const restored = quantize(run.get(start), run.get(min), run.get(max), run.get(step));
       if (restored === run.get(value)) return;
       run.set(value, restored);
-      stagePending(run, 'change-silent', restored, nextSession, 'omitted', 0);
+      stageChange(run, 'change-silent', restored, nextSession, 'omitted', 0);
     };
     const cancelInteraction = def.action('cancelInteraction', (run) => {
       cancel(run);
@@ -227,24 +225,23 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
       if (next === run.get(value)) return false;
       const nextSession = run.get(session);
       const controlled = run.get(props.value);
-      if (controlled.kind === 'omitted') {
-        run.set(value, next);
-        run.set(awaiting, false);
-        stagePending(run, 'change', next, nextSession, 'omitted', 0);
-      } else {
-        run.set(asked, next);
-        run.set(awaiting, true);
-        stagePending(run, 'change-silent', next, nextSession, 'present', controlled.value);
-      }
+      if (controlled.kind === 'omitted') run.set(value, next);
+      stageChange(
+        run,
+        'change',
+        next,
+        nextSession,
+        controlled.kind,
+        controlled.kind === 'present' ? controlled.value : 0
+      );
       return true;
     });
     const commitValue = def.action('commitValue', (run) => {
       if (run.get(disabled) || run.get(readOnly)) return;
       const nextSession = run.get(session) + 1;
       endSession(run, 'commit');
-      const controlled = run.get(props.value);
-      const controlledValue = controlled.kind === 'present' ? controlled.value : 0;
-      stagePending(run, 'commit', run.get(value), nextSession, controlled.kind, controlledValue);
+      run.set(pendingKind, 'commit');
+      run.set(pendingSession, nextSession);
     });
     const resetValue = def.action('resetValue', (run) => {
       const next = quantize(run.get(initial), run.get(min), run.get(max), run.get(step));
@@ -257,29 +254,28 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
         run.set(value, next);
         run.set(preview, next);
       } else {
-        stagePending(run, 'change-silent', next, nextSession, 'present', controlled.value);
+        stageChange(run, 'change-silent', next, nextSession, 'present', controlled.value);
       }
       return true;
     });
     const emitPending = def.action('emitPending', (run) => {
       const kind = run.get(pendingKind);
       if (kind === '') return;
-      const emitted = run.get(pendingValue);
-      const expectedSession = run.get(pendingSession);
-      const propKind = run.get(pendingPropKind);
-      const propValue = run.get(pendingPropValue);
-      const expectedBasis = run.get(pendingBasis);
       retirePending(run);
-      if (expectedSession !== run.get(session)) return;
-      if (kind !== 'commit') {
-        const controlled = run.get(props.value);
-        if (controlled.kind !== propKind) return;
-        if (controlled.kind === 'present' && controlled.value !== propValue) return;
-        if (currentBasis(run) !== expectedBasis) return;
+      if (run.get(pendingSession) !== run.get(session)) return;
+      if (kind === 'commit') {
+        run.emit(valueCommit, { value: run.get(value) });
+        return;
       }
-      if (kind === 'change') run.set(changes, run.get(changes) + 1);
-      if (kind === 'commit') run.emit(valueCommit, { value: emitted });
-      else run.emit(valueChange, { value: emitted });
+      const controlled = run.get(props.value);
+      if (controlled.kind !== run.get(pendingPropKind)) return;
+      if (controlled.kind === 'present' && controlled.value !== run.get(pendingPropValue)) return;
+      if (currentBasis(run) !== run.get(pendingBasis)) return;
+      if (kind === 'change') {
+        if (controlled.kind === 'present') run.set(awaiting, true);
+        else run.set(changes, run.get(changes) + 1);
+      }
+      run.emit(valueChange, { value: run.get(pendingValue) });
     });
 
     def.observe(
@@ -292,9 +288,14 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
           run.get(max),
           run.get(step)
         );
-        if (next !== run.get(value) && run.get(awaiting) && next === run.get(asked)) {
-          run.set(changes, run.get(changes) + 1);
+        if (run.get(awaiting)) {
           run.set(awaiting, false);
+          if (
+            controlled.kind === 'present' &&
+            controlled.value !== run.get(pendingPropValue) &&
+            next !== run.get(value)
+          )
+            run.set(changes, run.get(changes) + 1);
         }
         run.set(value, next);
         // The owner's answer replaces the drawn proposal; the interaction itself goes on.
