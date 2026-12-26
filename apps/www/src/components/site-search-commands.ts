@@ -1,3 +1,6 @@
+// Search needs the loader table on the first shortcut. Keep that dependency
+// with Search while the Dialog and individual prototypes stay lazy.
+import './PrototypePreviewer/prototype-modules';
 import { createSiteSearchOwner } from './site-search-owner';
 import { createSiteSearchComposition } from './site-search-composition';
 import { siteSearchShortcutLabel } from './site-search-shortcut';

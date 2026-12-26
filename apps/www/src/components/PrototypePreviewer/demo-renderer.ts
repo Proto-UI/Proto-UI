@@ -1,3 +1,4 @@
+import { loadPrototypes } from './preview-prototype-loader';
 import runtimeUrls from 'virtual:proto-ui/runtime-retry-urls';
 import { planMaterialStages, withMaterialStages } from './demo-material-stages';
 import {
@@ -24,7 +25,7 @@ import { renderDemoWc } from './renderers/wc';
 import { claimHostMount } from './runtimes/host-mount';
 import type { RuntimeId } from './runtimes/ids';
 import { retryableModule } from './runtimes/retryable-module';
-import { usesCompiledWc } from './wc-registry';
+import { planPreviewWc, prepareCompiledPreviewWc, usesCompiledWc } from './wc-registry';
 
 export { revokeFailedDemoRender };
 
@@ -98,6 +99,20 @@ function hasLiquidSurface(node: DemoChild): boolean {
     ((node.kind === 'proto' && node.prototypeId.startsWith('liquid-glass-')) ||
       (node.children ?? []).some(hasLiquidSurface))
   );
+}
+
+/** Warm modules only. Material attachment and host registration require a lease. */
+export async function preloadDemoWc(root: DemoChild, signal: AbortSignal) {
+  if (signal.aborted) return;
+  const { ids, deferred } = planPreviewWc(root, true);
+  await Promise.all([
+    ...Array.from(deferred, prepareCompiledPreviewWc),
+    hasLiquidSurface(root) || planMaterialStages(root).length
+      ? import('./preview-material-scene')
+      : undefined,
+    ids.size ? import('./wc-adapter') : undefined,
+    loadPrototypes([...ids], signal),
+  ]);
 }
 
 export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResult> {

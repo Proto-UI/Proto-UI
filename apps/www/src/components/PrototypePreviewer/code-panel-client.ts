@@ -1,4 +1,4 @@
-import { codeScrollTarget, enhanceCodeScrollArea } from './code-scroll-area-client';
+import { codeScrollTarget, enhanceVisibleCodeScrollArea } from './code-scroll-area-client';
 import { isSiteButtonActivation } from '../site-button-activation';
 
 export interface RefreshCodePanelOptions {
@@ -152,7 +152,7 @@ function initCodePanel(shell: HTMLElement): void {
   shell.ownerDocument.addEventListener('astro:before-swap', dispose);
   panels.set(shell, dispose);
   if (shell.querySelector('[data-code-scroll-root]')) {
-    void enhanceCodeScrollArea(shell).then(scheduleRefresh, () => {
+    void enhanceVisibleCodeScrollArea(shell).then(scheduleRefresh, () => {
       // An unavailable enhancement leaves the original native source usable.
     });
   }
