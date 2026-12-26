@@ -588,6 +588,83 @@ describe.each(['wc', 'react', 'vue', 'vue2'] as const)(
 // Add `import { definePrototype } from '@proto.ui/core';` above.
 // Append after existing helpers/tests in demo-renderer.dynamic-children.test.ts.
 describe('WC dynamic children behavior guards', () => {
+  it('retains a parked Tabs slot until the WC owner retires', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    let ctx!: DemoSetupContext;
+    const view = await renderDemo({
+      runtime: 'wc',
+      host,
+      demo: {
+        type: 'demo',
+        root: {
+          kind: 'proto',
+          prototypeId: 'brutalist-tabs-root',
+          props: { defaultValue: 'details' },
+          children: [
+            {
+              kind: 'proto',
+              prototypeId: 'brutalist-tabs-list',
+              children: ['details', 'actions'].map((value) => ({
+                kind: 'proto' as const,
+                prototypeId: 'brutalist-tabs-trigger',
+                props: { value },
+                children: [value],
+              })),
+            },
+            {
+              kind: 'proto',
+              prototypeId: 'brutalist-tabs-content',
+              props: { value: 'details' },
+              children: ['Details'],
+            },
+            {
+              kind: 'proto',
+              prototypeId: 'brutalist-tabs-content',
+              props: { value: 'actions' },
+              children: [
+                { kind: 'box', ref: 'actions', dynamicChildren: { prototypeIds: [button.name] } },
+              ],
+            },
+          ],
+        },
+        setup(context) {
+          ctx = context;
+        },
+      },
+    });
+    views.push(view);
+    const slot = ctx.refs.actions;
+    const tabs = await vi.waitFor(() => {
+      const triggers = host.querySelectorAll<HTMLElement>('wc-brutalist-tabs-root [role=tab]');
+      expect(triggers[0]?.getAttribute('aria-selected')).toBe('true');
+      expect(slot.isConnected).toBe(false);
+      return triggers;
+    });
+    tabs[1]!.click();
+    await vi.waitFor(() => {
+      const panel = host.querySelector('[role=tabpanel]:not([hidden])');
+      expect(panel?.querySelector('[data-demo-ref=actions]')).toBe(slot);
+    });
+    await expect(ctx.api.setChildren!('actions', [action('run')])).resolves.toBe('committed');
+    expect(ctx.refs.run).toBeInstanceOf(BaseButton);
+    expect(slot.contains(ctx.refs.run)).toBe(true);
+
+    tabs[0]!.click();
+    await vi.waitFor(() => expect(slot.isConnected).toBe(false));
+    await expect(ctx.api.setChildren!('actions', [action('save')])).resolves.toBe('committed');
+    tabs[1]!.click();
+    await vi.waitFor(() => expect(host.contains(ctx.refs.save)).toBe(true));
+    expect(slot.contains(ctx.refs.save)).toBe(true);
+    expect(ctx.refs.run).toBeUndefined();
+
+    const late = ctx.api.setChildren!('actions', [action('late')]);
+    await view.destroy();
+    await expect(late).resolves.toBe('disposed');
+    expect(Object.keys(ctx.refs)).toEqual([]);
+    expect(slot.childNodes).toHaveLength(0);
+  });
+
   it('stops the remaining author inserts when mounted lifecycle reenters the same host', async () => {
     const host = document.createElement('div');
     document.body.append(host);
