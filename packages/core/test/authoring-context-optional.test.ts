@@ -18,6 +18,7 @@ type OwnerNode = {
   exposedMethods: Record<string, (...args: unknown[]) => unknown>;
   render: () => unknown;
   triggerUpdate: () => void;
+  triggerMount: () => void;
   unmount: () => void;
   dispose: () => void;
   updateCount: number;
@@ -39,7 +40,11 @@ function createContextTree() {
   function mount(
     id: string,
     proto: Prototype,
-    options: { parent?: OwnerNode | null; props?: Record<string, unknown> } = {}
+    options: {
+      parent?: OwnerNode | null;
+      props?: Record<string, unknown>;
+      deferMount?: boolean;
+    } = {}
   ): OwnerNode {
     const node: OwnerNode = {
       id,
@@ -50,6 +55,7 @@ function createContextTree() {
       exposedMethods: Object.create(null),
       render: () => null,
       triggerUpdate: () => undefined,
+      triggerMount: () => undefined,
       unmount: () => undefined,
       dispose: () => undefined,
       updateCount: 0,
@@ -149,7 +155,10 @@ function createContextTree() {
       });
 
     for (const cb of onCreatedCbs) cb(run);
-    for (const cb of onMountedCbs) cb(run);
+    node.triggerMount = () => {
+      for (const cb of onMountedCbs) cb(run);
+    };
+    if (!options.deferMount) node.triggerMount();
 
     node.triggerUpdate = () => {
       for (const cb of onUpdatedCbs) cb(run);
@@ -333,6 +342,49 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
     expect(consumer.subscriptionCount()).toBe(0);
     replacement.exposedMethods.setValue('alt-after-dispose');
     expect(observed.length).toBe(seenBeforeDispose);
+  });
+
+  it('refreshes consumed context on mount after reparenting before first mount', () => {
+    const KEY = createContextKey<string>('mount-refresh');
+    const Provider = definePrototype({
+      name: 'mount-refresh-provider',
+      setup(def) {
+        const props = def.props.define({ value: { type: 'string', default: '' } });
+        def.context.provide(KEY, (read) => read.get(props.value));
+        return (r) => r.el('div');
+      },
+    });
+    const observed: Option<string>[] = [];
+    const Consumer = definePrototype({
+      name: 'mount-refresh-consumer',
+      setup(def) {
+        const value = def.context.consumeOptional(KEY);
+        def.observe(
+          value,
+          def.action('recordMountRefresh', (run) => {
+            observed.push(run.get(value));
+          })
+        );
+        def.expose.state('value', value);
+        return (r) => r.el('div');
+      },
+    });
+
+    const tree = createContextTree();
+    const enabled = tree.mount('enabled', Provider, { props: { value: 'enabled' } });
+    const disabled = tree.mount('disabled', Provider, { props: { value: 'disabled' } });
+    const consumer = tree.mount('consumer', Consumer, {
+      parent: enabled,
+      deferMount: true,
+    });
+    expect(consumer.exposedValues.value.get()).toEqual({ kind: 'some', value: 'enabled' });
+    expect(observed).toEqual([]);
+
+    consumer.parent = disabled;
+    consumer.triggerMount();
+
+    expect(consumer.exposedValues.value.get()).toEqual({ kind: 'some', value: 'disabled' });
+    expect(observed).toEqual([{ kind: 'some', value: 'disabled' }]);
   });
 
   it('keeps required consume fail-closed when no provider exists (independent negative test)', () => {

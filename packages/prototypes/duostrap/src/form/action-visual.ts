@@ -65,11 +65,12 @@ export function setupFormActionVisual04(
   const focused = state.focused;
   for (const variant of DUOSTRAP_ACTION_VARIANTS) {
     def.rule({
+      when: (read) => read.get(props.variant) === variant,
+      style: tw(variant === 'default' ? DEFAULT_TEXT_BORDER : COLORED_TEXT_BORDER),
+    });
+    def.rule({
       when: (read) => read.get(props.variant) === variant && read.get(state.disabled) === false,
-      style: tw(
-        variant === 'default' ? DEFAULT_TEXT_BORDER : COLORED_TEXT_BORDER,
-        duostrapButtonRestFill[variant]
-      ),
+      style: tw(duostrapButtonRestFill[variant]),
     });
     def.rule({
       when: (read) =>
