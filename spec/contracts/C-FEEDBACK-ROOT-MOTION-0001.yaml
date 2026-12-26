@@ -46,6 +46,9 @@ criteria:
   - id: C-FEEDBACK-ROOT-MOTION-0001-LIGHT
     text:
       en: 'light paints a white spot at the pointer, or at the nearest point of the root, above the fill and below the content, cut by the shape of the root, and makes the label paler. It works on glass, tinted and opaque fills, makes a tinted fill brighter while held, and stays under reduced motion. A part that must keep its contrast sets it to 0. All numbers of pull and light are in one shared table.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-HOVER
+    text:
+      en: 'An optional hoverLight share from 0 to 1 on def.view.motion or declareRoot selects a localized spot for both phases. It follows a primary hovering pointer inside the root without creating contact, changing the ink or lighting the whole fill. A down pointer takes precedence and uses light. Exit, cancellation, focus loss and detachment clear the hover point. Hosts without hover keep the press response.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-RELEASE
     text:
       en: 'At size 1, on unmount and on replacement of the root the host gives the properties back as it found them. When somebody else writes them, they stay with that writer.'
@@ -66,6 +69,9 @@ verifies:
   tests:
     - T-FEEDBACK-ROOT-MOTION-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Allow a local pointer light on hover without a press or a change to the label.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Add centred stretch from pointer speed with an independent return spring.

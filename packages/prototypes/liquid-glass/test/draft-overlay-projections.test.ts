@@ -236,7 +236,7 @@ afterEach(() => {
 });
 
 describe('liquid-glass dialog projection', () => {
-  it('toggles through real Base open ownership with material only on open Content', async () => {
+  it('keeps Base open ownership while Close changes its material with each press', async () => {
     const f = await dialogFixture();
     try {
       expect(f.root.exposes.open.get()).toBe(false);
@@ -271,6 +271,25 @@ describe('liquid-glass dialog projection', () => {
       );
       expect(f.title.frame().material).toEqual({ slot: null, candidates: [] });
 
+      for (const prominence of ['regular', 'prominent', 'destructive']) {
+        f.close.set({ prominence });
+        const appearance = {
+          intent: 'liquid-glass',
+          variant: 'regular',
+          tint: 'style-fill',
+        };
+        for (const [event, phase] of [
+          ['pointer.enter', 'rest'],
+          ['pointer.down', 'pressed'],
+          ['pointer.cancel', 'rest'],
+        ] as const) {
+          f.close.input(event);
+          expect(f.close.frame().material.candidates).toEqual([
+            { ...appearance, deformation: { kind: 'press', phase, contact: 'pointer' } },
+          ]);
+          expect(f.root.exposes.open.get()).toBe(true);
+        }
+      }
       f.close.input('press.commit');
       await expect.poll(() => f.root.exposes.open.get()).toBe(false);
       await flush();
@@ -303,7 +322,7 @@ describe('liquid-glass dialog projection', () => {
     try {
       for (const command of [f.trigger, f.close]) {
         expect(command.exposes.disabled.get()).toBe(true);
-        // The trigger keeps its glass and grays its label. The flat button has a gray fill.
+        // 禁用后 Trigger 保留玻璃，Close 回退到禁用填充。
         expect(command.frame().style.tokens).toEqual(
           expect.arrayContaining(
             command === f.trigger

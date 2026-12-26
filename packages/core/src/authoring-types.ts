@@ -655,6 +655,8 @@ export interface ViewDefinition {
       opacity?: NumIn;
       /** 沿长轴按指针速度形变的强度，范围为 0 到 1，中心不动。 */
       stretch?: NumIn;
+      /** 主指针悬停时的局部光强，范围为 0 到 1。按下后由 light 接管。 */
+      hoverLight?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */

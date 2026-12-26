@@ -236,6 +236,62 @@ describe('the answer to a pointer', () => {
     for (let past = 0; past < ms; past += 16) frame(16);
   };
 
+  it('仅在开启悬停光时跟踪主指针，按下接管光强，退出和卸载清除坐标', () => {
+    const { root, send, motion, lifetime, size } = touch();
+    const paint = () => root.style.getPropertyValue('--proto-ui-touch-light');
+    const sync = (light: number, hover = 0.4) =>
+      motion.sync(1, 0.26, 0.62, 0, 0, light, 1, undefined, undefined, hover);
+    send(root, 'pointermove', 10);
+    frame(200);
+    expect(paint()).toBe('');
+    sync(0);
+    send(root, 'pointermove', 10, { pointerType: 'touch' });
+    send(root, 'pointermove', 15, { isPrimary: false });
+    frame(200);
+    expect(paint()).toBe('');
+    send(root, 'pointerenter', 12);
+    frame(200);
+    expect(paint()).toContain('at 12.00px 25.00px');
+    expect(size()).toBe(1);
+    expect(root.style.color).toBe('');
+    send(root, 'pointerleave', 90, { isPrimary: false, pointerId: 2 });
+    frame(200);
+    expect(paint()).toContain('at 12.00px 25.00px');
+    send(root, 'pointermove', 65, { clientY: 12 });
+    frame(200);
+    expect(paint()).toContain('at 65.00px 12.00px');
+    const peak = () => Number(paint().match(/\/ ([\d.]+)\)/)?.[1]);
+    const before = peak();
+    send(root, 'pointerdown', 65);
+    sync(0.7);
+    frame(200);
+    expect(peak()).toBeGreaterThan(before);
+    send(root, 'pointerup', 65);
+    sync(0);
+    frame(200);
+    expect(peak()).toBeCloseTo(before);
+    send(root, 'pointerleave', 85);
+    frame(200);
+    expect(paint()).toBe('');
+    send(root, 'pointermove', 10);
+    frame(200);
+    sync(0, 0);
+    frame(200);
+    expect(paint()).toBe('');
+    sync(0);
+    send(root, 'pointermove', 10);
+    frame(200);
+    expect(paint()).toContain('at 10.00px 25.00px');
+    window.dispatchEvent(new Event('blur'));
+    frame(200);
+    expect(paint()).toBe('');
+    send(root, 'pointermove', 25);
+    frame(200);
+    lifetime.abort();
+    expect(paint()).toBe('');
+    expect(frames.size).toBe(0);
+  });
+
   function stretching(vertical = false) {
     const { root, motion, lifetime } = mount();
     const [width, height] = vertical ? [24, 37] : [37, 24];

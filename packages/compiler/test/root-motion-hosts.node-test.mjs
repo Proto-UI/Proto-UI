@@ -99,6 +99,27 @@ async function trace({ target, name }) {
   const root = [...document.querySelectorAll('div')]
     .filter((node) => node.textContent === 'content')
     .at(-1);
+  if (name === 'hover') {
+    root.style.cssText = 'width: 80px; height: 50px';
+    const box = root.getBoundingClientRect();
+    const spots = [];
+    for (const x of [12, 65]) {
+      root.dispatchEvent(
+        new PointerEvent('pointermove', {
+          isPrimary: true,
+          pointerType: 'mouse',
+          clientX: box.x + x,
+          clientY: box.y + 25,
+        })
+      );
+      await frame();
+      await frame();
+      spots.push(
+        Number(/ at ([\d.]+)px/.exec(root.style.getPropertyValue('--proto-ui-touch-light'))?.[1])
+      );
+    }
+    return spots;
+  }
   if (name === 'touch') {
     // The pointer goes down near the left edge and is drawn 200 px to the right.
     root.style.cssText = 'width: 80px; height: 50px';
@@ -232,6 +253,9 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
       const modules = {
         factor: emitters[target](component(BY_FACTOR)),
         pixels: emitters[target](component(BY_PIXELS)),
+        hover: emitters[target](
+          component('{ grow: 0, response: 0.4, damping: 0.5, hoverLight: 0.4 }')
+        ),
         touch: emitters[target](component(BY_TOUCH)),
         finger: emitters[target](component(BY_TOUCH)),
         glow: emitters[target](component(BY_TOUCH.replace(/pull: .*\n/, ''))),
@@ -259,6 +283,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
       assert.deepEqual(seen, {
         factor: springs,
         pixels: springs,
+        hover: [12, 65],
         touch,
         finger: {
           room: { scrolled: true, pulled: false, lit: false },
@@ -313,6 +338,10 @@ test('a constant that no spring can use is a compile error', () => {
     ['{ scale: 1.2, response: 0.3, damping: -1 }', 'motion.damping must be greater than 0.'],
     ['{ scale: 1, pull: 2, response: 0.3, damping: 1 }', 'motion.pull must be from 0 to 1.'],
     ['{ scale: 1, stretch: -1, response: 0.3, damping: 1 }', 'motion.stretch must be from 0 to 1.'],
+    [
+      '{ scale: 1, hoverLight: 1.1, response: 0.3, damping: 1 }',
+      'motion.hoverLight must be from 0 to 1.',
+    ],
     ['{ scale: -1, response: 0.3, damping: 1 }', 'motion.scale must not be negative.'],
   ]) {
     const result = produce(motion);

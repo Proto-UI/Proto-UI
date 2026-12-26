@@ -4,7 +4,7 @@ import {
   type DialogCloseProps,
   type DialogCloseExposes,
 } from '@proto.ui/prototypes-base/dialog';
-import { setupFlatCommand } from '../glass-command';
+import { setupPanelCommand } from '../glass-command';
 import { asHeldDialogPart } from '../held-panel.proto';
 
 export type LiquidGlassDialogCloseProps = DialogCloseProps & {
@@ -17,15 +17,14 @@ export default definePrototype<LiquidGlassDialogCloseProps, DialogCloseExposes>(
     const behavior = asDialogClose();
     asHeldDialogPart();
     const state = behavior.getState!;
-    setupFlatCommand(
+    setupPanelCommand(
       def,
       {
         pressed: state('pressed')!,
         disabled: state('disabled')!,
         focusVisible: state('focusVisible')!,
       },
-      'prominence',
-      ['regular', 'prominent', 'destructive']
+      { prop: 'prominence', roles: ['regular', 'prominent', 'destructive'] }
     );
   },
 });

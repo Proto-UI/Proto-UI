@@ -272,6 +272,7 @@ const flutter = {
     ...native,
     unexpressed: [
       { input: 'stretch', reason: 'Flutter keeps the size spring without velocity stretch.' },
+      { input: 'hoverLight', reason: 'Flutter keeps the contact light without hover tracking.' },
     ],
   },
   hitParticipation: missing('There is no declarative hit participation binding.'),

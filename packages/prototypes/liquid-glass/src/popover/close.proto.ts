@@ -8,8 +8,8 @@ import {
   FILL_FLAT_PRESSED,
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
-  FLAT_COMMAND,
-  FLAT_COMMAND_FINE,
+  PANEL_COMMAND,
+  PANEL_COMMAND_FINE,
 } from '../overlay-surface';
 
 const popoverClose = definePrototype({
@@ -27,8 +27,8 @@ const popoverClose = definePrototype({
     const profile = def.meta.preference('preference.controlProfile');
     const contrast = def.meta.preference('preference.contrast');
     const forced = def.meta.preference('preference.forcedColors');
-    def.rule({ when: () => true, style: tw(FLAT_COMMAND) });
-    def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(FLAT_COMMAND_FINE) });
+    def.rule({ when: () => true, style: tw(PANEL_COMMAND) });
+    def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(PANEL_COMMAND_FINE) });
     def.rule({ when: (read) => read.get(props.prominence) === 'regular', style: tw(FILL_FLAT) });
     def.rule({
       when: (read) => read.get(props.prominence) === 'prominent',

@@ -1178,7 +1178,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'data-[position=top-left]:top-6',
     'data-[position=top-right]:right-6',
     'data-[position=top-right]:top-6',
-    'data-[pressed]:not-[data-disabled]:bg-fill-pressed',
     'data-[pressed]:not-[data-disabled]:bg-muted',
     'data-[pressed]:not-[data-disabled]:bg-primary/15',
     'data-[pressed]:not-[data-disabled]:not-[data-selected]:bg-muted',

@@ -111,7 +111,8 @@ export class RootMotion {
     light?: number,
     opacity = 1,
     growAcross?: number,
-    stretch?: number
+    stretch?: number,
+    hoverLight?: number
   ): void {
     return this.#motion.sync(
       scale,
@@ -122,7 +123,8 @@ export class RootMotion {
       light,
       opacity,
       growAcross,
-      stretch
+      stretch,
+      hoverLight
     );
   }
 
@@ -151,7 +153,10 @@ function createMotion(owner: RootMotion) {
   let targetOpacity = 1;
   const callbacks = new Set<() => void>();
   let known = false;
-  let illuminated = false;
+  let illuminated = 0;
+  let hoverStrength: number | undefined;
+  let hoverAt: Point | null = null;
+  let watchingHover = false;
   let colors: MutationObserver | undefined;
   let stopLight: (() => void) | undefined;
   let time = 0;
@@ -189,6 +194,7 @@ function createMotion(owner: RootMotion) {
     element = root as StyledElement;
     lifetime = signal;
     if (watches) watch();
+    if (hoverStrength !== undefined) watchHover();
     if (known) {
       targetScale = aim();
       settle();
@@ -211,13 +217,23 @@ function createMotion(owner: RootMotion) {
     light: number | undefined,
     opacity: number,
     growAcross?: number,
-    stretchInput?: number
+    stretchInput?: number,
+    hoverLight?: number
   ): void {
+    if ((hoverStrength === undefined) !== (hoverLight === undefined)) {
+      // 切换局部光模式时归还旧的文字颜色，并按新模式重新计算光强。
+      unlight();
+      touchLight.clear();
+      illuminated = 0;
+      hoverAt = null;
+    }
+    hoverStrength = hoverLight === undefined ? undefined : share(hoverLight);
+    if (element && hoverStrength !== undefined && !watchingHover) watchHover();
     if (!canHoldTouch && (pull !== undefined || light !== undefined)) {
       canHoldTouch = true;
       if (watches && element) watchTouch();
     }
-    if (!watches && (canHoldTouch || stretchInput !== undefined)) {
+    if (!watches && (canHoldTouch || stretchInput !== undefined || hoverLight !== undefined)) {
       watches = true;
       if (element) watch();
     }
@@ -226,7 +242,18 @@ function createMotion(owner: RootMotion) {
     const answers = (pull ?? 0) > 0 || (light ?? 0) > 0;
     if (activeContact && !answers && (pullStrength > 0 || lightStrength > 0) && left()) {
       deferredSync = () =>
-        owner.sync(scale, response, damping, grow, pull, light, opacity, growAcross, stretchInput);
+        owner.sync(
+          scale,
+          response,
+          damping,
+          grow,
+          pull,
+          light,
+          opacity,
+          growAcross,
+          stretchInput,
+          hoverLight
+        );
       return;
     }
     deferredSync = null;
@@ -296,6 +323,34 @@ function createMotion(owner: RootMotion) {
     frame = win.requestAnimationFrame(advanceFrame);
   }
 
+  // 悬停只提供绘制坐标。它不建立接触，不捕获指针，也不参与手势仲裁。
+  function watchHover(): void {
+    const root = element! as unknown as HTMLElement;
+    const win = view();
+    const signal = lifetime!;
+    if (!win || signal.aborted) return;
+    watchingHover = true;
+    const passive = { passive: true, signal };
+    const clear = () => {
+      if (!hoverAt || element !== root) return;
+      hoverAt = null;
+      updateLight(lightStrength);
+    };
+    const follow = (event: PointerEvent) => {
+      if (element !== root || activeContact || !event.isPrimary || event.pointerType === 'touch')
+        return;
+      if (event.buttons || !hoverStrength) return clear();
+      hoverAt = { x: event.clientX, y: event.clientY };
+      updateLight(lightStrength);
+      run();
+    };
+    for (const type of ['pointerenter', 'pointermove', 'pointerup'] as const)
+      root.addEventListener(type, follow, passive);
+    for (const type of ['pointerleave', 'pointercancel'] as const)
+      root.addEventListener(type, (event) => event.isPrimary && clear(), passive);
+    win.addEventListener('blur', clear, passive);
+  }
+
   function watchTouch(): void {
     const root = element! as unknown as HTMLElement;
     root.addEventListener('touchmove', holdTouch, { passive: false, signal: lifetime! });
@@ -319,6 +374,7 @@ function createMotion(owner: RootMotion) {
         travel = 0;
         const zoom = box.width / (width * Math.max(state.position, 0.01)) || 1;
         const from = { x: event.clientX, y: event.clientY };
+        hoverAt = null;
         activeContact = {
           id: event.pointerId,
           from,
@@ -410,18 +466,20 @@ function createMotion(owner: RootMotion) {
     return activeContact?.left === true && !(element as Element).matches(':hover');
   }
 
-  /** The light is on while the part asks for it and a pointer is down. */
   function updateLight(light: number): void {
     lightStrength = light;
-    if (light > 0 && activeContact && element) {
-      if (illuminated) return;
-      illuminated = true;
+    const level = activeContact ? light : hoverAt ? (hoverStrength ?? 0) : 0;
+    if (level === illuminated || !element) return;
+    illuminated = level;
+    if (level > 0) {
       const { width, height } = dimensions();
-      touchLight.press(light, Math.max(width, height));
-    } else if (illuminated) {
-      illuminated = false;
-      touchLight.release();
-    } else return;
+      // 局部光斑只覆盖指针附近，同高的按钮应有相同的峰值亮度。
+      touchLight.press(
+        level,
+        hoverStrength === undefined ? Math.max(width, height) : Math.min(width, height)
+      );
+    } else if (hoverStrength !== undefined) touchLight.clear();
+    else touchLight.release();
     run();
   }
 
@@ -655,7 +713,8 @@ function createMotion(owner: RootMotion) {
       colorPriority = root.style.getPropertyPriority('color');
       const css = view()?.getComputedStyle?.(root);
       label = css?.color ?? '';
-      touchLight.look = readTouchLook(root, css?.backgroundColor ?? '', dark(css));
+      const look = readTouchLook(root, css?.backgroundColor ?? '', dark(css));
+      touchLight.look = hoverStrength === undefined ? look : { ...look, even: 0, filled: false };
     }
     const { width, height } = dimensions();
     const contact = activeContact;
@@ -665,12 +724,18 @@ function createMotion(owner: RootMotion) {
         Math.min(side, Math.max(0, side / 2 + way / zoom || 0));
       // The spot is part of the body. It stays on its place of the material while the body grows.
       spot = { x: place(at.x - middle.x, width), y: place(at.y - middle.y, height) };
+    } else if (hoverAt) {
+      const box = element!.getBoundingClientRect();
+      spot = {
+        x: (hoverAt.x - box.x) * (width / box.width || 1),
+        y: (hoverAt.y - box.y) * (height / box.height || 1),
+      };
     }
     showTouchLight(
       element! as unknown as HTMLElement,
       touchLight.paint(spot.x, spot.y, Math.min(width, height))
     );
-    if (label) {
+    if (label && hoverStrength === undefined) {
       const { solid, white } = touchLight.label;
       write(
         'color',
@@ -776,7 +841,9 @@ function createMotion(owner: RootMotion) {
     cancel();
     arrive();
     activeContact = null;
-    illuminated = false;
+    hoverAt = null;
+    watchingHover = false;
+    illuminated = 0;
     touchLight.clear();
     travel = 0;
     stretch = drag = pullX = pullY = STILL;

@@ -15,44 +15,30 @@ import {
   FILL_DESTRUCTIVE_STRONG,
   FILL_DISABLED,
   FILL_DISABLED_GLASS,
-  FILL_FLAT,
-  FILL_FLAT_DESTRUCTIVE,
-  FILL_FLAT_PRESSED,
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
   FILL_REGULAR,
-  FLAT_COMMAND,
-  FLAT_COMMAND_FINE,
+  PANEL_COMMAND,
+  PANEL_COMMAND_FINE,
   GLASS_COMMAND,
 } from './overlay-surface';
 
 export type CommandRole = 'regular' | 'prominent' | 'destructive';
-export type CommandState = Readonly<{
-  pressed: ObservedStateHandle<boolean, any>;
-  disabled: State<boolean>;
+export type GlassCommandState = Readonly<{
+  pressed?: ObservedStateHandle<boolean, any>;
+  disabled: ObservedStateHandle<boolean, any>;
   focusVisible: State<boolean>;
 }>;
-
-/** Without `pressed` the part follows the pointer itself: its Base does not track a press. */
-export type GlassCommandState = Omit<CommandState, 'pressed' | 'disabled'> &
-  Readonly<{
-    pressed?: CommandState['pressed'];
-    disabled: ObservedStateHandle<boolean, any>;
-  }>;
 
 const GLASS: Record<CommandRole, { fill: string; strong: string }> = {
   regular: { fill: FILL_REGULAR, strong: FILL_REGULAR },
   prominent: { fill: FILL_PROMINENT, strong: FILL_PROMINENT_STRONG },
   destructive: { fill: FILL_DESTRUCTIVE, strong: FILL_DESTRUCTIVE_STRONG },
 };
-const FLAT: Record<CommandRole, { fill: string; pressed: string; strong: string }> = {
-  regular: { fill: FILL_FLAT, pressed: FILL_FLAT_PRESSED, strong: FILL_FLAT },
-  prominent: { fill: FILL_PROMINENT, pressed: 'bg-primary/80', strong: FILL_PROMINENT_STRONG },
-  destructive: {
-    fill: FILL_FLAT_DESTRUCTIVE,
-    pressed: FILL_FLAT_PRESSED,
-    strong: FILL_FLAT_DESTRUCTIVE,
-  },
+const PANEL_FILL = {
+  regular: { fill: 'bg-border text-foreground', strong: 'bg-border text-foreground' },
+  prominent: { fill: 'bg-primary text-black', strong: FILL_PROMINENT_STRONG },
+  destructive: { fill: 'bg-destructive text-black', strong: FILL_DESTRUCTIVE_STRONG },
 };
 
 /** The glass draws its own edge. Without it the shape needs a line. */
@@ -67,7 +53,7 @@ function setupEdge(def: DefHandle<any, any>) {
   });
 }
 
-/** Edge for more contrast, and the choice of the role: the same for glass and flat. */
+/** Edge for more contrast, and the choice of the role: shared by triggers and panel commands. */
 function setupRole(
   def: DefHandle<any, any>,
   prop: 'prominence' | 'variant',
@@ -188,22 +174,22 @@ export function setupGlassCommand(
   });
 }
 
-/** A flat button on a panel. Glass never lies on glass, so a press brightens its fill towards white. */
-export function setupFlatCommand(
+/** 面板内的操作沿用 Base 的 pressed 和 disabled 状态，面板继续独立处理整体微膨。 */
+export function setupPanelCommand(
   def: DefHandle<any, any>,
-  { pressed, disabled, focusVisible }: CommandState,
-  prop: 'prominence' | 'variant',
-  roles: readonly CommandRole[] = ['regular', 'prominent']
+  { pressed, disabled, focusVisible }: Required<GlassCommandState>,
+  {
+    prop,
+    roles = ['regular', 'prominent'],
+  }: {
+    prop: 'prominence' | 'variant';
+    roles?: readonly CommandRole[];
+  }
 ): void {
-  def.feedback.style.use(tw(FLAT_COMMAND));
-  pointerForm(def, FLAT_COMMAND_FINE);
-  setupRole(def, prop, roles, FLAT);
-  for (const role of roles)
-    def.rule({
-      when: (w) =>
-        w.all(w.prop(prop).eq(role), w.state(pressed).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(FLAT[role].pressed)),
-    });
+  // 白色面板上的透明玻璃没有提亮空间。中性着色给光斑留出可见的亮度差。
+  def.feedback.style.use(tw(PANEL_COMMAND));
+  pointerForm(def, PANEL_COMMAND_FINE);
+  setupRole(def, prop, roles, PANEL_FILL);
   def.rule({
     when: (w) => w.state(focusVisible).eq(true),
     intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
@@ -212,4 +198,54 @@ export function setupFlatCommand(
     when: (w) => w.state(disabled).eq(true),
     intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED)),
   });
+  def.feedback.material.declare({
+    version: 2,
+    shape: { kind: 'rounded-rect', geometry: 'style' },
+    source: { kind: 'in-app-backdrop' },
+    fallback: { fill: 'style', foreground: 'style' },
+  });
+  for (const down of [false, true]) {
+    def.rule({
+      when: (w) => w.all(w.state(disabled).eq(false), w.state(pressed).eq(down)),
+      intent: (i) =>
+        i.feedback.material.use({
+          intent: 'liquid-glass',
+          variant: 'regular',
+          tint: 'style-fill',
+          deformation: { kind: 'press', phase: down ? 'pressed' : 'rest', contact: 'pointer' },
+        }),
+    });
+  }
+
+  const move = def.feedback.motion.declareRoot();
+  let refresh = () => {};
+  def.meta?.subscribe(
+    ['preference.reducedMotion', 'preference.contrast', 'preference.forcedColors'],
+    () => refresh()
+  );
+  def.lifecycle.onCreated((run) => {
+    refresh = () => {
+      const enabled = !disabled.get();
+      const held = enabled && pressed.get();
+      const lit =
+        enabled &&
+        run.meta?.get('preference.contrast') !== 'more' &&
+        run.meta?.get('preference.forcedColors') !== 'active';
+      move({
+        grow:
+          held && run.meta?.get('preference.reducedMotion') === 'no-preference' ? HELD_GROWTH : 0,
+        ...(held ? PRESS : RELEASE),
+        pull: held ? 1 : 0,
+        light: lit && held ? 0.7 : 0,
+        hoverLight: lit ? 0.4 : 0,
+      });
+    };
+    refresh();
+  });
+  def.lifecycle.onMounted(() => refresh());
+  for (const state of [pressed, disabled]) {
+    state.watch((_run, event) => {
+      if (event.type === 'next') refresh();
+    });
+  }
 }

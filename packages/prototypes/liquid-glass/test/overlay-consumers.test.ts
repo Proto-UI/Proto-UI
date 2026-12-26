@@ -363,7 +363,22 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       const description = await mount(parts.description, content.target);
       const close = await mount(parts.close, content.target);
       const extra = parts.extra ? await mount(parts.extra, content.target) : null;
-      for (const unit of [root, title, description, close, extra]) if (unit) expectOrdinary(unit);
+      for (const unit of [root, title, description]) expectOrdinary(unit);
+      if (parts.name === 'Drawer' && extra) expectOrdinary(extra);
+      const checkCommand = (unit: Unit, phase: 'rest' | 'pressed') => {
+        expect(unit.material()).toEqual({
+          slot,
+          candidates: [
+            {
+              intent: 'liquid-glass',
+              variant: 'regular',
+              tint: 'style-fill',
+              deformation: { kind: 'press', phase, contact: 'pointer' },
+            },
+          ],
+        });
+        expectOpaqueFallback(unit);
+      };
       if (mask && parts.name === 'Drawer') {
         // The mask uses the presence channel; this material-only host observes
         // its real neutral intent without fabricating a visual projection frame.
@@ -410,8 +425,21 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       close.input('press.commit');
       expect(close.exposes.disabled.get()).toBe(true);
       expect(root.actions.filter((event) => event.name === 'openChange')).toEqual([]);
+      expect(close.material().candidates).toEqual([]);
       close.set({});
-      expectFlatCommand(close);
+      if (parts.name === 'Popover') expectFlatCommand(close);
+      else {
+        checkCommand(close, 'rest');
+        close.input('pointer.down');
+        checkCommand(close, 'pressed');
+        close.input('pointer.cancel');
+        checkCommand(close, 'rest');
+        if (parts.name === 'Drawer') {
+          close.set({ variant: 'prominent' });
+          checkCommand(close, 'rest');
+          expect(close.tokens()).toContain('bg-primary');
+        }
+      }
       close.input('press.commit');
       expect(close.exposes.disabled.get()).toBe(false);
       expect(root.actions.filter((event) => event.name === 'openChange')).toEqual([
@@ -439,10 +467,16 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       root.set({ open: true });
       expect(content.material().candidates).toEqual([candidate]);
       if (parts.name === 'AlertDialog' && extra) {
-        // On iOS (touch / unknown profile), every alert button including prominent is grey.
-        expectFlatCommand(extra);
-        expect(extra.tokens()).toContain('bg-fill');
+        // 触控和未知档位的默认主操作使用中性色。
+        checkCommand(extra, 'rest');
+        expect(extra.tokens()).toContain('bg-border');
         expect(extra.tokens()).not.toContain('bg-primary');
+        extra.set({ variant: 'destructive' });
+        checkCommand(extra, 'rest');
+        expect(extra.tokens()).toContain('bg-destructive');
+        extra.input('pointer.down');
+        checkCommand(extra, 'pressed');
+        extra.input('pointer.cancel');
         extra.set({ disabled: true });
         extra.input('press.commit');
         expect(extra.actions.filter((event) => event.name === 'action')).toEqual([]);

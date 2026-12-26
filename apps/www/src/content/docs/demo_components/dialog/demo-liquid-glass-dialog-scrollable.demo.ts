@@ -1,7 +1,7 @@
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
 const NOTES = [
-  '1. A translucent glass sheet floats above the dimmed backdrop without nesting additional glass surfaces on inner action pills.',
+  '1. Move the pointer over Done to see the light follow it. Press and hold to brighten the spot and enlarge the button.',
   '2. Concentric rounded-full pills align smoothly inside the 34px sheet corners.',
   '3. Long reading regions scroll inside a bounded container so title hierarchy and bottom controls stay anchored.',
   '4. Motion respects prefers-reduced-motion while keeping focus trapping and Escape dismissal intact.',

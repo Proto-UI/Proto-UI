@@ -13,13 +13,10 @@ export const PANEL_FINE = 'rounded-[26px] pt-5';
 /** Text in a panel starts 14px further in than the commands. */
 export const PANEL_TEXT = 'px-3.5';
 export const PANEL_TEXT_FINE = 'px-1.5';
-/**
- * Command inside a panel: a flat capsule, 48px high, with a medium label. Glass never lies on
- * glass.
- */
-export const FLAT_COMMAND = `inline-flex box-border items-center justify-center rounded-full px-4 py-[13px] min-w-0 max-w-full font-sans font-medium text-center whitespace-normal wrap-anywhere outline-none select-none cursor-pointer ${TYPE_BODY}`;
+/** 面板内的胶囊按钮高度为 48px，字重为 medium。 */
+export const PANEL_COMMAND = `inline-flex box-border items-center justify-center rounded-full px-4 py-[13px] min-w-0 max-w-full font-sans font-medium text-center whitespace-normal wrap-anywhere outline-none select-none cursor-pointer ${TYPE_BODY}`;
 /** The same on macOS, 28px high. */
-export const FLAT_COMMAND_FINE = `px-3 py-1.5 ${TYPE_FINE_BODY}`;
+export const PANEL_COMMAND_FINE = `px-3 py-1.5 ${TYPE_FINE_BODY}`;
 
 /** Edge of a shape that has no glass to draw one. */
 export const EDGE = 'border border-muted-foreground';
@@ -30,9 +27,8 @@ export const FILL_PROMINENT = 'bg-primary text-primary-foreground';
 export const FILL_PROMINENT_STRONG = 'bg-primary-strong text-strong-foreground';
 export const FILL_DESTRUCTIVE = 'bg-destructive text-destructive-foreground';
 export const FILL_DESTRUCTIVE_STRONG = 'bg-destructive-strong text-strong-foreground';
-/** Flat commands. A destructive one has red text on the same gray, as in Apple's alert. */
+/** Popover 的平面操作。 */
 export const FILL_FLAT = 'bg-fill text-foreground';
-export const FILL_FLAT_DESTRUCTIVE = 'bg-fill text-destructive-ink';
 export const FILL_FLAT_PRESSED = 'bg-fill-pressed';
 export const FILL_DISABLED = 'bg-disabled-fill text-disabled-fill-foreground';
 /** A disabled glass command keeps its glass and grays only its label. */

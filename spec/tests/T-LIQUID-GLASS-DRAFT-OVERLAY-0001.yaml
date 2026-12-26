@@ -4,8 +4,8 @@ title: Liquid Glass overlay projections coverage
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native, material-host or independent acceptance.
-summary: Dialog, Hover Card, Tooltip and Drawer controlled/refusal, slot, disabled and material-ownership coverage.
+  en: Focused module tests cover consumer behavior. Native, material-host and independent acceptance remain open.
+summary: Dialog, Alert Dialog, Hover Card, Tooltip and Drawer open state, disabled commands, pointer feedback and material ownership.
 cases:
   - id: T-LIQUID-GLASS-DRAFT-OVERLAY-0001-CASE-PROTOCOL
     title: Controlled refusal, focus return, live relations and disabled suppression across the four protocols
@@ -22,10 +22,31 @@ cases:
       - P-LIQUID-GLASS-HOVER-CARD-CONTENT-VISUAL
       - P-LIQUID-GLASS-DRAWER-VISUAL
     expectation: functional-material-ownership
+  - id: T-LIQUID-GLASS-DRAFT-OVERLAY-0001-CASE-COMMAND
+    title: Panel commands own their pointer feedback and retain Base admission
+    covers:
+      - P-LIQUID-GLASS-DIALOG-CLOSE-VISUAL
+      - P-LIQUID-GLASS-ALERT-DIALOG-VISUAL
+      - P-LIQUID-GLASS-DRAWER-VISUAL
+    expectation: independent-hover-and-coordinated-press
 implementations:
+  - id: liquid-held-dialog
+    kind: module-test
+    status: passing
+    path: packages/prototypes/liquid-glass/test/held-dialog.test.ts
+    required: true
+    consumesCases:
+      - T-LIQUID-GLASS-DRAFT-OVERLAY-0001-CASE-COMMAND
+  - id: liquid-overlay-commands
+    kind: module-test
+    status: passing
+    path: packages/prototypes/liquid-glass/test/overlay-consumers.test.ts
+    required: true
+    consumesCases:
+      - T-LIQUID-GLASS-DRAFT-OVERLAY-0001-CASE-COMMAND
   - id: liquid-draft-overlay-projections
     kind: module-test
-    status: planned
+    status: passing
     path: packages/prototypes/liquid-glass/test/draft-overlay-projections.test.ts
     required: true
     consumesCases:
@@ -50,8 +71,6 @@ implementations:
       - P-LIQUID-GLASS-DRAWER-HEADER
       - P-LIQUID-GLASS-DRAWER-FOOTER
       - P-LIQUID-GLASS-ALERT-DIALOG
-    notes:
-      - Authored for this projection slice; not yet executed.
 
 exercises:
   prototypes:
