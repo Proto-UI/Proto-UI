@@ -237,13 +237,13 @@ export function buildFlutterLibrary(
         ? [
             {
               kind: 'class' as const,
-              mods: 'final',
+              modifier: 'final' as const,
               name: omittedSentinelType,
               members: [
                 {
                   kind: 'ctor' as const,
                   const: true,
-                  name: `${omittedSentinelType}._`,
+                  selector: '_',
                   params: [],
                 },
               ],

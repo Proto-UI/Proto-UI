@@ -21,7 +21,7 @@ const bool = (value: boolean): Expr => ({ kind: 'bool', value });
 export const associationsParam: Param = { name: ASSOCIATIONS, formal: 'this' };
 export const associationsField = (support: (name: string) => string): Member => ({
   kind: 'field',
-  mods: 'final',
+  final: true,
   type: { name: support('InstanceAssociations'), nullable: true },
   name: ASSOCIATIONS,
 });
