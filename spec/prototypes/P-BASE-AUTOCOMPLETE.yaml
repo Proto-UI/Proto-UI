@@ -67,6 +67,8 @@ verifies:
       since: 0.3.0
 sources:
   - path: packages/prototypes/base/src/autocomplete/
+  - path: packages/prototypes/base/src/autocomplete/empty.proto.ts
+  - path: packages/prototypes/base/src/autocomplete/trigger.proto.ts
   - path: packages/prototypes/base/src/search-primitives/
 openQuestions:
   - id: P-BASE-AUTOCOMPLETE-Q-ADMISSION
