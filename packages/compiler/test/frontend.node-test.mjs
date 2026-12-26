@@ -25,6 +25,7 @@ import {
   STATE_RUNTIME_SOURCE_ROOT,
   TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT,
 } from '../src/frontend.ts';
+import { getAuthoringLookup, sourceBinding } from '../src/frontend/ast-utils.ts';
 
 const directoryLink = process.platform === 'win32' ? 'junction' : 'dir';
 
@@ -1918,4 +1919,41 @@ test('lint catches non-null/as write wrappers, for-let captures, cross-file setu
       ['entry.ts', 'PUI_COMPOSITE_MUTATION', 21],
     ]
   );
+});
+
+test('sourceBinding keyed cache isolates keys on one node and caches negative lookups as undefined', (t) => {
+  const f = fixture(t, {
+    'entry.ts': [
+      "const setupFn = () => 'setup-value';",
+      "const pdFn = () => 'prevent-value';",
+      'export const cfg = { setup: setupFn, preventDefault: pdFn };',
+    ].join('\n'),
+  });
+  const fileName = f.file();
+  const program = createProtoProgram({ rootNames: [fileName], currentDirectory: f.directory });
+  getAuthoringLookup(program);
+  const checker = program.getTypeChecker();
+  const sf = program.getSourceFile(fileName);
+  assert.ok(sf, 'entry source file loaded');
+  let cfgObj, setupInit, pdInit;
+  const visit = (n) => {
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name)) {
+      if (n.name.text === 'cfg' && n.initializer && ts.isObjectLiteralExpression(n.initializer))
+        cfgObj = n.initializer;
+      if (n.name.text === 'setupFn' && n.initializer && ts.isArrowFunction(n.initializer))
+        setupInit = n.initializer;
+      if (n.name.text === 'pdFn' && n.initializer && ts.isArrowFunction(n.initializer))
+        pdInit = n.initializer;
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  assert.ok(cfgObj && setupInit && pdInit, 'cfg literal and setupFn/pdFn arrow initializers found');
+  assert.equal(sourceBinding(checker, cfgObj, 'setup'), setupInit);
+  assert.equal(sourceBinding(checker, cfgObj, 'missing'), undefined);
+  assert.equal(sourceBinding(checker, cfgObj, 'missing'), undefined);
+  assert.equal(sourceBinding(checker, cfgObj, 'preventDefault'), pdInit);
+  assert.equal(sourceBinding(checker, cfgObj, 'setup'), setupInit);
+  assert.equal(sourceBinding(checker, cfgObj, 'preventDefault'), pdInit);
+  assert.equal(sourceBinding(checker, cfgObj), cfgObj);
 });

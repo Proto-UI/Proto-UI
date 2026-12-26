@@ -145,7 +145,13 @@ function buildAuthoringIndex(checker: ts.TypeChecker, module: ts.Symbol | undefi
     get: (symbol: ts.Symbol) => bySymbol.get(symbol),
     nameOf: (expr: ts.Expression) => authoringName(checker, bySymbol, expr, names),
   });
-  return { module, bySymbol, lookup, bindings: new WeakMap<ts.Expression, ts.Node | null>() };
+  return {
+    module,
+    bySymbol,
+    lookup,
+    bindings: new WeakMap<ts.Expression, ts.Node | null>(),
+    keyedBindings: new WeakMap<ts.Expression, Map<string, ts.Node | null>>(),
+  };
 }
 
 const authoringIndexes = new WeakMap<ts.TypeChecker, ReturnType<typeof buildAuthoringIndex>>();
@@ -178,12 +184,23 @@ export function sourceBinding(
   key?: string
 ): ts.Node | undefined {
   // Programs can share parsed expressions while resolving imports differently. Keep only
-  // finished root reads on this checker. Nested reads depend on the active path.
-  const bindings = key === undefined ? authoringIndexes.get(checker)?.bindings : undefined;
-  const cached = bindings?.get(expression);
-  if (cached !== undefined) return cached ?? undefined;
+  // finished root reads on this checker. Nested reads depend on the active path. Each
+  // top-level call starts with an empty active set, and keyed entries live under their key.
+  const index = authoringIndexes.get(checker);
+  if (key === undefined) {
+    const bindings = index?.bindings,
+      cached = bindings?.get(expression);
+    if (cached !== undefined) return cached ?? undefined;
+    const result = resolveSourceBinding(checker, expression, undefined);
+    bindings?.set(expression, result ?? null);
+    return result;
+  }
+  const entry = index?.keyedBindings.get(expression),
+    hit = entry?.get(key);
+  if (hit !== undefined) return hit ?? undefined;
   const result = resolveSourceBinding(checker, expression, key);
-  bindings?.set(expression, result ?? null);
+  if (entry) entry.set(key, result ?? null);
+  else if (index) index.keyedBindings.set(expression, new Map([[key, result ?? null]]));
   return result;
 }
 
