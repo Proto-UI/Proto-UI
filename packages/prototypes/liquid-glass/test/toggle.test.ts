@@ -136,6 +136,26 @@ describe('Liquid Toggle shared semantic and material projection', () => {
     await f.session.unmount();
   });
 
+  it.each([false, true])(
+    'returns from press.commit with matching label and glass for defaultActive=%s',
+    async (defaultActive) => {
+      const f = await fixture({ defaultActive });
+      f.fire('press.commit');
+      const { style, material } = f.frames.at(-1)!;
+      const role = defaultActive ? 'secondary' : 'primary';
+      expect(style.tokens).toContain(`bg-${role}`);
+      expect(style.tokens).toContain(`text-${role}-foreground`);
+      expect(material.candidates).toEqual([
+        {
+          intent: 'liquid-glass',
+          variant: 'regular',
+          ...(defaultActive ? {} : { tint: 'style-fill' }),
+        },
+      ]);
+      await f.session.unmount();
+    }
+  );
+
   it('retains controlled rejection until a later owner update', async () => {
     const f = await fixture({ active: false });
     f.fire('press.commit');
