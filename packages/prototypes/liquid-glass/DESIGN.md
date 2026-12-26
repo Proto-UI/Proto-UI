@@ -102,8 +102,8 @@ The last column is the goal. Not every part was checked against it.
 | Part | Follows | What is missing |
 | --- | --- | --- |
 | Button, Switch, Slider, menus, Select | yes | details in controls.md |
-| Alert Dialog, Dialog, Popover | yes | popover arrow |
-| Drawer (sheet) | partly | 8 from the screen edges, round close and confirm buttons, rows in one card |
+| Alert Dialog, Dialog, Popover | yes | whole-panel +1.50 % swell, pull (0.45) and press light on Alert/Dialog + light white-brightening flat buttons; popover arrow still open |
+| Drawer (sheet) | partly | 8 from the screen edges, round close and confirm buttons, rows in one card; sheet + grabber handle swell +0.87 % while held |
 | Input, Textarea, Number Field, Input OTP | yes | focus shows a ring, Apple only the caret; a plain Input has no row form, use Field; the editing surface is ordinary nonmaterial paint |
 | Field, Fieldset, Form | yes | switches, choices and codes as rows |
 | Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule; Trigger and Content own the glass while inline editors, Command content and filtered table stay ordinary nonmaterial paint |
@@ -122,6 +122,7 @@ Parts that Apple does not have take the nearest pattern: Accordion the disclosur
 
 ## When you change a part
 
-1. Look at Apple's own control first. If there is no capture, make one with [the capture tool](../../../experiments/apple-glass-reference/README.md).
-2. Put both side by side, light and dark. List what differs.
-3. Change the number here or in controls.md in the same change.
+1. Look at Apple's own control first on **both iOS and macOS**. If there is no capture (including press-and-drag motion, not only taps/clicks), make one with [the capture tool](../../../experiments/apple-glass-reference/README.md).
+2. Put both side by side, light and dark, testing rest, hover, press, press-and-drag deformation/follow, and release. List what differs.
+3. For menus, dialogs, and commands, follow classic full Apple HIG wording and typography conventions: append an ellipsis (`…`, U+2026) when an action requires specific user input (`Open…`, `Find…`, `Print…`), is performed in a separate window or dialog (`Settings…`, `Customize Toolbar…`), or _always_ presents a dangerous confirmation alert (`Restart…`, `Log Out…`); omit it for immediate actions (`New`, `Duplicate`, `Close`) or opening an informational panel (`About`, `Get Info`).
+4. Change the number here or in controls.md in the same change.

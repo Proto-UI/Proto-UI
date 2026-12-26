@@ -188,7 +188,7 @@ export function setupGlassCommand(
   });
 }
 
-/** A flat button on a panel. Glass never lies on glass, so a press only darkens it. */
+/** A flat button on a panel. Glass never lies on glass, so a press brightens its fill towards white. */
 export function setupFlatCommand(
   def: DefHandle<any, any>,
   { pressed, disabled, focusVisible }: CommandState,
