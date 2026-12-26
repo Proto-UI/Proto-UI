@@ -120,14 +120,14 @@ class ShadcnProgressIndicator extends HTMLElement {
         const context_base_progress = () => {
             return this.#ctx0.read();
         };
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx1.read();
         };
         const $accepted = () => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnProgressIndicator.styleProfile"),
             preferenceSource: this.#in_preferenceSource,
             context_base_progress: context_base_progress,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         });
         const $readInputs = () => ({ ...$accepted(), context_base_progressValue: context_base_progress() });
         const $owner = new LiveInputs($accepted);
