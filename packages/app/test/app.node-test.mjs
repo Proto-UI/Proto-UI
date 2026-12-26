@@ -1225,7 +1225,7 @@ export const Second = list('second');
 `;
 
 test('a rediscovered source reports its warning again after removal', async (t) => {
-  const source = 'src/list.proto.ts';
+  const source = 'src/orientation-list.proto.ts';
   const content = `${orientationList}export default First;\n`;
   const { root, at, put } = createProject(t, `{ target: 'flutter' }`, { [source]: content });
   const lines = inbox();
