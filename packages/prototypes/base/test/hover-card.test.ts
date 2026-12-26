@@ -485,6 +485,112 @@ describe('prototypes/base: hover-card', () => {
     expect(events).toEqual(['beforeEnter', 'afterEnter']);
   });
 
+  it('projects transitionState phase values onto data-transition-state across the Web Component lifecycle', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { root, content } = createHoverCard({ openDelay: 0, closeDelay: 0 });
+    await flushViewReconciliation();
+    expect(content.getExposes().transitionState.get()).toBe('closed');
+
+    root.getExposes().openHoverCard('test.open');
+    await advance(0);
+    expect(content.getAttribute('data-transition-state')).toBe('entering');
+
+    await advance(300);
+    expect(content.getAttribute('data-transition-state')).toBe('entered');
+
+    root.getExposes().close('test.close');
+    await flushViewReconciliation();
+    expect(content.getAttribute('data-transition-state')).toBe('leaving');
+
+    await advance(200);
+    await flushViewReconciliation();
+    expect(content.getAttribute('data-transition-state')).toBe('closed');
+  });
+
+  it('cancels Content entry on unmount without completion and starts entry again on remount', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { root, content } = createHoverCard({ openDelay: 0, closeDelay: 0 });
+    setElementProps(content, { appear: true });
+    const events: string[] = [];
+    for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
+      content.addEventListener(name, () => events.push(name));
+    }
+    await flushViewReconciliation();
+    root.getExposes().openHoverCard('test.open');
+    await advance(0);
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter']);
+
+    await advance(100);
+    content.remove();
+    await flushViewReconciliation();
+    expect(events).toEqual(['beforeEnter']);
+
+    root.append(content);
+    await flushViewReconciliation();
+    expect(content.getExposes().transitionState.get()).toBe('entering');
+    expect(events).toEqual(['beforeEnter', 'beforeEnter']);
+
+    await advance(300);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(events).toEqual(['beforeEnter', 'beforeEnter', 'afterEnter']);
+  });
+
+  it('discards a wait-queued reopen on unmount without completion and enters again on remount', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const problem = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener('unhandledrejection', problem);
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { root, content } = createHoverCard({ openDelay: 0, closeDelay: 0 });
+      setElementProps(content, {
+        appear: true,
+        interrupt: 'wait',
+        enterDuration: 300,
+        leaveDuration: 200,
+      });
+      const events: string[] = [];
+      for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
+        content.addEventListener(name, () => events.push(name));
+      }
+      await flushViewReconciliation();
+      root.getExposes().openHoverCard('test.open');
+      await advance(0);
+      await advance(300);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      expect(events).toEqual(['beforeEnter', 'afterEnter']);
+
+      root.getExposes().close('test.close');
+      await flushViewReconciliation();
+      expect(content.getExposes().transitionState.get()).toBe('leaving');
+      root.getExposes().openHoverCard('test.open');
+      await flushViewReconciliation();
+      expect(content.getExposes().transitionState.get()).toBe('leaving');
+
+      content.remove();
+      await flushViewReconciliation();
+      expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave']);
+      expect([problem.mock.calls, errors.mock.calls]).toEqual([[], []]);
+
+      root.append(content);
+      await flushViewReconciliation();
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      expect(events).toEqual(['beforeEnter', 'afterEnter', 'beforeLeave', 'beforeEnter']);
+      await advance(300);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      expect(events).toEqual([
+        'beforeEnter',
+        'afterEnter',
+        'beforeLeave',
+        'beforeEnter',
+        'afterEnter',
+      ]);
+    } finally {
+      window.removeEventListener('unhandledrejection', problem);
+      errors.mockRestore();
+    }
+  });
+
   it('positions from side and alignment props through the anchored host while exposing Transition controls', async () => {
     // T-BASE-HOVER-CARD-CONTENT-0001-CASE-POSITION
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });

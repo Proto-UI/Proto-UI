@@ -210,6 +210,75 @@ describe('Base toast and overlay command interactions', () => {
     await h.dispose();
   });
 
+  it('discards a wait-queued Hover Card reopen on unmount and starts a fresh entry on remount', async () => {
+    vi.useFakeTimers();
+    const h = createRuntimeHarness();
+    const root = await h.mount(hoverCardRoot, null, {
+      defaultOpen: true,
+      openDelay: 0,
+      closeDelay: 0,
+    });
+    const content = await h.mount(hoverCardContent, root.identity, {
+      appear: true,
+      interrupt: 'wait',
+      enterDuration: 300,
+      leaveDuration: 200,
+    });
+    await vi.advanceTimersByTimeAsync(300);
+    await flush();
+    expect(content.exposes.transitionState.get()).toBe('entered');
+    expect(content.events.map((event) => event.key)).toEqual(['beforeEnter', 'afterEnter']);
+
+    root.session.invokeInCallbackScope(() => root.exposes.close('test.close'));
+    await flush();
+    expect(content.exposes.transitionState.get()).toBe('leaving');
+    root.session.invokeInCallbackScope(() => root.exposes.openHoverCard('test.open'));
+    await flush();
+    expect(content.exposes.transitionState.get()).toBe('leaving');
+    expect(content.events.map((event) => event.key)).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+    ]);
+
+    await content.session.unmount();
+    expect(content.exposes.transitionState.get()).toBe('closed');
+    expect(content.exposes.isPresent.get()).toBe(false);
+    expect(content.events.map((event) => event.key)).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+    ]);
+
+    await vi.advanceTimersByTimeAsync(200);
+    await flush();
+    expect(content.events.map((event) => event.key)).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+    ]);
+
+    await content.session.mount();
+    expect(content.exposes.transitionState.get()).toBe('entering');
+    expect(content.events.map((event) => event.key)).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+      'beforeEnter',
+    ]);
+    await vi.advanceTimersByTimeAsync(300);
+    await flush();
+    expect(content.exposes.transitionState.get()).toBe('entered');
+    expect(content.events.map((event) => event.key)).toEqual([
+      'beforeEnter',
+      'afterEnter',
+      'beforeLeave',
+      'beforeEnter',
+      'afterEnter',
+    ]);
+    await h.dispose();
+  });
+
   it('cancels Popover Content entry on actual unmount without completion and enters again on remount', async () => {
     vi.useFakeTimers();
     const h = createRuntimeHarness();

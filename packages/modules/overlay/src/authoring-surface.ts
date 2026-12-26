@@ -252,6 +252,7 @@ function createPresence(
   let present = false;
   let duration = 0;
   let isMounted = false;
+  let unmountQuiet = false;
   let timer: Pick<DelayTask, 'cancel'> | undefined;
   let applying = false;
   let deferredSet: { next: boolean; milliseconds: number } | undefined;
@@ -267,7 +268,7 @@ function createPresence(
   const settle = () => {
     cancel();
     enterPhase(present ? 'present' : 'absent');
-    if (!present) show(false);
+    if (!present && !unmountQuiet) show(false);
   };
   const move = () => {
     cancel();
@@ -281,7 +282,7 @@ function createPresence(
     if (phase !== undefined && next === present) return;
     const first = phase === undefined;
     present = next;
-    if (next) show(true);
+    if (next && !unmountQuiet) show(true);
     // Nothing can be seen to leave before its first view, and it enters when it has one.
     if (immediate || (first && !next)) settle();
     else if (isMounted) move();
@@ -326,11 +327,23 @@ function createPresence(
       guard(() => {
         isMounted = next;
         if (!next) {
+          // A teardown hook may re-sync a target; keep that update quiet because the
+          // host must not change view presence after unmount or terminal disposal begins.
+          unmountQuiet = true;
+          queueMicrotask(() => {
+            unmountQuiet = false;
+          });
           cancel();
           // Unmount invalidates the active phase instead of completing it.
           if (phase !== undefined && phase !== 'absent') enterPhase('absent');
-        } else if (!present) show(false);
-        else if (phase !== 'present') move();
+        } else {
+          unmountQuiet = false;
+          if (!present) show(false);
+          else if (phase !== 'present') {
+            show(true);
+            move();
+          }
+        }
       });
     },
     dispose: cancel,

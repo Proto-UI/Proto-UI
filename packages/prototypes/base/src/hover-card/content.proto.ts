@@ -213,6 +213,8 @@ export function setupHoverCardContent(
   });
   const resetOnUnmount = def.action('resetOnUnmount', (run) => {
     run.set(still, false);
+    run.set(hasQueuedPresence, false);
+    run.set(queuedPresence, false);
     if (run.get(phase) !== 'closed') run.set(phase, 'closed');
   });
   def.lifecycle.onUnmounted(resetOnUnmount);
@@ -222,6 +224,11 @@ export function setupHoverCardContent(
     duration,
     onSample: sample,
   });
+  const reconcileTargetOnUnmount = def.action('reconcileTargetOnUnmount', (run) => {
+    const target = run.get(open);
+    if (run.get(presenceTarget) !== target) run.set(presenceTarget, target);
+  });
+  def.lifecycle.onUnmounted(reconcileTargetOnUnmount);
   const transitionState = def.derive<TransitionState>('transitionState', (read) =>
     read.get(phase)
   );

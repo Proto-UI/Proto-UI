@@ -963,6 +963,11 @@ function createAuthoringOwner(
     if (focusFacts.some((fact) => fact.handle === target)) {
       return { known: true, value: false };
     }
+    for (const [field, entry] of consumed) {
+      if (field === target) {
+        return entry.optional ? { known: true, value: OPTION_NONE } : { known: false };
+      }
+    }
     const dryRead: ReadContext = {
       get: ((dep: object) => {
         const resolved = inferDefaultValue(dep, seen);
