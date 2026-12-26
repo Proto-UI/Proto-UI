@@ -7,6 +7,7 @@ import { staticPropertyName, unalias, unwrap } from '../frontend.ts';
 import {
   SK,
   TF,
+  bindCallArguments,
   fail,
   leaf,
   local,
@@ -220,11 +221,39 @@ export function member(
   ev: (x: ts.Expression) => StaticVal | undefined
 ): StaticVal | undefined {
   if (base?.kind === 'obj') return base.props.get(key);
+  if (base?.kind === 'arr' && key === 'length' && base.staticRestLength)
+    return { kind: 'value', value: base.items.length, node: base.node };
   const x =
     base?.kind === 'mod'
       ? host.checker.getExportsOfModule(base.sym).find((s) => s.name === key)
       : undefined;
   return x && symVal(host, unalias(host.checker, x)!, env, ev);
+}
+
+// Folding a rest parameter's length replaces the helper call with a constant, so both the
+// caller's arguments and any triggered default initializers must be free of evaluation
+// effects. Only literals and literal-array spreads are inert on their own; outside a default
+// initializer, a direct read of a parameter that is not bound in the caller environment is
+// also inert. Defaults pass no environment so later parameters (still in TDZ) are refused.
+function inertArgument(host: ProducerHost, arg: ts.Expression, env?: StaticEnv): boolean {
+  const node = unwrap(arg);
+  if (ts.isSpreadElement(node)) {
+    const array = unwrap(node.expression);
+    return (
+      ts.isArrayLiteralExpression(array) &&
+      array.elements.every((item) => inertArgument(host, item, env))
+    );
+  }
+  if (
+    nil(host, node) ||
+    readString(node) !== undefined ||
+    readNumber(node) !== undefined ||
+    readBool(node) !== undefined
+  )
+    return true;
+  if (!env || !ts.isIdentifier(node)) return false;
+  const sym = host.symOf(node);
+  return !!sym?.valueDeclaration && ts.isParameter(sym.valueDeclaration) && !env.has(sym);
 }
 
 export function evalStatic(
@@ -337,17 +366,41 @@ export function evalStatic(
             ts.isIdentifier(n)
               ? [n]
               : n.elements.flatMap((e) => (ts.isBindingElement(e) ? names(e.name) : []));
-        paramsOf(sig).forEach((p, i) => {
-          // Parameters bind afresh: an unknown one hides another call's binding in the env.
+        // Parameters bind afresh; rest position depends only on preceding parameter slots.
+        // The inert checks only prove folding drops no argument or default-initializer effect.
+        let defaultsInert = true;
+        const bind = (
+          p: ts.ParameterDeclaration,
+          v: StaticVal = { kind: 'value', value: undefined, node: inner }
+        ) => {
+          // An unresolved binding must still shadow any value in the caller.
           for (const id of names(p.name))
             sub.set(host.symOf(id)!, { kind: 'expr', node: id, env: new Map() });
           const ps = ts.isIdentifier(p.name) ? host.symOf(p.name) : undefined;
-          // A missing argument is `undefined`.
-          const v = p.dotDotDotToken
-            ? { kind: 'arr' as const, items: args.slice(i), node: p.name }
-            : (args[i] ?? { kind: 'value' as const, value: undefined, node: inner });
-          if (ps && p.initializer && absent(host, v)) sub.set(ps, fold(p.initializer));
-          else if (ps && v && !(p.initializer && mayUnset(v))) sub.set(ps, v);
+          if (ps && p.initializer && absent(host, v)) {
+            defaultsInert &&= inertArgument(host, p.initializer);
+            sub.set(ps, fold(p.initializer));
+          } else if (ps && !(p.initializer && mayUnset(v))) {
+            sub.set(ps, v);
+          } else if (!ps) {
+            defaultsInert = false;
+          } else if (p.initializer) {
+            defaultsInert &&= inertArgument(host, p.initializer);
+          }
+        };
+        bindCallArguments(paramsOf(sig), args, bind, (p, start) => {
+          const rest: Extract<StaticVal, { kind: 'arr' }> = {
+            kind: 'arr',
+            items: args.slice(start),
+            node: p.name,
+          };
+          if (
+            defaultsInert &&
+            ts.isIdentifier(unwrap(inner.expression)) &&
+            inner.arguments.every((a) => inertArgument(host, a, env))
+          )
+            rest.staticRestLength = true;
+          bind(p, rest);
         });
         if (ts.isBlock(body)) {
           for (const st of body.statements) {

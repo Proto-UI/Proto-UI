@@ -202,7 +202,7 @@ export type StaticVal = (
   | { kind: 'expr'; node: ts.Expression; env?: StaticEnv }
   | { kind: 'value'; value: unknown; node: ts.Node }
   | { kind: 'obj'; props: Map<string, StaticVal>; node: ts.Node; partial?: ts.Node }
-  | { kind: 'arr'; items: StaticVal[]; node: ts.Node }
+  | { kind: 'arr'; items: StaticVal[]; node: ts.Node; staticRestLength?: true }
   | { kind: 'fn'; decl: ts.FunctionLikeDeclaration; env: StaticEnv; value?: unknown }
   | { kind: 'mod'; sym: ts.Symbol }
 ) & { at?: ts.Node; atEnv?: StaticEnv };

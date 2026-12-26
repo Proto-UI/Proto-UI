@@ -1697,8 +1697,19 @@ export default definePrototype({ name: 'two', setup(def) { useN(); useS(); retur
       `return (view) => view.el('i', {}, [{ box }[dynamic as 'box'](view, SPAN)]);`,
       'PUI_COMPILER_MISSING',
     ],
-    // A rest parameter holds every argument after it, not the first.
-    [`return (view) => row(view, 'a', 'b');`, 'PUI_COMPILER_MISSING'],
+    // Counting rest arguments must not erase a runtime call or default initializer.
+    [`return (view) => row(view, dynamic.toUpperCase(), 'b');`, 'PUI_COMPILER_MISSING'],
+    [
+      `const ignore = (_: string) => 'a'; return view => row(view, ignore(dynamic.toUpperCase()), 'b');`,
+      'PUI_COMPILER_MISSING',
+    ],
+    [
+      `function line(v: Renderer, label = dynamic.toUpperCase(), ...kids: string[]) {
+        return v.el('section', {}, [kids.length === 0 ? 'empty' : 'other']);
+      }
+      return view => line(view);`,
+      'PUI_COMPILER_MISSING',
+    ],
     // The runtime rejects a missing name; one the compiler cannot fold may be valid.
     [`defineAsHook({ setup() {} } as never)();`, 'PUI_STATIC_NAME'],
     [`defineAsHook({ name: dynamic, setup() {} })();`, 'PUI_COMPILER_MISSING'],
@@ -1708,6 +1719,69 @@ export default definePrototype({ name: 'two', setup(def) { useN(); useS(); retur
     assert.deepEqual(
       rejected.diagnostics.map((d) => [d.code, d.category]),
       [[code, code === 'PUI_STATIC_NAME' ? 'source-invalid' : 'compiler-missing']],
+      body
+    );
+  }
+});
+
+test('helper rest length folds only for effect-free arguments and defaults', async (t) => {
+  const p = await project(t);
+  const writeCase = (helpers, expr) =>
+    p.write(
+      'entry.ts',
+      `import { definePrototype, type Renderer } from '@proto.ui/core/authoring';
+declare const ambientText: string;
+${helpers}
+export default definePrototype({ name: 'rest-length', setup() {
+  return (view) => ${expr};
+} });`
+    );
+  const row =
+    "const row = (v: Renderer, ...kids: string[]) => v.el('section', {}, [kids.length === 2 ? 'two' : 'no']);";
+  const line =
+    "function line(v: Renderer, label = 'one', ...kids: string[]) { return v.el('section', {}, [kids.length === 1 ? label : 'other']); }";
+  const cases = [
+    [row, "row(view, 'a', 'b')", '<section>two</section>'],
+    [row, 'row(view)', '<section>no</section>'],
+    [row, "row(view, ...['a', 'b'])", '<section>two</section>'],
+    [line, "line(view, undefined, 'a')", '<section>one</section>'],
+    [line, 'line(view)', '<section>other</section>'],
+  ];
+  for (const [i, [helpers, expr, html]] of cases.entries()) {
+    await writeCase(helpers, expr);
+    assert.equal(await p.render(p.produce(), `rest-ok-${i}.ts`, {}), html, expr);
+  }
+
+  for (const [body, code] of [
+    [
+      `const f = (v: Renderer, ...kids: string[]) => v.el('section', {}, [kids.length === 1 ? 'one' : 'other']); return (view) => f(view, ambientText);`,
+      'PUI_COMPILER_MISSING',
+    ],
+    [
+      `const f = (v: Renderer, a = ambientText, ...kids: string[]) => v.el('section', {}, [kids.length === 1 ? 'one' : 'other']); return (view) => f(view);`,
+      'PUI_COMPILER_MISSING',
+    ],
+    [
+      `function f(v: Renderer, a = b, b = 'x', ...kids: string[]) { return v.el('section', {}, [kids.length === 0 ? 'zero' : 'more']); } return (view) => f(view);`,
+      'PUI_COMPILER_MISSING',
+    ],
+    [
+      `const extra = ['a']; const f = (v: Renderer, ...kids: string[]) => v.el('section', {}, [kids.length === 2 ? 'two' : 'no']); return (view) => f(view, ...extra);`,
+      'PUI_COMPILER_MISSING',
+    ],
+  ]) {
+    await p.write(
+      'entry.ts',
+      `import { definePrototype, type Renderer } from '@proto.ui/core/authoring';
+declare const ambientText: string;
+export default definePrototype({ name: 'rest-length-bad', setup() {
+  ${body}
+} });`
+    );
+    const rejected = p.produce();
+    assert.deepEqual(
+      rejected.diagnostics.map((d) => [d.code, d.category]),
+      [[code, 'compiler-missing']],
       body
     );
   }
