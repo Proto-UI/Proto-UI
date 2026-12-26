@@ -52,7 +52,8 @@ LiquidGlassDialogRoot
 ### 材质与交互规范
 
 - **避免玻璃叠玻璃**：仅 `Content` 浮层声明 `liquid-glass` 材质；内部的 `Close` 胶囊按钮始终渲染为清晰实色或高对比度表面，不在玻璃面板上重复叠加玻璃材质。
-- **显著性分级与同心圆角**：`Trigger` 支持 `regular` / `prominent`，`Close` 支持 `regular` / `prominent` / `destructive`；面板圆角为 34 px，`Close` 是距边缘 16 px 的 48 px 扁平胶囊，没有悬停样式，按下时变深。
+- **显著性分级与同心圆角**：`Trigger` 支持 `regular` / `prominent`，`Close` 支持 `regular` / `prominent` / `destructive`；触控（`coarse`）下面板圆角为 34 px、`Close` 是距边缘 16 px 的 48 px 扁平胶囊，指针（`fine`，macOS）下收紧为 26 px 圆角、紧凑内边距与 13/16 标题正文排版。两者均无悬停样式，`Close` 按下时在浅色与深色模式下均提亮反馈。
+- **按住整板动效**：按住 `Content` 或 `Close` 按钮时，整个玻璃面板作为刚体微膨 1.50%、随拖拽轻跟手（pull 0.45）并在指下点亮光斑；开启减弱动态效果后停止微膨与跟手，仍保留非运动指下光斑。
 - **动态与无障碍回退**：进出场过渡（200 ms / 150 ms）遵循 `prefers-reduced-motion`；禁用态使用不透明的浅色配对；需要强制不透明表面时可设置 `material="opaque"`。
 
 ## 示例

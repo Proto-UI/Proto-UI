@@ -52,7 +52,8 @@ LiquidGlassDialogRoot
 ### Material and accessibility guidelines
 
 - **Never stack glass-on-glass**: Only `Content` declares `liquid-glass` material; inner `Close` commands are flat 48 px capsules.
-- **Prominence and corners**: `Trigger` supports `regular` and `prominent`; `Close` supports `regular`, `prominent`, and `destructive`. The panel has 34 px corners, and `Close` sits 16 px from its edge. Neither has a hover state; `Close` darkens while pressed.
+- **Prominence and corners**: `Trigger` supports `regular` and `prominent`; `Close` supports `regular`, `prominent`, and `destructive`. On touch (`coarse`), the panel has 34 px corners and 48 px `Close` capsules sitting 16 px from its edge; on pointer (`fine`, macOS), it steps down to 26 px corners, tighter padding, and 13/16 title and description typography. Neither has a hover state; `Close` brightens while pressed in both light and dark modes.
+- **Held panel feel**: Holding `Content` or `Close` swells the whole panel by 1.50 % as one rigid body, follows a dragged pointer lightly (pull 0.45), and lights under the fingertip. Reduced motion stops the swell and pull while keeping touch light.
 - **Motion & fallbacks**: Enter/leave transitions (200 ms / 150 ms) respect `prefers-reduced-motion`. Disabled commands use an opaque pale pair, and `material="opaque"` provides an explicit per-dialog opt-out.
 
 ## Examples

@@ -324,7 +324,7 @@
         "--pui-destructive-strong": "#e9152d",
         "--pui-strong-foreground": "#ffffff",
         "--pui-fill": "rgb(0 0 0 / 0.12)",
-        "--pui-fill-pressed": "rgb(0 0 0 / 0.2)",
+        "--pui-fill-pressed": "rgb(0 0 0 / 0.04)",
         "--pui-dim": "rgb(0 0 0 / 0.2)",
         "--pui-disabled-foreground": "#c4c4c4",
         "--pui-selection": "#0064e1",

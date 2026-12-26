@@ -25,8 +25,8 @@ criteria:
       en: Exact-head browser, native, material-provider and Compiler evidence plus independent review remain open; the package is private and source-only. Apple documentation is a design reference, not implementation, asset or equivalence evidence. Catalog presence is a draft relation, not acceptance.
   - id: P-LIQUID-GLASS-DRAWER-HELD
     text:
-      zh-CN: 手指按住 Content 自身时，面板放大 0.87%，松开后恢复且不越过原尺寸。它不发光。减弱动态效果时不放大。
-      en: While a finger holds Content itself, the sheet grows by 0.87 %, and comes back without passing its size at rest in a visible way. It has no light. Reduced motion stops the growth.
+      zh-CN: 手指按住 Content 自身或其 Handle 拖拽条时，面板放大 0.87%，松开或取消后恢复且不越过原尺寸。它不发光。减弱动态效果时不放大。
+      en: While a finger holds Content itself or its Handle grabber, the sheet grows by 0.87 %, and comes back without passing its size at rest in a visible way. It has no light. Reduced motion stops the growth.
 dependsOn:
   contracts:
     - C-AS-HOOK-0001
@@ -47,6 +47,9 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Also grow the held sheet when pressing DrawerHandle and release on press.cancel.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Grow the held sheet.
