@@ -31,8 +31,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props, ref) => {
     const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Choice.disabled") : false;
     const $owner = useRetainedInputs({
         label: label,
-        disabled: disabled,
-        className: props.className
+        disabled: disabled
     });
     const [checked, set_checked] = useState<boolean>(() => false);
     const checkedRef = useRef(checked);

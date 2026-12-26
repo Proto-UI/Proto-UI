@@ -1,5 +1,5 @@
 import { useInputState } from "@proto.ui/compiler/support/react";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface PassiveSelectionProps {
@@ -27,10 +27,9 @@ function PassiveSelection(props: PassiveSelectionProps) {
     const selection = props.selection === undefined ? omittedInput : presentInput(readText(props.selection, "PassiveSelection.selection"));
     const $published = {
         selection: selection,
-        className: props.className,
         $signal_request: readCallback(props.onRequest, "PassiveSelection.onRequest")
     };
-    useRetainedInputs($published);
+    usePublishedInputs($published);
     const [acceptedCell, accepted] = useInputState($published, () => initialize_accepted(selection), ($before, $after, $local) => $after.selection.kind === "present" && ($before.selection.kind === "omitted" || !($before.selection.value === $after.selection.value)) ? $after.selection.value : $local);
     return createElement("span", {
         className: props.className

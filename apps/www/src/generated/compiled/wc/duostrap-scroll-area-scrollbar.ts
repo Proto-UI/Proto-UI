@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
     readonly root: {};
     readonly viewport: {};
@@ -81,7 +81,7 @@ class DuostrapScrollAreaScrollbar extends HTMLElement {
     #view: DuostrapScrollAreaScrollbarView | undefined;
     #open(): DuostrapScrollAreaScrollbarView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "scrollbar">("scrollbar", false);
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "vertical", ["horizontal", "vertical"])
         }));
         const $owner = new LiveInputs($readInputs);

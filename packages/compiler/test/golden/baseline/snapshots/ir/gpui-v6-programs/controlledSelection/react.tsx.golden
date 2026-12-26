@@ -47,7 +47,6 @@ const SelectionControl = forwardRef<SelectionControlHandle, SelectionControlProp
         initial: initial,
         disabled: disabled,
         prefix: prefix,
-        className: props.className,
         $signal_requested: readCallback(props.onRequested, "SelectionControl.onRequested")
     });
     const [chosen, set_chosen] = useState<string>(() => initial);

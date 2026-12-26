@@ -30,8 +30,7 @@ const DomainPanel = forwardRef<DomainPanelHandle, DomainPanelProps>((props, ref)
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        preferenceSource: props.preferenceSource,
-        className: props.className
+        preferenceSource: props.preferenceSource
     });
     const [focused, set_focused] = useState<boolean>(() => false);
     const focusedRef = useRef(focused);

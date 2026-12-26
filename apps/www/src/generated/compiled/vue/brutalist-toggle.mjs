@@ -3,7 +3,7 @@
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
-import{fallbackInputs,hasVueProp,omittedInput,presentInput,prevProp,readBool,readCallback,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";
+import{hasVueProp,omittedInput,presentInput,prevProp,readBool,readCallback,readFallbackEnum,readText,retainInputs}from"@proto.ui/compiler/support/values";
 function bind(runtime,dom){const{defineComponent,getCurrentInstance,h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,
 shallowRef,watch}=runtime;function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}
 function init_active(active_3,defaultActive_2){const controlled=active_3;return controlled.kind==="present"?controlled.value:defaultActive_2}
@@ -12,13 +12,13 @@ alistToggle",props:{active:{type:null,default:void 0},defaultActive:{type:null,d
 type:null,default:void 0},size:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},preferenceSource:{type:null,default:void 0},
 styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},emits:{activeChange:_v=>!0},setup(props,{
 slots:$slots,emit:$emit,expose:$expose}){const $vueInst=getCurrentInstance();let $lastVnodeProps=$vueInst?.vnode.props;const $propTick=shallowRef(
-0),$readInputs=fallbackInputs($prev=>({active:props.active===void 0?omittedInput:presentInput(readBool(props.active,"BrutalistToggle\
-.active")),defaultActive:props.defaultActive===void 0?!1:readBool(props.defaultActive,"BrutalistToggle.defaultActive"),disabled:props.
+0),$readInputs=retainInputs($prev=>({active:props.active===void 0?omittedInput:presentInput(readBool(props.active,"BrutalistToggle.a\
+ctive")),defaultActive:props.defaultActive===void 0?!1:readBool(props.defaultActive,"BrutalistToggle.defaultActive"),disabled:props.
 disabled===void 0?!1:readBool(props.disabled,"BrutalistToggle.disabled"),variant:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.
-vnode.props,"variant","variant","variant")),props.variant,prevProp($prev,"variant"),"default",["default","outline"]),size:readFallbackEnum(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"size","size","size")),props.size,prevProp($prev,"size"),"default",["default","sm",
-"lg"]),puiTriggerParent:props.puiTriggerParent,preferenceSource:props.preferenceSource})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),
-focused=!1,focusVisible=!1,preference_reducedMotion=shallowRef("unknown"),active=init_active($initialInputs.active,$initialInputs.defaultActive),
+vnode.props,"variant")),props.variant,prevProp($prev,"variant"),"default",["default","outline"]),size:readFallbackEnum(($propTick.value,
+hasVueProp($vueInst?.vnode.props,"size")),props.size,prevProp($prev,"size"),"default",["default","sm","lg"]),puiTriggerParent:props.
+puiTriggerParent,preferenceSource:props.preferenceSource})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,
+focusVisible=!1,preference_reducedMotion=shallowRef("unknown"),active=init_active($initialInputs.active,$initialInputs.defaultActive),
 disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=shallowRef(Object.freeze({"st_focused:10":focused,"st_focusVisible:\
 11":focusVisible})),stateCell_2=shallowRef(Object.freeze({"st_active:1":active,"st_disabled:4":disabled,"st_hovered:6":hovered,"st_p\
 ressed:8":pressed})),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget(),$preferences=new PreferenceObserver(["preferenc\

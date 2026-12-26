@@ -842,8 +842,7 @@ describe('compiled Web Components on the website', () => {
     }
     delete document.documentElement.dataset.siteLibraryFamily;
 
-    // 3. , 2M-A & 2M-B Progress & Meter WCs across all 5 libraries stay staged,
-    // fail closed without context, and reflect live context updates when provided.
+    // 联编的 Progress 和 Meter 依赖所属 Root。Liquid Glass Progress Track 仍需要光学场景。
     for (const id of [
       'base-progress-label',
       'base-progress-track',
@@ -859,7 +858,7 @@ describe('compiled Web Components on the website', () => {
       'brutalist-meter-indicator',
       'duostrap-meter-indicator',
     ]) {
-      expect(isCompiledPreviewWc(id), `${id} must stay staged`).toBe(false);
+      expect(isCompiledPreviewWc(id), id).toBe(id !== 'liquid-glass-progress-track');
     }
 
     const defineOnce = (tag: string, ctor: CustomElementConstructor) => {

@@ -37,9 +37,7 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<RowsParts, "root">("root", true));
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
     const [first, set_first] = useState<string>(() => "");

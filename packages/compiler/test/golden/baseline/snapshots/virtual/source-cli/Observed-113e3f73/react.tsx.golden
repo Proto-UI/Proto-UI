@@ -28,7 +28,6 @@ export interface ObservedHandle extends ObservedProjection {
 }
 const Observed = forwardRef<ObservedHandle, ObservedProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_changed: readCallback(props.onChanged, "Observed.onChanged"),
         $signal_ready: readCallback(props.onReady, "Observed.onReady")
     });

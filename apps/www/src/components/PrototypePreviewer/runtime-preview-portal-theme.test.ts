@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRuntimePreviewSurface } from './runtime-preview-surface';
-import { renderDemo } from './demo-renderer';
+import { isCompiledLeaf, renderDemo } from './demo-renderer';
 import { loadPrototypes } from './prototype-modules';
 import { registerPrototype } from './registry';
 import {
@@ -23,9 +23,9 @@ import Action from '../../../../../packages/prototypes/brutalist/src/alert-dialo
 import Cancel from '../../../../../packages/prototypes/brutalist/src/alert-dialog/cancel.proto';
 import Description from '../../../../../packages/prototypes/brutalist/src/alert-dialog/description.proto';
 
-vi.mock('./prototype-modules', async (original) => {
-  const current = await original<typeof import('./prototype-modules')>();
-  return { ...current, loadPrototypes: vi.fn(current.loadPrototypes) };
+vi.mock('./demo-renderer', async (original) => {
+  const current = await original<typeof import('./demo-renderer')>();
+  return { ...current, isCompiledLeaf: vi.fn(current.isCompiledLeaf) };
 });
 
 // Real adapters and installed frameworks; only the network/CDN loaders are replaced.
@@ -591,7 +591,10 @@ describe('generic preview owned portal theme', () => {
           connectedCallback() {
             if (!armed || !this.closest('[data-projection-family="shadcn"]')) return;
             armed = false;
-            vi.mocked(loadPrototypes).mockImplementationOnce(() => gate);
+            vi.mocked(isCompiledLeaf).mockImplementationOnce(async () => {
+              await gate;
+              return true;
+            });
             returned = surface
               .setAppearance('brutalist', { '--pui-background': '#333333' })
               .catch((error) => error);
@@ -802,7 +805,10 @@ describe('generic preview owned portal theme', () => {
         const gate = new Promise<void>((_resolve, fail) => {
           reject = fail;
         });
-        vi.mocked(loadPrototypes).mockImplementationOnce(() => gate);
+        vi.mocked(isCompiledLeaf).mockImplementationOnce(async () => {
+          await gate;
+          return true;
+        });
         const pending = surface.setAppearance('shadcn', { '--pui-background': '#abcdef' });
         const failure = expect(pending).rejects.toThrow('injected shell failure');
         const retained = actualSurface(context.refs.mask!);

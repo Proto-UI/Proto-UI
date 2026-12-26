@@ -92,6 +92,7 @@ export function compileExpectedOutputs() {
   const outputs = new Map();
   const imports = [];
   const registrations = [];
+  const deferred = [];
   for (const entry of entries) {
     const standalone = isolated.has(entry.source);
     const { component: ir } = produceEntry(standalone ? isolatedProgram : program, entry);
@@ -123,18 +124,31 @@ export function compileExpectedOutputs() {
     const tagName = getPreviewWcName(provider ? `compiled-${id}` : id);
     const propKeys = ir.props.map((p) => p.name);
     // This host callback is deliberately public only on these existing interactive products.
-    if (/-(button|toggle|checkbox-root|checkbox-indicator)$/.test(id))
+    if (
+      /-(button|toggle|checkbox-root|checkbox-indicator|input-root|textarea-root|(?:progress|meter)-(?:root|track|label|indicator|value))$/.test(
+        id
+      )
+    )
       propKeys.push('styleProjection');
-    imports.push(`import { ${componentName} } from './${entry.id}';`);
+    // 大型联编族和编辑器只在第一次实际挂载前加载。注册仍同步完成。
+    const lazy =
+      /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
+      id.startsWith('liquid-glass-checkbox-');
+    if (!lazy) imports.push(`import { ${componentName} } from './${entry.id}';`);
     const fields = [
       `tagName: '${tagName}'`,
-      `ctor: ${componentName}`,
+      lazy
+        ? `load: () => import('./${entry.id}').then(m => m.${componentName})`
+        : `ctor: ${componentName}`,
       `propKeys: ${JSON.stringify(propKeys)}`,
     ];
     if (ir.projections.length)
       fields.push(`exposeReadKeys: ${JSON.stringify(ir.projections.map((p) => p.name))}`);
     const focus = ir.capabilities.find((capability) => capability.kind === 'focus')?.meta;
     const methods = ir.actions.map((action) => action.name);
+    const reset = ir.capabilities.find((capability) => capability.kind === 'text-control')?.meta
+      ?.reset;
+    if (reset) methods.push(reset);
     if (focus?.command) methods.push(focus.command);
     if (focus?.blurCommand) methods.push(focus.blurCommand);
     if (methods.length) fields.push(`exposeMethods: ${JSON.stringify(methods)}`);
@@ -142,7 +156,8 @@ export function compileExpectedOutputs() {
     if (id.endsWith('-image-root')) fields.push("defaultDisplay: 'inline-block'");
     if (ir.capabilities.some((c) => c.kind === 'control-label'))
       fields.push('supportsAssociations: true');
-    registrations.push(`  '${id}': { ${fields.join(', ')} },`);
+    if (ir.capabilities.some((c) => c.kind === 'trigger')) fields.push('trigger: true');
+    (lazy ? deferred : registrations).push(`  '${id}': { ${fields.join(', ')} },`);
   }
   outputs.set(
     PREVIEW_REGISTRY_FILE,
@@ -153,6 +168,10 @@ export function compileExpectedOutputs() {
       '',
       'export const compiledPreviewWc = {',
       ...registrations,
+      '} as const;',
+      '',
+      'export const deferredPreviewWc = {',
+      ...deferred,
       '} as const;',
       '',
     ].join('\n')

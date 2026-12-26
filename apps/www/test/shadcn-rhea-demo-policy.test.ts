@@ -1,5 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import * as arrowRight from '@proto.ui/prototypes-lucide/icons/arrow-right';
+import { transformSync } from 'esbuild';
 import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
 import {
@@ -797,28 +799,54 @@ function expectWcButtonProfile(id: string) {
     expect(buttons.length, id).toBeGreaterThan(0);
     const scripts = window.document.querySelectorAll('script[type="module"]:not([src])');
     expect(scripts, id).toHaveLength(1);
-    const code = scripts[0]!.textContent.trimStart();
-    const adapterImport = "import { setElementProps } from '@proto.ui/adapter-web-component';";
-    expect(code.startsWith(adapterImport), id).toBe(true);
-    const calls: [unknown, { styleProfile?: unknown }][] = [];
-    // Execute the authored caller at the setter boundary in the isolated document.
-    new Function(
-      'document',
-      'HTMLElement',
-      'CustomEvent',
-      'setElementProps',
-      code.slice(adapterImport.length)
-    )(
+    const { code } = transformSync(scripts[0]!.textContent, { format: 'cjs', target: 'es2022' });
+    const calls: [unknown, { styleProfile?: unknown; size?: unknown }][] = [];
+    const registrations: string[] = [];
+    // Execute the complete displayed module against the isolated document. Observe both
+    // adapter entrypoints and resolve the actual public icon export requested by the example.
+    const requireExample = (name: string) => {
+      if (name === '@proto.ui/prototypes-lucide/icons/arrow-right') return arrowRight;
+      if (name !== '@proto.ui/adapter-web-component') throw new Error(`Unexpected import ${name}`);
+      return {
+        setElementProps(target: unknown, props: { styleProfile?: unknown; size?: unknown }) {
+          calls.push([target, props]);
+        },
+        AdaptToWebComponent(prototype: unknown, options: { registerAs: string }) {
+          expect(prototype, id).toBe(arrowRight.lucideArrowRightIcon);
+          registrations.push(options.registerAs);
+        },
+      };
+    };
+    new Function('document', 'HTMLElement', 'CustomEvent', 'require', code)(
       window.document,
       window.HTMLElement,
       window.CustomEvent,
-      (button: unknown, props: { styleProfile?: unknown }) => calls.push([button, props])
+      requireExample
     );
-    expect(calls, id).toHaveLength(buttons.length);
+    const [, demo] = demos.find(([demoId]) => demoId === id)!;
+    const sizes: unknown[] = [];
+    visit(demo.root, (node) => {
+      if (node.kind === 'proto' && node.prototypeId === 'lucide-arrow-right-icon')
+        sizes.push(node.props?.size);
+    });
+    expect(registrations, id).toHaveLength(sizes.length ? 1 : 0);
+    expect(calls, id).toHaveLength(buttons.length + sizes.length);
     for (const [i, button] of buttons.entries()) {
       const [target, props] = calls[i]!;
       expect(target, id).toBe(button);
       expect(props.styleProfile, id).toBe('rhea');
+    }
+    if (sizes.length) {
+      const selector = `proto-ui-shadcn-button ${registrations[0]}`;
+      const icons = [...window.document.querySelectorAll(selector)];
+      expect(icons, id).toHaveLength(sizes.length);
+      for (const [i, icon] of icons.entries()) {
+        const [target, props] = calls[buttons.length + i]!;
+        expect(target, id).toBe(icon);
+        expect(props.size, id).toBe(sizes[i]);
+        expect(icon.nextElementSibling?.classList.contains('sr-only'), id).toBe(true);
+        expect(icon.nextElementSibling?.textContent.trim(), id).toBeTruthy();
+      }
     }
   } finally {
     window.happyDOM.abort();

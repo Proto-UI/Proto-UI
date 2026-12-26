@@ -25,9 +25,7 @@ export interface TaskBranchesHandle extends TaskBranchesProjection {
     go(d: number): ActionDispatch<void>;
 }
 const TaskBranches = forwardRef<TaskBranchesHandle, TaskBranchesProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [status, set_status] = useState<string>(() => "idle");
     const statusRef = useRef(status);
     const [fired, set_fired] = useState<number>(() => 0);

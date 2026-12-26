@@ -39,6 +39,12 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       expect(standalone.compiledOnly).toBe(true);
       expect([...standalone.ids]).toEqual([]);
 
+      const observed = await previewSources(
+        { kind: 'proto', prototypeId: 'brutalist-tooltip-trigger', children: [slot] },
+        runtime
+      );
+      expect([...observed.ids]).toEqual(['brutalist-tooltip-trigger']);
+
       const grouped = await previewSources(
         { kind: 'proto', prototypeId: 'brutalist-dialog-close', children: [slot] },
         runtime

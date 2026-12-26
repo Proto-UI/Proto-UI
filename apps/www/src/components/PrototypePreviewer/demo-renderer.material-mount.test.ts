@@ -17,7 +17,7 @@ vi.mock('./runtimes/vue2-runtime', async (original) => {
   return { ...actual, loadVue2: async () => require('vue') };
 });
 const cleanups: Array<() => void | Promise<void>> = [];
-beforeAll(() => loadPrototypes(['liquid-glass-button']));
+beforeAll(() => loadPrototypes(['liquid-glass-button', 'liquid-glass-toggle']));
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
   document.body.replaceChildren();
@@ -82,6 +82,33 @@ it.each([false, true])(
     await vi.waitFor(() => expect(allocation.release).toHaveBeenCalledTimes(1));
     expect(allocation.release).toHaveBeenCalledWith(allocation.frames[0]!.view);
     expect(native.isConnected).toBe(true);
+  }
+);
+
+it.each(['liquid-glass-button', 'liquid-glass-toggle'])(
+  '%s 只为可切换或自动材质保留场景宿主',
+  async (prototypeId) => {
+    const scene = scope();
+    const opaque = { kind: 'proto', prototypeId, props: { material: 'opaque' } } as const;
+    const result = await renderDemo({
+      runtime: 'wc',
+      host: scene.host,
+      demo: {
+        type: 'demo',
+        root: {
+          kind: 'box',
+          children: [opaque, { ...opaque, ref: 'mutable' }, { kind: 'proto', prototypeId }],
+        },
+      },
+    });
+    cleanups.push(result.destroy);
+    expect(scene.host.querySelectorAll(`wc-${prototypeId}`)).toHaveLength(1);
+    expect(scene.host.querySelectorAll(`wc-adapter-${prototypeId}`)).toHaveLength(2);
+    await vi.waitFor(() =>
+      expect(
+        scene.allocations.some((a) => a.frames.some((frame) => frame.material.slot?.version === 2))
+      ).toBe(true)
+    );
   }
 );
 

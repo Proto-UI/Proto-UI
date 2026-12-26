@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readFallbackBool } from "@proto.ui/compiler/support/values";
+import { prevProp, readFallbackBool, retainInputs } from "@proto.ui/compiler/support/values";
 const BRUTALIST_CARD_DENSITY = createElementContext<string>("brutalist-card-density");
 type Data2 = {
     readonly kind: "none";
@@ -61,10 +61,10 @@ class BrutalistCardFooter extends HTMLElement {
             this.#rerender?.();
             return;
         }
-        const context_brutalist_card_density = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $admitInputs = fallbackInputs(($prev?: unknown) => ({
+        const $admitInputs = retainInputs(($prev?: unknown) => ({
             divider: readFallbackBool(this.#has_divider, this.#in_divider, prevProp($prev, "divider"), false)
         }));
         let $stale = false;
@@ -81,7 +81,7 @@ class BrutalistCardFooter extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $admitInputs();
-            const $s = brutalistCardPartDensity(context_brutalist_card_density());
+            const $s = brutalistCardPartDensity($ctx());
             this.#hostRoot.classes([$s === "default" ? "px-6" : $s === "sm" ? "px-4" : "", "flex items-center justify-between gap-4", $renderInputs.divider ? ["border-t-2 border-foreground", $s === "default" ? "pt-6" : $s === "sm" ? "pt-4" : ""].filter(Boolean).join(" ") : ""].filter(Boolean).join(" "));
         };
         this.#rerender = () => {

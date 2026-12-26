@@ -228,7 +228,10 @@ export function createPublicOwner(state: WcHostState): LocalHost['publicOwner'] 
     expression: id(state.owner),
     admit: (read, check, fallback) =>
       call(
-        valuesSupport(state, fallback ? 'fallbackInputs' : 'acceptedInputs'),
+        valuesSupport(
+          state,
+          fallback ? (check ? 'fallbackInputs' : 'retainInputs') : 'acceptedInputs'
+        ),
         check ? [read, check] : [read]
       ),
     publishInput(name, publish) {

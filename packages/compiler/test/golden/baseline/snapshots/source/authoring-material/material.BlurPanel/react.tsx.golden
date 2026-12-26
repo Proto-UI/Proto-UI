@@ -2,7 +2,7 @@ import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sen
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
@@ -59,10 +59,9 @@ function BlurPanel(props: BlurPanelProps) {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const mode = Object.hasOwn(props, "mode") ? readEnum(props.mode, ["auto", "opaque"], "BlurPanel.mode") : "auto";
-    const $owner = useRetainedInputs({
+    const $owner = usePublishedInputs({
         mode: mode,
         preferenceSource: props.preferenceSource,
-        className: props.className,
         materialProvider: props.materialProvider,
         $signal_sample: readCallback(props.onSample, "BlurPanel.onSample")
     });

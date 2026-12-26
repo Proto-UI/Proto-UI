@@ -1,3 +1,5 @@
+import { getPreviewWcName } from './wc-name';
+
 const parts = ['root', 'viewport', 'scrollbar', 'thumb'] as const;
 const names = parts.map((part) => `shadcn-scroll-area-${part}`);
 
@@ -8,12 +10,15 @@ export async function enhanceCodeScrollArea(shell: HTMLElement): Promise<void> {
 
   // Reuse the Previewer WC adapter and lazy public-family registry rather
   // than establishing a new raw adapter or prototype admission boundary.
-  const [{ loadPrototypes }, { getPrototype }, { ensurePreviewWcRegistered, seedPreviewWcProps }] =
-    await Promise.all([
-      import('./prototype-modules'),
-      import('./registry'),
-      import('./wc-registry'),
-    ]);
+  const [
+    { loadPrototypes },
+    { getPrototype },
+    { ensurePreviewAdapterRegistered, setElementProps },
+  ] = await Promise.all([
+    import('./prototype-modules'),
+    import('./registry'),
+    import('./wc-adapter'),
+  ]);
   await loadPrototypes(names);
   if (!content.isConnected || container.hasAttribute('data-code-scroll-ready')) return;
 
@@ -37,7 +42,10 @@ export async function enhanceCodeScrollArea(shell: HTMLElement): Promise<void> {
 
   const create = (part: (typeof parts)[number]) => {
     const id = `shadcn-scroll-area-${part}`;
-    const tag = ensurePreviewWcRegistered(`site-code-scroll-${part}`, getPrototype(id));
+    const tag = ensurePreviewAdapterRegistered(
+      getPreviewWcName(`site-code-scroll-${part}`),
+      getPrototype(id)
+    );
     return doc.createElement(tag);
   };
   const root = create('root');
@@ -52,7 +60,7 @@ export async function enhanceCodeScrollArea(shell: HTMLElement): Promise<void> {
     const track = create('scrollbar');
     track.dataset.codeScrollTrack = orientation;
     track.setAttribute('aria-hidden', 'true');
-    seedPreviewWcProps(track, { orientation });
+    setElementProps(track, { orientation });
     track.append(create('thumb'));
     root.append(track);
   }

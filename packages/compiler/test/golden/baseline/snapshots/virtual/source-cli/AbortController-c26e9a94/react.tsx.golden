@@ -37,7 +37,6 @@ const AbortController = forwardRef<AbortControllerHandle, AbortControllerProps>(
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "AbortController.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "AbortController.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "AbortController.disabled") : false,
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "AbortController.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "AbortController.styleProjection")
     }), ($before, $after) => {

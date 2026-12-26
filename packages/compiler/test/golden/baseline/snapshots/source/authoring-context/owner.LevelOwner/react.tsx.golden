@@ -1,13 +1,13 @@
 import { type ActionDispatch, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const OTHERId = Symbol();
-const OTHER = createNativeContext<string, typeof OTHERId>(OTHERId, "level", $contextValue => readText($contextValue, "Context \"level\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const OTHER = createTextContext(OTHERId, "level");
 export { OTHER as OTHER };
 const LEVELId = Symbol();
-const LEVEL = createNativeContext<string, typeof LEVELId>(LEVELId, "level", $contextValue => readText($contextValue, "Context \"level\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const LEVEL = createTextContext(LEVELId, "level");
 export { LEVEL as LEVEL };
 export interface LevelOwnerProps {
     readonly seed?: string;
@@ -29,8 +29,7 @@ export interface LevelOwnerHandle extends LevelOwnerProjection {
 const LevelOwner = forwardRef<LevelOwnerHandle, LevelOwnerProps>((props, ref) => {
     const seed = Object.hasOwn(props, "seed") ? readText(props.seed, "LevelOwner.seed") : "first";
     const $owner = useRetainedInputs({
-        seed: seed,
-        className: props.className
+        seed: seed
     });
     const [value, set_value] = useState<string>(() => seed);
     const valueRef = useRef(value);
@@ -77,7 +76,6 @@ const LevelReader = forwardRef<LevelReaderHandle, LevelReaderProps>((props_2, re
     const context_level = useRequiredContext(LEVEL, "LevelReader.level");
     const context_levelValue = useContextSnapshot(context_level);
     const $owner_2 = useRetainedInputs({
-        className: props_2.className,
         context_level: context_level
     });
     const [initial] = useState<string>(() => init_initial(context_levelValue));

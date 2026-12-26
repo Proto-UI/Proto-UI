@@ -2,28 +2,28 @@
 // packages/prototypes/liquid-glass/src/separator/root.proto.ts
 import{LiveInputs,committed,deferAction,disposed,observeNativeAction}from"@proto.ui/compiler/support/actions";import{bindViewEpoch}from"@proto.ui/compiler/support/elements";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
-import{fallbackInputs,hasVueProp,prevProp,readCallback,readFallbackBool,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";
+import{hasVueProp,prevProp,readCallback,readFallbackBool,readFallbackEnum,readText,retainInputs}from"@proto.ui/compiler/support/values";
 function bind(runtime,dom){const Vue=runtime,LiquidGlassSeparatorRootKey=Symbol(),readLiquidGlassSeparatorRootOwner=vm=>vm[LiquidGlassSeparatorRootKey];
 return Vue.extend({name:"LiquidGlassSeparatorRoot",props:{material:{type:null,default:void 0},orientation:{type:null,default:void 0},
 decorative:{type:null,default:void 0},preferenceSource:{type:null,default:void 0},styleProjection:{type:null,default:void 0}},data(){
 const $vm=this,$readProps=()=>Object.freeze({material:$vm.material,orientation:$vm.orientation,decorative:$vm.decorative,preferenceSource:$vm.
-preferenceSource,styleProjection:$vm.styleProjection}),publishedProps=Vue.observable({value:$readProps()}),$owner=new LiveInputs(fallbackInputs(
-$prev=>({material:readFallbackEnum(hasVueProp($vm.$options.propsData,"material","material","material"),publishedProps.value.material,
-prevProp($prev,"material"),"auto",["auto","opaque"]),orientation:readFallbackEnum(hasVueProp($vm.$options.propsData,"orientation","o\
-rientation","orientation"),publishedProps.value.orientation,prevProp($prev,"orientation"),"horizontal",["horizontal","vertical"]),decorative:readFallbackBool(
-hasVueProp($vm.$options.propsData,"decorative","decorative","decorative"),publishedProps.value.decorative,prevProp($prev,"decorative"),
-!0),preferenceSource:publishedProps.value.preferenceSource})));$owner.read();const preference_reducedTransparency=Vue.observable({value:"\
-unknown"}),preference_contrast=Vue.observable({value:"unknown"}),preference_forcedColors=Vue.observable({value:"unknown"}),$preferences=new PreferenceObserver(
-["preference.reducedTransparency","preference.contrast","preference.forcedColors"]);function publishPreferences(value0,value1,value2){
-if(!$owner.active())return disposed;readText(value0,"LiquidGlassSeparatorRoot.publishPreferences.value0"),readText(value1,"LiquidGla\
-ssSeparatorRoot.publishPreferences.value1"),readText(value2,"LiquidGlassSeparatorRoot.publishPreferences.value2");const $run=()=>(preference_reducedTransparency.
-value=value0,preference_contrast.value=value1,preference_forcedColors.value=value2,committed);return deferAction?deferAction($owner,
-$run):$run()}const $viewEpoch=bindViewEpoch((_root,$signal)=>{$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(
-publishPreferences($preferenceValues[0],$preferenceValues[1],$preferenceValues[2]))},$owner.read().preferenceSource)});return Object.
-defineProperty($vm,LiquidGlassSeparatorRootKey,{value:{render:h=>{const $renderInputs=$owner.read(),$t=[];return $t.push("block","sh\
-rink-0","bg-border"),$renderInputs.material==="auto"&&preference_reducedTransparency.value==="no-preference"&&preference_contrast.value===
-"no-preference"&&preference_forcedColors.value==="none"?$t.push("bg-foreground/20"):(preference_contrast.value==="more"||preference_forcedColors.
-value==="active")&&$t.push("bg-muted-foreground"),$renderInputs.orientation==="horizontal"?$t.push("h-px","w-full"):$renderInputs.orientation===
+preferenceSource,styleProjection:$vm.styleProjection}),publishedProps=Vue.observable({value:$readProps()}),$owner=new LiveInputs(retainInputs(
+$prev=>({material:readFallbackEnum(hasVueProp($vm.$options.propsData,"material"),publishedProps.value.material,prevProp($prev,"mater\
+ial"),"auto",["auto","opaque"]),orientation:readFallbackEnum(hasVueProp($vm.$options.propsData,"orientation"),publishedProps.value.orientation,
+prevProp($prev,"orientation"),"horizontal",["horizontal","vertical"]),decorative:readFallbackBool(hasVueProp($vm.$options.propsData,
+"decorative"),publishedProps.value.decorative,prevProp($prev,"decorative"),!0),preferenceSource:publishedProps.value.preferenceSource})));
+$owner.read();const preference_reducedTransparency=Vue.observable({value:"unknown"}),preference_contrast=Vue.observable({value:"unkn\
+own"}),preference_forcedColors=Vue.observable({value:"unknown"}),$preferences=new PreferenceObserver(["preference.reducedTransparenc\
+y","preference.contrast","preference.forcedColors"]);function publishPreferences(value0,value1,value2){if(!$owner.active())return disposed;
+readText(value0,"LiquidGlassSeparatorRoot.publishPreferences.value0"),readText(value1,"LiquidGlassSeparatorRoot.publishPreferences.v\
+alue1"),readText(value2,"LiquidGlassSeparatorRoot.publishPreferences.value2");const $run=()=>(preference_reducedTransparency.value=value0,
+preference_contrast.value=value1,preference_forcedColors.value=value2,committed);return deferAction?deferAction($owner,$run):$run()}
+const $viewEpoch=bindViewEpoch((_root,$signal)=>{$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences(
+$preferenceValues[0],$preferenceValues[1],$preferenceValues[2]))},$owner.read().preferenceSource)});return Object.defineProperty($vm,
+LiquidGlassSeparatorRootKey,{value:{render:h=>{const $renderInputs=$owner.read(),$t=[];return $t.push("block","shrink-0","bg-border"),
+$renderInputs.material==="auto"&&preference_reducedTransparency.value==="no-preference"&&preference_contrast.value==="no-preference"&&
+preference_forcedColors.value==="none"?$t.push("bg-foreground/20"):(preference_contrast.value==="more"||preference_forcedColors.value===
+"active")&&$t.push("bg-muted-foreground"),$renderInputs.orientation==="horizontal"?$t.push("h-px","w-full"):$renderInputs.orientation===
 "vertical"&&$t.push("w-px","self-stretch"),h("div",{class:mergeTwTokensV0($t).tokens.join(" "),style:readCallback(publishedProps.value.
 styleProjection,"LiquidGlassSeparatorRoot.styleProjection")?.(Object.freeze({orientation:$renderInputs.orientation,decorative:$renderInputs.
 decorative})),attrs:{role:($renderInputs.decorative?"":"separator")||void 0,"aria-hidden":$renderInputs.decorative?"true":"false","a\

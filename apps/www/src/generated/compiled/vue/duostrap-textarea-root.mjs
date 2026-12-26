@@ -3,20 +3,20 @@
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createAccessiblePartRelations}from"@proto.ui/compiler/support/anatomy";import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";
 import{bindViewEpoch}from"@proto.ui/compiler/support/elements";import{createTextControl}from"@proto.ui/compiler/support/native-controls";
-import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{fallbackInputs,hasVueProp,omittedInput,ownMember,
-presentInput,prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,readFallbackText,readNumber,
-readObject,readText}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const{defineComponent,getCurrentInstance,h,onActivated,
-onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,shallowRef,watch}=runtime;function sameData0(a,b){return a.kind==="omitted"?b.
-kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),[
-"none","some"],$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readText(ownMember(
-o,"value",$o),$o+".value")})}})(readObject($v,$o))}function readData6($v,$o){return(o=>Object.freeze({direction:readText(ownMember(o,
-"direction",$o),$o+".direction"),end:readNumber(ownMember(o,"end",$o),$o+".end"),start:readNumber(ownMember(o,"start",$o),$o+".start")}))(
-readObject($v,$o))}function readData8($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"none":return Object.
-freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readData6(ownMember(o,"value",$o),$o+".value")})}})(readObject(
-$v,$o))}function readData9($v,$o){return(o=>Object.freeze({composing:readBool(ownMember(o,"composing",$o),$o+".composing"),data:readData3(
-ownMember(o,"data",$o),$o+".data"),inputType:readData3(ownMember(o,"inputType",$o),$o+".inputType"),selection:readData8(ownMember(o,
-"selection",$o),$o+".selection"),type:readText(ownMember(o,"type",$o),$o+".type"),value:readText(ownMember(o,"value",$o),$o+".value")}))(
-readObject($v,$o))}function init___authoring_controlledMode(value_3){return value_3.kind==="present"}function init___authoring_initialValue(value_3,defaultValue_2){
+import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{hasVueProp,omittedInput,ownMember,presentInput,
+prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,readFallbackText,readNumber,readObject,
+readText,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const{defineComponent,getCurrentInstance,h,
+onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,shallowRef,watch}=runtime;function sameData0(a,b){return a.kind===
+"omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){return(o=>{switch(readEnum(ownMember(o,
+"kind",$o),["none","some"],$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readText(
+ownMember(o,"value",$o),$o+".value")})}})(readObject($v,$o))}function readData6($v,$o){return(o=>Object.freeze({direction:readText(ownMember(
+o,"direction",$o),$o+".direction"),end:readNumber(ownMember(o,"end",$o),$o+".end"),start:readNumber(ownMember(o,"start",$o),$o+".sta\
+rt")}))(readObject($v,$o))}function readData8($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"non\
+e":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readData6(ownMember(o,"value",$o),$o+".val\
+ue")})}})(readObject($v,$o))}function readData9($v,$o){return(o=>Object.freeze({composing:readBool(ownMember(o,"composing",$o),$o+".\
+composing"),data:readData3(ownMember(o,"data",$o),$o+".data"),inputType:readData3(ownMember(o,"inputType",$o),$o+".inputType"),selection:readData8(
+ownMember(o,"selection",$o),$o+".selection"),type:readText(ownMember(o,"type",$o),$o+".type"),value:readText(ownMember(o,"value",$o),
+$o+".value")}))(readObject($v,$o))}function init___authoring_controlledMode(value_3){return value_3.kind==="present"}function init___authoring_initialValue(value_3,defaultValue_2){
 const controlled=value_3;return controlled.kind==="present"?controlled.value:defaultValue_2}function init_value(value_3,defaultValue_2){
 const controlled=value_3;return controlled.kind==="present"?controlled.value:defaultValue_2}return defineComponent({name:"DuostrapTe\
 xtareaRoot",props:{value:{type:String,default:void 0},defaultValue:{type:null,default:void 0},disabled:{type:null,default:void 0},readOnly:{
@@ -25,25 +25,23 @@ name:{type:null,default:void 0},autoComplete:{type:null,default:void 0},minLengt
 wrap:{type:null,default:void 0},ariaLabel:{type:null,default:void 0},labelledBy:{type:null,default:void 0},describedBy:{type:null,default:void 0},
 styleProjection:{type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},emits:{valueChange:_v=>!0,change:_v=>!0,
 compositionStart:_v=>!0,compositionUpdate:_v=>!0,compositionEnd:_v=>!0},setup(props,{emit:$emit,expose:$expose}){const $vueInst=getCurrentInstance();
-let $lastVnodeProps=$vueInst?.vnode.props;const $propTick=shallowRef(0),$readInputs=fallbackInputs($prev=>({value:props.value===void 0?
+let $lastVnodeProps=$vueInst?.vnode.props;const $propTick=shallowRef(0),$readInputs=retainInputs($prev=>({value:props.value===void 0?
 omittedInput:presentInput(readText(props.value,"DuostrapTextareaRoot.value")),defaultValue:readFallbackText(($propTick.value,hasVueProp(
-$vueInst?.vnode.props,"defaultValue","defaultValue","default-value")),props.defaultValue,prevProp($prev,"defaultValue"),""),disabled:readFallbackBool(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"disabled","disabled","disabled")),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"readOnly","readOnly","read-only")),props.readOnly,prevProp($prev,"readOnly"),!1),
-placeholder:readFallbackText(($propTick.value,hasVueProp($vueInst?.vnode.props,"placeholder","placeholder","placeholder")),props.placeholder,
-prevProp($prev,"placeholder"),""),rows:readFallbackNumber(($propTick.value,hasVueProp($vueInst?.vnode.props,"rows","rows","rows")),props.
-rows,prevProp($prev,"rows"),2),required:readFallbackBool(($propTick.value,hasVueProp($vueInst?.vnode.props,"required","required","re\
-quired")),props.required,prevProp($prev,"required"),!1),name:readFallbackText(($propTick.value,hasVueProp($vueInst?.vnode.props,"nam\
-e","name","name")),props.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(($propTick.value,hasVueProp($vueInst?.vnode.props,
-"autoComplete","autoComplete","auto-complete")),props.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackNumber(($propTick.
-value,hasVueProp($vueInst?.vnode.props,"minLength","minLength","min-length")),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackNumber(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"maxLength","maxLength","max-length")),props.maxLength,prevProp($prev,"maxLength"),
--1),wrap:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.props,"wrap","wrap","wrap")),props.wrap,prevProp($prev,"wrap"),
-"soft",["soft","hard"]),ariaLabel:readFallbackText(($propTick.value,hasVueProp($vueInst?.vnode.props,"ariaLabel","ariaLabel","aria-l\
-abel")),props.ariaLabel,prevProp($prev,"ariaLabel"),""),labelledBy:readFallbackText(($propTick.value,hasVueProp($vueInst?.vnode.props,
-"labelledBy","labelledBy","labelled-by")),props.labelledBy,prevProp($prev,"labelledBy"),""),describedBy:readFallbackText(($propTick.
-value,hasVueProp($vueInst?.vnode.props,"describedBy","describedBy","described-by")),props.describedBy,prevProp($prev,"describedBy"),
-"")})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,focusVisible=!1,__authoring_controlledMode=init___authoring_controlledMode(
+$vueInst?.vnode.props,"defaultValue","default-value")),props.defaultValue,prevProp($prev,"defaultValue"),""),disabled:readFallbackBool(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"disabled")),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"readOnly","read-only")),props.readOnly,prevProp($prev,"readOnly"),!1),placeholder:readFallbackText(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"placeholder")),props.placeholder,prevProp($prev,"placeholder"),""),rows:readFallbackNumber(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"rows")),props.rows,prevProp($prev,"rows"),2),required:readFallbackBool(($propTick.
+value,hasVueProp($vueInst?.vnode.props,"required")),props.required,prevProp($prev,"required"),!1),name:readFallbackText(($propTick.value,
+hasVueProp($vueInst?.vnode.props,"name")),props.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(($propTick.value,hasVueProp(
+$vueInst?.vnode.props,"autoComplete","auto-complete")),props.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackNumber(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"minLength","min-length")),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackNumber(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"maxLength","max-length")),props.maxLength,prevProp($prev,"maxLength"),-1),wrap:readFallbackEnum(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"wrap")),props.wrap,prevProp($prev,"wrap"),"soft",["soft","hard"]),ariaLabel:readFallbackText(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"ariaLabel","aria-label")),props.ariaLabel,prevProp($prev,"ariaLabel"),""),labelledBy:readFallbackText(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"labelledBy","labelled-by")),props.labelledBy,prevProp($prev,"labelledBy"),""),describedBy:readFallbackText(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"describedBy","described-by")),props.describedBy,prevProp($prev,"describedBy"),"")})),
+$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,focusVisible=!1,__authoring_controlledMode=init___authoring_controlledMode(
 $initialInputs.value),__authoring_initialValue=init___authoring_initialValue($initialInputs.value,$initialInputs.defaultValue),value=init_value(
 $initialInputs.value,$initialInputs.defaultValue),disabled=$initialInputs.disabled,readOnly=$initialInputs.readOnly,composing=!1,stateCell=shallowRef(
 Object.freeze({"st_focused:15":focused,"st_focusVisible:16":focusVisible})),stateCell_2=shallowRef(Object.freeze({"st_value:6":value,

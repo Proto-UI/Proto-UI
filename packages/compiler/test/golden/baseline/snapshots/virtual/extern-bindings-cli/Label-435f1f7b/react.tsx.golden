@@ -13,9 +13,7 @@ type loadView = {
     "st_label:1": string;
 };
 function Label(props: LabelProps) {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [label, set_label] = useState<string>(() => "");
     const labelRef = useRef(label);
     function load(_$view: loadView, $task: TaskControl<loadView, void>): TaskExit<loadView, void> {

@@ -2,29 +2,28 @@
 // packages/prototypes/duostrap/src/button/button.proto.ts
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
-import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{fallbackInputs,hasVueProp,prevProp,
-readBool,readCallback,readFallbackBool,readFallbackEnum}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const Vue=runtime;
+import{TriggerRoute,createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{hasVueProp,prevProp,readBool,readCallback,
+readFallbackBool,readFallbackEnum,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const Vue=runtime;
 function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map([["default","px-\
 [12px] py-[4px] rounded-[4px] text-[14px]"],["large","px-[19px] py-[11px] text-[17.5px] rounded-[6px]"],["small","px-[10px] py-[2px]\
  text-[11.9px] rounded-[3px]"],["mini","px-[6px] py-[0px] text-[10.5px] rounded-[3px]"]]),DuostrapButtonKey=Symbol(),readDuostrapButtonOwner=vm=>vm[DuostrapButtonKey];
 return Vue.extend({name:"DuostrapButton",props:{disabled:{type:null,default:!1},variant:{type:null,default:void 0},size:{type:null,default:void 0},
 colorContext:{type:null,default:void 0},wrap:{type:null,default:void 0},puiTriggerParent:{type:null,default:void 0},styleProjection:{
-type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},data(){const $vm=this,$readInputs=fallbackInputs($prev=>({
-disabled:$vm.disabled===void 0?!1:readBool($vm.disabled,"DuostrapButton.disabled"),variant:readFallbackEnum(hasVueProp($vm.$options.
-propsData,"variant","variant","variant"),$vm.variant,prevProp($prev,"variant"),"default",["default","primary","warning","danger","su\
-ccess","info","inverse"]),size:readFallbackEnum(hasVueProp($vm.$options.propsData,"size","size","size"),$vm.size,prevProp($prev,"siz\
-e"),"default",["default","large","small","mini"]),colorContext:readFallbackEnum(hasVueProp($vm.$options.propsData,"colorContext","co\
-lorContext","color-context"),$vm.colorContext,prevProp($prev,"colorContext"),"default",["default","navbar"]),wrap:readFallbackBool(hasVueProp(
-$vm.$options.propsData,"wrap","wrap","wrap"),$vm.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:$vm.puiTriggerParent})),$owner=new LiveInputs(
-$readInputs),$initialInputs=$readInputs(),focused=!1,focusVisible=!1,disabled=$initialInputs.disabled,hovered=!1,pressed=!1,stateCell=Vue.
-observable({value:Object.freeze({"st_focused:10":focused,"st_focusVisible:11":focusVisible})}),stateCell_2=Vue.observable({value:Object.
-freeze({"st_disabled:3":disabled,"st_hovered:7":hovered,"st_pressed:15":pressed})}),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget();
-function clearTransientInteraction($dispatch=dispatchAction){return $dispatch($owner,()=>{let hovered_2=stateCell_2.value["st_hovere\
-d:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.
-value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function syncDisabled(){return dispatchAction($owner,$inputs=>{
-let disabled_3=stateCell_2.value["st_disabled:3"],hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_presse\
-d:15"];const nextDisabled=$inputs.disabled;disabled_3=nextDisabled,nextDisabled&&(hovered_2=!1,pressed_2=!1),stateCell_2.value=Object.
-freeze({"st_disabled:3":disabled_3,"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function activate(){return dispatchAction(
+type:null,default:void 0},instanceAssociations:{type:null,default:void 0}},data(){const $vm=this,$readInputs=retainInputs($prev=>({disabled:$vm.
+disabled===void 0?!1:readBool($vm.disabled,"DuostrapButton.disabled"),variant:readFallbackEnum(hasVueProp($vm.$options.propsData,"va\
+riant"),$vm.variant,prevProp($prev,"variant"),"default",["default","primary","warning","danger","success","info","inverse"]),size:readFallbackEnum(
+hasVueProp($vm.$options.propsData,"size"),$vm.size,prevProp($prev,"size"),"default",["default","large","small","mini"]),colorContext:readFallbackEnum(
+hasVueProp($vm.$options.propsData,"colorContext","color-context"),$vm.colorContext,prevProp($prev,"colorContext"),"default",["defaul\
+t","navbar"]),wrap:readFallbackBool(hasVueProp($vm.$options.propsData,"wrap"),$vm.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:$vm.
+puiTriggerParent})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,focusVisible=!1,disabled=$initialInputs.
+disabled,hovered=!1,pressed=!1,stateCell=Vue.observable({value:Object.freeze({"st_focused:10":focused,"st_focusVisible:11":focusVisible})}),
+stateCell_2=Vue.observable({value:Object.freeze({"st_disabled:3":disabled,"st_hovered:7":hovered,"st_pressed:15":pressed})}),$triggerRoute=new TriggerRoute,
+$focusTarget=createFocusTarget();function clearTransientInteraction($dispatch=dispatchAction){return $dispatch($owner,()=>{let hovered_2=stateCell_2.
+value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_di\
+sabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function syncDisabled(){return dispatchAction(
+$owner,$inputs=>{let disabled_3=stateCell_2.value["st_disabled:3"],hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.
+value["st_pressed:15"];const nextDisabled=$inputs.disabled;disabled_3=nextDisabled,nextDisabled&&(hovered_2=!1,pressed_2=!1),stateCell_2.
+value=Object.freeze({"st_disabled:3":disabled_3,"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function activate(){return dispatchAction(
 $owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"],pendingEffect;if(!stateCell_2.value["st_disabled:3"])return pressed_2=!1,
 pendingEffect=[],stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":stateCell_2.value["\
 st_hovered:7"],"st_pressed:15":pressed_2}),sendSignals($owner,pendingEffect===void 0?void 0:()=>{$vm.$emit("click")})})}function preventSpace(){

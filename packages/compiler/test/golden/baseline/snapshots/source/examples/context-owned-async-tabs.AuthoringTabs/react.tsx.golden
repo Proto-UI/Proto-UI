@@ -82,8 +82,7 @@ export interface AuthoringTabsHandle extends AuthoringTabsProjection {
 const AuthoringTabs = forwardRef<AuthoringTabsHandle, AuthoringTabsProps>((props, ref) => {
     const defaultValue = Object.hasOwn(props, "defaultValue") ? readText(props.defaultValue, "AuthoringTabs.defaultValue") : "alpha";
     const $owner = useRetainedInputs({
-        defaultValue: defaultValue,
-        className: props.className
+        defaultValue: defaultValue
     });
     const [value, set_value] = useState<string>(() => defaultValue);
     const valueRef = useRef(value);
@@ -158,7 +157,6 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((props
     const context_authoring_tab_selection = useRequiredContext(TAB_SELECTION, "AsyncTabPanel.authoring-tab-selection");
     const context_authoring_tab_selectionValue = useContextSnapshot(context_authoring_tab_selection);
     const $owner_2 = useRetainedInputs({
-        className: props_2.className,
         context_authoring_tab_selection: context_authoring_tab_selection
     });
     const [panel, set_panel] = useState<Data8>(() => init_panel());

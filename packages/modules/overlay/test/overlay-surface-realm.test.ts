@@ -290,7 +290,8 @@ function createFakeRealm(options: { readonly viewless?: boolean } = {}) {
       const out: FakeElement[] = [];
       const walk = (node: FakeElement) => {
         for (const child of node.children) {
-          if (child.tagName === 'BUTTON' || child.getAttribute('tabindex') !== null) out.push(child);
+          if (child.tagName === 'BUTTON' || child.getAttribute('tabindex') !== null)
+            out.push(child);
           walk(child);
         }
       };
@@ -682,6 +683,76 @@ describe('OverlaySurface and ViewGeometry cross-document realm and adoption', ()
     expect(second.observers.every((obs) => obs.disconnected)).toBe(true);
     expect(second.doc.listenerCount('keydown')).toBe(0);
     expect(second.win!.listenerCount('resize')).toBe(0);
+  });
+
+  it('retires the old document while an adopted portal is hidden and resumes without reentry', () => {
+    installPoisonModuleGlobals();
+    const first = createFakeRealm();
+    const second = createFakeRealm();
+    const opener = first.doc.createElement('button');
+    const owner = first.doc.createElement('div');
+    const root = first.doc.createElement('section');
+    const item = first.doc.createElement('button');
+    const outside = second.doc.createElement('button');
+    root.append(item);
+    owner.append(root);
+    first.doc.body.append(opener, owner);
+    second.doc.body.append(outside);
+    opener.focus();
+
+    const ac = new AbortController();
+    restorers.push(() => ac.abort());
+    const reasons: DismissReason[] = [];
+    const inputs: OverlayLayerInputs = {
+      open: true,
+      shown: true,
+      portal: true,
+      scope: { entry: 'first', restore: 'previous' },
+      boundary: { closeOnEscape: true },
+      position: { placement: 'bottom', align: 'start', avoidCollisions: false },
+    };
+    const geometry = new ViewGeometry();
+    geometry.attach(root as unknown as HTMLElement, ac.signal);
+    const surface = new OverlaySurface();
+    surface.attach(
+      geometry,
+      root as unknown as HTMLElement,
+      owner as unknown as HTMLElement,
+      ac.signal,
+      () => inputs,
+      { anchor: () => [opener as unknown as HTMLElement] },
+      (reason) => reasons.push(reason)
+    );
+    geometry.publish(1);
+    geometry.commit(1);
+    expect(first.doc.activeElement).toBe(item);
+    first.doc.dispatch('scroll', {});
+
+    second.doc.body.append(opener, owner);
+    outside.focus();
+    inputs.shown = false;
+    surface.project();
+    const oldEscape = makeKeyEvent('Escape');
+    first.doc.dispatch('keydown', oldEscape);
+    expect(oldEscape.defaultPrevented).toBe(false);
+    geometry.commit(1);
+    expect(geometry.current()?.measurable).toBe(false);
+    expect(first.doc.listenerCount('keydown')).toBe(0);
+    expect(first.doc.listenerCount('scroll')).toBe(0);
+    expect(first.win!.listenerCount('resize')).toBe(0);
+    expect(first.raf.pending.size).toBe(0);
+    expect(second.doc.listenerCount('keydown')).toBe(0);
+    expect(reasons).toEqual([]);
+
+    inputs.shown = true;
+    surface.project();
+    second.observers[0]!.trigger();
+    expect(geometry.current()?.measurable).toBe(true);
+    expect(second.doc.activeElement).toBe(outside);
+    second.doc.dispatch('keydown', makeKeyEvent('Escape'));
+    expect(reasons).toEqual(['escape']);
+    surface.close();
+    expect(second.doc.activeElement).toBe(opener);
   });
 
   it('binds directly to the adopted document when attached closed and opened after adoption', () => {

@@ -2,7 +2,7 @@ import { type ActionDispatch, type ActionResult, actionValue, committed, dispatc
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { readNumber } from "@proto.ui/compiler/support/values";
 import { createContext, createElement, useInsertionEffect, useState } from "react";
@@ -24,8 +24,7 @@ function Panel(props: PanelProps) {
     const [$part_fam_0] = useState(() => new PartParticipant<ProviderPartsParts, "root">("root", true));
     const context_provider_parts_count = useRequiredContext(count, "Panel.provider parts count");
     const context_provider_parts_countValue = useContextSnapshot(context_provider_parts_count);
-    const $owner = useRetainedInputs({
-        className: props.className,
+    const $owner = usePublishedInputs({
         context_provider_parts_count: context_provider_parts_count
     });
     function readCount(): ActionDispatch<number> {

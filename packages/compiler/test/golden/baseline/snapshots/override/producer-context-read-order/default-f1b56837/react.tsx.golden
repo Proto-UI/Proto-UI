@@ -26,8 +26,7 @@ const Input = forwardRef<InputHandle, InputProps>((props, ref) => {
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Input.disabled") : false;
     const $owner = useRetainedInputs({
-        disabled: disabled,
-        className: props.className
+        disabled: disabled
     });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);

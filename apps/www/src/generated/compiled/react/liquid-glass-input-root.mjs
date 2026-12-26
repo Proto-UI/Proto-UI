@@ -6,7 +6,7 @@ import{bindReattachableViewEpoch}from"@proto.ui/compiler/support/elements";impor
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
 import{omittedInput,ownMember,presentInput,prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,
 readFallbackText,readNumber,readObject,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";function bind(runtime,dom){
-const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFixedInputs,useInputPublication}=hooks,{useRetainedHandle,
+const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,
 useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;
 function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){
 return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.
@@ -26,9 +26,9 @@ $owner.read().preferenceSource),$nativeControl.attach(_root,$signal,$facts=>{obs
 void 0,_root,$signal),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.
 current||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||
 observeNativeAction(onLabelActivate())))})},()=>observeCallback(retireComposition(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(
-null),[$bindView]);const $published=useFixedInputs(props,(_,$prev)=>({value:props.value===void 0?omittedInput:presentInput(readText(
-props.value,"LiquidGlassInputRoot.value")),defaultValue:readFallbackText(Object.hasOwn(props,"defaultValue"),props.defaultValue,prevProp(
-$prev,"defaultValue"),""),disabled:readFallbackBool(Object.hasOwn(props,"disabled"),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(
+null),[$bindView]);const $published=useFallbackInputs($prev=>({value:props.value===void 0?omittedInput:presentInput(readText(props.value,
+"LiquidGlassInputRoot.value")),defaultValue:readFallbackText(Object.hasOwn(props,"defaultValue"),props.defaultValue,prevProp($prev,"\
+defaultValue"),""),disabled:readFallbackBool(Object.hasOwn(props,"disabled"),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(
 Object.hasOwn(props,"readOnly"),props.readOnly,prevProp($prev,"readOnly"),!1),placeholder:readFallbackText(Object.hasOwn(props,"plac\
 eholder"),props.placeholder,prevProp($prev,"placeholder"),""),required:readFallbackBool(Object.hasOwn(props,"required"),props.required,
 prevProp($prev,"required"),!1),name:readFallbackText(Object.hasOwn(props,"name"),props.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(
@@ -39,13 +39,13 @@ maxLength,prevProp($prev,"maxLength"),-1),inputMode:readFallbackEnum(Object.hasO
 "enterKeyHint"),props.enterKeyHint,prevProp($prev,"enterKeyHint"),"",["","enter","done","go","next","previous","search","send"]),ariaLabel:readFallbackText(
 Object.hasOwn(props,"ariaLabel"),props.ariaLabel,prevProp($prev,"ariaLabel"),""),labelledBy:readFallbackText(Object.hasOwn(props,"la\
 belledBy"),props.labelledBy,prevProp($prev,"labelledBy"),""),describedBy:readFallbackText(Object.hasOwn(props,"describedBy"),props.describedBy,
-prevProp($prev,"describedBy"),""),preferenceSource:props.preferenceSource,className:props.className,$signal_valueChange:readCallback(
-props.onValueChange,"LiquidGlassInputRoot.onValueChange"),$signal_change:readCallback(props.onChange,"LiquidGlassInputRoot.onChange"),
-$signal_compositionStart:readCallback(props.onCompositionStart,"LiquidGlassInputRoot.onCompositionStart"),$signal_compositionUpdate:readCallback(
-props.onCompositionUpdate,"LiquidGlassInputRoot.onCompositionUpdate"),$signal_compositionEnd:readCallback(props.onCompositionEnd,"Li\
-quidGlassInputRoot.onCompositionEnd")})),$owner=useRetainedInputs($published),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(
-focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),[preference_contrast,set_preference_contrast]=useState(
-()=>"unknown"),preference_contrastRef=useRef(preference_contrast),[__authoring_controlledMode]=useState(()=>init___authoring_controlledMode(
+prevProp($prev,"describedBy"),""),preferenceSource:props.preferenceSource,$signal_valueChange:readCallback(props.onValueChange,"Liqu\
+idGlassInputRoot.onValueChange"),$signal_change:readCallback(props.onChange,"LiquidGlassInputRoot.onChange"),$signal_compositionStart:readCallback(
+props.onCompositionStart,"LiquidGlassInputRoot.onCompositionStart"),$signal_compositionUpdate:readCallback(props.onCompositionUpdate,
+"LiquidGlassInputRoot.onCompositionUpdate"),$signal_compositionEnd:readCallback(props.onCompositionEnd,"LiquidGlassInputRoot.onCompo\
+sitionEnd")})),$owner=useRetainedInputs($published),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(focused),[focusVisible,
+set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),[preference_contrast,set_preference_contrast]=useState(()=>"\
+unknown"),preference_contrastRef=useRef(preference_contrast),[__authoring_controlledMode]=useState(()=>init___authoring_controlledMode(
 $published.value)),[value,set_value]=useState(()=>init_value($published.value,$published.defaultValue)),valueRef=useRef(value),[disabled,
 set_disabled]=useState(()=>$published.disabled),disabledRef=useRef(disabled),[readOnly,set_readOnly]=useState(()=>$published.readOnly),
 readOnlyRef=useRef(readOnly),[composing,set_composing]=useState(()=>!1),composingRef=useRef(composing),[$focusTarget]=useState(()=>createFocusTarget()),

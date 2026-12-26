@@ -13,21 +13,16 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 describe('Accordion actual DemoSpec registration', () => {
-  for (const family of [
-    'base',
-    'shadcn',
-    'brutalist',
-    'duostrap',
-    'liquid-glass',
-  ] as const) {
-    it(`${family} loads only real family atoms and its independent application action`, async () => {
+  for (const family of ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const) {
+    it(`${family} 只加载配方实际使用的部件和独立操作`, async () => {
       const recipeId = `demo-${family}-accordion`;
       const demo = await loadDemo(recipeId);
       expect(() => assertDemoSpec(demo)).not.toThrow();
       const ids = [...new Set(prototypes(demo.root))].sort();
-      const expected = ['root', 'item', 'heading', 'trigger', 'content']
-        .map((role) => `${family}-accordion-${role}`)
-        .concat(`${family}-button`);
+      const expected = ['root', 'item', 'heading', 'trigger', 'content'].map(
+        (role) => `${family}-accordion-${role}`
+      );
+      if (family !== 'liquid-glass') expected.push(`${family}-button`);
       if (family === 'shadcn') expected.push('shadcn-style-scope');
       expect(ids).toEqual(expected.sort());
       for (const id of ids) {

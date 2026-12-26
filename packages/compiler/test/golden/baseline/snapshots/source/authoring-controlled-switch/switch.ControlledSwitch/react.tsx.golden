@@ -34,7 +34,6 @@ const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProp
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "ControlledSwitch.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "ControlledSwitch.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "ControlledSwitch.disabled") : false,
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "ControlledSwitch.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "ControlledSwitch.styleProjection")
     }), ($before, $after) => {

@@ -1,5 +1,5 @@
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { createElement, useInsertionEffect, useState } from "react";
 export interface NativeTriggerProps {
@@ -12,9 +12,8 @@ function NativeTrigger(props: NativeTriggerProps) {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const puiTriggerParent = props.puiTriggerParent;
-    const $owner = useRetainedInputs({
-        puiTriggerParent: puiTriggerParent,
-        className: props.className
+    const $owner = usePublishedInputs({
+        puiTriggerParent: puiTriggerParent
     });
     const [$triggerRoute] = useState(() => new TriggerRoute());
     return createElement("div", {

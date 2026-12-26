@@ -5,7 +5,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAct
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readFallbackBool, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type LiquidGlassSeparatorRootMaterial = ("auto" | "opaque");
 type LiquidGlassSeparatorRootOrientation = ("horizontal" | "vertical");
 export interface LiquidGlassSeparatorRootProjection {
@@ -119,7 +119,7 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
     }
     #view: LiquidGlassSeparatorRootView | undefined;
     #open(): LiquidGlassSeparatorRootView {
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "horizontal", ["horizontal", "vertical"]),
             decorative: readFallbackBool(this.#has_decorative, this.#in_decorative, prevProp($prev, "decorative"), true),

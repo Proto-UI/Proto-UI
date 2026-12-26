@@ -84,12 +84,12 @@ class ShadcnSelectItemText extends HTMLElement {
     #view: ShadcnSelectItemTextView | undefined;
     #open(): ShadcnSelectItemTextView {
         const $part_fam_0 = new PartParticipant<Base_selectParts, "item-text">("item-text", false);
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         const $owner = new LiveInputs(() => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnSelectItemText.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         }));
         $owner.read();
         const $bindView = bindViewEpoch((_root_2, $signal) => {
@@ -109,7 +109,7 @@ class ShadcnSelectItemText extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) !== "new-york-v4" ? "flex flex-1 items-center gap-2 shrink-0 whitespace-nowrap" : "");
+            this.#hostRoot.classes(shadcnStyleSelection($renderInputs.styleProfile, $ctx()) !== "new-york-v4" ? "flex flex-1 items-center gap-2 shrink-0 whitespace-nowrap" : "");
         };
         return this.#view = {
             root: this,

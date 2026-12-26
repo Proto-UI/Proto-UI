@@ -96,7 +96,6 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
         placeholder: placeholder,
         maxLength: maxLength,
         fieldName: fieldName,
-        className: props.className,
         $signal_edited: readCallback(props.onEdited, "Single.onEdited")
     });
     const [focused, set_focused] = useState<boolean>(() => false);

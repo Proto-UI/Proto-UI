@@ -253,7 +253,7 @@ class ShadcnButton extends HTMLElement {
     #view: ShadcnButtonView | undefined;
     #open(): ShadcnButtonView {
         const $host = this;
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         const $readInputs = () => ({
@@ -264,7 +264,7 @@ class ShadcnButton extends HTMLElement {
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnButton.styleProfile"),
             puiTriggerParent: this.#in_puiTriggerParent,
             preferenceSource: this.#in_preferenceSource,
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         });
         const $owner = new LiveInputs($readInputs);
         let $renderInputs = $owner.read();
@@ -574,7 +574,7 @@ class ShadcnButton extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             const $t: string[] = [];
             $t.push("select-none");
             if ($s !== "new-york-v4") {

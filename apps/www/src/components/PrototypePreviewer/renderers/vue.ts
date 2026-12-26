@@ -23,7 +23,7 @@ import type {
   DemoRuntimeApi,
   DemoSurfaceStyle,
 } from '../demo-types';
-import { createPreviewMaterialSink } from '../preview-material-provider';
+import type { PreviewMaterialFactory } from '../preview-material-provider';
 import { getPrototype } from '../registry';
 import type { HostMountLease } from '../runtimes/host-mount';
 import type { loadVue } from '../runtimes/vue-runtime';
@@ -48,6 +48,7 @@ const vueComponentCache = new WeakMap<object, Map<string, any>>();
 
 export type ResolvedVueDemoModules = {
   compiled: Map<string, CompiledHost>;
+  createVisualSink?: PreviewMaterialFactory;
   createVueAdapter?: typeof CreateVueAdapter;
   Vue: Awaited<ReturnType<typeof loadVue>>;
 };
@@ -137,7 +138,7 @@ export async function renderDemoVue(
       if (!Component) {
         Component = adapter(proto as Prototype<PropsBaseType>, {
           rootTag: node.rootTag,
-          createVisualSink: createPreviewMaterialSink,
+          createVisualSink: modules.createVisualSink,
           residentMotion: { palette: createCanonicalMotionPalette },
         });
         scopedCache.set(componentKey, Component);

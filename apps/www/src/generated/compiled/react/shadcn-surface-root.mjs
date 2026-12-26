@@ -3,7 +3,7 @@
 import{committed,deferAction,disposed,observeNativeAction}from"@proto.ui/compiler/support/actions";import{bindViewEpoch}from"@proto.ui/compiler/support/elements";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
 import{prevProp,readEnum,readFallbackBool,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";
-function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFixedInputs}=hooks,{useRetainedInputs}=hooks,
+function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs}=hooks,{usePublishedInputs}=hooks,
 {createElement,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime,$tw=new Map([["default","rounded-xl"],["none","rounded-no\
 ne"],["sm","rounded-sm"],["md","rounded-md"],["lg","rounded-lg"],["xl","rounded-xl"],["full","rounded-full"]]),$tw_2=new Map([["tran\
 sparent","bg-transparent text-foreground"],["outline","bg-background text-foreground"],["secondary","bg-secondary text-secondary-for\
@@ -11,42 +11,41 @@ eground"],["muted","bg-muted text-foreground"],["accent","bg-accent text-accent-
 round"]]);function ShadcnSurfaceRoot(props){previewLayout(()=>{const attach=props.previewRef;if(attach)return attach({}),()=>attach(
 null)},[props.previewRef]);const[$bindView]=useState(()=>bindViewEpoch((_root,$signal)=>{$preferences.attach(_root,$signal,$preferenceValues=>{
 observeNativeAction(publishPreferences($preferenceValues[0],$preferenceValues[1]))},$owner.read().preferenceSource)}));useInsertionEffect(
-()=>()=>$bindView(null),[$bindView]);const $published=useFixedInputs(props,(_,$prev)=>({variant:readFallbackEnum(Object.hasOwn(props,
-"variant"),props.variant,prevProp($prev,"variant"),"outline",["transparent","outline","secondary","muted","accent","solid","scrim"]),
-radius:readFallbackEnum(Object.hasOwn(props,"radius"),props.radius,prevProp($prev,"radius"),"default",["default","none","sm","md","l\
-g","xl","full"]),border:readFallbackEnum(Object.hasOwn(props,"border"),props.border,prevProp($prev,"border"),"all",["all","bottom","\
-none"]),elevation:readFallbackEnum(Object.hasOwn(props,"elevation"),props.elevation,prevProp($prev,"elevation"),"none",["none","rais\
-ed"]),transitionState:readFallbackEnum(Object.hasOwn(props,"transitionState"),props.transitionState,prevProp($prev,"transitionState"),
-"entered",["closed","preparing","entering","entered","leaving"]),fade:readFallbackBool(Object.hasOwn(props,"fade"),props.fade,prevProp(
-$prev,"fade"),!1),hovered:readFallbackBool(Object.hasOwn(props,"hovered"),props.hovered,prevProp($prev,"hovered"),!1),focusVisible:readFallbackBool(
-Object.hasOwn(props,"focusVisible"),props.focusVisible,prevProp($prev,"focusVisible"),!1),pressed:readFallbackBool(Object.hasOwn(props,
-"pressed"),props.pressed,prevProp($prev,"pressed"),!1),current:readFallbackBool(Object.hasOwn(props,"current"),props.current,prevProp(
-$prev,"current"),!1),actionProfile:Object.hasOwn(props,"actionProfile")?readEnum(props.actionProfile,["none","vega","nova","maia","l\
-yra","mira","luma","sera","rhea","new-york-v4","new-york"],"ShadcnSurfaceRoot.actionProfile"):"none",preferenceSource:props.preferenceSource,
-className:props.className})),$owner=useRetainedInputs($published),[preference_reducedMotion,set_preference_reducedMotion]=useState(()=>"\
-unknown"),preference_reducedMotionRef=useRef(preference_reducedMotion),[preference_colorScheme,set_preference_colorScheme]=useState(
-()=>"unknown"),preference_colorSchemeRef=useRef(preference_colorScheme),[$preferences]=useState(()=>new PreferenceObserver(["prefere\
-nce.reducedMotion","preference.colorScheme"]));useLayoutEffect(()=>$preferences.update(props.preferenceSource),[props.preferenceSource]);
-function publishPreferences(value0,value1){if(!$owner.active())return disposed;readText(value0,"ShadcnSurfaceRoot.publishPreferences\
-.value0"),readText(value1,"ShadcnSurfaceRoot.publishPreferences.value1");const $run=()=>(set_preference_reducedMotion(preference_reducedMotionRef.
-current=value0),set_preference_colorScheme(preference_colorSchemeRef.current=value1),committed);return deferAction?deferAction($owner,
-$run):$run()}const $t=[];if($published.actionProfile!=="none"&&($published.fade||(preference_reducedMotion==="no-preference"?$t.push(
-"transition-[color,background-color,border-color,box-shadow,transform,opacity]"):$t.push("transition-none"))),$published.variant==="\
-scrim"&&$t.push("bg-black/80"),$published.fade&&($t.push("surface-fade"),$published.transitionState==="closed"||$published.transitionState===
-"preparing"||$published.transitionState==="leaving"?$t.push("opacity-0"):($published.transitionState==="entering"||$published.transitionState===
-"entered")&&$t.push("opacity-100")),$published.actionProfile==="none"){const $m=$tw.get($published.radius);$m&&$t.push($m),$published.
-border==="all"?$t.push("border","border-border"):$published.border==="bottom"?$t.push("border-b","border-border"):$published.border===
-"none"&&$t.push("border-0")}const $m_2=$tw_2.get($published.variant);return $m_2&&$t.push(...$m_2.split(" ")),$published.elevation===
-"raised"&&$t.push("shadow-sm"),$published.actionProfile==="none"?($published.focusVisible&&$t.push(..."forced-colors-focus-outline r\
-ing-2 ring-ring ring-offset-2 ring-offset-background".split(" ")),$published.hovered&&($published.variant==="solid"?$t.push("bg-prim\
-ary/80"):$published.variant==="secondary"&&$t.push("bg-secondary/80")),($published.variant==="outline"||$published.variant==="transp\
-arent")&&($published.hovered||$published.current)&&($t.push("bg-muted","text-foreground"),preference_colorScheme==="dark"&&$t.push("\
-bg-muted/50"))):$published.actionProfile==="vega"?($published.pressed&&preference_reducedMotion!=="reduce"&&$t.push("translate-y-px"),
-$t.push(..."border border-transparent bg-clip-padding outline-none rounded-md".split(" ")),$published.focusVisible?$t.push(..."force\
-d-colors-focus-outline border-ring ring-3 ring-ring/50".split(" ")):$published.variant==="outline"&&$published.border==="all"?$t.push(
-"border-border"):$published.border==="bottom"&&$t.push("border-b","border-border"),$published.hovered&&($published.variant==="solid"?
-$t.push("bg-primary/80"):$published.variant==="secondary"?$t.push("bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]"):
-($published.variant==="transparent"||$published.variant==="outline")&&($t.push("bg-muted","text-foreground"),preference_colorScheme===
+()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs($prev=>({variant:readFallbackEnum(Object.hasOwn(props,"varia\
+nt"),props.variant,prevProp($prev,"variant"),"outline",["transparent","outline","secondary","muted","accent","solid","scrim"]),radius:readFallbackEnum(
+Object.hasOwn(props,"radius"),props.radius,prevProp($prev,"radius"),"default",["default","none","sm","md","lg","xl","full"]),border:readFallbackEnum(
+Object.hasOwn(props,"border"),props.border,prevProp($prev,"border"),"all",["all","bottom","none"]),elevation:readFallbackEnum(Object.
+hasOwn(props,"elevation"),props.elevation,prevProp($prev,"elevation"),"none",["none","raised"]),transitionState:readFallbackEnum(Object.
+hasOwn(props,"transitionState"),props.transitionState,prevProp($prev,"transitionState"),"entered",["closed","preparing","entering","\
+entered","leaving"]),fade:readFallbackBool(Object.hasOwn(props,"fade"),props.fade,prevProp($prev,"fade"),!1),hovered:readFallbackBool(
+Object.hasOwn(props,"hovered"),props.hovered,prevProp($prev,"hovered"),!1),focusVisible:readFallbackBool(Object.hasOwn(props,"focusV\
+isible"),props.focusVisible,prevProp($prev,"focusVisible"),!1),pressed:readFallbackBool(Object.hasOwn(props,"pressed"),props.pressed,
+prevProp($prev,"pressed"),!1),current:readFallbackBool(Object.hasOwn(props,"current"),props.current,prevProp($prev,"current"),!1),actionProfile:Object.
+hasOwn(props,"actionProfile")?readEnum(props.actionProfile,["none","vega","nova","maia","lyra","mira","luma","sera","rhea","new-york\
+-v4","new-york"],"ShadcnSurfaceRoot.actionProfile"):"none",preferenceSource:props.preferenceSource})),$owner=usePublishedInputs($published),
+[preference_reducedMotion,set_preference_reducedMotion]=useState(()=>"unknown"),preference_reducedMotionRef=useRef(preference_reducedMotion),
+[preference_colorScheme,set_preference_colorScheme]=useState(()=>"unknown"),preference_colorSchemeRef=useRef(preference_colorScheme),
+[$preferences]=useState(()=>new PreferenceObserver(["preference.reducedMotion","preference.colorScheme"]));useLayoutEffect(()=>$preferences.
+update(props.preferenceSource),[props.preferenceSource]);function publishPreferences(value0,value1){if(!$owner.active())return disposed;
+readText(value0,"ShadcnSurfaceRoot.publishPreferences.value0"),readText(value1,"ShadcnSurfaceRoot.publishPreferences.value1");const $run=()=>(set_preference_reducedMotion(
+preference_reducedMotionRef.current=value0),set_preference_colorScheme(preference_colorSchemeRef.current=value1),committed);return deferAction?
+deferAction($owner,$run):$run()}const $t=[];if($published.actionProfile!=="none"&&($published.fade||(preference_reducedMotion==="no-\
+preference"?$t.push("transition-[color,background-color,border-color,box-shadow,transform,opacity]"):$t.push("transition-none"))),$published.
+variant==="scrim"&&$t.push("bg-black/80"),$published.fade&&($t.push("surface-fade"),$published.transitionState==="closed"||$published.
+transitionState==="preparing"||$published.transitionState==="leaving"?$t.push("opacity-0"):($published.transitionState==="entering"||
+$published.transitionState==="entered")&&$t.push("opacity-100")),$published.actionProfile==="none"){const $m=$tw.get($published.radius);
+$m&&$t.push($m),$published.border==="all"?$t.push("border","border-border"):$published.border==="bottom"?$t.push("border-b","border-\
+border"):$published.border==="none"&&$t.push("border-0")}const $m_2=$tw_2.get($published.variant);return $m_2&&$t.push(...$m_2.split(
+" ")),$published.elevation==="raised"&&$t.push("shadow-sm"),$published.actionProfile==="none"?($published.focusVisible&&$t.push(..."\
+forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" ")),$published.hovered&&($published.variant===
+"solid"?$t.push("bg-primary/80"):$published.variant==="secondary"&&$t.push("bg-secondary/80")),($published.variant==="outline"||$published.
+variant==="transparent")&&($published.hovered||$published.current)&&($t.push("bg-muted","text-foreground"),preference_colorScheme===
+"dark"&&$t.push("bg-muted/50"))):$published.actionProfile==="vega"?($published.pressed&&preference_reducedMotion!=="reduce"&&$t.push(
+"translate-y-px"),$t.push(..."border border-transparent bg-clip-padding outline-none rounded-md".split(" ")),$published.focusVisible?
+$t.push(..."forced-colors-focus-outline border-ring ring-3 ring-ring/50".split(" ")):$published.variant==="outline"&&$published.border===
+"all"?$t.push("border-border"):$published.border==="bottom"&&$t.push("border-b","border-border"),$published.hovered&&($published.variant===
+"solid"?$t.push("bg-primary/80"):$published.variant==="secondary"?$t.push("bg-[color-mix(in_oklch,var(--secondary),var(--foreground)\
+_5%)]"):($published.variant==="transparent"||$published.variant==="outline")&&($t.push("bg-muted","text-foreground"),preference_colorScheme===
 "dark"&&$t.push("bg-muted/50")))):$published.actionProfile==="nova"?($published.pressed&&preference_reducedMotion!=="reduce"&&$t.push(
 "translate-y-px"),$t.push(..."border border-transparent bg-clip-padding outline-none rounded-lg".split(" ")),$published.focusVisible?
 $t.push(..."forced-colors-focus-outline border-ring ring-3 ring-ring/50".split(" ")):$published.variant==="outline"&&$published.border===

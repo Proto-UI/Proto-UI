@@ -1,3 +1,4 @@
+import { normalizeStyleChoice04 } from './shadcn-style-scope-bridge';
 import type { RuntimeId } from './runtimes/ids';
 
 export type DemoTextNode = {
@@ -342,6 +343,8 @@ export function assertDemoSpec(demo: DemoSpec) {
       }
       if ((node as any).props !== undefined) {
         assertJsonLike((node as any).props, [...path, 'props']);
+        // 在各宿主执行枚举回退之前统一验证，动态插槽也遵守 P-SHADCN-STYLE-SCOPE-SELECTION。
+        if (protoId === 'shadcn-style-scope') normalizeStyleChoice04(node.props?.styleProfile);
       }
     } else {
       throw new Error(`[PrototypePreviewer] demo 节点 kind 不合法：${path.join('.')}`);
