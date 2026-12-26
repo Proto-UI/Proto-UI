@@ -80,7 +80,7 @@ const exceptions: Record<string, Exception> = {
   'src/components/PrototypePreviewer/preview-material-scene.ts': allow(
     scene,
     'base:registerWebPortalDestination',
-    'base/web-material:createCanvasBackdropLease,createWebMaterialSink,createWebMaterialPreferences,type MaterialPaletteSnapshot'
+    'base/web-material:createCanvasBackdropLease,createWebMaterialSink,createWebMaterialPreferences,materialLayoutRect,type MaterialPaletteSnapshot'
   ),
   'src/components/PrototypePreviewer/renderers/react.ts': allow(
     fallback,

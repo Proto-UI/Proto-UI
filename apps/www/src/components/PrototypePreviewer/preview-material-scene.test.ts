@@ -201,6 +201,37 @@ describe('bounded visible Previewer source layout', () => {
     expect(s.scope.style.minHeight).toBe('104px');
     expect(s.lease.current()?.height).toBe(104);
   });
+  it('reserves the settled popup once across placement and spring reversal', async () => {
+    const s = scene();
+    const popup = document.createElement('div');
+    const initial = s.lease.current();
+    rects.set(popup, rect(32, 400, 200, 300));
+    s.overlayMount.append(popup);
+    // 让挂载通知先送达，再在同一绘制帧内完成定位。
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(s.lease.current()).toBe(initial);
+    Object.assign(popup.style, {
+      position: 'fixed',
+      boxSizing: 'border-box',
+      width: '200px',
+      height: '300px',
+      transform: 'none',
+      transformOrigin: '100px 0px',
+    });
+    popup.style.setProperty('--proto-ui-transform-origin', '100px 0%');
+    // Happy DOM 没有把独立 scale 映射到计算样式。
+    Object.defineProperty(getComputedStyle(popup), 'scale', { get: () => popup.style.scale });
+    for (const scale of [0.25, 1.015, 1, 0.5]) {
+      popup.style.scale = String(scale);
+      rects.set(popup, rect(132 - 100 * scale, 80, 200 * scale, 300 * scale));
+      resize();
+      expect(s.lease.current()?.height).toBe(412);
+      expect(s.lease.current()?.revision).toBe(initial!.revision + 1);
+    }
+    popup.remove();
+    resize();
+    expect(s.lease.current()?.height).toBe(104);
+  });
   it.each([
     { scale: 1.25, popupReserve: 412 },
     { scale: 0.8, popupReserve: 412 },
