@@ -163,8 +163,10 @@ for (const name of ['NaN', 'Infinity']) {
 
 test('numeric prelude constants and same-named action parameters keep distinct values', async (t) => {
   const result = produce(
-    author(`(run, Infinity: number) => ({ local: Infinity, nan: NaN, global: positive() })`,
-      `function positive(): number { return Infinity; }`)
+    author(
+      `(run, Infinity: number) => ({ local: Infinity, nan: NaN, global: positive() })`,
+      `function positive(): number { return Infinity; }`
+    )
   );
   const { ref } = await mount(t, result);
   assert.deepEqual(ref.current.exercise(23), {
@@ -228,15 +230,22 @@ for (const [name, expression, expected] of [
     const failure = new Error('lookup failed');
     reads = 0;
     assert.throws(
-      () => action({ now() { reads++; throw failure; } }),
+      () =>
+        action({
+          now() {
+            reads++;
+            throw failure;
+          },
+        }),
       (error) => error === failure
     );
     assert.equal(reads, 1);
     const result = produce(author(body, lookupHelpers));
     assert.equal(result.status, 'unavailable');
     assert.ok(
-      result.diagnostics.some((item) =>
-        item.capabilityKey === 'producer/runtime-reference' && item.location?.file === entry
+      result.diagnostics.some(
+        (item) =>
+          item.capabilityKey === 'producer/runtime-reference' && item.location?.file === entry
       ),
       JSON.stringify(result.diagnostics)
     );
@@ -260,6 +269,154 @@ test('bound lookups, short circuiting and conditional arguments preserve the Jav
     assert.deepEqual(ref.current.exercise(enabled), { status: 'committed', value });
     assert.equal(reads, expectedReads);
   }
+});
+
+test('text rest length retains every argument read and keeps defaults out of the tail', async (t) => {
+  const helpers = `function countLabels(...labels: string[]): number { return labels.length; }
+    function score(ctx: ActionContext, base: number = 10, ...labels: string[]): number {
+      return base + labels.length;
+    }`;
+  const body = `(run): number => {
+    const size = countLabels(run.now() > 0 ? 'a' : 'b', run.now() > 1 ? 'c' : 'd');
+    return size + countLabels() + score(run) + score(run, void 0, 'x') + score(run, 0, 'y', 'z');
+  }`;
+  let expectedReads = 0;
+  const value = ordinaryAction(body, helpers)({ now: () => ++expectedReads });
+  let reads = 0;
+  const { ref } = await mount(t, produce(author(body, helpers)), { now: () => ++reads });
+  assert.deepEqual(ref.current.exercise(), { status: 'committed', value });
+  assert.equal(reads, expectedReads);
+});
+
+test('a computed undefined runs once before later arguments and selects the literal default', async (t) => {
+  const helpers = `function missing(stamp: number): undefined { return undefined; }
+    function score(ctx: ActionContext, base = 7, stamp: number, ...labels: string[]): number {
+      return base * 100 + stamp * 10 + labels.length;
+    }`;
+  const body = `(run): number => score(run, missing(run.now()), run.now(), 'a', 'b')`;
+  let expectedReads = 0;
+  const value = ordinaryAction(body, helpers)({ now: () => ++expectedReads });
+  let reads = 0;
+  const { ref } = await mount(t, produce(author(body, helpers)), { now: () => ++reads });
+  assert.deepEqual(ref.current.exercise(), { status: 'committed', value });
+  assert.equal(reads, expectedReads);
+});
+
+test('a singleton text default survives an evaluated argument and an aliased call', async (t) => {
+  const helpers = `function missing(stamp: number): undefined { return undefined; }
+    function score(this: void, label: 'ok' = 'ok', stamp = 9): number {
+      return label === 'ok' ? stamp : 0;
+    }
+    const alias = score;`;
+  const body = `(run): number => {
+    const label = 4;
+    const omitted = score();
+    const explicit = alias(undefined, label);
+    const computed = alias(missing(run.now()), run.now());
+    return omitted * 100 + explicit * 10 + computed;
+  }`;
+  let reads = 0;
+  const { ref } = await mount(t, produce(author(body, helpers)), { now: () => ++reads });
+  assert.deepEqual(ref.current.exercise(), { status: 'committed', value: 942 });
+  assert.equal(reads, 2);
+});
+
+test('specializing a Context helper retains its declared singleton for supplied values', async (t) => {
+  const helpers = `function label(ctx: ActionContext, value: 'ok' = 'ok'): string { return value; }
+    function broad(ctx: ActionContext, value: string): string { return value; }
+    function valid(): 'ok' { return 'ok'; }
+    function missing(): undefined { return undefined; }`;
+  rejectsCheckedSource(
+    author(`(run): string => label(run, 'bad' as 'ok')`, helpers),
+    'producer/checked-ir/type-mismatch'
+  );
+  const body = `(run): string => label(run, valid()) + label(run, missing()) + broad(run, 'other')`;
+  const { ref } = await mount(t, produce(author(body, helpers)));
+  assert.deepEqual(ref.current.exercise(), { status: 'committed', value: 'okokother' });
+});
+
+test('nested Context helpers cannot widen restricted numeric defaults', async (t) => {
+  const source = (domain) =>
+    author(
+      `(run): number => outer(run)`,
+      `function inner(ctx: ActionContext, n: ${domain} = 2 as 1): number { return n; }
+       function outer(ctx: ActionContext): number { return inner(ctx); }`
+    );
+  rejectsCheckedSource(source('1'), 'producer/value-type');
+  rejectsCheckedSource(source('1 | 3'), 'producer/value-type');
+  const { ref } = await mount(t, produce(source('number')));
+  assert.deepEqual(ref.current.exercise(), { status: 'committed', value: 2 });
+});
+
+test('boolean helper defaults retain their domain and evaluate a missing argument once', async (t) => {
+  const source = (domain) =>
+    author(
+      `(run): boolean => flag(run, missing(run.now()))`,
+      `function missing(stamp: number): undefined { return undefined; }
+       function flag(ctx: ActionContext, enabled: ${domain} = true): boolean { return enabled; }`
+    );
+  rejectsCheckedSource(source('true'), 'producer/value-type');
+  let reads = 0;
+  const { ref } = await mount(t, produce(source('boolean')), { now: () => ++reads });
+  assert.deepEqual(ref.current.exercise(), { status: 'committed', value: true });
+  assert.equal(reads, 1);
+});
+
+test('specialized helpers check every tagged arm and preserve computed payloads', async (t) => {
+  const helpers = (domain) => `type Input = { kind: 'empty' } | { kind: 'value'; n: ${domain} };
+    function tag(ctx: ActionContext, input: Input): string { return input.kind; }`;
+  rejectsCheckedSource(
+    author(`(run): string => tag(run, { kind: 'empty' })`, helpers('1 | 2')),
+    'producer/value-type'
+  );
+  const body = `(run): string =>
+    tag(run, { kind: 'empty' }) +
+    tag(run, run.now() > 0 ? { kind: 'value', n: run.now() } : { kind: 'empty' }) +
+    tag(run, make(run.now()))`;
+  const source = author(
+    body,
+    `${helpers('number')}
+     function make(n: number): Input { return { kind: 'value', n }; }`
+  );
+  let reads = 0;
+  const { ref } = await mount(t, produce(source), { now: () => ++reads });
+  assert.deepEqual(ref.current.exercise(), { status: 'committed', value: 'emptyvaluevalue' });
+  assert.equal(reads, 3);
+});
+
+test('an unused parameter cannot hide a default triggered by computed undefined', () => {
+  const helpers = `function missing(): undefined { return undefined; }
+    function score(ctx: ActionContext, base = ctx.now(), ...labels: string[]): number {
+      return labels.length;
+    }`;
+  const body = `(run): number => score(run, missing(), 'a') + run.now()`;
+  let reads = 0;
+  assert.equal(ordinaryAction(body, helpers)({ now: () => ++reads }), 3);
+  rejectsCheckedSource(author(body, helpers), 'producer/parameter-default');
+});
+
+test('numeric rest length is diagnosed at the unsupported property read', () => {
+  const result = produce(
+    author(
+      `(run): number => size(run.now())`,
+      `function size(...items: number[]): number { return items.length; }`
+    )
+  );
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.diagnostics[0].capabilityKey, 'producer/list-length');
+  assert.equal(result.diagnostics[0].location.length, 'items.length'.length);
+});
+
+test('specialized helpers cannot discard a void operand or a surplus clock read', () => {
+  const helper = `function read(ctx: ActionContext, base: number = 10): number { return base; }`;
+  rejectsCheckedSource(
+    author(`(run): number => read(run, void run.now())`, helper),
+    'producer/void'
+  );
+  rejectsCheckedSource(
+    author(`(run): number => (read as any)(run, undefined, run.now())`, helper),
+    'producer/helper-arguments'
+  );
 });
 
 test('the JavaScript trace detects swapped clock reads even when the sum is unchanged', async (t) => {
@@ -654,10 +811,15 @@ test('genuine Context aliases and multiple forwarded Context parameters preserve
 
 function taskSource(prelude, body, overrides = {}) {
   const fields = {
-    effect: "'after-state-commit'", lifetime: "'task'", async: 'true', targets: "['react']",
+    effect: "'after-state-commit'",
+    lifetime: "'task'",
+    async: 'true',
+    targets: "['react']",
     ...overrides,
   };
-  const contract = Object.entries(fields).map(([key, value]) => `${key}: ${value}`).join(', ');
+  const contract = Object.entries(fields)
+    .map(([key, value]) => `${key}: ${value}`)
+    .join(', ');
   return `import { definePrototype, declareExtern, type TaskContext } from '@proto.ui/core/authoring';
   const load = declareExtern<[], string>({ name: 'fixture.context-alias-load', ${contract} });
   ${prelude}
@@ -676,8 +838,14 @@ function rejectsCheckedSource(source, capability) {
   const program = sourceProgram(source);
   const file = program.getSourceFile(entry);
   assert.ok(file);
-  assert.deepEqual(program.getSyntacticDiagnostics(file).map((d) => d.code), []);
-  assert.deepEqual(program.getSemanticDiagnostics(file).map((d) => d.code), []);
+  assert.deepEqual(
+    program.getSyntacticDiagnostics(file).map((d) => d.code),
+    []
+  );
+  assert.deepEqual(
+    program.getSemanticDiagnostics(file).map((d) => d.code),
+    []
+  );
   const result = produceComponentIR(program, { fileName: entry, publicName: 'Probe' });
   assert.equal(result.status, 'unavailable');
   assert.equal(result.component, undefined);
