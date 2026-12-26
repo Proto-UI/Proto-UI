@@ -137,14 +137,20 @@ class ModuleProducer implements ProducerHost {
     this.authExports = getAuthoringExports(program);
     this.run = new SetupRun(this.checker, (n) => this.symOf(n));
     this.run.library = makeAuthoringLib(this);
-    const modSym = this.checker.getSymbolAtLocation(entryFile);
-    if (modSym) {
-      for (const exp of this.checker.getExportsOfModule(modSym)) {
-        if (exp.name === 'default') continue;
-        const target = unalias(this.checker, exp);
-        if (target && !this.entryExports.has(target)) this.entryExports.set(target, exp.name);
-      }
+  }
+
+  entryValue(checkedExports: readonly ts.Symbol[], exportName: string): unknown {
+    const exports = this.run.exportsOf(this.entryFile);
+    const value = this.run.exportValue(exports, exportName);
+    // Type-only aliases can precede live aliases of the same symbol. Keep checker order
+    // among the initialized entry's own exports without evaluating sibling getters.
+    for (const exp of checkedExports) {
+      const name = exp.name;
+      if (name === 'default' || !Object.hasOwn(exports, name)) continue;
+      const target = unalias(this.checker, exp);
+      if (target && !this.entryExports.has(target)) this.entryExports.set(target, name);
     }
+    return value;
   }
 
   ownerName(call: ts.CallExpression): ts.Identifier | undefined {
@@ -563,7 +569,8 @@ class ModuleProducer implements ProducerHost {
       this.exportNameOf(call) ??
       this.ownerName(call)?.text ??
       defaultComponentName(call.getSourceFile().fileName);
-    const compId = this.usedCompIds.has(name) ? `${name}_${++this.globalSeq}` : name;
+    let compId = name;
+    while (this.usedCompIds.has(compId)) compId = `${name}_${++this.globalSeq}`;
     this.usedCompIds.add(compId);
     const comp: CompBuilder = {
       compId,
@@ -640,57 +647,6 @@ class ModuleProducer implements ProducerHost {
   }
 }
 
-function isPureReExportBarrel(sf: ts.SourceFile): boolean {
-  if (sf.statements.length === 0) return false;
-  return sf.statements.every(
-    (stmt) =>
-      (ts.isExportDeclaration(stmt) && Boolean(stmt.moduleSpecifier)) ||
-      ts.isInterfaceDeclaration(stmt) ||
-      ts.isTypeAliasDeclaration(stmt)
-  );
-}
-
-function resolvePureBarrelExport(
-  checker: ts.TypeChecker,
-  entryFile: ts.SourceFile,
-  exportName: string
-): { file: ts.SourceFile; exportName: string } {
-  let file = entryFile;
-  let currentName = exportName;
-  const seen = new Set<ts.SourceFile>();
-  while (!seen.has(file) && isPureReExportBarrel(file)) {
-    seen.add(file);
-    let next: { file: ts.SourceFile; exportName: string } | undefined;
-    for (const stmt of file.statements) {
-      if (!ts.isExportDeclaration(stmt) || !stmt.moduleSpecifier || stmt.isTypeOnly) continue;
-      const dep = checker
-        .getSymbolAtLocation(stmt.moduleSpecifier)
-        ?.declarations?.find(ts.isSourceFile);
-      if (!dep || dep.isDeclarationFile) continue;
-      if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
-        for (const el of stmt.exportClause.elements) {
-          if (el.isTypeOnly) continue;
-          if (el.name.text === currentName) {
-            next = { file: dep, exportName: (el.propertyName ?? el.name).text };
-            break;
-          }
-        }
-        if (next) break;
-      } else if (!stmt.exportClause && currentName !== 'default') {
-        const depSym = checker.getSymbolAtLocation(dep);
-        if (depSym && checker.getExportsOfModule(depSym).some((s) => s.name === currentName)) {
-          next = { file: dep, exportName: currentName };
-          break;
-        }
-      }
-    }
-    if (!next) break;
-    file = next.file;
-    currentName = next.exportName;
-  }
-  return { file, exportName: currentName };
-}
-
 export function produceComponentIR(
   program: ts.Program,
   entry: ComponentEntry
@@ -731,12 +687,11 @@ export function produceComponentIR(
 
   try {
     const prod = new ModuleProducer(program, entryFile, cwd);
-    const modSym = prod.checker.getSymbolAtLocation(entryFile),
-      exportName = entry.exportName ?? 'default';
-    const exportDecl = unalias(
-      prod.checker,
-      modSym && prod.checker.getExportsOfModule(modSym).find((s) => s.name === exportName)
-    )?.valueDeclaration;
+    const exportName = entry.exportName ?? 'default';
+    const moduleSymbol = prod.checker.getSymbolAtLocation(entryFile);
+    const checkedExports = moduleSymbol ? prod.checker.getExportsOfModule(moduleSymbol) : [];
+    const selected = checkedExports.find((exp) => exp.name === exportName);
+    const exportDecl = unalias(prod.checker, selected)?.valueDeclaration;
     const targetExpr =
       exportDecl && ts.isExportAssignment(exportDecl) && !exportDecl.isExportEquals
         ? exportDecl.expression
@@ -759,13 +714,10 @@ export function produceComponentIR(
         exportDecl!,
         'definePrototype must resolve to @proto.ui/core/authoring.'
       );
-    const { file: execFile, exportName: execExport } = resolvePureBarrelExport(
-      prod.checker,
-      entryFile,
-      exportName
-    );
+    // The declaration identifies the selected binding. The entry owns initialization,
+    // including sibling re-exports and cycles through forwarding modules.
     const pm = prod.madeOf(
-      prod.exec(execFile, () => prod.run.exportsOf(execFile))[execExport],
+      prod.exec(entryFile, () => prod.entryValue(checkedExports, exportName)),
       ['proto'],
       exportDecl ?? entryFile,
       'producer/entry',
