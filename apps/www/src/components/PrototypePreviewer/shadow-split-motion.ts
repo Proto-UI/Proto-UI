@@ -1,4 +1,9 @@
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { ShadcnCheckboxRoot } from '../../generated/compiled/wc/shadcn-checkbox-root';
+import { ShadcnCheckboxIndicator } from '../../generated/compiled/wc/shadcn-checkbox-indicator';
+import { ShadcnButton } from '../../generated/compiled/wc/shadcn-button';
+import { BrutalistBadgeRoot as CompiledBadge } from '../../generated/compiled/wc/brutalist-badge-root';
+import { lightElement, setShadowProps, type LightConstructor } from './shadow-split-compiled';
+import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 import button from '@proto.ui/prototypes-shadcn/button';
 import { switchRoot, switchThumb } from '@proto.ui/prototypes-shadcn/switch';
 import { checkboxRoot, checkboxIndicator } from '@proto.ui/prototypes-shadcn/checkbox';
@@ -48,19 +53,37 @@ export function mountShadowSplitMotion(section: HTMLElement) {
           },
         },
       });
-      const Button = AdaptToWebComponent(button, options('button'));
-      const Switch = AdaptToWebComponent(switchRoot, options('switch'));
-      const Thumb = AdaptToWebComponent(switchThumb, options('thumb'));
-      const Checkbox = AdaptToWebComponent(checkboxRoot, options('checkbox'));
-      const Indicator = AdaptToWebComponent(checkboxIndicator, options('indicator'));
-      const Badge = AdaptToWebComponent(BrutalistBadgeRoot, options('badge'));
+      function make(
+        kind: string,
+        proto: Parameters<typeof AdaptToWebComponent>[0],
+        Base?: LightConstructor
+      ) {
+        const config = options(kind);
+        if (Base && !config.shadow) {
+          return lightElement(config.registerAs, Base, () => {
+            generations[kind] = (generations[kind] ?? 0) + 1;
+          });
+        }
+        // Generated hosts cannot project a split surface. Switch has no Shadcn WC pair.
+        // A mixed Checkbox needs an adapter Root to provide Context to its split Indicator.
+        const Adapter = AdaptToWebComponent(proto, config);
+        return new Adapter();
+      }
       const elements = {
-        button: new Button(),
-        switch: new Switch(),
-        thumb: new Thumb(),
-        checkbox: new Checkbox(),
-        indicator: new Indicator(),
-        badge: new Badge(),
+        button: make('button', button, ShadcnButton),
+        switch: make('switch', switchRoot),
+        thumb: make('thumb', switchThumb),
+        checkbox: make(
+          'checkbox',
+          checkboxRoot,
+          profile === 'light' ? ShadcnCheckboxRoot : undefined
+        ),
+        indicator: make(
+          'indicator',
+          checkboxIndicator,
+          profile === 'light' ? ShadcnCheckboxIndicator : undefined
+        ),
+        badge: make('badge', BrutalistBadgeRoot, CompiledBadge),
       };
       for (const [kind, el] of Object.entries(elements)) {
         el.dataset.s2Component = kind;
@@ -115,12 +138,10 @@ export function mountShadowSplitMotion(section: HTMLElement) {
             .join(' ')}\nvariant/size: ${variant}/${size} · tone: ${tones[tone]}`;
       };
       const sync = () => {
-        setElementProps(elements.button, { variant, size, disabled });
-        setElementProps(elements.switch, { checked, disabled });
-        setElementProps(elements.checkbox, { checked: checkboxChecked, disabled });
-        setElementProps(elements.badge, { tone: tones[tone] });
-        for (const el of [elements.button, elements.switch, elements.checkbox, elements.badge])
-          el.update?.();
+        setShadowProps(elements.button, { variant, size, disabled });
+        setShadowProps(elements.switch, { checked, disabled });
+        setShadowProps(elements.checkbox, { checked: checkboxChecked, disabled });
+        setShadowProps(elements.badge, { tone: tones[tone] });
       };
       elements.button.addEventListener('click', (event) => {
         if (event instanceof CustomEvent) {

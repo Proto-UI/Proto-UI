@@ -1,3 +1,6 @@
+import { ShadcnDialogHeader } from '../../generated/compiled/wc/shadcn-dialog-header';
+import { ShadcnDialogFooter } from '../../generated/compiled/wc/shadcn-dialog-footer';
+import { lightElement } from './shadow-split-compiled';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
   dialogRoot,
@@ -69,29 +72,54 @@ export function mountShadowSplitDialog(section: HTMLElement) {
       const split =
         profile === 'split' ||
         (profile === 'mixed' && !['header', 'footer', 'title'].includes(key));
-      const C = AdaptToWebComponent(proto, {
-        registerAs: `pui-s4-${profile}-${key}-${serial}`,
-        shadow: split
-          ? { mode: 'open', presentation: 'split', styleArtifact: protoShadowStyleArtifact }
-          : false,
-        diagnostics: {
-          onLifecycleEvent(event) {
-            const field = (
-              {
-                'instance.setup.exit': 'setup',
-                'mount.mounted': 'mount',
-                'unmount.done': 'unmount',
-                'instance.dispose.done': 'dispose',
-              } as const
-            )[event.type as 'mount.mounted'];
-            if (field) {
-              counts[key][field]++;
-              requestAnimationFrame(report);
-            }
+      const registerAs = `pui-s4-${profile}-${key}-${serial}`;
+      const Base =
+        key === 'header' ? ShadcnDialogHeader : key === 'footer' ? ShadcnDialogFooter : undefined;
+      const count = counts[key];
+      let el: HTMLElement;
+      if (Base && !split) {
+        // Header 和 Footer 只负责布局，无需读取 Dialog 的打开状态。
+        el = lightElement(
+          registerAs,
+          Base,
+          () => {
+            count.setup++;
+            count.mount++;
+            requestAnimationFrame(report);
           },
-        },
-      });
-      const el = new C();
+          () => {
+            count.unmount++;
+            count.dispose++;
+            requestAnimationFrame(report);
+          }
+        );
+      } else {
+        // 其他 Dialog 部件尚无对应生成物。浮层、焦点和退出动画依赖同一 Context，
+        // split 列的布局部件也需要适配器创建 Shadow 表面。
+        const C = AdaptToWebComponent(proto, {
+          registerAs,
+          shadow: split
+            ? { mode: 'open', presentation: 'split', styleArtifact: protoShadowStyleArtifact }
+            : false,
+          diagnostics: {
+            onLifecycleEvent(event) {
+              const field = (
+                {
+                  'instance.setup.exit': 'setup',
+                  'mount.mounted': 'mount',
+                  'unmount.done': 'unmount',
+                  'instance.dispose.done': 'dispose',
+                } as const
+              )[event.type as 'mount.mounted'];
+              if (field) {
+                count[field]++;
+                requestAnimationFrame(report);
+              }
+            },
+          },
+        });
+        el = new C();
+      }
       el.dataset.s4Profile = profile;
       el.dataset.s4Part = key;
       if (split) el.dataset.s4Split = '';

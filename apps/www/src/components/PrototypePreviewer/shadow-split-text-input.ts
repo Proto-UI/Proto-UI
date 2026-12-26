@@ -54,6 +54,9 @@ export function mountShadowSplitTextInput(section: HTMLElement) {
       const split =
         profile === 'split' ||
         (profile === 'mixed' && !['input', 'tabs', 'list', 'trigger-a', 'trigger-b'].includes(key));
+      // No native Base Input/Textarea or Shadcn Textarea WC is emitted.
+      // Compiled Tabs Root/List cannot share Context with the adapter-only
+      // Trigger/Content that control editor mounting and focus.
       const C = AdaptToWebComponent(proto, {
         registerAs: `pui-s5-${profile}-${key}-${serial}`,
         shadow: split

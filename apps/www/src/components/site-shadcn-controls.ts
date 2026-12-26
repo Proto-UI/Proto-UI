@@ -198,6 +198,8 @@ function registerSiteSelects(family?: SiteLibraryFamily): void {
   for (const [tagName, prototype] of siteSelectProjections) {
     if (family && !tagName.startsWith(`wc-${family}-`)) continue;
     if (customElements.get(tagName)) continue;
+    // Staged Group, ItemText, Viewport and Duostrap Surface request the compiled
+    // Base_selectDomain. Adapter Root/Content/Item cannot supply it across a portal.
     const constructor = AdaptToWebComponent(prototype, {
       register: false,
       registerAs: tagName,
