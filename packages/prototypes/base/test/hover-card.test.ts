@@ -419,6 +419,7 @@ describe('prototypes/base: hover-card', () => {
         openDelay: 0,
         closeDelay: 0,
       });
+      setElementProps(content, { enterDuration: 750, leaveDuration: 1250 });
       const events: string[] = [];
       for (const name of ['beforeEnter', 'afterEnter', 'beforeLeave', 'afterLeave'] as const) {
         content.addEventListener(name, () => events.push(name));

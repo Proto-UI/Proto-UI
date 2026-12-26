@@ -603,6 +603,63 @@ describe('owned task scheduler contract', () => {
     }
   );
 
+  it('reserves deferred serial turns before a host command can start another invocation', async () => {
+    const { host } = harness();
+    const group = viewLoadGroup(host);
+    const calls: string[] = [];
+    const start = (key: string) => group.start((commit) => commit(), [key]);
+    host.bind = bindTaskExtern(load, (_signal, key) => {
+      calls.push(key);
+      if (key === '1') start('4');
+      return key;
+    });
+    for (const key of ['1', '2', '3']) start(key);
+    group.bindView(new AbortController().signal);
+    expect(calls).toEqual(['1']);
+    await flushMicrotasks();
+    await flushMicrotasks();
+    expect(calls).toEqual(['1', '2', '3', '4']);
+  });
+
+  it('cancels the entire parallel replay but preserves starts for the next view', async () => {
+    const { host } = harness();
+    const view = new AbortController();
+    const calls: string[] = [];
+    const outcomes: string[] = [];
+    const group = createTaskGroup<[string], string>(
+      host,
+      'parallel-replay',
+      { policy: 'parallel' },
+      async (task, key) => await task.await(load, key),
+      'view'
+    );
+    const start = (key: string) =>
+      group.start(
+        (commit) => commit(),
+        [key],
+        (outcome) => outcomes.push(key + ':' + outcome.status)
+      );
+    host.bind = bindTaskExtern(load, (_signal, key) => {
+      calls.push(key);
+      if (key === '1') {
+        group.cancel((commit) => commit());
+        view.abort();
+        start('4');
+      }
+      return key;
+    });
+    for (const key of ['1', '2', '3']) start(key);
+    group.bindView(view.signal);
+    await flushMicrotasks();
+    expect(calls).toEqual(['1']);
+    expect(outcomes).toEqual(['1:cancelled', '2:cancelled', '3:cancelled']);
+    group.bindView(new AbortController().signal);
+    await flushMicrotasks();
+    await flushMicrotasks();
+    expect(calls).toEqual(['1', '4']);
+    expect(outcomes).toEqual(['1:cancelled', '2:cancelled', '3:cancelled', '4:completed']);
+  });
+
   it('reports deferred and mounted latest replacement as superseded', async () => {
     const makeGroup = (host: TaskHost, name: string) =>
       createTaskGroup<[string], string>(
