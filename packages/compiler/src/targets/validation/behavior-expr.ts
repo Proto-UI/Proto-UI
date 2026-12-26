@@ -1,11 +1,19 @@
 /**
  * Expression type inference and argument type checking for Component IR behaviors.
  */
-import type { Expr, SourceSpan, ValueType } from '../../ir.ts';
+import {
+  dataDiscriminant,
+  type Binding,
+  type Expr,
+  type SourceSpan,
+  type ValueType,
+} from '../../ir.ts';
 import { literalType } from './literal.ts';
+import { isObjectRecord, ownField } from './shape.ts';
 import {
   checkArity,
   dataTypeOf,
+  forEachArgument,
   isTextType,
   recordPureCall,
   referencePath,
@@ -13,7 +21,6 @@ import {
   requireFn,
   testScope,
   typeOfData,
-  typesOf,
   type BehaviorCheckState,
   type BehaviorScope,
 } from './behavior-context.ts';
@@ -49,14 +56,16 @@ export function requireExprType(
 export function requireExprArgs(
   state: BehaviorCheckState,
   args: readonly Expr[],
-  types: readonly ValueType[],
+  parameters: readonly Binding[] | readonly ValueType[],
   scope: BehaviorScope,
   src: SourceSpan,
   name: string
 ): void {
-  args.forEach((arg, index) =>
-    requireExprType(state, arg, types[index]!, scope, src, `${name} ${index}`)
-  );
+  forEachArgument(state, args, src, (arg, index) => {
+    const parameter = parameters[index]!;
+    const expected = typeof parameter === 'string' ? parameter : parameter.type;
+    requireExprType(state, arg, expected, scope, src, `${name} ${index}`);
+  });
 }
 
 function inferExprType(
@@ -65,9 +74,11 @@ function inferExprType(
   scope: BehaviorScope,
   src: SourceSpan
 ): ValueType {
-  if (!e || typeof e !== 'object') state.fail('ir-shape', src, 'Expected an expression.');
+  if (!isObjectRecord(e) || !Object.hasOwn(e, 'kind'))
+    state.fail('ir-shape', src, 'Expected an expression.');
   if (e.kind === 'lit') {
-    const litKind = literalType(e.value) ?? state.fail('ir-shape', src, 'Invalid literal value.');
+    const litKind =
+      literalType(ownField(e, 'value')) ?? state.fail('ir-shape', src, 'Invalid literal value.');
     if (litKind === 'numbers') return typeOfData(state, 'number-list', src);
     if (litKind === 'texts') return typeOfData(state, 'text-list', src);
     return litKind;
@@ -106,27 +117,20 @@ function inferExprType(
     return 'bool';
   }
   if (e.kind === 'record') {
-    if (!Array.isArray(e.fields))
+    if (!Array.isArray(ownField(e, 'fields')))
       state.fail('ir-shape', src, 'Record construction requires a field list.');
-    const rec = dataTypeOf(state, e.type);
-    if (rec?.kind !== 'record' || rec.fields.length !== e.fields.length)
+    const fields = state.context.recordFields.get(e.type);
+    if (!fields || fields.size !== e.fields.length)
       state.fail('type-mismatch', src, 'Record field count mismatch.');
-    const fmap = new Map(rec.fields.map((f) => [f.name, f.type]));
     const seen = new Set<string>();
-    for (const field of e.fields) {
-      if (!field || typeof field !== 'object' || Array.isArray(field))
-        state.fail('ir-shape', src, 'Record field must be an object.');
-      if (seen.has(field.name) || !fmap.has(field.name))
+    for (let i = 0; i < e.fields.length; i++) {
+      const field = ownField(e.fields, i);
+      if (!isObjectRecord(field)) state.fail('ir-shape', src, 'Record field must be an object.');
+      const expected = fields.get(field.name);
+      if (seen.has(field.name) || expected === undefined)
         state.fail('type-mismatch', src, `Invalid record field ${field.name}.`);
       seen.add(field.name);
-      requireExprType(
-        state,
-        field.value,
-        fmap.get(field.name)!,
-        scope,
-        src,
-        `Record field ${field.name}`
-      );
+      requireExprType(state, field.value, expected, scope, src, `Record field ${field.name}`);
     }
     return e.type;
   }
@@ -135,26 +139,30 @@ function inferExprType(
       checkExprType(state, arg, argScope, argSrc)
     );
   if (e.kind === 'field') {
-    const type = dataTypeOf(state, checkExprType(state, e.value, scope, src));
-    if (type?.kind === 'record')
+    const owner = checkExprType(state, e.value, scope, src);
+    const fields = state.context.recordFields.get(owner);
+    if (fields)
       return (
-        type.fields.find((field) => field.name === e.field)?.type ??
+        fields.get(e.field) ??
         state.fail('unknown-binding', src, `Unknown record field ${e.field}.`)
       );
+    const type = dataTypeOf(state, owner);
     const reference = state.references.get(e.value);
     const tags = reference ? scope.tags.get(reference.key) : undefined;
     if (type?.kind === 'presence' && tags?.size === 1 && tags.has('present') && e.field === 'value')
       return type.value;
     if (type?.kind === 'tagged') {
-      const possible = type.cases.filter((arm) => !tags || tags.has(arm.tag));
-      const fields = possible.map((arm) => {
-        const record = dataTypeOf(state, arm.payload);
-        return record?.kind === 'record'
-          ? record.fields.find((field) => field.name === e.field)?.type
-          : undefined;
-      });
-      if (fields.length && fields[0] && fields.every((field) => field === fields[0]))
-        return fields[0];
+      let common: ValueType | undefined;
+      for (const arm of type.cases) {
+        if (tags && !tags.has(arm.tag)) continue;
+        const field = state.context.recordFields.get(arm.payload)!.get(e.field);
+        if (field === undefined || (common !== undefined && field !== common)) {
+          common = undefined;
+          break;
+        }
+        common = field;
+      }
+      if (common !== undefined) return common;
     }
     return state.fail(
       'type-mismatch',
@@ -187,18 +195,18 @@ function inferExprType(
   }
   if (e.kind === 'tag') {
     const type = dataTypeOf(state, checkExprType(state, e.value, scope, src));
-    if (type?.kind !== 'tagged' && type?.kind !== 'presence')
+    const discriminant = dataDiscriminant(type);
+    if (discriminant === undefined)
       state.fail('type-mismatch', src, 'Tag access requires a tagged or presence value.');
-    const discriminant = type.kind === 'tagged' ? type.discriminant : 'kind';
     if (e.discriminant !== undefined && e.discriminant !== discriminant)
       state.fail('ir-shape', src, `Unknown discriminant ${e.discriminant}.`);
     return 'text';
   }
   if (e.kind === 'list') {
-    const listKind = e.type ? dataTypeOf(state, e.type)?.kind : undefined;
-    if (!e.type || (listKind !== 'text-list' && listKind !== 'number-list'))
+    const listKind = Object.hasOwn(e, 'type') ? dataTypeOf(state, e.type)?.kind : undefined;
+    if (listKind !== 'text-list' && listKind !== 'number-list')
       state.fail('type-mismatch', src, 'List requires a text-list or number-list result type.');
-    if (!Array.isArray(e.items))
+    if (!Array.isArray(ownField(e, 'items')))
       state.fail('ir-shape', src, 'List construction requires an item list.');
     const itemType = listKind === 'number-list' ? 'number' : 'text';
     for (let i = 0; i < e.items.length; i++) {
@@ -224,8 +232,7 @@ function inferExprType(
       right = checkExprType(state, e.right, scope, src);
     const texts = isTextType(state, left) && isTextType(state, right);
     if (e.op === 'eq' || e.op === 'neq') {
-      const kinds = [left, right].map((type) => dataTypeOf(state, type)?.kind);
-      if (kinds.includes('part') || kinds.includes('parts'))
+      if (state.context.partTypes.has(left) || state.context.partTypes.has(right))
         state.context.fail(
           'type-mismatch',
           src,
@@ -278,14 +285,14 @@ function inferExprType(
     );
   }
   if (e.kind === 'call') {
-    if (!Array.isArray(e.args))
+    if (!Array.isArray(ownField(e, 'args')))
       state.fail('ir-shape', src, 'Expression call requires an argument list.');
     const callee = requireFn(state, e.fn, src);
     if (callee.phase !== 'pure' && callee.phase !== 'init')
       state.fail('invalid-phase', src, `Expression call ${e.fn} must be pure.`);
     checkArity(state, e.args.length, callee.params.length, src, e.fn);
     recordPureCall(state, e.fn, src);
-    requireExprArgs(state, e.args, typesOf(callee.params), scope, src, `Call ${e.fn} argument`);
+    requireExprArgs(state, e.args, callee.params, scope, src, `Call ${e.fn} argument`);
     return callee.binding.type;
   }
   return state.fail('ir-shape', src, `Unknown expression kind ${(e as { kind?: string }).kind}.`);

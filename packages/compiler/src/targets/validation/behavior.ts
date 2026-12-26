@@ -72,13 +72,16 @@ export function validateBehaviors(
     state.activeScopes.clear();
     if (!['pure', 'init', 'action', 'task'].includes(behavior.phase))
       state.fail('invalid-phase', behavior.binding.source, `Unknown phase ${behavior.phase}.`);
-    state.context.uniqueBindings(behavior.params);
     const scope: BehaviorScope = {
-      locals: new Map(behavior.params.map((param) => [param.id, param.type])),
+      locals: new Map(),
       paths: new Map(),
       tags: new Map(),
       discriminants: new Map(),
     };
+    for (let i = 0; i < behavior.params.length; i++) {
+      const param = behavior.params[i]!;
+      scope.locals.set(context.checkDeclaration(param, scope.locals), param.type);
+    }
     state.behavior = behavior;
     state.caller = isComputesPhase(state) ? behavior.binding.id : undefined;
     const terminates = checkBlock(state, behavior.body, scope, true);
