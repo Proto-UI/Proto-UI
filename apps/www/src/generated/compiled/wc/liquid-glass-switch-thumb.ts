@@ -242,10 +242,9 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         })), true);
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
+        const $materialInputs = { current: [] as readonly unknown[] };
         const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_2 = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
+        const $syncEffect_2 = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], $materialInputs.current[2], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_2 = $syncDeps_2();
         $syncEffect_2();
         const $sync_2 = () => {
@@ -363,14 +362,13 @@ class LiquidGlassSwitchThumb extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { checked: () => checked, percentage: () => percentage, dragging: () => dragging });
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(held && $inputs.material === "auto" && preference_reducedMotion === "no-preference", held && $inputs.material === "auto" && preference_reducedMotion !== "no-preference", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(...$materialInputs.current);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (held && $inputs.material === "auto" && preference_reducedMotion === "no-preference") {
+                if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass", variant: "lens", fade: { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } }, minify: { x: 0.88, y: 0.77, rest: 0.6329113924050632 } });
                 }
-                if (held && $inputs.material === "auto" && preference_reducedMotion !== "no-preference") {
+                if ($materialInputs.current[2]) {
                     $candidates.push({ intent: "liquid-glass", variant: "lens", fade: { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } } });
                 }
                 return $candidates;
@@ -405,9 +403,14 @@ class LiquidGlassSwitchThumb extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            const $rendered: readonly unknown[] = [held && $renderInputs.material === "auto" && preference_reducedMotion === "no-preference", held && $renderInputs.material === "auto" && preference_reducedMotion !== "no-preference", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly [
+                string,
+                boolean,
+                boolean,
+                ...Parameters<typeof $material.update>
+            ] = [[...$merged.values()].join(" "), held && $renderInputs.material === "auto" && preference_reducedMotion === "no-preference", held && $renderInputs.material === "auto" && preference_reducedMotion !== "no-preference", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.classes($rendered[0]);
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "LiquidGlassSwitchThumb.styleProjection")?.(Object.freeze({
                     checked: checked,
@@ -416,8 +419,11 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 })),
                 "--pui-percentage": String(percentage)
             });
-            $geometry.commitRender($rendered);
             $motion.sync(held && preference_reducedMotion === "no-preference" ? 1.58 : 1, held ? 0.25 : 0.5, held ? 0.58 : 0.69);
+            $materialInputs.current = $rendered;
+            $material.update($rendered[3], $rendered[4]);
+            $material.commitStyle($rendered[0]);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: this,
