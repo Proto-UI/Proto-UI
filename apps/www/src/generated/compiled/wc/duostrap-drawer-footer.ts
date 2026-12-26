@@ -5,7 +5,9 @@ import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface Base_drawerParts {
-    readonly root: {};
+    readonly root: {
+        readonly requestFromCommand: (a0: boolean, a1: string, a2: string) => void;
+    };
     readonly trigger: {};
     readonly mask: {};
     readonly content: {};

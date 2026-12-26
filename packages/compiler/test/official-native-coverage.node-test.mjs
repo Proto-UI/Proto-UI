@@ -199,9 +199,22 @@ const gpui = [
   ]),
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
 ];
+const dialogTriggers = ['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+  (library) => `${library}/dialog/trigger`
+);
 const dialogCommands = [
-  ...['base', 'shadcn'].map((library) => `${library}/dialog/trigger`),
-  ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/dialog/close`),
+  ...dialogTriggers,
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/dialog/close`
+  ),
+  ...['duostrap', 'shadcn'].map((library) => `${library}/dialog/close-icon`),
+];
+const drawerTriggers = ['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+  (library) => `${library}/drawer/trigger`
+);
+const drawerCommands = [
+  ...drawerTriggers,
+  ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/close`),
 ];
 const alertDialogTriggers = ['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/alert-dialog/trigger`
@@ -226,6 +239,10 @@ const targets = {
       'liquid-glass/autocomplete/trigger motion',
       'liquid-glass/button/button motion',
       'liquid-glass/combobox/trigger motion',
+      'liquid-glass/dialog/close motion',
+      'liquid-glass/dialog/trigger motion',
+      'liquid-glass/drawer/close motion',
+      'liquid-glass/drawer/trigger motion',
       'liquid-glass/dropdown/trigger motion',
       'liquid-glass/form/reset motion',
       'liquid-glass/form/submit motion',
@@ -245,6 +262,7 @@ const targets = {
         ...checkboxGroupParts,
         ...searchButtons,
         ...dialogCommands,
+        ...drawerCommands,
         ...tooltipTriggers,
         'liquid-glass/popover/close',
         'liquid-glass/popover/trigger',
@@ -301,6 +319,10 @@ const targets = {
       'liquid-glass/autocomplete/trigger motion',
       'liquid-glass/button/button motion',
       'liquid-glass/combobox/trigger motion',
+      'liquid-glass/dialog/close motion',
+      'liquid-glass/dialog/trigger motion',
+      'liquid-glass/drawer/close motion',
+      'liquid-glass/drawer/trigger motion',
       'liquid-glass/dropdown/trigger motion',
       'liquid-glass/form/reset motion',
       'liquid-glass/form/submit motion',
@@ -319,6 +341,7 @@ const targets = {
         ...checkboxGroupParts,
         ...searchButtons,
         ...dialogCommands,
+        ...drawerCommands,
         ...tooltipTriggers,
         'liquid-glass/popover/close',
         'liquid-glass/popover/trigger',
@@ -514,6 +537,7 @@ const targets = {
       ),
       'duostrap/collapsible/content',
       ...dialogCommands,
+      ...drawerCommands,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/async-region/root`,
         `${library}/dropdown/separator`,
@@ -562,8 +586,10 @@ const targets = {
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
       'liquid-glass/popover/trigger hasPopup',
-      'base/dialog/trigger hasPopup',
-      'shadcn/dialog/trigger hasPopup',
+      ...dialogTriggers.map((id) => `${id} hasPopup`),
+      ...drawerTriggers.map((id) => `${id} hasPopup`),
+      'liquid-glass/dialog/close hoverLight',
+      'liquid-glass/drawer/close hoverLight',
       'shadcn/input-shell/control labelledBy',
       'shadcn/input-shell/control describedBy',
       'shadcn/input-shell/control minLength',
@@ -713,7 +739,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 594;
+const partCount = 607;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

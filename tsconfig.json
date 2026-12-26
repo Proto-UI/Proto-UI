@@ -276,6 +276,12 @@
       "@proto.ui/prototypes-base/drawer/header/proto": [
         "packages/prototypes/base/src/drawer/header.proto.ts"
       ],
+      "@proto.ui/prototypes-base/drawer/trigger/proto": [
+        "packages/prototypes/base/src/drawer/trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/close/proto": [
+        "packages/prototypes/base/src/drawer/close.proto.ts"
+      ],
       "@proto.ui/prototypes-base/calendar/caption/proto": [
         "packages/prototypes/base/src/calendar/caption.proto.ts"
       ],

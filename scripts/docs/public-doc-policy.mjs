@@ -503,6 +503,16 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base DrawerHeader and asDrawerHeader used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
         },
+        './drawer/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DrawerTrigger and asDrawerTrigger used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/close/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DrawerClose and asDrawerClose used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
         './calendar/caption/proto': {
           kind: 'non-component',
           reason:
