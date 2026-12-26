@@ -339,6 +339,7 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'data-[position=top-right]:right-6',
     'data-[position=top-right]:top-6',
     'data-[pressed]:bg-[#e6e6e6_none_0_0_repeat-x]',
+    'data-[pressed]:not-[data-disabled]:bg-[#e6e6e6_none_0_-15px_repeat-x]',
     'data-[pressed]:not-[data-disabled]:bg-[#e6e6e6_none_0_0_repeat-x]',
     'data-[pressed]:not-[data-disabled]:bg-muted/50',
     'data-[pressed]:not-[data-disabled]:not-[data-focused]:not-[data-hovered]:bg-[#e6e6e6_none_0_0_repeat-x]',
