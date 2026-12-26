@@ -50,8 +50,9 @@ export function fnOf(
   msg: string
 ): CapturedFn | undefined {
   if (v === undefined) return undefined;
-  const info = host.run.fnInfo(v) ?? fail(code, at, msg);
-  return { decl: info.decl, bound: boundOf(host, v, at), env: capturedEnv(host, v, at) };
+  const bound = new Map<ts.Symbol, HandleValue>();
+  const { decl, env } = capturedFunction(host, v, at, bound) ?? fail(code, at, msg);
+  return { decl, bound, env };
 }
 
 export function optFn(
@@ -103,13 +104,20 @@ function reassigned(host: ProducerHost, sym: ts.Symbol, d: ts.Node): boolean {
   );
 }
 
+type RecordedFunction = NonNullable<ReturnType<ProducerHost['run']['fnInfo']>>;
+type StaticFunction = Extract<StaticVal, { kind: 'fn' }>;
+
 /**
  * What a function closes over, read now; a name not yet initialised is left out. What is read cannot change later: a
  * binding written anywhere is compiler-missing, and author data read here must not change before setup ends.
  */
-export function captured(host: ProducerHost, fn: unknown, at: ts.Node): Map<ts.Symbol, unknown> {
+function captured(
+  host: ProducerHost,
+  info: RecordedFunction,
+  at: ts.Node
+): Map<ts.Symbol, unknown> {
   const out = new Map<ts.Symbol, unknown>();
-  for (const [sym, read] of host.run.fnInfo(fn)?.captures ?? []) {
+  for (const [sym, read] of info.captures) {
     const d = sym.valueDeclaration,
       list = d && ts.findAncestor(d, ts.isVariableDeclarationList);
     if (
@@ -135,24 +143,46 @@ export function captured(host: ProducerHost, fn: unknown, at: ts.Node): Map<ts.S
   return out;
 }
 
-export function boundOf(host: ProducerHost, fn: unknown, at: ts.Node): Map<ts.Symbol, HandleValue> {
-  return new Map([...captured(host, fn, at)].map(([s, v]) => [s, host.asHandle(v)]));
+export function bindCaptures(
+  host: ProducerHost,
+  fn: unknown,
+  at: ts.Node,
+  bound: Map<ts.Symbol, HandleValue>
+): void {
+  const info = host.run.fnInfo(fn);
+  if (info) for (const [sym, v] of captured(host, info, at)) bound.set(sym, host.asHandle(v));
 }
 
-/** Captured values stay values. Each closure owns its environment; no synthesized source nodes or global flattening. */
-export function capturedEnv(host: ProducerHost, fn: unknown, at: ts.Node): StaticEnv {
+/** One snapshot per closure graph. A back edge must see the same environment as its root. */
+export function capturedFunction(
+  host: ProducerHost,
+  fn: unknown,
+  at: ts.Node,
+  bound?: Map<ts.Symbol, HandleValue>
+): StaticFunction | undefined {
+  const root = host.run.fnInfo(fn);
+  if (!root) return undefined;
   const memo = new Map<unknown, StaticVal>();
+  const closure = (
+    value: unknown,
+    info: RecordedFunction,
+    handles?: Map<ts.Symbol, HandleValue>
+  ): StaticFunction => {
+    const env: StaticEnv = new Map();
+    const node: StaticFunction = { kind: 'fn', decl: info.decl, env, value };
+    memo.set(value, node);
+    for (const [symbol, item] of captured(host, info, at)) {
+      handles?.set(symbol, host.asHandle(item));
+      env.set(symbol, convert(item, symbol.valueDeclaration ?? at));
+    }
+    return node;
+  };
   const convert = (v: unknown, anchor: ts.Node): StaticVal => {
     if (v !== null && (typeof v === 'object' || typeof v === 'function')) {
       const cached = memo.get(v);
       if (cached) return cached;
       const info = host.run.fnInfo(v);
-      if (info) {
-        const value: StaticVal = { kind: 'fn', decl: info.decl, env: new Map(), value: v };
-        memo.set(v, value);
-        environment(v, value.env);
-        return value;
-      }
+      if (info) return closure(v, info);
       if (Array.isArray(v)) {
         const value: StaticVal = { kind: 'arr', items: [], node: anchor };
         memo.set(v, value);
@@ -171,14 +201,7 @@ export function capturedEnv(host: ProducerHost, fn: unknown, at: ts.Node): Stati
     }
     return { kind: 'value', value: v, node: anchor };
   };
-  const environment = (value: unknown, env: StaticEnv): void => {
-    for (const [symbol, capVal] of captured(host, value, at)) {
-      env.set(symbol, convert(capVal, symbol.valueDeclaration ?? at));
-    }
-  };
-  const env: StaticEnv = new Map();
-  environment(fn, env);
-  return env;
+  return closure(fn, root, bound);
 }
 
 /** A refusal stays one even if author code caught it: the first one the run made fails where it was made. */

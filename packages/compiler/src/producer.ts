@@ -55,8 +55,8 @@ import {
 import { defOf } from './producer/def-calls.ts';
 import {
   authFn,
-  boundOf,
-  capturedEnv,
+  bindCaptures,
+  capturedFunction,
   dataOf,
   execSetup,
   fnOf,
@@ -526,11 +526,8 @@ class ModuleProducer implements ProducerHost {
   ): void {
     lowerFn(this, comp, id, name, phase, f, rt, o);
   }
-  boundOf(fn: unknown, at: ts.Node): Map<ts.Symbol, HandleValue> {
-    return boundOf(this, fn, at);
-  }
-  capturedEnv(fn: unknown, at: ts.Node): StaticEnv {
-    return capturedEnv(this, fn, at);
+  bindCaptures(fn: unknown, at: ts.Node, bound: Map<ts.Symbol, HandleValue>): void {
+    bindCaptures(this, fn, at, bound);
   }
   exec<T>(at: ts.Node, f: () => T): T {
     return execSetup(this, at, f);
@@ -588,7 +585,7 @@ class ModuleProducer implements ProducerHost {
     const prev = this.cur,
       savedStatic = this.staticEnv,
       def = (comp.def = defOf(this, comp));
-    this.staticEnv = this.capturedEnv(setup, call);
+    this.staticEnv = capturedFunction(this, setup, call)?.env ?? new Map();
     this.cur = comp;
     this.setupDepth++;
     let render: unknown;
@@ -602,12 +599,13 @@ class ModuleProducer implements ProducerHost {
       this.cur = prev;
     }
     try {
-      comp.renderFn = this.run.fnInfo(render)?.decl;
-      if (!comp.renderFn?.body) fail('producer/view', call, 'setup must return renderer.');
-      comp.env = this.boundOf(render, call);
-      this.staticEnv = new Map([...this.staticEnv, ...this.capturedEnv(render, call)]);
+      const renderer = capturedFunction(this, render, call, comp.env);
+      if (!renderer?.decl.body) fail('producer/view', call, 'setup must return renderer.');
+      const merged = new Map(this.staticEnv);
+      for (const [symbol, value] of renderer.env) merged.set(symbol, value);
+      this.staticEnv = merged;
       validateAnatomyClaims(this, comp, call);
-      const rootView = lowerPrototypeView(this, comp, comp.renderFn);
+      const rootView = lowerPrototypeView(this, comp, renderer.decl);
       return {
         id: comp.compId,
         name,

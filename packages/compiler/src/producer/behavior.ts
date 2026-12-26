@@ -98,8 +98,9 @@ function lowerHelperCallImpl(
       (arg) => env.isCtx(unwrap(arg)) || host.lookupHandle(comp, arg, bound) !== undefined
     );
   // The helper also reads what its own closure captured, such as a handle of setup.
-  const own = callee.value ?? host.valueAt(comp, callExpr.expression, bound),
-    outer = new Map([...(bound ?? []), ...(own ? host.boundOf(own, callExpr) : [])]);
+  const own = callee.value ?? host.valueAt(comp, callExpr.expression, bound);
+  const outer = new Map(bound);
+  if (own) host.bindCaptures(own, callExpr, outer);
   const args: IR.Expr[] = [];
   const subCtx = needsSpec ? new Set<ts.Symbol>() : undefined;
   const argTypes: IR.ValueType[] | undefined = needsSpec ? [] : undefined;
