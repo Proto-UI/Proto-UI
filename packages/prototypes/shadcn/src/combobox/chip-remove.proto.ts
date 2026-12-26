@@ -1,40 +1,30 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asComboboxChipRemove,
-  type ComboboxChipRemoveExposes,
-  type ComboboxChipRemoveProps as BaseComboboxChipRemoveProps,
-} from '@proto.ui/prototypes-base/combobox';
-import { setupShadcnStyleSelection, type ShadcnStyleProps } from '../style-scope';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asComboboxChipRemove } from '@proto.ui/prototypes-base/combobox/chip-remove/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
-export type ComboboxChipRemoveProps = BaseComboboxChipRemoveProps & ShadcnStyleProps;
-export type { ComboboxChipRemoveExposes };
-
-export default definePrototype<ComboboxChipRemoveProps, ComboboxChipRemoveExposes>({
+export default definePrototype({
   name: 'shadcn-combobox-chip-remove',
-  modules: asComboboxChipRemove.modules,
   setup(def) {
-    const behavior = asComboboxChipRemove();
-    const disabled = behavior.getState!('disabled')!;
-    const focused = behavior.getState!('focused')!;
-    const focusVisible = behavior.getState!('focusVisible')!;
-    setupShadcnStyleSelection(def, 'new-york-v4');
-    def.feedback.style.use(
-      tw(
+    const { disabled, focused, focusVisible } = asComboboxChipRemove();
+    setupShadcnStyleSelection04(def, 'new-york-v4');
+    def.rule({
+      when: () => true,
+      style: tw(
         'inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground outline-none cursor-pointer transition-colors'
-      )
-    );
-    def.rule({
-      when: (w) => w.all(w.state(focused).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-accent text-foreground')),
+      ),
     });
     def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw('ring-2 ring-ring')),
+      when: (read) => read.get(focused) && !read.get(disabled),
+      style: tw('bg-accent text-foreground'),
     });
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50')),
+      when: (read) => read.get(focusVisible),
+      style: tw('ring-2 ring-ring'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw('pointer-events-none opacity-50'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

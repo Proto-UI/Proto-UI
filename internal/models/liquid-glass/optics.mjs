@@ -111,6 +111,12 @@ export function softBox(size, { x, y }, sigma, down) {
   return 1 / (1 + Math.exp((-1.7 * depth) / sigma));
 }
 
+/** The measured outline changes depth without rotating the normal. */
+export function lensEdge(size, place) {
+  const { depth, ...inward } = edge(size, place);
+  return { depth: depth - sink(size, place, inward), ...inward };
+}
+
 /**
  * The lens: glass of a control under a finger. The backdrop stays sharp and is bent only at the edge,
  * where red and blue part. `sharp` and `soft` give the backdrop and its blur at a place, which counts
@@ -120,25 +126,31 @@ export function softBox(size, { x, y }, sigma, down) {
 export function lens(size, place, sharp, soft, view = [1, 1]) {
   const side = Math.min(size.width, size.height);
   const sizes = measures('lens', side);
-  const { depth, ...inward } = edge(size, place);
+  const { depth, ...inward } = lensEdge(size, place);
   const inside = Math.max(depth, 0);
+  const band = clamp(1 - inside / sizes.zone);
+  const split = k['lens-split'] * band ** k['lens-split-fall'];
   const from = (part) => {
-    const share = part * k['lens-split'] * clamp(1 - inside / sizes.zone) ** k['lens-split-fall'];
     const at = {
-      x: place.x + (share * place.y * size.width) / size.height,
-      y: place.y + (share * place.x * size.height) / size.width,
+      x: place.x + (part * split * place.y * size.width) / size.height,
+      y: place.y + (part * split * place.x * size.height) / size.width,
     };
-    const { depth: below, ...to } = edge(size, at);
+    const { depth: below, ...to } = lensEdge(size, at);
     const way = shift(sizes, Math.max(below, 0));
-    return [
-      (at.x * k['lens-zoom'] + to.x * way) * view[0],
-      (at.y * k['lens-zoom'] + to.y * way) * view[1],
-    ];
+    return [(at.x * k['lens-zoom'] + to.x * way) * view[0], (at.y + to.y * way) * view[1]];
   };
+  const [x, y] = from(0);
+  const behind = soft(x, y);
+  const detail = sharp(x - (k['lens-zoom'] - 1) * place.x * view[0], y);
   const softness = clamp(k['lens-soft'] * (1 - inside / (k['lens-soft-zone'] * side)));
-  const local = [1, 0, -1].map((part, channel) =>
-    mix(sharp(...from(part))[channel], soft(...from(part))[channel], softness)
-  );
+  // One sharp ray across the centre prevents spurious colour on fine lines.
+  // At the rim, include both ends of each channel footprint around its soft sample.
+  const local = [1, 0, -1].map((part, channel) => {
+    const middle = part ? soft(...from(part))[channel] : behind[channel];
+    const outer = part ? sharp(...from(2 * part))[channel] : detail[channel];
+    const fringe = mix(middle, (detail[channel] + outer) / 2, band / 2);
+    return mix(detail[channel], fringe, softness);
+  });
   const near = luma(local);
   const dim =
     1 -
@@ -148,7 +160,6 @@ export function lens(size, place, sharp, soft, view = [1, 1]) {
     (channel) =>
       clamp(k['lens-lift'] + k['lens-luma'] * near + k['lens-chroma'] * (channel - near)) * dim
   );
-  const behind = soft(...from(0));
   const turn = (k['rim-angle'] * Math.PI) / 180;
   const facing = -(inward.x * Math.cos(turn) + inward.y * Math.sin(turn));
   for (const [name, faces] of [

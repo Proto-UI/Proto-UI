@@ -1,26 +1,21 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asComboboxChips,
-  type ComboboxChipsExposes,
-  type ComboboxChipsProps as BaseComboboxChipsProps,
-} from '@proto.ui/prototypes-base/combobox';
-import { SHADCN_STYLE_IDS, setupShadcnStyleSelection, type ShadcnStyleProps } from '../style-scope';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asComboboxChips } from '@proto.ui/prototypes-base/combobox/chips/proto';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
-export type ComboboxChipsProps = BaseComboboxChipsProps & ShadcnStyleProps;
-export type { ComboboxChipsExposes };
-
-export default definePrototype<ComboboxChipsProps, ComboboxChipsExposes>({
+export default definePrototype({
   name: 'shadcn-combobox-chips',
-  modules: asComboboxChips.modules,
   setup(def) {
-    const behavior = asComboboxChips();
-    const style = setupShadcnStyleSelection(def, 'new-york-v4');
-    def.feedback.style.use(
-      tw(
+    asComboboxChips();
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    def.rule({
+      when: () => true,
+      style: tw(
         'flex min-h-9 flex-wrap items-center gap-1.5 border border-input bg-transparent px-2.5 py-1.5 text-sm shadow-xs transition-[color,box-shadow]'
-      )
-    );
-    for (const id of SHADCN_STYLE_IDS) {
+      ),
+    });
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const id = SHADCN_STYLE_IDS[i]!;
       const radius =
         id === 'lyra' || id === 'sera'
           ? 'rounded-none'
@@ -32,10 +27,10 @@ export default definePrototype<ComboboxChipsProps, ComboboxChipsExposes>({
                 ? 'rounded-lg'
                 : 'rounded-md';
       def.rule({
-        when: (w) => w.state(style).eq(id),
-        intent: (i) => i.feedback.style.use(tw(radius)),
+        when: (read) => read.get(style) === id,
+        style: tw(radius),
       });
     }
-    return behavior.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

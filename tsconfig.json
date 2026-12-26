@@ -69,6 +69,27 @@
       "@proto.ui/prototypes-base/switch/thumb/proto": [
         "packages/prototypes/base/src/switch/thumb.proto.ts"
       ],
+      "@proto.ui/prototypes-base/autocomplete/empty/proto": [
+        "packages/prototypes/base/src/autocomplete/empty.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/autocomplete/trigger/proto": [
+        "packages/prototypes/base/src/autocomplete/trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/combobox/chip-remove/proto": [
+        "packages/prototypes/base/src/combobox/chip-remove.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/combobox/chips/proto": [
+        "packages/prototypes/base/src/combobox/chips.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/combobox/empty/proto": [
+        "packages/prototypes/base/src/combobox/empty.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/combobox/trigger/proto": [
+        "packages/prototypes/base/src/combobox/trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/command/empty/proto": [
+        "packages/prototypes/base/src/command/empty.proto.ts"
+      ],
       "@proto.ui/prototypes-base/input/root/proto": [
         "packages/prototypes/base/src/input/root.proto.ts"
       ],
