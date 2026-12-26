@@ -236,6 +236,100 @@ describe('the answer to a pointer', () => {
     for (let past = 0; past < ms; past += 16) frame(16);
   };
 
+  function stretching(vertical = false) {
+    const { root, motion, lifetime } = mount();
+    const [width, height] = vertical ? [24, 37] : [37, 24];
+    Object.defineProperties(root, {
+      offsetWidth: { value: width },
+      offsetHeight: { value: height },
+      getBoundingClientRect: { value: () => ({ x: 0, y: 0, width, height }) },
+    });
+    const send = (type: string, along: number, across = 0, pointerId = 1) =>
+      (type === 'pointerdown' ? root : window).dispatchEvent(
+        new PointerEvent(type, {
+          isPrimary: true,
+          button: 0,
+          pointerId,
+          clientX: vertical ? across : along,
+          clientY: vertical ? along : across,
+        })
+      );
+    const hold = (on: boolean) =>
+      motion.sync(on ? 1.55 : 1, 0.25, 0.58, 0, undefined, undefined, 1, undefined, on ? 1 : 0);
+    hold(false);
+    send('pointerdown', 0);
+    hold(true);
+    run(900);
+    const scale = () => {
+      const [x = 1, y = x] = root.style.getPropertyValue('scale').split(' ').map(Number);
+      expect(root.style.getPropertyValue('translate')).toBe('');
+      expect(x * y).toBeCloseTo(1.55 ** 2, 4);
+      return vertical ? y : x;
+    };
+    return { root, send, scale, hold, lifetime };
+  }
+
+  it('stretches with axial speed, rebounds on a held stop and sleeps at the exact held size', () => {
+    for (const vertical of [false, true]) {
+      for (const sign of [-1, 1]) {
+        const { send, scale, lifetime } = stretching(vertical);
+        send('pointermove', 120, 0, 2);
+        send('pointermove', 0, 90);
+        frame(16);
+        expect(scale()).toBe(1.55);
+        const drag = (step: number, from: number) => {
+          for (let i = 1; i <= 10; i++) {
+            send('pointermove', sign * (from + step * i));
+            frame(16);
+          }
+          return scale();
+        };
+        const direction = vertical ? -sign : sign;
+        const slow = drag(3, 0);
+        run(1500);
+        const fast = drag(15, 30);
+        expect(direction * (fast - slow)).toBeGreaterThan(0.08);
+        const stop = Array.from({ length: 45 }, () => {
+          frame(16);
+          return direction * (scale() - 1.55);
+        });
+        expect(stop[2]!).toBeGreaterThan(direction * (fast - 1.55));
+        expect(stop[17]!).toBeLessThan(-0.12);
+        expect(stop[38]!).toBeGreaterThan(0.01);
+        run(800);
+        expect(scale()).toBe(1.55);
+        expect(frames.size).toBe(0);
+        expect(direction * (drag(-15, 180) - 1.55)).toBeLessThan(-0.1);
+        lifetime.abort();
+        expect(frames.size).toBe(0);
+      }
+    }
+  });
+
+  it('clears stretch while reduced or hidden, and ignores a cancelled pointer', () => {
+    for (const reduce of [false, true]) {
+      const { send, scale, root, hold, lifetime } = stretching();
+      send('pointermove', 30);
+      frame(32);
+      expect(scale()).toBeGreaterThan(1.55);
+      reduced = reduce;
+      hidden = !reduce;
+      frame(16);
+      send('pointermove', 70);
+      frame(16);
+      expect(scale()).toBe(1.55);
+      expect(frames.size).toBe(0);
+      reduced = hidden = false;
+      send('pointercancel', 70);
+      hold(false);
+      run(900);
+      send('pointermove', 200);
+      expect(frames.size).toBe(0);
+      expect(root.style.getPropertyValue('scale')).toBe('');
+      lifetime.abort();
+    }
+  });
+
   const materialTouch = (
     onSourceRead?: (target: HTMLElement) => void,
     dispose?: (source: string) => void

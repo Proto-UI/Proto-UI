@@ -1,5 +1,6 @@
 /** View-geometry followers (presence, geometry, hit/focusEntry, axis, scroll/window) and scroll effects. */
 import ts from 'typescript';
+import { AUTHORING_MOTION_INPUTS } from '@proto.ui/core/internal';
 import { capabilityOf, type CapabilityUse } from '../../ir.ts';
 import { reject } from '../../targets/validate.ts';
 import { call, factory as f, identifier as id, member, property } from '../typescript-ast.ts';
@@ -411,7 +412,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     },
     {
       cap: motion,
-      inputs: ['scale', 'response', 'damping', 'grow', 'pull', 'light', 'opacity', 'growAcross'],
+      inputs: Array.from<string>(AUTHORING_MOTION_INPUTS),
       name: '$motion',
       publisher: '$publishMotion',
       module: 'root-motion',

@@ -647,7 +647,15 @@ export interface ViewDefinition {
    * `opacity` follows the same spring, also with reduced motion, where the size changes at once.
    */
   motion(
-    options: { response: NumIn; damping: NumIn; pull?: NumIn; light?: NumIn; opacity?: NumIn } & (
+    options: {
+      response: NumIn;
+      damping: NumIn;
+      pull?: NumIn;
+      light?: NumIn;
+      opacity?: NumIn;
+      /** 沿长轴按指针速度形变的强度，范围为 0 到 1，中心不动。 */
+      stretch?: NumIn;
+    } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
       | { grow: NumIn; growAcross?: NumIn; scale?: undefined }
