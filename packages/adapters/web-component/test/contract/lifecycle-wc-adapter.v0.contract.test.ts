@@ -34,6 +34,7 @@ describe('contract: adapter-web-component / lifecycle (v0)', () => {
     const P: Prototype = {
       name: 'x-wc-life-contract-2',
       setup(def) {
+        def.lifecycle.onMounted(() => calls.push('mounted'));
         def.lifecycle.onUnmounted(() => calls.push('unmounted'));
         return (r) => [r.el('div', 'ok')];
       },
@@ -47,7 +48,9 @@ describe('contract: adapter-web-component / lifecycle (v0)', () => {
     el.remove();
     await Promise.resolve();
 
-    expect(calls.includes('unmounted')).toBe(true);
+    expect(calls).toEqual(['unmounted']);
+    await Promise.resolve();
+    expect(calls).toEqual(['unmounted']);
   });
 
   it('intra-document synchronous move must not trigger real unmounted/dispose', async () => {

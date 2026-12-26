@@ -402,35 +402,15 @@ function createElementClass<TProto extends Prototype<any, any>>(
     }
 
     override focus(options?: FocusOptions): void {
-      if (this._nativeLinkTarget) {
-        this._nativeLinkTarget.focus(options);
-        return;
-      }
-      if (this._textControlTarget) {
-        this._textControlTarget.focus(options);
-        return;
-      }
-      if (this._filePickerTarget) {
-        this._filePickerTarget.focus(options);
-        return;
-      }
-      super.focus(options);
+      const target = this._nativeLinkTarget ?? this._textControlTarget ?? this._filePickerTarget;
+      if (target) target.focus(options);
+      else super.focus(options);
     }
 
     override blur(): void {
-      if (this._nativeLinkTarget) {
-        this._nativeLinkTarget.blur();
-        return;
-      }
-      if (this._textControlTarget) {
-        this._textControlTarget.blur();
-        return;
-      }
-      if (this._filePickerTarget) {
-        this._filePickerTarget.blur();
-        return;
-      }
-      super.blur();
+      const target = this._nativeLinkTarget ?? this._textControlTarget ?? this._filePickerTarget;
+      if (target) target.blur();
+      else super.blur();
     }
 
     static get observedAttributes() {
@@ -878,12 +858,8 @@ function createElementClass<TProto extends Prototype<any, any>>(
           return;
         }
 
-        if (this._imageViewTarget?.parentNode) {
-          this._imageViewTarget.parentNode.removeChild(this._imageViewTarget);
-        }
-        if (this._filePickerTarget?.parentNode) {
-          this._filePickerTarget.parentNode.removeChild(this._filePickerTarget);
-        }
+        this._imageViewTarget?.remove();
+        this._filePickerTarget?.remove();
 
         const projector = this._slotProjector;
         if (!projector) return;
@@ -906,13 +882,19 @@ function createElementClass<TProto extends Prototype<any, any>>(
             const acquisition = completedMountAcquisition;
             completedMountAcquisition = null;
             try {
-              schedule(() => {
+              const finish = () => {
                 try {
                   task();
                 } finally {
                   // Include the mounted callback's synchronous projection flush.
                   releaseAcquisition(acquisition);
                 }
+              };
+              schedule(() => {
+                // 同步移除可能先于挂载回调。让断开检查点先撤销旧视图，
+                // 仍执行 Runtime 的完成任务，按原有 epoch 判定结清挂载。
+                if (acquisition && !thisEl.isConnected) queueMicrotask(finish);
+                else finish();
               });
             } catch (error) {
               // Submission may throw before the callback runs, even after reentry.

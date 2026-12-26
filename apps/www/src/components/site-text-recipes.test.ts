@@ -48,7 +48,7 @@ it('compiles scoped native document fallback declarations without targeting Text
   expect(title![2]).toContain('line-height: var(--leading-tight)');
   expect(description![2]).toContain('font-size: var(--text-base)');
   expect(description![2]).toContain('line-height: var(--leading-relaxed)');
-  expect(description![2]).toContain('color: var(--color-muted-foreground)');
+  expect(description![2]).toContain('color: var(--pui-muted-foreground)');
   expect(css).toContain('--text-3xl: 1.875rem');
   expect(css).toContain('--leading-tight: 1.25');
   for (const rule of [title!, description!]) {

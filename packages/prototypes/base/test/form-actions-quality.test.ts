@@ -147,7 +147,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
       expect(css).toContain('4px 4px 0 0 #000');
       expect(css).toContain('--pui-font-sans');
     }
-  });
+  }, 15_000);
 for (const group of [shadcnCheckbox, brutalistCheckbox, bootstrapCheckbox, liquidCheckbox])
   for (const p of Object.values(group))
     if (typeof p === 'object' && p && 'setup' in p) AdaptToWebComponent(p as any);

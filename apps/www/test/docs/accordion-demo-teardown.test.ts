@@ -69,16 +69,9 @@ describe('Nested Accordion terminal lifetime across real runtime hosts', () => {
         expect(content, name).not.toBeNull();
         expect(content.hasAttribute('data-open'), name).toBe(true);
         expect(content.getAttribute('aria-hidden'), name).toBe('false');
-        // Framework hosts retain the renderer's private ownership class in
-        // addition to the authored spacing. Native/WC hosts use data markers.
-        const classes = [...content.classList];
-        const ownership = classes.filter((token) => /^pui-owner-demo-\d+$/.test(token));
-        expect(ownership, name).toHaveLength(runtime === 'wc' ? 0 : 1);
-        expect(
-          classes.filter((token) => !ownership.includes(token)),
-          name
-        ).toEqual(['p-3']);
-        expect(content.classList.contains('p-3'), name).toBe(true);
+        const owner =
+          runtime === 'wc' ? 'pui-host-root' : expect.stringMatching(/^pui-owner-demo-\d+$/);
+        expect([...content.classList].sort(), name).toEqual(['p-3', owner]);
         // An unconditional utilities-layer block would override the Prototype's
         // lower-layer hidden selector for keepMounted content.
         expect(content.classList.contains('block'), name).toBe(false);
@@ -90,7 +83,7 @@ describe('Nested Accordion terminal lifetime across real runtime hosts', () => {
         expect(content.hasAttribute('data-open'), name).toBe(false);
         expect(content.hasAttribute('data-hidden'), name).toBe(true);
         expect(content.getAttribute('aria-hidden'), name).toBe('true');
-        expect(content.getAttribute('data-pui-style'), name).toContain('data-[hidden]:hidden');
+        expect(content.getAttribute('data-pui-style'), name).toBe('hidden');
         expect(content.classList.contains('block'), name).toBe(false);
       };
       try {

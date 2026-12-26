@@ -1,10 +1,19 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { retainHappyDomMutationCallbacks } from '../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { dropdownContent, dropdownItem, dropdownRoot } from '../src/dropdown';
 import { styleContains } from '../../test-utils/style';
 
 for (const prototype of [dropdownRoot, dropdownContent, dropdownItem])
   AdaptToWebComponent(prototype as any);
+
+// 防止 happy-dom 在两次主题切换之间回收 MutationObserver 的转发回调。
+let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
+beforeAll(() => {
+  observerKeeper = retainHappyDomMutationCallbacks(window);
+});
+afterAll(() => observerKeeper.restore());
+
 const owned: HTMLElement[] = [];
 const flush = async () => {
   for (let index = 0; index < 15; index++) await Promise.resolve();

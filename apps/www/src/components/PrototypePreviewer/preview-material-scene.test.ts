@@ -112,12 +112,21 @@ function scene(parent = document.body) {
   cleanups.push(() => scene.dispose());
   return scene;
 }
-function resize() {
-  for (const fn of resizeCallbacks) fn([], {} as ResizeObserver);
+function frame(time: number) {
   for (const [id, fn] of [...frames]) {
     frames.delete(id);
-    fn(0);
+    fn(time);
   }
+}
+function resize() {
+  for (const fn of resizeCallbacks) fn([], {} as ResizeObserver);
+  frame(0);
+}
+async function flushMutationFrame() {
+  // 等真实的 DOM 变更通知排入布局帧，不额外触发 resize 或手动重绘。
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  expect(frames.size).toBe(1);
+  frame(0);
 }
 describe('bounded visible Previewer source layout', () => {
   it('rounds only owned RuntimeBox preview paint with a flat matte, without clipping interactions', () => {
@@ -156,22 +165,22 @@ describe('bounded visible Previewer source layout', () => {
     expect(local).toBeTruthy();
     expect(preview.overlayMount.querySelector('canvas')).toBeNull();
     marker.setAttribute('data-viewport-backdrop', '');
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await flushMutationFrame();
     const canvas = preview.overlayMount.querySelector('canvas')!;
     expect(canvas.hidden).toBe(true);
     expect(findPreviewMaterialProvider(panel)).not.toBe(local);
     expect(findPreviewMaterialProvider(marker)).toBe(local);
     rects.set(canvas, rect(0, 0, 402, 874));
     panel.setAttribute('data-is-present', '');
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await flushMutationFrame();
     expect(canvas.hidden).toBe(false);
     expect(canvas.width).toBe(402);
     expect(canvas.height).toBe(874);
     panel.removeAttribute('data-is-present');
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await flushMutationFrame();
     expect(canvas.hidden).toBe(true);
     marker.remove();
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await flushMutationFrame();
     expect(canvas.isConnected).toBe(false);
     expect(findPreviewMaterialProvider(panel)).toBe(local);
     preview.dispose();
@@ -537,12 +546,6 @@ describe('public material scene presentation', () => {
     cleanups.push(() => s.dispose());
     return s;
   }
-  function frame(time: number) {
-    for (const [id, fn] of [...frames]) {
-      frames.delete(id);
-      fn(time);
-    }
-  }
 
   it('paints a quiet background once, retaining real source pixels without an idle RAF', () => {
     const s = preview();
@@ -691,6 +694,8 @@ describe('public material scene presentation', () => {
         .mockReturnValue({ commit() {}, release() {} });
       const host = document.createElement('button');
       s.mount.append(host);
+      await flushMutationFrame();
+      expect(frames.size).toBe(0);
       findPreviewMaterialProvider(host)!(host, {
         queueStyle() {},
         requestFlush() {},
