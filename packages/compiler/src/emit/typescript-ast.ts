@@ -95,6 +95,18 @@ export function sourceFile(statements: readonly ts.Statement[], fileName: string
 }
 export const printFile = (file: ts.SourceFile): string => printer.printFile(file);
 
+/** Print a separate directive so the mapped program stays byte-for-byte unchanged. */
+export function printSourceMapDirective(url: string): string {
+  const anchor = f.createNotEmittedStatement(f.createEmptyStatement());
+  ts.addSyntheticLeadingComment(
+    anchor,
+    ts.SyntaxKind.SingleLineCommentTrivia,
+    `# sourceMappingURL=${url}`,
+    true
+  );
+  return printFile(sourceFile([anchor], 'source-map.ts'));
+}
+
 /**
  * Print a synthetic TypeScript SourceFile and emit a standard Source Map v3
  * plus structured authored-origin table without mutating default `printFile` output.
@@ -111,13 +123,11 @@ export function printFileWithSourceMap(
   }[] = [];
   const seen = new Set<ts.Node>();
   const walk = (node: ts.Node): void => {
-    if (!seen.has(node)) {
-      seen.add(node);
-      const origin = nodeOrigins.get(node);
-      if (origin) {
-        tagged.push({ node, origin, prev: ts.getSyntheticLeadingComments(node) });
-      }
-    }
+    // A shared subtree is tagged once. The printer emits its marks at every use.
+    if (seen.has(node)) return;
+    seen.add(node);
+    const origin = nodeOrigins.get(node);
+    if (origin) tagged.push({ node, origin, prev: ts.getSyntheticLeadingComments(node) });
     ts.forEachChild(node, walk);
   };
   walk(file);
@@ -156,24 +166,30 @@ export function printFileWithSourceMap(
   const marks: GeneratedSpanMark[] = [];
   let line = 0;
   let column = 0;
-  let lastIndex = 0;
-  let stripped = '';
+  let markedIndex = 0;
+  let codeIndex = 0;
+  const rejectDrift = (): never => {
+    throw new Error(
+      `Source map printer drift detected while printing ${options.file ?? file.fileName}.`
+    );
+  };
 
-  const advance = (chunk: string): void => {
-    for (let i = 0; i < chunk.length; i++) {
-      if (chunk.charCodeAt(i) === 10 /* \n */) {
+  // Compare every unmarked UTF-16 code unit to the plain output as we track positions.
+  for (;;) {
+    const match = pattern.exec(marked);
+    const end = match?.index ?? marked.length;
+    while (markedIndex < end) {
+      const unit = marked.charCodeAt(markedIndex++);
+      if (unit !== code.charCodeAt(codeIndex++)) rejectDrift();
+      if (unit === 10 /* \n */) {
         line++;
         column = 0;
       } else {
         column++;
       }
     }
-  };
-
-  for (let match = pattern.exec(marked); match !== null; match = pattern.exec(marked)) {
-    const chunk = marked.slice(lastIndex, match.index);
-    stripped += chunk;
-    advance(chunk);
+    if (!match) break;
+    markedIndex = pattern.lastIndex;
     const idx = Number(match[1]!);
     const entry = tagged[idx];
     if (entry) {
@@ -184,14 +200,8 @@ export function printFileWithSourceMap(
         ...(entry.origin.name ? { name: entry.origin.name } : {}),
       });
     }
-    lastIndex = match.index + match[0].length;
   }
-  stripped += marked.slice(lastIndex);
-  if (stripped !== code) {
-    throw new Error(
-      `Source map printer drift detected while printing ${options.file ?? file.fileName}.`
-    );
-  }
+  if (codeIndex !== code.length) rejectDrift();
 
   return buildEmittedArtifact(code, marks, {
     file: options.file ?? file.fileName,

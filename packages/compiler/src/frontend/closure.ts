@@ -79,7 +79,7 @@ export function planSourceChecks(program: ts.Program, closure: ProtoSourceClosur
     if (!prelude) {
       if (!isSelfContainedModule(file)) return full;
       modules.push(file);
-      if (!isTrustedRuntimeImplementationSource(file.fileName)) {
+      if (!isTrustedRuntimeImplementationSource(file)) {
         authored.push(file);
         continue;
       }
@@ -105,7 +105,7 @@ export function semanticDiagnostics(
     // check that contributed a diagnostic to a different source or to the whole Program.
     if (
       key &&
-      isTrustedRuntimeImplementationSource(file.fileName) &&
+      isTrustedRuntimeImplementationSource(file) &&
       result.some((diag) => diag.file !== file)
     )
       key = undefined;
@@ -169,7 +169,7 @@ export function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
     selectedTarget: null,
   };
   const configurationHash = sha256(canonicalJson(configuration)),
-    rootNames = [...record.roots].sort();
+    rootNames = [...record.roots];
   const digest = sha256(
     canonicalJson({
       configurationHash,

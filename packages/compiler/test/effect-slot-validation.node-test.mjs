@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runComponentPasses } from '../src/passes.ts';
+import { planComponentPasses } from '../src/passes.ts';
 import { ComponentIRDiagnostic, validateComponent } from '../src/targets/validate.ts';
 
 const source = { file: 'effect-slot-validation', start: 0, end: 1 };
@@ -167,15 +167,23 @@ test('the checked pass boundary admits scopes at expansion and slots only at rea
     { id: 'expand', requires: ['semantic'], produces: 'expanded', run: () => scoped },
     { id: 'realize', requires: ['expanded'], produces: 'segments', run: () => realized },
   ];
-  const result = runComponentPasses(fixture([returned()]), passes);
+  const result = planComponentPasses(passes)(fixture([returned()]));
   assert.equal(result.passes.length, 2);
   assert.equal(
     result.expressionTypes.get(realized.behaviors[0].body[2].effects[0].value),
     'number'
   );
   assert.throws(
-    () => runComponentPasses(fixture(), [{ ...passes[0], run: () => realized }]),
+    () => planComponentPasses([{ ...passes[0], run: () => realized }])(fixture()),
     /realized/
   );
-  assert.throws(() => runComponentPasses(scoped, []), /expanded/);
+  const prematureCommit = {
+    ...passes[0],
+    run() {
+      if (this !== undefined) this.realized = true;
+      return realized;
+    },
+  };
+  assert.throws(() => planComponentPasses([prematureCommit])(fixture()), /realized/);
+  assert.throws(() => planComponentPasses([])(scoped), /expanded/);
 });

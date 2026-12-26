@@ -147,7 +147,12 @@ function dartString(value: string): string {
     .slice(1, -1)
     .replace(/'/g, "\\'")
     .replace(/\\"/g, '"')
-    .replace(/\$/g, '\\$');
+    .replace(/\$/g, '\\$')
+    // Direction controls can reorder visible source even inside import URIs and patterns.
+    .replace(
+      /[\u202a-\u202e\u2066-\u2069]/g,
+      (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase()}`
+    );
   return `'${escaped}'`;
 }
 
@@ -158,6 +163,10 @@ function dartDouble(value: number): string {
   if (Object.is(value, -0)) return '-0.0';
   const text = `${value}`;
   return /[.eE]/.test(text) ? text : `${text}.0`;
+}
+
+function typeArguments(args?: Type[]): string {
+  return args?.length ? `<${args.map(printType).join(', ')}>` : '';
 }
 
 function printType(t: Type): string {
@@ -194,11 +203,11 @@ const PREC: Record<string, number> = {
 
 function prec(e: Expr): number {
   switch (e.kind) {
+    case 'arrow':
+    case 'closure':
     case 'throw':
     case 'cascade':
       return 0;
-    case 'closure':
-      return Array.isArray(e.body) ? 16 : 0;
     case 'binary':
       return PREC[e.op]!;
     case 'cond':
@@ -208,6 +217,8 @@ function prec(e: Expr): number {
       return 7;
     case 'unary':
       return 14;
+    case 'int':
+      return e.value < 0 ? 14 : 16;
     case 'double':
       return e.value < 0 || Object.is(e.value, -0) ? 14 : 16;
     default:
@@ -235,13 +246,9 @@ function children(e: Expr): Expr {
     }
     case 'cond':
       return { ...e, test: operand(e.test, 3) };
-    case 'unary': {
-      // `- -x` would lex as a decrement.
-      const inner = e.expr;
-      const clash =
-        e.op === '-' && (prec(inner) === 14 || (inner.kind === 'unary' && inner.op === '-'));
-      return { ...e, expr: clash ? { kind: 'paren', expr: inner } : operand(inner, 14) };
-    }
+    case 'unary':
+      // Adjacent minus signs would lex as a decrement, including before a negative literal.
+      return { ...e, expr: operand(e.expr, e.op === '-' ? 15 : 14) };
     case 'postfix':
     case 'member':
       return e.kind === 'member'
@@ -273,17 +280,13 @@ function flat(e0: Expr): string {
     case 'int':
       return `${e.value}`;
     case 'string':
-      // Direction controls would reorder the source text a reader sees; Dart warns on them.
-      return dartString(e.value).replace(
-        /[\u202a-\u202e\u2066-\u2069]/g,
-        (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase()}`
-      );
+      return dartString(e.value);
     case 'name':
       return e.types ? printType({ name: e.name, args: e.types }) : e.name;
     case 'member':
       return `${flat(e.on)}${e.nullAware ? '?.' : '.'}${e.name}`;
     case 'call':
-      return `${e.const ? 'const ' : ''}${callHead(e)}(${e.args.map(flatArg).join(', ')})`;
+      return `${e.const ? 'const ' : ''}${flatCall(e)}`;
     case 'record':
       return recordText(e.items.map(flat));
     case 'arrow':
@@ -328,9 +331,10 @@ function flat(e0: Expr): string {
   }
 }
 
+type Call = Extract<Expr, { kind: 'call' }>;
 const flatArg = (a: Arg) => (a.kind === 'named' ? `${a.name}: ${flat(a.value)}` : flat(a));
-const callHead = (e: Extract<Expr, { kind: 'call' }>) =>
-  `${flat(e.fn)}${e.types ? `<${e.types.map(printType).join(', ')}>` : ''}`;
+const callHead = (e: Call, fn = flat(e.fn)) => `${fn}${typeArguments(e.types)}`;
+const flatCall = (e: Call, fn?: string) => `${callHead(e, fn)}(${e.args.map(flatArg).join(', ')})`;
 const listHead = (e: Extract<Expr, { kind: 'list' }>) =>
   `${e.const ? 'const ' : ''}${e.type ? `<${printType(e.type)}>` : ''}[`;
 const closureParams = (params?: Param[]) => `(${(params ?? []).map(printParam).join(', ')})`;
@@ -338,6 +342,11 @@ const closureParams = (params?: Param[]) => `(${(params ?? []).map(printParam).j
 const pad = (n: number) => ' '.repeat(n);
 const fits = (col: number, text: string, tail: number) =>
   !text.includes('\n') && col + text.length + tail <= WIDTH;
+const endColumn = (col: number, text: string) => {
+  const line = text.lastIndexOf('\n');
+  return line < 0 ? col + text.length : text.length - line - 1;
+};
+const blockArg = (a: Arg) => hasBlock(argValue(a));
 
 /** `target.first(…).last()` on one line per call: a last call without arguments cannot split. A
  * getter after a call takes a line too; those before the first call stay with the target. */
@@ -349,12 +358,11 @@ function chain(e: Expr, indent: number, tail: number) {
   for (;;) {
     if (on.kind === 'member' && !on.nullAware) {
       getters.unshift(`\n${pad(indent + 4)}.${on.name}`);
-      on = children(on.on);
+      on = on.on;
     } else if (on.kind === 'call' && on.fn.kind === 'member' && !on.fn.nullAware && !on.const) {
-      const args = on.args.map(flatArg).join(', ');
-      links.unshift(`\n${pad(indent + 4)}.${on.fn.name}(${args})`, ...getters);
+      links.unshift(`\n${pad(indent + 4)}.${flatCall(on, on.fn.name)}`, ...getters);
       getters = [];
-      target = on = children(on.fn.on);
+      target = on = operand(on.fn.on, 15);
     } else break;
   }
   return links.length > 1 && links.every((link) => link.length - 1 + tail <= WIDTH)
@@ -366,24 +374,41 @@ function chain(e: Expr, indent: number, tail: number) {
  * Lay out `e` starting at column `col`, with `indent` as the block indentation of the
  * statement or argument that holds it and `tail` characters that must follow on its last line.
  */
-function layout(e0: Expr, indent: number, col: number, tail: number): string {
-  const text = flat(e0);
+function layout(e0: Expr, indent: number, col: number, tail: number, text = flat(e0)): string {
   if (fits(col, text, tail) && !hasBlock(e0)) return text;
   const e = children(e0);
   switch (e.kind) {
     case 'paren':
       return `(${layout(e.expr, indent, col + 1, tail + 1)})`;
-    case 'member':
-      return chain(e, indent, tail) ?? text;
+    case 'member': {
+      if (!hasBlock(e.on)) return chain(e, indent, tail) ?? text;
+      const suffix = `${e.nullAware ? '?.' : '.'}${e.name}`;
+      return `${layout(e.on, indent, col, tail + suffix.length)}${suffix}`;
+    }
+    case 'postfix':
+      return `${layout(e.expr, indent, col, tail + 1)}${e.op}`;
+    case 'is':
+    case 'as': {
+      const suffix = ` ${e.kind} ${printType(e.type)}`;
+      return `${layout(e.expr, indent, col, tail + suffix.length)}${suffix}`;
+    }
     case 'unary':
       return `${e.op}${layout(e.expr, indent, col + e.op.length, tail)}`;
     case 'call': {
-      const head = `${e.const ? 'const ' : ''}${callHead(e)}(`;
-      const on = e.fn.kind === 'member' && !e.const ? children(e.fn.on) : undefined;
-      if (on?.kind === 'list' && e.fn.kind === 'member') {
+      const blockArgs = e.args.some(blockArg);
+      if (!blockArgs && !e.const && e.fn.kind === 'member' && e.fn.on.kind === 'list') {
         // The list splits before the arguments of a call on it.
-        const rest = `${e.fn.nullAware ? '?' : ''}.${e.fn.name}(${e.args.map(flatArg).join(', ')})`;
-        return `${layout(on, indent, col, rest.length + tail)}${rest}`;
+        const rest = `${e.fn.nullAware ? '?' : ''}.${flatCall(e, e.fn.name)}`;
+        return `${layout(e.fn.on, indent, col, rest.length + tail)}${rest}`;
+      }
+      // A callee can contain a statement closure. Its flat preview is only a width estimate.
+      const keyword = e.const ? 'const ' : '';
+      const fn = hasBlock(e.fn) ? layout(e.fn, indent, col + keyword.length, 1) : undefined;
+      const head = `${keyword}${callHead(e, fn)}(`;
+      const at = endColumn(col, head);
+      if (fn !== undefined && !blockArgs) {
+        const args = e.args.map(flatArg).join(', ');
+        if (!args || fits(at, args, tail + 1)) return `${head}${args})`;
       }
       const only = e.args.length === 1 ? e.args[0]! : undefined;
       if (
@@ -391,72 +416,64 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
         only.kind !== 'named' &&
         (only.kind === 'list' || (only.kind === 'closure' && Array.isArray(only.body)))
       )
-        return `${head}${layout(only, indent, col + head.length, tail + 1)})`;
+        return `${head}${layout(only, indent, at, tail + 1)})`;
       if (!e.args.length) return chain(e, indent, tail) ?? text;
       const last = e.args[e.args.length - 1]!;
       if (
         e.args.length >= 2 &&
         last.kind === 'closure' &&
         Array.isArray(last.body) &&
-        e.args.slice(0, -1).every((a) => !hasBlock(argValue(a)))
+        e.args.every((a, i) => i === e.args.length - 1 || !blockArg(a))
       ) {
-        const prefix = `${head}${e.args.slice(0, -1).map(flatArg).join(', ')}, `;
-        const open = `${closureParams(last.params)} {`;
-        if (col + prefix.length + open.length <= WIDTH)
-          return `${prefix}${layout(last, indent, col + prefix.length, tail + 1)})`;
-        if (last.params?.length && col + prefix.length + 1 <= WIDTH) {
-          const params = `(\n${last.params.map((p) => `${pad(indent + 2)}${printParam(p)},\n`).join('')}${pad(indent)})`;
-          return `${prefix}${params} {\n${printStmts(last.body, indent + 2)}${pad(indent)}})`;
-        }
+        let prefix = head;
+        for (let i = 0; i < e.args.length - 1; i++) prefix += `${flatArg(e.args[i]!)}, `;
+        // A nonempty parameter list can split immediately after its opening parenthesis.
+        const open = last.params?.length ? '(' : '() {';
+        const start = endColumn(col, prefix);
+        if (start + open.length <= WIDTH)
+          return `${prefix}${layout(last, indent, start, tail + 1)})`;
       }
-      return `${head}\n${e.args.map((a) => `${pad(indent + 2)}${layoutArg(a, indent + 2)},\n`).join('')}${pad(indent)})`;
+      return `${head}\n${splitItems(e.args, indent + 2)}${pad(indent)})`;
     }
     case 'record':
-      return `(\n${e.items.map((x) => `${pad(indent + 2)}${layout(x, indent + 2, indent + 2, 1)},\n`).join('')}${pad(indent)})`;
+      return `(\n${splitItems(e.items, indent + 2)}${pad(indent)})`;
     case 'list': {
       const head = listHead(e);
       if (!e.items.length) return `${head}]`;
-      return `${head}\n${e.items.map((x) => `${pad(indent + 2)}${layout(x, indent + 2, indent + 2, 1)},\n`).join('')}${pad(indent)}]`;
+      return `${head}\n${splitItems(e.items, indent + 2)}${pad(indent)}]`;
     }
     case 'closure': {
-      const params = closureParams(e.params);
-      if (Array.isArray(e.body) && e.params?.length && col + params.length + 2 > WIDTH) {
-        const tall = `(\n${e.params.map((p) => `${pad(indent + 2)}${printParam(p)},\n`).join('')}${pad(indent)})`;
-        return `${tall} {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`;
-      }
-      return Array.isArray(e.body)
-        ? `${params} {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`
-        : `${params} =>${arrowBody(e.body, indent, col + params.length + 4, tail)}`;
+      let params = closureParams(e.params);
+      if (!Array.isArray(e.body))
+        return `${params} =>${assigned(e.body, indent, col + params.length + 4, tail, true)}`;
+      if (e.params?.length && col + params.length + 2 > WIDTH)
+        params = `(\n${e.params.map((p) => `${pad(indent + 2)}${printParam(p)},\n`).join('')}${pad(indent)})`;
+      return `${params} {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`;
     }
     case 'arrow':
-      return `() =>${arrowBody(e.value, indent, col + 6, tail)}`;
+      return `() =>${assigned(e.value, indent, col + 6, tail, true)}`;
     case 'cond':
       return splitCond(e, indent, col, tail);
     case 'binary': {
       if (e.op === '=') {
-        const left = flat(e.left);
-        return `${left} =${assigned(e.right, indent, col + left.length + 3, tail)}`;
+        const left = layout(e.left, indent, col, 2);
+        return `${left} =${assigned(e.right, indent, endColumn(col, left) + 3, tail)}`;
       }
       // Split every operator of the chain at this precedence; the operator ends its line.
-      const ops: Expr[] = [];
-      const collect = (x: Expr) => {
-        const c = children(x);
-        if (c.kind === 'binary' && c.op !== '=' && PREC[c.op] === PREC[e.op]) {
-          collect(c.left);
-          ops.push({ kind: 'name', name: c.op });
-          ops.push(c.right);
-        } else ops.push(x);
-      };
-      collect(e);
       const inner = indent + 4;
       const lines: string[] = [];
-      for (let i = 0; i < ops.length; i += 2) {
-        const last = i + 1 >= ops.length;
-        const op = last ? '' : ` ${(ops[i + 1] as { name: string }).name}`;
-        const start = i === 0 ? col : inner;
-        const body = layout(ops[i]!, inner, start, last ? tail : op.length);
-        lines.push(`${i === 0 ? '' : pad(inner)}${body}${op}`);
-      }
+      const emit = (x: Expr, following?: BinaryOp) => {
+        const c = children(x);
+        if (c.kind === 'binary' && c.op !== '=' && PREC[c.op] === PREC[e.op]) {
+          emit(c.left, c.op);
+          x = c.right;
+        }
+        const first = lines.length === 0;
+        const op = following ? ` ${following}` : '';
+        const body = layout(x, inner, first ? col : inner, following ? op.length : tail);
+        lines.push(`${first ? '' : pad(inner)}${body}${op}`);
+      };
+      emit(e);
       return lines.join('\n');
     }
     case 'throw':
@@ -466,17 +483,21 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
         (section, i) =>
           `\n${pad(indent + 2)}..${layout(section, indent + 2, indent + 4, i === e.sections.length - 1 ? tail : 0)}`
       );
-      return `${flat(e.on)}${lines.join('')}`;
+      return `${layout(e.on, indent, col, 0)}${lines.join('')}`;
     }
     case 'spread':
       return `...${layout(e.expr, indent, col + 3, tail)}`;
     case 'ifItem': {
       // The condition shares its last line with the start of the item.
       const item = (from: number) => layout(e.item, indent, from + 2, tail);
-      const start = item(col + 4 + flat(e.cond).length).split('\n', 1)[0]!;
-      const cond = layout(e.cond, indent, col + 4, start.length + 2);
-      const line = cond.lastIndexOf('\n');
-      return `if (${cond}) ${item(line < 0 ? col + 4 + cond.length : cond.length - line - 1)}`;
+      const test = flat(e.cond);
+      const initial = col + 4 + test.length;
+      const preview = item(initial);
+      const end = preview.indexOf('\n');
+      const width = end < 0 ? preview.length : end;
+      const cond = layout(e.cond, indent, col + 4, width + 2, test);
+      const from = endColumn(col + 4, cond);
+      return `if (${cond}) ${from === initial ? preview : item(from)}`;
     }
     case 'switchExpr': {
       const arms = e.cases.map((c) => {
@@ -486,7 +507,7 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
       if (e.fallback) {
         arms.push(`${pad(indent + 2)}_ => ${layout(e.fallback, indent + 2, indent + 7, 1)},`);
       }
-      return `switch (${flat(e.subject)}) {\n${arms.join('\n')}\n${pad(indent)}}`;
+      return `switch (${layout(e.subject, indent, col + 8, 3)}) {\n${arms.join('\n')}\n${pad(indent)}}`;
     }
     default:
       return text;
@@ -518,7 +539,7 @@ function hasBlock(e: Expr): boolean {
     case 'closure':
       return Array.isArray(e.body) ? e.body.length > 0 : hasBlock(e.body);
     case 'call':
-      return e.args.some((a) => hasBlock(argValue(a)));
+      return hasBlock(e.fn) || e.args.some(blockArg);
     case 'cond':
       return (
         e.then.kind === 'cond' || e.else.kind === 'cond' || [e.test, e.then, e.else].some(hasBlock)
@@ -544,12 +565,19 @@ function hasBlock(e: Expr): boolean {
       return hasBlock(e.on);
     // Several sections never share a line.
     case 'cascade':
-      return e.sections.length > 1;
+      return e.sections.length > 1 || hasBlock(e.on) || e.sections.some(hasBlock);
     case 'switchExpr':
       return true;
     default:
       return false;
   }
+}
+
+function splitItems(items: readonly Arg[], indent: number): string {
+  const padding = pad(indent);
+  let lines = '';
+  for (const item of items) lines += `${padding}${layoutArg(item, indent)},\n`;
+  return lines;
 }
 
 function layoutArg(a: Arg, indent: number): string {
@@ -568,12 +596,17 @@ function exprLine(prefix: string, e: Expr, suffix: string, indent: number): stri
 
 /** The value of `name = value` from column `col`: an operator chain or a leaf that does not
  * fit moves to its own lines; a call with arguments or a conditional stays after the `=`. */
-function assigned(e: Expr, indent: number, col: number, tail: number): string {
+function assigned(e: Expr, indent: number, col: number, tail: number, afterArrow = false): string {
   const text = flat(e);
   if (fits(col, text, tail) && !hasBlock(e)) return ` ${text}`;
+  // After `=>` a call that fits on the next line moves there whole.
+  if (afterArrow && e.kind === 'call' && fits(indent + 4, text, tail) && !hasBlock(e))
+    return `\n${pad(indent + 4)}${text}`;
   // A call with arguments keeps its head after `=`, splitting the arguments when needed,
   // provided the call head itself still fits within the line width.
   if (
+    (e.kind === 'call' && hasBlock(e.fn)) ||
+    (e.kind === 'member' && hasBlock(e.on)) ||
     (e.kind === 'call' &&
       e.args.length > 0 &&
       col + (e.const ? 6 : 0) + callHead(e).length + 1 <= WIDTH) ||
@@ -584,22 +617,14 @@ function assigned(e: Expr, indent: number, col: number, tail: number): string {
     (e.kind === 'cond' && !layout(e.test, indent + 4, col, 0).includes('\n')) ||
     /^(list|closure|record|cascade)$/.test(e.kind)
   )
-    return ` ${layout(e, indent, col, tail)}`;
+    return ` ${layout(e, indent, col, tail, text)}`;
   const split =
     e.kind === 'member' || (e.kind === 'call' && !e.args.length)
       ? chain(e, indent, tail)
       : undefined;
   if (split && col + split.indexOf('\n') <= WIDTH) return ` ${split}`;
   const next = e.kind === 'call' ? indent + 4 : indent;
-  return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail)}`;
-}
-
-/** The body after `=>`: unlike after `=`, a call that fits on the next line moves there whole. */
-function arrowBody(e: Expr, indent: number, col: number, tail: number): string {
-  const text = flat(e);
-  return e.kind === 'call' && !hasBlock(e) && !fits(col, text, tail) && fits(indent + 4, text, tail)
-    ? `\n${pad(indent + 4)}${text}`
-    : assigned(e, indent, col, tail);
+  return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail, text)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -776,8 +801,8 @@ function printMember(m: Member, indent: number): string {
           ((body.kind === 'call' || body.kind === 'list') &&
             !(fits(indent + 4, one, 1) && !hasBlock(body)))
         )
-          return `${annot}${sig} => ${layout(body, indent, col, 1)};\n`;
-        return `${annot}${sig} =>\n${pad(indent + 4)}${layout(body, indent, indent + 4, 1)};\n`;
+          return `${annot}${sig} => ${layout(body, indent, col, 1, one)};\n`;
+        return `${annot}${sig} =>\n${pad(indent + 4)}${layout(body, indent, indent + 4, 1, one)};\n`;
       }
       const stmts = printStmts(m.body as Stmt[], indent + 2);
       return `${annot}${sig} {${stmts && `\n${stmts}${p}`}}\n`;

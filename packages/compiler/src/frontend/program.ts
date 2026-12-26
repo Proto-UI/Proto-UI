@@ -11,10 +11,12 @@ import {
   AUTHORING_DECLARATIONS,
   canonicalJson,
   isCanonicalTsPath,
+  isRuntimeImplementationPath,
   normalizeTsPath,
   PRELUDE_PATH,
   ProtoProjectError,
   sha256,
+  trustedRuntimeSources,
   type FileSnapshot,
   type ProgramRecord,
   type ProtoMissingSource,
@@ -67,6 +69,11 @@ const sharedDeclarations = new Map<string, ts.SourceFile>();
 const MAX_SHARED_SOURCE_FILES = 256;
 const sharedSourceFiles = new Map<string, ts.SourceFile>();
 
+// TypeScript 5.9 forwards this field to the host and writes it onto the returned tree.
+type SourceFileOptions = ts.CreateSourceFileOptions & {
+  readonly packageJsonScope?: { readonly packageDirectory: string };
+};
+
 /**
  * One parsed and bound file for every Program that reads the same declaration text under the
  * same parse and bind options, as TypeScript's document registry shares them. A checker keeps
@@ -75,19 +82,29 @@ const sharedSourceFiles = new Map<string, ts.SourceFile>();
  * cap.
  */
 function sharedSourceFile(
-  cache: Map<string, ts.SourceFile>,
-  cap: number,
   fileName: string,
   { sha256: digest, text }: FileSnapshot,
-  options: ts.CompilerOptions,
-  parse: ts.ScriptTarget | ts.CreateSourceFileOptions
+  trustedRuntime: boolean,
+  settingsKey: string,
+  parse: ts.ScriptTarget | SourceFileOptions,
+  { cwd, files }: ProgramRecord
 ): ts.SourceFile {
+  // An omitted type and an explicit commonjs share the implied format but differ for emit
+  // and diagnostics. Use only the package snapshot already read by this Program.
+  const scope = typeof parse === 'object' ? parse.packageJsonScope : undefined;
+  const packageJson = scope && path.resolve(cwd, scope.packageDirectory, 'package.json');
+  const prelude = isPreludeDeclaration(fileName),
+    cache = prelude ? sharedDeclarations : sharedSourceFiles,
+    cap = prelude ? MAX_SHARED_DECLARATIONS : MAX_SHARED_SOURCE_FILES;
   const key = [
     fileName,
     digest,
+    // A link may move between runtime and authored sources with byte-identical text.
+    trustedRuntime,
     typeof parse === 'object' ? parse.impliedNodeFormat : undefined,
-    // The base of `paths` follows the project and only decides module resolution.
-    sourceFileOptionsKey({ ...options, pathsBasePath: undefined }),
+    packageJson,
+    packageJson && files.get(packageJson)?.sha256,
+    settingsKey,
   ].join('\0');
   const file = cache.get(key) ?? ts.createSourceFile(fileName, text, parse, true);
   cache.delete(key);
@@ -96,27 +113,9 @@ function sharedSourceFile(
   return file;
 }
 
-function sharedDeclaration(
-  fileName: string,
-  snapshot: FileSnapshot,
-  options: ts.CompilerOptions,
-  parse: ts.ScriptTarget | ts.CreateSourceFileOptions
-): ts.SourceFile {
-  return sharedSourceFile(
-    sharedDeclarations,
-    MAX_SHARED_DECLARATIONS,
-    fileName,
-    snapshot,
-    options,
-    parse
-  );
-}
-
 export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   const cwd = path.resolve(input.currentDirectory ?? process.cwd());
-  // createProtoProgram is synchronous, so kernel existence answers hold for this whole call.
-  // recordProbe still runs on every callback in identical order; only duplicate syscalls are
-  // skipped, and these Maps are cleared before returning so the host retains none of them.
+  // Path and filesystem answers are scoped to this synchronous Program construction.
   const absCache = new Map<string, string>();
   const abs = (file: string): string => {
     const cached = absCache.get(file);
@@ -133,6 +132,18 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     fileExistsCache.set(absPath, exists);
     return exists;
   };
+  // Editor overrides, TypeScript package resolution and source trust must follow a link
+  // to the same target during construction. A later Program resolves it afresh.
+  const realpaths = new Map<string, string>();
+  const realpath = (file: string): string => {
+    const cached = realpaths.get(file);
+    if (cached !== undefined) return cached;
+    const resolved = ts.sys.realpath?.(file) ?? file;
+    realpaths.set(file, resolved);
+    return resolved;
+  };
+  const fileIdentity = (file: string) =>
+    fileExistsOnDisk(file) ? path.resolve(realpath(file)) : file;
   const directoryExistsCache = new Map<string, boolean>();
   const directoryExistsOnDisk = (absDir: string): boolean => {
     const cached = directoryExistsCache.get(absDir);
@@ -141,13 +152,27 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     directoryExistsCache.set(absDir, exists);
     return exists;
   };
-  const roots = [...new Set(input.rootNames.map(abs))];
+  // The closure identifies a set of roots. Give TypeScript that same canonical order
+  // before it merges declarations and orders overloads from different files.
+  const roots = [...new Set(input.rootNames.map(abs))].sort();
   const overrides = new Map<string, string>();
+  const virtualDirectories = new Set<string>();
   for (const [key, text] of Object.entries(input.sourceOverrides ?? {})) {
     if (!path.isAbsolute(key)) throw new TypeError('sourceOverrides keys must be absolute paths.');
-    overrides.set(abs(key), text);
+    // TypeScript probes a linked package by its lexical name, then loads its real path.
+    // Keep one editor snapshot for both names. Unsaved files retain their lexical identity.
+    const file = abs(key),
+      identity = fileIdentity(file),
+      previous = overrides.get(identity);
+    if (previous !== undefined && previous !== text)
+      throw new TypeError(`Conflicting sourceOverrides for ${identity}.`);
+    overrides.set(identity, text);
+    // Each lexical ancestor is added once. Only actual lookups become closure probes.
+    for (let dir = path.dirname(file); !virtualDirectories.has(dir); dir = path.dirname(dir))
+      virtualDirectories.add(dir);
   }
-  if (overrides.has(abs(PRELUDE_PATH))) throw new TypeError('Prelude cannot be overridden.');
+  if (overrides.size && overrides.has(fileIdentity(abs(PRELUDE_PATH))))
+    throw new TypeError('Prelude cannot be overridden.');
 
   const files = new Map<string, FileSnapshot>(),
     missing: ProtoMissingSource[] = [],
@@ -166,21 +191,30 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     const absPath = abs(name),
       key = `${kind}\0${absPath}`,
       prev = probes.get(key);
-    if (prev && prev.exists !== exists)
+    if (!prev) probes.set(key, { path: absPath, kind, exists });
+    else if (prev.exists !== exists)
       missing.push({ path: absPath, reason: `${kind} lookup changed.` });
-    else probes.set(key, { path: absPath, kind, exists });
     return exists;
   };
-  const readSnapshot = (name: string): string | undefined => {
-    const absPath = abs(name),
-      cached = files.get(absPath);
+  // TypeScript can load only the physical target of a successful package lookup. Keep
+  // the association on the lexical probe, even when the two paths currently agree.
+  const probeRealpath = (file: string): string => {
+    const target = realpath(file);
+    const probe = probes.get(`file\0${abs(file)}`);
+    if (probe?.exists) probe.resolvedPath = abs(target);
+    return target;
+  };
+  const readSnapshot = (absPath: string, identity?: string): string | undefined => {
+    const cached = files.get(absPath);
     if (cached) return cached.text;
     if (failed.has(absPath)) return undefined;
     try {
-      const override = overrides.get(absPath);
+      // Use the same target for trust, editor overrides and the bytes of this snapshot.
+      const target = identity ?? fileIdentity(absPath);
+      const override = overrides.get(target);
       if (override !== undefined && !override.isWellFormed())
         throw new Error('Unpaired surrogate.');
-      const bytes = override === undefined ? readFileSync(absPath) : Buffer.from(override, 'utf8');
+      const bytes = override === undefined ? readFileSync(target) : Buffer.from(override, 'utf8');
       const encoding: FileSnapshot['encoding'] =
         bytes[0] === 0xff && bytes[1] === 0xfe
           ? 'utf-16le'
@@ -210,20 +244,22 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     getCurrentDirectory(): string;
   } = {
     ...ts.sys,
+    realpath: probeRealpath,
     useCaseSensitiveFileNames: ts.sys.useCaseSensitiveFileNames,
     getCurrentDirectory: () => cwd,
-    readFile: readSnapshot,
+    readFile: (name) => readSnapshot(abs(name)),
     readDirectory: () => [],
     fileExists: (name) => {
       const absPath = abs(name);
       return recordProbe('file', name, overrides.has(absPath) || fileExistsOnDisk(absPath));
     },
     directoryExists: (dir) => {
-      const absDir = abs(dir),
-        prefix = absDir.endsWith(path.sep) ? absDir : `${absDir}${path.sep}`;
-      for (const key of overrides.keys())
-        if (key.startsWith(prefix)) return recordProbe('directory', absDir, true);
-      return recordProbe('directory', absDir, directoryExistsOnDisk(absDir));
+      const absDir = abs(dir);
+      return recordProbe(
+        'directory',
+        absDir,
+        virtualDirectories.has(absDir) || directoryExistsOnDisk(absDir)
+      );
     },
   };
 
@@ -297,26 +333,14 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   if (options.baseUrl) options.baseUrl = abs(options.baseUrl);
   options = JSON.parse(canonicalJson(options)) as ts.CompilerOptions;
 
+  // Parse settings are common to all files. pathsBasePath affects resolution alone.
+  const settingsKey = sourceFileOptionsKey({ ...options, pathsBasePath: undefined });
   const stdlibDir = path.resolve(path.dirname(ts.getDefaultLibFilePath(options)));
-  const realpathCache = new Map<string, string>(),
-    ambientCache = new Map<string, boolean>();
-  const isAmbient = (file: string): boolean => {
-    const absPath = abs(file);
-    const cached = ambientCache.get(absPath);
-    if (cached !== undefined) return cached;
-    let realPath = realpathCache.get(absPath);
-    if (realPath === undefined) {
-      realPath = fileExistsOnDisk(absPath) ? (ts.sys.realpath?.(absPath) ?? absPath) : absPath;
-      realpathCache.set(absPath, realPath);
-    }
-    const real = path.resolve(realPath);
-    const ambient =
-      (path.dirname(real) === stdlibDir && /^lib(?:\..*)?\.d\.ts$/.test(path.basename(real))) ||
-      (real.includes(`${path.sep}node_modules${path.sep}`) &&
-        real.includes(`${path.sep}@types${path.sep}`));
-    ambientCache.set(absPath, ambient);
-    return ambient;
-  };
+  const runtimePaths: string[] = [];
+  const isAmbient = (real: string): boolean =>
+    (path.dirname(real) === stdlibDir && /^lib(?:\..*)?\.d\.ts$/.test(path.basename(real))) ||
+    (real.includes(`${path.sep}node_modules${path.sep}`) &&
+      real.includes(`${path.sep}@types${path.sep}`));
   const record: ProgramRecord = {
     cwd,
     roots,
@@ -332,6 +356,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   Object.assign(host, {
     getCurrentDirectory: parseHost.getCurrentDirectory,
     getDefaultLibFileName: () => PRELUDE_PATH,
+    realpath: probeRealpath,
     fileExists: parseHost.fileExists,
     directoryExists: parseHost.directoryExists,
     readFile: parseHost.readFile,
@@ -340,27 +365,29 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     },
   });
   host.getSourceFile = (name, languageVersion, onError) => {
-    if (isAmbient(name)) {
-      missing.push({ path: abs(name), reason: 'Ambient declaration disallowed.' });
+    const absPath = abs(name),
+      real = fileIdentity(absPath);
+    if (isAmbient(real)) {
+      missing.push({ path: absPath, reason: 'Ambient declaration disallowed.' });
       return undefined;
     }
-    const text = readSnapshot(name);
-    if (text === undefined) {
+    if (readSnapshot(absPath, real) === undefined) {
       onError?.(`Cannot read ${name}`);
       return undefined;
     }
-    const absPath = abs(name),
-      fileName = normalizeTsPath(absPath),
-      sourceFile = isPreludeDeclaration(fileName)
-        ? sharedDeclaration(fileName, files.get(absPath)!, options, languageVersion)
-        : sharedSourceFile(
-            sharedSourceFiles,
-            MAX_SHARED_SOURCE_FILES,
-            fileName,
-            files.get(absPath)!,
-            options,
-            languageVersion
-          );
+    const snapshot = files.get(absPath)!,
+      trustedRuntime = isRuntimeImplementationPath(real);
+    if (trustedRuntime) runtimePaths.push(absPath);
+    if (real !== absPath && trustedRuntime !== isRuntimeImplementationPath(absPath))
+      snapshot.trustedRuntime = trustedRuntime;
+    const sourceFile = sharedSourceFile(
+      normalizeTsPath(absPath),
+      snapshot,
+      trustedRuntime,
+      settingsKey,
+      languageVersion,
+      record
+    );
     for (const ref of sourceFile.referencedFiles) {
       const target = normalizeTsPath(path.resolve(path.dirname(absPath), ref.fileName)),
         exists = host.fileExists(target);
@@ -389,21 +416,39 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     }
     return sourceFile;
   };
-  host.resolveModuleNameLiterals = (literals, fromFile, redirected, opts, sourceFile) =>
-    literals.map((literal) => {
+  // TypeScript resolves siblings from their lexical directory. Keep misses too, but never
+  // reuse an ancestor's search across directories or erase the per-importer edge and span.
+  const resolutionsByDirectory = new Map<
+    string,
+    Map<string, ts.ResolvedModuleWithFailedLookupLocations>
+  >();
+  host.resolveModuleNameLiterals = (literals, fromFile, redirected, opts, sourceFile) => {
+    const from = abs(fromFile),
+      directory = path.dirname(fromFile);
+    let cache = resolutionsByDirectory.get(directory);
+    if (!cache || redirected) {
+      cache = new Map();
+      if (!redirected) resolutionsByDirectory.set(directory, cache);
+    }
+    return literals.map((literal) => {
       const mode = ts.getModeForUsageLocation(sourceFile, literal, opts);
-      const result = ts.resolveModuleName(
-        literal.text,
-        fromFile,
-        opts,
-        host,
-        undefined,
-        redirected,
-        mode
-      );
+      const key = `${mode ?? ''}:${literal.text}`;
+      let result = cache.get(key);
+      if (!result) {
+        result = ts.resolveModuleName(
+          literal.text,
+          fromFile,
+          opts,
+          host,
+          undefined,
+          redirected,
+          mode
+        );
+        cache.set(key, result);
+      }
       const resolved = result.resolvedModule;
       record.resolutions.push({
-        from: abs(fromFile),
+        from,
         specifier: literal.text,
         resolutionMode:
           mode === ts.ModuleKind.ESNext
@@ -415,18 +460,19 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       });
       if (!resolved) {
         recordMissingLoc(
-          abs(fromFile),
+          from,
           literal.text,
           locationOf(sourceFile, literal.getStart(sourceFile), literal.getWidth(sourceFile))
         );
         missing.push({
-          from: abs(fromFile),
+          from,
           specifier: literal.text,
           reason: 'Unresolved module.',
         });
       }
       return result;
     });
+  };
   host.resolveTypeReferenceDirectives = (names, fromFile) =>
     names.map((entry) => {
       missing.push({
@@ -443,11 +489,17 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   const program = ts.createProgram({ rootNames: [PRELUDE_PATH, ...roots], options, host });
   for (const root of roots)
     if (!program.getSourceFile(root)) missing.push({ path: root, reason: 'Root missing.' });
+  // TypeScript can replace a host tree with a package redirect. Bind the final identity.
+  for (const fileName of runtimePaths) {
+    const file = program.getSourceFile(fileName);
+    if (file) trustedRuntimeSources.add(file);
+  }
+  runtimePaths.length = 0;
   programRecords.set(program, record);
   absCache.clear();
   fileExistsCache.clear();
+  realpaths.clear();
   directoryExistsCache.clear();
-  realpathCache.clear();
-  ambientCache.clear();
+  resolutionsByDirectory.clear();
   return program;
 }

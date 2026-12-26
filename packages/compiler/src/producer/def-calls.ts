@@ -659,15 +659,14 @@ function defContext(
       [{ name: 'value', type: key.binding.type, source }],
       source
     );
-    const optType = host.internType(`tag:kind:none=${nonePayload}|some=${somePayload}`, () => ({
-      kind: 'tagged',
-      discriminant: 'kind',
-      cases: [
+    const optType = host.internTagged(
+      'kind',
+      [
         { tag: 'none', payload: nonePayload, source },
         { tag: 'some', payload: somePayload, source },
       ],
-      source,
-    }));
+      source
+    );
     comp.consumes.push({
       key: key.binding.id,
       binding: { id, name: key.debugName, type: optType, source },
@@ -860,7 +859,7 @@ function defAnatomy(
   if (fn) {
     fnId = comp.nextId(`sub_${role}`);
     host.lowerFn(comp, fnId, `sub_${role}`, 'action', fn, 'unit', {
-      argTypes: [host.internParts(fam.id, role, site)],
+      argTypes: [host.internPart('parts', fam.id, role, site)],
     });
   } else {
     const ah = host.asHandle(a[2]);

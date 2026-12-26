@@ -13,6 +13,99 @@ import {
 } from './ir.ts';
 import { reject } from './targets/validate.ts';
 
+const bodyDeclarations = [
+  'source',
+  'id',
+  'name',
+  'props',
+  'consumes',
+  'provides',
+  'fields',
+  'signals',
+  'controlled',
+  'domains',
+  'capabilities',
+  'behaviors',
+  'tasks',
+  'created',
+  'unmounted',
+  'observers',
+  'connections',
+  'projections',
+  'actions',
+  'view',
+] as const;
+const moduleDeclarations = [
+  ...bodyDeclarations,
+  'version',
+  'families',
+  'types',
+  'keys',
+  'externs',
+  'components',
+] as const;
+const capabilityDeclarations = [
+  'source',
+  'kind',
+  'inputs',
+  'callback',
+  'mode',
+  'policies',
+  'meta',
+] as const;
+const focusCommands = ['command', 'blurCommand'] as const;
+
+/** Copy only validated declarations a spread would omit. Never assign through the prototype. */
+function forSpread<T extends object>(owner: T, keys: readonly (keyof T)[]): T {
+  let result = owner;
+  for (const key of keys) {
+    if (Object.prototype.propertyIsEnumerable.call(owner, key) || !(key in owner)) continue;
+    if (result === owner) result = { ...owner };
+    Object.defineProperty(result, key, {
+      value: owner[key],
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  }
+  return result;
+}
+
+function prepareList<T>(items: readonly T[], prepare: (item: T) => T): readonly T[] {
+  let changed: T[] | undefined;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]!;
+    const prepared = prepare(item);
+    if (prepared !== item) (changed ??= items.slice())[i] = prepared;
+  }
+  return changed ?? items;
+}
+
+const prepareCapability = (use: CapabilityUse) => forSpread(use, capabilityDeclarations);
+
+function prepareBody<T extends ComponentBody>(body: T, keys: readonly (keyof T)[]): T {
+  let result = forSpread(body, keys);
+  const capabilities = prepareList(result.capabilities, prepareCapability);
+  if (capabilities !== result.capabilities) {
+    if (result === body) result = { ...body };
+    result.capabilities = capabilities;
+  }
+  return result;
+}
+
+const prepareChild = (body: ComponentBody) => prepareBody(body, bodyDeclarations);
+
+/** Preserve declarations before even the first target-specific capability rewrite. */
+export function materializeBodyDeclarations(ir: ComponentIR): ComponentIR {
+  let result = prepareBody(ir, moduleDeclarations);
+  const components = prepareList(result.components, prepareChild);
+  if (components !== result.components) {
+    if (result === ir) result = { ...ir };
+    result.components = components;
+  }
+  return result;
+}
+
 /** Binding identity survives lowering; generated implementation IDs cannot shadow authored IDs. */
 function allocateNames(body: ComponentBody): (base: string) => string {
   const ids = new Set<string>();
@@ -45,7 +138,8 @@ function allocateNames(body: ComponentBody): (base: string) => string {
   };
 }
 
-function lowerBody(body: ComponentBody): ComponentBody {
+function lowerBody<T extends ComponentBody>(body: T): Omit<T, 'domains'> {
+  if (!('domains' in body)) return body;
   const { domains, ...rest } = body;
   if (!domains?.length) return rest;
   // Domain defaults are constant. Install them before authored initializers that may read them.
@@ -58,7 +152,12 @@ function lowerBody(body: ComponentBody): ComponentBody {
     const init = allocate(`${binding.id}:initialize`);
     fields.push({ kind: 'state', binding, init });
     behaviors.push({
-      binding: { ...binding, id: init, name: `initialize_${binding.name}` },
+      binding: {
+        id: init,
+        name: `initialize_${binding.name}`,
+        type: binding.type,
+        source: binding.source,
+      },
       phase: 'init',
       params: [],
       dependencies: [],
@@ -73,9 +172,10 @@ function lowerBody(body: ComponentBody): ComponentBody {
   ): string => {
     const id = allocate(`domain:${kind}:publish`);
     const params = bindings.map((binding, index) => ({
-      ...binding,
       id: allocate(`${id}:value:${index}`),
       name: `value${index}`,
+      type: binding.type,
+      source: binding.source,
     }));
     behaviors.push({
       binding: {
@@ -101,14 +201,15 @@ function lowerBody(body: ComponentBody): ComponentBody {
     const index = capabilities.findIndex((cap) => cap.kind === domain.kind);
     if (index < 0)
       reject('ir-shape', domain.source, `Domain ${domain.kind} requires its capability.`);
-    const cap = capabilities[index]!;
+    const cap = prepareCapability(capabilities[index]!);
     if (domain.kind === 'focus') {
       const bindings = [domain.focused, domain.focusVisible];
       bindings.forEach((binding) => addState(binding, { kind: 'bool', value: false }));
       const focus = cap as CapabilityUse<'focus'>;
+      const meta = focus.meta && forSpread(focus.meta, focusCommands);
       capabilities[index] = {
         ...focus,
-        meta: { ...focus.meta, publish: publisher('focus', bindings, domain.source) },
+        meta: { ...meta, publish: publisher('focus', bindings, domain.source) },
       };
     } else {
       const bindings = domain.entries.map((entry) => entry.binding);
@@ -129,6 +230,11 @@ function lowerBody(body: ComponentBody): ComponentBody {
 
 /** Shared by all targets, before helper expansion and segment realization. */
 export function lowerDomains(ir: ComponentIR): ComponentIR {
-  const { domains: _domains, ...module } = ir;
-  return { ...module, ...lowerBody(ir), components: ir.components.map(lowerBody) };
+  if (!('domains' in ir) && !ir.components.some((body) => 'domains' in body)) return ir;
+  return {
+    ...lowerBody(forSpread(ir, moduleDeclarations)),
+    components: ir.components.map((body) =>
+      'domains' in body ? lowerBody(forSpread(body, bodyDeclarations)) : body
+    ),
+  };
 }

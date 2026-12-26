@@ -337,7 +337,7 @@ function lowerAnatomyOrderCall(
       'anatomy',
       'partsOf',
       [env.text(fam.id), env.text(role)],
-      host.internParts(fam.id, role, expr)
+      host.internPart('parts', fam.id, role, expr)
     );
   }
   if (method === 'indexOfSelf' || method === 'idOfSelf')
@@ -422,12 +422,7 @@ function lowerPartsMethodCall(
       'anatomy',
       'at',
       [base.expr, idx.expr],
-      host.internType(`part:${dt.family}:${dt.role}`, () => ({
-        kind: 'part',
-        family: dt.family,
-        role: dt.role,
-        source: host.spanOf(expr),
-      }))
+      host.internPart('part', dt.family, dt.role, expr)
     );
   }
   if (method === 'indexOfId') {
