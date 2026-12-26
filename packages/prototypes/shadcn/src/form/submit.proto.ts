@@ -1,14 +1,14 @@
-import { definePrototype } from '@proto.ui/core';
-import { asFormSubmit, type FormActionExposes } from '@proto.ui/prototypes-base/form';
-import type { ShadcnFormActionProps } from './types';
-import { setupFormActionVisual } from './action-visual';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asFormSubmit } from '@proto.ui/prototypes-base/form/submit/proto';
+import { setupFormActionVisual04 } from './action-visual';
 
-export default definePrototype<ShadcnFormActionProps, FormActionExposes>({
+const formSubmit = definePrototype({
   name: 'shadcn-form-submit',
-  modules: asFormSubmit.modules,
   setup(def) {
     const inherited = asFormSubmit();
-    setupFormActionVisual(def, inherited.stateHandles!, 'submit');
-    return inherited.render;
+    setupFormActionVisual04(def, inherited, 'submit');
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default formSubmit;

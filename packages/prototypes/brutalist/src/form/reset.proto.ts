@@ -1,9 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asFormReset,
-  type FormActionExposes,
-  type FormActionProps,
-} from '@proto.ui/prototypes-base/form';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asFormReset } from '@proto.ui/prototypes-base/form/reset/proto';
 import {
   BRUTALIST_STRUCTURE_TOKENS,
   BRUTALIST_HOVER_LIFT_TOKENS,
@@ -16,46 +12,46 @@ import {
 
 // Passive brutalist Button paint; Base Form remains the sole action owner.
 // Keep rules in the owning setup so source lowering can resolve the actual borrowed states.
-export default definePrototype<FormActionProps, FormActionExposes>({
+const formReset = definePrototype({
   name: 'brutalist-form-reset',
-  modules: asFormReset.modules,
   setup(def) {
-    const inherited = asFormReset();
-    const state = inherited.stateHandles!;
-    def.feedback.style.use(
-      tw(
+    const { disabled, hovered, pressed, focusVisible } = asFormReset();
+    def.rule({
+      when: () => true,
+      style: tw(
         'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap select-none cursor-pointer font-sans font-medium h-10 px-4 text-sm'
-      )
-    );
-    def.feedback.style.use(tw(BRUTALIST_STRUCTURE_TOKENS));
-    def.feedback.style.use(tw('bg-secondary-background text-foreground'));
+      ),
+    });
+    def.rule({ when: () => true, style: tw(BRUTALIST_STRUCTURE_TOKENS) });
+    def.rule({ when: () => true, style: tw('bg-secondary-background text-foreground') });
     // P-BRUTALIST-FORM-ACTION-MOTION: paint timing only; Base owns action.
+    const motion = def.meta.preference('preference.reducedMotion');
     def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('no-preference'),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_ACTION_MOTION_TOKENS)),
+      when: (read) => read.get(motion) === 'no-preference',
+      style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
     });
     def.rule({
-      when: (w) => w.not(w.meta('preference.reducedMotion').eq('no-preference')),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      when: (read) => read.get(motion) !== 'no-preference',
+      style: tw('transition-none'),
     });
     def.rule({
-      when: (w) => w.state(state.hovered).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+      when: (read) => read.get(hovered) === true,
+      style: tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
     });
     def.rule({
-      when: (w) => w.state(state.pressed).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+      when: (read) => read.get(pressed) === true,
+      style: tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
     });
     def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
+      when: (read) => read.get(focusVisible) === true,
+      style: tw(BRUTALIST_FOCUS_TOKENS),
     });
     def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS)),
+      when: (read) => read.get(disabled) === true,
+      style: tw(BRUTALIST_DISABLED_TOKENS),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default formReset;

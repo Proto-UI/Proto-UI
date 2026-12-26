@@ -204,6 +204,12 @@
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
       ],
+      "@proto.ui/prototypes-base/form/reset/proto": [
+        "packages/prototypes/base/src/form/reset.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/form/submit/proto": [
+        "packages/prototypes/base/src/form/submit.proto.ts"
+      ],
       "@proto.ui/prototypes-base/radio-group/indicator/proto": [
         "packages/prototypes/base/src/radio-group/indicator.proto.ts"
       ],

@@ -1,14 +1,14 @@
-import { definePrototype } from '@proto.ui/core';
-import { asFormReset, type FormActionExposes } from '@proto.ui/prototypes-base/form';
-import type { ShadcnFormActionProps } from './types';
-import { setupFormActionVisual } from './action-visual';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asFormReset } from '@proto.ui/prototypes-base/form/reset/proto';
+import { setupFormActionVisual04 } from './action-visual';
 
-export default definePrototype<ShadcnFormActionProps, FormActionExposes>({
+const formReset = definePrototype({
   name: 'shadcn-form-reset',
-  modules: asFormReset.modules,
   setup(def) {
     const inherited = asFormReset();
-    setupFormActionVisual(def, inherited.stateHandles!, 'reset');
-    return inherited.render;
+    setupFormActionVisual04(def, inherited, 'reset');
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default formReset;

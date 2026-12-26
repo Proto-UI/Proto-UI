@@ -1,18 +1,14 @@
-import { definePrototype } from '@proto.ui/core';
-import { asFormReset, type FormActionExposes } from '@proto.ui/prototypes-base/form';
-import { setupContentActionVisual } from '../content-action';
-import { FORM_ACTION_VARIANTS, type LiquidGlassFormActionProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asFormReset } from '@proto.ui/prototypes-base/form/reset/proto';
+import { FORM_ACTION_VARIANTS, setupContentActionVisual04 } from '../content-action';
 
-export default definePrototype<LiquidGlassFormActionProps, FormActionExposes>({
+const formReset = definePrototype({
   name: 'liquid-glass-form-reset',
-  modules: asFormReset.modules,
   setup(def) {
     const inherited = asFormReset();
-    def.props.define({
-      variant: { type: 'enum', options: [...FORM_ACTION_VARIANTS], empty: 'fallback' },
-    });
-    def.props.setDefaults({ variant: 'regular' });
-    setupContentActionVisual(def, inherited.stateHandles!, FORM_ACTION_VARIANTS);
-    return inherited.render;
+    setupContentActionVisual04(def, inherited, FORM_ACTION_VARIANTS, 'regular');
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default formReset;

@@ -1,6 +1,9 @@
-import { tw, type DefHandle, type State } from '@proto.ui/core';
-import { setupShadcnStyleSelection, SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope';
-import type { ShadcnFormActionProps, ShadcnFormActionSize, ShadcnFormActionVariant } from './types';
+import { tw, type Definition } from '@proto.ui/core/authoring';
+import type { FormActionHookResult } from '@proto.ui/prototypes-base/form/submit/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
+export type ShadcnFormActionVariant = 'default' | 'secondary' | 'outline' | 'destructive' | 'ghost';
+export type ShadcnFormActionSize = 'default' | 'sm' | 'lg';
 
 /** Pinned Button paint across styleProfiles; Base Form remains the sole action owner. */
 const ACTION_SURFACE: Record<`${ShadcnStyleId}-${ShadcnFormActionSize}`, string> = {
@@ -102,208 +105,183 @@ const VARIANTS: readonly ShadcnFormActionVariant[] = [
 ];
 const SIZES: readonly ShadcnFormActionSize[] = ['default', 'sm', 'lg'];
 
-export function setupFormActionVisual(
-  def: DefHandle<ShadcnFormActionProps>,
-  state: {
-    hovered: State<boolean>;
-    focusVisible: State<boolean>;
-    pressed: State<boolean>;
-    disabled: State<boolean>;
-  },
+export function setupFormActionVisual04(
+  def: Definition,
+  state: FormActionHookResult,
   action: 'submit' | 'reset'
 ) {
-  def.props.define({
+  const props = def.props.define({
     variant: {
       type: 'enum',
       options: ['default', 'secondary', 'outline', 'destructive', 'ghost'],
+      default: action === 'submit' ? 'default' : 'secondary',
       empty: 'fallback',
     },
     size: {
       type: 'enum',
       options: ['default', 'sm', 'lg'],
+      default: 'default',
       empty: 'fallback',
     },
   });
-  def.props.setDefaults({
-    variant: action === 'submit' ? 'default' : 'secondary',
-    size: 'default',
-  });
-  const style = setupShadcnStyleSelection(def, 'nova');
-  def.feedback.style.use(
-    tw(
-      'inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none cursor-pointer'
-    )
-  );
+  const style = setupShadcnStyleSelection04(def, 'nova');
+  const reducedMotion = def.meta.preference('preference.reducedMotion');
+  const colorScheme = def.meta.preference('preference.colorScheme');
   def.rule({
-    when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-    intent: (i) => i.feedback.style.use(tw('transition-none')),
+    when: () => true,
+    style: tw(
+      'inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none cursor-pointer'
+    ),
+  });
+  def.rule({
+    when: (read) => read.get(reducedMotion) === 'reduce',
+    style: tw('transition-none'),
   });
 
   // Base variant fills
   def.rule({
-    when: (w) => w.prop('variant').eq('default'),
-    intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground')),
+    when: (read) => read.get(props.variant) === 'default',
+    style: tw('bg-primary text-primary-foreground'),
   });
   def.rule({
-    when: (w) => w.prop('variant').eq('secondary'),
-    intent: (i) => i.feedback.style.use(tw('bg-secondary text-secondary-foreground')),
+    when: (read) => read.get(props.variant) === 'secondary',
+    style: tw('bg-secondary text-secondary-foreground'),
   });
   def.rule({
-    when: (w) => w.prop('variant').eq('ghost'),
-    intent: (i) => i.feedback.style.use(tw('bg-transparent text-foreground')),
+    when: (read) => read.get(props.variant) === 'ghost',
+    style: tw('bg-transparent text-foreground'),
   });
   def.rule({
-    when: (w) =>
-      w.all(w.not(w.state(style).eq('new-york-v4')), w.prop('variant').eq('destructive')),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/10 text-destructive')),
+    when: (read) => read.get(style) !== 'new-york-v4' && read.get(props.variant) === 'destructive',
+    style: tw('bg-destructive/10 text-destructive'),
   });
   def.rule({
-    when: (w) => w.all(w.state(style).eq('new-york-v4'), w.prop('variant').eq('destructive')),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive text-destructive-foreground')),
+    when: (read) => read.get(style) === 'new-york-v4' && read.get(props.variant) === 'destructive',
+    style: tw('bg-destructive text-destructive-foreground'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.meta('colorScheme').eq('dark'),
-        w.state(style).eq('new-york-v4'),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/60')),
+    when: (read) =>
+      read.get(colorScheme) === 'dark' &&
+      read.get(style) === 'new-york-v4' &&
+      read.get(props.variant) === 'destructive',
+    style: tw('bg-destructive/60'),
   });
 
   for (const profile of SHADCN_STYLE_IDS) {
     for (const size of SIZES) {
       def.rule({
-        when: (w) => w.all(w.state(style).eq(profile), w.prop('size').eq(size)),
-        intent: (i) => i.feedback.style.use(tw(ACTION_SURFACE[`${profile}-${size}`])),
+        when: (read) => read.get(style) === profile && read.get(props.size) === size,
+        style: tw(ACTION_SURFACE[`${profile}-${size}`]),
       });
     }
     def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.prop('variant').eq('outline')),
-      intent: (i) => i.feedback.style.use(tw(ACTION_OUTLINE[profile])),
+      when: (read) => read.get(style) === profile && read.get(props.variant) === 'outline',
+      style: tw(ACTION_OUTLINE[profile]),
     });
     for (const variant of VARIANTS) {
       def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.prop('variant').eq(variant),
-            w.state(state.hovered).eq(true),
-            w.state(state.disabled).eq(false)
-          ),
-        intent: (i) =>
-          i.feedback.style.use(
-            tw(
-              variant === 'default'
-                ? profile === 'new-york-v4'
-                  ? 'bg-primary/90'
-                  : 'bg-primary/80'
-                : variant === 'secondary'
+        when: (read) =>
+          read.get(style) === profile &&
+          read.get(props.variant) === variant &&
+          read.get(state.hovered) === true &&
+          read.get(state.disabled) === false,
+        style: tw(
+          variant === 'default'
+            ? profile === 'new-york-v4'
+              ? 'bg-primary/90'
+              : 'bg-primary/80'
+            : variant === 'secondary'
+              ? profile === 'new-york-v4'
+                ? 'bg-secondary/80'
+                : 'bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]'
+              : variant === 'outline'
+                ? ACTION_OUTLINE_HOVER[profile]
+                : variant === 'destructive'
                   ? profile === 'new-york-v4'
-                    ? 'bg-secondary/80'
-                    : 'bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]'
-                  : variant === 'outline'
-                    ? ACTION_OUTLINE_HOVER[profile]
-                    : variant === 'destructive'
-                      ? profile === 'new-york-v4'
-                        ? 'bg-destructive/90'
-                        : 'bg-destructive/20'
-                      : profile === 'new-york-v4'
-                        ? 'bg-accent text-accent-foreground'
-                        : 'bg-muted text-foreground'
-            )
-          ),
+                    ? 'bg-destructive/90'
+                    : 'bg-destructive/20'
+                  : profile === 'new-york-v4'
+                    ? 'bg-accent text-accent-foreground'
+                    : 'bg-muted text-foreground'
+        ),
       });
     }
     if (profile !== 'new-york-v4') {
       def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.state(state.pressed).eq(true),
-            w.state(state.disabled).eq(false),
-            w.not(w.meta('preference.reducedMotion').eq('reduce'))
-          ),
-        intent: (i) => i.feedback.style.use(tw('translate-y-px')),
+        when: (read) =>
+          read.get(style) === profile &&
+          read.get(state.pressed) === true &&
+          read.get(state.disabled) === false &&
+          read.get(reducedMotion) !== 'reduce',
+        style: tw('translate-y-px'),
       });
     }
   }
 
   // Dark mode refinements for outline, destructive, and ghost variants
   def.rule({
-    when: (w) =>
-      w.all(
-        w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('outline'),
-        w.not(w.state(style).eq('luma')),
-        w.not(w.state(style).eq('rhea')),
-        w.not(w.state(style).eq('sera'))
-      ),
-    intent: (i) => i.feedback.style.use(tw('border-input bg-input/30')),
+    when: (read) =>
+      read.get(colorScheme) === 'dark' &&
+      read.get(props.variant) === 'outline' &&
+      read.get(style) !== 'luma' &&
+      read.get(style) !== 'rhea' &&
+      read.get(style) !== 'sera',
+    style: tw('border-input bg-input/30'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('outline'),
-        w.state(state.hovered).eq(true),
-        w.state(state.disabled).eq(false)
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-input/50')),
+    when: (read) =>
+      read.get(colorScheme) === 'dark' &&
+      read.get(props.variant) === 'outline' &&
+      read.get(state.hovered) === true &&
+      read.get(state.disabled) === false,
+    style: tw('bg-input/50'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.meta('colorScheme').eq('dark'),
-        w.not(w.state(style).eq('new-york-v4')),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/20')),
+    when: (read) =>
+      read.get(colorScheme) === 'dark' &&
+      read.get(style) !== 'new-york-v4' &&
+      read.get(props.variant) === 'destructive',
+    style: tw('bg-destructive/20'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.meta('colorScheme').eq('dark'),
-        w.not(w.state(style).eq('new-york-v4')),
-        w.prop('variant').eq('destructive'),
-        w.state(state.hovered).eq(true),
-        w.state(state.disabled).eq(false)
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/30')),
+    when: (read) =>
+      read.get(colorScheme) === 'dark' &&
+      read.get(style) !== 'new-york-v4' &&
+      read.get(props.variant) === 'destructive' &&
+      read.get(state.hovered) === true &&
+      read.get(state.disabled) === false,
+    style: tw('bg-destructive/30'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('ghost'),
-        w.state(state.hovered).eq(true),
-        w.state(state.disabled).eq(false)
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-muted/50')),
+    when: (read) =>
+      read.get(colorScheme) === 'dark' &&
+      read.get(props.variant) === 'ghost' &&
+      read.get(state.hovered) === true &&
+      read.get(state.disabled) === false,
+    style: tw('bg-muted/50'),
   });
   for (const profile of SHADCN_STYLE_IDS) {
     def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(ACTION_FOCUS[profile])),
+      when: (read) => read.get(style) === profile && read.get(state.focusVisible) === true,
+      style: tw(ACTION_FOCUS[profile]),
     });
   }
   def.rule({
-    when: (w) => w.all(w.state(state.focusVisible).eq(true), w.prop('variant').eq('destructive')),
-    intent: (i) => i.feedback.style.use(tw('border-destructive/40 ring-destructive/20')),
+    when: (read) =>
+      read.get(state.focusVisible) === true && read.get(props.variant) === 'destructive',
+    style: tw('border-destructive/40 ring-destructive/20'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.meta('colorScheme').eq('dark'),
-        w.state(state.focusVisible).eq(true),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
+    when: (read) =>
+      read.get(colorScheme) === 'dark' &&
+      read.get(state.focusVisible) === true &&
+      read.get(props.variant) === 'destructive',
+    style: tw('ring-destructive/40'),
   });
 
   def.rule({
-    when: (w) => w.state(state.disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50')),
+    when: (read) => read.get(state.disabled) === true,
+    style: tw('pointer-events-none opacity-50'),
   });
   return style;
 }

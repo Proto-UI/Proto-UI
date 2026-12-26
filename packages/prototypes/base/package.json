@@ -750,6 +750,18 @@
       "import": "./dist/field/description.proto.js",
       "default": "./dist/field/description.proto.js"
     },
+    "./form/reset/proto": {
+      "proto": "./src/form/reset.proto.ts",
+      "types": "./dist/form/reset.proto.d.ts",
+      "import": "./dist/form/reset.proto.js",
+      "default": "./dist/form/reset.proto.js"
+    },
+    "./form/submit/proto": {
+      "proto": "./src/form/submit.proto.ts",
+      "types": "./dist/form/submit.proto.d.ts",
+      "import": "./dist/form/submit.proto.js",
+      "default": "./dist/form/submit.proto.js"
+    },
     "./radio-group/indicator/proto": {
       "proto": "./src/radio-group/indicator.proto.ts",
       "types": "./dist/radio-group/indicator.proto.d.ts",
@@ -1067,6 +1079,7 @@
     "src/form/action-setup.ts",
     "src/form/field.proto.ts",
     "src/form/index.ts",
+    "src/form/method.ts",
     "src/form/reset.proto.ts",
     "src/form/root.proto.ts",
     "src/form/shared.ts",
@@ -1264,6 +1277,7 @@
     "src/toast/close.proto.ts",
     "src/toast/description.proto.ts",
     "src/toast/index.ts",
+    "src/toast/measure.ts",
     "src/toast/root.proto.ts",
     "src/toast/shared.ts",
     "src/toast/title.proto.ts",
