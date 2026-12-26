@@ -139,7 +139,7 @@ export default {
                     kind: 'box',
                     ref: 'lgLiveSlot',
                     className: 'flex flex-col gap-3 px-4 pt-3.5 pb-16',
-                    dynamicChildren: { prototypeIds: [] },
+                    dynamicChildren: { prototypeIds: ['liquid-glass-text-root'] },
                   },
                 ],
               },
