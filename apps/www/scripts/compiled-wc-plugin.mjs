@@ -5,6 +5,17 @@ import { COMPILED_WC_DIR, LINKED_WC_ENTRIES } from './compiled-components-manife
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const generator = new URL('./generate-compiled-components.mjs', import.meta.url);
+// The load hook runs in Node, outside Vite's alias resolver. Bind the compiler
+// and its Core imports to the same checkout even before packages have a dist.
+let generatorModule;
+async function loadGenerator() {
+  const { tsImport } = await import('tsx/esm/api');
+  return tsImport(generator.href, {
+    parentURL: import.meta.url,
+    tsconfig: path.join(root, 'tsconfig.json'),
+  });
+}
+
 const virtual = 'virtual:proto-ui/wc/';
 const shared = `\0${virtual}shared/`;
 const normalize = (file) => file.split(path.sep).join('/');
@@ -31,7 +42,7 @@ export function compiledWcPlugin() {
   const loaded = new Set();
 
   async function compile() {
-    const { planWebsiteComponents } = await import(generator.href);
+    const { planWebsiteComponents } = await (generatorModule ??= loadGenerator());
     const { parts, modules } = await planWebsiteComponents((file) =>
       watched.add(normalize(file))
     ).finally(() => {
