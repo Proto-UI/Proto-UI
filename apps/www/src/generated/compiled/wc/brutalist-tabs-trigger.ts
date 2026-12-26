@@ -133,8 +133,8 @@ export interface BrutalistTabsTriggerHandle extends BrutalistTabsTriggerProjecti
     activate(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tokens = ["transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150", "relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-heading", "font-bold", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "pt-1", "pb-1.5", "border-foreground", "text-foreground", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "opacity-50", "cursor-pointer", "px-1", "bg-secondary-background", "cursor-default", "rounded-base", "border-2", "px-3", "border-black", "bg-main", "text-main-foreground"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 21, 25, 26, 27, 28, 11, 16, 29, 30, 31, 32, 33, 34, 35, 26, 12, 35, 9, 10, 26, 11, 12, 16];
+const $tokens = ["transition-none", "transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150", "opacity-80", "relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-heading", "font-bold", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "pt-1", "pb-1.5", "border-foreground", "text-foreground", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "opacity-50", "cursor-pointer", "px-1", "bg-secondary-background", "cursor-default", "rounded-base", "border-2", "px-3", "border-black", "bg-main", "text-main-foreground"];
+const $groups = [0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 22, 26, 27, 28, 29, 12, 17, 30, 31, 32, 33, 34, 2, 35, 27, 13, 35, 10, 11, 27, 12, 13, 17];
 type BrutalistTabsTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -669,56 +669,55 @@ class BrutalistTabsTrigger extends HTMLElement {
             $renderInputs = $owner.read();
             const $t: number[] = [];
             if (preference_reducedMotion === "no-preference")
-                $t.push(0, 1);
+                $t.push(1, 2);
+            else
+                $t.push(0);
+            if (pressed && !disabled)
+                $t.push(3);
             if ($renderInputs.appearance === "default") {
                 if (variant === "default") {
-                    $t.push(3, 6, 25, 7, 8, 42, 43, 11, 44, 24, 13, 14, 15, 19, 31, 18);
+                    $t.push(5, 8, 27, 9, 10, 44, 45, 13, 46, 26, 15, 16, 17, 21, 33, 20);
                     if (orientation === "vertical")
-                        $t.push(20, 21);
-                    if (selected) {
-                        $t.push(46, 47, 45);
-                        if (!pressed)
-                            $t.push(45);
-                    }
-                    else if (hovered && !pressed)
-                        $t.push(40, 45);
+                        $t.push(22, 23);
+                    if (selected)
+                        $t.push(48, 49, 47);
+                    else if (hovered || pressed)
+                        $t.push(42, 47);
                     if (focusVisible)
-                        $t.push(19, 32, 33, 34, 35);
-                    if (pressed)
-                        $t.push(45);
+                        $t.push(21, 34, 35, 36, 37);
                     if (disabled)
-                        $t.push(36, 37);
+                        $t.push(38, 39);
                 }
                 else if (variant === "line") {
-                    $t.push(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 38);
+                    $t.push(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 40);
                     if (orientation === "horizontal")
-                        $t.push(25, 26, 39, 28, 29);
+                        $t.push(27, 28, 41, 30, 31);
                     else if (orientation === "vertical")
-                        $t.push(20, 21, 22, 23, 24);
+                        $t.push(22, 23, 24, 25, 26);
                     if (selected)
-                        $t.push(30, 31, 41);
+                        $t.push(32, 33, 43);
                     else if (hovered && !disabled)
-                        $t.push(40, 31);
+                        $t.push(42, 33);
                     if (focusVisible)
-                        $t.push(19, 32, 33, 34, 35);
+                        $t.push(21, 34, 35, 36, 37);
                     if (disabled)
-                        $t.push(36, 37);
+                        $t.push(38, 39);
                 }
             }
             else if ($renderInputs.appearance === "underline") {
-                $t.push(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
+                $t.push(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21);
                 if (orientation === "horizontal")
-                    $t.push(25, 26, 27, 28, 29);
+                    $t.push(27, 28, 29, 30, 31);
                 else if (orientation === "vertical")
-                    $t.push(20, 21, 22, 23, 24);
+                    $t.push(22, 23, 24, 25, 26);
                 if (selected)
-                    $t.push(30, 31);
+                    $t.push(32, 33);
                 if (hovered && !disabled)
-                    $t.push(31);
+                    $t.push(33);
                 if (focusVisible)
-                    $t.push(19, 32, 33, 34, 35);
+                    $t.push(21, 34, 35, 36, 37);
                 if (disabled)
-                    $t.push(36, 37);
+                    $t.push(38, 39);
             }
             const $merged = new Map<number, string>();
             for (const $i of $t)
