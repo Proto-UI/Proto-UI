@@ -21,6 +21,38 @@ interface ComponentPass<Context> extends PassTrace {
   readonly run: (input: CheckedComponent, context: Context) => ComponentIR;
 }
 
+/** Until occurrence copying, the same Expr can have different types in different scopes. */
+class OccurrenceTypes extends Map<Expr, ValueType> {
+  ambiguous = false;
+
+  readonly ir: ComponentIR;
+
+  constructor(ir: ComponentIR) {
+    super();
+    this.ir = ir;
+  }
+
+  override set(expr: Expr, type: ValueType): this {
+    const previous = this.get(expr);
+    if (previous !== undefined && previous !== type) this.ambiguous = true;
+    return super.set(expr, type);
+  }
+}
+
+/** A caller's ordinary map only records the last type. Check direct inputs in
+ * the same way as the pass manager before consuming a match domain. */
+export function unambiguousExpressionTypes(
+  ir: ComponentIR,
+  checkedTypes?: ReadonlyMap<Expr, ValueType>
+): ReadonlyMap<Expr, ValueType> | undefined {
+  const types =
+    checkedTypes instanceof OccurrenceTypes && checkedTypes.ir === ir
+      ? checkedTypes
+      : new OccurrenceTypes(ir);
+  if (types !== checkedTypes) validateComponent(ir, { expressionTypes: types });
+  return types.ambiguous ? undefined : types;
+}
+
 export interface PassTrace {
   readonly id: string;
   readonly requires: readonly LoweringFact[];
@@ -70,7 +102,9 @@ function check(
   ir: ComponentIR,
   stage?: { expanded: boolean; realized: boolean }
 ): CheckedComponent {
-  const expressionTypes = new Map<Expr, ValueType>();
+  // Only the pre-expansion rewrites consume types before every occurrence has its own key.
+  const expressionTypes =
+    stage && !stage.expanded ? new OccurrenceTypes(ir) : new Map<Expr, ValueType>();
   const reachedExterns = validateComponent(ir, {
     expanded: stage?.expanded ?? false,
     realized: stage?.realized ?? false,

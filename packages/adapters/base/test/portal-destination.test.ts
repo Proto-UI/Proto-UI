@@ -47,6 +47,18 @@ function register(scope: Element, destination: HTMLElement) {
 }
 
 describe('explicit Web portal destination policy', () => {
+  it('retains viewport scroll lock but rejects a clipping box or a transformed body', () => {
+    const f = fixture();
+    register(f.scope, f.destination);
+    Object.assign(document.documentElement.style, { overflow: 'visible', contain: 'none' });
+    Object.assign(document.body.style, { display: 'block', overflow: 'hidden', contain: 'none' });
+    expect(resolveWebPortalDestination(f.origin, f.target)).toBe(f.destination);
+    f.scope.style.overflow = 'hidden';
+    expect(resolveWebPortalDestination(f.origin, f.target)).toBe(document.body);
+    f.scope.style.overflow = 'visible';
+    document.body.style.transform = 'translateX(1px)';
+    expect(resolveWebPortalDestination(f.origin, f.target)).toBe(document.body);
+  });
   it.each(['return', 'throw'])(
     'retains cross-document invalidation after a reentrant %s from style reads',
     (outcome) => {

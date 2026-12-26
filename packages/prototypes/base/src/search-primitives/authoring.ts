@@ -8,6 +8,7 @@ import {
   type StateHandle,
   type ContextKey,
   type Definition,
+  type Focusable,
 } from '@proto.ui/core/authoring';
 
 export type SearchCompletionMode = 'list' | 'inline' | 'both' | 'none';
@@ -106,7 +107,16 @@ export function setupInputReturn(def: Definition, family: SearchFamily) {
   return pending;
 }
 
-export function setupSearchButton(def: Definition, disabled: StateHandle<boolean>) {
+export type SearchButtonResult = {
+  disabled: StateHandle<boolean>;
+  focused: Focusable['focused'];
+  focusVisible: Focusable['focusVisible'];
+};
+
+export function setupSearchButton(
+  def: Definition,
+  disabled: StateHandle<boolean>
+): SearchButtonResult {
   asTrigger();
   const focus = asFocusable();
   focus.configure({ disabled });
@@ -123,7 +133,7 @@ export function setupTrigger(
   def: Definition,
   family: SearchFamily,
   key: ContextKey<SearchContext>
-) {
+): SearchButtonResult {
   def.anatomy.claim(family, { role: 'trigger' });
   const props = def.props.define({
     disabled: { type: 'boolean', default: false, empty: 'fallback' },

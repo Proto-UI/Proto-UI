@@ -9,17 +9,11 @@ import type {
   AlertDialogDescriptionProps as BaseDescriptionProps,
 } from '@proto.ui/prototypes-base/alert-dialog';
 import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnAlertDialogActionSize, ShadcnAlertDialogActionVariant } from './action-paint';
 
 export type ShadcnAlertDialogSize = 'default' | 'sm';
 export type ShadcnAlertDialogHeaderAlign = 'start' | 'center';
-export type ShadcnAlertDialogActionVariant =
-  | 'default'
-  | 'destructive'
-  | 'outline'
-  | 'secondary'
-  | 'ghost'
-  | 'link';
-export type ShadcnAlertDialogActionSize = 'default' | 'sm' | 'lg' | 'icon';
+export type { ShadcnAlertDialogActionSize, ShadcnAlertDialogActionVariant } from './action-paint';
 
 export type AlertDialogRootProps = BaseRootProps & ShadcnStyleProps;
 export interface AlertDialogTriggerProps extends BaseTriggerProps, ShadcnStyleProps {

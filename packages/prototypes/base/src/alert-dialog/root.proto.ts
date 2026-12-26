@@ -1,4 +1,10 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import {
+  defineAsHook,
+  definePrototype,
+  type DefHandle,
+  type RunHandle,
+  type ExposeMethod,
+} from '@proto.ui/core';
 import { useOpenState } from '../tools';
 import {
   createAlertDialogRootId,
@@ -30,7 +36,15 @@ function sameContext(a: AlertDialogContextValue, b: AlertDialogContextValue): bo
   );
 }
 
-function setupAlertDialogRoot(def: DefHandle<AlertDialogRootProps, AlertDialogRootExposes>): void {
+type RootCommands = {
+  requestFromCommand: ExposeMethod<
+    (open: boolean, reason: string, source: 'pointer' | 'keyboard') => void
+  >;
+};
+
+function setupAlertDialogRoot(
+  def: DefHandle<AlertDialogRootProps, AlertDialogRootExposes & RootCommands>
+): void {
   def.anatomy.claim(ALERT_DIALOG_FAMILY, { role: 'root' });
   const rootId = createAlertDialogRootId();
 
@@ -72,6 +86,21 @@ function setupAlertDialogRoot(def: DefHandle<AlertDialogRootProps, AlertDialogRo
   const open = openState.getState?.('open');
 
   def.expose.event('openChange', { payload: 'json' });
+
+  let mounted: RunHandle<AlertDialogRootProps> | null = null;
+  def.lifecycle.onMounted((run) => {
+    mounted = run;
+  });
+  def.lifecycle.onUnmounted(() => {
+    mounted = null;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    mounted = null;
+  });
+  def.expose.method('requestFromCommand', (next, reason, source) => {
+    if (!mounted || mounted.context.read(ALERT_DIALOG_CONTEXT).disabled) return;
+    requestAlertDialogOpen(mounted, next, reason, source);
+  });
 
   let lastRequestVersion = 0;
 

@@ -1,7 +1,8 @@
-import { tw, type DefHandle, type State } from '@proto.ui/core';
-import type { ShadcnStyleProps } from '../style-scope';
-import { MODERN_OVERLAY_STYLES, setupOverlayStyle } from '../dialog/style';
+import { tw, type Definition } from '@proto.ui/core/authoring';
+import type { AlertDialogCommand } from '@proto.ui/prototypes-base/alert-dialog/authoring';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import {
+  SHADCN_MODERN_ACTION_STYLES,
   SHADCN_ACTION_BASE,
   SHADCN_ACTION_TEXT,
   SHADCN_ACTION_RADIUS,
@@ -22,15 +23,13 @@ import {
   SHADCN_BUTTON_FOCUS_TOKENS,
   SHADCN_BUTTON_DISABLED_TOKENS,
 } from '../button/paint';
-import type { ShadcnAlertDialogActionSize, ShadcnAlertDialogActionVariant } from './types';
 
-type PassiveActionProps = ShadcnStyleProps & {
-  variant?: ShadcnAlertDialogActionVariant;
-  size?: ShadcnAlertDialogActionSize;
-  wrap?: boolean;
-};
+type ModernVariant = 'default' | 'destructive' | 'secondary' | 'ghost' | 'link';
+type WrapSize = 'default' | 'sm' | 'lg';
+export type ShadcnAlertDialogActionVariant = ModernVariant | 'outline';
+export type ShadcnAlertDialogActionSize = WrapSize | 'icon';
 
-const MODERN_VARIANTS: Record<Exclude<ShadcnAlertDialogActionVariant, 'outline'>, string> = {
+const MODERN_VARIANTS: Record<ModernVariant, string> = {
   default: 'bg-primary text-primary-foreground',
   destructive: 'border-transparent bg-destructive/10 text-destructive',
   secondary: 'border-transparent bg-secondary text-secondary-foreground',
@@ -38,7 +37,7 @@ const MODERN_VARIANTS: Record<Exclude<ShadcnAlertDialogActionVariant, 'outline'>
   link: 'border-transparent bg-transparent text-primary underline-offset-4',
 };
 
-const MODERN_HOVER: Record<Exclude<ShadcnAlertDialogActionVariant, 'outline'>, string> = {
+const MODERN_HOVER: Record<ModernVariant, string> = {
   default: 'bg-primary/80',
   destructive: 'bg-destructive/20',
   secondary: SHADCN_SECONDARY_HOVER,
@@ -71,7 +70,7 @@ const NEW_YORK_SIZES: Record<ShadcnAlertDialogActionSize, string> = {
   icon: 'size-9 whitespace-nowrap',
 };
 
-const NEW_YORK_WRAP_SIZES: Record<Exclude<ShadcnAlertDialogActionSize, 'icon'>, string> = {
+const NEW_YORK_WRAP_SIZES: Record<WrapSize, string> = {
   default: SHADCN_BUTTON_WRAP_DEFAULT_SIZE_TOKENS,
   sm: 'min-h-8 h-auto gap-1.5 px-3 py-1 whitespace-normal min-w-0 max-w-full wrap-anywhere text-center',
   lg: 'min-h-10 h-auto gap-2 px-6 py-1 whitespace-normal min-w-0 max-w-full wrap-anywhere text-center',
@@ -80,348 +79,302 @@ const NEW_YORK_WRAP_SIZES: Record<Exclude<ShadcnAlertDialogActionSize, 'icon'>, 
 /** Finite passive Button paint for AlertDialog Trigger, Action, and Cancel.
  * AlertDialog commands retain their single Base interaction owner.
  */
-export function setupAlertDialogButtonPaint<
-  Props extends PassiveActionProps,
-  Exposes = Record<string, unknown>,
->(
-  def: DefHandle<Props, Exposes>,
-  state: {
-    hovered: State<boolean>;
-    focusVisible: State<boolean>;
-    disabled: State<boolean>;
-    pressed: State<boolean>;
-  },
+export function setupAlertDialogButtonPaint(
+  def: Definition,
+  state: AlertDialogCommand,
   defaultVariant: ShadcnAlertDialogActionVariant
 ) {
-  const cdef = def as unknown as DefHandle<PassiveActionProps>;
-  cdef.props.define({
-    variant: {
-      type: 'enum',
-      empty: 'fallback',
-      options: ['default', 'destructive', 'outline', 'secondary', 'ghost', 'link'],
-    },
-    size: {
-      type: 'enum',
-      empty: 'fallback',
-      options: ['default', 'sm', 'lg', 'icon'],
-    },
-    wrap: { type: 'boolean', empty: 'fallback' },
+  const variants = ['default', 'destructive', 'outline', 'secondary', 'ghost', 'link'] as const;
+  const modern = ['default', 'destructive', 'secondary', 'ghost', 'link'] as const;
+  const sizes = ['default', 'sm', 'lg', 'icon'] as const;
+  const props = def.props.define({
+    variant: { type: 'enum', empty: 'fallback', options: variants, default: defaultVariant },
+    size: { type: 'enum', empty: 'fallback', options: sizes, default: 'default' },
+    wrap: { type: 'boolean', empty: 'fallback', default: false },
   });
-  cdef.props.setDefaults({ variant: defaultVariant, size: 'default', wrap: false });
-  const style = setupOverlayStyle(def);
+  const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+  const colorScheme = def.meta.preference('preference.colorScheme');
 
   // New York compatibility recipe.
-  cdef.rule({
-    when: (w) => w.state(style).eq('new-york-v4'),
-    intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_BASE_TOKENS)),
+  def.rule({
+    when: (read) => read.get(style) === 'new-york-v4',
+    style: tw(SHADCN_BUTTON_BASE_TOKENS),
   });
-  for (const variant of Object.keys(NEW_YORK_VARIANTS) as ShadcnAlertDialogActionVariant[]) {
-    cdef.rule({
-      when: (w) => w.all(w.state(style).eq('new-york-v4'), w.prop('variant').eq(variant)),
-      intent: (i) => i.feedback.style.use(tw(NEW_YORK_VARIANTS[variant])),
+  for (let i = 0; i < variants.length; i++) {
+    const variant = variants[i]!;
+    def.rule({
+      when: (read) => read.get(style) === 'new-york-v4' && read.get(props.variant) === variant,
+      style: tw(NEW_YORK_VARIANTS[variant]),
     });
   }
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.state(style).eq('new-york-v4'),
-        w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/60')),
+  def.rule({
+    when: (read) =>
+      read.get(style) === 'new-york-v4' &&
+      read.get(colorScheme) === 'dark' &&
+      read.get(props.variant) === 'destructive',
+    style: tw('bg-destructive/60'),
   });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.state(style).eq('new-york-v4'),
-        w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('outline')
-      ),
-    intent: (i) => i.feedback.style.use(tw('border-input bg-input/30')),
+  def.rule({
+    when: (read) =>
+      read.get(style) === 'new-york-v4' &&
+      read.get(colorScheme) === 'dark' &&
+      read.get(props.variant) === 'outline',
+    style: tw('border-input bg-input/30'),
   });
-  for (const variant of Object.keys(NEW_YORK_VARIANTS) as ShadcnAlertDialogActionVariant[]) {
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq('new-york-v4'),
-          w.prop('variant').eq(variant),
-          w.state(state.hovered).eq(true),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(NEW_YORK_HOVER[variant])),
+  for (let i = 0; i < variants.length; i++) {
+    const variant = variants[i]!;
+    def.rule({
+      when: (read) =>
+        read.get(style) === 'new-york-v4' &&
+        read.get(props.variant) === variant &&
+        read.get(state.hovered) &&
+        !read.get(state.disabled),
+      style: tw(NEW_YORK_HOVER[variant]),
     });
   }
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.state(style).eq('new-york-v4'),
-        w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('outline'),
-        w.state(state.hovered).eq(true),
-        w.state(state.disabled).eq(false)
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-input/50')),
+  def.rule({
+    when: (read) =>
+      read.get(style) === 'new-york-v4' &&
+      read.get(colorScheme) === 'dark' &&
+      read.get(props.variant) === 'outline' &&
+      read.get(state.hovered) &&
+      !read.get(state.disabled),
+    style: tw('bg-input/50'),
   });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.state(style).eq('new-york-v4'),
-        w.meta('colorScheme').eq('dark'),
-        w.state(state.hovered).eq(true),
-        w.state(state.disabled).eq(false),
-        w.prop('variant').eq('ghost')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-accent/50')),
+  def.rule({
+    when: (read) =>
+      read.get(style) === 'new-york-v4' &&
+      read.get(colorScheme) === 'dark' &&
+      read.get(state.hovered) &&
+      !read.get(state.disabled) &&
+      read.get(props.variant) === 'ghost',
+    style: tw('bg-accent/50'),
   });
-  for (const size of ['default', 'sm', 'lg', 'icon'] as const) {
+  for (let i = 0; i < sizes.length; i++) {
+    const size = sizes[i]!;
     if (size === 'icon') {
-      cdef.rule({
-        when: (w) => w.all(w.state(style).eq('new-york-v4'), w.prop('size').eq(size)),
-        intent: (i) => i.feedback.style.use(tw(NEW_YORK_SIZES[size])),
+      def.rule({
+        when: (read) => read.get(style) === 'new-york-v4' && read.get(props.size) === size,
+        style: tw(NEW_YORK_SIZES[size]),
       });
     } else {
-      cdef.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq('new-york-v4'),
-            w.prop('size').eq(size),
-            w.prop('wrap').eq(false)
-          ),
-        intent: (i) => i.feedback.style.use(tw(NEW_YORK_SIZES[size])),
+      def.rule({
+        when: (read) =>
+          read.get(style) === 'new-york-v4' &&
+          read.get(props.size) === size &&
+          !read.get(props.wrap),
+        style: tw(NEW_YORK_SIZES[size]),
       });
-      cdef.rule({
-        when: (w) =>
-          w.all(w.state(style).eq('new-york-v4'), w.prop('size').eq(size), w.prop('wrap').eq(true)),
-        intent: (i) => i.feedback.style.use(tw(NEW_YORK_WRAP_SIZES[size])),
+      def.rule({
+        when: (read) =>
+          read.get(style) === 'new-york-v4' &&
+          read.get(props.size) === size &&
+          read.get(props.wrap),
+        style: tw(NEW_YORK_WRAP_SIZES[size]),
       });
     }
   }
-  cdef.rule({
-    when: (w) => w.all(w.state(style).eq('new-york-v4'), w.state(state.focusVisible).eq(true)),
-    intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_FOCUS_TOKENS)),
+  def.rule({
+    when: (read) => read.get(style) === 'new-york-v4' && read.get(state.focusVisible),
+    style: tw(SHADCN_BUTTON_FOCUS_TOKENS),
   });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.state(style).eq('new-york-v4'),
-        w.state(state.focusVisible).eq(true),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('ring-destructive/20')),
+  def.rule({
+    when: (read) =>
+      read.get(style) === 'new-york-v4' &&
+      read.get(state.focusVisible) &&
+      read.get(props.variant) === 'destructive',
+    style: tw('ring-destructive/20'),
   });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.state(style).eq('new-york-v4'),
-        w.meta('colorScheme').eq('dark'),
-        w.state(state.focusVisible).eq(true),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
+  def.rule({
+    when: (read) =>
+      read.get(style) === 'new-york-v4' &&
+      read.get(colorScheme) === 'dark' &&
+      read.get(state.focusVisible) &&
+      read.get(props.variant) === 'destructive',
+    style: tw('ring-destructive/40'),
   });
 
   // Eight modern style profiles (vega, nova, maia, lyra, mira, luma, sera, rhea).
-  for (const profile of MODERN_OVERLAY_STYLES) {
-    cdef.rule({
-      when: (w) => w.state(style).eq(profile),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(SHADCN_ACTION_BASE, SHADCN_ACTION_TEXT[profile], SHADCN_ACTION_RADIUS[profile])
-        ),
+  for (let i = 0; i < SHADCN_MODERN_ACTION_STYLES.length; i++) {
+    const profile = SHADCN_MODERN_ACTION_STYLES[i]!;
+    def.rule({
+      when: (read) => read.get(style) === profile,
+      style: tw(SHADCN_ACTION_BASE, SHADCN_ACTION_TEXT[profile], SHADCN_ACTION_RADIUS[profile]),
     });
-    cdef.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.prop('variant').eq('outline')),
-      intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_OUTLINE[profile])),
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(props.variant) === 'outline',
+      style: tw(SHADCN_BUTTON_OUTLINE[profile]),
     });
-    for (const size of ['default', 'sm', 'lg', 'icon'] as const) {
+    for (let i = 0; i < sizes.length; i++) {
+      const size = sizes[i]!;
       if (size === 'icon') {
-        cdef.rule({
-          when: (w) => w.all(w.state(style).eq(profile), w.prop('size').eq(size)),
-          intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_SIZES[`${profile}-${size}`])),
+        def.rule({
+          when: (read) => read.get(style) === profile && read.get(props.size) === size,
+          style: tw(SHADCN_ACTION_SIZES[`${profile}-${size}`]),
         });
       } else {
-        cdef.rule({
-          when: (w) =>
-            w.all(w.state(style).eq(profile), w.prop('size').eq(size), w.prop('wrap').eq(false)),
-          intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_SIZES[`${profile}-${size}`])),
+        def.rule({
+          when: (read) =>
+            read.get(style) === profile && read.get(props.size) === size && !read.get(props.wrap),
+          style: tw(SHADCN_ACTION_SIZES[`${profile}-${size}`]),
         });
-        cdef.rule({
-          when: (w) =>
-            w.all(w.state(style).eq(profile), w.prop('size').eq(size), w.prop('wrap').eq(true)),
-          intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_WRAP_SIZES[`${profile}-${size}`])),
+        def.rule({
+          when: (read) =>
+            read.get(style) === profile && read.get(props.size) === size && read.get(props.wrap),
+          style: tw(SHADCN_ACTION_WRAP_SIZES[`${profile}-${size}`]),
         });
       }
     }
   }
 
-  for (const variant of Object.keys(MODERN_VARIANTS) as Array<
-    Exclude<ShadcnAlertDialogActionVariant, 'outline'>
-  >) {
-    cdef.rule({
-      when: (w) => w.all(w.not(w.state(style).eq('new-york-v4')), w.prop('variant').eq(variant)),
-      intent: (i) => i.feedback.style.use(tw(MODERN_VARIANTS[variant])),
+  for (let i = 0; i < modern.length; i++) {
+    const variant = modern[i]!;
+    def.rule({
+      when: (read) => read.get(style) !== 'new-york-v4' && read.get(props.variant) === variant,
+      style: tw(MODERN_VARIANTS[variant]),
     });
   }
-  cdef.rule({
-    when: (w) => w.all(w.state(style).eq('sera'), w.prop('variant').eq('link')),
-    intent: (i) => i.feedback.style.use(tw('underline')),
+  def.rule({
+    when: (read) => read.get(style) === 'sera' && read.get(props.variant) === 'link',
+    style: tw('underline'),
   });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.not(w.state(style).eq('new-york-v4')),
-        w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/20')),
+  def.rule({
+    when: (read) =>
+      read.get(style) !== 'new-york-v4' &&
+      read.get(colorScheme) === 'dark' &&
+      read.get(props.variant) === 'destructive',
+    style: tw('bg-destructive/20'),
   });
 
   // Dark outline rules matching Button and passive overlay actions.
-  for (const profile of ['vega', 'nova', 'lyra'] as const) {
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.meta('colorScheme').eq('dark'),
-          w.prop('variant').eq('outline')
-        ),
-      intent: (i) => i.feedback.style.use(tw('border-input bg-input/30')),
+  const darkBorder = ['vega', 'nova', 'lyra'] as const;
+  for (let i = 0; i < darkBorder.length; i++) {
+    const profile = darkBorder[i]!;
+    def.rule({
+      when: (read) =>
+        read.get(style) === profile &&
+        read.get(colorScheme) === 'dark' &&
+        read.get(props.variant) === 'outline',
+      style: tw('border-input bg-input/30'),
     });
   }
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.state(style).eq('mira'),
-        w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('outline')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-input/30')),
+  def.rule({
+    when: (read) =>
+      read.get(style) === 'mira' &&
+      read.get(colorScheme) === 'dark' &&
+      read.get(props.variant) === 'outline',
+    style: tw('bg-input/30'),
   });
-  for (const profile of ['luma', 'rhea'] as const) {
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.meta('colorScheme').eq('dark'),
-          w.prop('variant').eq('outline')
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-transparent')),
+  const darkTransparent = ['luma', 'rhea'] as const;
+  for (let i = 0; i < darkTransparent.length; i++) {
+    const profile = darkTransparent[i]!;
+    def.rule({
+      when: (read) =>
+        read.get(style) === profile &&
+        read.get(colorScheme) === 'dark' &&
+        read.get(props.variant) === 'outline',
+      style: tw('bg-transparent'),
     });
   }
 
-  for (const profile of MODERN_OVERLAY_STYLES) {
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.prop('variant').eq('outline'),
-          w.state(state.hovered).eq(true),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_OUTLINE_HOVER[profile])),
+  for (let i = 0; i < SHADCN_MODERN_ACTION_STYLES.length; i++) {
+    const profile = SHADCN_MODERN_ACTION_STYLES[i]!;
+    def.rule({
+      when: (read) =>
+        read.get(style) === profile &&
+        read.get(props.variant) === 'outline' &&
+        read.get(state.hovered) &&
+        !read.get(state.disabled),
+      style: tw(SHADCN_BUTTON_OUTLINE_HOVER[profile]),
     });
   }
-  for (const variant of Object.keys(MODERN_VARIANTS) as Array<
-    Exclude<ShadcnAlertDialogActionVariant, 'outline'>
-  >) {
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.not(w.state(style).eq('new-york-v4')),
-          w.prop('variant').eq(variant),
-          w.state(state.hovered).eq(true),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(MODERN_HOVER[variant])),
+  for (let i = 0; i < modern.length; i++) {
+    const variant = modern[i]!;
+    def.rule({
+      when: (read) =>
+        read.get(style) !== 'new-york-v4' &&
+        read.get(props.variant) === variant &&
+        read.get(state.hovered) &&
+        !read.get(state.disabled),
+      style: tw(MODERN_HOVER[variant]),
     });
   }
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.not(w.state(style).eq('new-york-v4')),
-        w.meta('colorScheme').eq('dark'),
-        w.state(state.hovered).eq(true),
-        w.state(state.disabled).eq(false),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/30')),
+  def.rule({
+    when: (read) =>
+      read.get(style) !== 'new-york-v4' &&
+      read.get(colorScheme) === 'dark' &&
+      read.get(state.hovered) &&
+      !read.get(state.disabled) &&
+      read.get(props.variant) === 'destructive',
+    style: tw('bg-destructive/30'),
   });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.not(w.state(style).eq('new-york-v4')),
-        w.meta('colorScheme').eq('dark'),
-        w.state(state.hovered).eq(true),
-        w.state(state.disabled).eq(false),
-        w.prop('variant').eq('ghost')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-muted/50')),
+  def.rule({
+    when: (read) =>
+      read.get(style) !== 'new-york-v4' &&
+      read.get(colorScheme) === 'dark' &&
+      read.get(state.hovered) &&
+      !read.get(state.disabled) &&
+      read.get(props.variant) === 'ghost',
+    style: tw('bg-muted/50'),
   });
-  for (const profile of ['vega', 'nova', 'lyra', 'maia', 'mira'] as const) {
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.meta('colorScheme').eq('dark'),
-          w.prop('variant').eq('outline'),
-          w.state(state.hovered).eq(true),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-input/50')),
+  const darkOutlineHover = ['vega', 'nova', 'lyra', 'maia', 'mira'] as const;
+  for (let i = 0; i < darkOutlineHover.length; i++) {
+    const profile = darkOutlineHover[i]!;
+    def.rule({
+      when: (read) =>
+        read.get(style) === profile &&
+        read.get(colorScheme) === 'dark' &&
+        read.get(props.variant) === 'outline' &&
+        read.get(state.hovered) &&
+        !read.get(state.disabled),
+      style: tw('bg-input/50'),
     });
   }
-  for (const profile of ['luma', 'sera', 'rhea'] as const) {
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.meta('colorScheme').eq('dark'),
-          w.prop('variant').eq('outline'),
-          w.state(state.hovered).eq(true),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-input/30')),
+  const darkSubtleHover = ['luma', 'sera', 'rhea'] as const;
+  for (let i = 0; i < darkSubtleHover.length; i++) {
+    const profile = darkSubtleHover[i]!;
+    def.rule({
+      when: (read) =>
+        read.get(style) === profile &&
+        read.get(colorScheme) === 'dark' &&
+        read.get(props.variant) === 'outline' &&
+        read.get(state.hovered) &&
+        !read.get(state.disabled),
+      style: tw('bg-input/30'),
     });
   }
 
-  for (const profile of MODERN_OVERLAY_STYLES) {
-    cdef.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_FOCUS[profile])),
+  for (let i = 0; i < SHADCN_MODERN_ACTION_STYLES.length; i++) {
+    const profile = SHADCN_MODERN_ACTION_STYLES[i]!;
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(state.focusVisible),
+      style: tw(SHADCN_ACTION_FOCUS[profile]),
     });
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.state(state.pressed).eq(true),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('translate-y-px')),
+    def.rule({
+      when: (read) =>
+        read.get(style) === profile && read.get(state.pressed) && !read.get(state.disabled),
+      style: tw('translate-y-px'),
     });
   }
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.not(w.state(style).eq('new-york-v4')),
-        w.state(state.focusVisible).eq(true),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('border-destructive/40 ring-destructive/20')),
+  def.rule({
+    when: (read) =>
+      read.get(style) !== 'new-york-v4' &&
+      read.get(state.focusVisible) &&
+      read.get(props.variant) === 'destructive',
+    style: tw('border-destructive/40 ring-destructive/20'),
   });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.not(w.state(style).eq('new-york-v4')),
-        w.meta('colorScheme').eq('dark'),
-        w.state(state.focusVisible).eq(true),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
+  def.rule({
+    when: (read) =>
+      read.get(style) !== 'new-york-v4' &&
+      read.get(colorScheme) === 'dark' &&
+      read.get(state.focusVisible) &&
+      read.get(props.variant) === 'destructive',
+    style: tw('ring-destructive/40'),
   });
 
-  cdef.rule({
-    when: (w) => w.state(state.disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_DISABLED_TOKENS)),
+  def.rule({
+    when: (read) => read.get(state.disabled),
+    style: tw(SHADCN_BUTTON_DISABLED_TOKENS),
   });
 
   return style;

@@ -1,6 +1,7 @@
 /** Target-independent helper expansion and synchronous transaction realization. */
 import {
   lookupDataType,
+  mapExpr,
   type Behavior,
   type CommitEffect,
   type ComponentBody,
@@ -10,61 +11,51 @@ import {
   type Stmt,
   type ValueType,
 } from './ir.ts';
+import { unambiguousExpressionTypes } from './passes.ts';
 import { reject, validateComponent } from './targets/validate.ts';
 
-/** Every expression occurrence owns its identity; ownership analysis must never see a shared ref. */
-function copyExpr(expr: Expr, bindings?: ReadonlyMap<string, Expr>): Expr {
-  const bound = expr.kind === 'ref' ? bindings?.get(expr.id) : undefined;
-  if (bound) return copyExpr(bound);
-  switch (expr.kind) {
-    case 'bin':
-      return {
-        ...expr,
-        left: copyExpr(expr.left, bindings),
-        right: copyExpr(expr.right, bindings),
-      };
-    case 'unary':
-    case 'field':
-    case 'tag':
-    case 'hasValue':
-      return { ...expr, value: copyExpr(expr.value, bindings) };
-    case 'record':
-      return {
-        ...expr,
-        fields: expr.fields.map((field) => ({ ...field, value: copyExpr(field.value, bindings) })),
-      };
-    case 'tagged':
-      return { ...expr, payload: copyExpr(expr.payload, bindings) };
-    case 'list':
-      return { ...expr, items: expr.items.map((item) => copyExpr(item, bindings)) };
-    case 'cond':
-      return {
-        ...expr,
-        test: copyExpr(expr.test, bindings),
-        then: copyExpr(expr.then, bindings),
-        else: copyExpr(expr.else, bindings),
-      };
-    case 'call':
-    case 'capOp':
-      return { ...expr, args: expr.args.map((arg) => copyExpr(arg, bindings)) };
-    default:
-      return { ...expr };
-  }
+/** Every expression occurrence owns its identity, including leaves that mapExpr returns unchanged. */
+function expressionCopier(bindings?: ReadonlyMap<string, Expr>) {
+  return function copy(expr: Expr): Expr {
+    const bound = expr.kind === 'ref' ? bindings?.get(expr.id) : undefined;
+    // Substituted values already belong to the caller's scope.
+    if (bound) return copyExpr(bound);
+    const mapped = mapExpr(expr, copy);
+    return mapped === expr ? { ...expr } : mapped;
+  };
 }
+
+const copyExpr = expressionCopier();
 
 function copyEffect(effect: CommitEffect): CommitEffect {
   return effect.kind === 'emit'
     ? { ...effect, value: copyExpr(effect.value) }
-    : { ...effect, args: effect.args.map((arg) => copyExpr(arg)) };
+    : { ...effect, args: effect.args.map(copyExpr) };
 }
 
 const MAX_REALIZATION_STATEMENTS = 100_000;
+
+function checkedMatchSubjects(ir: ComponentIR, checkedTypes?: ReadonlyMap<Expr, ValueType>) {
+  const types = unambiguousExpressionTypes(ir, checkedTypes);
+  if (types) return { ir, expressionTypes: types };
+  // Copy without domain-based pruning first. Even a whole match can be shared
+  // by two scopes, so validate the new occurrences before deciding fallthrough.
+  const owned = ownExpressionOccurrences(ir);
+  const expressionTypes = new Map<Expr, ValueType>();
+  validateComponent(owned, { expressionTypes });
+  return { ir: owned, expressionTypes };
+}
 
 /** Copy live trees by occurrence, including pure and initializer bodies from direct IR callers. */
 export function ownExpressionOccurrences(
   ir: ComponentIR,
   checkedTypes?: ReadonlyMap<Expr, ValueType>
 ): ComponentIR {
+  if (checkedTypes) {
+    const checked = checkedMatchSubjects(ir, checkedTypes);
+    ir = checked.ir;
+    checkedTypes = checked.expressionTypes;
+  }
   const statements = (list: readonly Stmt[]): { body: Stmt[]; terminal: boolean } => {
     const body: Stmt[] = [];
     let terminal = false;
@@ -78,7 +69,7 @@ export function ownExpressionOccurrences(
         body.push({ ...stmt });
         terminal = true;
       } else if (stmt.kind === 'call' || stmt.kind === 'await')
-        body.push({ ...stmt, args: stmt.args.map((arg) => copyExpr(arg)) });
+        body.push({ ...stmt, args: stmt.args.map(copyExpr) });
       else if (stmt.kind === 'if') {
         const then = statements(stmt.then),
           otherwise = statements(stmt.else);
@@ -129,9 +120,9 @@ export function expandActionHelpers(
   ir: ComponentIR,
   checkedTypes?: ReadonlyMap<Expr, ValueType>
 ): ComponentIR {
-  const expressionTypes = checkedTypes ?? new Map<Expr, ValueType>();
-  if (!checkedTypes)
-    validateComponent(ir, { expressionTypes: expressionTypes as Map<Expr, ValueType> });
+  const checked = checkedMatchSubjects(ir, checkedTypes);
+  ir = checked.ir;
+  const expressionTypes = checked.expressionTypes;
   let sequence = 0;
   const transform = (body: ComponentBody): ComponentBody => {
     const functions = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
@@ -150,7 +141,7 @@ export function expandActionHelpers(
       const out: Stmt[] = [],
         exits = new Set<string>();
       let fallsThrough = true;
-      const expression = (expr: Expr) => copyExpr(expr, bindings);
+      const expression = expressionCopier(bindings);
       const include = (block: Block) => {
         for (const label of block.exits) exits.add(label);
         return block.fallsThrough;
@@ -168,10 +159,14 @@ export function expandActionHelpers(
         // the common body. Only a bound boolean can be reused across several conditionals.
         let stmt = original;
         if (original.kind === 'if' && original.then.length === 1 && original.else.length === 1) {
-          const left = original.then[0]!, right = original.else[0]!;
+          const left = original.then[0]!,
+            right = original.else[0]!;
           if (
-            left.kind === 'call' && right.kind === 'call' && left.fn === right.fn &&
-            (left.effect ?? 'invoke') === 'invoke' && (right.effect ?? 'invoke') === 'invoke' &&
+            left.kind === 'call' &&
+            right.kind === 'call' &&
+            left.fn === right.fn &&
+            (left.effect ?? 'invoke') === 'invoke' &&
+            (right.effect ?? 'invoke') === 'invoke' &&
             functions.get(left.fn)?.phase === 'action' &&
             (left.args.length <= 1 || original.test.kind === 'ref')
           ) {
@@ -180,7 +175,10 @@ export function expandActionHelpers(
             stmt = {
               ...left,
               args: left.args.map((arg, i) => ({
-                kind: 'cond', test: original.test, then: arg, else: right.args[i]!,
+                kind: 'cond',
+                test: original.test,
+                then: arg,
+                else: right.args[i]!,
               })),
             };
           }
@@ -505,7 +503,10 @@ export function resolveSegments(
       };
       const block = walk(fn.body, empty());
       if (block.state)
-        block.body.push(commit(block.state, fn.binding.source), { kind: 'return', source: fn.binding.source });
+        block.body.push(commit(block.state, fn.binding.source), {
+          kind: 'return',
+          source: fn.binding.source,
+        });
       return { ...fn, body: slots.length ? [...slots, ...block.body] : block.body };
     };
     return { ...body, behaviors: body.behaviors.map(resolve) };

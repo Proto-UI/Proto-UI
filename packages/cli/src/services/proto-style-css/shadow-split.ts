@@ -227,6 +227,12 @@ export function splitHostDeclarations(declaration: string): string[] {
     .slice(separator + 1)
     .trim()
     .replace(/;$/, '');
+  // 位移只在宿主上合成一次，内部表面随宿主移动。
+  if (
+    (property === 'animation-name' && /^pui-slide-(in|out)$/.test(value)) ||
+    property === '--pui-slide-anchor'
+  )
+    return [declaration];
   // K1: the same token drives boundary geometry and surface opacity. Only
   // the generated enter/exit names are decomposed; no arbitrary keyframes.
   if (property === 'animation-name' && /^pui-(enter|exit)$/.test(value))

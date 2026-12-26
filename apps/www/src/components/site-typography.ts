@@ -21,6 +21,7 @@ const ROLES = new Set<string>(SITE_TYPOGRAPHY_ROLES);
 const SEMANTIC_TARGETS = 'h1,h2,h3,h4,h5,h6,p,label,legend,figcaption';
 const DOCS_SEMANTIC_TARGETS =
   'h1,h2,h3,h4,h5,h6,p,label,legend,figcaption,li,dt,dd,summary,th,td,caption,blockquote';
+const DOCS_TARGETS = `[data-site-typography], [data-doc-flow] :is(${DOCS_SEMANTIC_TARGETS})`;
 const PREVIEWER_OWNED = '[data-previewer-id]';
 const NATIVE_STATUS = 'output[data-home-demo-status]';
 const COMPONENT_OWNED = `${PREVIEWER_OWNED},[data-home-showcase],[data-homepage-actions],[data-library-part],[data-site-native-link],[data-site-primary-nav-link],pre,code,script,style,template`;
@@ -103,7 +104,8 @@ export function isPrivateTypographyMutation(record: MutationRecord): boolean {
   if (record.target.nodeType !== 1) return false;
   const target = record.target as Element;
   const owner = target.closest(PREVIEWER_OWNED) ?? excludedTypographyOwner(target, true);
-  if (!owner?.matches(`${PREVIEWER_OWNED},${PROTOTYPE_OWNED}`)) return false;
+  if (!owner?.matches(`${PREVIEWER_OWNED},${PROTOTYPE_OWNED},[data-site-native-link]`))
+    return false;
   const sourceBoundary = `${PASSIVE_HEADER_FRAME},${TYPOGRAPHY_SOURCE},${NATIVE_STATUS}`;
   if (
     target.closest(sourceBoundary) ||
@@ -115,7 +117,8 @@ export function isPrivateTypographyMutation(record: MutationRecord): boolean {
   // An outer paragraph/list item/explicit target can gain or lose eligibility
   // when an inline component adds block content, even though the component's
   // own labels remain excluded. Check every documentation candidate kind.
-  if (owner.parentElement?.closest(`[data-site-typography],${DOCS_SEMANTIC_TARGETS}`)) return false;
+  // 与 docsOnly 的候选范围一致。侧栏逐个增强链接时，外层 li 不属于正文。
+  if (owner.parentElement?.closest(DOCS_TARGETS)) return false;
   if (record.type === 'childList') {
     for (const node of [...record.addedNodes, ...record.removedNodes]) {
       if (node.nodeType !== 1) continue;
@@ -133,9 +136,7 @@ export function isPrivateTypographyMutation(record: MutationRecord): boolean {
 export function collectSiteTypographyTargets(root: ParentNode, docsOnly = false): Target[] {
   const candidates = Array.from(
     root.querySelectorAll<HTMLElement>(
-      docsOnly
-        ? `[data-site-typography], [data-doc-flow] :is(${DOCS_SEMANTIC_TARGETS})`
-        : `[data-site-typography],${SEMANTIC_TARGETS}`
+      docsOnly ? DOCS_TARGETS : `[data-site-typography],${SEMANTIC_TARGETS}`
     )
   );
   return candidates.flatMap((native): Target[] => {

@@ -2,6 +2,7 @@ export { createWebMaterialSink, type WebMaterialOptions } from './sink';
 export {
   createCanvasBackdropLease,
   inspectCanvasBackdrop,
+  materialLayoutRect,
   type CanvasBackdropLease,
   type CanvasBackdropFrame,
 } from './source';
