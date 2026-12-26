@@ -24,8 +24,6 @@ import {
   setSelectValue,
   type SiteSelectRoot,
 } from '../site-shadcn-controls';
-import { initProjectedPreviewer } from './projected-previewer-client';
-import type { ProjectionComponentId, ProjectionFamilyId } from './projection-families';
 import { describeLazyChunkFailure, isLazyChunkFailure } from './lazy-chunk-recovery';
 import { PREVIEW_ERROR_MARKER, PREVIEW_RECOVERY_ATTRIBUTE } from './preview-error-surface';
 import { deferUntilDocsHeaderPrepared } from '../docs-header-preparation';
@@ -48,28 +46,9 @@ interface PreviewerOptions {
   initialRuntime: RuntimeId;
   demoProps: Record<string, unknown>;
   runtimeList: RuntimeId[];
-  projectionFamilyId?: ProjectionFamilyId;
-  projectionComponentId?: ProjectionComponentId;
-  projectionToolbar?: boolean;
 }
 
 export function initPreviewer(options: PreviewerOptions) {
-  if (options.projectionFamilyId || options.projectionComponentId) {
-    if (!options.demoId || !options.projectionFamilyId || !options.projectionComponentId) {
-      throw new Error(
-        '[PrototypePreviewer] fixed-family projection requires demoId, projectionFamilyId, and projectionComponentId.'
-      );
-    }
-    return initProjectedPreviewer({
-      root: options.root,
-      initialRuntime: options.initialRuntime,
-      runtimeList: options.runtimeList,
-      projectionFamilyId: options.projectionFamilyId,
-      componentId: options.projectionComponentId,
-      toolbar: options.projectionToolbar !== false,
-    });
-  }
-
   const { root, prototypeId, demoId, initialRuntime, demoProps, runtimeList } = options;
 
   // 防重复初始化
