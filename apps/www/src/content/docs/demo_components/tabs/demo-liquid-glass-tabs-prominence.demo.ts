@@ -108,6 +108,10 @@ export default {
               },
               {
                 kind: 'proto',
+                prototypeId: 'liquid-glass-tabs-indicator',
+              },
+              {
+                kind: 'proto',
                 prototypeId: 'liquid-glass-tabs-content',
                 props: { value: 'overview' },
                 children: [

@@ -129,6 +129,70 @@ describe('generated Previewer WC registry', () => {
     expect(indicator).toHaveProperty('value', 59);
   });
 
+  it('Duostrap Progress 随范围值更新宽度变量，并在不确定状态切换宽度规则', async () => {
+    const rootId = 'duostrap-progress-root';
+    const trackId = 'duostrap-progress-track';
+    const indicatorId = 'duostrap-progress-indicator';
+    await Promise.all([rootId, trackId, indicatorId].map(prepareCompiledPreviewWc));
+    const root = document.createElement(ensurePreviewWcRegistered(rootId));
+    const track = document.createElement(ensurePreviewWcRegistered(trackId));
+    const indicator = document.createElement(ensurePreviewWcRegistered(indicatorId));
+    track.append(indicator);
+    root.append(track);
+    const range = { min: 10, max: 50 };
+    const width = 'w-[calc(var(--pui-percentage)*1%)]';
+    applyCompiledPreviewWcProps(root, rootId, { ...range, value: 20 }, {});
+    document.body.append(root);
+    await Promise.resolve();
+    expect(indicator.style.getPropertyValue('--pui-percentage')).toBe('25');
+    expect(indicator.classList.contains(width)).toBe(true);
+
+    applyCompiledPreviewWcProps(root, rootId, { ...range, value: 40 }, {});
+    await Promise.resolve();
+    expect(root.getAttribute('aria-valuenow')).toBe('40');
+    expect(indicator.style.getPropertyValue('--pui-percentage')).toBe('75');
+    expect(indicator.style.width).toBe('');
+
+    applyCompiledPreviewWcProps(root, rootId, { ...range, value: 40, indeterminate: true }, {});
+    await Promise.resolve();
+    expect(root.hasAttribute('aria-valuenow')).toBe(false);
+    expect(indicator.classList.contains(width)).toBe(false);
+    expect(indicator.classList.contains('w-1/3')).toBe(true);
+
+    applyCompiledPreviewWcProps(root, rootId, { ...range, value: 60 }, {});
+    await Promise.resolve();
+    expect(indicator.classList.contains('w-1/3')).toBe(false);
+    expect(indicator.classList.contains(width)).toBe(true);
+    expect(indicator.style.getPropertyValue('--pui-percentage')).toBe('100');
+  });
+
+  it('Brutalist Checkbox 半选优先于选中，取消后清除旧图形', async () => {
+    const rootId = 'brutalist-checkbox-root';
+    const indicatorId = 'brutalist-checkbox-indicator';
+    await Promise.all([rootId, indicatorId].map(prepareCompiledPreviewWc));
+    const root = document.createElement(ensurePreviewWcRegistered(rootId));
+    const indicator = document.createElement(ensurePreviewWcRegistered(indicatorId));
+    const paths = () =>
+      Array.from(indicator.querySelectorAll('svg path'), (path) => path.getAttribute('d'));
+    root.append(indicator);
+    applyCompiledPreviewWcProps(root, rootId, { checked: true, indeterminate: false }, {});
+    document.body.append(root);
+    await Promise.resolve();
+    expect(root.getAttribute('aria-checked')).toBe('true');
+    expect(indicator.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(paths()).toEqual(['m20 6-11 11-5-5']);
+
+    applyCompiledPreviewWcProps(root, rootId, { checked: true, indeterminate: true }, {});
+    await Promise.resolve();
+    expect(root.getAttribute('aria-checked')).toBe('mixed');
+    expect(paths()).toEqual(['M5 12h14']);
+
+    applyCompiledPreviewWcProps(root, rootId, { checked: false, indeterminate: false }, {});
+    await Promise.resolve();
+    expect(root.getAttribute('aria-checked')).toBe('false');
+    expect(paths()).toEqual([]);
+  });
+
   it('Liquid Glass Checkbox 在同一声明图中向 Indicator 发布状态', async () => {
     const rootId = 'liquid-glass-checkbox-root';
     const indicatorId = 'liquid-glass-checkbox-indicator';
@@ -238,6 +302,11 @@ describe('generated Previewer WC registry', () => {
       ref: 'actions',
       dynamicChildren: { prototypeIds },
     });
+    const action = ['lucide-search-icon', 'shadcn-button'];
+    expect(previewPrototypeIds(slot(action), 'wc')).toEqual(new Set());
+    expect(previewPrototypeIds(slot([...action, 'base-toggle']), 'wc')).toEqual(
+      new Set(['shadcn-button', 'base-toggle'])
+    );
     for (const order of [grouped, [...grouped].reverse()]) {
       expect(previewPrototypeIds(slot([...order, 'lucide-search-icon']), 'wc')).toEqual(
         new Set(grouped)
