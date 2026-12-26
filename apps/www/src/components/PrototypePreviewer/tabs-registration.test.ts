@@ -163,10 +163,22 @@ describe('Tabs actual DemoSpec registration', () => {
       const list = opaque!.querySelector<LiquidGlassTabsList>('[role=tablist]')!;
       expect(list).toBeInstanceOf(LiquidGlassTabsList);
       expect(list.material).toBe('opaque');
+      const indicator = opaque!.querySelector<LiquidGlassTabsIndicator>(
+        'wc-liquid-glass-tabs-indicator'
+      )!;
+      expect(indicator).toBeInstanceOf(LiquidGlassTabsIndicator);
       const tabs = glass!.querySelectorAll<HTMLElement>('[role=tab]');
       tabs[1]!.click();
       await vi.waitFor(() => expect(tabs[1]!.getAttribute('aria-selected')).toBe('true'));
-      expect(list.querySelector('[role=tab]')!.getAttribute('aria-selected')).toBe('true');
+      const opaqueTabs = list.querySelectorAll<HTMLElement>('[role=tab]');
+      expect(opaqueTabs[0]!.getAttribute('aria-selected')).toBe('true');
+      expect(indicator.value).toBe('overview');
+      opaqueTabs[2]!.click();
+      await vi.waitFor(() => {
+        expect(opaqueTabs[2]!.getAttribute('aria-selected')).toBe('true');
+        expect(indicator.value).toBe('reports');
+        expect(tabs[1]!.getAttribute('aria-selected')).toBe('true');
+      });
     } finally {
       await view.destroy();
       host.remove();
