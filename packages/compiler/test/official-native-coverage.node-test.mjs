@@ -192,8 +192,10 @@ const gpui = [
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
 ];
 const dialogCommands = [
-  ...['base', 'shadcn'].map((library) => `${library}/dialog/trigger`),
-  ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/dialog/close`),
+  ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/dialog/trigger`),
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/dialog/close`
+  ),
 ];
 const alertDialogTriggers = ['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/alert-dialog/trigger`
@@ -218,6 +220,8 @@ const targets = {
       'liquid-glass/autocomplete/trigger motion',
       'liquid-glass/button/button motion',
       'liquid-glass/combobox/trigger motion',
+      'liquid-glass/dialog/close motion',
+      'liquid-glass/dialog/trigger motion',
       'liquid-glass/dropdown/trigger motion',
       'liquid-glass/form/reset motion',
       'liquid-glass/form/submit motion',
@@ -293,6 +297,8 @@ const targets = {
       'liquid-glass/autocomplete/trigger motion',
       'liquid-glass/button/button motion',
       'liquid-glass/combobox/trigger motion',
+      'liquid-glass/dialog/close motion',
+      'liquid-glass/dialog/trigger motion',
       'liquid-glass/dropdown/trigger motion',
       'liquid-glass/form/reset motion',
       'liquid-glass/form/submit motion',
@@ -408,6 +414,7 @@ const targets = {
         `${library}/progress/indicator`,
       ]),
       'duostrap/switch/thumb',
+      'duostrap/dialog/close-icon',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/accordion/item`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/root`
@@ -553,8 +560,10 @@ const targets = {
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
       'liquid-glass/popover/trigger hasPopup',
-      'base/dialog/trigger hasPopup',
-      'shadcn/dialog/trigger hasPopup',
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/dialog/trigger hasPopup`
+      ),
+      'liquid-glass/dialog/close hoverLight',
       'shadcn/input-shell/control labelledBy',
       'shadcn/input-shell/control describedBy',
       'shadcn/input-shell/control minLength',
@@ -704,7 +713,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 579;
+const partCount = 583;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
