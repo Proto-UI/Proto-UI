@@ -3,6 +3,10 @@ import { refreshCodePanel } from './PrototypePreviewer/code-panel-client';
 import { enhanceCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
 
 const nativeRevealOwners = new WeakSet<HTMLElement>();
+const collapseControllers = new WeakSet<HTMLElement>();
+
+const NARROW_VIEWPORT_QUERY = '(max-width: 56rem)';
+const NARROW_CONTAINER_WIDTH = 560;
 
 function installNativeFileReveal(files: HTMLElement): void {
   if (nativeRevealOwners.has(files)) return;
@@ -28,9 +32,112 @@ function installNativeFileReveal(files: HTMLElement): void {
   });
 }
 
+function isNarrow(browser: HTMLElement): boolean {
+  const view = browser.ownerDocument.defaultView;
+  const narrowViewport =
+    typeof view?.matchMedia === 'function' && view.matchMedia(NARROW_VIEWPORT_QUERY).matches;
+  if (narrowViewport) return true;
+  const rectWidth = browser.getBoundingClientRect?.().width ?? 0;
+  const measuredWidth = rectWidth > 0 ? rectWidth : browser.clientWidth;
+  return measuredWidth > 0 && measuredWidth < NARROW_CONTAINER_WIDTH;
+}
+
+function setCodeFileBrowserCollapsed(
+  browser: HTMLElement,
+  collapsed: boolean,
+  restoreFocus = false
+): void {
+  const files = browser.querySelector<HTMLElement>('[data-code-files]');
+  if (!files) return;
+  const doc = browser.ownerDocument;
+  const activeElement = doc.activeElement;
+  browser.dataset.filesCollapsed = collapsed ? 'true' : 'false';
+  files.hidden = collapsed;
+  for (const toggle of browser.querySelectorAll<HTMLElement>('[data-code-files-toggle]')) {
+    if (toggle.closest('[data-code-file-browser]') !== browser) continue;
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+  }
+  const activePanel = browser.querySelector<HTMLElement>('[data-code-file-panel]:not([hidden])');
+  if (activePanel) refreshCodePanel(activePanel);
+  if (restoreFocus) {
+    if (collapsed && activeElement instanceof HTMLElement && files.contains(activeElement)) {
+      activePanel
+        ?.querySelector<HTMLElement>('[data-code-files-toggle="expand"]')
+        ?.focus({ preventScroll: true });
+    } else if (
+      !collapsed &&
+      activeElement instanceof HTMLElement &&
+      browser.contains(activeElement) &&
+      activeElement.dataset.codeFilesToggle === 'expand'
+    ) {
+      files
+        .querySelector<HTMLElement>('[data-code-files-toggle="collapse"]')
+        ?.focus({ preventScroll: true });
+    }
+  }
+}
+
+function initCodeFileBrowserCollapse(browser: HTMLElement): void {
+  if (collapseControllers.has(browser) || browser.hasAttribute('data-single-file')) return;
+  const files = browser.querySelector<HTMLElement>('[data-code-files]');
+  if (!files) return;
+  const doc = browser.ownerDocument;
+  const view = doc.defaultView;
+  if (!view || browser.hasAttribute('data-file-browser-fallback')) return;
+  collapseControllers.add(browser);
+  // Keep phone and desktop choices separate. A wide-screen preference should
+  // not consume the code column when this example first opens on a phone.
+  let narrow: boolean | undefined;
+  const key = () => `proto-ui:code-files:${narrow ? 'narrow' : 'wide'}`;
+  const syncWidth = () => {
+    const next = isNarrow(browser);
+    if (next === narrow) return;
+    narrow = next;
+    let collapsed = narrow;
+    try {
+      const saved = view.sessionStorage.getItem(key());
+      if (saved === 'true' || saved === 'false') collapsed = saved === 'true';
+    } catch {
+      // Sandboxed examples can still use the responsive defaults.
+    }
+    setCodeFileBrowserCollapsed(browser, collapsed, true);
+  };
+  const onClick = (event: MouseEvent) => {
+    if (!(event.target instanceof Element)) return;
+    const toggle = event.target.closest<HTMLElement>('[data-code-files-toggle]');
+    if (!toggle || toggle.closest('[data-code-file-browser]') !== browser) return;
+    const collapsed = toggle.dataset.codeFilesToggle === 'collapse';
+    setCodeFileBrowserCollapsed(browser, collapsed, true);
+    try {
+      view.sessionStorage.setItem(key(), String(collapsed));
+    } catch {
+      // Keep the current panel usable without storage.
+    }
+  };
+  syncWidth();
+  const observer =
+    typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(syncWidth) : null;
+  observer?.observe(browser);
+  view.addEventListener('resize', syncWidth);
+  browser.addEventListener('click', onClick);
+  doc.addEventListener(
+    'astro:before-swap',
+    () => {
+      view.removeEventListener('resize', syncWidth);
+      browser.removeEventListener('click', onClick);
+      observer?.disconnect();
+      collapseControllers.delete(browser);
+    },
+    { once: true }
+  );
+}
+
 /** Both host examples and standalone files share the public ScrollArea anatomy. */
 export function initCodeFileBrowsers(scope: ParentNode = document): void {
   initStandaloneCodeFileBrowsers(scope);
+  for (const browser of scope.querySelectorAll<HTMLElement>('[data-code-file-browser]')) {
+    initCodeFileBrowserCollapse(browser);
+  }
   for (const files of scope.querySelectorAll<HTMLElement>(
     '[data-code-file-browser] [data-code-files]'
   )) {
@@ -107,6 +214,7 @@ export function initStandaloneCodeFileBrowsers(scope: ParentNode = document): vo
         panel.hidden = false;
       });
       root.dataset.fileBrowserFallback = '';
+      setCodeFileBrowserCollapsed(root, false);
       console.error(
         '[CodeFileBrowser] Tree unavailable; retaining native file links and all source.',
         error

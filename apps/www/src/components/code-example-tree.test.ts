@@ -426,7 +426,7 @@ describe('CodeExample late file Tree inside real host Tabs', () => {
   });
 });
 
-it('groups nested layout without replacing Tree semantics and uses upstream folder indentation', async () => {
+it('groups nested layout without replacing Tree semantics and uses compact IDE indentation', async () => {
   const { list, tabs, panels } = fixture();
   tabs[0].dataset.codeFilePath = 'src/lib/deep/a.ts';
   tabs[1].dataset.codeFilePath = 'src/lib/deep/b.ts';
@@ -441,14 +441,14 @@ it('groups nested layout without replacing Tree semantics and uses upstream fold
   expect(tree.children.length).toBe(1);
   const siblings = tree.querySelector<HTMLElement>('[data-code-tree-children="src/lib/deep"]')!;
   expect(siblings.children.length).toBe(2);
-  expect(siblings.style.gap).toBe('0.25rem');
+  expect(siblings.style.gap).toBe('0.125rem');
   expect(siblings.hasAttribute('role')).toBe(false);
-  expect(codeTreeIndent(0, true)).toBe('1rem');
-  expect(parseFloat(codeTreeIndent(2, true))).toBeCloseTo(3.6);
-  expect(codeTreeIndent(1, false)).toBe('2.4rem');
-  expect(parseFloat(codeTreeIndent(2, false))).toBeCloseTo(3.9);
+  expect(codeTreeIndent(0)).toBe('0.5rem');
+  expect(parseFloat(codeTreeIndent(2))).toBeCloseTo(2);
+  expect(codeTreeIndent(1)).toBe('1.25rem');
   const folder = tree.querySelector<HTMLElement>('[data-code-tree-path="src/lib/deep"]')!;
-  expect(parseFloat(folder.style.paddingInlineStart)).toBeCloseTo(3.6);
+  expect(parseFloat(folder.style.paddingInlineStart)).toBeCloseTo(2);
+  expect(folder.style.minHeight).toBe('1.5rem');
   tree.dispatchEvent(
     new CustomEvent('expandedChange', { detail: { expandedKeys: ['src', 'src/lib'] } })
   );
@@ -503,20 +503,20 @@ it('keeps long Shadcn navigation labels single-line without truncating the DOM n
   expect(item.title).toBe(label.title);
   expect(label.style.whiteSpace).toBe('nowrap');
   expect(label.style.textOverflow).toBe('ellipsis');
-  expect(label.style.minWidth).toBe('10ch');
+  expect(parseFloat(label.style.minWidth)).toBe(0);
 });
 
-it('reserves readable text and describes empty directories without sacrificing their names', async () => {
+it('keeps tree width bounded without forcing horizontal overflow and describes empty directories', async () => {
   const { list, tabs, panels } = fixture();
   projections.push(
     enhanceCodeExampleTree({ list, tabs, panels, onSelect() {}, directories: ['src/components'] })
   );
   const tree = document.querySelector<HTMLElement>('[data-code-example-tree]')!;
-  expect(tree.style.minWidth).toContain('10ch');
+  expect(parseFloat(tree.style.minWidth)).toBe(0);
+  expect(tree.style.width).toBe('100%');
   const empty = tree.querySelector<HTMLElement>('[data-code-tree-path="src/components"]')!;
   const label = empty.querySelector<HTMLElement>('[data-code-tree-label]')!;
-  expect(label.style.minWidth).toBe('max-content');
-  expect(label.style.flexShrink).toBe('0');
+  expect(label.style.textOverflow).toBe('ellipsis');
   const description = document.getElementById(empty.getAttribute('aria-describedby')!)!;
   expect(description.textContent).toContain('empty');
   expect(description.style.flexShrink).toBe('1');
@@ -540,7 +540,7 @@ it.each(['shadcn', 'duostrap', 'brutalist', 'liquid-glass'] as const)(
       })
     );
     const tree = document.querySelector<HTMLElement>('[data-code-example-tree]')!;
-    const slotWidth = family === 'shadcn' ? '1rem' : '0.875rem';
+    const slotWidth = '0.875rem';
 
     const directChildren = (row: HTMLElement, attr: string) =>
       [...row.children].filter((el): el is HTMLElement => el.hasAttribute(attr));

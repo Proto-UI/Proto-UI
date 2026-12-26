@@ -4,6 +4,8 @@ afterEach(() => {
   document.dispatchEvent(new Event('astro:before-swap'));
   document.body.replaceChildren();
   document.documentElement.scrollTop = 0;
+  sessionStorage.removeItem('proto-ui:code-files:wide');
+  sessionStorage.removeItem('proto-ui:code-files:narrow');
   vi.restoreAllMocks();
 });
 function fixture() {
@@ -121,4 +123,129 @@ it('reveals native file focus inside the actual bounded viewport after its conte
   first.focus({ preventScroll: true });
   expect(viewport.scrollTop).toBe(24);
   expect(document.documentElement.scrollTop).toBe(37);
+});
+
+it('collapses and expands the left file panel via toggle controls and moves focus cleanly', () => {
+  document.body.innerHTML = `<section data-code-file-browser>
+    <aside id="ex-files" data-code-files>
+      <button type="button" data-code-files-toggle="collapse" aria-controls="ex-files" aria-expanded="true">Hide</button>
+      <nav data-code-file-tabs><a href="#p0" data-code-file-tab>main.ts</a></nav>
+    </aside>
+    <div data-code-file-source>
+      <figure id="p0" data-code-file-panel>
+        <figcaption data-code-file-header>
+          <button type="button" data-code-files-toggle="expand" aria-controls="ex-files" aria-expanded="true">Files</button>
+        </figcaption>
+        <pre>code</pre>
+      </figure>
+    </div>
+  </section>`;
+  const browser = document.querySelector<HTMLElement>('[data-code-file-browser]')!;
+  const files = browser.querySelector<HTMLElement>('[data-code-files]')!;
+  const collapseBtn = browser.querySelector<HTMLButtonElement>(
+    '[data-code-files-toggle="collapse"]'
+  )!;
+  const expandBtn = browser.querySelector<HTMLButtonElement>('[data-code-files-toggle="expand"]')!;
+
+  initCodeFileBrowsers();
+  expect(browser.dataset.filesCollapsed).toBe('false');
+  expect(files.hidden).toBe(false);
+
+  collapseBtn.focus();
+  collapseBtn.click();
+  expect(browser.dataset.filesCollapsed).toBe('true');
+  expect(files.hidden).toBe(true);
+  expect(collapseBtn.getAttribute('aria-expanded')).toBe('false');
+  expect(expandBtn.getAttribute('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(expandBtn);
+
+  expandBtn.click();
+  expect(browser.dataset.filesCollapsed).toBe('false');
+  expect(files.hidden).toBe(false);
+  expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');
+  expect(expandBtn.getAttribute('aria-expanded')).toBe('true');
+  expect(document.activeElement).toBe(collapseBtn);
+});
+
+it('starts collapsed by default on narrow viewports or narrow containers', () => {
+  document.body.innerHTML = `<section data-code-file-browser>
+    <aside id="narrow-files" data-code-files>
+      <button type="button" data-code-files-toggle="collapse" aria-controls="narrow-files" aria-expanded="true">Hide</button>
+    </aside>
+    <div data-code-file-source>
+      <figure id="np0" data-code-file-panel>
+        <button type="button" data-code-files-toggle="expand" aria-controls="narrow-files" aria-expanded="true">Files</button>
+      </figure>
+    </div>
+  </section>`;
+  const browser = document.querySelector<HTMLElement>('[data-code-file-browser]')!;
+  const files = browser.querySelector<HTMLElement>('[data-code-files]')!;
+  vi.spyOn(browser, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 480, 320));
+
+  initCodeFileBrowsers();
+  expect(browser.dataset.filesCollapsed).toBe('true');
+  expect(files.hidden).toBe(true);
+  expect(
+    browser.querySelector('[data-code-files-toggle="expand"]')?.getAttribute('aria-expanded')
+  ).toBe('false');
+});
+
+it('restores user choices independently across layout changes and page swaps', () => {
+  const markup = `<section data-code-file-browser>
+    <aside data-code-files><button data-code-files-toggle="collapse">Hide</button></aside>
+    <figure data-code-file-panel><button data-code-files-toggle="expand">Files</button></figure>
+  </section>`;
+  let width = 720;
+  const mount = () => {
+    document.body.innerHTML = markup;
+    const browser = document.querySelector<HTMLElement>('section')!;
+    vi.spyOn(browser, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 0, width, 320)
+    );
+    initCodeFileBrowsers();
+    return browser;
+  };
+  const first = mount();
+  expect(first.dataset.filesCollapsed).toBe('false');
+  width = 420;
+  window.dispatchEvent(new Event('resize'));
+  expect(first.dataset.filesCollapsed).toBe('true');
+  first.querySelector<HTMLButtonElement>('[data-code-files-toggle="expand"]')!.click();
+  expect(first.dataset.filesCollapsed).toBe('false');
+  width = 720;
+  window.dispatchEvent(new Event('resize'));
+  first.querySelector<HTMLButtonElement>('[data-code-files-toggle="collapse"]')!.click();
+  document.dispatchEvent(new Event('astro:before-swap'));
+  const second = mount();
+  expect(second.dataset.filesCollapsed).toBe('true');
+  width = 420;
+  window.dispatchEvent(new Event('resize'));
+  expect(second.dataset.filesCollapsed).toBe('false');
+  expect(first.dataset.filesCollapsed).toBe('true');
+});
+
+it('does not move focus from another example when an instance initializes', () => {
+  document.body.innerHTML = `<section data-code-file-browser>
+    <figure data-code-file-panel><button data-code-files-toggle="expand">Files</button></figure>
+  </section><section data-code-file-browser>
+    <aside data-code-files><button data-code-files-toggle="collapse">Hide</button></aside>
+  </section>`;
+  const focused = document.querySelector<HTMLButtonElement>('figure button')!;
+  focused.focus();
+  initCodeFileBrowsers();
+  expect(document.activeElement).toBe(focused);
+});
+
+it('keeps toggles usable when session storage is blocked', () => {
+  vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+    throw new Error('Storage denied');
+  });
+  document.body.innerHTML = `<section data-code-file-browser>
+    <aside data-code-files><button data-code-files-toggle="collapse">Hide</button></aside>
+    <figure data-code-file-panel><button data-code-files-toggle="expand">Files</button></figure>
+  </section>`;
+  initCodeFileBrowsers();
+  document.querySelector<HTMLButtonElement>('aside button')!.click();
+  expect(document.querySelector('aside')!.hidden).toBe(true);
+  vi.restoreAllMocks();
 });
