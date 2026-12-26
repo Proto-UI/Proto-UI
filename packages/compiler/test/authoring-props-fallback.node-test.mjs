@@ -1547,6 +1547,7 @@ test('render-only fallback distinguishes explicit undefined from omission withou
   for (const [target, emit] of [
     ['react', emitReact],
     ['vue3', emitVue3],
+    ['vue2', emitVue2],
   ]) {
     const code = emit(ir);
     assert.doesNotMatch(code, /\$propTick|\$owner\b/);
@@ -1557,7 +1558,7 @@ test('render-only fallback distinguishes explicit undefined from omission withou
       assert.equal(mounted.text(), 'lg', target);
       await mounted.replaceProps({});
       assert.equal(mounted.text(), 'sm', target);
-      if (target === 'vue3') {
+      if (target === 'vue3' || target === 'vue2') {
         await mounted.replaceProps({ 'text-size': 'lg' });
         assert.equal(mounted.text(), 'lg', target);
         await mounted.replaceProps({ 'text-size': null });

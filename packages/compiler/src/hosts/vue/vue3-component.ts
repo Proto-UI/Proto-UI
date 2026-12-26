@@ -53,7 +53,7 @@ function vue3PropPresence({
   fallbackSource,
   beforeUpdateGeometry,
 }: VueHostState) {
-  if (!fallbackSource || !('instance' in fallbackSource)) return [];
+  if (!fallbackSource) return [];
   const { raw, tick, instance } = fallbackSource;
   const current = variable(instance.text, call(vue('getCurrentInstance')));
   if (!hasOwner) return [current];

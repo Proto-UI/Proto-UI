@@ -179,6 +179,7 @@ export function lowerLocalModule(
     );
     const isPublicModule = ownsPublicInstance(unit, body);
     const hasOwnerLease = isPublicModule && needsOwnerLease(body);
+    const hasFallback = component.props.some((prop) => prop.empty === 'fallback');
     const host = bindHost({
       names,
       imports,
@@ -191,6 +192,7 @@ export function lowerLocalModule(
       hasEvents: Boolean(click || hasElementActivate(body)),
       hasOwner: hasOwnerLease,
       needsRetentionMarker: hasHandle || body.tasks.length > 0,
+      hasFallback,
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
     });
@@ -207,6 +209,7 @@ export function lowerLocalModule(
       inputGroups,
       isPublicModule,
       hasOwnerLease,
+      hasFallback,
       hasHandle,
     };
   });
@@ -365,7 +368,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
   const joined = inputCell(info);
   const dynamic = controlledInputs(ir, info);
   const fixed = ir.props.filter((prop) => prop.controlMode === 'fixed-instance');
-  const hasFallback = ir.props.some((prop) => prop.empty === 'fallback');
+  const { hasFallback } = input;
   const admitsInputs = fixed.length > 0 || hasFallback;
   const prevInput = hasFallback ? id(names.take('$prev')) : undefined;
   const published =
@@ -409,7 +412,6 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     joined,
     dynamic,
     fixed,
-    hasFallback,
     admitsInputs,
     prevInput,
     published,

@@ -29,10 +29,9 @@ import {
   type VueViewCommit,
 } from './ast.ts';
 
-function createFallbackSource({ legacy, vm, names }: VueHostState): VueFallbackSource {
-  const instance = legacy ? undefined : id(names.take('$vueInst'));
+function createFallbackSource({ names }: VueHostState): VueFallbackSource {
+  const instance = id(names.take('$vueInst'));
   const tick = id(names.take('$propTick'));
-  if (!instance) return { raw: member(member(vm, '$options'), 'propsData'), tick, keys: [] };
   return {
     raw: f.createPropertyAccessChain(
       f.createPropertyAccessChain(instance, f.createToken(ts.SyntaxKind.QuestionDotToken), 'vnode'),
@@ -46,13 +45,14 @@ function createFallbackSource({ legacy, vm, names }: VueHostState): VueFallbackS
 
 export function hasFallbackInput(state: VueHostState, name: string) {
   const camel = vueProp(name);
+  if (state.legacy)
+    return call(member(id('Object'), 'hasOwn'), [state.inputSource, f.createStringLiteral(camel)]);
   const kebab = eventPropName(name, 'kebab-case');
   const keys = [...new Set([camel, kebab, name])].map((k) => f.createStringLiteral(k));
   const hasProp = id(state.imports.add('@proto.ui/compiler/support/values', 'hasVueProp'));
   const source = (state.fallbackSource ??= createFallbackSource(state));
   const present = call(hasProp, [source.raw, ...keys]);
-  if ('keys' in source) source.keys.push(camel);
-  else if (!state.hasOwner) return present;
+  if (!state.hasOwner) return present;
   return f.createParenthesizedExpression(
     f.createBinaryExpression(member(source.tick, 'value'), ts.SyntaxKind.CommaToken, present)
   );

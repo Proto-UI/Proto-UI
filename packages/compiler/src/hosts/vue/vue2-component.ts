@@ -34,8 +34,7 @@ export function vue2InputFrame(
   name: string,
   readName: string,
   nextName: string,
-  props: readonly string[],
-  markFrame?: ts.Statement
+  props: readonly string[]
 ) {
   const read = id(readName);
   const value = member(id(name), 'value');
@@ -50,87 +49,9 @@ export function vue2InputFrame(
     watch: stmt(
       call(member(vm, '$watch'), [
         read,
-        arrow(
-          [param(nextName)],
-          block([...(markFrame ? [markFrame] : []), stmt(f.createAssignment(value, id(nextName)))])
-        ),
+        arrow([param(nextName)], block([stmt(f.createAssignment(value, id(nextName)))])),
       ])
     ),
-  };
-}
-
-// A slotless child gets no update for an omitted key after explicit undefined.
-// Queue a child watcher before the parent patches. Vue runs it after the patch,
-// ahead of the child's owner watchers, rendering, activation and updated hooks.
-function vue2PropPresence(state: VueHostState, Vue: ts.Identifier) {
-  const { names, vm, fallbackSource } = state;
-  if (!fallbackSource || !('keys' in fallbackSource)) return;
-  const { raw, tick: propTick, keys: vue2FallbackKeys } = fallbackSource;
-  const keys = id(names.take('$fallbackKeys'));
-  const schedule = id(names.take('$queuePresence'));
-  const patch = member(propTick, 'patch');
-  const framed = state.frameName ? id(names.take('$framedPatch')) : undefined;
-  const before = id(names.take('$before'));
-  const next = id(names.take('$next'));
-  const key = id(names.take('$key'));
-  const prevProp = id(state.imports.add('@proto.ui/compiler/support/values', 'prevProp'));
-  const own = (record: ts.Identifier) => call(member(id('Object'), 'hasOwn'), [record, key]);
-  const empty = (record: ts.Identifier) =>
-    f.createStrictEquality(call(prevProp, [record, key]), id('undefined'));
-  const changed = arrow(
-    [param(key.text)],
-    f.createLogicalAnd(
-      f.createStrictInequality(own(before), own(next)),
-      f.createLogicalAnd(empty(before), empty(next))
-    )
-  );
-  const parent = member(vm, '$parent');
-  const listen = (method: '$on' | '$off') =>
-    stmt(call(member(parent, method), [f.createStringLiteral('hook:beforeUpdate'), schedule]));
-  const read = arrow(
-    [],
-    f.createParenthesizedExpression(f.createBinaryExpression(patch, ts.SyntaxKind.CommaToken, raw))
-  );
-  // Changing the frozen frame already notified every reader, including sync
-  // handle subscribers. Only publish a separate tick for an otherwise silent patch.
-  const publish = arrow(
-    [param(next.text), param(before.text)],
-    block([
-      ...(framed ? [f.createIfStatement(f.createStrictEquality(framed, patch), ret())] : []),
-      f.createIfStatement(
-        f.createLogicalAnd(
-          f.createLogicalAnd(
-            f.createStrictInequality(before, next),
-            f.createLogicalAnd(before, next)
-          ),
-          call(member(keys, 'some'), [changed])
-        ),
-        stmt(f.createPostfixIncrement(member(propTick, 'value')))
-      ),
-    ])
-  );
-  return {
-    setup: [
-      variable(
-        propTick,
-        call(member(Vue, 'observable'), [
-          object([
-            property('patch', f.createNumericLiteral(0)),
-            property('value', f.createNumericLiteral(0)),
-          ]),
-        ])
-      ),
-      variable(
-        keys,
-        f.createArrayLiteralExpression(vue2FallbackKeys.map((k) => f.createStringLiteral(k)))
-      ),
-      ...(framed ? [variable(framed, f.createNumericLiteral(0), undefined, true)] : []),
-      variable(schedule, arrow([], block([stmt(f.createPostfixIncrement(patch))]))),
-    ],
-    markFrame: framed && stmt(f.createAssignment(framed, patch)),
-    watch: f.createIfStatement(parent, stmt(call(member(vm, '$watch'), [read, publish]))),
-    mount: f.createIfStatement(parent, listen('$on')),
-    dispose: f.createIfStatement(parent, listen('$off')),
   };
 }
 
@@ -305,24 +226,26 @@ export function assembleVue2Module(
       property('handle', call(member(id('Object'), 'freeze'), [object(handle.properties)]))
     );
   const Vue = id(imports.addDefault('vue', 'Vue'));
-  const presence = vue2PropPresence(state, Vue);
-  if (presence) {
-    watchers.unshift(presence.watch);
-    mount.unshift(presence.mount);
-    dispose.unshift(presence.dispose);
-  }
-  const legacyFrame = frameName
-    ? vue2InputFrame(
-        vm,
-        Vue,
-        frameName,
-        names.take('$readProps'),
-        names.take('$next'),
-        [...inputNames],
-        presence?.markFrame
-      )
-    : undefined;
+  const legacyFrame =
+    frameName && !state.hasFallback
+      ? vue2InputFrame(vm, Vue, frameName, names.take('$readProps'), names.take('$next'), [
+          ...inputNames,
+        ])
+      : undefined;
   if (legacyFrame) watchers.unshift(legacyFrame.watch);
+  const inputSetup =
+    frameName && state.hasFallback
+      ? [
+          variable(
+            frameName,
+            call(id(imports.add('@proto.ui/compiler/support/values', 'vue2Inputs')), [
+              Vue,
+              vm,
+              ...Array.from(inputNames, (name) => f.createStringLiteral(name)),
+            ])
+          ),
+        ]
+      : (legacyFrame?.setup ?? []);
   const hookNames: string[] = [];
   const hook = (name: string, steps: ts.Statement[]) => {
     if (!steps.length) return;
@@ -358,8 +281,7 @@ export function assembleVue2Module(
       [],
       [
         variable(vm, f.createThis()),
-        ...(presence?.setup ?? []),
-        ...(legacyFrame?.setup ?? []),
+        ...inputSetup,
         ...activity,
         ...body,
         ...hooks,

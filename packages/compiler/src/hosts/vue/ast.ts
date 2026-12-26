@@ -87,7 +87,8 @@ export type VueInputFrameBuilder = (
 export type VueFallbackSource = {
   readonly raw: ts.Expression;
   readonly tick: ts.Identifier;
-} & ({ readonly keys: string[] } | { readonly instance: ts.Identifier });
+  readonly instance: ts.Identifier;
+};
 
 /** Explicit per-component state shared across Vue lowering helpers and component assembly. */
 export interface VueHostState {
@@ -108,6 +109,7 @@ export interface VueHostState {
   readonly vm: ts.Identifier;
   readonly slots: ts.Identifier;
   readonly frameName: string | undefined;
+  readonly hasFallback: boolean;
   readonly frame: VueInputFrame | undefined;
   readonly rawInputs: ts.Identifier;
   readonly inputSource: ts.Expression;
@@ -173,7 +175,12 @@ export function createVueHostState(
   const h = id(hName);
   const vm = id(names.take('$vm'));
   const slots = id(names.take('$slots'));
-  const frameName = projectsInputs ? names.take('publishedProps') : undefined;
+  const frameName =
+    legacy && context.hasFallback
+      ? names.take('$frame')
+      : projectsInputs
+        ? names.take('publishedProps')
+        : undefined;
   const frame =
     !legacy && frameName && createInputFrame ? createInputFrame(props, frameName, vue) : undefined;
   const rawInputs = legacy ? vm : id(props);
@@ -199,6 +206,7 @@ export function createVueHostState(
     vm,
     slots,
     frameName,
+    hasFallback: context.hasFallback,
     frame,
     rawInputs,
     inputSource,
@@ -280,12 +288,16 @@ export function registerInput(state: VueHostState, spec: NativeInput) {
       name,
       object([
         property('type', type),
-        spec.optional
-          ? property(
-              'default',
-              !spec.fallback && spec.defaultFactory ? arrow([], defaultValue) : defaultValue
-            )
-          : property('required', f.createTrue()),
+        ...(state.legacy && spec.fallback && spec.optional
+          ? []
+          : [
+              spec.optional
+                ? property(
+                    'default',
+                    !spec.fallback && spec.defaultFactory ? arrow([], defaultValue) : defaultValue
+                  )
+                : property('required', f.createTrue()),
+            ]),
       ])
     )
   );
