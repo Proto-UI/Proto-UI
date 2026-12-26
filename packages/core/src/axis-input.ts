@@ -12,6 +12,8 @@ export type AxisInputSample =
       /** Signed fractions of the start-time displacement basis (geometry span by default); intentionally not clamped. */
       delta: number;
       totalDelta: number;
+      /** 仅接管布局过渡时在 start 提供当前显示比例。 */
+      layoutProgress?: number;
       /** Opt-in start origin in the declared role's public order; null means input background. */
       originIndex?: number | null;
     }>

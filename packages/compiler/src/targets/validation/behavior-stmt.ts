@@ -1,7 +1,7 @@
 /**
  * Statement and block validation for Component IR behaviors.
  */
-import type { Stmt } from '../../ir.ts';
+import { dataDiscriminant, type CommitEffect, type Stmt } from '../../ir.ts';
 import { isScalarText } from '@proto.ui/core/value-equality';
 import {
   bindLocal,
@@ -9,17 +9,18 @@ import {
   childScope,
   dataTypeOf,
   endsAfter,
+  forEachArgument,
   recordPureCall,
   requireEffectful,
   requireFn,
   testScope,
-  typesOf,
   type BehaviorCheckState,
   type BehaviorScope,
   type EffectScope,
 } from './behavior-context.ts';
 import { checkCapCallStmt } from './behavior-cap-ops.ts';
 import { checkExprType, requireExprArgs, requireExprType } from './behavior-expr.ts';
+import { isObjectRecord, ownField } from './shape.ts';
 
 export function checkBlock(
   state: BehaviorCheckState,
@@ -36,8 +37,9 @@ export function checkBlock(
   let terminates = false;
   let slotPrefix = entry;
   const caller = state.caller;
-  for (const statement of statements) {
-    if (!statement || typeof statement !== 'object' || Array.isArray(statement))
+  for (let i = 0; i < statements.length; i++) {
+    const statement: Stmt | undefined = ownField(statements, i);
+    if (!isObjectRecord(statement) || !Object.hasOwn(statement, 'kind'))
       state.fail(
         'ir-shape',
         state.behavior.binding.source ?? state.body.source,
@@ -92,13 +94,16 @@ export function checkStmt(
       state.fail('ir-shape', stmt.source, 'Effect slots require nonempty id and name.');
     if (state.effectSlots.has(stmt.id) || scope.locals.has(stmt.id))
       state.fail('ir-shape', stmt.source, `Duplicate effect slot ${stmt.id}.`);
-    needs(Array.isArray(stmt.operands), 'Effect slot operands require a type list.');
-    stmt.operands.forEach((type) => state.context.checkType(type, stmt.source));
+    needs(Array.isArray(ownField(stmt, 'operands')), 'Effect slot operands require a type list.');
+    forEachArgument(state, stmt.operands, stmt.source, (type) => {
+      needs(typeof type === 'string', 'Effect slot operands require a type list.');
+      state.context.checkType(type, stmt.source);
+    });
     state.effectSlots.set(stmt.id, stmt.operands);
   } else if (stmt.kind === 'prepare') {
     needs(state.context.realized, 'Preparing an effect requires realized IR.');
     effectful();
-    needs(Array.isArray(stmt.values), 'Prepared effects require a value list.');
+    needs(Array.isArray(ownField(stmt, 'values')), 'Prepared effects require a value list.');
     const operands =
       state.effectSlots.get(stmt.slot) ??
       state.fail('unknown-binding', stmt.source, `Unknown effect slot ${stmt.slot}.`);
@@ -134,6 +139,7 @@ export function checkStmt(
     target.push(childScope(scope));
     return true;
   } else if (stmt.kind === 'let') {
+    needs(Object.hasOwn(stmt, 'binding'), 'Binding must be an object.');
     state.context.checkBinding(stmt.binding);
     requireExprType(
       state,
@@ -154,8 +160,8 @@ export function checkStmt(
       state.fail('invalid-phase', stmt.source, 'An inline helper scope cannot suspend.');
     if (behavior.phase !== 'task')
       state.fail('invalid-phase', stmt.source, 'Await requires task phase.');
-    needs(Array.isArray(stmt.args), 'Await requires an argument list.');
-    if (stmt.binding) state.context.checkBinding(stmt.binding);
+    needs(Array.isArray(ownField(stmt, 'args')), 'Await requires an argument list.');
+    if (stmt.binding !== undefined) state.context.checkBinding(stmt.binding);
     const ext =
       state.context.externs.get(stmt.extern) ??
       state.fail('unknown-binding', stmt.source, `Unknown extern ${stmt.extern}.`);
@@ -163,12 +169,12 @@ export function checkStmt(
     requireExprArgs(
       state,
       stmt.args,
-      typesOf(ext.params),
+      ext.params,
       scope,
       stmt.source,
       `Extern ${ext.name} argument`
     );
-    if (stmt.binding) {
+    if (stmt.binding !== undefined) {
       if (stmt.binding.type !== ext.binding.type)
         state.fail('type-mismatch', stmt.source, 'Await result type mismatch.');
       bindLocal(state, stmt.binding, scope);
@@ -198,26 +204,37 @@ export function checkStmt(
   } else if (stmt.kind === 'commit') {
     needs(state.context.realized, 'Commit nodes require realized IR validation.');
     effectful();
-    needs(Array.isArray(stmt.fields), 'Commit fields must be an array.');
-    needs(Array.isArray(stmt.effects), 'Commit effects must be an array.');
+    needs(Array.isArray(ownField(stmt, 'fields')), 'Commit fields must be an array.');
+    needs(Array.isArray(ownField(stmt, 'effects')), 'Commit effects must be an array.');
     const fields = new Set<string>();
-    for (const id of stmt.fields) {
+    for (let i = 0; i < stmt.fields.length; i++) {
+      const id = ownField(stmt.fields, i);
+      if (typeof id !== 'string') state.fail('ir-shape', stmtSource, 'Commit fields must be ids.');
       if (!state.context.states.has(id))
         state.fail('unknown-binding', stmt.source, `Unknown committed state ${id}.`);
       if (fields.has(id)) state.fail('ir-shape', stmt.source, `Duplicate committed state ${id}.`);
       fields.add(id);
     }
     const guards = new Set<string>();
-    for (const effect of stmt.effects) {
-      if (!effect || typeof effect !== 'object' || Array.isArray(effect))
+    for (let i = 0; i < stmt.effects.length; i++) {
+      const effect: CommitEffect | undefined = ownField(stmt.effects, i);
+      if (!isObjectRecord(effect) || !Object.hasOwn(effect, 'kind'))
         state.fail('ir-shape', stmtSource, 'Commit effects must be objects.');
-      if (
-        effect.kind !== 'emit' &&
-        !(effect.kind === 'call' && ['start', 'cancel', 'cap'].includes(effect.effect ?? ''))
+      if (effect.kind === 'emit') {
+        if (typeof ownField(effect, 'target') !== 'string' || !Object.hasOwn(effect, 'value'))
+          state.fail(
+            'ir-shape',
+            effect.source ?? stmtSource,
+            'Committed signals require a target and value.'
+          );
+      } else if (
+        effect.kind !== 'call' ||
+        typeof ownField(effect, 'fn') !== 'string' ||
+        !['start', 'cancel', 'cap'].includes(ownField(effect, 'effect') ?? '')
       ) {
         state.fail(
           'ir-shape',
-          effect.source,
+          effect.source ?? stmtSource,
           'Commit effects must be signals, task operations or capability commands.'
         );
       }
@@ -229,7 +246,7 @@ export function checkStmt(
       checkStmt(state, effect, scope, 'commit-effect');
     }
   } else if (stmt.kind === 'return') {
-    if (stmt.value)
+    if (stmt.value !== undefined)
       requireExprType(
         state,
         stmt.value,
@@ -266,8 +283,7 @@ export function checkStmt(
       state.fail('type-mismatch', stmt.source, `Match ${stmt.mode} requires a ${stmt.mode} value.`);
     const tags =
       type.kind === 'presence' ? ['omitted', 'present'] : type.cases.map((arm) => arm.tag);
-    const discriminant = type.kind === 'presence' ? 'kind' : type.discriminant;
-    if (stmt.discriminant !== undefined && stmt.discriminant !== discriminant)
+    if (stmt.discriminant !== undefined && stmt.discriminant !== dataDiscriminant(type))
       state.fail('ir-shape', stmt.source, `Unknown match discriminant ${stmt.discriminant}.`);
     const seen = new Set<string>();
     const live: BehaviorScope[] = [];
@@ -280,7 +296,7 @@ export function checkStmt(
       seen.add(arm.tag);
       const armScope = childScope(scope);
       if (reference) armScope.tags.set(reference.key, new Set([arm.tag]));
-      if (arm.binding) {
+      if (arm.binding !== undefined) {
         state.context.checkBinding(arm.binding);
         const payload =
           type.kind === 'presence'
@@ -302,7 +318,7 @@ export function checkStmt(
     }
     return endsAfter(state, scope, live);
   } else if (stmt.kind === 'call') {
-    needs(Array.isArray(stmt.args), 'Statement call requires an argument list.');
+    needs(Array.isArray(ownField(stmt, 'args')), 'Statement call requires an argument list.');
     if (stmt.effect === 'cap') {
       checkCapCallStmt(state, stmt, scope, (arg, argScope, argSrc) =>
         checkExprType(state, arg, argScope, argSrc)
@@ -341,7 +357,7 @@ export function checkStmt(
     requireExprArgs(
       state,
       stmt.args,
-      typesOf(callee.params),
+      callee.params,
       scope,
       stmt.source,
       `Call ${stmt.fn} argument`

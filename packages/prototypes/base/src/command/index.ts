@@ -1,6 +1,13 @@
+import type { Prototype } from '@proto.ui/core';
+import type * as Contracts from '../search-primitives/types';
+import commandEmptyProto from './empty.proto';
 import { createSearchFamily } from '../search-primitives/family';
-const protocol = createSearchFamily('command', 'command');
-export const COMMAND_FAMILY = protocol.family;
+import { COMMAND_FAMILY, COMMAND_CONTEXT } from '../search-primitives/identities';
+const protocol = createSearchFamily('command', 'command', {
+  family: COMMAND_FAMILY,
+  context: COMMAND_CONTEXT,
+});
+export { COMMAND_FAMILY };
 export const COMMAND_GROUP_FAMILY = protocol.groupScopeFamily;
 export const commandRoot = protocol.root;
 export const asCommandRoot = protocol.rootHook;
@@ -10,8 +17,11 @@ export const commandContent = protocol.content;
 export const asCommandContent = protocol.contentHook;
 export const commandItem = protocol.item;
 export const asCommandItem = protocol.itemHook;
-export const commandEmpty = protocol.empty;
-export const asCommandEmpty = protocol.emptyHook;
+export const commandEmpty = commandEmptyProto as Prototype<
+  Contracts.SearchEmptyProps,
+  Contracts.SearchEmptyExposes
+>;
+export { asCommandEmpty } from './empty.proto';
 export const commandGroup = protocol.group;
 export const asCommandGroup = protocol.groupHook;
 export const commandLabel = protocol.label;

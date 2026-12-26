@@ -541,6 +541,10 @@ export function createStaticUtilities({
       'transition-duration: 350ms;',
       'transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);',
     ],
+    'transition-[translate,width,height]': ['transition-property: translate, width, height;'],
+    'ease-[cubic-bezier(0.32,0.72,0,1)]': [
+      'transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);',
+    ],
     'transition-[height]': [
       'transition-property: height;',
       'transition-duration: 350ms;',

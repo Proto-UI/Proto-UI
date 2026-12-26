@@ -1,15 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asCommandEmpty,
-  type CommandEmptyProps,
-  type CommandEmptyExposes,
-} from '@proto.ui/prototypes-base/command';
-export default definePrototype<CommandEmptyProps, CommandEmptyExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asCommandEmpty } from '@proto.ui/prototypes-base/command/empty/proto';
+export default definePrototype({
   name: 'liquid-glass-command-empty',
-  modules: asCommandEmpty.modules,
   setup(def) {
-    const behavior = asCommandEmpty();
-    def.feedback.style.use(tw('px-3 py-6 text-center font-sans text-sm text-muted-foreground'));
-    return behavior.render;
+    asCommandEmpty();
+    def.rule({
+      when: () => true,
+      style: tw('px-3 py-6 text-center font-sans text-sm text-muted-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

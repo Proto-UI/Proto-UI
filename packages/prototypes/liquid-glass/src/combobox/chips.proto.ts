@@ -1,20 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asComboboxChips,
-  type ComboboxChipsExposes,
-  type ComboboxChipsProps,
-} from '@proto.ui/prototypes-base/combobox';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asComboboxChips } from '@proto.ui/prototypes-base/combobox/chips/proto';
 
-export default definePrototype<ComboboxChipsProps, ComboboxChipsExposes>({
+export default definePrototype({
   name: 'liquid-glass-combobox-chips',
-  modules: asComboboxChips.modules,
   setup(def) {
-    const behavior = asComboboxChips();
-    def.feedback.style.use(
-      tw(
+    asComboboxChips();
+    def.rule({
+      when: () => true,
+      style: tw(
         'flex min-h-9 flex-wrap items-center gap-1.5 rounded-xl border border-border bg-background/80 px-2.5 py-1.5 text-sm text-foreground'
-      )
-    );
-    return behavior.render;
+      ),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

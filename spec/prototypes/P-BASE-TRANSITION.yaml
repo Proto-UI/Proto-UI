@@ -14,6 +14,10 @@ statement:
 
 
 criteria:
+  - id: P-BASE-TRANSITION-LEAVE-DEFAULT
+    text:
+      zh-CN: asTransition 的离场默认时长可绑定数值 State，在离场开始时读取一次。显式时长和减少动态效果策略优先。
+      en: A leave duration default may be a numeric State sampled as leave begins. Explicit duration props and reduced motion take precedence.
   - id: P-BASE-TRANSITION-AUTHORING-ENTRIES
     text:
       zh-CN: '`base-transition` direct prototype 与 `asTransition()` authored asHook 必须是同一 Transition protocol 的两个 authoring entries。'

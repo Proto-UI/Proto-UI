@@ -191,6 +191,33 @@ it('translates intrinsic preview without resizing and rolls back a refused contr
     requests.some((request) => request.open === false && request.reason === 'drag.dismiss')
   ).toBe(true);
 });
+it.each(['bottom', 'top'] as const)(
+  'keeps the %s preview until a drag dismissal actually closes',
+  async (side) => {
+    const p = fixture(base, { side, leaveDuration: 380 });
+    await flush();
+    const api = p.content.getExposes();
+    const end = side === 'bottom' ? 260 : -60;
+    pointer(p.handle, 'pointerdown', 100);
+    pointer(p.handle, 'pointermove', end);
+    await flush();
+    const released = p.content.style.getPropertyValue('translate');
+    pointer(p.handle, 'pointerup', end);
+    await flush();
+    expect(api.transitionState.get()).toBe('leaving');
+    expect(api.dragging.get()).toBe(false);
+    expect(api.dragProgress.get()).toBeCloseTo(0.2);
+    expect(p.content.style.getPropertyValue('translate')).toBe(released);
+    api.complete();
+    await flush();
+    expect(api.isPresent.get()).toBe(false);
+    expect(api.dragProgress.get()).toBe(1);
+    p.root.getExposes().openDrawer();
+    await flush();
+    expect(api.offsetPercentage.get()).toBe(0);
+  }
+);
+
 it('keeps last valid visible intent and Close when a runtime extent becomes invalid', async () => {
   const p = fixture();
   await flush();

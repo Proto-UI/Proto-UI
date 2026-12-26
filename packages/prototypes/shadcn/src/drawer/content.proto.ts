@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { asDrawerContent, type DrawerContentExposes } from '@proto.ui/prototypes-base/drawer';
+import { setupDrawerLeaveDuration } from './motion';
 import type { DrawerContentProps } from './types';
 import { SHADCN_STYLE_IDS } from '../style-scope';
 import { setupOverlayPaint } from '../dialog/style';
@@ -8,6 +9,7 @@ import { DRAWER_CONTENT, DRAWER_INSET } from './recipes';
 export default definePrototype<DrawerContentProps, DrawerContentExposes>({
   name: 'shadcn-drawer-content',
   setup(def) {
+    const leaveDuration = setupDrawerLeaveDuration(def);
     const behavior = asDrawerContent();
     const style = setupOverlayPaint(def, DRAWER_CONTENT);
     // Base snap.ts scopes this default maxExtent to vertical drawers; horizontal drawers keep 20 root-text.
@@ -28,7 +30,7 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
     // P-SHADCN-DRAWER-MOTION: fixed Vaul 1.1.2 presentation, separate safety bound.
     behavior.asTransition.configure({
       enterDuration: 500,
-      leaveDuration: 500,
+      leaveDuration,
       completion: { kind: 'presentation', timeoutMs: 1000 },
     });
     const side = def.state.string('drawerMotionSide', '');
