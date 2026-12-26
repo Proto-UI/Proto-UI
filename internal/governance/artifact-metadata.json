@@ -39,6 +39,26 @@
     {
       "committed": true,
       "manualEdit": false,
+      "id": "website-compiled-framework-hosts",
+      "pathPrefixes": [
+        "apps/www/src/generated/compiled/react/",
+        "apps/www/src/generated/compiled/vue/",
+        "apps/www/src/generated/compiled/vue2/"
+      ],
+      "command": "corepack pnpm@10.32.1 --filter apps-www run generate:framework-hosts",
+      "inputs": [
+        "Prototype and icon sources listed in apps/www/scripts/compiled-framework-hosts-manifest.mjs",
+        "apps/www/scripts/generate-compiled-framework-hosts.mjs",
+        "packages/compiler frontend, producer, React and Vue targets and React support",
+        "pnpm-lock.yaml"
+      ],
+      "version": "git revision of manifest, prototype sources, generator, compiler and lockfile",
+      "checkCommand": "node apps/www/scripts/generate-compiled-framework-hosts.mjs --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
       "id": "website-shadcn-motion-palette",
       "paths": ["apps/www/src/generated/shadcn-motion-palette.ts"],
       "command": "node --import tsx scripts/styles/generate-shadcn-motion-palette.ts",
