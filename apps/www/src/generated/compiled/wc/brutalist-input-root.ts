@@ -7,7 +7,7 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type BrutalistInputRootInputMode = ("" | "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search");
 type BrutalistInputRootEnterKeyHint = ("" | "enter" | "done" | "go" | "next" | "previous" | "search" | "send");
@@ -124,6 +124,8 @@ export interface BrutalistInputRootHandle extends BrutalistInputRootProjection {
     focusSelf(options?: FocusRequestOptions): void;
     blurSelf(): void;
 }
+const $tokens = ["flex", "h-10", "w-full", "rounded-base", "border-2", "border-border", "bg-secondary-background", "px-3", "py-2", "text-sm", "font-sans", "font-medium", "text-foreground", "placeholder:text-muted-foreground", "selection:bg-main", "selection:text-main-foreground", "outline-none", "forced-colors-focus-outline", "ring-2", "ring-offset-2", "ring-offset-background", "ring-ring", "ring-black", "bg-muted", "cursor-not-allowed", "opacity-50"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 6, 23, 24];
 type BrutalistInputRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -751,21 +753,24 @@ class BrutalistInputRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."flex h-10 w-full rounded-base border-2 border-border bg-secondary-background px-3 py-2 text-sm font-sans font-medium text-foreground placeholder:text-muted-foreground selection:bg-main selection:text-main-foreground".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
             if (focusVisible) {
-                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-offset-2 ring-offset-background".split(" "));
+                $t.push(16, 17, 18, 19, 20);
                 if (preference_colorScheme !== "dark")
-                    $t.push("ring-black");
+                    $t.push(22);
                 else
-                    $t.push("ring-ring");
+                    $t.push(21);
             }
             if (readOnly)
-                $t.push("bg-muted");
+                $t.push(23);
             if (disabled)
-                $t.push("cursor-not-allowed", "opacity-50");
+                $t.push(24, 25);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.className = mergeTwTokensV0($t).tokens.join(" ");
+            _root.className = [...$merged.values()].join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistInputRoot.styleProjection")?.(Object.freeze({
                 value: value,

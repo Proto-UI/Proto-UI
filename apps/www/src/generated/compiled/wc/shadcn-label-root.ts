@@ -5,7 +5,6 @@ import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { prevProp, readEnum, readFallbackBool, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnLabelRootSelection = ("policy" | "auto" | "text" | "none");
@@ -34,6 +33,8 @@ function when(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
     const s = shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04);
     return s !== "lyra" && s !== "mira" && s !== "sera";
 }
+const $tokens = ["select-none", "select-text", "select-auto", "flex", "w-fit", "max-w-full", "items-center", "gap-2", "text-start", "break-words", "text-foreground", "text-sm", "font-medium", "leading-none", "text-xs", "font-semibold", "leading-relaxed", "uppercase", "tracking-wide"];
+const $groups = [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 9, 10, 11, 12, 13];
 type ShadcnLabelRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -201,26 +202,29 @@ class ShadcnLabelRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
+            const $t: number[] = [];
             if ($renderInputs.selection === "policy" && $renderInputs.activation)
-                $t.push("select-none");
+                $t.push(0);
             else if ($renderInputs.selection === "auto")
-                $t.push("select-auto");
+                $t.push(2);
             else if ($renderInputs.selection === "text")
-                $t.push("select-text");
+                $t.push(1);
             else if ($renderInputs.selection === "none")
-                $t.push("select-none");
-            $t.push(..."flex w-fit max-w-full items-center gap-2 text-start break-words text-foreground".split(" "));
+                $t.push(0);
+            $t.push(3, 4, 5, 6, 7, 8, 9, 10);
             if (when($renderInputs.styleProfile, $ctx()))
-                $t.push("text-sm", "font-medium", "leading-none");
+                $t.push(11, 12, 13);
             if (shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "lyra")
-                $t.push("text-xs", "leading-none");
+                $t.push(14, 13);
             else if (shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "mira")
-                $t.push("text-xs", "font-medium", "leading-none");
+                $t.push(14, 12, 13);
             else if (shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "sera")
-                $t.push(..."text-xs font-semibold leading-relaxed uppercase tracking-wide".split(" "));
+                $t.push(14, 15, 16, 17, 18);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
         };
         return this.#view = {
             root: this,

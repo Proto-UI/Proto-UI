@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, d
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type BrutalistButtonVariant = ("solid" | "surface" | "destructive" | "noShadow");
 type BrutalistButtonColor = ("main" | "mint" | "lavender" | "coral" | "sky");
@@ -52,7 +52,9 @@ export interface BrutalistButtonProjection {
 export interface BrutalistButtonHandle extends BrutalistButtonProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tw = new Map<string, string>([["main", "bg-main/80 text-main-foreground"], ["mint", "bg-mint/80 text-mint-foreground"], ["lavender", "bg-lavender/80 text-lavender-foreground"], ["coral", "bg-coral/80 text-coral-foreground"], ["sky", "bg-sky/80 text-sky-foreground"]]);
+const $tw = new Map<string, number[]>([["main", [59, 27]], ["mint", [60, 25]], ["lavender", [61, 23]], ["coral", [62, 21]], ["sky", [63, 18]]]);
+const $tokens = ["select-none", "group/brutalist-button", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-sans", "font-medium", "rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "transition-none", "transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]", "bg-sky", "text-sky-foreground", "shadow-none", "bg-coral", "text-coral-foreground", "bg-lavender", "text-lavender-foreground", "bg-mint", "text-mint-foreground", "bg-main", "text-main-foreground", "bg-destructive", "text-destructive-foreground", "bg-secondary-background", "text-foreground", "h-11", "aspect-square", "whitespace-nowrap", "size-9", "h-6", "w-6", "size-10", "min-h-11", "h-auto", "px-8", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center", "min-h-9", "px-3", "h-9", "min-h-6", "px-2.5", "py-0.5", "text-xs", "min-h-10", "px-4", "h-10", "bg-main/80", "bg-mint/80", "bg-lavender/80", "bg-coral/80", "bg-sky/80", "shadow-[inset_2px_2px_0_0_#000]", "translate-x-0.5", "translate-y-0.5", "shadow-[2px_2px_0_0_#000]", "duration-100", "ease-out", "relative", "hit-envelope-translate-1", "translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "opacity-50"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 15, 16, 17, 12, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 18, 19, 20, 21, 18, 22, 23, 24, 18, 25, 26, 27, 28, 29, 30, 31, 32, 24, 25, 18, 24, 25, 26, 27, 24, 25, 18, 16, 16, 16, 16, 16, 12, 33, 34, 12, 14, 15, 35, 36, 33, 34, 12, 37, 38, 39, 40, 41, 42, 43];
 type BrutalistButtonView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -536,97 +538,100 @@ class BrutalistButton extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."select-none group/brutalist-button inline-flex shrink-0 items-center justify-center gap-2 font-sans font-medium rounded-base border-2 border-black shadow-[4px_4px_0_0_#000]".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
             if (preference_reducedMotion === "no-preference")
-                $t.push("transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]");
+                $t.push(14, 15, 16);
             else
-                $t.push("transition-none");
+                $t.push(13);
             if ($renderInputs.color === "main") {
                 if ($renderInputs.variant === "solid")
-                    $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-main text-main-foreground".split(" "));
+                    $t.push(9, 10, 11, 12, 7, 8, 26, 27);
                 else if ($renderInputs.variant === "noShadow")
-                    $t.push("bg-main", "text-main-foreground", "shadow-none");
+                    $t.push(26, 27, 19);
             }
             else if ($renderInputs.color === "mint") {
                 if ($renderInputs.variant === "solid")
-                    $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-mint text-mint-foreground".split(" "));
+                    $t.push(9, 10, 11, 12, 7, 8, 24, 25);
                 else if ($renderInputs.variant === "noShadow")
-                    $t.push("bg-mint", "text-mint-foreground", "shadow-none");
+                    $t.push(24, 25, 19);
             }
             else if ($renderInputs.color === "lavender") {
                 if ($renderInputs.variant === "solid")
-                    $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-lavender text-lavender-foreground".split(" "));
+                    $t.push(9, 10, 11, 12, 7, 8, 22, 23);
                 else if ($renderInputs.variant === "noShadow")
-                    $t.push("bg-lavender", "text-lavender-foreground", "shadow-none");
+                    $t.push(22, 23, 19);
             }
             else if ($renderInputs.color === "coral") {
                 if ($renderInputs.variant === "solid")
-                    $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-coral text-coral-foreground".split(" "));
+                    $t.push(9, 10, 11, 12, 7, 8, 20, 21);
                 else if ($renderInputs.variant === "noShadow")
-                    $t.push("bg-coral", "text-coral-foreground", "shadow-none");
+                    $t.push(20, 21, 19);
             }
             else if ($renderInputs.color === "sky") {
                 if ($renderInputs.variant === "solid")
-                    $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-sky text-sky-foreground".split(" "));
+                    $t.push(9, 10, 11, 12, 7, 8, 17, 18);
                 else if ($renderInputs.variant === "noShadow")
-                    $t.push("bg-sky", "text-sky-foreground", "shadow-none");
+                    $t.push(17, 18, 19);
             }
             if ($renderInputs.variant === "surface")
-                $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-secondary-background text-foreground".split(" "));
+                $t.push(9, 10, 11, 12, 7, 8, 30, 31);
             else if ($renderInputs.variant === "destructive")
-                $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-destructive text-destructive-foreground".split(" "));
+                $t.push(9, 10, 11, 12, 7, 8, 28, 29);
             if ($renderInputs.size === "default") {
                 if (!$renderInputs.wrap)
-                    $t.push(..."h-10 px-4 text-sm whitespace-nowrap".split(" "));
+                    $t.push(58, 57, 43, 34);
                 else
-                    $t.push(..."min-h-10 h-auto px-4 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" "));
+                    $t.push(56, 40, 57, 42, 43, 44, 45, 46, 47, 48);
             }
             else if ($renderInputs.size === "xs") {
                 if (!$renderInputs.wrap)
-                    $t.push(..."h-6 px-2.5 text-xs whitespace-nowrap".split(" "));
+                    $t.push(36, 53, 55, 34);
                 else
-                    $t.push(..."min-h-6 h-auto px-2.5 py-0.5 text-xs whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" "));
+                    $t.push(52, 40, 53, 54, 55, 44, 45, 46, 47, 48);
             }
             else if ($renderInputs.size === "sm") {
                 if (!$renderInputs.wrap)
-                    $t.push(..."h-9 px-3 text-sm whitespace-nowrap".split(" "));
+                    $t.push(51, 50, 43, 34);
                 else
-                    $t.push(..."min-h-9 h-auto px-3 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" "));
+                    $t.push(49, 40, 50, 42, 43, 44, 45, 46, 47, 48);
             }
             else if ($renderInputs.size === "lg") {
                 if (!$renderInputs.wrap)
-                    $t.push(..."h-11 px-8 text-sm whitespace-nowrap".split(" "));
+                    $t.push(32, 41, 43, 34);
                 else
-                    $t.push(..."min-h-11 h-auto px-8 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" "));
+                    $t.push(39, 40, 41, 42, 43, 44, 45, 46, 47, 48);
             }
             else if ($renderInputs.size === "icon")
-                $t.push("size-10", "whitespace-nowrap");
+                $t.push(38, 34);
             else if ($renderInputs.size === "icon-xs")
-                $t.push("h-6", "w-6", "whitespace-nowrap");
+                $t.push(36, 37, 34);
             else if ($renderInputs.size === "icon-sm")
-                $t.push("size-9", "whitespace-nowrap");
+                $t.push(35, 34);
             else if ($renderInputs.size === "icon-lg")
-                $t.push("h-11", "aspect-square", "whitespace-nowrap");
+                $t.push(32, 33, 34);
             if (hovered && $renderInputs.variant !== "noShadow")
-                $t.push(..."translate-x-0.5 translate-y-0.5 shadow-[2px_2px_0_0_#000] duration-100 ease-out relative hit-envelope-translate-1".split(" "));
+                $t.push(65, 66, 67, 68, 69, 70, 71);
             else if ($renderInputs.variant === "noShadow") {
                 if (hovered || pressed) {
                     const $m = $tw.get($renderInputs.color);
                     if ($m)
-                        $t.push(...$m.split(" "));
+                        $t.push(...$m);
                 }
                 if (pressed)
-                    $t.push("shadow-[inset_2px_2px_0_0_#000]");
+                    $t.push(64);
             }
             if (pressed && $renderInputs.variant !== "noShadow")
-                $t.push(..."translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out relative hit-envelope-translate-1".split(" "));
+                $t.push(72, 73, 74, 68, 69, 70, 71);
             if (focusVisible)
-                $t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                $t.push(75, 76, 77, 78, 79);
             if (disabled)
-                $t.push("pointer-events-none", "opacity-50");
+                $t.push(80, 81);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,

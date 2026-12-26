@@ -9,7 +9,6 @@ import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } fr
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, prevProp, readCallback, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_switchParts {
@@ -52,6 +51,8 @@ export interface LiquidGlassSwitchThumbProjection {
 export interface LiquidGlassSwitchThumbHandle extends LiquidGlassSwitchThumbProjection {
     isChecked(): ActionDispatch<boolean>;
 }
+const $tokens = ["absolute", "left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]", "top-[calc(50%_-_12px)]", "block", "box-border", "h-6", "w-[37px]", "rounded-full", "border", "border-transparent", "bg-white", "text-black", "pointer-events-none", "transition-[left]", "duration-350", "ease-[cubic-bezier(0.2,0.15,0.12,1)]", "left-auto", "right-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]", "transition-[right]", "transition-none", "bg-strong-foreground"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 1, 16, 13, 13, 10];
 type LiquidGlassSwitchThumbView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -390,20 +391,23 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push(..."absolute left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)] top-[calc(50%_-_12px)] block box-border h-6 w-[37px] rounded-full border border-transparent bg-white text-black pointer-events-none transition-[left] duration-350 ease-[cubic-bezier(0.2,0.15,0.12,1)]".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
             if (direction === "rtl")
-                $t.push("left-auto", "right-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]", "transition-[right]");
+                $t.push(16, 17, 18);
             if (dragging)
-                $t.push("transition-none");
+                $t.push(19);
             if (preference_reducedMotion === "reduce")
-                $t.push("transition-none");
+                $t.push(19);
             if (checked && !disabled && preference_contrast === "more")
-                $t.push("bg-strong-foreground");
+                $t.push(20);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
             const $rendered: readonly unknown[] = [held && $renderInputs.material === "auto" && preference_reducedMotion === "no-preference", held && $renderInputs.material === "auto" && preference_reducedMotion !== "no-preference", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "LiquidGlassSwitchThumb.styleProjection")?.(Object.freeze({
                     checked: checked,

@@ -6,7 +6,6 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
     readonly root: {};
@@ -35,6 +34,8 @@ export interface LiquidGlassMeterIndicatorProjection {
 }
 export interface LiquidGlassMeterIndicatorHandle extends LiquidGlassMeterIndicatorProjection {
 }
+const $tokens = ["block", "h-full", "w-[calc(var(--pui-percentage)*1%)]", "rounded-full", "transition-all", "duration-200", "ease-in-out", "transition-none", "bg-destructive", "bg-destructive/65", "bg-primary"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 4, 7, 7, 7];
 type LiquidGlassMeterIndicatorView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -209,17 +210,20 @@ class LiquidGlassMeterIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $t: string[] = [];
-            $t.push(..."block h-full w-[calc(var(--pui-percentage)*1%)] rounded-full transition-all duration-200 ease-in-out".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6);
             if (preference_reducedMotion === "reduce")
-                $t.push("transition-none");
+                $t.push(7);
             if (status !== "suboptimal" && status !== "critical")
-                $t.push("bg-primary");
+                $t.push(10);
             else if (status === "suboptimal")
-                $t.push("bg-destructive/65");
+                $t.push(9);
             else if (status === "critical")
-                $t.push("bg-destructive");
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+                $t.push(8);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "LiquidGlassMeterIndicator.styleProjection")?.(Object.freeze({

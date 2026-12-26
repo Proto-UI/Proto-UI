@@ -5,7 +5,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispat
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readFallbackBool, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
     readonly root: {
@@ -108,6 +108,8 @@ export interface DuostrapCheckboxRootHandle extends DuostrapCheckboxRootProjecti
     resetValue(): ActionDispatch<boolean>;
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["inline-flex", "w-[14px]", "h-[14px]", "shrink-0", "items-center", "justify-center", "rounded-[2px]", "border", "border-foreground", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "text-[#333]", "select-none", "cursor-pointer", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]", "bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]", "bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "outline-none", "border-[rgb(82_168_236/80%)]", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]", "ring-2", "ring-ring", "forced-colors-focus-outline", "opacity-65", "cursor-not-allowed", "shadow-none"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 9, 13, 9, 14, 8, 13, 15, 16, 17, 18, 12, 13];
 type DuostrapCheckboxRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -744,20 +746,23 @@ class DuostrapCheckboxRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            const $t: string[] = [];
-            $t.push(..."inline-flex w-[14px] h-[14px] shrink-0 items-center justify-center rounded-[2px] border border-foreground bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x] text-[#333] select-none cursor-pointer shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]".split(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13);
             if (!disabled) {
                 if (hovered && !pressed)
-                    $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]");
+                    $t.push(16);
                 else if (pressed && !readOnly)
-                    $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                    $t.push(14, 15);
             }
             if (focusVisible)
-                $t.push(..."outline-none border-[rgb(82_168_236/80%)] shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)] ring-2 ring-ring forced-colors-focus-outline".split(" "));
+                $t.push(17, 18, 19, 20, 21, 22);
             if (disabled)
-                $t.push(..."bg-[#e6e6e6_none_0_0_repeat-x] opacity-65 cursor-not-allowed shadow-none".split(" "));
+                $t.push(14, 23, 24, 25);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapCheckboxRoot.styleProjection")?.(Object.freeze({
                 checked: checked,
                 disabled: disabled,

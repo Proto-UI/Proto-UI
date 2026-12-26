@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
-import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
     readonly root: {
@@ -132,6 +132,8 @@ export interface ShadcnCheckboxRootHandle extends ShadcnCheckboxRootProjection {
     resetValue(): ActionDispatch<boolean>;
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tokens = ["shrink-0", "outline-none", "select-none", "flex", "size-4.5", "items-center", "justify-center", "rounded-none", "border", "border-input", "bg-transparent", "transition-shadow", "size-4", "rounded-[5px]", "border-transparent", "bg-input/90", "rounded-[4px]", "transition-colors", "rounded-[6px]", "shadow-xs", "bg-input/50", "border-input/50", "bg-input/30", "bg-primary", "text-primary-foreground", "border-primary", "border-ring", "ring-ring/30", "ring-3", "ring-2", "ring-ring/50", "ring-1", "ring-[3px]", "cursor-not-allowed", "opacity-50"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 7, 9, 10, 7, 11, 7, 13, 10, 9, 10, 10, 14, 9, 9, 15, 16, 17, 18, 19, 20, 21, 22];
 type ShadcnCheckboxRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -854,52 +856,55 @@ class ShadcnCheckboxRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
-            const $t: string[] = [];
-            $t.push("shrink-0", "outline-none", "select-none");
+            const $t: number[] = [];
+            $t.push(0, 1, 2);
             if ($s === "new-york-v4")
-                $t.push(..."flex size-4 items-center justify-center rounded-[4px] border border-input bg-transparent shadow-xs".split(" "));
+                $t.push(3, 12, 5, 6, 16, 8, 9, 10, 19);
             else if ($s === "vega")
-                $t.push(..."flex size-4 items-center justify-center rounded-[4px] border border-input shadow-xs transition-shadow".split(" "));
+                $t.push(3, 12, 5, 6, 16, 8, 9, 19, 11);
             else if ($s === "nova")
-                $t.push(..."flex size-4 items-center justify-center rounded-[4px] border border-input transition-colors".split(" "));
+                $t.push(3, 12, 5, 6, 16, 8, 9, 17);
             else if ($s === "maia")
-                $t.push(..."flex size-4 items-center justify-center rounded-[6px] border border-input transition-shadow".split(" "));
+                $t.push(3, 12, 5, 6, 18, 8, 9, 11);
             else if ($s === "lyra")
-                $t.push(..."flex size-4 items-center justify-center rounded-none border border-input transition-colors".split(" "));
+                $t.push(3, 12, 5, 6, 7, 8, 9, 17);
             else if ($s === "mira")
-                $t.push(..."flex size-4 items-center justify-center rounded-[4px] border border-input transition-shadow".split(" "));
+                $t.push(3, 12, 5, 6, 16, 8, 9, 11);
             else if ($s === "luma" || $s === "rhea")
-                $t.push(..."flex size-4 items-center justify-center rounded-[5px] border border-transparent bg-input/90 transition-shadow".split(" "));
+                $t.push(3, 12, 5, 6, 13, 8, 14, 15, 11);
             else if ($s === "sera")
-                $t.push(..."flex size-4.5 items-center justify-center rounded-none border border-input bg-transparent transition-shadow".split(" "));
+                $t.push(3, 4, 5, 6, 7, 8, 9, 10, 11);
             if (preference_colorScheme === "dark") {
                 if (!checked) {
                     if (!indeterminate) {
                         if ($s === "new-york-v4" || $s === "vega" || $s === "nova" || $s === "maia" || $s === "lyra" || $s === "mira" || $s === "sera")
-                            $t.push("bg-input/30");
+                            $t.push(22);
                         else if ($s === "luma" || $s === "rhea")
-                            $t.push("bg-input/50", "border-input/50");
+                            $t.push(20, 21);
                     }
                 }
             }
             if (checked || indeterminate)
-                $t.push("bg-primary", "text-primary-foreground", "border-primary");
+                $t.push(23, 24, 25);
             if (focusVisible) {
                 if ($s === "new-york-v4" || $s === "vega" || $s === "nova")
-                    $t.push("border-ring", "ring-ring/50", "ring-3");
+                    $t.push(26, 30, 28);
                 else if ($s === "maia")
-                    $t.push("border-ring", "ring-ring/50", "ring-[3px]");
+                    $t.push(26, 30, 32);
                 else if ($s === "lyra")
-                    $t.push("border-ring", "ring-ring/50", "ring-1");
+                    $t.push(26, 30, 31);
                 else if ($s === "mira" || $s === "sera")
-                    $t.push("border-ring", "ring-ring/30", "ring-2");
+                    $t.push(26, 27, 29);
                 else if ($s === "luma" || $s === "rhea")
-                    $t.push("border-ring", "ring-ring/30", "ring-3");
+                    $t.push(26, 27, 28);
             }
             if (disabled)
-                $t.push("cursor-not-allowed", "opacity-50");
+                $t.push(33, 34);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnCheckboxRoot.styleProjection")?.(Object.freeze({
                 checked: checked,
                 disabled: disabled,
