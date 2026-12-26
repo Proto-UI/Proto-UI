@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -24,6 +24,58 @@ const settle = (page) =>
 async function setPref(page, key, value) {
   await page.evaluate(([k, v]) => window.materialTest.prefSource.set(k, v), [key, value]);
   await settle(page);
+}
+
+async function verifyNoBaseStyle(page) {
+  const bare = await page.evaluate(() => window.materialTest.blurSamples.at(-1));
+  assert.equal(bare.decision, 'unavailable');
+  assert.deepEqual(bare.requestedIntent, { kind: 'some', value: 'adaptive-blur' });
+  assert.deepEqual(bare.diagnostics, ['unresolved-owned-opaque-fallback']);
+
+  const button = page.locator('#app button.surface-regular');
+  assert.equal(await button.evaluate((el) => el.classList.contains('glass-root')), false);
+  const first = await page.evaluate(() => window.materialTest.glassSamples.at(-1));
+  assert.deepEqual(first.diagnostics, ['transparency-or-contrast-override']);
+  await page.evaluate(() => {
+    const { prefSource } = window.materialTest;
+    // Even a matching pair added by the consumer cannot supply the missing authored style.
+    const blur = [...document.querySelectorAll('#app div')].find((el) => el.textContent === 'Blur');
+    blur.classList.add('blur-panel', 'bg-card', 'text-card-foreground');
+    prefSource.set('preference.reducedTransparency', 'no-preference');
+    prefSource.set('preference.contrast', 'no-preference');
+    prefSource.set('preference.forcedColors', 'none');
+  });
+  await settle(page);
+  const before = await page.evaluate(() => window.materialTest.blurSamples.at(-1));
+  assert.deepEqual(before.diagnostics, ['unresolved-owned-opaque-fallback']);
+  await page.evaluate(() =>
+    window.materialTest.update({ blurMode: 'opaque', variant: 'prominent' })
+  );
+  await settle(page);
+  const after = await page.evaluate(() => {
+    const t = window.materialTest;
+    return {
+      bare: t.blurSamples.at(-1),
+      blurFrames: t.compositorProvider.committed.length,
+      glass: t.glassSamples.at(-1),
+      fill: t.glassProvider.committed.at(-1)?.fallback.fill,
+    };
+  });
+  assert.ok(after.bare.revision > bare.revision);
+  assert.deepEqual(after.bare.requestedIntent, { kind: 'none' });
+  assert.deepEqual(after.bare.diagnostics, [
+    'no-active-material-candidate',
+    'unresolved-owned-opaque-fallback',
+  ]);
+  assert.equal(after.blurFrames, 0);
+  assert.equal(after.glass.decision, 'eligible');
+  assert.ok(after.glass.revision > first.revision);
+  assert.ok(Math.abs(after.fill[0] - 30 / 255) < 0.02);
+  await page.evaluate(() => window.materialTest.dispose());
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.materialTest.palette.listenerCount()), 0);
+  assert.equal(await page.evaluate(() => window.materialTest.prefSource.listenerCount()), 0);
+  assert.ok((await page.evaluate(() => window.materialTest.glassProvider.released)) >= 1);
 }
 
 async function verifyMaterialLifecycle(page, verifyPress = false) {
@@ -111,7 +163,7 @@ async function verifyMaterialLifecycle(page, verifyPress = false) {
   assert.deepEqual(staticSample.effectiveMotion, { kind: 'some', value: 'static' });
   await setPref(page, 'preference.reducedMotion', 'no-preference');
 
-  // 5. Dynamic prominent style rule measures updated opaque fill color rather than transparent reservation.
+  // 5. The prominent rule switches the authored fill while the previous frame still owns its reservation.
   await page.evaluate(() => window.materialTest.update({ variant: 'prominent' }));
   await settle(page);
   const prominentSample = await page.evaluate(() => window.materialTest.glassSamples.at(-1));
@@ -144,6 +196,23 @@ async function verifyMaterialLifecycle(page, verifyPress = false) {
 
   // Re-admit regular variant before checking preference overrides and backend compatibility.
   await page.evaluate(() => window.materialTest.update({ variant: 'regular' }));
+  await settle(page);
+  assert.equal(
+    (await page.evaluate(() => window.materialTest.glassSamples.at(-1))).decision,
+    'eligible'
+  );
+
+  // Removing the scheme leaves the opaque pair intact. A palette update alone re-admits glass.
+  await page.evaluate(() => window.materialTest.palette.setScheme());
+  await settle(page);
+  const withoutScheme = await page.evaluate(() => window.materialTest.glassSamples.at(-1));
+  assert.equal(withoutScheme.decision, 'opaque-fallback');
+  assert.deepEqual(withoutScheme.diagnostics, ['scheme-missing']);
+  assert.equal(
+    await glassBtn.evaluate((el) => getComputedStyle(el).backgroundColor),
+    'rgb(220, 230, 240)'
+  );
+  await page.evaluate(() => window.materialTest.palette.setScheme('light'));
   await settle(page);
   assert.equal(
     (await page.evaluate(() => window.materialTest.glassSamples.at(-1))).decision,
@@ -186,15 +255,70 @@ async function verifyMaterialLifecycle(page, verifyPress = false) {
   await page.evaluate(() => window.materialTest.useCompositorForGlass(false));
   await settle(page);
 
-  // 9. Opaque material prop withdraws optical realization.
-  await page.evaluate(() => window.materialTest.update({ material: 'opaque' }));
+  // 9. A replacement provider must never receive the candidate withdrawn in the same render.
+  await page.evaluate(() => {
+    const t = window.materialTest;
+    return t.update({ material: 'opaque', glassProvider: t.replacementProvider });
+  });
   await settle(page);
   const withdrawn = await page.evaluate(() => window.materialTest.glassSamples.at(-1));
   assert.equal(withdrawn.decision, 'opaque-fallback');
   assert.deepEqual(withdrawn.diagnostics, ['no-active-material-candidate']);
+  assert.equal(
+    await page.evaluate(() => window.materialTest.replacementProvider.committed.length),
+    0
+  );
 
-  // 10. Translucent fallback reports unresolved-owned-opaque-fallback (unavailable).
-  await page.evaluate(() => window.materialTest.update({ material: 'auto', variant: 'clear' }));
+  await page.evaluate(() => window.materialTest.update({ material: 'auto' }));
+  await settle(page);
+  const resumed = await page.evaluate(() => {
+    const t = window.materialTest;
+    const frame = t.replacementProvider.committed.at(-1);
+    return {
+      sample: t.glassSamples.at(-1),
+      generation: frame?.generation,
+      revision: frame?.revision,
+    };
+  });
+  assert.equal(resumed.sample.decision, 'eligible');
+  assert.equal(resumed.generation, resumed.sample.generation);
+  assert.equal(resumed.revision, resumed.sample.revision);
+
+  // An independent preference replacement blocks paint. Restoring the permissive source
+  // alongside withdrawal must not briefly re-admit the previous candidate.
+  await page.evaluate(() => {
+    const t = window.materialTest;
+    return t.update({ preferenceSource: t.replacementPreferences });
+  });
+  await settle(page);
+  const blocked = await page.evaluate(() => {
+    const t = window.materialTest;
+    return { sample: t.glassSamples.at(-1), frames: t.replacementProvider.committed.length };
+  });
+  assert.equal(blocked.sample.decision, 'opaque-fallback');
+  assert.deepEqual(blocked.sample.diagnostics, ['transparency-or-contrast-override']);
+  await page.evaluate(() => {
+    const t = window.materialTest;
+    return t.update({ material: 'opaque', preferenceSource: t.prefSource });
+  });
+  await settle(page);
+  const restored = await page.evaluate(() => {
+    const t = window.materialTest;
+    return {
+      diagnostics: t.glassSamples.at(-1)?.diagnostics,
+      frames: t.replacementProvider.committed.length,
+      listeners: t.replacementPreferences.listenerCount(),
+    };
+  });
+  assert.deepEqual(restored.diagnostics, ['no-active-material-candidate']);
+  assert.equal(restored.frames, blocked.frames);
+  assert.equal(restored.listeners, 0);
+
+  // 10. A translucent CSS override invalidates the otherwise opaque authored pair.
+  await page.evaluate(() => {
+    const t = window.materialTest;
+    return t.update({ material: 'auto', variant: 'clear', glassProvider: t.glassProvider });
+  });
   await settle(page);
   const unavailable = await page.evaluate(() => window.materialTest.glassSamples.at(-1));
   assert.equal(unavailable.decision, 'unavailable');
@@ -211,6 +335,7 @@ async function verifyMaterialLifecycle(page, verifyPress = false) {
   await settle(page);
   await page.evaluate(() => window.materialTest.dispose());
   await settle(page);
+  assert.equal(await page.evaluate(() => window.materialTest.palette.listenerCount()), 0);
   assert.equal(await page.evaluate(() => window.materialTest.prefSource.listenerCount()), 0);
   assert.ok((await page.evaluate(() => window.materialTest.glassProvider.released)) >= 1);
   assert.ok((await page.evaluate(() => window.materialTest.compositorProvider.released)) >= 1);
@@ -254,17 +379,29 @@ async function verifyVuePressCandidateTransition(page) {
 
 test('preferences and material feedback run consistently across all four Web targets', async (t) => {
   const fileName = fileURLToPath(fixtureUrl);
-  const program = createProtoProgram({
-    rootNames: [fileName],
-    currentDirectory: repoRoot,
-    project: fixtureConfig,
+  const compile = (sourceOverrides) => {
+    const program = createProtoProgram({
+      rootNames: [fileName],
+      currentDirectory: repoRoot,
+      project: fixtureConfig,
+      sourceOverrides,
+    });
+    const compiled = produceComponentIR(program, {
+      fileName,
+      exportName: 'MaterialHarness',
+      publicName: 'MaterialHarness',
+    });
+    assert.equal(compiled.status, 'produced', JSON.stringify(compiled.diagnostics));
+    return compiled.component;
+  };
+  const authored = compile();
+  // Keep the same consumers and material declarations. Removing just the base styles
+  // leaves the button with its conditional rules and the blur panel with no style at all.
+  const noBaseStyle = compile({
+    [fileName]: (await readFile(fixtureUrl, 'utf8'))
+      .replace("style: tw('glass-root')", '')
+      .replace("style: tw('blur-panel bg-card text-card-foreground')", ''),
   });
-  const compiled = produceComponentIR(program, {
-    fileName,
-    exportName: 'MaterialHarness',
-    publicName: 'MaterialHarness',
-  });
-  assert.equal(compiled.status, 'produced', JSON.stringify(compiled.diagnostics));
 
   const dir = await mkdtemp(path.join(tmpdir(), 'proto-material-hosts-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -294,6 +431,10 @@ test('preferences and material feedback run consistently across all four Web tar
           document.body.append(frame);
           const target = frame.contentDocument;
           const root = document.createElement('div');
+          const authored = 'bg-background text-foreground';
+          root.className = authored;
+          root.style.cssText =
+            'width:120px;height:40px;border-radius:12px;background-color:#f0f0f0;color:#141414';
           document.body.append(root);
           const life = new AbortController();
           const keys = ['preference.reducedTransparency'];
@@ -351,6 +492,7 @@ test('preferences and material feedback run consistently across all four Web tar
           const readings = [];
           observer.attach(root, life.signal, ([value]) => readings.push(value));
           surface.attach(geometry, root, life.signal, slot, () => []);
+          surface.commitStyle(authored);
           const steps = [];
           const sample = () => steps.push([...active, subscriptions, releases]);
           sample();
@@ -392,12 +534,12 @@ test('preferences and material feedback run consistently across all four Web tar
     }
   );
 
-  for (const host of Object.keys(emitters)) {
-    await t.test(host, async () => {
+  const runHost = async (host, component, verify, name) => {
+    await t.test(name, async () => {
       const content = await bundleInputConsumer(
-        path.join(dir, host),
+        path.join(dir, name),
         host,
-        compiled.component,
+        component,
         host === 'react' ? 'material-client.tsx' : 'material-client.ts',
         'shared/material.ts'
       );
@@ -408,32 +550,26 @@ test('preferences and material feedback run consistently across all four Web tar
       try {
         await page.setContent(`
           <style>
-            .glass-root {
-              display: inline-block;
-              width: 120px;
-              height: 40px;
-              border-radius: 12px;
-              border: 0;
-              color: rgb(10, 20, 30);
-            }
+            .bg-secondary { background-color: rgb(220, 230, 240); }
+            .text-secondary-foreground { color: rgb(10, 20, 30); }
+            .bg-primary { background-color: rgb(30, 120, 220); }
+            .text-primary-foreground { color: rgb(255, 255, 255); }
+            .bg-card { background-color: rgb(245, 245, 245); }
+            .text-card-foreground { color: rgb(15, 23, 42); }
+            .glass-root,
             .press-root {
               display: inline-block;
               width: 120px;
               height: 40px;
               border-radius: 12px;
               border: 0;
-              background-color: rgb(220, 230, 240);
-              color: rgb(10, 20, 30);
             }
-            .surface-regular { width: 120px; height: 40px; border-radius: 12px; background-color: rgb(220, 230, 240); }
-            .surface-prominent { background-color: rgb(30, 120, 220); color: rgb(255, 255, 255); }
+            .surface-regular, .surface-prominent { width: 120px; height: 40px; border-radius: 12px; }
             .surface-clear { background-color: rgba(255, 255, 255, 0.5); }
             .blur-panel {
               width: 140px;
               height: 48px;
               border-radius: 8px;
-              background-color: rgb(245, 245, 245);
-              color: rgb(15, 23, 42);
             }
             .glass-native {
               display: block;
@@ -441,8 +577,6 @@ test('preferences and material feedback run consistently across all four Web tar
               height: 40px;
               border-radius: 12px;
               border: 0;
-              background-color: rgb(220, 230, 240);
-              color: rgb(10, 20, 30);
             }
           </style>
           <main id="app"></main>
@@ -450,7 +584,7 @@ test('preferences and material feedback run consistently across all four Web tar
         await page.addScriptTag({ content });
         await settle(page);
         assert.deepEqual(errors, []);
-        await verifyMaterialLifecycle(page, host === 'vue2' || host === 'vue3');
+        await verify(page, host === 'vue2' || host === 'vue3');
         assert.deepEqual(errors, []);
       } catch (err) {
         if (errors.length) {
@@ -461,5 +595,9 @@ test('preferences and material feedback run consistently across all four Web tar
         await page.close();
       }
     });
+  };
+  for (const host of Object.keys(emitters)) {
+    await runHost(host, authored, verifyMaterialLifecycle, host);
+    await runHost(host, noBaseStyle, verifyNoBaseStyle, `${host} without base styles`);
   }
 });
