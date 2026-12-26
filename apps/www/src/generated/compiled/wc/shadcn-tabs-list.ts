@@ -590,7 +590,6 @@ class ShadcnTabsList extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
-        this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
             this.#ctx0.unsubscribe();
@@ -603,12 +602,19 @@ class ShadcnTabsList extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#ctx0.unsubscribe(true);
-            this.#ctx1.unsubscribe(true);
-            this.#anatomyOff0?.();
-            this.#anatomyOff0 = undefined;
-            this.#root = undefined;
-            view.retire();
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#ctx0.unsubscribe(true);
+                    this.#ctx1.unsubscribe(true);
+                    this.#anatomyOff0?.();
+                    this.#anatomyOff0 = undefined;
+                    this.#root = undefined;
+                    view.retire();
+                }
+            }
         });
     }
 }
