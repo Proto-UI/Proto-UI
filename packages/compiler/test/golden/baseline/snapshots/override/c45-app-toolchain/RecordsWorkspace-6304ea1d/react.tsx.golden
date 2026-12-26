@@ -301,8 +301,7 @@ const RecordsWorkspace = forwardRef<RecordsWorkspaceHandle, RecordsWorkspaceProp
     const initialTab = Object.hasOwn(props, "initialTab") ? readText(props.initialTab, "RecordsWorkspace.initialTab") : "overview";
     const $owner = useRetainedInputs({
         initialSelected: initialSelected,
-        initialTab: initialTab,
-        className: props.className
+        initialTab: initialTab
     });
     const [rows, set_rows] = useState<Data4>(() => init_rows());
     const rowsRef = useRef(rows);
@@ -475,7 +474,6 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((props
     const context_c45_workspace_context = useRequiredContext(WORKSPACE_CTX, "AsyncTabPanel.c45-workspace-context");
     const context_c45_workspace_contextValue = useContextSnapshot(context_c45_workspace_context);
     const $owner_2 = useRetainedInputs({
-        className: props_2.className,
         context_c45_workspace_context: context_c45_workspace_context
     });
     const [panel, set_panel] = useState<Data11>(() => init_panel());
@@ -700,7 +698,6 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props_3,
     const recordId = Object.hasOwn(props_3, "recordId") ? readText(props_3.recordId, "RecordEditor.recordId") : "";
     const $owner_3 = useRetainedInputs({
         recordId: recordId,
-        className: props_3.className,
         context_c45_workspace_context_2: context_c45_workspace_context_2
     });
     const [mode, set_mode] = useState<string>(() => "idle");

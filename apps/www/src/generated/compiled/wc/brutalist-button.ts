@@ -6,7 +6,7 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type BrutalistButtonVariant = ("solid" | "surface" | "destructive" | "noShadow");
 type BrutalistButtonColor = ("main" | "mint" | "lavender" | "coral" | "sky");
 type BrutalistButtonSize = ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg");
@@ -237,7 +237,7 @@ class BrutalistButton extends HTMLElement {
     #view: BrutalistButtonView | undefined;
     #open(): BrutalistButtonView {
         const $host = this;
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "BrutalistButton.disabled"),
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "solid", ["solid", "surface", "destructive", "noShadow"]),
             color: readFallbackEnum(this.#has_color, this.#in_color, prevProp($prev, "color"), "main", ["main", "mint", "lavender", "coral", "sky"]),

@@ -4,7 +4,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnStyleScopeStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data2 = {
@@ -68,17 +68,17 @@ class ShadcnStyleScope extends HTMLElement {
     }
     #view: ShadcnStyleScopeView | undefined;
     #open(): ShadcnStyleScopeView {
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             styleProfile: readFallbackEnum(this.#has_styleProfile, this.#in_styleProfile, prevProp($prev, "styleProfile"), "inherit", ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"]),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         })));
         $owner.read();
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return shadcnStyleScope($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
+            return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx());
         };
         let $stale = false;
         const $invalidate = () => {

@@ -3,21 +3,21 @@
 import{dispatchAction,disposed,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";import{bindViewEpoch}from"@proto.ui/compiler/support/elements";
 import{createImageView}from"@proto.ui/compiler/support/native-controls";import{prevProp,readCallback,readFallbackEnum,readFallbackText,
 readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(
-runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFixedInputs}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{createElement,
+runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{createElement,
 forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;function decorative(a11yMode_2){return a11yMode_2==="decorati\
 ve"}function source(source_3,a11yMode_2,alternativeText_2){const requested=source_3,isDecorative=decorative(a11yMode_2),hasAlt=alternativeText_2!==
 "";return requested!==""&&(isDecorative?!hasAlt:hasAlt)?requested:""}return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});
 const[$bindView]=useState(()=>bindViewEpoch((_root,$signal)=>{$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(handleStatus(
-$facts))})}));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFixedInputs(props,(_,$prev)=>({source:readFallbackText(
+$facts))})}));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs($prev=>({source:readFallbackText(
 Object.hasOwn(props,"source"),props.source,prevProp($prev,"source"),""),a11yMode:readFallbackEnum(Object.hasOwn(props,"a11yMode"),props.
 a11yMode,prevProp($prev,"a11yMode"),"informative",["informative","decorative"]),alternativeText:readFallbackText(Object.hasOwn(props,
 "alternativeText"),props.alternativeText,prevProp($prev,"alternativeText"),""),fit:readFallbackEnum(Object.hasOwn(props,"fit"),props.
-fit,prevProp($prev,"fit"),"contain",["contain","cover","fill"]),className:props.className,$signal_loadingStatusChange:readCallback(props.
-onLoadingStatusChange,"BaseImageRoot.onLoadingStatusChange")})),$owner=useRetainedInputs($published),[loadingStatus,set_loadingStatus]=useState(
-()=>"idle"),loadingStatusRef=useRef(loadingStatus),[$nativeControl]=useState(()=>createImageView());useLayoutEffect(()=>{$nativeControl.
-update({src:$published.source,alt:$published.alternativeText,decorative:decorative($published.a11yMode),fit:$published.fit})},[$published.
-source,$published.alternativeText,decorative($published.a11yMode),$published.fit]);function handleStatus(status){return $owner.active()?
-(readText(status,"BaseImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatusRef.current,pendingEffect;
+fit,prevProp($prev,"fit"),"contain",["contain","cover","fill"]),$signal_loadingStatusChange:readCallback(props.onLoadingStatusChange,
+"BaseImageRoot.onLoadingStatusChange")})),$owner=useRetainedInputs($published),[loadingStatus,set_loadingStatus]=useState(()=>"idle"),
+loadingStatusRef=useRef(loadingStatus),[$nativeControl]=useState(()=>createImageView());useLayoutEffect(()=>{$nativeControl.update({
+src:$published.source,alt:$published.alternativeText,decorative:decorative($published.a11yMode),fit:$published.fit})},[$published.source,
+$published.alternativeText,decorative($published.a11yMode),$published.fit]);function handleStatus(status){return $owner.active()?(readText(
+status,"BaseImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatusRef.current,pendingEffect;
 const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=status,pendingEffect=[Object.freeze({source:source(
 $inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],set_loadingStatus(loadingStatusRef.current=loadingStatus_2),
 sendSignals($owner,pendingEffect===void 0?void 0:$inputs2=>{$inputs2.$signal_loadingStatusChange?.(pendingEffect[0])})})):disposed}const $handle=useRef(

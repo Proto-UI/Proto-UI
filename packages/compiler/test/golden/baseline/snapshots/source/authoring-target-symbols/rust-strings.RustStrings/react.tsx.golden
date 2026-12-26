@@ -17,9 +17,7 @@ export interface RustStringsProjection {
 export interface RustStringsHandle extends RustStringsProjection {
 }
 const RustStrings = forwardRef<RustStringsHandle, RustStringsProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const $handle = useRef<RustStringsHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         get paths(): string {

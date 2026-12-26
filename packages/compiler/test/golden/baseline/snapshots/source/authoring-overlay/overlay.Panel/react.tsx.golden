@@ -2,8 +2,8 @@ import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sen
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createNativeContext, createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -20,7 +20,7 @@ interface Floating_partsParts {
 const OpenId = Symbol();
 const Open = createNativeContext<boolean, typeof OpenId>(OpenId, "open", $contextValue => readBool($contextValue, "Context \"open\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 const CaptionId = Symbol();
-const Caption = createNativeContext<string, typeof CaptionId>(CaptionId, "caption", $contextValue => readText($contextValue, "Context \"caption\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const Caption = createTextContext(CaptionId, "caption");
 export { Caption as Caption };
 const Floating_partsDomain = createContext<PartDomain<Floating_partsParts> | undefined>(undefined);
 export interface PanelProps {
@@ -104,10 +104,9 @@ function Panel(props: PanelProps) {
     const context_openValue = useContextSnapshot(context_open);
     const destination = Object.hasOwn(props, "destination") ? readText(props.destination, "Panel.destination") : "";
     const exitMs = Object.hasOwn(props, "exitMs") ? readNumber(props.exitMs, "Panel.exitMs") : 0;
-    const $owner = useRetainedInputs({
+    const $owner = usePublishedInputs({
         destination: destination,
         exitMs: exitMs,
-        className: props.className,
         $signal_positioned: readCallback(props.onPositioned, "Panel.onPositioned"),
         context_open: context_open
     });

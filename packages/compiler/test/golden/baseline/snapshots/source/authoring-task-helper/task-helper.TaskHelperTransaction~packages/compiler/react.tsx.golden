@@ -21,9 +21,7 @@ export interface TaskHelperTransactionHandle extends TaskHelperTransactionProjec
     submit(first: string, last: string, early: boolean): ActionDispatch<void>;
 }
 const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelperTransactionProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [message, set_message] = useState<string>(() => "waiting");
     const messageRef = useRef(message);
     const [observed, set_observed] = useState<string>(() => "unread");

@@ -4,9 +4,9 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
-import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readCallback, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readFallbackEnum, readFallbackText, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type BrutalistImageRootA11yMode = ("informative" | "decorative");
 type BrutalistImageRootFit = ("contain" | "cover" | "fill");
 interface BrutalistImageRootEvents {
@@ -170,7 +170,7 @@ class BrutalistImageRoot extends HTMLElement {
     #view: BrutalistImageRootView | undefined;
     #open(): BrutalistImageRootView {
         const $host = this;
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             source: readFallbackText(this.#has_source, this.#in_source, prevProp($prev, "source"), ""),
             a11yMode: readFallbackEnum(this.#has_a11yMode, this.#in_a11yMode, prevProp($prev, "a11yMode"), "informative", ["informative", "decorative"]),
             alternativeText: readFallbackText(this.#has_alternativeText, this.#in_alternativeText, prevProp($prev, "alternativeText"), ""),
@@ -181,7 +181,7 @@ class BrutalistImageRoot extends HTMLElement {
         $owner.read();
         let preference_colorScheme: string = "unknown";
         let loadingStatus: string = "idle";
-        const $preferences = new PreferenceObserver(["preference.colorScheme"]);
+        const $preferences = colorSchemeObserver();
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();

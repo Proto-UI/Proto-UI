@@ -1,13 +1,13 @@
 import { fixtureLoadKeyedItem as loadItemExtern } from "./externs";
 import { type ActionDispatch, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
-import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const ITEM_ZONEId = Symbol();
-const ITEM_ZONE = createNativeContext<string, typeof ITEM_ZONEId>(ITEM_ZONEId, "keyed-item-zone", $contextValue => readText($contextValue, "Context \"keyed-item-zone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+const ITEM_ZONE = createTextContext(ITEM_ZONEId, "keyed-item-zone");
 export { ITEM_ZONE as ITEM_ZONE };
 export interface KeyedTaskOwnerProps {
     readonly first?: string;
@@ -46,7 +46,6 @@ const KeyedTaskItem = forwardRef<KeyedTaskItemHandle, KeyedTaskItemProps>((props
     const id = Object.hasOwn(props_2, "id") ? readText(props_2.id, "KeyedTaskItem.id") : "";
     const $owner_2 = useRetainedInputs({
         id: id,
-        className: props_2.className,
         context_keyed_item_zone: context_keyed_item_zone
     });
     const [initialZone] = useState<string>(() => context_keyed_item_zoneValue);

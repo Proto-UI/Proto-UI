@@ -152,15 +152,15 @@ class BaseCollapsibleTrigger extends HTMLElement {
     #view: BaseCollapsibleTriggerView | undefined;
     #open(): BaseCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
-        const context_base_collapsible = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
         const $accepted = () => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "BaseCollapsibleTrigger.disabled"),
             puiTriggerParent: this.#in_puiTriggerParent,
-            context_base_collapsible: context_base_collapsible
+            $ctx: $ctx
         });
-        const $readInputs = () => ({ ...$accepted(), context_base_collapsibleValue: context_base_collapsible() });
+        const $readInputs = () => ({ ...$accepted(), $ctxValue: $ctx() });
         const $owner = new LiveInputs($accepted);
         const $initialInputs = $accepted();
         let focused: boolean = false;
@@ -186,9 +186,9 @@ class BaseCollapsibleTrigger extends HTMLElement {
             $lastInputs = $after_2;
             return () => {
                 (($after, $before) => observeCallback(dispatchAction($owner, () => {
-                    const previous = $before.context_base_collapsibleValue;
+                    const previous = $before.$ctxValue;
                     const previous_2 = $before.disabled;
-                    const changed = !sameData3(previous, $after.context_base_collapsibleValue);
+                    const changed = !sameData3(previous, $after.$ctxValue);
                     const changed_2 = !(previous_2 === $after.disabled);
                     if (changed || changed_2)
                         observeCallback(syncContext());
@@ -213,7 +213,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
                     }
                     return { status: "failed", reason: "Collapsible permits only one trigger per domain.", source: { file: "packages/prototypes/base/src/collapsible/shared.ts", start: 1691, end: 1821 } };
                 }
-                const next = $inputs.context_base_collapsible();
+                const next = $inputs.$ctx();
                 const nextOpen = next.kind === "some" ? next.value.open : false;
                 const nextDisabled = next.kind === "some" ? next.value.disabled : false;
                 expanded_2 = nextOpen;
@@ -263,7 +263,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
                         $invalidate();
                     return;
                 }
-                const next = $inputs.context_base_collapsible();
+                const next = $inputs.$ctx();
                 switch (next.kind) {
                     case "none": {
                         lastSource_2 = "pointer";

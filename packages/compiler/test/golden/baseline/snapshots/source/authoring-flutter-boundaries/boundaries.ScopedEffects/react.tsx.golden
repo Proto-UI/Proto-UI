@@ -17,7 +17,6 @@ export interface ScopedEffectsHandle extends ScopedEffectsProjection {
 }
 const ScopedEffects = forwardRef<ScopedEffectsHandle, ScopedEffectsProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_notice: readCallback(props.onNotice, "ScopedEffects.onNotice"),
         $signal_observed: readCallback(props.onObserved, "ScopedEffects.onObserved")
     });

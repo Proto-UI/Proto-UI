@@ -14,9 +14,7 @@ export interface ProbeHandle extends ProbeProjection {
     exercise(extra: number): ActionDispatch<number>;
 }
 const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [count, set_count] = useState<number>(() => 3);
     const countRef = useRef(count);
     function exercise(extra: number): ActionDispatch<number> {

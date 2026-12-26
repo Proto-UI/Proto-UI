@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, d
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 type DuostrapButtonVariant = ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse");
 type DuostrapButtonSize = ("default" | "large" | "small" | "mini");
 type DuostrapButtonColorContext = ("default" | "navbar");
@@ -221,7 +221,7 @@ class DuostrapButton extends HTMLElement {
     #view: DuostrapButtonView | undefined;
     #open(): DuostrapButtonView {
         const $host = this;
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "DuostrapButton.disabled"),
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "default", ["default", "primary", "warning", "danger", "success", "info", "inverse"]),
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "default", ["default", "large", "small", "mini"]),

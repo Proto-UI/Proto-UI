@@ -1,7 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface NativeControlTargetProps {
     readonly className?: string;
@@ -16,9 +16,7 @@ function NativeControlTarget(props: NativeControlTargetProps) {
         });
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = usePublishedInputs(undefined);
     function activate(): ActionDispatch<void> {
         if (!$owner.active())
             return disposed;

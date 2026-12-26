@@ -20,7 +20,6 @@ export interface ToggleHandle extends ToggleProjection {
 const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "Toggle.active")),
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "Toggle.onActiveChange")
     }), ($before, $after) => {
         if ($before.active.kind !== $after.active.kind)

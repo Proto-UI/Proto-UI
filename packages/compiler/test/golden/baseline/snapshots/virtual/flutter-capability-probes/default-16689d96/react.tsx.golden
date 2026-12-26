@@ -1,6 +1,6 @@
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createContext, createElement, useInsertionEffect, useState } from "react";
 interface Wave9_probe_familyParts {
     readonly root: {};
@@ -15,9 +15,7 @@ function Sample(props: SampleProps) {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<Wave9_probe_familyParts, "root">("root", true));
-    useRetainedInputs({
-        className: props.className
-    });
+    usePublishedInputs(undefined);
     return createElement(Wave9_probe_familyDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("div", {

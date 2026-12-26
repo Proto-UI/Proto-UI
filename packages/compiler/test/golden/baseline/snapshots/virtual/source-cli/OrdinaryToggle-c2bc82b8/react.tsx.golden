@@ -37,7 +37,6 @@ const OrdinaryToggle = forwardRef<OrdinaryToggleHandle, OrdinaryToggleProps>((pr
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "OrdinaryToggle.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "OrdinaryToggle.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "OrdinaryToggle.disabled") : false,
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "OrdinaryToggle.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "OrdinaryToggle.styleProjection")
     }), ($before, $after) => {

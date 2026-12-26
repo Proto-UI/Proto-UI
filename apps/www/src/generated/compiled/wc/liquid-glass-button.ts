@@ -8,7 +8,7 @@ import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } fr
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type LiquidGlassButtonVariant = ("regular" | "prominent" | "destructive");
 type LiquidGlassButtonSize = ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg");
@@ -276,7 +276,7 @@ class LiquidGlassButton extends HTMLElement {
     #view: LiquidGlassButtonView | undefined;
     #open(): LiquidGlassButtonView {
         const $host = this;
-        const $readInputs = fallbackInputs(($prev?: unknown) => ({
+        const $readInputs = retainInputs(($prev?: unknown) => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "LiquidGlassButton.disabled"),
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "regular", ["regular", "prominent", "destructive"]),
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "default", ["sm", "default", "lg", "icon-sm", "icon", "icon-lg"]),

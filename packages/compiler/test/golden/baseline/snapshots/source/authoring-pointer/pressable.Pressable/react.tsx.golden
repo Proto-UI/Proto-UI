@@ -67,7 +67,6 @@ const Pressable = forwardRef<PressableHandle, PressableProps>((props, ref) => {
     const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Pressable.disabled") : false;
     const $owner = useRetainedInputs({
         disabled: disabled,
-        className: props.className,
         $signal_left: readCallback(props.onLeft, "Pressable.onLeft")
     });
     const [hovered, set_hovered] = useState<boolean>(() => false);

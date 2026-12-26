@@ -66,7 +66,6 @@ const Input = forwardRef<InputHandle, InputProps>((props, ref) => {
     const context_outcome = useRequiredContext(Outcome, "Input.outcome");
     const context_outcomeValue = useContextSnapshot(context_outcome);
     const $owner = useRetainedInputs({
-        className: props.className,
         context_flag: context_flag,
         context_maybe: context_maybe,
         context_outcome: context_outcome

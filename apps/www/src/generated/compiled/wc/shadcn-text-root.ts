@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 type ShadcnTextRootSize = ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl");
 type ShadcnTextRootTone = ("default" | "muted" | "inherit");
 type ShadcnTextRootWeight = ("normal" | "medium" | "semibold" | "bold");
@@ -205,7 +205,7 @@ class ShadcnTextRoot extends HTMLElement {
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
-        const $admitInputs = fallbackInputs(($prev?: unknown) => ({
+        const $admitInputs = retainInputs(($prev?: unknown) => ({
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "base", ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl"]),
             tone: readFallbackEnum(this.#has_tone, this.#in_tone, prevProp($prev, "tone"), "default", ["default", "muted", "inherit"]),
             weight: readFallbackEnum(this.#has_weight, this.#in_weight, prevProp($prev, "weight"), "normal", ["normal", "medium", "semibold", "bold"]),

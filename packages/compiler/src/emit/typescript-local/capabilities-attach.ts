@@ -3,6 +3,7 @@ import ts from 'typescript';
 import { reject } from '../../targets/validate.ts';
 import { call, factory as f, identifier as id, member, property } from '../typescript-ast.ts';
 import { tsBlock as block, tsParam as param, tsVariable as variable } from '../typescript-flow.ts';
+import type { PublishSegmentFn } from './tasks-and-actions.ts';
 import type { PublicControllerState } from './capabilities-controls.ts';
 import { invokeBehavior, readBehavior } from './expressions.ts';
 import {
@@ -32,11 +33,12 @@ export function emitViewAttachBindings(
   ctx: LowerBodyContext,
   followers: readonly ViewFollower[],
   nativeControlVar: ts.Identifier | undefined,
-  controllers: PublicControllerState
+  controllers: PublicControllerState,
+  publishSegment: PublishSegmentFn
 ): void {
   emitFocusTargetAttach(ctx);
   emitFocusRovingMemberAttach(ctx);
-  emitPreferenceObserverAttach(ctx, controllers);
+  emitPreferenceObserverAttach(ctx, controllers, publishSegment);
   emitPressAttachBindings(ctx);
   emitNativeControlAttach(ctx, nativeControlVar);
   const { root, signal, viewGroups } = ctx;

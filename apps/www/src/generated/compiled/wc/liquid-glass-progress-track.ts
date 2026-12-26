@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, missingProvider, someContext } from 
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { checkConstrainedNumber, fallbackInputs, prevProp, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, prevProp, readCallback, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_progressParts {
     readonly root: {};
@@ -177,16 +177,16 @@ class LiquidGlassProgressTrack extends HTMLElement {
         const context_base_progress = () => {
             return this.#ctx0.read();
         };
-        const context_liquid_glass_progress = () => {
+        const $ctx = () => {
             return this.#ctx1.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = retainInputs(($prev?: unknown) => ({
             prominence: readFallbackEnum(this.#has_prominence, this.#in_prominence, prevProp($prev, "prominence"), "inherit", ["regular", "prominent", "destructive", "inherit"]),
             material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
             preferenceSource: this.#in_preferenceSource,
             materialProvider: this.#in_materialProvider,
             context_base_progress: context_base_progress,
-            context_liquid_glass_progress: context_liquid_glass_progress
+            $ctx: $ctx
         }));
         const $readInputs = () => ({ ...$accepted(), context_base_progressValue: context_base_progress() });
         const $owner = new LiveInputs($accepted);
@@ -295,7 +295,7 @@ class LiquidGlassProgressTrack extends HTMLElement {
             this.#sync?.();
             const $rendered: readonly unknown[] = [$renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(["relative flex w-full items-center overflow-hidden rounded-full ring-1 ring-inset shadow-inner", liquidGlassProgressProminence($renderInputs.prominence, context_liquid_glass_progress()) === "regular" ? "h-2 bg-muted text-foreground ring-foreground/10" : liquidGlassProgressProminence($renderInputs.prominence, context_liquid_glass_progress()) === "prominent" ? "h-2.5 bg-muted text-foreground ring-primary/25" : liquidGlassProgressProminence($renderInputs.prominence, context_liquid_glass_progress()) === "destructive" ? "h-2 bg-muted text-foreground ring-destructive/25" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["relative flex w-full items-center overflow-hidden rounded-full ring-1 ring-inset shadow-inner", liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "regular" ? "h-2 bg-muted text-foreground ring-foreground/10" : liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "prominent" ? "h-2.5 bg-muted text-foreground ring-primary/25" : liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "destructive" ? "h-2 bg-muted text-foreground ring-destructive/25" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassProgressTrack.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,

@@ -55,9 +55,7 @@ const List = forwardRef<ListHandle, ListProps>((props_2, ref) => {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<RowsParts, "root">("root", true));
-    const $owner_2 = useRetainedInputs({
-        className: props_2.className
-    });
+    const $owner_2 = useRetainedInputs(undefined);
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
     const [first, set_first] = useState<string>(() => "");
@@ -181,7 +179,6 @@ const Row = forwardRef<RowHandle, RowProps>((props_3, ref_2) => {
     const label = Object.hasOwn(props_3, "label") ? readText(props_3.label, "Row.label") : "";
     const $owner_3 = useRetainedInputs({
         label: label,
-        className: props_3.className,
         $signal_relabel: readCallback(props_3.onRelabel, "Row.onRelabel")
     });
     const [disabled, set_disabled] = useState<boolean>(() => false);

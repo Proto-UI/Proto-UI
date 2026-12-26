@@ -1,7 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readText } from "@proto.ui/compiler/support/values";
 import { createElement, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface PanelProps {
@@ -25,9 +25,8 @@ function Panel(props: PanelProps) {
         }, $owner.read().preferenceSource);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const $owner = useRetainedInputs({
-        preferenceSource: props.preferenceSource,
-        className: props.className
+    const $owner = usePublishedInputs({
+        preferenceSource: props.preferenceSource
     });
     const [preference_contrast, set_preference_contrast] = useState<string>(() => "unknown");
     const preference_contrastRef = useRef(preference_contrast);

@@ -1,5 +1,5 @@
 import { useInputState } from "@proto.ui/compiler/support/react";
-import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface PanelProps {
@@ -30,10 +30,9 @@ function Panel(props: PanelProps) {
     const $published = {
         value: value,
         fallback: fallback,
-        className: props.className,
         $signal_change: readCallback(props.onChange, "Panel.onChange")
     };
-    useRetainedInputs($published);
+    usePublishedInputs($published);
     const [localCell, local] = useInputState($published, () => initialize_local(value, fallback), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !($before.value.value === $after.value.value)) ? $after.value.value : $local);
     return createElement("span", {
         className: props.className

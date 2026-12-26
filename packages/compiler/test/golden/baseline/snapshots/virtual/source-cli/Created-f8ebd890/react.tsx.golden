@@ -15,9 +15,7 @@ export interface CreatedHandle extends CreatedProjection {
     alias1(a0: string): ActionDispatch<void>;
 }
 const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
-    const $owner = useRetainedInputs({
-        className: props.className
-    });
+    const $owner = useRetainedInputs(undefined);
     const [phase, set_phase] = useState<string>(() => "idle");
     const phaseRef = useRef(phase);
     function act(a0: string): ActionDispatch<void> {

@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { ElementProvider, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { prevProp, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 const BRUTALIST_CARD_DENSITY = createElementContext<string>("brutalist-card-density");
 type BrutalistCardRootSize = ("default" | "sm");
 type BrutalistCardRootView = {
@@ -50,7 +50,7 @@ class BrutalistCardRoot extends HTMLElement {
     }
     #view: BrutalistCardRootView | undefined;
     #open(): BrutalistCardRootView {
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "default", ["default", "sm"])
         })));
         $owner.read();

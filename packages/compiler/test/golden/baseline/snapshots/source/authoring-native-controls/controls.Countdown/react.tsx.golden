@@ -28,7 +28,6 @@ export interface CountdownHandle extends CountdownProjection {
 }
 const Countdown = forwardRef<CountdownHandle, CountdownProps>((props, ref) => {
     const $owner = useRetainedInputs({
-        className: props.className,
         $signal_elapsed: readCallback(props.onElapsed, "Countdown.onElapsed")
     });
     const [remaining, set_remaining] = useState<number>(() => 0);

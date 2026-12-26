@@ -6,7 +6,7 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
+import { prevProp, readCallback, readEnum, readFallbackEnum, readFallbackText, readText, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnImageRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
 type ShadcnImageRootA11yMode = ("informative" | "decorative");
@@ -224,17 +224,17 @@ class ShadcnImageRoot extends HTMLElement {
     #view: ShadcnImageRootView | undefined;
     #open(): ShadcnImageRootView {
         const $host = this;
-        const context_shadcn_style_scope_04 = () => {
+        const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
+        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
             radius: readFallbackEnum(this.#has_radius, this.#in_radius, prevProp($prev, "radius"), "default", ["default", "none", "sm", "md", "lg", "xl", "full"]),
             source: readFallbackText(this.#has_source, this.#in_source, prevProp($prev, "source"), ""),
             a11yMode: readFallbackEnum(this.#has_a11yMode, this.#in_a11yMode, prevProp($prev, "a11yMode"), "informative", ["informative", "decorative"]),
             alternativeText: readFallbackText(this.#has_alternativeText, this.#in_alternativeText, prevProp($prev, "alternativeText"), ""),
             fit: readFallbackEnum(this.#has_fit, this.#in_fit, prevProp($prev, "fit"), "contain", ["contain", "cover", "fill"]),
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnImageRoot.styleProfile"),
-            context_shadcn_style_scope_04: context_shadcn_style_scope_04
+            $ctx: $ctx
         })));
         let $renderInputs = $owner.read();
         $owner.read();
@@ -302,13 +302,13 @@ class ShadcnImageRoot extends HTMLElement {
             $renderInputs = $owner.read();
             const $t: string[] = [];
             $t.push("block", "max-w-full", "h-auto");
-            if (when($renderInputs.radius, $renderInputs.styleProfile, context_shadcn_style_scope_04()))
+            if (when($renderInputs.radius, $renderInputs.styleProfile, $ctx()))
                 $t.push("rounded-none");
-            if (when_2($renderInputs.radius, $renderInputs.styleProfile, context_shadcn_style_scope_04()))
+            if (when_2($renderInputs.radius, $renderInputs.styleProfile, $ctx()))
                 $t.push("rounded-md");
-            if ($renderInputs.radius === "default" && shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "nova")
+            if ($renderInputs.radius === "default" && shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "nova")
                 $t.push("rounded-lg");
-            if (when_3($renderInputs.radius, $renderInputs.styleProfile, context_shadcn_style_scope_04()))
+            if (when_3($renderInputs.radius, $renderInputs.styleProfile, $ctx()))
                 $t.push("rounded-xl");
             const $m = $tw.get($renderInputs.radius);
             if ($m)

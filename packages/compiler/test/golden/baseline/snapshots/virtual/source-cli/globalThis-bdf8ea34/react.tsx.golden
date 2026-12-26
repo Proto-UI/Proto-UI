@@ -37,7 +37,6 @@ const globalThis = forwardRef<globalThisHandle, globalThisProps>((props, ref) =>
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "globalThis.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "globalThis.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "globalThis.disabled") : false,
-        className: props.className,
         $signal_activeChange: readCallback(props.onActiveChange, "globalThis.onActiveChange"),
         styleProjection: readCallback(props.styleProjection, "globalThis.styleProjection")
     }), ($before, $after) => {

@@ -12,7 +12,11 @@ import { LiquidGlassButton } from '../generated/compiled/wc/liquid-glass-button'
 import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
 import { initSiteControls, registerSiteControls } from './site-shadcn-controls';
 import { mapSiteButtonProps } from './site-button-props';
-import { ensurePreviewWcRegistered, isCompiledPreviewWc } from './PrototypePreviewer/wc-registry';
+import {
+  ensurePreviewWcRegistered,
+  isCompiledPreviewWc,
+  usesCompiledWc,
+} from './PrototypePreviewer/wc-registry';
 
 const settle = async () => {
   for (let i = 0; i < 6; i++) await Promise.resolve();
@@ -145,7 +149,10 @@ describe('compiled website controls', () => {
       (entry) => entry.componentName === 'LiquidGlassSurfaceRoot'
     );
     expect(surface?.source).toBe('packages/prototypes/liquid-glass/src/surface/root.proto.ts');
-    expect(isCompiledPreviewWc('liquid-glass-surface-root')).toBe(false);
+    const root = { kind: 'proto', prototypeId: 'liquid-glass-surface-root' } as const;
+    const scene = { material: true };
+    expect(usesCompiledWc({ ...root, props: { material: 'auto' } }, scene)).toBe(false);
+    expect(usesCompiledWc({ ...root, props: { material: 'opaque' } }, scene)).toBe(true);
   });
 
   it('Slice 3C: admits 23 staged Select bridge WCs with zero diagnostics and keeps live Select boundaries explicit', () => {

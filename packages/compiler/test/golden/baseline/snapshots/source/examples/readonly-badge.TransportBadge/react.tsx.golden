@@ -34,8 +34,7 @@ const TransportBadge = forwardRef<TransportBadgeHandle, TransportBadgeProps>((pr
     const tone = Object.hasOwn(props, "tone") ? readText(props.tone, "TransportBadge.tone") : "offline";
     const $owner = useRetainedInputs({
         label: label,
-        tone: tone,
-        className: props.className
+        tone: tone
     });
     const $handle = useRef<TransportBadgeHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({

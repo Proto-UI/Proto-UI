@@ -3,7 +3,7 @@
 import{committed,deferAction,disposed,observeNativeAction}from"@proto.ui/compiler/support/actions";import{bindViewEpoch}from"@proto.ui/compiler/support/elements";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
 import{prevProp,readFallbackBool,readFallbackEnum,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";
-function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFixedInputs}=hooks,{useRetainedInputs}=hooks,
+function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs}=hooks,{usePublishedInputs}=hooks,
 {createElement,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime,$tw=new Map([["default","rounded-base"],["none","rounded-\
 none"],["sm","rounded-sm"],["md","rounded-md"],["lg","rounded-lg"],["xl","rounded-xl"],["full","rounded-full"]]),$tw_2=new Map([["tr\
 ansparent","bg-transparent text-foreground"],["outline","bg-background text-foreground"],["secondary","bg-secondary-background text-\
@@ -11,8 +11,8 @@ foreground"],["muted","bg-muted text-foreground"],["accent","bg-canary text-cana
 nd"]]);function BrutalistSurfaceRoot(props){previewLayout(()=>{const attach=props.previewRef;if(attach)return attach({}),()=>attach(
 null)},[props.previewRef]);const[$bindView]=useState(()=>bindViewEpoch((_root,$signal)=>{$preferences.attach(_root,$signal,$preferenceValues=>{
 observeNativeAction(publishPreferences($preferenceValues[0]))},$owner.read().preferenceSource)}));useInsertionEffect(()=>()=>$bindView(
-null),[$bindView]);const $published=useFixedInputs(props,(_,$prev)=>({variant:readFallbackEnum(Object.hasOwn(props,"variant"),props.
-variant,prevProp($prev,"variant"),"outline",["transparent","outline","secondary","muted","accent","solid","scrim"]),radius:readFallbackEnum(
+null),[$bindView]);const $published=useFallbackInputs($prev=>({variant:readFallbackEnum(Object.hasOwn(props,"variant"),props.variant,
+prevProp($prev,"variant"),"outline",["transparent","outline","secondary","muted","accent","solid","scrim"]),radius:readFallbackEnum(
 Object.hasOwn(props,"radius"),props.radius,prevProp($prev,"radius"),"default",["default","none","sm","md","lg","xl","full"]),border:readFallbackEnum(
 Object.hasOwn(props,"border"),props.border,prevProp($prev,"border"),"all",["all","bottom","none"]),elevation:readFallbackEnum(Object.
 hasOwn(props,"elevation"),props.elevation,prevProp($prev,"elevation"),"none",["none","raised"]),transitionState:readFallbackEnum(Object.
@@ -21,9 +21,9 @@ entered","leaving"]),fade:readFallbackBool(Object.hasOwn(props,"fade"),props.fad
 Object.hasOwn(props,"hovered"),props.hovered,prevProp($prev,"hovered"),!1),focusVisible:readFallbackBool(Object.hasOwn(props,"focusV\
 isible"),props.focusVisible,prevProp($prev,"focusVisible"),!1),pressed:readFallbackBool(Object.hasOwn(props,"pressed"),props.pressed,
 prevProp($prev,"pressed"),!1),current:readFallbackBool(Object.hasOwn(props,"current"),props.current,prevProp($prev,"current"),!1),preferenceSource:props.
-preferenceSource,className:props.className})),$owner=useRetainedInputs($published),[preference_reducedMotion,set_preference_reducedMotion]=useState(
-()=>"unknown"),preference_reducedMotionRef=useRef(preference_reducedMotion),[$preferences]=useState(()=>new PreferenceObserver(["pre\
-ference.reducedMotion"]));useLayoutEffect(()=>$preferences.update(props.preferenceSource),[props.preferenceSource]);function publishPreferences(value0){
+preferenceSource})),$owner=usePublishedInputs($published),[preference_reducedMotion,set_preference_reducedMotion]=useState(()=>"unkn\
+own"),preference_reducedMotionRef=useRef(preference_reducedMotion),[$preferences]=useState(()=>new PreferenceObserver(["preference.r\
+educedMotion"]));useLayoutEffect(()=>$preferences.update(props.preferenceSource),[props.preferenceSource]);function publishPreferences(value0){
 if(!$owner.active())return disposed;readText(value0,"BrutalistSurfaceRoot.publishPreferences.value0");const $run=()=>(set_preference_reducedMotion(
 preference_reducedMotionRef.current=value0),committed);return deferAction?deferAction($owner,$run):$run()}const $t=[];$published.elevation===
 "raised"&&($published.fade||(preference_reducedMotion==="no-preference"?$t.push("transition-all","duration-200","ease-[cubic-bezier(\
