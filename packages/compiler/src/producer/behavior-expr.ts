@@ -770,16 +770,16 @@ export function lowerExpr(
   if (ts.isObjectLiteralExpression(expr)) return lowerObjectLiteralExpr(env, expr, expected);
   if (ts.isArrayLiteralExpression(expr)) {
     const expectedKind = expected ? lookupDataType(host.types, expected)?.kind : undefined;
-    const elemType = host.checker.getTypeAtLocation(expr);
-    const elemArg = host.checker.isArrayType(elemType)
-      ? host.checker.getTypeArguments(elemType as ts.TypeReference)[0]
-      : undefined;
-    const isNumberList =
-      expectedKind === 'number-list' ||
-      (expectedKind !== 'text-list' &&
-        ((elemArg !== undefined && Boolean(elemArg.flags & TF.NumberLike)) ||
-          (expr.elements.length > 0 &&
-            Boolean(host.checker.getTypeAtLocation(expr.elements[0]!).flags & TF.NumberLike))));
+    let isNumberList = expectedKind === 'number-list';
+    if (!isNumberList && expectedKind !== 'text-list') {
+      const array = host.typeOf(expr);
+      const element = host.checker.isArrayType(array)
+        ? host.checker.getTypeArguments(array as ts.TypeReference)[0]
+        : undefined;
+      isNumberList =
+        (element !== undefined && Boolean(element.flags & TF.NumberLike)) ||
+        (expr.elements.length > 0 && Boolean(host.typeOf(expr.elements[0]!).flags & TF.NumberLike));
+    }
     const type = isNumberList
       ? host.internNumberList(host.spanOf(expr))
       : host.internTextList(host.spanOf(expr));

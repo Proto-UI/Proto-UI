@@ -8,8 +8,6 @@ import { DIAGNOSTIC_CODES } from './diagnostic-catalog.ts';
 import {
   analyzeProtoProgram,
   AUTHORING_DECLARATIONS,
-  getAuthoringExports,
-  getAuthoringName,
   isCanonicalTsPath,
   locationOf,
   nodeLoc,
@@ -17,6 +15,7 @@ import {
   unwrap,
   unwrapParent,
 } from './frontend.ts';
+import { getAuthoringLookup, targetSymbol } from './frontend/ast-utils.ts';
 import { IR_VERSION, lookupDataType } from './ir.ts';
 import type * as IR from './ir.ts';
 import { SetupRun } from './setup-run.ts';
@@ -106,7 +105,7 @@ class ModuleProducer implements ProducerHost {
   readonly checker: ts.TypeChecker;
   readonly rootDir: string;
   readonly entryFile: ts.SourceFile;
-  readonly authExports: Map<ts.Symbol, string>;
+  private readonly authoring: ReturnType<typeof getAuthoringLookup>;
   readonly types: IR.DataType[] = [];
   readonly typeKeys = new Map<string, IR.DataRef>();
   readonly keys: IR.ContextKeyIR[] = [];
@@ -134,7 +133,7 @@ class ModuleProducer implements ProducerHost {
     this.checker = program.getTypeChecker();
     this.entryFile = entryFile;
     this.rootDir = rootDir;
-    this.authExports = getAuthoringExports(program);
+    this.authoring = getAuthoringLookup(program);
     this.run = new SetupRun(program, (n) => this.symOf(n));
     this.run.library = makeAuthoringLib(this);
   }
@@ -181,12 +180,7 @@ class ModuleProducer implements ProducerHost {
   }
 
   symOf(node: ts.Node) {
-    return unalias(
-      this.checker,
-      ts.isIdentifier(node) && node.parent && ts.isShorthandPropertyAssignment(node.parent)
-        ? this.checker.getShorthandAssignmentValueSymbol(node.parent)
-        : this.checker.getSymbolAtLocation(node)
-    );
+    return targetSymbol(this.checker, node);
   }
 
   typeOf(node: ts.Node) {
@@ -194,13 +188,13 @@ class ModuleProducer implements ProducerHost {
   }
 
   authName(expr: ts.Expression) {
-    return getAuthoringName(this.checker, this.authExports, expr);
+    return this.authoring.nameOf(expr);
   }
 
   /** Type aliases preserve the resolved authoring declaration; a matching user spelling does not. */
   authContext(type: ts.Type): boolean {
     const symbol = unalias(this.checker, type.getSymbol());
-    const name = symbol && this.authExports.get(symbol);
+    const name = symbol && this.authoring.get(symbol);
     return name !== undefined && CONTEXT_TYPES.has(name);
   }
 
@@ -306,12 +300,7 @@ class ModuleProducer implements ProducerHost {
   internNumberList(source: IR.SourceSpan): IR.DataRef {
     return internNumberList(this, source);
   }
-  lowerType(
-    type: ts.Type,
-    node: ts.Node,
-    widen = false,
-    active = new Set<ts.Type>()
-  ): IR.ValueType {
+  lowerType(type: ts.Type, node: ts.Node, widen = false, active?: Set<ts.Type>): IR.ValueType {
     return lowerType(this, type, node, widen, active);
   }
   lowerTypeArg(call: ts.CallExpression, index: number, fallback: () => IR.ValueType): IR.ValueType {
