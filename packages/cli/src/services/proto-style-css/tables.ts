@@ -143,6 +143,9 @@ export function createStaticUtilities({
     'ease-[cubic-bezier(0.2,0.1,0.25,1.09)]': [
       'transition-timing-function: cubic-bezier(0.2, 0.1, 0.25, 1.09);',
     ],
+    'ease-[cubic-bezier(0.22,1,0.36,1)]': [
+      'transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);',
+    ],
     'ease-linear': ['transition-timing-function: linear;'],
     'ease-out': ['transition-timing-function: cubic-bezier(0, 0, 0.2, 1);'],
     'rotate-0': ['rotate: 0deg;'],
@@ -425,6 +428,7 @@ export function createStaticUtilities({
     'grid-rows-[auto_auto]': ['grid-template-rows: auto auto;'],
     hidden: ['display: none;'],
     invisible: ['visibility: hidden;'],
+    visible: ['visibility: visible;'],
     'flex-1': ['flex: 1 1 0%;'],
     'flex-none': ['flex: none;'],
     'flex-nowrap': ['flex-wrap: nowrap;'],
@@ -531,6 +535,16 @@ export function createStaticUtilities({
       'transition-property: width, top, bottom, opacity;',
       'transition-duration: 150ms;',
       'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
+    ],
+    'transition-[transform,opacity,height,visibility]': [
+      'transition-property: transform, opacity, height, visibility;',
+      'transition-duration: 350ms;',
+      'transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);',
+    ],
+    'transition-[height]': [
+      'transition-property: height;',
+      'transition-duration: 350ms;',
+      'transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);',
     ],
     'transition-[top]': [
       'transition-property: top;',
@@ -1021,6 +1035,8 @@ export function createStaticUtilities({
     'origin-[var(--proto-ui-transform-origin)]': [
       'transform-origin: var(--proto-ui-transform-origin, 50% 50%);',
     ],
+    'origin-top': ['transform-origin: top;'],
+    'origin-bottom': ['transform-origin: bottom;'],
     'max-w-lg': ['max-width: 32rem;'],
     'max-w-full': ['max-width: 100%;'],
     'max-w-[75%]': ['max-width: 75%;'],

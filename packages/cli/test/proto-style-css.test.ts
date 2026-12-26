@@ -106,23 +106,42 @@ describe('Toast stack style delivery', () => {
       const tokens = [
         'order-[var(--pui-stack-index)]',
         'z-[calc(1000_-_var(--pui-stack-index))]',
-        'w-[max(50%,calc(100%_-_var(--pui-stack-index)*18px))]',
-        'top-[calc(var(--pui-stack-index)*14px)]',
-        'bottom-[calc(var(--pui-stack-index)*14px)]',
-        'transition-[width,top,bottom,opacity]',
+        'translate-y-[calc(var(--pui-stack-index)*-14px)]',
+        'translate-y-[calc(var(--pui-stack-index)*14px)]',
+        'translate-y-[calc(var(--pui-stack-offset)*-1px)]',
+        'translate-y-[calc(var(--pui-stack-offset)*1px)]',
+        'translate-x-[calc(var(--pui-swipe-offset)*1px)]',
+        'scale-[calc(1_-_var(--pui-stack-index)*0.05)]',
+        'h-[calc(var(--pui-front-height)*1px)]',
+        'h-[calc(var(--pui-stack-height)*1px)]',
+        'origin-bottom',
+        'origin-top',
+        'invisible',
+        'transition-[transform,opacity,height,visibility]',
+        'transition-[height]',
+        'ease-[cubic-bezier(0.22,1,0.36,1)]',
       ];
-      const css = render(tokens);
+      const css = render([...tokens, 'visible']);
       expect(css).toContain('order: var(--pui-stack-index);');
       expect(css).toContain('z-index: calc(1000 - var(--pui-stack-index));');
-      expect(css).toContain('width: max(50%,calc(100% - var(--pui-stack-index)*18px));');
-      expect(css).toContain('top: calc(var(--pui-stack-index)*14px);');
-      expect(css).toContain('bottom: calc(var(--pui-stack-index)*14px);');
-      expect(css).toContain('transition-property: width, top, bottom, opacity;');
+      expect(css).toContain('--pui-translate-y: calc(var(--pui-stack-index)*-14px);');
+      expect(css).toContain('--pui-translate-y: calc(var(--pui-stack-offset)*-1px);');
+      expect(css).toContain('--pui-translate-x: calc(var(--pui-swipe-offset)*1px);');
+      expect(css).toContain('--pui-scale-x: calc(1 - var(--pui-stack-index)*0.05);');
+      expect(css).toContain('height: calc(var(--pui-front-height)*1px);');
+      expect(css).toContain('height: calc(var(--pui-stack-height)*1px);');
+      expect(css).toContain('transform-origin: bottom;');
+      expect(css).toContain('transform-origin: top;');
+      expect(css).toContain('visibility: visible;');
+      expect(css).toContain('visibility: hidden;');
+      expect(css).toContain('transition-property: transform, opacity, height, visibility;');
+      expect(css).toContain('transition-property: height;');
       expect(css).not.toMatch(/transition-property: (?:all|[^;]*(?:z-index|order))/);
       expect(css).not.toContain('Unsupported Proto UI style tokens');
       for (const token of tokens) {
         expect(
-          SHADCN_STYLE_TOKENS.some((item) => item === token || item.endsWith(`:${token}`))
+          SHADCN_STYLE_TOKENS.some((item) => item === token || item.endsWith(`:${token}`)),
+          `${target}: ${token} exported in SHADCN_STYLE_TOKENS`
         ).toBe(true);
       }
     });

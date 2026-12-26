@@ -20,13 +20,18 @@ export default definePrototype<ToastViewportProps, ToastViewportExposes>({
   setup(def) {
     const behavior = asToastViewport();
     const state = behavior.stateHandles!;
+    def.props.setDefaults({ gap: 10 });
     // Existing viewport geometry is a Proto extension. Bootstrap alerts do
     // not define a fixed toast stack, keyboard hotkey or focus-first owner.
     def.feedback.style.use(
       tw(
-        'fixed z-50 grid w-96 max-w-[calc(100vw_-_2rem)] max-h-[calc(100vh_-_2rem)] overflow-y-auto p-1'
+        'fixed z-50 block w-[368px] max-w-[calc(100vw_-_2rem)] transition-[height] duration-200 ease-out'
       )
     );
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('transition-none')),
+    });
     for (const [position, placement] of VIEWPORT_PLACEMENTS) {
       def.rule({
         when: (w) => w.state(state.position).eq(position),
@@ -35,19 +40,19 @@ export default definePrototype<ToastViewportProps, ToastViewportExposes>({
     }
     def.rule({
       when: (w) => w.state(state.hasOpen).eq(false),
+      intent: (i) => i.feedback.style.use(tw('h-0')),
+    });
+    def.rule({
+      when: (w) => w.any(w.state(state.hasOpen).eq(false), w.state(state.expanded).eq(false)),
       intent: (i) => i.feedback.style.use(tw('pointer-events-none')),
     });
     def.rule({
-      when: (w) => w.state(state.hasOpen).eq(true),
+      when: (w) => w.all(w.state(state.hasOpen).eq(true), w.state(state.expanded).eq(true)),
       intent: (i) => i.feedback.style.use(tw('pointer-events-auto')),
     });
     def.rule({
-      when: (w) => w.state(state.expanded).eq(false),
-      intent: (i) => i.feedback.style.use(tw('gap-2')),
-    });
-    def.rule({
-      when: (w) => w.state(state.expanded).eq(true),
-      intent: (i) => i.feedback.style.use(tw('gap-3')),
+      when: (w) => w.all(w.state(state.hasOpen).eq(true), w.state(state.stackHeight).gte(1)),
+      intent: (i) => i.feedback.style.use(tw('h-[calc(var(--pui-stack-height)*1px)]')),
     });
     return behavior.render;
   },

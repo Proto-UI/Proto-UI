@@ -116,7 +116,8 @@ The last column is the goal. Not every part was checked against it.
 | Toggle Group | yes | sliding glass lens while held or moving; flat blue on macOS |
 | Tabs | yes | borderless glass track, flat selected segment (grey on iOS, blue on macOS or prominent), 62px tab bar |
 | Tooltip | yes | macOS form: 18 high, square corners, 11/14 small text, opaque (no glass) |
-| Navigation Menu, Hover Card, Toast | no | not reviewed against a capture |
+| Toast | partly | borderless glass banner (26px iOS / 18px macOS fine), 12px notification deck stack, front-only glass while collapsed and all-visible glass when expanded; exact iOS/macOS stack spring not yet fitted against a video capture |
+| Navigation Menu, Hover Card | no | not reviewed against a capture |
 
 Parts that Apple does not have take the nearest pattern: Accordion the disclosure rows of a form, Command and Combobox the search field with its list, Input OTP a row of grey fills. Meter is a flat content-layer gauge: Track and Indicator declare no material surface.
 

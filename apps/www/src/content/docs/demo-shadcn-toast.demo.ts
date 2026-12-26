@@ -7,8 +7,15 @@ import type {
 
 const TOAST_COPY = [
   ['Event has been created', 'Sunday, December 03, 2023 at 9:00 AM'],
-  ['Calendar invite sent', 'Shared with 4 team members'],
+  [
+    'Calendar invite sent',
+    'Shared with 4 team members and synced to the Q4 launch calendar with reminders attached.',
+  ],
   ['Reminder scheduled', '15 minutes before the event starts'],
+  [
+    'Release notes published',
+    'Updated changelog and package manifests are live for reviewers across all targets.',
+  ],
 ] as const;
 
 function notification(index: number): DemoKeyedChild {

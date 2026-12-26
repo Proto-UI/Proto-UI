@@ -275,7 +275,7 @@ export function splitHostDeclarations(declaration: string): string[] {
     return [];
   }
   if (
-    /^(width|height|min-width|min-height|max-width|max-height|aspect-ratio|margin(?:-.+)?|scroll-margin-block|position|inset(?:-.+)?|top|right|bottom|left|z-index|isolation|flex(?:-grow|-shrink|-basis)?|order|align-self|font(?:-.+)?|line-height|letter-spacing|transform|--pui-(?:translate|scale)-[xy]|will-change|pointer-events|transition-(?:property|duration|delay|timing-function))$/.test(
+    /^(width|height|min-width|min-height|max-width|max-height|aspect-ratio|margin(?:-.+)?|scroll-margin-block|position|inset(?:-.+)?|top|right|bottom|left|z-index|isolation|flex(?:-grow|-shrink|-basis)?|order|align-self|font(?:-.+)?|line-height|letter-spacing|transform|transform-origin|--pui-(?:translate|scale)-[xy]|will-change|pointer-events|visibility|transition-(?:property|duration|delay|timing-function))$/.test(
       property
     )
   ) {

@@ -18,11 +18,23 @@ export default definePrototype<ToastViewportProps, ToastViewportExposes>({
     const behavior = asToastViewport();
     const state = behavior.stateHandles!;
     setupShadcnStyleScope(def);
-    def.feedback.style.use(tw('fixed z-50 w-[356px] max-w-[calc(100vw_-_2rem)]'));
+    def.feedback.style.use(
+      tw(
+        'fixed z-50 block w-[356px] max-w-[calc(100vw_-_2rem)] transition-[height] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]'
+      )
+    );
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('transition-none')),
+    });
     // While collapsed or empty, keep the viewport click-through so only open
     // cards receive pointer hits. Once expanded with open messages, switch the
-    // viewport itself to pointer-events-auto so inter-card gaps stay inside the
-    // hover region and cannot oscillate between expanded and collapsed states.
+    // viewport itself to pointer-events-auto so the full stackHeight box
+    // (including inter-card gaps) stays inside the hover region without jitter.
+    def.rule({
+      when: (w) => w.state(state.hasOpen).eq(false),
+      intent: (i) => i.feedback.style.use(tw('h-0')),
+    });
     def.rule({
       when: (w) => w.any(w.state(state.hasOpen).eq(false), w.state(state.expanded).eq(false)),
       intent: (i) => i.feedback.style.use(tw('pointer-events-none')),
@@ -31,40 +43,16 @@ export default definePrototype<ToastViewportProps, ToastViewportExposes>({
       when: (w) => w.all(w.state(state.hasOpen).eq(true), w.state(state.expanded).eq(true)),
       intent: (i) => i.feedback.style.use(tw('pointer-events-auto')),
     });
+    def.rule({
+      when: (w) => w.all(w.state(state.hasOpen).eq(true), w.state(state.stackHeight).gte(1)),
+      intent: (i) => i.feedback.style.use(tw('h-[calc(var(--pui-stack-height)*1px)]')),
+    });
     for (const [position, placement] of VIEWPORT_PLACEMENTS) {
       def.rule({
         when: (w) => w.state(state.position).eq(position),
         intent: (i) => i.feedback.style.use(placement),
       });
     }
-    def.rule({
-      when: (w) => w.state(state.expanded).eq(false),
-      intent: (i) => i.feedback.style.use(tw('block')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.expanded).eq(true),
-          w.any(
-            w.state(state.position).eq('bottom-left'),
-            w.state(state.position).eq('bottom-center'),
-            w.state(state.position).eq('bottom-right')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('flex flex-col-reverse gap-3.5')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.expanded).eq(true),
-          w.any(
-            w.state(state.position).eq('top-left'),
-            w.state(state.position).eq('top-center'),
-            w.state(state.position).eq('top-right')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('flex flex-col gap-3.5')),
-    });
     return behavior.render;
   },
 });

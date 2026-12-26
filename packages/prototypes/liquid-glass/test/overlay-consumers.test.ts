@@ -519,6 +519,73 @@ it('Toast withdraws its sole surface candidate on timeout and retains Base pause
   }
 });
 
+it('Liquid Glass Toast keeps glass foreground-only while collapsed, restores glass on all visible cards when expanded, and keeps borderless glass with hairline fallback edges', async () => {
+  const h = runtimeHarness();
+  try {
+    const viewport = h.create(toast.toastViewport, { visibleToasts: 3, duration: 0 });
+    await viewport.session.mount();
+    const roots = [];
+    for (let i = 0; i < 4; i++) {
+      const unit = h.create(toast.toastRoot, { defaultOpen: true, duration: 0 }, viewport.target);
+      await unit.session.mount();
+      roots.push(unit);
+    }
+    const overflow = roots[0]!;
+    const third = roots[1]!;
+    const second = roots[2]!;
+    const front = roots[3]!;
+
+    // Collapsed stack: only front card claims liquid-glass (no glass-on-glass);
+    // behind visible cards get hairline edge + 12px peel/scale/opacity falloff.
+    expect(front.exposes.stackIndex.get()).toBe(0);
+    expect(front.material().candidates).toEqual([candidate]);
+    expect(front.tokens()).toContain('rounded-[26px]');
+    expect(front.tokens()).not.toContain('border');
+    expectOpaqueFallback(front);
+
+    expect(second.exposes.stackIndex.get()).toBe(1);
+    expect(second.material().candidates).toEqual([]);
+    expect(second.tokens()).toEqual(
+      expect.arrayContaining([
+        'border',
+        'border-muted-foreground',
+        'scale-[calc(1_-_var(--pui-stack-index)*0.06)]',
+        'opacity-[calc(1_-_var(--pui-stack-index)*0.15)]',
+        'translate-y-[calc(var(--pui-stack-index)*-12px)]',
+      ])
+    );
+
+    expect(third.exposes.stackIndex.get()).toBe(2);
+    expect(third.material().candidates).toEqual([]);
+
+    expect(overflow.exposes.limited.get()).toBe(true);
+    expect(overflow.material().candidates).toEqual([]);
+    expect(overflow.tokens()).toEqual(
+      expect.arrayContaining(['opacity-0', 'invisible', 'pointer-events-none'])
+    );
+
+    // Expanding separates cards by 12px gap so every visible card claims live glass
+    // and drops the collapsed hairline border; overflow still stays withdrawn.
+    viewport.set({ visibleToasts: 3, duration: 0, expand: true });
+    expect(viewport.exposes.expanded.get()).toBe(true);
+    for (const visible of [front, second, third]) {
+      expect(visible.material().candidates).toEqual([candidate]);
+      expect(visible.tokens()).not.toContain('border');
+      expectOpaqueFallback(visible);
+    }
+    expect(second.tokens()).toContain('translate-y-[calc(var(--pui-stack-offset)*-1px)]');
+    expect(overflow.material().candidates).toEqual([]);
+
+    // Opaque opt-out withdraws glass and restores the hairline contour.
+    front.set({ defaultOpen: true, duration: 0, material: 'opaque' });
+    expect(front.material().candidates).toEqual([]);
+    expect(front.tokens()).toEqual(expect.arrayContaining(['border', 'border-muted-foreground']));
+    expectOpaqueFallback(front);
+  } finally {
+    await h.dispose();
+  }
+});
+
 const menuBars = [
   {
     name: 'Menubar',

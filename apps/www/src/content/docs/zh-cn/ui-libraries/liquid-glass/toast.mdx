@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Toast 在浮动通知表面上应用单一 `liquid-glass` 材质层与内嵌高光边缘，内部操作控件采用同心胶囊造型且不叠加嵌套玻璃，并支持不透明回退、自动倒计时关闭、悬停或聚焦暂停以及 `F8` 快捷键聚焦。
+Liquid Glass Toast 采用无边框的 Apple 浮动通知栈形态（iOS 26px 大圆角、macOS 精细指针 18px 圆角）与同心胶囊操作按钮。折叠叠放时仅最前排卡片启用实时玻璃以避免玻璃叠玻璃；悬停或展开后卡片拉开 `12px` 间距，每张可见通知均恢复完整实时玻璃材质。
 
 ## 预览
 
@@ -45,7 +45,8 @@ import {
   label="Toast 用法示例"
 />
 
-- **部件组成**：`Root`、`Viewport`、`Title`、`Description`、`Action`、`Close`。仅 `Root` 声明 `liquid-glass` 材质候选，内部胶囊按钮保持高对比实色表面以避免玻璃叠玻璃。
+- **部件与材质纪律**：`Root`、`Viewport`、`Title`、`Description`、`Action`、`Close`。玻璃通知卡片默认无外框线，仅在非玻璃状态（`material="opaque"`、降低透明度、提高对比度或折叠态后排卡片）下补出细描边；折叠时仅前排卡片申请 `liquid-glass` 以避免玻璃叠玻璃，展开拉开 `12px` 间距后所有可见通知均启用实时玻璃，内部胶囊按钮始终保持高对比实色表面。
+- **堆叠与滑动**：多条通知自动叠放为 `12px` 阶梯卡片组并钳制后排高度，悬停或调用 `Viewport.setExpanded(true)` 时以弹簧曲线展开至各自实测高度的累积偏移；沿 `swipeDirection` 拖动时实时跟手。
 - **材质回退**：通过 `material="opaque"` 可主动退出半透明材质，在降低透明度或高对比度场景下保持清晰的前景与容器区分。
 - **计时与暂停**：`Root` 默认显示 `5000ms`，设置 `duration={0}` 可持续显示不自动关闭。指针悬停在通知上或焦点进入 `Action` / `Close` 时会自动暂停倒计时。受控模式下超时仅发出一次关闭请求，等待调用方更新 `open`。
 - **关闭与快捷键**：点击 `Close`、聚焦时按 `Escape` 或触发 `Action` 均会请求关闭（实际操作副作用由应用处理）。`Viewport` 提供 `F8` 快捷键用于快速将焦点移至通知区域。
@@ -96,6 +97,8 @@ import {
     { name: 'politeness', type: "'polite' | 'assertive'", default: "'polite'" },
     { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'prominence', type: "'regular' | 'prominent' | 'destructive'", default: "'regular'" },
+    { name: 'dismissible', type: 'boolean', default: 'true' },
+    { name: 'hideOverflow', type: 'boolean', default: 'false' },
     { name: 'appear', type: 'boolean', default: 'false' },
     { name: 'enterDuration', type: 'number', default: '0' },
     { name: 'leaveDuration', type: 'number', default: '0' },
@@ -110,8 +113,23 @@ import {
   rows={[
     { name: 'Viewport.a11yLabel', type: 'string', default: "'Notifications'" },
     { name: 'Viewport.hotkey', type: 'string', default: "'F8'" },
+    {
+      name: 'Viewport.position',
+      type: "'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'",
+      default: "'bottom-right'",
+    },
+    { name: 'Viewport.expand', type: 'boolean', default: 'false' },
+    { name: 'Viewport.visibleToasts', type: 'number', default: '3' },
+    { name: 'Viewport.gap', type: 'number', default: '12' },
+    { name: 'Viewport.duration', type: 'number', default: '—' },
+    {
+      name: 'Viewport.swipeDirection',
+      type: "'right' | 'left' | 'up' | 'down' | 'none'",
+      default: "'right'",
+    },
     { name: 'Action.disabled', type: 'boolean', default: 'false' },
     { name: 'Action.a11yLabel', type: 'string', default: '—' },
+    { name: 'Action.keepOpen', type: 'boolean', default: 'false' },
     { name: 'Close.disabled', type: 'boolean', default: 'false' },
   ]}
 />
@@ -119,7 +137,7 @@ import {
 事件与暴露方法：
 
 - **事件**：`Root` 暴露 `openChange`（`{ open: boolean; reason: string }`）；`Action` 暴露 `action`（`void`）。
-- **方法**：`Root` 暴露 `openToast()`、`close(reason?)`、`pause()`、`resume()`；`Viewport` 暴露 `focusFirst()`。
+- **方法**：`Root` 暴露 `openToast()`、`close(reason?)`、`pause()`、`resume()`；`Viewport` 暴露 `focusFirst()`、`setExpanded(next)`、`toggleExpanded()`、`pauseAll()`、`resumeAll()`、`dismissAll(reason?)`。
 
 ## 参考
 

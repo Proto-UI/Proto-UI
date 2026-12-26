@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Toast pairs a single floating `liquid-glass` banner surface and inset specular rim with concentric capsule controls—never stacking glass-on-glass—while providing opaque fallbacks, auto-dismiss pause on hover or focus, and the `F8` viewport shortcut.
+Liquid Glass Toast renders a borderless Apple-style floating `liquid-glass` notification deck (`26px` corners on iOS, `18px` on macOS fine pointers) with concentric capsule controls. While collapsed, only the front card claims live glass so glass never stacks on glass; hovering or expanding separates the cards with `12px` gaps and restores live glass on every visible notification.
 
 ## Preview
 
@@ -45,7 +45,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Toast usage example"
 />
 
-- **Parts**: `Root`, `Viewport`, `Title`, `Description`, `Action`, `Close`. Only `Root` declares the `liquid-glass` material candidate; inner capsule buttons use distinct opaque fills so glass is never stacked on glass.
+- **Parts & glass discipline**: `Root`, `Viewport`, `Title`, `Description`, `Action`, `Close`. Glass banners are borderless—hairline borders appear only when glass is absent (`material="opaque"`, Reduce Transparency, Increase Contrast, or collapsed behind cards). While collapsed, only the front card claims `liquid-glass` to prevent glass-on-glass stacking; once expanded with `12px` gap separation, every visible open card switches to live glass while inner capsule controls stay solid.
+- **Stacking & swipe**: Repeated notifications collapse into a `12px` stepped deck with front-height clamping and expand smoothly to measured cumulative offsets on hover or `Viewport.setExpanded(true)`. Dragging along `swipeDirection` follows the pointer live without transition lag.
 - **Opaque opt-out**: Set `material="opaque"` to withdraw the glass candidate while preserving high-contrast separation between the toast banner and its inner controls.
 - **Timing and pause**: `Root` stays open for `5000ms` by default; pass `duration={0}` to disable auto-dismiss. Hovering the toast or focusing `Action` / `Close` pauses the remaining timer. In controlled mode, timeout emits one close request until you update `open`.
 - **Dismissal and shortcuts**: `Close`, focused `Escape`, and `Action` request dismissal while leaving action side effects to your application. `Viewport` provides the `F8` focus shortcut. Multi-toast queueing stays in your application.
@@ -96,6 +97,8 @@ Use controlled `open` with `duration={0}` for urgent notifications that remain v
     { name: 'politeness', type: "'polite' | 'assertive'", default: "'polite'" },
     { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'prominence', type: "'regular' | 'prominent' | 'destructive'", default: "'regular'" },
+    { name: 'dismissible', type: 'boolean', default: 'true' },
+    { name: 'hideOverflow', type: 'boolean', default: 'false' },
     { name: 'appear', type: 'boolean', default: 'false' },
     { name: 'enterDuration', type: 'number', default: '0' },
     { name: 'leaveDuration', type: 'number', default: '0' },
@@ -110,8 +113,23 @@ Use controlled `open` with `duration={0}` for urgent notifications that remain v
   rows={[
     { name: 'Viewport.a11yLabel', type: 'string', default: "'Notifications'" },
     { name: 'Viewport.hotkey', type: 'string', default: "'F8'" },
+    {
+      name: 'Viewport.position',
+      type: "'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'",
+      default: "'bottom-right'",
+    },
+    { name: 'Viewport.expand', type: 'boolean', default: 'false' },
+    { name: 'Viewport.visibleToasts', type: 'number', default: '3' },
+    { name: 'Viewport.gap', type: 'number', default: '12' },
+    { name: 'Viewport.duration', type: 'number', default: '—' },
+    {
+      name: 'Viewport.swipeDirection',
+      type: "'right' | 'left' | 'up' | 'down' | 'none'",
+      default: "'right'",
+    },
     { name: 'Action.disabled', type: 'boolean', default: 'false' },
     { name: 'Action.a11yLabel', type: 'string', default: '—' },
+    { name: 'Action.keepOpen', type: 'boolean', default: 'false' },
     { name: 'Close.disabled', type: 'boolean', default: 'false' },
   ]}
 />
@@ -119,7 +137,7 @@ Use controlled `open` with `duration={0}` for urgent notifications that remain v
 Events and exposed methods:
 
 - **Events**: `Root` emits `openChange` (`{ open: boolean; reason: string }`); `Action` emits `action` (`void`).
-- **Methods**: `Root` exposes `openToast()`, `close(reason?)`, `pause()`, and `resume()`; `Viewport` exposes `focusFirst()`.
+- **Methods**: `Root` exposes `openToast()`, `close(reason?)`, `pause()`, and `resume()`; `Viewport` exposes `focusFirst()`, `setExpanded(next)`, `toggleExpanded()`, `pauseAll()`, `resumeAll()`, and `dismissAll(reason?)`.
 
 ## References
 
