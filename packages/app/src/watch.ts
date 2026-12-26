@@ -167,7 +167,7 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
   const linkUsers = new Map<string, Set<string>>();
   const watchedRoutes = new WeakMap<Seen, string[] | null>();
   const dirty = new Set<string>();
-  /** Directories whose watch failed for a reason other than absence. Each is reported once. */
+  /** Report a failed watch once while its directory remains requested. */
   const unwatchable = new Set<string>();
   let sourceDirectories = new Set<string>();
   /** Wanted directories that do not exist. The nearest directory above each is watched. */
@@ -327,6 +327,9 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
       if (requestedDirectories.has(directory)) continue;
       watcher.close();
       watchers.delete(directory);
+    }
+    for (const directory of unwatchable) {
+      if (!requestedDirectories.has(directory)) unwatchable.delete(directory);
     }
     const added = new Set<string>();
     for (const directory of requestedDirectories) {
