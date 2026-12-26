@@ -8,7 +8,13 @@ import {
   alertDialogRoot,
   alertDialogTitle,
 } from '../src/alert-dialog';
-import { dialogClose, dialogContent, dialogRoot } from '../src/dialog';
+import {
+  dialogClose,
+  dialogContent,
+  dialogDescription,
+  dialogRoot,
+  dialogTitle,
+} from '../src/dialog';
 
 const AlertRoot = AdaptToWebComponent(alertDialogRoot);
 const AlertContent = AdaptToWebComponent(alertDialogContent);
@@ -18,6 +24,8 @@ const AlertAction = AdaptToWebComponent(alertDialogAction);
 const AlertCancel = AdaptToWebComponent(alertDialogCancel);
 const DialogRoot = AdaptToWebComponent(dialogRoot);
 const DialogContent = AdaptToWebComponent(dialogContent);
+const DialogTitle = AdaptToWebComponent(dialogTitle);
+const DialogDesc = AdaptToWebComponent(dialogDescription);
 const DialogClose = AdaptToWebComponent(dialogClose);
 
 const settle = async () => {
@@ -98,6 +106,67 @@ it('AlertDialogContent swells and glows as one body when holding the panel or it
   await vi.waitFor(() => expect(Number(size())).toBeGreaterThan(1.013));
   window.dispatchEvent(new Event('blur'));
   await vi.waitFor(() => expect(Number(size())).toBeLessThan(1.001));
+
+  // Unmounting a held child button while the panel survives releases swell and touch light immediately.
+  point(action, 'pointerdown', { clientX: 200, clientY: 200 });
+  await vi.waitFor(() => expect(Number(size())).toBeGreaterThan(1.013));
+  expect(content.hasAttribute('data-touch-light')).toBe(true);
+  action.remove();
+  await vi.waitFor(() => expect(Number(size())).toBeLessThan(1.001));
+  await vi.waitFor(() => expect(content.hasAttribute('data-touch-light')).toBe(false));
+});
+
+it('DialogContent steps down to macOS fine corners and typography while keeping general modal width', async () => {
+  const tokens = (el: Element) => (el.getAttribute('data-pui-style') ?? '').split(/\s+/);
+  const renderDialog = async (fine: boolean) => {
+    document.documentElement.dataset.controlProfile = fine ? 'fine' : 'coarse';
+    vi.stubGlobal('matchMedia', (media: string) =>
+      Object.assign(new EventTarget(), {
+        media,
+        matches:
+          media.includes('no-preference') ||
+          (fine ? media.includes('pointer: fine') : media.includes('pointer: coarse')),
+      })
+    );
+    const [root, content, title, desc, close] = [
+      new DialogRoot(),
+      new DialogContent(),
+      new DialogTitle(),
+      new DialogDesc(),
+      new DialogClose(),
+    ];
+    title.textContent = 'Edit profile';
+    desc.textContent = 'Update your details.';
+    close.textContent = 'Done';
+    setElementProps(root, { open: true });
+    content.append(title, desc, close);
+    root.append(content);
+    document.body.append(root);
+    await settle();
+    const result = {
+      contentClasses: tokens(content),
+      titleClasses: tokens(title),
+      descClasses: tokens(desc),
+    };
+    root.remove();
+    delete document.documentElement.dataset.controlProfile;
+    return result;
+  };
+
+  const coarse = await renderDialog(false);
+  expect(coarse.contentClasses).toContain('rounded-[34px]');
+  expect(coarse.contentClasses).toContain(
+    'max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
+  );
+
+  const fine = await renderDialog(true);
+  expect(fine.contentClasses).toContain('rounded-[26px]');
+  expect(fine.contentClasses).toContain('gap-4');
+  expect(fine.contentClasses).toContain(
+    'max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
+  );
+  expect(fine.titleClasses).toContain('text-[0.8125rem]');
+  expect(fine.descClasses).toContain('text-[0.8125rem]');
 });
 
 it('DialogContent swells and glows when holding DialogClose and respects reduced motion', async () => {

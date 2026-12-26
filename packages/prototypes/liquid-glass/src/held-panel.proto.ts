@@ -31,10 +31,11 @@ export const asHeldMenu: AsHook<object> = defineAsHook<object>({
 
 /**
  * Child commands inside an Alert or Dialog own the innermost pointer press. They report hold and
- * release to the enclosing glass panel so the whole panel swells, follows, and glows as one body.
+ * release with their part identity to the enclosing glass panel so the whole panel swells,
+ * follows, and glows as one body, and clears automatically if the held child unmounts.
  */
 export const DIALOG_PANEL_FAMILY = createAnatomyFamily('liquid-glass-dialog-panel', {
-  roles: { root: { actions: { hold: [], release: [] } }, part: {} },
+  roles: { root: { actions: { holdPart: ['string'], releasePart: ['string'] } }, part: {} },
   cardinality: { root: { min: 1, max: 1 }, part: { min: 0, max: '*' } },
   relations: [{ kind: 'contains', parent: 'root', child: 'part' }],
 });
@@ -43,27 +44,51 @@ export const DIALOG_PANEL_FAMILY = createAnatomyFamily('liquid-glass-dialog-pane
  * Apple's iOS 26.2 alert (motion-magnet-Alert.log) swells by 1.50 % as one rigid body while held
  * on the panel or on its action buttons (0.30 / 0.62 press, 0.34 / 0.65 release), shifts lightly
  * towards a dragged finger (+0.51 pt across / -0.17 pt up for 100 pt -> pull 0.45), and lights
- * under the fingertip. Light is gated by `held` so leaving the panel while dragging keeps the
- * contact deferred in RootMotion until pointerup.
+ * under the fingertip.
  */
 export const asHeldDialog: AsHook<object> = defineAsHook<object>({
   name: 'as-liquid-glass-held-dialog',
   setup(def) {
-    const held = def.state.define<boolean>('liquidGlassDialogHeld', { initialize: () => false });
+    const selfHeld = def.state.define<boolean>('liquidGlassDialogSelfHeld', {
+      initialize: () => false,
+    });
+    const heldPartId = def.state.define<string>('liquidGlassDialogHeldPartId', {
+      initialize: () => '',
+    });
+    const held = def.derive(
+      'liquidGlassDialogHeld',
+      (read) => read.get(selfHeld) || read.get(heldPartId) !== ''
+    );
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     const contrast = def.meta.preference('preference.contrast');
     const forcedColors = def.meta.preference('preference.forcedColors');
     def.anatomy.claim(DIALOG_PANEL_FAMILY, { role: 'root' });
-    const hold = def.action('holdDialog', (run) => run.set(held, true));
-    const release = def.action('releaseDialog', (run) => run.set(held, false));
-    def.expose.action('hold', hold);
-    def.expose.action('release', release);
-    def.event.on('pointer.down', hold);
-    def.event.on('pointer.up', release);
-    def.event.on('pointer.leave', release);
-    def.event.on('pointer.cancel', release);
-    def.event.on('press.cancel', release);
-    def.lifecycle.onUnmounted(release);
+    const holdSelf = def.action('holdDialogSelf', (run) => run.set(selfHeld, true));
+    const releaseSelf = def.action('releaseDialogSelf', (run) => run.set(selfHeld, false));
+    const holdPart = def.action('holdDialogPart', (run, partId: string) =>
+      run.set(heldPartId, partId)
+    );
+    const releasePart = def.action('releaseDialogPart', (run, partId: string) => {
+      if (partId === '' || run.get(heldPartId) === partId) run.set(heldPartId, '');
+    });
+    const releaseAll = def.action('releaseDialogAll', (run) => {
+      run.set(selfHeld, false);
+      run.set(heldPartId, '');
+    });
+    def.expose.action('holdPart', holdPart);
+    def.expose.action('releasePart', releasePart);
+    def.anatomy.subscribeParts(DIALOG_PANEL_FAMILY, 'part', (run, parts) => {
+      const activeId = run.get(heldPartId);
+      if (activeId !== '' && parts.indexOfId(activeId) < 0) run.set(heldPartId, '');
+    });
+    def.event.on('pointer.down', holdSelf);
+    def.event.on('pointer.up', releaseAll);
+    def.event.on('pointer.leave', releaseSelf);
+    def.event.on('pointer.cancel', releaseAll);
+    def.event.on('press.cancel', releaseAll);
+    def.event.onGlobal('pointer.up', releaseAll);
+    def.event.onGlobal('pointer.cancel', releaseAll);
+    def.lifecycle.onUnmounted(releaseAll);
     def.view.motion({
       scale: def.derive('dialogScale', (read) =>
         read.get(held) && read.get(reducedMotion) === 'no-preference' ? 1.015 : 1
@@ -86,7 +111,7 @@ export const asHeldDialog: AsHook<object> = defineAsHook<object>({
 /**
  * Connects an interactive button inside AlertDialog or Dialog to its enclosing glass panel. Leaving
  * the button while dragging intentionally does not release the panel; release happens on pointerup,
- * cancel, or unmount.
+ * cancel, or when the held button unmounts (observed by the enclosing panel).
  */
 export const asHeldDialogPart: AsHook<object> = defineAsHook<object>({
   name: 'as-liquid-glass-held-dialog-part',
@@ -94,11 +119,15 @@ export const asHeldDialogPart: AsHook<object> = defineAsHook<object>({
     def.anatomy.claim(DIALOG_PANEL_FAMILY, { role: 'part' });
     const tellHold = def.action('tellDialogHold', (run) => {
       const panels = run.anatomy.order.partsOf(DIALOG_PANEL_FAMILY, 'root');
-      if (panels.length > 0) panels.at(0).call('hold');
+      if (panels.length > 0) {
+        panels.at(0).call('holdPart', run.anatomy.order.idOfSelf(DIALOG_PANEL_FAMILY));
+      }
     });
     const tellRelease = def.action('tellDialogRelease', (run) => {
       const panels = run.anatomy.order.partsOf(DIALOG_PANEL_FAMILY, 'root');
-      if (panels.length > 0) panels.at(0).call('release');
+      if (panels.length > 0) {
+        panels.at(0).call('releasePart', run.anatomy.order.idOfSelf(DIALOG_PANEL_FAMILY));
+      }
     });
     def.event.on('pointer.down', tellHold);
     def.event.on('pointer.up', tellRelease);
@@ -109,7 +138,7 @@ export const asHeldDialogPart: AsHook<object> = defineAsHook<object>({
 });
 
 export const SHEET_PANEL_FAMILY = createAnatomyFamily('liquid-glass-sheet-panel', {
-  roles: { root: { actions: { hold: [], release: [] } }, part: {} },
+  roles: { root: { actions: { holdPart: ['string'], releasePart: ['string'] } }, part: {} },
   cardinality: { root: { min: 1, max: 1 }, part: { min: 0, max: '*' } },
   relations: [{ kind: 'contains', parent: 'root', child: 'part' }],
 });
@@ -122,19 +151,44 @@ export const SHEET_PANEL_FAMILY = createAnatomyFamily('liquid-glass-sheet-panel'
 export const asHeldSheet: AsHook<object> = defineAsHook<object>({
   name: 'as-liquid-glass-held-sheet',
   setup(def) {
-    const held = def.state.define<boolean>('liquidGlassSheetHeld', { initialize: () => false });
+    const selfHeld = def.state.define<boolean>('liquidGlassSheetSelfHeld', {
+      initialize: () => false,
+    });
+    const heldPartId = def.state.define<string>('liquidGlassSheetHeldPartId', {
+      initialize: () => '',
+    });
+    const held = def.derive(
+      'liquidGlassSheetHeld',
+      (read) => read.get(selfHeld) || read.get(heldPartId) !== ''
+    );
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     def.anatomy.claim(SHEET_PANEL_FAMILY, { role: 'root' });
-    const hold = def.action('holdSheet', (run) => run.set(held, true));
-    const letGo = def.action('letSheetGo', (run) => run.set(held, false));
-    def.expose.action('hold', hold);
-    def.expose.action('release', letGo);
-    def.event.on('pointer.down', hold);
-    def.event.on('pointer.up', letGo);
-    def.event.on('pointer.leave', letGo);
-    def.event.on('pointer.cancel', letGo);
-    def.event.on('press.cancel', letGo);
-    def.lifecycle.onUnmounted(letGo);
+    const holdSelf = def.action('holdSheetSelf', (run) => run.set(selfHeld, true));
+    const releaseSelf = def.action('releaseSheetSelf', (run) => run.set(selfHeld, false));
+    const holdPart = def.action('holdSheetPart', (run, partId: string) =>
+      run.set(heldPartId, partId)
+    );
+    const releasePart = def.action('releaseSheetPart', (run, partId: string) => {
+      if (partId === '' || run.get(heldPartId) === partId) run.set(heldPartId, '');
+    });
+    const letGoAll = def.action('letSheetGoAll', (run) => {
+      run.set(selfHeld, false);
+      run.set(heldPartId, '');
+    });
+    def.expose.action('holdPart', holdPart);
+    def.expose.action('releasePart', releasePart);
+    def.anatomy.subscribeParts(SHEET_PANEL_FAMILY, 'part', (run, parts) => {
+      const activeId = run.get(heldPartId);
+      if (activeId !== '' && parts.indexOfId(activeId) < 0) run.set(heldPartId, '');
+    });
+    def.event.on('pointer.down', holdSelf);
+    def.event.on('pointer.up', letGoAll);
+    def.event.on('pointer.leave', releaseSelf);
+    def.event.on('pointer.cancel', letGoAll);
+    def.event.on('press.cancel', letGoAll);
+    def.event.onGlobal('pointer.up', letGoAll);
+    def.event.onGlobal('pointer.cancel', letGoAll);
+    def.lifecycle.onUnmounted(letGoAll);
     def.view.motion({
       scale: def.derive('sheetScale', (read) =>
         read.get(held) && read.get(reducedMotion) === 'no-preference' ? 1.0087 : 1
@@ -153,11 +207,15 @@ export const asHeldSheetPart: AsHook<object> = defineAsHook<object>({
     def.anatomy.claim(SHEET_PANEL_FAMILY, { role: 'part' });
     const tellHold = def.action('tellSheetHold', (run) => {
       const sheets = run.anatomy.order.partsOf(SHEET_PANEL_FAMILY, 'root');
-      if (sheets.length > 0) sheets.at(0).call('hold');
+      if (sheets.length > 0) {
+        sheets.at(0).call('holdPart', run.anatomy.order.idOfSelf(SHEET_PANEL_FAMILY));
+      }
     });
     const tellRelease = def.action('tellSheetRelease', (run) => {
       const sheets = run.anatomy.order.partsOf(SHEET_PANEL_FAMILY, 'root');
-      if (sheets.length > 0) sheets.at(0).call('release');
+      if (sheets.length > 0) {
+        sheets.at(0).call('releasePart', run.anatomy.order.idOfSelf(SHEET_PANEL_FAMILY));
+      }
     });
     def.event.on('pointer.down', tellHold);
     def.event.on('pointer.up', tellRelease);

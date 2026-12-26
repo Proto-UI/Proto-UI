@@ -60,4 +60,10 @@ it('holding the sheet grabber handle also swells the sheet without lighting it',
   await vi.waitFor(() => expect(Number(size())).toBeGreaterThan(1.008));
   window.dispatchEvent(new Event('blur'));
   await vi.waitFor(() => expect(Number(size())).toBeLessThan(1.001));
+
+  // Removing a held grabber handle while the sheet survives releases immediately.
+  point(handle, 'pointerdown');
+  await vi.waitFor(() => expect(Number(size())).toBeGreaterThan(1.008));
+  handle.remove();
+  await vi.waitFor(() => expect(Number(size())).toBeLessThan(1.001));
 });

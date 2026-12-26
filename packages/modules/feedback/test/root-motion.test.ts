@@ -261,6 +261,18 @@ describe('the answer to a pointer', () => {
     run(3000);
     expect(frames.size).toBe(0);
     expect(root.getAttribute('style') ?? '').toBe(own ?? '');
+
+    // Window blur ends an active contact and runs deferred release, while element blur does not.
+    send(root, 'pointerdown', 40);
+    hold(true);
+    send(window, 'pointermove', 240);
+    run(800);
+    expect(drawn()).not.toBe('');
+    window.dispatchEvent(new Event('blur'));
+    hold(false);
+    run(3000);
+    expect(frames.size).toBe(0);
+    expect(root.getAttribute('style') ?? '').toBe(own ?? '');
   });
 
   it('does not pull under reduced motion', () => {
