@@ -36,6 +36,11 @@ it.each(['edge', 'target'])(
     });
     try {
       await page.setContent(`<!doctype html><style>
+      @keyframes travel {
+        0%, 60% { transform: translateX(0) }
+        100% { transform: translateX(100px) }
+      }
+      @keyframes pulse { to { opacity: 0.5 } }
       body { margin:0 }
       section { position:absolute; left:180px; top:210px; width:140px }
       button { display:block; width:140px; height:40px }
@@ -153,10 +158,30 @@ it.each(['edge', 'target'])(
           await frame();
           measure();
         }
+        // 同一轮无限动画先静止超过八帧，再恢复位移。只监听下一轮开始会漏掉这段。
+        parent.style.transition = 'none';
+        parent.style.animation = 'travel 1000ms linear infinite';
+        const travel = parent
+          .getAnimations()
+          .find((a) => (a as CSSAnimation).animationName === 'travel')!;
+        await travel.ready;
+        const origin = anchor.getBoundingClientRect().left;
+        let still = 0;
+        let moving = 0;
+        while (moving < 6 && still < 240) {
+          await frame();
+          measure();
+          if (anchor.getBoundingClientRect().left === origin) still++;
+          else moving++;
+        }
+        parent.style.animation = 'pulse 500ms linear infinite alternate';
+        const decorative = await idle();
         lease.dispose();
         const disposed = await idle();
         return {
           errors,
+          still,
+          decorative,
           pull,
           distinctWidths: widths.size,
           initialIdle,
@@ -165,7 +190,9 @@ it.each(['edge', 'target'])(
           disposed,
         };
       }, policy === 'target');
-      expect(result.errors).toHaveLength(44);
+      expect(result.still).toBeGreaterThan(8);
+      expect(result.decorative).toBe(0);
+      expect(result.errors).toHaveLength(44 + result.still + 6);
       expect(Math.max(...result.errors), JSON.stringify(result.errors)).toBeLessThan(0.05);
       expect(result.pull).toBeGreaterThan(0.5);
       expect(result.distinctWidths).toBeGreaterThan(4);

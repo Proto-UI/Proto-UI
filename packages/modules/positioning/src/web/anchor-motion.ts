@@ -12,6 +12,20 @@ const activity = [
   'animationstart',
 ];
 
+// 循环动画的一轮内可以先静止多帧再移动。排除关键帧元数据和纯绘制属性，
+// 保留变形、布局以及可能参与几何计算的自定义属性。
+const paintOrMetadata =
+  /^(?:offset|computedOffset|easing|composite|opacity|color|.*Color|background.*|boxShadow|textShadow|filter|backdropFilter|clipPath|fill|stroke)$/;
+function mayMoveAnchor(animation: Animation): boolean {
+  if (animation.playState !== 'running' || animation.playbackRate === 0) return false;
+  const effect = animation.effect as KeyframeEffect | null;
+  return (
+    effect
+      ?.getKeyframes?.()
+      .some((frame) => Object.keys(frame).some((key) => !paintOrMetadata.test(key))) ?? false
+  );
+}
+
 /** 只在运动期间采样。宿主继续负责同步求解或取消过期的异步结果。 */
 export function observeAnchorMotion(
   anchor: HTMLElement,
@@ -53,17 +67,9 @@ export function observeAnchorMotion(
     wake();
     position();
   };
-  // 有限动画的静止关键帧可能长于采样窗口。无限装饰动画不能让静止锚点永久轮询。
   const animating = () => {
     for (const element of chain) {
-      if (
-        element
-          .getAnimations?.()
-          .some(
-            (a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity
-          )
-      )
-        return true;
+      if (element.getAnimations?.().some(mayMoveAnchor)) return true;
     }
     return false;
   };
@@ -72,7 +78,8 @@ export function observeAnchorMotion(
     if (disposed) return;
     remaining--;
     sample(false);
-    if (remaining > 0 || animating()) schedule();
+    if (remaining > 0) schedule();
+    else if (animating()) wake();
   }
   const onActivity = (event: Event) => {
     const path = event.composedPath();
