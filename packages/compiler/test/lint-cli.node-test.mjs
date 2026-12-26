@@ -312,6 +312,25 @@ export default definePrototype({ name: 'wcname', setup(def) {
     assert.equal(supportedReport.analysisComplete, true);
     assert.equal(supportedReport.targets.react.compilable, true);
     assert.ok(!supportedReport.diagnostics.some((item) => item.category === 'backend-missing'));
+
+    writeFileSync(
+      path.join(cwd, 'barrel.ts'),
+      `export type { default as Erased } from './wcname.proto';
+export { default as Panel } from './wcname.proto';`
+    );
+    writeFileSync(
+      path.join(cwd, 'entry.ts'),
+      `export type * from './barrel';
+export type { Panel as TypePanel } from './barrel';
+export { type Panel as Inline, Erased as Forwarded, Panel as PublicPanel } from './barrel';`
+    );
+    const mixed = run(['entry.ts', '--target', 'web-components', '--json']);
+    assert.equal(mixed.status, 2, mixed.stderr);
+    const mixedReport = JSON.parse(mixed.stdout);
+    // Skipping the live alias would lose host-name. Lowering any erased alias would fail
+    // production for every target, including React.
+    assert.ok(mixedReport.diagnostics.some((item) => item.code === 'host-name'));
+    assert.equal(mixedReport.targets.react.compilable, true, mixed.stdout);
   }));
 
 test('CLI target admission reports supported Prototype lowering as compilable on all six target IDs', () =>

@@ -15,12 +15,14 @@ export default {
       {
         kind: 'proto',
         prototypeId: 'duostrap-button',
+        ref: 'primary',
         props: { variant: 'primary' },
         children: ['Continue'],
       },
       {
         kind: 'proto',
         prototypeId: 'duostrap-button',
+        ref: 'unavailable',
         props: { disabled: true },
         children: ['Unavailable'],
       },
@@ -53,9 +55,17 @@ export default {
     const update = () => {
       refs.count.textContent = `${++count} activations`;
     };
-    api.setProps('action', { onClick: update });
-    for (const variant of ['warning', 'danger', 'success', 'info', 'inverse']) {
-      api.setProps(variant, { onClick: update });
+    for (const ref of [
+      'action',
+      'primary',
+      'unavailable',
+      'warning',
+      'danger',
+      'success',
+      'info',
+      'inverse',
+    ]) {
+      api.setProps(ref, { onClick: update });
     }
     for (const size of ['large', 'small', 'mini']) {
       for (const variant of ['default', 'primary']) {

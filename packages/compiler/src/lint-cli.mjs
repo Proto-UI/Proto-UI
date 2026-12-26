@@ -48,7 +48,11 @@ function prototypeEntries(program, rootNames) {
     if (!file || file.isDeclarationFile) continue;
     const mod = checker.getSymbolAtLocation(file);
     if (!mod) continue;
+    const namespace = checker.getTypeOfSymbol(mod);
     for (const exported of checker.getExportsOfModule(mod)) {
+      // Check this name on the value side before following aliases. An erased re-export
+      // (including `export type *`) can have the same final symbol as a live entry.
+      if (checker.getPropertyOfType(namespace, exported.name) !== exported) continue;
       const target =
         exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
       if (!(target.flags & ts.SymbolFlags.Value)) continue;

@@ -87,23 +87,43 @@ const VALUE_FLAGS = new Set([
   '--out',
 ]);
 
+async function cleanupFailures(operations) {
+  const failures = [];
+  for (const result of await Promise.allSettled(operations)) {
+    if (result.status === 'rejected') failures.push(result.reason);
+  }
+  return failures;
+}
+
 async function writeAtomicOutputs(outputs) {
   const token = randomUUID();
-  const staged = outputs.map(({ dest, content }) => ({
+  const staged = outputs.map(({ dest, chunks }) => ({
     dest,
-    content,
+    chunks,
     temp: path.join(path.dirname(dest), `.proto-${token}-${path.basename(dest)}.tmp`),
     backup: path.join(path.dirname(dest), `.proto-${token}-${path.basename(dest)}.bak`),
     hadOriginal: false,
+    temporary: false,
+    published: false,
   }));
   try {
     for (const output of staged) {
       const handle = await open(output.temp, 'wx');
+      output.temporary = true;
       try {
-        await handle.writeFile(output.content, 'utf8');
-      } finally {
-        await handle.close();
+        for (const chunk of output.chunks) await handle.writeFile(chunk, 'utf8');
+      } catch (writeError) {
+        try {
+          await handle.close();
+        } catch (closeError) {
+          throw new AggregateError(
+            [writeError, closeError],
+            `${writeError}. Close failed: ${closeError}`
+          );
+        }
+        throw writeError;
       }
+      await handle.close();
     }
     for (const output of staged) {
       try {
@@ -113,26 +133,42 @@ async function writeAtomicOutputs(outputs) {
         if (err.code !== 'ENOENT') throw err;
       }
     }
-    try {
-      for (const output of staged) await rename(output.temp, output.dest);
-    } catch (err) {
-      for (const output of staged) await rm(output.dest, { force: true });
-      for (const output of staged) {
-        if (output.hadOriginal) await rename(output.backup, output.dest);
-      }
-      throw err;
+    for (const output of staged) {
+      await rename(output.temp, output.dest);
+      output.temporary = false;
+      output.published = true;
     }
-    for (const output of staged) await rm(output.backup, { force: true });
   } catch (err) {
-    for (const output of staged) await rm(output.temp, { force: true });
+    // Restore each original once. Never discard a backup whose restore failed.
+    const cleanup = [];
     for (const output of staged) {
       if (output.hadOriginal) {
-        await rm(output.dest, { force: true });
-        await rename(output.backup, output.dest).catch(() => {});
+        cleanup.push(rename(output.backup, output.dest));
+      } else if (output.published) {
+        cleanup.push(rm(output.dest, { force: true }));
       }
-      await rm(output.backup, { force: true });
+      if (output.temporary) cleanup.push(rm(output.temp, { force: true }));
+    }
+    const failures = await cleanupFailures(cleanup);
+    if (failures.length) {
+      throw new AggregateError(
+        [err, ...failures],
+        `${err}. Rollback failed: ${failures.join(', ')}`
+      );
     }
     throw err;
+  }
+  // Both files are committed. Cleanup failure must not roll back a partial set of backups.
+  const removals = [];
+  for (const output of staged) {
+    if (output.hadOriginal) removals.push(rm(output.backup, { force: true }));
+  }
+  const failures = await cleanupFailures(removals);
+  if (failures.length) {
+    throw new AggregateError(
+      failures,
+      `Outputs committed. Backup cleanup failed: ${failures.join(', ')}`
+    );
   }
 }
 
@@ -163,6 +199,7 @@ function assertNotOverwritingInput(dest, inputs) {
   };
   const destStat = lstatSync(dest, statOpts);
   if (!destStat) return;
+  if (destStat.isDirectory()) throw new Error(`Compilation output is a directory: ${dest}`);
   const destKey = `${destStat.dev}:${destStat.ino}`;
   for (const inp of inputs) {
     const visited = new Set();
@@ -298,6 +335,15 @@ export async function runCompileCli(args, io = process) {
     const reported = warnings.length ? { diagnostics: warnings } : {};
     if (!options.json) for (const warning of warnings) io.stderr.write(diagnosticLine(warning));
 
+    const chunks = [code];
+    if (artifact && isTsTarget && (options.out || !options.json)) {
+      const { printSourceMapDirective } = await import('./emit/typescript-ast.ts');
+      const url = options.out
+        ? encodeURIComponent(`${path.basename(options.out)}.map`)
+        : `data:application/json;charset=utf-8;base64,${Buffer.from(JSON.stringify(artifact.sourceMap)).toString('base64')}`;
+      chunks.push(printSourceMapDirective(url));
+    }
+
     if (!options.out) {
       if (options.json) {
         io.stdout.write(
@@ -313,15 +359,8 @@ export async function runCompileCli(args, io = process) {
             2
           )}\n`
         );
-      } else if (artifact && isTsTarget) {
-        const inlineMap = Buffer.from(JSON.stringify(artifact.sourceMap), 'utf8').toString(
-          'base64'
-        );
-        io.stdout.write(
-          `${code}//# sourceMappingURL=data:application/json;charset=utf-8;base64,${inlineMap}\n`
-        );
       } else {
-        io.stdout.write(code);
+        for (const chunk of chunks) io.stdout.write(chunk);
       }
       return 0;
     }
@@ -339,13 +378,11 @@ export async function runCompileCli(args, io = process) {
     assertNotOverwritingInput(dest, inputs);
     if (mapDest) assertNotOverwritingInput(mapDest, inputs);
 
-    const writtenCode =
-      artifact && isTsTarget ? `${code}//# sourceMappingURL=${path.basename(mapDest)}\n` : code;
-    const outputs = [{ dest, content: writtenCode }];
+    const outputs = [{ dest, chunks }];
     if (artifact && mapDest) {
       outputs.push({
         dest: mapDest,
-        content: `${JSON.stringify(artifact.sourceMap, null, 2)}\n`,
+        chunks: [JSON.stringify(artifact.sourceMap, null, 2), '\n'],
       });
     }
     await writeAtomicOutputs(outputs);

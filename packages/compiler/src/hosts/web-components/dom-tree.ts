@@ -66,21 +66,13 @@ export function hoistRenderInputs(
   state: WcHostState,
   body: readonly ts.Statement[]
 ): readonly ts.Statement[] {
-  const { syncedInputs } = state;
+  const { ownerStatement, syncedInputs } = state;
   if (!syncedInputs) return body;
-  const ownerStatement = body.findIndex(
-    (statement) =>
-      ts.isVariableStatement(statement) &&
-      statement.declarationList.declarations.some(
-        (declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === state.owner
-      )
-  );
-  if (ownerStatement < 0) refuseWc('a live input declaration without its owner');
-  return [
-    ...body.slice(0, ownerStatement + 1),
-    variable(syncedInputs.name, syncedInputs.read, undefined, true),
-    ...body.slice(ownerStatement + 1),
-  ];
+  const at = ownerStatement ? body.indexOf(ownerStatement) : -1;
+  if (at < 0) refuseWc('a live input declaration without its owner');
+  const scoped = [...body];
+  scoped.splice(at + 1, 0, syncedInputs.initial);
+  return scoped;
 }
 
 export function lowerDomView(
@@ -139,19 +131,8 @@ export function lowerDomView(
       ])
     );
 
-  const containsSlot = (expression: ts.Expression): boolean => {
-    let found = false;
-    const walk = (node: ts.Node): void => {
-      if (found) return;
-      if (slotNodes.has(node as ts.Expression)) {
-        found = true;
-        return;
-      }
-      ts.forEachChild(node, walk);
-    };
-    walk(expression);
-    return found;
-  };
+  const containsSlot = (node: ts.Node): boolean =>
+    slotNodes.has(node as ts.Expression) || !!ts.forEachChild(node, containsSlot);
 
   const ensureConditionalSlot = () => {
     if (slotMarkers) refuseWc('multiple slots');
@@ -563,7 +544,7 @@ export function lowerDomView(
         const [start, end, shapes, range] = ['start', 'end', '$s', '$r'].map((hint) =>
           names.take(hint)
         ) as [string, string, string, string];
-        const withSlot = containsSlot(child.expression);
+        const withSlot = slotNodes.size > 0 && containsSlot(child.expression);
         if (withSlot) ensureConditionalSlot();
         for (const marker of [start, end])
           build.push(

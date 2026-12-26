@@ -1,6 +1,10 @@
 import type { RunHandle } from '@proto.ui/core';
 import type { ContextKey } from '@proto.ui/types';
-import { FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT, FIELD_FAMILY } from './authoring';
+import {
+  FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT,
+  FIELD_FAMILY,
+  type FieldFeedback,
+} from './authoring';
 import type {
   FieldControlReport,
   FieldValidationResult,
@@ -8,13 +12,12 @@ import type {
   FieldValiditySnapshot,
 } from './types';
 export { FIELD_FAMILY };
-export type FieldContext = FieldValiditySnapshot & {
-  disabled: boolean;
-  readOnly: boolean;
-  required: boolean;
-  minLength: number;
-  maxLength: number;
-};
+export type FieldContext = FieldValiditySnapshot &
+  Pick<FieldFeedback, 'disabled' | 'readOnly' | 'errorMessage'> & {
+    required: boolean;
+    minLength: number;
+    maxLength: number;
+  };
 export const FIELD_CONTEXT = AUTHORING_FIELD_CONTEXT as unknown as ContextKey<FieldContext>;
 export const EMPTY_VALIDITY: FieldValiditySnapshot = {
   status: 'unvalidated',

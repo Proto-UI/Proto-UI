@@ -103,6 +103,8 @@ export class Session {
   readonly aliases = new Map<string, string>();
   readonly #units = new Map<string, UnitState>();
   readonly #record: Map<string, RecordEntry>;
+  /** All record keys for a case-folded output, including units awaiting pruning. */
+  readonly #owners = new Map<string, Set<string>>();
   /** Units that compiled and were refused their output file. Every later batch plans each
    * again with the result it already has, because what stood in its way may be gone. */
   readonly #refused = new Map<string, { result: Compiled; reason: string }>();
@@ -118,6 +120,7 @@ export class Session {
   private constructor(project: Project, record: Map<string, RecordEntry>) {
     this.project = project;
     this.#record = record;
+    for (const [key, entry] of record) this.#claim(key, fold(entry.file));
     this.setUnits(project.units);
   }
 
@@ -216,10 +219,38 @@ export class Session {
     this.#unsaved = false;
   }
 
+  #claim(key: string, name: string): void {
+    let owners = this.#owners.get(name);
+    if (!owners) this.#owners.set(name, (owners = new Set()));
+    owners.add(key);
+  }
+
+  /** A successful write can free a name for a later unit in this same plan. */
+  #setRecord(key: string, next?: RecordEntry): void {
+    const previous = this.#record.get(key);
+    const from = previous && fold(previous.file);
+    const to = next && fold(next.file);
+    if (from !== to) {
+      if (from !== undefined) {
+        const owners = this.#owners.get(from)!;
+        owners.delete(key);
+        if (!owners.size) this.#owners.delete(from);
+      }
+      if (to !== undefined) this.#claim(key, to);
+    }
+    if (next) this.#record.set(key, next);
+    else this.#record.delete(key);
+    this.#unsaved = true;
+  }
+
   /** True when the record lists exactly this file name. Whether two units would write one
    * file is decided with case folded. Whether a file on disk is the tool's is not. */
   #lists(file: string, except?: string): boolean {
-    for (const [key, entry] of this.#record) if (key !== except && entry.file === file) return true;
+    const owners = this.#owners.get(fold(file));
+    if (!owners) return false;
+    for (const key of owners) {
+      if (key !== except && this.#record.get(key)!.file === file) return true;
+    }
     return false;
   }
 
@@ -271,6 +302,7 @@ export class Session {
       .filter((state): state is UnitState => state !== undefined)
       .sort((a, b) => (a.unit.key < b.unit.key ? -1 : a.unit.key > b.unit.key ? 1 : 0));
 
+    const inBatch = new Set(batch);
     const shared: UnitState[] = [];
     const compiled = new Map<string, Compilation>();
     const elapsed = new Map<string, number>();
@@ -291,7 +323,7 @@ export class Session {
       elapsed.set(state.unit.key, performance.now() - started);
       if (!result.ok) continue;
       for (const [module, text] of this.#share(state.unit, result)) {
-        if (!compiled.has(module.unit.key) && !batch.includes(module)) shared.push(module);
+        if (!compiled.has(module.unit.key) && !inBatch.has(module)) shared.push(module);
         compiled.set(module.unit.key, text);
         elapsed.set(module.unit.key, 0);
         requested.add(module.unit.key);
@@ -311,7 +343,9 @@ export class Session {
       });
     }
 
-    const planned = new Map<string, Unit[]>();
+    // Only the first other unit can appear in the collision diagnostic.
+    type Rivals = { first: Unit; second?: Unit; holder?: Unit; secondHolder?: Unit };
+    const planned = new Map<string, Rivals>();
     const files = new Map<string, string>();
     const failures = new Map<string, Failure>();
     const refuse = (unit: Unit, message: string, reason?: Failure['reason']) =>
@@ -338,9 +372,17 @@ export class Session {
         continue;
       }
       files.set(unit.key, file);
-      planned.set(fold(file), [...(planned.get(fold(file)) ?? []), unit]);
+      const name = fold(file);
+      let group = planned.get(name);
+      if (!group) planned.set(name, (group = { first: unit }));
+      else group.second ??= unit;
+      if (this.#owners.get(name)?.has(unit.key)) {
+        if (!group.holder) group.holder = unit;
+        else group.secondHolder ??= unit;
+      }
     }
-    const realOutDir = await real(outDir);
+    const realOutDir = files.size ? await real(outDir) : outDir;
+    // Failed units also need their physical watch paths to recover from an edit.
     const sources = await this.#sources();
     /** The tool's file under another spelling of a unit's file name, on a volume that ignores case. */
     const respelled = new Map<string, string>();
@@ -350,12 +392,15 @@ export class Session {
       if (file === undefined || !result.ok) continue;
       const output = path.join(outDir, file);
       // Among units that plan one file, the one whose record already lists it keeps it.
-      const holds = (candidate: Unit) =>
-        fold(this.#record.get(candidate.key)?.file ?? '') === fold(file);
-      const rivals = planned.get(fold(file))!;
-      const rival = (holds(unit) ? rivals.filter(holds) : rivals).find(
-        (candidate) => candidate !== unit
-      );
+      const name = fold(file);
+      const group = planned.get(name)!;
+      const rival = this.#owners.get(name)?.has(unit.key)
+        ? group.holder === unit
+          ? group.secondHolder
+          : group.holder
+        : group.first === unit
+          ? group.second
+          : group.first;
       if (rival) {
         contested(unit, rival, file);
         continue;
@@ -394,13 +439,13 @@ export class Session {
 
     /** The other unit that the record lists for a file. None when the unit itself is listed. */
     const holder = (unit: Unit, file: string): Unit | undefined => {
-      let other: Unit | undefined;
-      for (const [key, entry] of this.#record) {
-        if (fold(entry.file) !== fold(file)) continue;
-        if (key === unit.key) return undefined;
-        other ??= this.#state(key)?.unit;
+      const owners = this.#owners.get(fold(file));
+      if (!owners || owners.has(unit.key)) return undefined;
+      for (const key of owners) {
+        const state = this.#state(key);
+        if (state) return state.unit;
       }
-      return other;
+      return undefined;
     };
     // A unit that takes the file of another unit in the batch is written after it.
     const order: UnitState[] = [];
@@ -414,7 +459,8 @@ export class Session {
       order.push(state);
     };
     // A shared module is written before the outputs that import it.
-    for (const state of [...shared, ...batch]) visit(state);
+    for (const state of shared) visit(state);
+    for (const state of batch) visit(state);
 
     const results = new Map<string, T>();
     for (const { unit } of order) {
@@ -476,14 +522,13 @@ export class Session {
           const file = path.basename(output);
           if (previous?.file !== file) {
             if (previous) replaced.push(previous.file);
-            this.#record.set(unit.key, {
+            this.#setRecord(unit.key, {
               file,
               source: projectPath(this.project.root, unit.source),
               export: unit.exportName,
               target: unit.target,
               ...this.mark(unit),
             });
-            this.#unsaved = true;
           }
           this.#stale.delete(unit.key);
           return {
@@ -530,16 +575,13 @@ export class Session {
    * does not list is never deleted. */
   async prune(): Promise<Array<RemovedOutput & { key: string }>> {
     const removed: Array<RemovedOutput & { key: string }> = [];
-    for (const [key, entry] of [...this.#record]) {
+    for (const [key, entry] of this.#record) {
       if (this.#units.has(key)) continue;
       if (entry.shared && (this.#shared.get(key)?.users.size || this.#stale.size)) continue;
       // Another unit may already own the same file after a rename. Otherwise
       // keep the record when deletion fails so a later batch can retry it.
       const outcome = await this.#discard(entry.file, key);
-      if (outcome !== 'failed') {
-        this.#record.delete(key);
-        this.#unsaved = true;
-      }
+      if (outcome !== 'failed') this.#setRecord(key);
       removed.push({
         key,
         source: path.resolve(this.project.root, entry.source),

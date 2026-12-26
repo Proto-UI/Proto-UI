@@ -1,5 +1,4 @@
 import type { RuntimeId } from './runtimes/ids';
-import type { ProjectionComponentId, ProjectionFamilyId } from './projection-families';
 import { PREVIEW_ERROR_MARKER } from './preview-error-surface';
 import { previewerStartupTask } from './previewer-startup-task';
 import {
@@ -174,13 +173,6 @@ export function initPreviewerBootstrap(
         runtimeList: root.dataset.runtimes
           ? JSON.parse(root.dataset.runtimes)
           : ['wc', 'react', 'vue', 'vue2'],
-        projectionFamilyId: (root.dataset.projectionFamily || undefined) as
-          | ProjectionFamilyId
-          | undefined,
-        projectionComponentId: (root.dataset.projectionComponent || undefined) as
-          | ProjectionComponentId
-          | undefined,
-        projectionToolbar: root.dataset.projectionToolbar !== 'false',
       });
       if (
         matrixOwner &&

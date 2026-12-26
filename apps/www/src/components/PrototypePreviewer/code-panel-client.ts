@@ -60,6 +60,13 @@ export function refreshCodePanel(shell: HTMLElement, options: RefreshCodePanelOp
     setExpanded(shell, false, true);
     // Runtime changes replace the pre, but keep the same viewport anatomy.
     if (scroller?.matches('[data-code-scroll-viewport]')) {
+      // Measure the new source against the collapsed viewport, even if the
+      // previous runtime was expanded when its highlighted code was replaced.
+      for (const animation of scroller.getAnimations?.() ?? []) {
+        if ('transitionProperty' in animation && animation.transitionProperty === 'max-height') {
+          animation.finish();
+        }
+      }
       scroller.scrollLeft = 0;
       scroller.scrollTop = 0;
     }
