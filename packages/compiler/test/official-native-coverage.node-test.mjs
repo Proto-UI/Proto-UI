@@ -32,7 +32,14 @@ const searchButtons = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'
 const searchChips = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/combobox/chips`
 );
+const virtualListContents = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+  (library) => `${library}/virtual-list/content`
+);
 const both = [
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/calendar/caption`,
+    `${library}/calendar/weekdays`,
+  ]),
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/autocomplete/empty`,
     `${library}/combobox/empty`,
@@ -112,6 +119,7 @@ const both = [
 const gpui = [
   ...both,
   ...searchChips,
+  ...virtualListContents,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/slider/label`,
     `${library}/slider/indicator`,
@@ -407,6 +415,7 @@ const targets = {
         ...checkboxGroupParts,
         ...searchButtons,
         ...searchChips,
+        ...virtualListContents,
         ...tooltipTriggers,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
           `${library}/hover-card/content`,
@@ -738,7 +747,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 612;
+const partCount = 627;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

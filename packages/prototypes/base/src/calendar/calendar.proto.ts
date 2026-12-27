@@ -1,15 +1,23 @@
-import { defineAsHook, definePrototype, type State } from '@proto.ui/core';
+import {
+  defineAsHook,
+  definePrototype,
+  type AsHookCaller,
+  type Prototype,
+  type State,
+} from '@proto.ui/core';
 import { setupDay } from './day-setup';
 import {
   setupCalendarNavigation,
-  setupCaption,
   setupGrid,
   setupHeading,
   setupRow,
   setupWeekday,
-  setupWeekdays,
 } from './parts-setup';
 import { setupRoot } from './root-setup';
+import calendarCaptionProto, { asCalendarCaption as asCalendarCaptionProto } from './caption.proto';
+import calendarWeekdaysProto, {
+  asCalendarWeekdays as asCalendarWeekdaysProto,
+} from './weekdays.proto';
 import type {
   CalendarCaptionExposes,
   CalendarCaptionProps,
@@ -102,24 +110,31 @@ export const calendarNext = definePrototype<CalendarPreviousProps, CalendarPrevi
   setup: (def) => setupCalendarNavigation(def, 1),
 });
 
-export const asCalendarCaption = defineAsHook<
+export const asCalendarCaption: AsHookCaller<
   CalendarCaptionProps,
   CalendarCaptionExposes,
   { state: { a11yLabel: State<string> } }
->({ name: 'as-calendar-caption', setup: setupCaption });
-export const calendarCaption = definePrototype({
-  name: 'base-calendar-caption',
-  setup: setupCaption,
-});
+> = asCalendarCaptionProto as unknown as AsHookCaller<
+  CalendarCaptionProps,
+  CalendarCaptionExposes,
+  { state: { a11yLabel: State<string> } }
+>;
+export const calendarCaption: Prototype<CalendarCaptionProps, CalendarCaptionExposes> =
+  calendarCaptionProto as Prototype<CalendarCaptionProps, CalendarCaptionExposes>;
 
-export const asCalendarWeekdays = defineAsHook({
-  name: 'as-calendar-weekdays',
-  setup: setupWeekdays,
-});
-export const calendarWeekdays = definePrototype({
-  name: 'base-calendar-weekdays',
-  setup: setupWeekdays,
-});
+export const asCalendarWeekdays: AsHookCaller<
+  Record<string, never>,
+  Record<string, never>,
+  {}
+> = asCalendarWeekdaysProto as unknown as AsHookCaller<
+  Record<string, never>,
+  Record<string, never>,
+  {}
+>;
+export const calendarWeekdays: Prototype<
+  Record<string, never>,
+  Record<string, never>
+> = calendarWeekdaysProto as unknown as Prototype<Record<string, never>, Record<string, never>>;
 
 export const asCalendarWeekday = defineAsHook<
   CalendarWeekdayProps,

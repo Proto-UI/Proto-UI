@@ -1,10 +1,8 @@
 import { CALENDAR_ROOT_PROFILE } from './root-profile';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
 import {
   asCalendarRoot,
-  asCalendarCaption,
   asCalendarGrid,
-  asCalendarWeekdays,
   asCalendarWeekday,
   asCalendarRow,
   asCalendarDay,
@@ -29,6 +27,8 @@ import {
   type CalendarPreviousExposes,
   type CalendarNextExposes,
 } from '@proto.ui/prototypes-base/calendar';
+import calendarCaptionProto from './caption.proto';
+import calendarWeekdaysProto from './weekdays.proto';
 import {
   SHADCN_STYLE_IDS,
   setupShadcnStyleScope,
@@ -38,7 +38,6 @@ import {
 import {
   CALENDAR_WEEKDAY_WIDTH,
   CALENDAR_CELL_RADIUS,
-  CALENDAR_CAPTION_SIZE,
   setupCalendarDayVisual,
   setupCalendarNavVisual,
   type ShadcnCalendarButtonVariant,
@@ -88,24 +87,8 @@ export const calendarRoot = definePrototype<ShadcnCalendarRootProps, CalendarRoo
 });
 export { calendarRoot as shadcnCalendarRoot };
 
-export const calendarCaption = definePrototype<ShadcnCalendarCaptionProps, CalendarCaptionExposes>({
-  name: 'shadcn-calendar-caption',
-  modules: asCalendarCaption.modules,
-  setup(def) {
-    const behavior = asCalendarCaption();
-    const style = setupShadcnStyleSelection(def, 'nova');
-    // Base caption composes previous/heading/next instead of the source's
-    // absolutely positioned nav sibling. This is the public Proto anatomy.
-    def.feedback.style.use(tw('flex w-full items-center justify-between gap-1'));
-    for (const profile of SHADCN_STYLE_IDS) {
-      def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(CALENDAR_CAPTION_SIZE[profile])),
-      });
-    }
-    return behavior.render;
-  },
-});
+export const calendarCaption: Prototype<ShadcnCalendarCaptionProps, CalendarCaptionExposes> =
+  calendarCaptionProto as Prototype<ShadcnCalendarCaptionProps, CalendarCaptionExposes>;
 export { calendarCaption as shadcnCalendarCaption };
 
 export const calendarGrid = definePrototype<ShadcnCalendarGridProps, CalendarGridExposes>({
@@ -119,18 +102,11 @@ export const calendarGrid = definePrototype<ShadcnCalendarGridProps, CalendarGri
 });
 export { calendarGrid as shadcnCalendarGrid };
 
-export const calendarWeekdays = definePrototype<
-  ShadcnCalendarWeekdaysProps,
-  CalendarWeekdaysExposes
->({
-  name: 'shadcn-calendar-weekdays',
-  modules: asCalendarWeekdays.modules,
-  setup(def) {
-    const behavior = asCalendarWeekdays();
-    def.feedback.style.use(tw('grid w-full grid-cols-7'));
-    return behavior.render;
-  },
-});
+export const calendarWeekdays: Prototype<ShadcnCalendarWeekdaysProps, CalendarWeekdaysExposes> =
+  calendarWeekdaysProto as unknown as Prototype<
+    ShadcnCalendarWeekdaysProps,
+    CalendarWeekdaysExposes
+  >;
 export { calendarWeekdays as shadcnCalendarWeekdays };
 
 export const calendarWeekday = definePrototype<ShadcnCalendarWeekdayProps, CalendarWeekdayExposes>({

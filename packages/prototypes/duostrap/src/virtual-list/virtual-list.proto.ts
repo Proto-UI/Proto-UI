@@ -6,12 +6,9 @@ import type {
   VirtualListContentProps,
   VirtualListContentExposes,
 } from '@proto.ui/prototypes-base/virtual-list';
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asVirtualListRoot,
-  asVirtualListViewport,
-  asVirtualListContent,
-} from '@proto.ui/prototypes-base/virtual-list';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
+import { asVirtualListRoot, asVirtualListViewport } from '@proto.ui/prototypes-base/virtual-list';
+import virtualListContentProto from './content.proto';
 export type * from '@proto.ui/prototypes-base/virtual-list';
 
 // Proto extension, not a Duostrap collection widget. Materialization and
@@ -53,16 +50,9 @@ export const virtualListViewport = definePrototype<
 });
 export { virtualListViewport as duostrapVirtualListViewport };
 
-export const virtualListContent = definePrototype<
-  VirtualListContentProps,
-  VirtualListContentExposes
->({
-  name: 'duostrap-virtual-list-content',
-  modules: asVirtualListContent.modules,
-  setup(def) {
-    const inherited = asVirtualListContent();
-    def.feedback.style.use(tw('relative min-w-0 min-h-0 text-inherit'));
-    return inherited.render;
-  },
-});
+export const virtualListContent: Prototype<VirtualListContentProps, VirtualListContentExposes> =
+  virtualListContentProto as unknown as Prototype<
+    VirtualListContentProps,
+    VirtualListContentExposes
+  >;
 export { virtualListContent as duostrapVirtualListContent };
