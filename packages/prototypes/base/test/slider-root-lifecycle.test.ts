@@ -107,7 +107,7 @@ for (const mounted of [false, true])
     });
 
 for (const method of ['requestValue', 'resetValue'])
-  it(`scalar Slider ${method} stops its caller after publication retires the owner`, async () => {
+  it(`scalar Slider ${method} keeps its commit but retires pending events on disposal`, async () => {
     const f = fixture();
     await f.session.mount();
     try {
@@ -120,8 +120,16 @@ for (const method of ['requestValue', 'resetValue'])
           f.session.dispose();
         }
       });
-      expect(f.session.invokeInCallbackScope(() => f.x[method](60))).toBe(false);
+      const request = f.x[method];
+      const invoke = () => (method === 'resetValue' ? request() : request(60));
+      let result: unknown;
+      f.session.invokeInCallbackScope(() => {
+        result = invoke();
+      });
+      expect(result).toBe(true);
       expect(retired).toBe(true);
+      expect(f.session.instancePhase).toBe('disposed');
+      expect(invoke()).toEqual({ status: 'disposed' });
       expect(f.events).toEqual([]);
     } finally {
       await f.session.dispose();

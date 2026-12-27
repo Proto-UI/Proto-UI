@@ -2857,9 +2857,8 @@ function createAuthoringOwner(
         def.expose.method(name, (...args: A) => {
           const captured = snapshot(args) as A;
           const result = dispatch(() => runSegment(undefined, action, captured));
-          if (result.status !== 'committed') return result;
-          if (!alive && typeof result.value === 'boolean') return false;
-          return result.value !== undefined ? result.value : result;
+          // Disposal during delivery retires later work, but the action already committed.
+          return result.status === 'committed' && result.value !== undefined ? result.value : result;
         });
       },
       event<T>(name: string) {
