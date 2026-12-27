@@ -73,11 +73,15 @@ async function mount(family: Family, locale: 'en' | 'zh-cn' = 'en') {
     expect(node, name).not.toBeNull();
     return node!;
   };
+  const progress = () => ref('composition-progress');
   const verifyPlan = (value: number) => {
     expect(ref('composition-slider').getExposes().value.get()).toBe(value);
-    expect(ref('composition-progress').getExposes().value.get()).toBe(value);
-    expect(ref('composition-progress').getAttribute('role')).toBe('progressbar');
-    expect(ref('composition-progress').getAttribute('aria-valuenow')).toBe(String(value));
+    // The compiled Progress element publishes its own properties and range semantics.
+    expect(progress()).toMatchObject({ value, min: 0, max: 100 });
+    expect(progress().getAttribute('role')).toBe('progressbar');
+    expect(progress().getAttribute('aria-valuenow')).toBe(String(value));
+    expect(progress().getAttribute('aria-valuemin')).toBe('0');
+    expect(progress().getAttribute('aria-valuemax')).toBe('100');
     expect(ref('composition-slider-thumb').getAttribute('role')).toBe('slider');
     expect(ref('composition-slider-thumb').getAttribute('aria-valuenow')).toBe(String(value));
     expect(ref('composition-progress-status').textContent).toBe(`Plan progress: ${value}%`);
@@ -88,7 +92,6 @@ async function mount(family: Family, locale: 'en' | 'zh-cn' = 'en') {
       step: 5,
       ariaLabel: 'Adjust example plan progress',
     });
-    expect(getElementProps(ref('composition-progress'))).toMatchObject({ value, min: 0, max: 100 });
     expect(ref('composition-reset')).toHaveProperty('wrap', true);
     expect(ref('composition-reset').hasAttribute('data-pui-root')).toBe(false);
     expect(ref('composition-slider-thumb').getAttribute('aria-label')).toBe(
@@ -100,7 +103,7 @@ async function mount(family: Family, locale: 'en' | 'zh-cn' = 'en') {
       label.id,
     ]);
   };
-  return { host, ref, errors, writes, verifyPlan, stopSetup: () => cleanup?.() };
+  return { host, ref, progress, errors, writes, verifyPlan, stopSetup: () => cleanup?.() };
 }
 
 it.each([
@@ -160,7 +163,11 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       expect(bars).toHaveLength(6);
       const initialHeights = [...bars].map((bar) => bar.getAttribute('height'));
       // The sample series follows the real shared plan, not a fabricated metric.
-      view.ref('composition-progress').setAttribute('aria-valuenow', '90');
+      for (const value of [60, 90]) {
+        view.ref('composition-advance').click();
+        await expect.poll(() => view.ref('gallery-rhythm-value').textContent).toBe(`${value}%`);
+        view.verifyPlan(value);
+      }
       await expect
         .poll(() => [...bars].map((bar) => bar.getAttribute('height')).join(','))
         .not.toBe(initialHeights.join(','));
@@ -246,7 +253,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
         )
         .toBe('Build a prototype');
       press(input, 'Enter');
-      await expect.poll(() => view.ref('composition-progress').getExposes().value.get()).toBe(60);
+      await expect.poll(view.progress).toHaveProperty('value', 60);
       view.verifyPlan(60);
       expect(view.ref('composition-command-status').textContent).toBe(
         'Selected: Build a prototype'
@@ -261,15 +268,13 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       for (let cycle = 0; cycle < 3; cycle++) {
         thumb.focus();
         press(thumb, 'ArrowRight');
-        await expect.poll(() => view.ref('composition-progress').getExposes().value.get()).toBe(45);
+        await expect.poll(view.progress).toHaveProperty('value', 45);
         view.verifyPlan(45);
         press(thumb, 'End');
-        await expect
-          .poll(() => view.ref('composition-progress').getExposes().value.get())
-          .toBe(100);
+        await expect.poll(view.progress).toHaveProperty('value', 100);
         view.verifyPlan(100);
         view.ref('composition-reset').click();
-        await expect.poll(() => view.ref('composition-progress').getExposes().value.get()).toBe(40);
+        await expect.poll(view.progress).toHaveProperty('value', 40);
         view.verifyPlan(40);
       }
       const command = view.ref('composition-command');
