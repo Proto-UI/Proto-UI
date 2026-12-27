@@ -10,7 +10,7 @@ const rules = [
 ];
 
 /** A root whose base style, a local-state rule and an input rule all claim the padding group. */
-export function styleRuleSource(order = rules) {
+export function styleRuleSource(order = rules, template = "'Rules'") {
   const file = fileURLToPath(fixture);
   const source = `import { definePrototype, tw } from '@proto.ui/core/authoring';
     export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } }, name: 'style-rules', setup(def) {
@@ -19,7 +19,7 @@ export function styleRuleSource(order = rules) {
       def.event.on('press.commit', def.action('toggle', run => run.set(active, !run.get(active))));
       def.rule({ when: () => true, style: tw('p-2 base') });
       ${order.join('\n')}
-      return () => 'Rules';
+      return renderer => ${template};
     } });`;
   const result = produceComponentIR(
     createProtoProgram({
