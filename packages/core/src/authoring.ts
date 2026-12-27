@@ -3195,11 +3195,6 @@ function createAuthoringOwner(
         const result = normalizeChildren(
           render({
             get: readView(undefined, () => rendering && alive, reads).get,
-            nativeControl() {
-              throw new TypeError(
-                '[RootSurface] Declare the native control tag in rootSurface and return null TemplateChildren.'
-              );
-            },
             svg: renderer.svg,
             slot: renderer.slot,
             el(tag, options, children) {

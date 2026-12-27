@@ -984,7 +984,6 @@ export type AuthoringTemplateChildren =
   | readonly AuthoringTemplateChildren[];
 
 export interface Renderer extends ReadContext {
-  nativeControl(): AuthoringTemplateNode;
   svg: SvgFactories;
   slot(): AuthoringTemplateNode;
   el(

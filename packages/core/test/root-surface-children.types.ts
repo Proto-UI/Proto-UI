@@ -1,8 +1,5 @@
 import { definePrototype, tw, type Renderer, type TemplateChildren } from '../src/authoring';
-import type {
-  AUTHORING_HOST_ONLY_INTERFACE_MEMBERS,
-  AUTHORING_INTERFACE_MEMBERS,
-} from '../src/authoring-contract';
+import type { AUTHORING_INTERFACE_MEMBERS } from '../src/authoring-contract';
 const children: TemplateChildren = ['text', 7, null, [[], ['nested', 0]]];
 definePrototype({
   name: 'typed-explicit-children',
@@ -16,23 +13,19 @@ const undefinedChild: TemplateChildren = [[undefined]];
 void booleanChild;
 void undefinedChild;
 
-// The staged host-only member is retained in public types, not portable metadata.
+// Public Renderer now exactly matches the portable member contract.
 type PortableRendererMembers = (typeof AUTHORING_INTERFACE_MEMBERS)['Renderer'][number];
-type HostRendererMembers = (typeof AUTHORING_HOST_ONLY_INTERFACE_MEMBERS)['Renderer'][number];
-const rendererMembersAreExact: Exclude<
-  keyof Renderer,
-  PortableRendererMembers | HostRendererMembers
-> extends never
-  ? Exclude<PortableRendererMembers | HostRendererMembers, keyof Renderer> extends never
+const rendererMembersAreExact: Exclude<keyof Renderer, PortableRendererMembers> extends never
+  ? Exclude<PortableRendererMembers, keyof Renderer> extends never
     ? true
     : false
   : false = true;
-const hostOnlyNativeControl: HostRendererMembers = 'nativeControl';
-// @ts-expect-error Legacy nativeControl is not a portable compiler member.
-const portableNativeControl: PortableRendererMembers = 'nativeControl';
 void rendererMembersAreExact;
-void hostOnlyNativeControl;
-void portableNativeControl;
+
+// Legacy renderer.nativeControl is not part of either public authoring surface.
+// @ts-expect-error The retired nativeControl sentinel is absent from authoring Renderer.
+const retiredNativeControl: keyof Renderer = 'nativeControl';
+void retiredNativeControl;
 
 // Dynamic Root styles use ordinary derived reads, not an inferred Template root.
 definePrototype({

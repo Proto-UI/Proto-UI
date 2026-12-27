@@ -518,9 +518,3 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'polygon',
     ] as const,
   }))();
-
-/** Legacy host-only members remain in runtime/public types during staged retirement.
- * They are not admitted into portable compiler authoring by this manifest. */
-export const AUTHORING_HOST_ONLY_INTERFACE_MEMBERS = /* @__PURE__ */ Object.freeze({
-  Renderer: ['nativeControl'] as const,
-} satisfies Partial<Record<keyof typeof AUTHORING_INTERFACE_MEMBERS, readonly string[]>>);

@@ -761,11 +761,15 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
       rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'no-native-guard',
       setup() {
-        return (r) => r.nativeControl();
+        return (r) => {
+          expect(Object.hasOwn(r, 'nativeControl')).toBe(false);
+          // @ts-expect-error The retired authoring member is absent, including at runtime.
+          return r.nativeControl();
+        };
       },
     });
     const noNativeMounted = noNativeHarness.mount(noNativeProto);
-    expect(() => noNativeMounted.render()).toThrow(/RootSurface.*Declare the native control tag/);
+    expect(() => noNativeMounted.render()).toThrow(/nativeControl.*not a function/);
     noNativeMounted.dispose();
   });
 });
@@ -834,14 +838,21 @@ describe('explicit Root Surface authoring bridge', () => {
         rootSurface: surface,
         setup(def) {
           def.native.textControl({ lineMode: 'single' });
-          return (r) => (sentinel ? r.nativeControl() : null);
+          return (r) => {
+            expect(Object.hasOwn(r, 'nativeControl')).toBe(false);
+            // The lower-level raw sentinel protocol remains available, but it is
+            // still invalid as an explicit native Root Surface's TemplateChildren.
+            return sentinel ? createRendererPrimitives().nativeControl() : null;
+          };
         },
       });
     const valid = createTestHarness().mount(make(false));
     expect(valid.render()).toBeNull();
     valid.dispose();
     const invalid = createTestHarness().mount(make(true));
-    expect(() => invalid.render()).toThrow(/RootSurface.*Declare the native control tag/);
+    expect(() => invalid.render()).toThrow(
+      /RootSurface.*Native controls require null TemplateChildren/
+    );
     invalid.dispose();
   });
 });
