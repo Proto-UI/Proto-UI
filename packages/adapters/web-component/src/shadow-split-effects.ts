@@ -810,6 +810,12 @@ export function createShadowSplitEffectsPort({
     }
     const previous = applied;
     const next = latest;
+    try {
+      next.percentage?.source.activate?.();
+    } catch (error) {
+      latest = previous;
+      throw error;
+    }
     if (next.percentage && !next.percentage.source.isCurrent()) {
       // The source may have been revoked between queue and publish. Reject
       // before either target or its initial-transition style is touched.

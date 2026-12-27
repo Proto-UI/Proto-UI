@@ -15,7 +15,10 @@ import {
 } from '../../../modules/expose-state-web/src/caps';
 import { renderProtoShadowSplitStyleArtifact } from '../../../cli/src/services/proto-style-css';
 import { AdaptToWebComponent } from '../src';
-import { captureShadowPercentageSource } from '../src/shadow-percentage-source';
+import {
+  captureShadowPercentageSource,
+  captureShadowPercentageGeometrySource,
+} from '../src/shadow-percentage-source';
 import { createShadowSplitEffectsPort } from '../src/shadow-split-effects';
 import {
   rewriteSplitBaseDeclarations,
@@ -161,6 +164,7 @@ function fixture(
     surface,
     state,
     record,
+    exposeState,
     web,
     caps,
     effects,
@@ -542,4 +546,286 @@ it('uses actual independent authored State through public WC mount, updates and 
   parent.remove();
   await flush();
   expect(child.shadowRoot!.childNodes).toHaveLength(0);
+});
+
+describe('selected Root percentage geometry companion', () => {
+  function geometry(baseline?: { value: string; priority: string }) {
+    const f = fixture();
+    const boundary = document.createElement('div');
+    if (baseline) boundary.style.setProperty('--pui-percentage', baseline.value, baseline.priority);
+    let current = true;
+    const receipt = captureShadowPercentageGeometrySource({
+      host: boundary,
+      surface: f.host,
+      exposeState: f.exposeState,
+      exposeStateWeb: f.web.port,
+      isOwnerCurrent: () => current,
+    })!;
+    return {
+      ...f,
+      boundary,
+      receipt,
+      retire: () => (current = false),
+      dispose() {
+        receipt.dispose();
+        f.dispose();
+      },
+    };
+  }
+
+  it('keeps canonical projection on the selected Root and independently owns only the boundary operand', () => {
+    const f = geometry();
+    try {
+      expect(f.receipt.isCurrent()).toBe(false);
+      expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('');
+      f.receipt.activate();
+      expect(f.receipt.isCurrent()).toBe(true);
+      expect(f.web.port.isCurrentCssVarProjection(f.state.handle, f.host, '--pui-percentage')).toBe(
+        true
+      );
+      expect(
+        f.web.port.isCurrentCssVarProjection(f.state.handle, f.boundary, '--pui-percentage')
+      ).toBe(false);
+      f.state.set(50);
+      expect(f.host.style.getPropertyValue('--pui-percentage')).toBe('50');
+      expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('50');
+      expect(f.receipt.isCurrent()).toBe(true);
+      f.boundary.style.setProperty('--pui-percentage', '50', 'important');
+      f.receipt.activate();
+      expect(f.receipt.isCurrent()).toBe(false);
+      expect(f.boundary.style.getPropertyPriority('--pui-percentage')).toBe('important');
+    } finally {
+      f.dispose();
+    }
+  });
+
+  it('rejects a boundary override between capture and activation without overwriting it', () => {
+    const f = geometry();
+    try {
+      f.boundary.style.setProperty('--pui-percentage', '25', 'important');
+      f.receipt.activate();
+      expect(f.receipt.isCurrent()).toBe(false);
+      expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('25');
+      expect(f.boundary.style.getPropertyPriority('--pui-percentage')).toBe('important');
+    } finally {
+      f.dispose();
+    }
+  });
+
+  it('does not acquire a boundary operand from a same-valued noncanonical mirror', () => {
+    const f = geometry();
+    try {
+      f.bind(document.createElement('div'), f.host);
+      expect(f.host.style.getPropertyValue('--pui-percentage')).toBe('25');
+      f.receipt.activate();
+      expect(f.receipt.isCurrent()).toBe(false);
+      expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('');
+    } finally {
+      f.dispose();
+    }
+  });
+
+  it.each(['rebound', 'revoked', 'retired', 'replaced', 'collision'] as const)(
+    'does not update the boundary from a %s binding',
+    async (fault) => {
+      const f = geometry();
+      try {
+        f.receipt.activate();
+        if (fault === 'rebound') f.bind(document.createElement('div'));
+        if (fault === 'revoked') f.caps.resetAttached();
+        if (fault === 'retired') f.retire();
+        if (fault === 'replaced') f.record.percentage = source(2).handle;
+        if (fault === 'collision') {
+          f.record.other = source(2).handle;
+          f.bind();
+        }
+        f.state.set(50);
+        await flush();
+        expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('25');
+        expect(f.receipt.isCurrent()).toBe(false);
+      } finally {
+        f.dispose();
+      }
+    }
+  );
+
+  it('resamples once after a canonical binding refresh reorders State callbacks', async () => {
+    const f = geometry();
+    try {
+      f.receipt.activate();
+      f.bind();
+      f.state.set(50);
+      f.state.set(75);
+      await flush();
+      expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('75');
+      expect(f.receipt.isCurrent()).toBe(true);
+      expect(f.state.listeners.size).toBe(2);
+    } finally {
+      f.dispose();
+    }
+  });
+
+  it('revokes a queued resample and restores its own baseline on disposal', async () => {
+    const f = geometry({ value: '12', priority: 'important' });
+    try {
+      f.receipt.activate();
+      f.bind();
+      f.state.set(50);
+      f.receipt.dispose();
+      await flush();
+      expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('12');
+      expect(f.boundary.style.getPropertyPriority('--pui-percentage')).toBe('important');
+      expect(f.state.listeners.size).toBe(1);
+      expect(f.receipt.isCurrent()).toBe(false);
+    } finally {
+      f.dispose();
+    }
+  });
+
+  it.each([false, true])(
+    'respects a current or retired preceding geometry owner (retired=%s)',
+    (retired) => {
+      const f = geometry();
+      let successor: ReturnType<typeof captureShadowPercentageGeometrySource> = null;
+      try {
+        f.receipt.activate();
+        successor = captureShadowPercentageGeometrySource({
+          host: f.boundary,
+          surface: f.host,
+          exposeState: f.exposeState,
+          exposeStateWeb: f.web.port,
+          isOwnerCurrent: () => true,
+        });
+        if (retired) f.retire();
+        successor!.activate();
+        expect(successor!.isCurrent()).toBe(retired);
+        expect(f.receipt.isCurrent()).toBe(!retired);
+        if (retired) {
+          f.receipt.dispose();
+          expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('25');
+          expect(successor!.isCurrent()).toBe(true);
+          successor!.dispose();
+          expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('');
+        }
+      } finally {
+        successor?.dispose();
+        f.dispose();
+      }
+    }
+  );
+
+  it('rolls back acquisition when subscribing revokes the canonical binding', () => {
+    const f = geometry({ value: '12', priority: 'important' });
+    try {
+      const subscribe = f.state.handle.subscribe;
+      f.state.handle.subscribe = (listener) => {
+        const off = subscribe(listener);
+        f.caps.resetAttached();
+        return off;
+      };
+      f.receipt.activate();
+      expect(f.receipt.isCurrent()).toBe(false);
+      expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('12');
+      expect(f.boundary.style.getPropertyPriority('--pui-percentage')).toBe('important');
+      expect(f.state.listeners.size).toBe(0);
+    } finally {
+      f.dispose();
+    }
+  });
+
+  it('preserves a later foreign boundary write on disposal', () => {
+    const f = geometry();
+    try {
+      f.receipt.activate();
+      f.boundary.style.setProperty('--pui-percentage', '90', 'important');
+      f.receipt.dispose();
+      expect(f.boundary.style.getPropertyValue('--pui-percentage')).toBe('90');
+      expect(f.boundary.style.getPropertyPriority('--pui-percentage')).toBe('important');
+    } finally {
+      f.dispose();
+    }
+  });
+});
+
+it('does not turn the percentage geometry boundary into a second exposed selector owner', async () => {
+  const token = dynamic[0]!;
+  const C = AdaptToWebComponent(
+    definePrototype({
+      name: `percentage-canonical-root-${++serial}`,
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'section' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
+      setup(def) {
+        const percentage = def.state.numberRange('percentage', 25, { min: 0, max: 100 });
+        const count = def.state.numberRange('count', 7, { min: 0, max: 100 });
+        const checked = def.state.bool('checked', true);
+        def.expose.state('percentage', percentage);
+        def.expose.state('count', count);
+        def.expose.state('checked', checked);
+        def.feedback.style.use(tw(`block size-4 ${token}`));
+        return () => null;
+      },
+    }),
+    {
+      shadow: {
+        mode: 'open',
+        presentation: 'split',
+        styleArtifact: renderProtoShadowSplitStyleArtifact(['block', 'size-4', token]),
+      },
+    }
+  );
+  const host = new C();
+  document.body.append(host);
+  await flush();
+  const surface = host.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!;
+  expect(surface.localName).toBe('section');
+  expect(surface.hasAttribute('data-checked')).toBe(true);
+  expect(surface.style.getPropertyValue('--pui-count')).toBe('7');
+  expect(surface.style.getPropertyValue('--pui-percentage')).toBe('25');
+  expect(host.hasAttribute('data-checked')).toBe(false);
+  expect(host.style.getPropertyValue('--pui-count')).toBe('');
+  expect(host.style.getPropertyValue('--pui-percentage')).toBe('25');
+  host.remove();
+  await flush();
+  expect(host.style.getPropertyValue('--pui-percentage')).toBe('');
+});
+
+it('does not activate a captured geometry companion for a rejected pending effect', () => {
+  const f = fixture();
+  f.effects.dispose();
+  f.bind(f.surface);
+  f.host.style.removeProperty('--pui-percentage');
+  const source = captureShadowPercentageGeometrySource({
+    host: f.host,
+    surface: f.surface,
+    exposeState: f.exposeState,
+    exposeStateWeb: f.web.port,
+    isOwnerCurrent: () => true,
+  })!;
+  const effects = createShadowSplitEffectsPort({
+    host: f.host,
+    surface: f.surface,
+    artifact: f.artifact,
+    prototypeName: 'percentage-atomic-companion',
+    capturePercentageSource: () => source,
+  });
+  try {
+    effects.queueStyle(effect(['block', 'bg-black']));
+    effects.flushNow!();
+    const before = f.snapshot();
+    expect(() => effects.queueStyle(effect([dynamic[0]!, 'translate-x-[calc(42%)]']))).toThrow();
+    effects.flushNow!();
+    expect(f.snapshot()).toEqual(before);
+    expect(f.host.style.getPropertyValue('--pui-percentage')).toBe('');
+    expect(source.isCurrent()).toBe(false);
+    effects.queueStyle(effect([dynamic[0]!]));
+    effects.flushNow!();
+    expect(source.isCurrent()).toBe(true);
+    expect(f.host.style.getPropertyValue('--pui-percentage')).toBe('25');
+  } finally {
+    effects.dispose();
+    source.dispose();
+    f.dispose();
+  }
 });
