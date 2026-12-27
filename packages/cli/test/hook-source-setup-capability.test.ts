@@ -92,7 +92,9 @@ function resolveBeta(source: ts.SourceFile) {
 describe('source-known helper setup capabilities', () => {
   it('retains a distinct later owner after a native first parameter is forwarded to a helper', async () => {
     await withSource(
-      "export default definePrototype({name:'two', setup(api) { " + calls() + ' }});',
+      "export default definePrototype({name:'two', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(api) { " +
+        calls() +
+        ' }});',
       (folder, _files, source) => {
         const resolved = resolveBeta(source);
         expect(resolved.matched).toBe(true);
@@ -111,7 +113,7 @@ describe('source-known helper setup capabilities', () => {
     await withSource(
       'function body(api) { ' +
         calls() +
-        " } definePrototype({name:'first', setup:body}); definePrototype({name:'second', setup:body});",
+        " } definePrototype({name:'first', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup:body}); definePrototype({name:'second', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup:body});",
       (folder, _files, source) => {
         const resolved = resolveBeta(source);
         expect(resolved.value.kind).toBe('result');
@@ -126,13 +128,20 @@ describe('source-known helper setup capabilities', () => {
       'named expression',
       'const body = function inner(api) { ' +
         calls() +
-        " }; definePrototype({name:'two', setup:body});",
+        " }; definePrototype({name:'two', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup:body});",
     ],
     [
       'bound arrow',
-      'const body = (api) => { ' + calls() + " }; definePrototype({name:'two', setup:body});",
+      'const body = (api) => { ' +
+        calls() +
+        " }; definePrototype({name:'two', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup:body});",
     ],
-    ['inline arrow', "definePrototype({name:'two', setup:(api)=>{ " + calls() + ' }});'],
+    [
+      'inline arrow',
+      "definePrototype({name:'two', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup:(api)=>{ " +
+        calls() +
+        ' }});',
+    ],
   ])('retains the unchanged Core parameter for a canonical %s', async (_name, body) => {
     await withSource(body, (folder, _files, source) => {
       const resolved = resolveBeta(source);
@@ -144,7 +153,9 @@ describe('source-known helper setup capabilities', () => {
 
   it('emits both independently authored rule variants through the formal collector', async () => {
     await withSource(
-      "export default definePrototype({name:'two', setup(api) { " + calls() + ' }});',
+      "export default definePrototype({name:'two', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(api) { " +
+        calls() +
+        ' }});',
       async (_folder, files) => {
         const tokens = await collectProtoStyleTokensFromFiles(files);
         expect(tokens).toContain('data-[ready]:bg-primary');

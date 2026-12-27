@@ -13,12 +13,14 @@ def.rule({ when: w => w.state(independent).eq(true),
   intent: i => i.feedback.style.use(tw('underline')) });`;
 
 async function observe({
+  withRootSurface = false,
   helper = paint,
   setup = 'const facts = asA(); paint(def, facts);',
   tail = '',
   factory = 'definePrototype',
   declarations = '',
 }: {
+  withRootSurface?: boolean;
   helper?: string;
   setup?: string;
   tail?: string;
@@ -42,11 +44,11 @@ export const asC = defineAsHook({ name: 'c', setup(d) { d.state.bool('gamma', fa
 import { asA, asB, asC } from './producer';
 ${declarations}
 ${helper}
-export default ${factory}({ name: 'helper-consumer', setup(def) {
+export default ${factory}({ name: 'helper-consumer', ${withRootSurface ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, " : ''}setup(def) {
   ${setup}
 } });
 ${tail}
-const separateOwner = definePrototype({ name: 'independent', setup(def) {
+const separateOwner = definePrototype({ name: 'independent', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
   ${independent}
 } });`;
     const file = path.join(directory, 'consumer.proto.ts');
@@ -62,20 +64,24 @@ const separateOwner = definePrototype({ name: 'independent', setup(def) {
 
 describe('closed local rule helper invocation', () => {
   it('proves the helper parameter from its actual source-backed argument', async () => {
-    const { tokens } = await observe();
+    const { tokens } = await observe({ withRootSurface: true });
     expect(tokens).toContain('data-[alpha]:bg-primary');
     expect(tokens).toContain('data-[gamma]:underline');
     expect(tokens).not.toContain('data-[beta]:bg-primary');
   });
 
   it('replays distinct call arguments without caching the first helper invocation', async () => {
-    const { tokens } = await observe({ setup: 'paint(def, asA()); paint(def, asB());' });
+    const { tokens } = await observe({
+      withRootSurface: true,
+      setup: 'paint(def, asA()); paint(def, asB());',
+    });
     expect(tokens).toContain('data-[alpha]:bg-primary');
     expect(tokens).toContain('data-[beta]:bg-primary');
   });
 
   it('captures the value of a caller-created literal container in the caller scope', async () => {
     const { tokens } = await observe({
+      withRootSurface: true,
       setup: 'const ready = asA().ready; paint(def, { ready });',
     });
     expect(tokens).toContain('data-[alpha]:bg-primary');
@@ -83,6 +89,7 @@ describe('closed local rule helper invocation', () => {
 
   it('binds a direct borrowed State without using the parameter name or annotation', async () => {
     const { tokens } = await observe({
+      withRootSurface: true,
       helper: paint.replaceAll('facts.ready', 'facts'),
       setup: 'paint(def, asA().ready);',
     });
@@ -91,6 +98,7 @@ describe('closed local rule helper invocation', () => {
 
   it('retains an unknown invocation beside a separately proven invocation', async () => {
     const { tokens } = await observe({
+      withRootSurface: true,
       setup: 'paint(def, asA()); paint(def, opaque);',
     });
     expect(tokens).toContain('data-[alpha]:bg-primary');
@@ -99,6 +107,7 @@ describe('closed local rule helper invocation', () => {
 
   it('captures an earlier argument before a later argument rebinds its identifier', async () => {
     const { tokens } = await observe({
+      withRootSurface: true,
       helper: paint.replace('def, facts)', 'def, facts, ignored)'),
       setup: 'let facts = asA(); paint(def, facts, (facts = asB()));',
     });
@@ -108,6 +117,7 @@ describe('closed local rule helper invocation', () => {
 
   it('observes a later argument mutating the same borrowed container', async () => {
     const { tokens } = await observe({
+      withRootSurface: true,
       helper: paint.replace('def, facts)', 'def, facts, ignored)'),
       setup: 'const facts = asA(); paint(def, facts, Object.assign(facts, asB()));',
     });
@@ -117,6 +127,7 @@ describe('closed local rule helper invocation', () => {
 
   it('preserves a direct identifier assignment as the argument value', async () => {
     const { tokens } = await observe({
+      withRootSurface: true,
       setup: 'let facts = asA(); paint(def, (facts = asB()));',
     });
     expect(tokens).toContain('data-[beta]:bg-primary');
@@ -125,6 +136,7 @@ describe('closed local rule helper invocation', () => {
 
   it('captures a scalar after the earlier argument rebinds its owner', async () => {
     const { tokens } = await observe({
+      withRootSurface: true,
       helper: paint
         .replace('def, facts)', 'def, ignored, facts)')
         .replaceAll('facts.ready', 'facts'),
@@ -141,6 +153,7 @@ describe('closed local rule helper invocation', () => {
   ] as const) {
     it(`keeps ${name} captured before a later argument writes the original container`, async () => {
       const { tokens } = await observe({
+        withRootSurface: true,
         helper: paint
           .replace('def, facts)', 'def, facts, ignored)')
           .replaceAll('facts.ready', read),
@@ -153,6 +166,7 @@ describe('closed local rule helper invocation', () => {
 
   it('keeps a passive conditional whose two branches capture the same State', async () => {
     const { tokens } = await observe({
+      withRootSurface: true,
       helper: paint.replaceAll('facts.ready', 'facts'),
       setup: 'const facts = asA(); paint(def, flag ? facts.ready : facts.ready);',
     });
@@ -165,6 +179,7 @@ describe('closed local rule helper invocation', () => {
   ]) {
     it(`preserves source-backed object overwrite order in ${argument}`, async () => {
       const { tokens } = await observe({
+        withRootSurface: true,
         setup: `const facts = asA(); const replacement = asB(); paint(def, ${argument});`,
       });
       expect(tokens).toContain('data-[beta]:bg-primary');
@@ -279,6 +294,7 @@ mutateDefinition(asA.definition);`,
 describe('closed helper namespace producer lifetime', () => {
   it('keeps a source-backed namespace member without namespace escape', async () => {
     const { tokens } = await observe({
+      withRootSurface: true,
       declarations: "import * as factsNamespace from './producer';",
       setup: 'paint(def, factsNamespace.asA());',
     });
@@ -322,6 +338,7 @@ describe('closed helper namespace member resolution boundaries', () => {
 describe('closed helper dynamic namespace producer lifetime', () => {
   it('keeps a type-only import query inert', async () => {
     const { tokens } = await observe({
+      withRootSurface: true,
       declarations: "type FactsNamespace = typeof import('./producer');",
     });
     expect(tokens).toContain('data-[alpha]:bg-primary');
