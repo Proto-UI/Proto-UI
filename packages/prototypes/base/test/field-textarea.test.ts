@@ -20,6 +20,20 @@ import labelRoot from '../src/label';
 let handle: ReturnType<typeof asFieldTextarea>;
 const consumer = definePrototype({
   name: 'test-field-textarea-consumer',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   modules: asFieldTextarea.modules,
   setup() {
     handle = asFieldTextarea();
