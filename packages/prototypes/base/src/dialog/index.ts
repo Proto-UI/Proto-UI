@@ -91,3 +91,5 @@ export const asDialogClose = asDialogCloseProto as unknown as AsHookCaller<
 export const dialogClose = dialogCloseProto as Prototype<DialogCloseProps, DialogCloseExposes>;
 
 export default dialogRoot;
+
+export { setupDialogCloseCommand } from './command';

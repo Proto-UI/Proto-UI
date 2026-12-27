@@ -10,6 +10,7 @@ import {
   type Focusable,
   type PressCommitFacts,
   type StateHandle,
+  type ReadHandle,
 } from '@proto.ui/core/authoring';
 
 // P-BASE-DIALOG-ANATOMY
@@ -173,4 +174,21 @@ export function setupDialogCommand(def: Definition, role: 'trigger' | 'close'): 
     })
   );
   return { disabled, hovered, pressed, focused, focusVisible };
+}
+
+/** Compose dismissal onto an already-authored control. This unit creates no
+ * second control policy, props, role, focus stop or physical surface. */
+export function setupDialogCloseCommand(def: Definition, disabled: ReadHandle<boolean>): void {
+  def.anatomy.claim(DIALOG_FAMILY, { role: 'close' });
+  const context = def.context.consumeOptional(DIALOG_CONTEXT);
+  def.event.on(
+    'press.commit',
+    def.action<[PressCommitFacts], void>('dismissDialog', (run, event) => {
+      const owner = run.get(context);
+      if (run.get(disabled) || owner.kind === 'none' || owner.value.disabled) return;
+      const roots = run.anatomy.order.partsOf(DIALOG_FAMILY, 'root');
+      if (roots.length)
+        roots.at(0).call('close', 'close.press', event.key === '' ? 'pointer' : 'keyboard');
+    })
+  );
 }
