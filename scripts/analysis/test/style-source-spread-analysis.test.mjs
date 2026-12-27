@@ -9,7 +9,7 @@ import { applyMessage } from '../declarative-agent-ui/mapping.mjs';
 
 const slot = `d.feedback.material.declare({version:2, shape:{kind:'rounded-rect',geometry:'style'},source:{kind:'in-app-backdrop'},fallback:{fill:'style',foreground:'style'}}); d.feedback.material.use({intent:'liquid-glass'});`;
 const proto = (name, body) =>
-  `import {definePrototype,tw} from '@proto.ui/core'; export default definePrototype({name:'${name}',setup(d){${body}}});`;
+  `import {definePrototype,tw} from '@proto.ui/core'; export default definePrototype({name:'${name}',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(d){${body}}});`;
 
 function withFixture(files, fn) {
   const dir = mkdtempSync(resolve(tmpdir(), 'wave10-analysis-'));
