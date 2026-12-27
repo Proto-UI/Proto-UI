@@ -81,7 +81,7 @@ function tokenExpression(text: string): string {
   return expressions[0];
 }
 
-async function producedTokens(expression: string, helper = '') {
+async function producedTokens(expression: string, helper = '', positiveStandalone = false) {
   const directory = await realpath(await mkdtemp(path.join(tmpdir(), 'pui-toggle-size-tokens-')));
   try {
     await writeFile(
@@ -98,7 +98,7 @@ async function producedTokens(expression: string, helper = '') {
       import { definePrototype, tw } from '@proto.ui/core';
       import { TOGGLE_SIZE } from ${JSON.stringify(specifier)};
       ${helper}
-      export default definePrototype({ name: 'actual-toggle-size-expression', setup(def) {
+      export default definePrototype({${positiveStandalone ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' } } }," : ''} name: 'actual-toggle-size-expression', setup(def) {
         const style = def.state.enum('profile', 'nova', { options: ${JSON.stringify(profiles)} });
         const resolvedSize = def.state.enum('size', 'default', { options: ['default', 'sm', 'lg'] });
         def.expose.state('profile', style);
@@ -135,7 +135,7 @@ describe('Shadcn ToggleGroup size recipes remain visible to preset collection', 
   });
 
   it('collects every runtime size token under its real profile and size selector', async () => {
-    const tokens = await producedTokens(expression);
+    const tokens = await producedTokens(expression, '', true);
     for (const [profile, size, output] of expected) {
       const prefix = `data-[profile=${profile}]:data-[size=${size}]:`;
       for (const token of output.split(/\s+/)) expect(tokens).toContain(prefix + token);

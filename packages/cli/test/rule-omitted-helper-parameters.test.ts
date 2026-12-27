@@ -22,6 +22,7 @@ describe('actual omitted immutable helper parameters', () => {
       callbackParameter?: string;
       declarations?: string;
       forwarder?: string;
+      positiveStandalone?: boolean;
     } = {}
   ) {
     const directory = await mkdtemp(path.join(tmpdir(), 'pui-omitted-rule-parameter-'));
@@ -45,7 +46,7 @@ describe('actual omitted immutable helper parameters', () => {
           return { stateHandles: { checked, pressed } };
         } });`,
       'entry.proto.ts': `import { definePrototype } from '@proto.ui/core'; import { asChecked } from './state'; import { paint${options.forwarder ? ', forward' : ''} } from './paint';
-        export default definePrototype({ name:'omitted-consumer', setup(def) {
+        export default definePrototype({${options.positiveStandalone ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' } } }," : ''} name:'omitted-consumer', setup(def) {
           const state=asChecked().stateHandles;
           ${options.caller ?? (options.forwarder ? 'forward(def, state);' : 'paint(def, state);')}
         } });`,
@@ -66,13 +67,16 @@ describe('actual omitted immutable helper parameters', () => {
     ],
     ['unreached helper branch', 'optional ? unknownCondition(w) : w.state(state.checked).eq(true)'],
   ])('uses only the reached %s for a genuinely omitted value', async (_label, condition) => {
-    const { tokens } = await fixture({ condition });
+    const { tokens } = await fixture({ condition, positiveStandalone: true });
     expect(tokens).toContain('data-[checked]:bg-lime-500');
     expect(tokens.some((token) => token.includes('pressed'))).toBe(false);
   });
 
   it('selects the false branch for an actual captured false primitive without treating it as omitted', async () => {
-    const { tokens } = await fixture({ caller: 'paint(def, state, false);' });
+    const { tokens } = await fixture({
+      caller: 'paint(def, state, false);',
+      positiveStandalone: true,
+    });
     expect(tokens).toContain('data-[checked]:bg-lime-500');
     expect(tokens.some((token) => token.includes('pressed'))).toBe(false);
   });
@@ -96,6 +100,7 @@ describe('actual omitted immutable helper parameters', () => {
   it('transports an immutable captured omission through a call without spread', async () => {
     const { tokens } = await fixture({
       forwarder: 'export function forward(def, state, optional) { paint(def, state, optional); }',
+      positiveStandalone: true,
     });
     expect(tokens).toContain('data-[checked]:bg-lime-500');
     expect(tokens.some((token) => token.includes('pressed'))).toBe(false);
