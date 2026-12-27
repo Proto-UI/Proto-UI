@@ -143,3 +143,27 @@ describe('runtime Root Surface resolution', () => {
     ).toThrow(/cannot declare an explicit/);
   });
 });
+
+describe('declared custom-element carriers', () => {
+  it('requires an explicit DOM layout instead of guessing an unknown tag default', () => {
+    for (const target of targets) {
+      const resolution = { kind: 'declared', tag: 'probe-material' } as const;
+      expect(
+        resolveRuntimeRootSurface(
+          {
+            rootSurface: {
+              resolution,
+              layout: { kind: 'explicit', targets: { [target]: 'block' } },
+            },
+          },
+          target
+        )
+      ).toMatchObject({ tag: 'probe-material', display: 'block', customElementIsSurface: false });
+      for (const layout of [{ kind: 'neutral' }, { kind: 'explicit', targets: {} }] as const) {
+        expect(() =>
+          resolveRuntimeRootSurface({ rootSurface: { resolution, layout } }, target)
+        ).toThrow(/no faithful DOM mapping/);
+      }
+    }
+  });
+});

@@ -80,7 +80,17 @@ export function resolveRuntimeRootSurface(
     layout.kind === 'neutral'
       ? 'contents'
       : (layout.targets[target] ?? (resolution.kind === 'declared' ? TAG_LAYOUT[tag] : undefined));
-  if (!display || (!customElementIsSurface && !Object.hasOwn(TAG_LAYOUT, tag)))
+  // A declared custom element has no implicit profile display. An authored DOM
+  // mapping supplies that layout while the browser preserves its element lifecycle.
+  const explicitCustomElement =
+    resolution.kind === 'declared' &&
+    tag.includes('-') &&
+    layout.kind === 'explicit' &&
+    layout.targets[target] !== undefined;
+  if (
+    !display ||
+    (!customElementIsSurface && !Object.hasOwn(TAG_LAYOUT, tag) && !explicitCustomElement)
+  )
     throw new TypeError(`[RootSurface] ${target}: no faithful DOM mapping for ${tag}.`);
   if (
     layout.kind === 'explicit' &&
