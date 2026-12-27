@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   definePrototype,
   asAccessible,
@@ -11,6 +11,7 @@ import type { ExposeStatePort, ExposeStateExternalHandle } from '@proto.ui/modul
 import type { ExposeStateWebPort } from '@proto.ui/module-expose-state-web';
 import { renderProtoShadowSplitStyleArtifact } from '../../../cli/src/services/proto-style-css';
 import { AdaptToWebComponent, setElementProps } from '../src';
+import { isWebComponentPortaled } from '../src/portal-mount';
 
 const split = {
   mode: 'open',
@@ -414,6 +415,144 @@ it('keeps an explicit host alive when a slotted caller fails its own initial set
   } finally {
     window.removeEventListener('error', onError);
     host.remove();
+    await flush();
+  }
+});
+
+it('retains one declared split Root capability owner through overlay portal relocation', async () => {
+  const tokens = ['p-2', 'translate-y-px'];
+  const listeners = new Set<() => void>();
+  let setups = 0;
+  let presses = 0;
+  const proto = definePrototype({
+    name: 'split-root-portal',
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'section' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
+    setup(def) {
+      setups++;
+      const props = def.props.define({ portal: { type: 'boolean', default: false } });
+      def.view.overlay({ open: true, portal: props.portal });
+      const a11y = asAccessible();
+      a11y.role('dialog');
+      a11y.name('Portaled Root');
+      const focus = asFocusable();
+      def.expose.method('focusSelf', focus.focusSelf);
+      asTrigger();
+      def.rule({ when: () => true, style: tw('p-2 translate-y-px') });
+      def.event.on(
+        'press.commit',
+        def.action('press', () => {
+          presses++;
+        })
+      );
+      return (r) => r.slot();
+    },
+  });
+  const Element = AdaptToWebComponent(proto, {
+    registerAs: `split-root-portal-${++seq}`,
+    shadow: {
+      ...split,
+      styleArtifact: renderProtoShadowSplitStyleArtifact(tokens),
+      colorSchemeSource: {
+        get: () => 'light',
+        subscribe(listener) {
+          listeners.add(listener);
+          return () => {
+            listeners.delete(listener);
+          };
+        },
+      },
+    },
+  });
+  const origin = document.createElement('article');
+  const host = new Element();
+  const caller = document.createElement('b');
+  caller.textContent = 'caller';
+  const after = document.createElement('span');
+  host.append(caller);
+  origin.append(host, after);
+  document.body.append(origin);
+  try {
+    await flush();
+    const shadow = host.shadowRoot!;
+    const carrier = shadow.querySelector<HTMLElement>('[part="surface"]')!;
+    const artifact = shadow.querySelector('style[data-pui-shadow-stylesheet]');
+    const layout = shadow.querySelector('style[data-pui-root-layout-rule]');
+    expect(artifact).not.toBeNull();
+    expect(layout).not.toBeNull();
+    expect(artifact).not.toBe(layout);
+    expect(listeners.size).toBe(1);
+    // Authoring discovery also visits setup; relocation must not create another owner.
+    const mountedSetups = setups;
+    const assertOwner = async (portal: boolean) => {
+      await vi.waitFor(() => {
+        expect(host.parentNode).toBe(portal ? document.body : origin);
+        expect(host.hasAttribute('data-pui-portal-preparing')).toBe(false);
+        expect(host.hasAttribute('data-pui-view-revealing')).toBe(false);
+      });
+      expect(isWebComponentPortaled(host)).toBe(portal);
+      expect(setups).toBe(mountedSetups);
+      expect(shadow.querySelectorAll('[part~="surface"]')).toHaveLength(1);
+      expect(shadow.querySelector('[part~="surface"]')).toBe(carrier);
+      expect(carrier.parentNode).toBe(shadow);
+      expect(carrier.localName).toBe('section');
+      expect(carrier.getAttribute('data-pui-root-layout')).toBe('block');
+      expect(carrier.getAttribute('role')).toBe('dialog');
+      expect(carrier.getAttribute('aria-label')).toBe('Portaled Root');
+      expect(carrier.tabIndex).toBe(0);
+      expect(carrier.getAttribute('data-pui-style')).toBe('p-2');
+      expect(host.hasAttribute('part')).toBe(false);
+      expect(host.hasAttribute('role')).toBe(false);
+      expect(host.hasAttribute('aria-label')).toBe(false);
+      expect(host.hasAttribute('tabindex')).toBe(false);
+      expect(host.hasAttribute('data-pui-style')).toBe(false);
+      // The shell keeps governed whole-Root geometry projection, not paint ownership.
+      expect(host.getAttribute('data-pui-split-root-style')?.split(' ')).toEqual(tokens);
+      expect(shadow.querySelectorAll('style')).toHaveLength(2);
+      expect(shadow.querySelector('style[data-pui-shadow-stylesheet]')).toBe(artifact);
+      expect(shadow.querySelector('style[data-pui-root-layout-rule]')).toBe(layout);
+      expect(carrier.querySelector('slot')!.assignedNodes()).toEqual([caller]);
+      expect(caller.parentNode).toBe(host);
+      (host.getExposes() as { focusSelf(): void }).focusSelf();
+      await flush();
+      expect(shadow.activeElement).toBe(carrier);
+      const before = presses;
+      host.click();
+      await flush();
+      expect(presses).toBe(before);
+      carrier.click();
+      await flush();
+      expect(presses).toBe(before + 1);
+    };
+    await assertOwner(false);
+    for (const portal of [true, false]) {
+      setElementProps(host, { portal });
+      await flush();
+      await assertOwner(portal);
+    }
+    expect([...origin.children]).toEqual([host, after]);
+    // Terminal removal while portaled must not restore or revive the retired owner.
+    setElementProps(host, { portal: true });
+    await flush();
+    await assertOwner(true);
+    host.remove();
+    await flush();
+    expect(isWebComponentPortaled(host)).toBe(false);
+    expect(host.parentNode).toBeNull();
+    expect([...origin.childNodes]).toEqual([after]);
+    expect(shadow.childNodes).toHaveLength(0);
+    expect(shadow.querySelectorAll('style')).toHaveLength(0);
+    expect(carrier.isConnected).toBe(false);
+    expect(listeners.size).toBe(0);
+    const before = presses;
+    carrier.click();
+    await flush();
+    expect(presses).toBe(before);
+  } finally {
+    host.remove();
+    origin.remove();
     await flush();
   }
 });
