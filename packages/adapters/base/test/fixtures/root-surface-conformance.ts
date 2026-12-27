@@ -209,6 +209,47 @@ export function rootSurfaceConformance(
       await view.dispose();
     }
   });
+  it('declared table and caption preserve native carriers and separate semantic ownership', async () => {
+    const caption = definePrototype({
+      name: 'declared-caption',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'caption' },
+        layout: { kind: 'explicit', targets: {} },
+      },
+      setup() {
+        const a11y = asAccessible();
+        a11y.role('caption');
+        return (r) => r.el('span', {}, ['Table title']);
+      },
+    });
+    const table = definePrototype({
+      name: 'declared-table',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'table' },
+        layout: { kind: 'explicit', targets: {} },
+      },
+      setup() {
+        const a11y = asAccessible();
+        a11y.role('table');
+        return (r) => r.child(caption, { key: 'caption', props: {} });
+      },
+    });
+    const view = await mount(table, {}, {});
+    try {
+      await view.flush();
+      const root = carrier(view, table.rootSurface!);
+      expect(root.localName).toBe('table');
+      expect(root.getAttribute('role')).toBe('table');
+      const child = root.querySelector('caption')!;
+      expect(child.getAttribute('role')).toBe('caption');
+      expect(child.textContent).toBe('Table title');
+      expect(child.querySelector('span')?.getAttribute('role')).toBeNull();
+      expect(root.querySelectorAll('caption')).toHaveLength(1);
+      if (target === 'web-components') expect(view.root().hasAttribute('role')).toBe(false);
+    } finally {
+      await view.dispose();
+    }
+  });
   it('explicit parent and child triggers do not merge root ownership', async () => {
     const surface: RootSurfaceContract = { resolution: { kind: 'host' }, layout: explicitLayout };
     const child = definePrototype({

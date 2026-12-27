@@ -199,6 +199,35 @@ test('DOM content-model tags are declared carriers; unsupported native parent-de
   }
 });
 
+test('declared table and caption keep faithful DOM layout and have no native fallback', () => {
+  for (const [tag, display] of [
+    ['table', 'table'],
+    ['caption', 'table-caption'],
+  ]) {
+    const ir = compile(
+      source(
+        {
+          resolution: { kind: 'declared', tag },
+          layout: {
+            kind: 'explicit',
+            targets: { react: display, vue3: display, vue2: display, 'web-components': display },
+          },
+        },
+        '',
+        "r.el('span', {}, ['content'])"
+      )
+    );
+    for (const [target, emit] of Object.entries(emitters)) {
+      const text = emit(ir);
+      assert.match(text, new RegExp(`(?:createElement|h)\\("${tag}"`));
+      assert.ok(text.includes(display));
+      typecheckNativeModule(text, target);
+    }
+    for (const emit of Object.values(native))
+      assert.throws(() => emit(ir), /no (faithful native carrier|explicit layout) mapping/);
+  }
+});
+
 test('explicit native carriers admit slots and declared buttons without borrowing template capabilities', () => {
   const plainButton = compile(source({ resolution: { kind: 'declared', tag: 'button' }, layout }));
   assert.match(emitGpui(plainButton), /role\(g::Role::Button\)/);

@@ -979,6 +979,8 @@ export type RootSurfaceLayoutToken =
   | 'inline-flex'
   | 'grid'
   | 'inline-grid'
+  | 'table'
+  | 'table-caption'
   | 'table-row'
   | 'table-row-group'
   | 'table-cell'

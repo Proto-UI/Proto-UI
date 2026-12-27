@@ -40,6 +40,45 @@ describe('runtime Root Surface resolution', () => {
         });
       }
   });
+  it('admits faithful table and caption layouts while rejecting neutral carriers', () => {
+    for (const [tag, display] of [
+      ['table', 'table'],
+      ['caption', 'table-caption'],
+    ] as const) {
+      for (const target of targets) {
+        for (const mappings of [{}, { [target]: display }]) {
+          expect(
+            resolveRuntimeRootSurface(
+              {
+                rootSurface: {
+                  resolution: { kind: 'declared', tag },
+                  layout: { kind: 'explicit', targets: mappings },
+                },
+              },
+              target
+            )
+          ).toMatchObject({ tag, display });
+        }
+        expect(() =>
+          resolveRuntimeRootSurface(
+            { rootSurface: { resolution: { kind: 'declared', tag }, layout: { kind: 'neutral' } } },
+            target
+          )
+        ).toThrow(/non-neutral layout/);
+        expect(() =>
+          resolveRuntimeRootSurface(
+            {
+              rootSurface: {
+                resolution: { kind: 'declared', tag },
+                layout: { kind: 'explicit', targets: { [target]: 'contents' } },
+              },
+            },
+            target
+          )
+        ).toThrow(/display: contents/);
+      }
+    }
+  });
   it('fails closed for inconsistent tags, content models, options and missing mappings', () => {
     const rootSurface: RootSurfaceContract = {
       resolution: { kind: 'materialized' },
