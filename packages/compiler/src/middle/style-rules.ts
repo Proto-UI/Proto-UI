@@ -310,18 +310,29 @@ function areDisjointDnf(a: Dnf, b: Dnf): boolean {
   return true;
 }
 
-function needsStyleMerge(entries: readonly RawStyleEntry[]): boolean {
+function needsStyleMerge(
+  entries: readonly RawStyleEntry[],
+  nodes: readonly StylePlanNode[]
+): boolean {
   if (entries.length < 2) return false;
-  const byGroup = new Map<string, Dnf[]>();
-  for (const { tokens, dnf } of entries) {
+  const only = nodes.length === 1 ? nodes[0] : undefined;
+  if (only?.kind === 'exclusive' && only.branches.length === entries.length)
+    return entries.some((entry) => !entry.tokens);
+  const byGroup = new Map<string, number[]>();
+  const comparedWith: number[] = [];
+  for (const [index, { tokens, dnf }] of entries.entries()) {
     if (!tokens) return true;
     for (const token of tokens) {
       const group = getSemanticGroupKeyV0(token);
       const prior = byGroup.get(group);
-      if (!prior) byGroup.set(group, [dnf]);
+      if (!prior) byGroup.set(group, [index]);
       else {
-        for (const other of prior) if (!areDisjointDnf(other, dnf)) return true;
-        prior.push(dnf);
+        for (const other of prior) {
+          if (comparedWith[other] === index) continue;
+          if (!areDisjointDnf(entries[other]!.dnf, dnf)) return true;
+          comparedWith[other] = index;
+        }
+        prior.push(index);
       }
     }
   }
@@ -698,7 +709,7 @@ export function analyzeBodyStyleRules(
   const hoistedDerived = collectHoistedDerived(nodes);
 
   return {
-    needsMerge: needsStyleMerge(folded),
+    needsMerge: needsStyleMerge(folded, nodes),
     nodes,
     hoistedDerived,
     consumedFns,
