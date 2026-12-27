@@ -1357,7 +1357,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('accepts a direct single-return renderer without writes', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'simple-return', setup(def) {
+      definePrototype({ name: 'simple-return', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         return r => { return r.el('span', { style: tw('p-[10%]') }); };
       }});
     `);
@@ -1368,7 +1368,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('accepts literal arrays and same-renderer nested children without opaque wrappers', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'nested-array', setup(def) {
+      definePrototype({ name: 'nested-array', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         return r => [
           r.el('section', {}, [
             r.el('span', { style: tw('p-[10%]') }),
@@ -1390,7 +1390,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('keeps inner Template styles outside Root recipes alongside owned decoration', async () => {
     const { artifact, documentCss, dir } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'template-with-decoration', setup(def) {
+      definePrototype({ name: 'template-with-decoration', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         def.feedback.style.use(tw('p-2'));
         def.feedback.style.to(target).use(tw('opacity-50'));
@@ -1456,7 +1456,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
       const labelStyle = tw('text-sm');
-      definePrototype({ name: 'template-handle', setup(def) {
+      definePrototype({ name: 'template-handle', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
         def.feedback.style.use(tw('p-2'));
         return r => r.el('span', { style: labelStyle }, 'Label');
       }});
