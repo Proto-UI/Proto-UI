@@ -135,6 +135,7 @@ it('controlled mode changes are explicit while empty spellings do not create the
 });
 const composedValue = definePrototype({
   name: 'test-slider-values-default-layer',
+  rootSurface: sliderValuesRoot.rootSurface!,
   setup(def) {
     asSliderValuesRoot();
     def.props.setDefaults({ value: 50 });
@@ -143,6 +144,7 @@ const composedValue = definePrototype({
 });
 const composedDefault = definePrototype({
   name: 'test-slider-values-default-value-layer',
+  rootSurface: sliderValuesRoot.rootSurface!,
   setup(def) {
     asSliderValuesRoot();
     def.props.setDefaults({ defaultValue: 50 });

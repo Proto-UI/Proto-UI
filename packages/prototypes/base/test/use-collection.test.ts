@@ -103,6 +103,7 @@ describe('prototypes/base: asCollection', () => {
 
     const Root = definePrototype({
       name: 'x-collection-root',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         const collection = asCollection();
         collection.configure({ family, rootRole: 'root' });
@@ -112,6 +113,7 @@ describe('prototypes/base: asCollection', () => {
 
     const Item = definePrototype<{ id?: string }>({
       name: 'x-collection-item',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.props.define({
           id: { type: 'string', empty: 'fallback' },
@@ -215,6 +217,7 @@ describe('prototypes/base: asCollection', () => {
 
     const Root = definePrototype({
       name: 'x-collection-root-live-method',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         useCollection({ family, rootRole: 'root' });
         return (r) => r.el('div', r.slot());
@@ -223,6 +226,7 @@ describe('prototypes/base: asCollection', () => {
 
     const Item = definePrototype<{ id?: string }>({
       name: 'x-collection-item-live-method',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.props.define({
           id: { type: 'string', empty: 'fallback' },

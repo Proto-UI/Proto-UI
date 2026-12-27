@@ -173,6 +173,20 @@ describe('Field policy termination boundaries', () => {
       setElementProps(root, props);
       const proto = definePrototype({
         name: `field-interruption-generic-${++sequence}`,
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         setup() {
           asFieldControl();
         },

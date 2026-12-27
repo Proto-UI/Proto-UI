@@ -168,14 +168,15 @@ describe('Base Command accessible grouping (P-BASE-COMMAND-GROUPING)', () => {
   });
 
   it('exports equivalent asCommandGroup, asCommandLabel, and asCommandSeparator hooks', async () => {
-    for (const [name, hook] of [
-      ['group', asCommandGroup],
-      ['label', asCommandLabel],
-      ['separator', asCommandSeparator],
+    for (const [name, hook, prototype] of [
+      ['group', asCommandGroup, commandGroup],
+      ['label', asCommandLabel, commandLabel],
+      ['separator', asCommandSeparator, commandSeparator],
     ] as const) {
       adapt(
         definePrototype({
           name: `test-cmd-hook-${name}`,
+          rootSurface: prototype.rootSurface!,
           setup() {
             return hook().render;
           },

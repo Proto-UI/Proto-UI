@@ -156,14 +156,15 @@ const bindingCaptures: Record<
   | ReturnType<typeof baseNumber.asNumberFieldControl>
   | ReturnType<typeof baseOtp.asInputOtpControl>
 > = {};
-for (const [key, hook] of [
-  ['slider', baseSlider.asSliderFieldThumb],
-  ['number-field', baseNumber.asNumberFieldControl],
-  ['input-otp', baseOtp.asInputOtpControl],
+for (const [key, hook, prototype] of [
+  ['slider', baseSlider.asSliderFieldThumb, baseSlider.sliderFieldThumb],
+  ['number-field', baseNumber.asNumberFieldControl, baseNumber.numberFieldControl],
+  ['input-otp', baseOtp.asInputOtpControl, baseOtp.inputOtpControl],
 ] as const) {
   AdaptToWebComponent(
     definePrototype({
       name: `test-${key}-public-binding`,
+      rootSurface: prototype.rootSurface!,
       modules: hook.modules,
       setup() {
         const handle = hook();

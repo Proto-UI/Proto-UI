@@ -112,6 +112,7 @@ it('keeps independently created Combobox families isolated and their leaf hooks 
   expect(other.triggerHook).not.toBe(family.triggerHook);
   const trigger = definePrototype({
     name: 'custom-picker-opener',
+    rootSurface: family.trigger.rootSurface!,
     setup: () => family.triggerHook().render,
   });
   for (const proto of [family.root, family.input, family.content, family.empty, trigger])
@@ -215,17 +216,18 @@ describe('Base Combobox accessible grouping (P-BASE-COMBOBOX-GROUPING)', () => {
   });
 
   it('exports equivalent asComboboxGroup, asComboboxLabel, asComboboxSeparator, and chip asHooks', async () => {
-    for (const [name, hook] of [
-      ['group', asComboboxGroup],
-      ['label', asComboboxLabel],
-      ['separator', asComboboxSeparator],
-      ['chips', asComboboxChips],
-      ['chip', asComboboxChip],
-      ['chip-remove', asComboboxChipRemove],
+    for (const [name, hook, prototype] of [
+      ['group', asComboboxGroup, comboboxGroup],
+      ['label', asComboboxLabel, comboboxLabel],
+      ['separator', asComboboxSeparator, comboboxSeparator],
+      ['chips', asComboboxChips, comboboxChips],
+      ['chip', asComboboxChip, comboboxChip],
+      ['chip-remove', asComboboxChipRemove, comboboxChipRemove],
     ] as const) {
       adapt(
         definePrototype({
           name: `test-cb-hook-${name}`,
+          rootSurface: prototype.rootSurface!,
           setup() {
             return hook().render;
           },

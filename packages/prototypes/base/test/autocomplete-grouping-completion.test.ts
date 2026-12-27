@@ -279,14 +279,15 @@ describe('Base Autocomplete grouping (P-BASE-AUTOCOMPLETE-GROUPING)', () => {
   });
 
   it('exports equivalent asAutocompleteGroup, asAutocompleteLabel, and asAutocompleteSeparator hooks', async () => {
-    for (const [name, hook] of [
-      ['group', asAutocompleteGroup],
-      ['label', asAutocompleteLabel],
-      ['separator', asAutocompleteSeparator],
+    for (const [name, hook, prototype] of [
+      ['group', asAutocompleteGroup, autocomplete.autocompleteGroup],
+      ['label', asAutocompleteLabel, autocomplete.autocompleteLabel],
+      ['separator', asAutocompleteSeparator, autocomplete.autocompleteSeparator],
     ] as const) {
       adapt(
         definePrototype({
           name: `test-ac-hook-${name}`,
+          rootSurface: prototype.rootSurface!,
           setup() {
             hook();
             if (name === 'separator') return () => null;
@@ -572,6 +573,7 @@ describe('Base Autocomplete completion targets (P-BASE-AUTOCOMPLETE-COMPLETION-T
     adapt(
       definePrototype({
         name: 'test-ac-hook-textarea',
+        rootSurface: autocomplete.autocompleteTextarea.rootSurface!,
         modules: asAutocompleteTextarea.modules,
         setup() {
           asAutocompleteTextarea();

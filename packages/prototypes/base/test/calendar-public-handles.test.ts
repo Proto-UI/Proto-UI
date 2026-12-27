@@ -3,36 +3,48 @@ import { definePrototype, type DefHandle } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
   asCalendarRoot,
+  calendarRoot,
   asCalendarDay,
+  calendarDay,
   asCalendarPrevious,
+  calendarPrevious,
   asCalendarCaption,
+  calendarCaption,
   asCalendarWeekday,
+  calendarWeekday,
   asCalendarHeading,
+  calendarHeading,
   asCalendarRow,
+  calendarRow,
 } from '../src/calendar';
 import {
   asDatePickerRoot,
+  datePickerRoot,
   asDatePickerDay,
+  datePickerDay,
   asDatePickerContent,
+  datePickerContent,
   asDatePickerValue,
+  datePickerValue,
 } from '../src/date-picker';
 const hooks = {
-  calendarRoot: asCalendarRoot,
-  calendarDay: asCalendarDay,
-  calendarPrevious: asCalendarPrevious,
-  calendarCaption: asCalendarCaption,
-  calendarWeekday: asCalendarWeekday,
-  calendarHeading: asCalendarHeading,
-  calendarRow: asCalendarRow,
-  datePickerRoot: asDatePickerRoot,
-  datePickerDay: asDatePickerDay,
-  datePickerContent: asDatePickerContent,
-  datePickerValue: asDatePickerValue,
+  calendarRoot: [asCalendarRoot, calendarRoot] as const,
+  calendarDay: [asCalendarDay, calendarDay] as const,
+  calendarPrevious: [asCalendarPrevious, calendarPrevious] as const,
+  calendarCaption: [asCalendarCaption, calendarCaption] as const,
+  calendarWeekday: [asCalendarWeekday, calendarWeekday] as const,
+  calendarHeading: [asCalendarHeading, calendarHeading] as const,
+  calendarRow: [asCalendarRow, calendarRow] as const,
+  datePickerRoot: [asDatePickerRoot, datePickerRoot] as const,
+  datePickerDay: [asDatePickerDay, datePickerDay] as const,
+  datePickerContent: [asDatePickerContent, datePickerContent] as const,
+  datePickerValue: [asDatePickerValue, datePickerValue] as const,
 };
-for (const [name, hook] of Object.entries(hooks))
+for (const [name, [hook, prototype]] of Object.entries(hooks))
   AdaptToWebComponent(
     definePrototype({
       name: `capture-${name.toLowerCase()}`,
+      rootSurface: prototype.rootSurface!,
       setup(def: DefHandle<any, any>) {
         const captured = hook();
         def.expose.method('readCapture', () => captured);

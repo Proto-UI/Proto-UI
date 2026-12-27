@@ -19,6 +19,20 @@ afterEach(async () => {
 
 const hookConsumer = definePrototype({
   name: 'select-legacy-hook-consumer',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup() {
     return asSelectItem().render;
   },
