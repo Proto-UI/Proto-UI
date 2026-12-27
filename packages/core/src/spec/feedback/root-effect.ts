@@ -40,9 +40,20 @@ export function resolveRootStyleEntry(token: string, origin: RootStyleOrigin): R
   return Object.freeze({ ...resolution, authorToken: token, origin });
 }
 
+const rootStyleEffects = new WeakSet<object>();
+export function isRootStyleEffect(handle: StyleHandle): handle is RootStyleEffect {
+  return rootStyleEffects.has(handle);
+}
+
 export function createRootStyleEffect(entries: readonly RootStyleEntry[]): RootStyleEffect {
   const snapshot = Object.freeze(entries.map((entry) => Object.freeze({ ...entry })));
-  return { kind: 'tw', tokens: snapshot.map((entry) => entry.token), entries: snapshot };
+  const effect: RootStyleEffect = {
+    kind: 'tw',
+    tokens: snapshot.map((entry) => entry.token),
+    entries: snapshot,
+  };
+  rootStyleEffects.add(effect);
+  return effect;
 }
 
 /** Read internal effects while accepting legacy token-only effects for collapsed consumers. */

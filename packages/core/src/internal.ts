@@ -1,3 +1,4 @@
+export * from './authoring-rule-projection.ts';
 import type { AsHookRuntime, AsHookTraceEntry } from './prototype';
 import type { DefHandle } from './handles';
 

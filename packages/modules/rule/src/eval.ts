@@ -1,5 +1,17 @@
+import {
+  createRootStyleEffect,
+  isRootStyleEffect,
+  readRootStyleEntries,
+  mergeRootStyleEntries,
+  type RootStyleEntry,
+} from '@proto.ui/core/internal';
 import type { RuleIR, RulePlanV0, RuleEvalCtx, WhenExpr, WhenValue } from './types';
-import { mergeTwTokensV0, snapshotMaterialCandidate, type MaterialCandidate } from '@proto.ui/core';
+import {
+  assertTwTokenV0,
+  mergeTwTokensV0,
+  snapshotMaterialCandidate,
+  type MaterialCandidate,
+} from '@proto.ui/core';
 import type { PropsBaseType } from '@proto.ui/types';
 import type { OwnedDecorationTarget, StyleHandle } from '@proto.ui/core';
 
@@ -61,6 +73,8 @@ export function evaluateRulesToPlan<Props extends PropsBaseType>(
   const active = rules.slice().filter((rule) => evalExpr(rule.when, ctx));
 
   const tokens: string[] = [];
+  const rootEntries: RootStyleEntry[] = [];
+  let projected = false;
   const decorations = new Map<OwnedDecorationTarget, StyleHandle[]>();
   const materials: MaterialCandidate[] = [];
   for (const r of active) {
@@ -81,6 +95,10 @@ export function evaluateRulesToPlan<Props extends PropsBaseType>(
           if (!h || h.kind !== 'tw') {
             throw new Error(`[rule] unsupported style handle in v0`);
           }
+          const trusted = isRootStyleEffect(h);
+          if (!trusted) for (const token of h.tokens) assertTwTokenV0(token, 'rule');
+          projected ||= trusted;
+          rootEntries.push(...readRootStyleEntries(h, 'rule'));
           tokens.push(...h.tokens);
         }
       }
@@ -91,6 +109,7 @@ export function evaluateRulesToPlan<Props extends PropsBaseType>(
   return {
     kind: 'style.tokens',
     tokens: merged.tokens,
+    ...(projected ? { rootStyle: createRootStyleEffect(mergeRootStyleEntries(rootEntries)) } : {}),
     ...(decorations.size
       ? { decorations: [...decorations].map(([target, handles]) => ({ target, handles })) }
       : {}),

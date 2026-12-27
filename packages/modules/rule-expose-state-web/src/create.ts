@@ -1,7 +1,7 @@
 import { createModule, defineModule, ModuleBase } from '@proto.ui/module-base';
 import type { ModuleFactoryArgs, ModuleDeps } from '@proto.ui/module-base';
-import type { MountPhase, ProtoPhase } from '@proto.ui/core';
-import { lowerRootStyleTokens, runAllSteps } from '@proto.ui/core/internal';
+import { assertTwTokenV0, type MountPhase, type ProtoPhase } from '@proto.ui/core';
+import { lowerRootStyleTokens, positiveDataVariant, runAllSteps } from '@proto.ui/core/internal';
 import type { WhenExpr, RuleIR, RulePort } from '@proto.ui/module-rule';
 import type { ExposeStateWebPort, ExposeStateWebBinding } from '@proto.ui/module-expose-state-web';
 import type { FeedbackPort } from '@proto.ui/module-feedback';
@@ -158,6 +158,7 @@ class RuleExposeStateWebImpl extends ModuleBase {
   private optimizedIds = new Set<number>();
   private contributionOffs: Array<() => void> = [];
   private disposed = false;
+  private projectionState = '';
 
   constructor(caps: any, deps: ModuleDeps) {
     super(caps);
@@ -166,7 +167,8 @@ class RuleExposeStateWebImpl extends ModuleBase {
     this.feedbackPort = deps.requirePort<FeedbackPort>('feedback');
 
     this.rulePort.registerExtension({
-      transformRules: (rules) => rules.filter((r) => !this.optimizedIds.has((r as any).id)),
+      transformRules: (rules) =>
+        rules.filter((r) => !this.optimizedIds.has(r.id)).map((r) => this.projectAuthoredRule(r)),
     });
   }
 
@@ -203,9 +205,10 @@ class RuleExposeStateWebImpl extends ModuleBase {
 
   protected override onCapsEpoch(_epoch: number): void {
     const previous = new Set(this.optimizedIds);
+    const previousProjection = this.projectionState;
     this.clearOptimization();
     this.tryApply(false);
-    if (!this.sameOptimizedIds(previous)) {
+    if (!this.sameOptimizedIds(previous) || previousProjection !== this.projectionState) {
       this.rulePort.requestStyleReevaluation?.();
     }
   }
@@ -214,11 +217,72 @@ class RuleExposeStateWebImpl extends ModuleBase {
     this.tryApply();
   }
 
+  private authoringProjectionPrefix(rule: RuleIR<any>): string | null {
+    if (!rule.styleProjection) return null;
+    if (rule.intent.ops.some((op) => op.kind !== 'feedback.style.use' || 'target' in op))
+      return null;
+    const tokens = rule.intent.ops.flatMap((op) =>
+      op.kind === 'feedback.style.use' ? op.handles.flatMap((h) => h.tokens) : []
+    );
+    if (this.feedbackPort.shouldRetainStyleRule?.(tokens)) return null;
+    const conditions = extractConditions(rule.styleProjection);
+    const map = this.exposeStateWeb.getExposedStateMap();
+    if (!conditions?.length || !map) return null;
+    const variants: string[] = [];
+    for (const condition of conditions) {
+      if (condition.kind !== 'state' || condition.literal !== true) return null;
+      const binding = map.get(String(condition.stateId));
+      // A shared attribute written by a different State does not prove this
+      // State's truth, even if both names happen to be "pressed" or "disabled".
+      if (
+        binding &&
+        [...map.values()].some(
+          (other) =>
+            other.attr === binding.attr && String(other.stateId) !== String(binding.stateId)
+        )
+      )
+        return null;
+      const variant =
+        binding?.kind === 'bool' && binding.attr ? positiveDataVariant(binding.attr) : null;
+      if (!variant) return null;
+      variants.push(variant);
+    }
+    return canonicalizeLoweredVariants(variants).join(':');
+  }
+
+  private projectAuthoredRule(rule: RuleIR<any>): RuleIR<any> {
+    const prefix = this.authoringProjectionPrefix(rule);
+    if (!prefix || !rule.styleProjection) return rule;
+    for (const op of rule.intent.ops)
+      if (op.kind === 'feedback.style.use')
+        for (const handle of op.handles)
+          for (const token of handle.tokens) assertTwTokenV0(token, 'authoring rule projection');
+
+    // Inert candidates may exist before their selectors match. Once every positive
+    // selector matches, only the full callback predicate can publish the token.
+    return {
+      ...rule,
+      when: { type: 'any', exprs: [rule.when, { type: 'not', expr: rule.styleProjection }] },
+      intent: {
+        kind: 'ops',
+        ops: rule.intent.ops.map((op) =>
+          op.kind === 'feedback.style.use'
+            ? {
+                ...op,
+                handles: op.handles.map((handle) => lowerRootStyleTokens(handle.tokens, prefix)),
+              }
+            : op
+        ),
+      },
+    };
+  }
+
   private collectCandidates(): Candidate[] {
     const ir = this.rulePort.exportIR();
     const out: Candidate[] = [];
 
     for (const r of ir) {
+      if (r.styleProjection) continue;
       if (!isStateMetaDeps(r)) continue;
       const conditions = extractConditions(r.when);
       if (!conditions || conditions.length === 0) continue;
@@ -260,6 +324,15 @@ class RuleExposeStateWebImpl extends ModuleBase {
     // A pure-meta candidate resolves before the map is consulted, so an empty
     // exposed-state map must not short-circuit the pass. State candidates find
     // no binding and are retried on the next attempt.
+    const projectionState = this.rulePort
+      .exportIR()
+      .filter((rule) => rule.styleProjection)
+      .map((rule) => `${rule.id}:${this.authoringProjectionPrefix(rule) ?? ''}`)
+      .join('|');
+    if (projectionState !== this.projectionState) {
+      this.projectionState = projectionState;
+      if (reevaluate) this.rulePort.requestStyleReevaluation?.();
+    }
     const map =
       this.exposeStateWeb.getExposedStateMap() ?? new Map<string, ExposeStateWebBinding>();
     const allowNativeVariant = this.getAllowNativeVariant();

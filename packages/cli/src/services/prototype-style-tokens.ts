@@ -1,3 +1,8 @@
+import {
+  necessaryPositiveReads,
+  positiveDataVariant,
+  createExposeStateWebNameMap,
+} from '@proto.ui/core/internal';
 // Recursive ts.Node AST walking extracted from the legacy CLI so source-token
 // collection is shared by both user commands and generated preset manifests.
 import fs from 'node:fs/promises';
@@ -3098,6 +3103,13 @@ function registerValueBinding(
           ...lookup(element.name.text, scope),
           ...asSemanticValue(semantics[0]),
           alternatives: semantics.slice(1),
+          sourceValues: sourceValueCandidates(destructuredValue).map((value) =>
+            value.kind === 'object'
+              ? (value.members.get(propertyName) ?? { kind: 'unknown', reason: 'missing member' })
+              : value.kind === 'result' && value.stateHandles.has(propertyName)
+                ? { kind: 'state', state: value.stateHandles.get(propertyName)! }
+                : { kind: 'unknown', reason: 'unproved destructured member' }
+          ),
         });
     }
   }
@@ -5638,9 +5650,115 @@ function collectRuleVariantTokens(
   }
 }
 
+function booleanAuthoringState(node: ts.Node, scope: CollectorScope): HookSourceState | null {
+  const target = unwrapTransparent(node);
+  const binding = ts.isIdentifier(target)
+    ? lookup(target.text, scope)
+    : resolveExpression(target, scope);
+  const sources = sourceValueCandidates(binding);
+  return sources.length === 1 && sources[0].kind === 'state' && sources[0].state.boolean
+    ? sources[0].state
+    : null;
+}
+
 function analyzeAuthoringWhenVariants(node: ts.Node, scope: CollectorScope): string[][] {
   const callback = unwrapTransparent(node);
-  if (!ts.isArrowFunction(callback) && !ts.isFunctionExpression(callback)) return [];
+  if (ts.isIdentifier(callback)) {
+    const binding = lookup(callback.text, scope);
+    const helper = binding?.sourceFunction;
+    if (helper && !binding.unknownAlternative)
+      return analyzeAuthoringWhenVariants(helper.node, entryTokenScope(helper.scope, scope));
+    return [];
+  }
+  if (
+    (!ts.isArrowFunction(callback) &&
+      !ts.isFunctionExpression(callback) &&
+      !ts.isFunctionDeclaration(callback)) ||
+    !callback.body
+  )
+    return [];
+  const parameter = callback.parameters[0];
+  if (
+    !parameter ||
+    !ts.isIdentifier(parameter.name) ||
+    parameter.initializer ||
+    parameter.dotDotDotToken
+  )
+    return [];
+  const receiver = parameter.name.text;
+  let body: ts.Node = callback.body;
+  if (ts.isBlock(body)) {
+    if (
+      body.statements.length !== 1 ||
+      !ts.isReturnStatement(body.statements[0]) ||
+      !body.statements[0].expression
+    )
+      return [];
+    body = body.statements[0].expression;
+  }
+  const variants = new Map<string, string>();
+  const evaluate = (node: ts.Node, read: (key: string) => boolean): boolean => {
+    const value = unwrapTransparent(node);
+    if (value.kind === ts.SyntaxKind.TrueKeyword) return true;
+    if (value.kind === ts.SyntaxKind.FalseKeyword) return false;
+    if (ts.isPrefixUnaryExpression(value) && value.operator === ts.SyntaxKind.ExclamationToken)
+      return !evaluate(value.operand, read);
+    if (ts.isBinaryExpression(value)) {
+      switch (value.operatorToken.kind) {
+        case ts.SyntaxKind.AmpersandAmpersandToken:
+          return evaluate(value.left, read) && evaluate(value.right, read);
+        case ts.SyntaxKind.BarBarToken:
+          return evaluate(value.left, read) || evaluate(value.right, read);
+        case ts.SyntaxKind.EqualsEqualsEqualsToken:
+          return evaluate(value.left, read) === evaluate(value.right, read);
+        case ts.SyntaxKind.ExclamationEqualsEqualsToken:
+          return evaluate(value.left, read) !== evaluate(value.right, read);
+      }
+    }
+    if (
+      ts.isCallExpression(value) &&
+      value.arguments.length === 1 &&
+      ts.isPropertyAccessExpression(value.expression) &&
+      value.expression.name.text === 'get'
+    ) {
+      const owner = unwrapTransparent(value.expression.expression);
+      if (ts.isIdentifier(owner) && owner.text === receiver) {
+        const state = booleanAuthoringState(value.arguments[0], scope);
+        if (state) {
+          const key = `${state.declaration.file}:${state.declaration.start}`;
+          const variant = positiveDataVariant(
+            createExposeStateWebNameMap(state.semantic ?? state.declaredName).dataAttr
+          );
+          if (variant) {
+            variants.set(key, variant);
+            return read(key);
+          }
+        }
+      }
+    }
+    throw new Error('Unproved boolean authoring predicate');
+  };
+  const positive = necessaryPositiveReads<string>(
+    (read) => evaluate(body, read),
+    (key) => variants.has(key)
+  );
+  // Retain the previously collected full-chain inventory for existing consumers;
+  // only the shared necessary-positive proof authorizes the new projection.
+  return [
+    ...(positive ? [canonicalizeLoweredVariants(positive.map((key) => variants.get(key)!))] : []),
+    ...analyzeAuthoringFullWhenVariants(node, scope),
+  ];
+}
+
+function analyzeAuthoringFullWhenVariants(node: ts.Node, scope: CollectorScope): string[][] {
+  const callback = unwrapTransparent(node);
+  if (
+    (!ts.isArrowFunction(callback) &&
+      !ts.isFunctionExpression(callback) &&
+      !ts.isFunctionDeclaration(callback)) ||
+    !callback.body
+  )
+    return [];
   const parameter = callback.parameters[0];
   if (
     !parameter ||
@@ -5708,6 +5826,14 @@ function analyzeAuthoringWhenVariants(node: ts.Node, scope: CollectorScope): str
           incomplete = true;
           return;
         }
+        if (
+          (literal.kind === ts.SyntaxKind.TrueKeyword ||
+            literal.kind === ts.SyntaxKind.FalseKeyword) &&
+          !booleanAuthoringState(target, scope)
+        ) {
+          incomplete = true;
+          return;
+        }
         const semantics = resolveStateHandleSemantics(target, scope);
         if (semantics.length === 0) {
           incomplete = true;
@@ -5738,7 +5864,7 @@ function analyzeAuthoringWhenVariants(node: ts.Node, scope: CollectorScope): str
       return;
     }
     const target = readGetTarget(current);
-    if (!target) {
+    if (!target || !booleanAuthoringState(target, scope)) {
       incomplete = true;
       return;
     }

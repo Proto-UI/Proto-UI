@@ -26,12 +26,15 @@ export type RuleIR<Props extends PropsBaseType> = {
 
   deps: RuleDep<Props>[];
   when: WhenExpr<Props>;
+  /** Necessary positive selectors only; the full `when` remains evaluator-owned. */
+  styleProjection?: WhenExpr<Props>;
   intent: RuleIntent<Props>;
 };
 
 export type RulePlanV0 = {
   kind: 'style.tokens';
   tokens: string[];
+  rootStyle?: import('@proto.ui/core').StyleHandle;
   decorations?: readonly DecorationStyleFrame[];
   /** Whole material contributions; absent only for a style-only plan. */
   materials?: readonly MaterialCandidate[];

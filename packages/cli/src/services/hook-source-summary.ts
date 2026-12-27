@@ -17,6 +17,8 @@ export type HookSourceState = {
   declaration: HookSourceRef;
   declaredName: string;
   variant: string | null;
+  /** Proven boolean State domain, not inferred from its public name. */
+  boolean?: true;
   /** Runtime State semantic, when a provider source proves it separately. */
   semantic?: string;
 };
@@ -4934,6 +4936,7 @@ function createHookSourceSummaryContextInternal(
               declaration: proof.declaration,
               declaredName: proof.declaredName,
               variant: proof.declaredName,
+              boolean: true,
               semantic: proof.semantic,
             },
           });
@@ -5030,6 +5033,13 @@ function createHookSourceSummaryContextInternal(
     const setupExpression = setupProperty ? propertyExpression(setupProperty) : undefined;
     const setup = functionFor(setupExpression, producer.module);
     const stateHandles = new Map<string, HookSourceState>();
+    const producerBinding = moduleContext.resolveReference(
+      unwrap(producer.call.expression),
+      producer.module
+    );
+    const authoringCapture =
+      !!producerBinding && isCoreAuthoringImport(producerBinding, 'defineAsHook');
+    const capturedReturns: HookSourceValue[] = [];
     const ambiguousStateHandles = new Set<string>();
     let stateFacadeProofInvalidated = false;
     const recordStateHandle = (state: HookSourceState): void => {
@@ -5119,6 +5129,7 @@ function createHookSourceSummaryContextInternal(
         declaration: proof.declaration,
         declaredName: proof.declaredName,
         variant: proof.declaredName,
+        boolean: true,
         semantic: proof.semantic,
       });
       const privilegedState = (expression: ts.Expression): HookSourceState | undefined => {
@@ -5939,11 +5950,98 @@ function createHookSourceSummaryContextInternal(
               const declaredValue = literalValue(node.arguments[0]);
               const declared = typeof declaredValue === 'string' ? declaredValue : null;
               if (declared !== null) {
+                const options = node.arguments[1] && unwrap(node.arguments[1]);
+                const initializeProperty =
+                  options && ts.isObjectLiteralExpression(options)
+                    ? configProperty(options, 'initialize')
+                    : null;
+                const initialize = initializeProperty
+                  ? functionFor(propertyExpression(initializeProperty), module)
+                  : null;
+                let initial = initialize?.fn.body;
+                if (initial && ts.isBlock(initial))
+                  initial =
+                    initial.statements.length === 1 && ts.isReturnStatement(initial.statements[0])
+                      ? initial.statements[0].expression
+                      : undefined;
+                const initialValue = initial && unwrap(initial);
+                let booleanInitialize =
+                  !!initialValue &&
+                  (initialValue.kind === ts.SyntaxKind.TrueKeyword ||
+                    initialValue.kind === ts.SyntaxKind.FalseKeyword ||
+                    (ts.isPrefixUnaryExpression(initialValue) &&
+                      initialValue.operator === ts.SyntaxKind.ExclamationToken));
+                if (
+                  !booleanInitialize &&
+                  initialValue &&
+                  ts.isCallExpression(initialValue) &&
+                  memberName(initialValue.expression) === 'get' &&
+                  initialValue.arguments.length === 1
+                ) {
+                  const reader = memberOwner(initialValue.expression);
+                  const parameter = initialize?.fn.parameters[0]?.name;
+                  const field = unwrap(initialValue.arguments[0]);
+                  const owner = memberOwner(field);
+                  const fieldName = memberName(field);
+                  const propsBinding =
+                    owner && ts.isIdentifier(unwrap(owner))
+                      ? moduleContext.resolveReference(unwrap(owner), module)
+                      : null;
+                  const declaration = propsBinding?.declaration;
+                  const constructor =
+                    declaration && ts.isVariableDeclaration(declaration) && declaration.initializer
+                      ? unwrap(declaration.initializer)
+                      : null;
+                  const propsFacade =
+                    constructor && ts.isCallExpression(constructor)
+                      ? memberOwner(constructor.expression)
+                      : null;
+                  const definition = propsFacade && memberOwner(propsFacade);
+                  const definitionBinding =
+                    definition && ts.isIdentifier(unwrap(definition))
+                      ? moduleContext.resolveReference(unwrap(definition), module)
+                      : null;
+                  if (
+                    reader &&
+                    parameter &&
+                    ts.isIdentifier(unwrap(reader)) &&
+                    ts.isIdentifier(parameter) &&
+                    unwrap(reader).getText() === parameter.text &&
+                    constructor &&
+                    ts.isCallExpression(constructor) &&
+                    memberName(constructor.expression) === 'define' &&
+                    propsFacade &&
+                    memberName(propsFacade) === 'props' &&
+                    definitionBinding &&
+                    activeBindings.has(symbolKey(definitionBinding)) &&
+                    fieldName !== null
+                  ) {
+                    const schema = constructor.arguments[0] && unwrap(constructor.arguments[0]);
+                    const entry =
+                      schema && ts.isObjectLiteralExpression(schema)
+                        ? configProperty(schema, fieldName)
+                        : null;
+                    const entryValue = entry && propertyExpression(entry);
+                    const type =
+                      entryValue && ts.isObjectLiteralExpression(unwrap(entryValue))
+                        ? configProperty(unwrap(entryValue) as ts.ObjectLiteralExpression, 'type')
+                        : null;
+                    booleanInitialize =
+                      !!type &&
+                      literalString(propertyExpression(type), module, new Map()) === 'boolean';
+                  }
+                }
                 const state = {
                   owner: producer.ref,
                   declaration: sourceRef(node),
                   declaredName: declared,
                   variant: stateMethod,
+                  ...(stateMethod === 'bool' ||
+                  (stateMethod === 'define' &&
+                    (node.typeArguments?.[0]?.kind === ts.SyntaxKind.BooleanKeyword ||
+                      booleanInitialize))
+                    ? { boolean: true as const }
+                    : {}),
                 };
                 recordStateHandle(state);
                 const parent = node.parent;
@@ -6077,8 +6175,69 @@ function createHookSourceSummaryContextInternal(
         if (ts.isNewExpression(node)) {
           for (const argument of node.arguments ?? []) invalidateEscapedProviderArgument(argument);
         }
-        if (ts.isReturnStatement(node) && node.expression)
+        if (ts.isReturnStatement(node) && node.expression) {
+          if (authoringCapture && fn === setup?.fn) {
+            // Only a directly reached return with unchanged bindings proves the
+            // authored capture; a State name alone must not certify a shadow.
+            let stable = node.parent === fn.body;
+            const environment = new Map<string, HookSourceValue>();
+            for (const [name, state] of localStates)
+              environment.set(name, { kind: 'state', state });
+            if (ts.isBlock(fn.body!))
+              for (const statement of fn.body!.statements) {
+                if (statement === node) break;
+                if (!ts.isVariableStatement(statement) || !isConstList(statement.declarationList))
+                  continue;
+                for (const declaration of statement.declarationList.declarations) {
+                  if (
+                    !ts.isIdentifier(declaration.name) ||
+                    !declaration.initializer ||
+                    environment.has(declaration.name.text)
+                  )
+                    continue;
+                  if (hasBindingWrite(declaration.name, module)) continue;
+                  const binding = moduleContext.resolveReference(declaration.name, module);
+                  const proofs = binding && privilegedHandles.get(symbolKey(binding));
+                  if (proofs) {
+                    const members = new Map<string, HookSourceValue>();
+                    for (const [member, proof] of proofs)
+                      if (providerMemberIsValid(proofs, member))
+                        members.set(member, { kind: 'state', state: stateFromProof(proof) });
+                    environment.set(declaration.name.text, { kind: 'object', members });
+                    continue;
+                  }
+                  const initial = unwrap(declaration.initializer);
+                  // Producer calls and aliases carry checked result identity. Arbitrary
+                  // record mutation or local evaluation is not a new source interpreter.
+                  if (
+                    ts.isIdentifier(initial) ||
+                    (ts.isCallExpression(initial) && producerForCall(initial, module.source))
+                  )
+                    environment.set(
+                      declaration.name.text,
+                      evaluate(initial, module.source, environment).value
+                    );
+                }
+              }
+            const check = (part: ts.Node): void => {
+              if (isValueIdentifier(part) && environment.has(part.text)) {
+                const binding = moduleContext.resolveReference(part, module);
+                if (!binding || hasBindingWrite(part, module)) stable = false;
+                const state = localStates.get(part.text);
+                if (state && (!binding || localStateBindings.get(symbolKey(binding)) !== state))
+                  stable = false;
+              }
+              ts.forEachChild(part, check);
+            };
+            check(node.expression);
+            capturedReturns.push(
+              stable
+                ? evaluate(node.expression, module.source, environment).value
+                : UNKNOWN('unproved authored return binding')
+            );
+          }
           invalidateEscapedProviderArgument(node.expression);
+        }
         ts.forEachChild(node, walk);
       };
 
@@ -6186,7 +6345,12 @@ function createHookSourceSummaryContextInternal(
         const value =
           index === 0 && !parameter.dotDotDotToken
             ? result
-            : UNKNOWN('unproved projector argument');
+            : index === 1 && authoringCapture && !parameter.dotDotDotToken
+              ? capturedReturns.reduce(
+                  (left, right) => joinValues(left, right),
+                  capturedReturns[0] ?? UNKNOWN('unproved authored capture')
+                )
+              : UNKNOWN('unproved projector argument');
         bindingsPlain = bindPattern(parameter.name, value, environment) && bindingsPlain;
       }
       const returns: HookSourceResolution[] = [];
@@ -6504,6 +6668,24 @@ function createHookSourceSummaryContextInternal(
         let returned = returns[0].value;
         for (let index = 1; index < returns.length; index++)
           returned = joinValues(returned, returns[index].value);
+        if (authoringCapture && project.fn.parameters.length <= 1 && capturedReturns.length) {
+          const captured = capturedReturns.reduce((left, right) => joinValues(left, right));
+          // Match defineAsHook's one-argument projector compatibility: capture,
+          // setup result, then the explicit public projection, in that order.
+          returned = evaluate(
+            ts.factory.createObjectLiteralExpression([
+              ts.factory.createSpreadAssignment(ts.factory.createIdentifier('capture')),
+              ts.factory.createSpreadAssignment(ts.factory.createIdentifier('setupResult')),
+              ts.factory.createSpreadAssignment(ts.factory.createIdentifier('projection')),
+            ]),
+            project.module.source,
+            new Map([
+              ['capture', result],
+              ['setupResult', captured],
+              ['projection', returned],
+            ])
+          ).value;
+        }
         result.handle = returned;
       }
     }

@@ -3,6 +3,7 @@ import { getSemanticGroupKeyV0 } from './semantic-merge';
 import { assertTwTokenV0, memoizeToken } from './tokens';
 import {
   createRootStyleEffect,
+  isRootStyleEffect,
   mergeRootStyleEntries,
   readRootStyleEntries,
   resolveRootStyleEntry,
@@ -55,8 +56,11 @@ export class FeedbackStyleRecorder {
     const entries: RootStyleEntry[] = [];
     for (const h of handles) {
       assertStyleHandle(h);
-      for (const t of h.tokens)
-        entries.push(origin === 'rule' ? ruleEntry(t) : authorEntry(t, origin));
+      if (origin === 'rule' && isRootStyleEffect(h))
+        entries.push(...readRootStyleEntries(h, origin));
+      else
+        for (const t of h.tokens)
+          entries.push(origin === 'rule' ? ruleEntry(t) : authorEntry(t, origin));
     }
     this.chunks.add(entries);
     return () => {

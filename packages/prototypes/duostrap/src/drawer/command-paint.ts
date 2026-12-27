@@ -31,8 +31,12 @@ export function setupDrawerCommandPaint(def: Definition, command: DrawerCommand)
     style: tw(duostrapButtonInteractiveFill.default),
   });
   def.rule({
+    when: (read) => read.get(disabled),
+    style: tw(duostrapButtonFlatFill.default),
+  });
+  def.rule({
     when: (read) =>
-      read.get(disabled) || (read.get(pressed) && !read.get(hovered) && !read.get(focused)),
+      !read.get(disabled) && read.get(pressed) && !read.get(hovered) && !read.get(focused),
     style: tw(duostrapButtonFlatFill.default),
   });
   def.rule({

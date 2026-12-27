@@ -1,3 +1,4 @@
+import { authoringRuleProjection } from '@proto.ui/core/internal';
 import type { RuleIR, RuleSpec, RuleOp } from './types';
 import { createWhenBuilder } from './when-builder';
 import { createIntentBuilder } from './intent-builder';
@@ -36,6 +37,10 @@ export function compileRule<Props extends PropsBaseType>(
     onStateHandle: opt?.registerStateHandle,
   });
   const when = spec.when(w);
+  const positive = authoringRuleProjection(spec);
+  const styleProjection = positive?.length
+    ? w.all(...positive.map((state) => w.state(state as never).eq(true)))
+    : undefined;
 
   const { builder, exportIntent } = createIntentBuilder<Props>();
   spec.intent(builder);
@@ -48,6 +53,7 @@ export function compileRule<Props extends PropsBaseType>(
     note: spec.note,
     deps: getDeps(),
     when,
+    ...(styleProjection ? { styleProjection } : {}),
     intent: { kind: 'ops', ops },
   };
 }

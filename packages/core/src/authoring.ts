@@ -1,3 +1,8 @@
+import {
+  necessaryPositiveReads,
+  hasClosedBooleanReadSyntax,
+  attachAuthoringRuleProjection,
+} from './authoring-rule-projection.ts';
 import type {
   ContextKey as HostKey,
   JsonObject,
@@ -2635,10 +2640,26 @@ function createAuthoringOwner(
           }
         } else if (def.state?.bool && def.rule) {
           const active = def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
-          def.rule({
+          const rule: Parameters<typeof def.rule>[0] = {
             when: (w) => w.state(active).eq(true),
             intent: (i) => i.feedback.style.use(copied),
-          });
+          };
+          const coreState = (key: object) => coreFocusStates.get(key) ?? bridgedStates.get(key);
+          const positive = hasClosedBooleanReadSyntax(spec.when)
+            ? necessaryPositiveReads<object>(
+                (get) => spec.when({ get: get as ReadContext['get'] }),
+                (key) => {
+                  if (!initializers.has(key) && !coreFocusStates.has(key)) return false;
+                  const state = coreState(key) as { __stateKind?: string } | undefined;
+                  const value = inferDefaultValue(key);
+                  return (
+                    state?.__stateKind === 'bool' && value.known && typeof value.value === 'boolean'
+                  );
+                }
+              )
+            : null;
+          if (positive) attachAuthoringRuleProjection(rule, positive.map(coreState));
+          def.rule(rule);
           addSync(
             (read) => Boolean(spec.when(read)),
             (matched) => {
@@ -2904,6 +2925,7 @@ function createAuthoringOwner(
           const coreState = createCoreState(name, handle);
           if (coreState) {
             def.expose.state(name, coreState as never);
+            bridgedStates.set(handle, coreState);
             linkBridgedState(handle, coreState, initializers.has(handle));
             return;
           }

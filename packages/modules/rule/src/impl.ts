@@ -284,7 +284,7 @@ export class RuleModuleImpl<Props extends PropsBaseType> {
     if (feedbackPort.replaceVisualRuntime) {
       next = feedbackPort.replaceVisualRuntime(
         this.unUseRuleStyle,
-        tokens.length ? [{ kind: 'tw', tokens }] : [],
+        tokens.length ? [plan?.rootStyle ?? { kind: 'tw', tokens }] : [],
         materials,
         decorations
       );
@@ -292,7 +292,7 @@ export class RuleModuleImpl<Props extends PropsBaseType> {
       if (materials.length) throw new Error('Feedback port cannot consume material intent');
       next = feedbackPort.replaceStyleRuntime(
         this.unUseRuleStyle,
-        ...(tokens.length ? [{ kind: 'tw' as const, tokens }] : [])
+        ...(tokens.length ? [plan?.rootStyle ?? { kind: 'tw' as const, tokens }] : [])
       );
     }
     if (!this.driverActive || this.disposed) {
