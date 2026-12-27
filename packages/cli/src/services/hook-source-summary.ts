@@ -2662,12 +2662,49 @@ function createHookSourceSummaryContextInternal(
           (ts.isIdentifier(value) && functionFor(value, candidate) !== null)
         );
       };
-      const factoryConfig = (config: ts.ObjectLiteralExpression): boolean => {
+      const closedRootSurface = (node: ts.Node): boolean => {
+        const value = unwrap(node);
+        if (
+          ts.isStringLiteralLike(value) ||
+          ts.isNumericLiteral(value) ||
+          ts.isBigIntLiteral(value) ||
+          value.kind === ts.SyntaxKind.TrueKeyword ||
+          value.kind === ts.SyntaxKind.FalseKeyword ||
+          value.kind === ts.SyntaxKind.NullKeyword
+        )
+          return true;
+        if (ts.isArrayLiteralExpression(value))
+          return value.elements.every(
+            (element) => !ts.isSpreadElement(element) && closedRootSurface(element)
+          );
+        if (!ts.isObjectLiteralExpression(value)) return false;
+        const keys = new Set<string>();
+        return value.properties.every((property) => {
+          if (!ts.isPropertyAssignment(property)) return false;
+          const key = ordinaryKey(property.name);
+          if (!key || keys.has(key)) return false;
+          keys.add(key);
+          return closedRootSurface(property.initializer);
+        });
+      };
+      const factoryConfig = (
+        config: ts.ObjectLiteralExpression,
+        kind: 'asHook' | 'prototype' | 'hook'
+      ): boolean => {
         const keys = new Set<string>();
         for (const property of config.properties) {
           if (ts.isSpreadAssignment(property)) return false;
           const key = ordinaryKey(property.name);
-          if (!key || keys.has(key) || !['name', 'setup', 'projectHandle'].includes(key))
+          if (
+            !key ||
+            keys.has(key) ||
+            !(
+              key === 'name' ||
+              key === 'setup' ||
+              key === 'projectHandle' ||
+              (kind === 'prototype' && key === 'rootSurface')
+            )
+          )
             return false;
           keys.add(key);
           if (key === 'name') {
@@ -2675,6 +2712,9 @@ function createHookSourceSummaryContextInternal(
               !ts.isPropertyAssignment(property) ||
               typeof registrationLiteral(property.initializer) !== 'string'
             )
+              return false;
+          } else if (key === 'rootSurface') {
+            if (!ts.isPropertyAssignment(property) || !closedRootSurface(property.initializer))
               return false;
           } else if (
             (!ts.isMethodDeclaration(property) && !ts.isPropertyAssignment(property)) ||
@@ -2708,19 +2748,18 @@ function createHookSourceSummaryContextInternal(
             return ts.isPropertyAssignment(property) && creationValue(property.initializer);
           });
         }
-        if (
-          !ts.isCallExpression(value) ||
-          value.questionDotToken ||
-          value.arguments.length !== 1 ||
-          !(
-            moduleContext.isDefineAsHookReference(value.expression, candidate) ||
-            moduleContext.isDefinePrototypeReference(value.expression, candidate) ||
-            moduleContext.isDefineHookReference(value.expression, candidate)
-          )
-        )
+        if (!ts.isCallExpression(value) || value.questionDotToken || value.arguments.length !== 1)
           return false;
+        const kind = moduleContext.isDefineAsHookReference(value.expression, candidate)
+          ? 'asHook'
+          : moduleContext.isDefinePrototypeReference(value.expression, candidate)
+            ? 'prototype'
+            : moduleContext.isDefineHookReference(value.expression, candidate)
+              ? 'hook'
+              : null;
+        if (!kind) return false;
         const config = unwrap(value.arguments[0]);
-        return ts.isObjectLiteralExpression(config) && factoryConfig(config);
+        return ts.isObjectLiteralExpression(config) && factoryConfig(config, kind);
       };
       const dependency = (specifier: ts.Expression): boolean => {
         if (!ts.isStringLiteralLike(specifier)) return false;

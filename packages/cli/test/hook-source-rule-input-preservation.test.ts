@@ -41,6 +41,7 @@ function entryText(fixture: Fixture): string {
     fixture.helper ?? helperSource,
     'export default definePrototype({',
     "  name: 'rule-input-preservation-consumer',",
+    "  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },",
     '  setup(def) {',
     ...fixture.body,
     '  },',
