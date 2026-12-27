@@ -68,7 +68,12 @@ test('Web Components keep every public name of one authored action', (t) => {
       noEmit: true,
       allowImportingTsExtensions: true,
       types: [],
-      paths: { '@proto.ui/compiler/*': [fileURLToPath(new URL('../src/*', import.meta.url))] },
+      paths: {
+        '@proto.ui/module-feedback/*': [
+          fileURLToPath(new URL('../../modules/feedback/dist/*', import.meta.url)),
+        ],
+        '@proto.ui/compiler/*': [fileURLToPath(new URL('../src/*', import.meta.url))],
+      },
     })
   );
   assert.deepEqual(
@@ -103,7 +108,7 @@ test('Web Components type declared events and preserve native listener types', (
     unit,
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'unit-event', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'unit-event', setup(def) {
       def.expose.event<void>('empty');
       return view => view.el('span', {}, ['unit']);
     } });
@@ -198,7 +203,12 @@ test('Web Components type declared events and preserve native listener types', (
       noEmit: true,
       allowImportingTsExtensions: true,
       types: [],
-      paths: { '@proto.ui/compiler/*': [nativeSources] },
+      paths: {
+        '@proto.ui/module-feedback/*': [
+          fileURLToPath(new URL('../../modules/feedback/dist/*', import.meta.url)),
+        ],
+        '@proto.ui/compiler/*': [nativeSources],
+      },
     })
   );
   assert.deepEqual(
@@ -265,7 +275,12 @@ test('Web Components protect the native constructor and allocate valid private n
       noEmit: true,
       allowImportingTsExtensions: true,
       types: [],
-      paths: { '@proto.ui/compiler/*': [nativeSources] },
+      paths: {
+        '@proto.ui/module-feedback/*': [
+          fileURLToPath(new URL('../../modules/feedback/dist/*', import.meta.url)),
+        ],
+        '@proto.ui/compiler/*': [nativeSources],
+      },
     })
   );
   assert.deepEqual(
@@ -568,7 +583,12 @@ test('Web Components keep native globals visible with same-named public exports 
       noEmit: true,
       allowImportingTsExtensions: true,
       types: [],
-      paths: { '@proto.ui/compiler/*': [nativeSources] },
+      paths: {
+        '@proto.ui/module-feedback/*': [
+          fileURLToPath(new URL('../../modules/feedback/dist/*', import.meta.url)),
+        ],
+        '@proto.ui/compiler/*': [nativeSources],
+      },
     })
   );
   assert.deepEqual(

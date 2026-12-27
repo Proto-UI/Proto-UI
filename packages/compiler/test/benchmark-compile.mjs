@@ -13,11 +13,14 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const script = fileURLToPath(import.meta.url);
-const toggleEntry = path.join(repoRoot, 'internal/compiler/examples/controlled-toggle.proto.ts.txt');
+const toggleEntry = path.join(
+  repoRoot,
+  'internal/compiler/examples/controlled-toggle.proto.ts.txt'
+);
 const badgeEntry = path.join(repoRoot, 'internal/compiler/examples/readonly-badge.proto.ts.txt');
 const examplesProject = path.join(repoRoot, 'internal/compiler/examples/tsconfig.json');
 const emptySource = `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'empty-probe',
   setup() {
     return (view) => view.el('div', {}, []);
@@ -63,12 +66,15 @@ const repeats = Number(process.argv[2] ?? 7);
 if (!Number.isInteger(repeats) || repeats < 1)
   throw new Error('repeats must be a positive integer');
 
-const [{ createProtoProgram, analyzeProtoProgram, AUTHORING_DECLARATIONS }, { produceComponentIR }, { emitReact }] =
-  await Promise.all([
-    import('../src/frontend.ts'),
-    import('../src/producer.ts'),
-    import('../src/targets/react.ts'),
-  ]);
+const [
+  { createProtoProgram, analyzeProtoProgram, AUTHORING_DECLARATIONS },
+  { produceComponentIR },
+  { emitReact },
+] = await Promise.all([
+  import('../src/frontend.ts'),
+  import('../src/producer.ts'),
+  import('../src/targets/react.ts'),
+]);
 
 function compile(entry, source, publicName) {
   const program = createProtoProgram({

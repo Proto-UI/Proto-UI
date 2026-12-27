@@ -130,6 +130,11 @@ test('unrecorded Flutter admission classes decline before the Dart printer with 
   });
 
   const childLeaf = {
+    rootSurface: {
+      source: localResponse.source,
+      resolution: { kind: 'host' },
+      layout: { kind: 'neutral' },
+    },
     id: 'Leaf',
     name: 'Leaf',
     source: localResponse.source,
@@ -337,7 +342,7 @@ test('Flutter draws static SVG and diagnoses each attribute it cannot keep dynam
   const source = (body, props = '') => {
     const text = `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'svg-case', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'svg-case', setup(def) {
         const props = def.props.define({ d: { type: 'string', default: 'M0 0' }, n: { type: 'number', default: 1 } });
         return (view) => view.svg.root({ viewBox: '0 0 8 8', width: 8, height: 8${props} }, [${body}]);
       } });`;

@@ -29,7 +29,7 @@ const READERS_SOURCE = `
   export const RECORD = createContextKey<Item>('record');
   export const PRESENCE = createContextKey<Presence<Item>>('presence');
   export const RESULT = createContextKey<Result<Item, string>>('result');
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'value-readers',
     setup(def) {
       const record = def.context.consume(RECORD);
@@ -59,7 +59,7 @@ const READERS_SOURCE = `
 const ACTION_READER_SOURCE = `
   import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
   export const LEVEL = createContextKey<string>('level');
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'action-context-reader',
     setup(def) {
       const level = def.context.consume(LEVEL);

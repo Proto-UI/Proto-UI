@@ -121,7 +121,7 @@ test('a terminal emit after publishing an observed Context field uses owner-guar
     path.join(cwd, 'observed.proto.ts'),
     `import { definePrototype } from '@proto.ui/core/authoring';
     import { ACTIVE } from './ctx';
-    export default definePrototype({ name: 'observed-emit', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'observed-emit', setup(def) {
       const active = def.state.define('active', { initialize: () => false });
       const changed = def.expose.event<boolean>('changed');
       const ready = def.expose.event<string>('ready');

@@ -32,7 +32,7 @@ test('text.fold removes every Mark in recorded setup and emitted derivations', a
   const folded = cases.map(([, , expected]) => expected).join('|');
   const entry = fileURLToPath(new URL('./fixtures/fold-source.proto.ts', import.meta.url));
   const source = `import { definePrototype, text } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'fold-source', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'fold-source', setup(def) {
       const initial = ${JSON.stringify(input)};
       const captured = text.fold(initial);
       const props = def.props.define({ value: { type: 'string', default: initial } });
@@ -55,17 +55,17 @@ test('text.fold removes every Mark in recorded setup and emitted derivations', a
   const mutant = load(withoutMarks, 'react').FoldProbe;
   assert.notEqual(
     renderToStaticMarkup(createElement(mutant)),
-    `<span>${folded} / ${folded}</span>`
+    `<div data-pui-root-layout="contents"><span>${folded} / ${folded}</span></div>`
   );
   assert.equal(
     renderToStaticMarkup(createElement(FoldProbe)),
-    `<span>${folded} / ${folded}</span>`
+    `<div data-pui-root-layout="contents"><span>${folded} / ${folded}</span></div>`
   );
   for (const [name, value, expected] of cases)
     await t.test(name, () => {
       assert.equal(
         renderToStaticMarkup(createElement(FoldProbe, { value })),
-        `<span>${folded} / ${expected}</span>`
+        `<div data-pui-root-layout="contents"><span>${folded} / ${expected}</span></div>`
       );
     });
 });

@@ -20,7 +20,7 @@ const project = fileURLToPath(
 );
 
 const blurPanelSource = `import { definePrototype, tw } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'native-blur-panel',
   setup(def) {
     const props = def.props.define({
@@ -36,7 +36,7 @@ export default definePrototype({
 });`;
 
 const interactiveMaterialSource = `import { definePrototype, tw } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'interactive-material',
   setup(def) {
     const active = def.state.define<boolean>('active', { initialize: () => false });
@@ -62,7 +62,7 @@ export default definePrototype({
 });`;
 
 const emptyMaterialSource = `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'empty-material',
   setup(def) {
     def.view.material({ source: { kind: 'in-app-backdrop' } });
@@ -71,7 +71,7 @@ export default definePrototype({
 });`;
 
 const sampledMaterialSource = `import { definePrototype, tw, type MaterialSample } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'sampled-blur-panel',
   setup(def) {
     const props = def.props.define({
@@ -93,7 +93,7 @@ export default definePrototype({
 });`;
 
 const siblingStyleMaterialSource = `import { definePrototype, tw } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'styled-material',
   setup(def) {
     const props = def.props.define({
@@ -113,13 +113,13 @@ export default definePrototype({
 });`;
 
 const composedMaterialSource = `import { definePrototype, tw } from '@proto.ui/core/authoring';
-const Leaf = definePrototype({
+const Leaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'material-leaf',
   setup() {
     return (view) => view.el('span', {}, ['Leaf']);
   },
 });
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'composed-material',
   setup(def) {
     def.view.material({ source: { kind: 'in-app-backdrop' } });
@@ -134,7 +134,7 @@ export default definePrototype({
 const reservedPropSource = (
   propName
 ) => `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'reserved-material-prop',
   setup(def) {
     def.props.define({ ${JSON.stringify(propName)}: { type: 'string', default: 'x' } });
@@ -193,7 +193,9 @@ test('bounded root material and material-rule native lowering', async (t) => {
         assert.equal(facts.realizations.get('material-rule')?.role, 'translated', target.id);
         assert.deepEqual(
           facts.reservedProps,
-          target.id === 'react' ? ['preferenceSource', 'materialProvider', 'className'] : ['preferenceSource', 'materialProvider'],
+          target.id === 'react'
+            ? ['preferenceSource', 'materialProvider', 'className']
+            : ['preferenceSource', 'materialProvider'],
           target.id
         );
         assert.equal(localModuleBlocker(unit), undefined, target.id);
@@ -219,7 +221,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
       assert.match(outputs.react, /readonly materialProvider\?: MaterialHostProvider;/);
       assert.match(outputs.react, /useInsertionEffect\(/);
       assert.match(outputs.react, /useLayoutEffect\(/);
-      assert.match(outputs.react, /ref: \$bindView/);
+      assert.match(outputs.react, /ref: rootSurfaceLayoutRef\(\$bindView\)/);
       assert.match(outputs.vue3, /\bonUpdated\b/);
       assert.match(outputs.vue3, /\bwatch\(/);
       assert.match(outputs.vue2, /\$vm\.\$watch\(/);
@@ -274,6 +276,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
       sub.after(() => rm(directory, { recursive: true, force: true }));
       for (const [name, sourceDir] of [
         ['@proto.ui/compiler', compiler],
+        ['@proto.ui/module-feedback', path.resolve(compiler, '../modules/feedback')],
         ...['react', 'react-dom', '@types/react', '@types/react-dom'].map((pkg) => [
           pkg,
           path.dirname(require.resolve(`${pkg}/package.json`)),
@@ -336,11 +339,11 @@ test('bounded root material and material-rule native lowering', async (t) => {
 
       assert.equal(
         renderToStaticMarkup(createElement(NativeBlurPanel)),
-        '<div class="blur-panel">Blur</div>'
+        '<div data-pui-root-layout="block"><div class="blur-panel">Blur</div></div>'
       );
       assert.equal(
         renderToStaticMarkup(createElement(NativeBlurPanel, { mode: 'opaque' })),
-        '<div class="blur-panel">Blur</div>'
+        '<div data-pui-root-layout="block"><div class="blur-panel">Blur</div></div>'
       );
       for (const badMode of ['bogus', 42, null]) {
         assert.throws(
@@ -422,9 +425,13 @@ test('bounded root material and material-rule native lowering', async (t) => {
       assert.match(generated, /is-active/, target.id);
     }
 
+    // SVG is TemplateChildren, not the material capability owner.
+    for (const target of webTargets) {
+      assert.equal(localModuleBlocker(analyzeComponent(svgIr, target.id)), undefined);
+      assert.ok(target.emit(svgIr).length > 0);
+    }
     for (const [label, ir] of [
       ['composed module', composedIr],
-      ['svg root', svgIr],
       ['orphan material-rule without material slot', orphanRuleIr],
     ]) {
       for (const target of webTargets) {
@@ -461,6 +468,15 @@ test('bounded root material and material-rule native lowering', async (t) => {
         }
       }
 
+      const slotChildren = structuredClone(blurIr);
+      slotChildren.view = { kind: 'slot', source: slotChildren.view.source };
+      for (const target of webTargets) {
+        assert.ok(
+          target.emit(slotChildren).length > 0,
+          `${target.id} retains the material carrier around its slot`
+        );
+      }
+
       const malformedCases = [
         [
           'invalid material slot source',
@@ -487,11 +503,12 @@ test('bounded root material and material-rule native lowering', async (t) => {
           'ir-shape',
         ],
         [
-          'material capability on slot root',
+          'material capability on a neutral carrier with slot children',
           (ir) => {
+            ir.rootSurface.layout = { kind: 'neutral' };
             ir.view = { kind: 'slot', source: ir.view.source };
           },
-          'ir-shape',
+          'root-surface',
         ],
         [
           'non-bool material-rule when predicate',

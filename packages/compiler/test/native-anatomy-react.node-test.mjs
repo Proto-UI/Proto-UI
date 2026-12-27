@@ -21,6 +21,7 @@ const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 
 const selectorSource = `import {
+  asFocusable,
   createAnatomyFamily,
   createContextKey,
   definePrototype,
@@ -39,7 +40,7 @@ const family = createAnatomyFamily('Selector', {
 });
 const selection = createContextKey<string>('current choice');
 
-export const Group = definePrototype({
+export const Group = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'selection-owner',
   setup(def) {
     def.anatomy.claim(family, { role: 'root' });
@@ -105,7 +106,7 @@ export const Group = definePrototype({
   },
 });
 
-export const Choice = definePrototype({
+export const Choice = definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'selectable-row',
   setup(def) {
     def.anatomy.claim(family, { role: 'choice' });
@@ -141,19 +142,14 @@ export const Choice = definePrototype({
         run.anatomy.order.partsOf(family, 'root').at(0).call('select', event.key);
     });
     def.event.on('key.down', keydown);
-    return (view) =>
-      view.el(
-        'button',
-        {
-          tabIndex: view.get(active) === view.get(props.label) ? 0 : -1,
-          disabled: view.get(props.disabled),
-        },
-        [view.get(props.label)]
-      );
+    const focus = asFocusable();
+    focus.configure({ disabled: props.disabled });
+    focus.roving({ active: def.derive('isActive', read => read.get(active) === read.get(props.label)) });
+    return (view) => view.get(props.label);
   },
 });
 
-export const Indicator = definePrototype({
+export const Indicator = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'current-indicator',
   setup(def) {
     def.anatomy.claim(family, { role: 'indicator' });
@@ -162,7 +158,7 @@ export const Indicator = definePrototype({
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'selector-shell',
   setup() {
     return (view) =>
@@ -187,7 +183,7 @@ const deckFamily = createAnatomyFamily('Deck', {
   },
 });
 
-export const Card = definePrototype({
+export const Card = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'deck-card',
   setup(def) {
     def.anatomy.claim(deckFamily, { role: 'card' });
@@ -220,7 +216,7 @@ export const Card = definePrototype({
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'deck-root',
   setup(def) {
     def.anatomy.claim(deckFamily, { role: 'root' });
@@ -296,6 +292,7 @@ function assertSyntheticTree(file) {
 async function typecheckAndBundle(root, files, entryFile) {
   const links = [
     ['@proto.ui/compiler', compiler],
+    ['@proto.ui/module-feedback', path.resolve(compiler, '../modules/feedback')],
     ...['react', 'react-dom', '@types/react', '@types/react-dom'].map((name) => [
       name,
       path.dirname(require.resolve(`${name}/package.json`)),
@@ -378,13 +375,13 @@ test('anatomy admission has no predicate weakening across targets and excluded c
       'focusable role with asFocusable',
       `import { asFocusable, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
        const fam = createAnatomyFamily('FocusFam', { roles: { root: {}, item: { focusSelf: true } } });
-       export const Item = definePrototype({ name: 'focus-item', setup(def) {
+       export const Item = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'focus-item', setup(def) {
          def.anatomy.claim(fam, { role: 'item' });
          const focus = asFocusable();
          def.expose.method('focusSelf', focus.focusSelf);
          return (view) => view.el('button', {}, ['x']);
        } });
-       export default definePrototype({ name: 'focus-root', setup(def) {
+       export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'focus-root', setup(def) {
          def.anatomy.claim(fam, { role: 'root' });
          return (view) => view.el('div', {}, [view.child(Item, { key: 'a', props: {} })]);
        } });`,
@@ -393,7 +390,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
       'non-anatomy capability alongside anatomy',
       `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
        const fam = createAnatomyFamily('TrigFam', { roles: { root: {} } });
-       export default definePrototype({ name: 'trig-root', setup(def) {
+       export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'trig-root', setup(def) {
          def.anatomy.claim(fam, { role: 'root' });
          def.view.positioning({ x: 1, y: 2 });
          return (view) => view.el('button', {}, ['x']);
@@ -407,7 +404,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     t,
     `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
        const fam = createAnatomyFamily('ObsFam', { roles: { root: { actions: { ping: [] } }, item: {} } });
-       export default definePrototype({ name: 'obs-item', setup(def) {
+       export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'obs-item', setup(def) {
          def.anatomy.claim(fam, { role: 'item' });
          const props = def.props.define({ disabled: { type: 'boolean', default: false } });
          const sync = def.action('sync', (run) => {
@@ -427,7 +424,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     t,
     `import { asTrigger, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
      const fam = createAnatomyFamily('TrigFam', { roles: { root: {} } });
-     export default definePrototype({ name: 'trig-root', setup(def) {
+     export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'trig-root', setup(def) {
        def.anatomy.claim(fam, { role: 'root' });
        asTrigger();
        return (view) => view.el('button', {}, ['x']);
@@ -447,15 +444,15 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     t,
     `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
      const fam = createAnatomyFamily('NestFam', { roles: { root: {}, mid: {}, leaf: {} } });
-     const Leaf = definePrototype({ name: 'nest-leaf', setup(def) {
+     const Leaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'nest-leaf', setup(def) {
        def.anatomy.claim(fam, { role: 'leaf' });
        return (view) => view.el('span', {}, ['leaf']);
      } });
-     const Mid = definePrototype({ name: 'nest-mid', setup(def) {
+     const Mid = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'nest-mid', setup(def) {
        def.anatomy.claim(fam, { role: 'mid' });
        return (view) => view.el('div', {}, [view.child(Leaf, { key: 'l', props: {} })]);
      } });
-     export default definePrototype({ name: 'nest-top', setup(def) {
+     export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'nest-top', setup(def) {
        def.anatomy.claim(fam, { role: 'root' });
        return (view) => view.el('section', {}, [view.child(Mid, { key: 'm', props: {} })]);
      } });`,
@@ -488,7 +485,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     t,
     `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
      const fam = createAnatomyFamily('FocusCall', { roles: { root: {}, item: { focusSelf: true } } });
-     export default definePrototype({ name: 'focus-call-root', setup(def) {
+     export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'focus-call-root', setup(def) {
        def.anatomy.claim(fam, { role: 'root' });
        const go = def.action('go', (run) => {
          const items = run.anatomy.order.partsOf(fam, 'item');

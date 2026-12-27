@@ -50,7 +50,7 @@ const composedContextSource = `import { createContextKey, definePrototype } from
 
 export const THEME = createContextKey<string>('theme');
 
-export const ThemeReader = definePrototype({
+export const ThemeReader = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'theme-reader',
   setup(def) {
     const theme = def.context.consume(THEME);
@@ -58,7 +58,7 @@ export const ThemeReader = definePrototype({
   },
 });
 
-export const LocalCounter = definePrototype({
+export const LocalCounter = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'local-counter',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -73,14 +73,14 @@ export const LocalCounter = definePrototype({
   },
 });
 
-export const StaticDivider = definePrototype({
+export const StaticDivider = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'static-divider',
   setup() {
     return (view) => view.el('i', {}, ['|']);
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'context-with-local-leaves',
   setup(def) {
     const mode = def.state.define<string>('mode', { initialize: () => 'light' });
@@ -131,6 +131,14 @@ function localCounterWithKeys({ exported = true, record = false, exportName = 'S
   const keyType = record ? 'data:0' : 'text';
   return {
     version: 6,
+    rootSurface: {
+      source: source,
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     id: 'local-counter',
     name: 'LocalCounter',
     source,

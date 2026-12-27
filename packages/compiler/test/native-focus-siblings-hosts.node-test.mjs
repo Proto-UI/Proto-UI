@@ -16,21 +16,21 @@ const project = fileURLToPath(
   new URL('./fixtures/authoring-traits/tsconfig.json', import.meta.url)
 );
 const source = `import { asAccessible, asControlLabel, asFocusable, definePrototype } from '@proto.ui/core/authoring';
-  export default definePrototype({ name: 'focus-siblings', setup(def) {
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'focus-siblings', setup(def) {
     const focus = asFocusable();
     asAccessible();
     asControlLabel();
     return (view) => view.el('div', {}, [view.get(focus.focused) ? 'focused' : 'idle']);
   } });`;
 const disabledSource = `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
-  export default definePrototype({ name: 'focus-disabled', setup(def) {
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'focus-disabled', setup(def) {
     const focus = asFocusable();
     const props = def.props.define({ disabled: { type: 'boolean', default: false } });
     focus.configure({ disabled: props.disabled });
     return (view) => view.el('div', {}, [view.get(focus.focused) ? 'focused' : 'idle']);
   } });`;
 const commandSource = `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
-  export default definePrototype({ name: 'focus-command', setup(def) {
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'focus-command', setup(def) {
     const focus = asFocusable();
     def.expose.method('focusSelf', focus.focusSelf);
     return (view) => view.el('span', {}, [view.get(focus.focused) ? 'focused' : 'idle']);

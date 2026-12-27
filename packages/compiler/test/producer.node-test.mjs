@@ -139,7 +139,7 @@ test('data literals retain the last computed field and shorthand values', async 
     `
     import { definePrototype, type Presence } from '@proto.ui/core/authoring';
     const VALUE = 'value';
-    export default definePrototype({ name: 'last-data-field', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'last-data-field', setup(def) {
       const other = 2;
       const record = def.derive<{ value: number; other: number }>('record', () =>
         ({ value: 1, other, [VALUE]: 3 }));
@@ -166,7 +166,7 @@ test('separators in record fields, discriminants and tags preserve distinct data
   await p.write(
     'entry.ts',
     `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'separators', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'separators', setup(def) {
       def.derive<{ 'a:text,b': string }>('single', () => ({ 'a:text,b': 'one' }));
       def.derive<{ a: string; b: string }>('pair', () => ({ a: 'one', b: 'two' }));
       def.derive<{ 'tag:a': 'b' } | { 'tag:a': 'c' }>('inKey', () => ({ 'tag:a': 'b' } as const));
@@ -200,7 +200,7 @@ test('aliased closures preserve both widened and literal result types', async (t
   await p.write(
     'entry.ts',
     `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'typed-helper', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'typed-helper', setup(def) {
       const label = () => 'ok' as const;
       const alias = label;
       const wide = def.derive<string>('wide', () => label());
@@ -223,7 +223,7 @@ test('an empty literal spread has no operands to evaluate', async (t) => {
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'empty-data', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'empty-data', setup(def) {
       const item = def.derive<{}>('item', () => ({ ...{} }));
       def.expose.state('item', item);
       return view => view.el('div', {}, []);
@@ -242,7 +242,7 @@ test('data literal diagnostics identify unreadable entries before missing fields
     ['{}', 'The data literal has no value.'],
   ]) {
     const source = `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'invalid-data', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'invalid-data', setup(def) {
   const item = def.derive<{ value: number }>('item', () => (${literal} as { value: number }));
   return view => view.el('div', {}, []);
 } });`;
@@ -271,7 +271,7 @@ test('a switch over a static namespace constant lowers without treating it as a 
     `
     import { definePrototype } from '@proto.ui/core/authoring';
     const MODE = { value: 'primary' } as const;
-    export default definePrototype({ name: 'static-switch', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'static-switch', setup(def) {
       const label = def.derive('label', () => {
         switch (MODE.value) {
           case 'primary': return 'First';
@@ -294,7 +294,7 @@ test('React preserves an observable read in an empty conditional before a later 
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'empty-observable', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'empty-observable', setup(def) {
       const props = def.props.define({ flag: { type: 'boolean', default: false } });
       const out = def.state.define<number>('out', { initialize: () => 0 });
       const act = def.action('act', run => {
@@ -322,7 +322,7 @@ test('Web Components declares inputs for a parts-only provider projection', asyn
     import { createAnatomyFamily, createContextKey, definePrototype } from '@proto.ui/core/authoring';
     const family = createAnatomyFamily('ProviderParts', { roles: { root: {}, item: {} } });
     const count = createContextKey<number>('provider parts count');
-    export default definePrototype({ name: 'parts-provider', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'parts-provider', setup(def) {
       def.anatomy.claim(family, { role: 'root' });
       def.context.consume(count);
       const readCount = def.action('readCount', run =>
@@ -365,7 +365,7 @@ test('re-exported prototype and imported helper follow the actual source across 
   await p.write(
     'widget.ts',
     `import * as proto from './api.ts'; import { decorate as draw } from './helper.ts'; import start from './start.ts';
-    export const View = proto.build({ name: 'unrelated-name', setup(owner) {
+    export const View = proto.build({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'unrelated-name', setup(owner) {
       const inputs = owner.props.define({ value: { type: 'string', default: '' } }), count = owner.state.define<number>('count', { initialize: start });
       return view => view.el('span', {}, [draw(view.get(inputs.value))]);
     } });`
@@ -388,7 +388,7 @@ test('one immutable helper reads each bound handle independently', async (t) => 
     'entry.ts',
     `import { definePrototype, type PropHandle, type ReadContext } from '@proto.ui/core/authoring';
     const select = (prefix: string, handle: PropHandle<string>, read: ReadContext) => prefix + read.get(handle);
-    export default definePrototype({ name: 'two-reads', setup(owner) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'two-reads', setup(owner) {
       const fields = owner.props.define({ value: { type: 'string', default: '' }, second: { type: 'string', default: 'right' } });
       const second = fields.second;
       const firstLabel = owner.derive('first', read => select('1:', fields.value, read));
@@ -427,7 +427,7 @@ test('immutable discriminator aliases retain the payload of each matched argumen
       return first.value;
     }
 
-    export default definePrototype({ name: 'result-pair', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'result-pair', setup(def) {
       const flags = def.props.define({
         left: { type: 'boolean', default: false },
         right: { type: 'boolean', default: false },
@@ -458,7 +458,7 @@ test('a forwarding entry initializes its sibling exports before publishing the p
   await p.write(
     'view.ts',
     `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'forward', setup: () => r => r.el('span', {}, ['ready']) });`
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'forward', setup: () => r => r.el('span', {}, ['ready']) });`
   );
   await p.write('a.ts', `import { b } from './b.ts'; export const a: number = b;`);
   await p.write('b.ts', `import { a } from './a.ts'; export const b: number = a;`);
@@ -480,7 +480,7 @@ test('an eager imported constant must be initialized when the module reads it', 
   await p.write(
     'entry.ts',
     `import './a.ts'; import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name:'cyclic', setup(){ return r => r.el('span',{},['visible']); } });`
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name:'cyclic', setup(){ return r => r.el('span',{},['visible']); } });`
   );
   await p.write('a.ts', `import { b } from './b.ts'; export const a: number = b;`);
   await p.write('b.ts', `import { a } from './a.ts'; export const b: number = a;`);
@@ -528,7 +528,7 @@ for (const [description, domain, initial] of restrictedDomains) {
         `
         import { definePrototype, type Presence } from '@proto.ui/core/authoring';
         type Domain = ${domain};
-        export default definePrototype({ name: 'restricted-domain', setup(def) {
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'restricted-domain', setup(def) {
           ${declaration}
           return view => view.el('span', {}, ['visible']);
         } });`
@@ -559,7 +559,7 @@ test('an exposed restricted state and its action are never emitted as an unrestr
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'restricted-action', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'restricted-action', setup(def) {
       const mode = def.state.define<1 | 2>('mode', { initialize: () => 1 });
       const change = def.action<[mode: 1 | 2], void>('change', (run, value) => run.set(mode, value));
       def.expose.state('mode', mode);
@@ -594,7 +594,7 @@ for (const [description, domain, initial, lowered] of [
       `
       import { definePrototype } from '@proto.ui/core/authoring';
       type Domain = ${domain};
-      export default definePrototype({ name: 'complete-domain', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'complete-domain', setup(def) {
         const value = def.state.define<Domain>('value', { initialize: () => (${initial}) });
         const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));
         def.expose.state('value', value);
@@ -624,7 +624,7 @@ test('ordinary signed and boolean setup constants retain primitive contextual us
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'ordinary-constants', setup() {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'ordinary-constants', setup() {
       const amount = (-1);
       const enabled = true;
       const disabled = false;
@@ -648,7 +648,7 @@ for (const annotation of ['', ': number']) {
       'entry.ts',
       `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'ordinary-conditional', setup() {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'ordinary-conditional', setup() {
         const flag: boolean = true;
         const value${annotation} = flag ? 1 : 2;
         return view => view.el('span', {}, [value === 1 ? 'first' : 'second']);
@@ -674,7 +674,7 @@ test('Option carries business absence as tagged data and compares through equals
     if (selected.kind === 'some') return selected.value;
     return 'none';
   }
-  export default definePrototype({ name: 'option-panel', setup(def) {
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'option-panel', setup(def) {
     const props = def.props.define({ pick: { type: 'string', default: '' } });
     const selected = def.state.define<Option<string>>('selected', { initialize: read => choose(read.get(props.pick)) });
     const empty = def.state.define<Option<string>>('empty', { initialize: () => ({ kind: 'none' }) });
@@ -694,7 +694,7 @@ const pairSource = (comparison) => `
     if (same) return 'same';
     return 'different';
   }
-  export default definePrototype({ name: 'pair-equality', setup(def) {
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'pair-equality', setup(def) {
     const props = def.props.define({ a: { type: 'string', default: 'x' }, b: { type: 'string', default: 'x' } });
     const first = def.state.define<Pair>('first', { initialize: read => ({ left: read.get(props.a), right: 'r' }) });
     const second = def.state.define<Pair>('second', { initialize: read => ({ left: read.get(props.b), right: 'r' }) });
@@ -734,7 +734,7 @@ test('assigning to a member of a composite value is source-invalid', async (t) =
     `
     import { definePrototype } from '@proto.ui/core/authoring';
     type Pair = { left: string; right: string };
-    export default definePrototype({ name: 'pair-mutation', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'pair-mutation', setup(def) {
       const pair = def.state.define<Pair>('pair', { initialize: () => ({ left: 'l', right: 'r' }) });
       const touch = def.action('touch', (run) => {
         const next = { left: 'changed', right: run.get(pair).right };
@@ -759,9 +759,9 @@ test('a component that composes itself is source-invalid', async (t) => {
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    const Inner = definePrototype({ name: 'inner', setup: () => view =>
+    const Inner = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'inner', setup: () => view =>
       view.el('div', {}, [view.child(Outer, { key: 'outer', props: {} })]) });
-    const Outer = definePrototype({ name: 'outer', setup: () => view =>
+    const Outer = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'outer', setup: () => view =>
       view.el('div', {}, [view.child(Inner, { key: 'inner', props: {} })]) });
     export default Outer;`
   );
@@ -777,7 +777,7 @@ test('a setup binding written by a later invocation must be declared state', asy
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'hidden-counter', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'hidden-counter', setup(def) {
       let count = 0;
       const bump = def.action('bump', () => { count = count + 1; });
       def.expose.action('bump', bump);
@@ -801,7 +801,7 @@ test('a setup binding written by a later invocation must be declared state', asy
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'local-counter', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'local-counter', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const bump = def.action('bump', (run) => { let next = run.get(count); next = next + 1; run.set(count, next); });
       def.expose.action('bump', bump);
@@ -823,7 +823,7 @@ test('producer accepts synchronous same-segment setup helpers and rejects escapi
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'sync-helper', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'sync-helper', setup(def) {
       let count = 0;
       function step() { count = count + 1; }
       step();
@@ -838,7 +838,7 @@ test('producer accepts synchronous same-segment setup helpers and rejects escapi
     'entry.ts',
     `
     import { definePrototype, type Definition } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'sync-setup-decl', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'sync-setup-decl', setup(def) {
       function makeLabel(owner: Definition) { return owner.state.define<string>('label', { initialize: () => 'ready' }); }
       const label = makeLabel(def);
       return view => view.el('span', {}, [view.get(label)]);
@@ -851,7 +851,7 @@ test('producer accepts synchronous same-segment setup helpers and rejects escapi
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'escaped-helper', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'escaped-helper', setup(def) {
       let count = 0;
       const step = () => { count = count + 1; };
       step();
@@ -878,7 +878,7 @@ test('producer accepts synchronous same-segment setup helpers and rejects escapi
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'paren-write', 'setup'(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'paren-write', 'setup'(def) {
       let n = 0;
       const dec = def.action('dec', () => { (n)--; });
       def.expose.action('dec', dec);
@@ -904,7 +904,7 @@ test('producer accepts synchronous same-segment setup helpers and rejects escapi
     `
     import { definePrototype } from '@proto.ui/core/authoring';
     type Pair = { left: string; right: string };
-    export default definePrototype({ name: 'destructured-mutation', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'destructured-mutation', setup(def) {
       const pair = def.state.define<Pair>('pair', { initialize: () => ({ left: 'l', right: 'r' }) });
       const touch = def.action('touch', (run) => {
         const next = { left: 'a', right: run.get(pair).right };
@@ -937,7 +937,7 @@ test('runtime @proto.ui/core/authoring equals matches compiled React structural 
     `
     import { definePrototype, equals, type Presence, type Result } from '@proto.ui/core/authoring';
     type Box = { readonly score: number; readonly label: string };
-    export default definePrototype({ name: 'equals-parity', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'equals-parity', setup(def) {
       const props = def.props.define({
         leftNum: { type: 'number', default: 0 },
         rightNum: { type: 'number', default: 0 },
@@ -1002,7 +1002,7 @@ test('records with a __brand text field compare structurally in runtime equals a
     import { definePrototype, equals } from '@proto.ui/core/authoring';
     type Tag = { readonly __brand: string; readonly debugName: string };
     type Holder = { readonly tag: Tag; readonly count: number };
-    export default definePrototype({ name: 'brand-data-parity', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'brand-data-parity', setup(def) {
       const props = def.props.define({
         leftBrand: { type: 'string', default: 'ContextKey' },
         rightBrand: { type: 'string', default: 'ContextKey' },
@@ -1088,7 +1088,7 @@ test('persistent-capture findings name the binding, writer and reader, and survi
   const migration = 'Declare it with def.state.define and write it through run.set or task.set.';
   const viewReader = await valueRuleParity(p, {
     'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'view-reader', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'view-reader', setup(def) {
   let label = 'ready';
   const rename = def.action('rename', () => { label = 'renamed'; });
   def.expose.action('rename', rename);
@@ -1108,7 +1108,7 @@ export default definePrototype({ name: 'view-reader', setup(def) {
   ]);
 
   const counter = (name) => `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'counter', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'counter', setup(def) {
   let ${name} = 0;
   const bump = def.action('bump', () => { ${name} = ${name} + 1; });
   def.expose.action('bump', bump);
@@ -1130,7 +1130,7 @@ export default definePrototype({ name: 'counter', setup(def) {
   for (const targets of ['[local, saved]', '[saved, local]']) {
     const mixed = await valueRuleParity(p, {
       'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'mixed-destructuring', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'mixed-destructuring', setup(def) {
   let saved = 0;
   const save = def.action('save', () => { let local = 0; ${targets} = [1, 2]; local = local + saved; });
   def.expose.action('save', save);
@@ -1157,7 +1157,7 @@ export function add(): void { total = total + 1; }
 export function read(): number { return total; }`,
     'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
 import { add } from './counter.ts';
-export default definePrototype({ name: 'moved-writer', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'moved-writer', setup(def) {
   const bump = def.action('bump', () => { add(); });
   def.expose.action('bump', bump);
   return (view) => view.el('span', {}, ['counter']);
@@ -1181,7 +1181,7 @@ test('task-local bindings across awaits and handle operator equality pass both v
   const taskLocal = await valueRuleParity(p, {
     'entry.ts': `import { declareExtern, definePrototype } from '@proto.ui/core/authoring';
 const load = declareExtern<[id: string], string>({ name: 'fixture.load', effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react', 'gpui'] });
-export default definePrototype({ name: 'task-local', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'task-local', setup(def) {
   const shown = def.state.define<string>('shown', { initialize: () => '' });
   const read = def.task<[id: string], void>('read', { policy: 'latest' }, async (task, id) => {
     let acc = 'start';
@@ -1199,7 +1199,7 @@ export default definePrototype({ name: 'task-local', setup(def) {
   const handles = await valueRuleParity(p, {
     'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
 type Pair = { readonly left: string };
-export default definePrototype({ name: 'handle-equality', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'handle-equality', setup(def) {
   const props = def.props.define({ a: { type: 'number', default: 1 }, b: { type: 'string', default: 'x' } });
   const first = def.state.define<number>('first', { initialize: () => 0 });
   const second = def.state.define<number>('second', { initialize: () => 0 });
@@ -1233,7 +1233,7 @@ test('producer matches lint on aliased/cast sync helpers, non-null/as write wrap
     'entry.ts',
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'sync-alias-cast', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'sync-alias-cast', setup(def) {
       let n = 0;
       function bump() { (n)++; }
       const step = bump;
@@ -1294,7 +1294,7 @@ test('producer matches lint on aliased/cast sync helpers, non-null/as write wrap
       'entry.ts',
       `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: '${label}', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: '${label}', setup(def) {
         ${body}
         return view => view.el('span', {}, ['ok']);
       } });`
@@ -1325,7 +1325,7 @@ test('producer matches lint on aliased/cast sync helpers, non-null/as write wrap
     `
     import { definePrototype } from '@proto.ui/core/authoring';
     import { sharedSetup } from './imported-setup';
-    export default definePrototype({ name: 'imported-setup', setup: sharedSetup });`
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'imported-setup', setup: sharedSetup });`
   );
   const crossFile = p.produce();
   assert.equal(crossFile.status, 'unavailable');
@@ -1352,7 +1352,7 @@ test('producer matches lint on aliased/cast sync helpers, non-null/as write wrap
         return { inc };
       },
     };
-    export default definePrototype({ name: 'beside-plain-setup', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'beside-plain-setup', setup(def) {
       const label = def.state.define<string>('label', { initialize: () => 'clean' });
       return view => view.el('span', {}, [view.get(label)]);
     } });`
@@ -1394,9 +1394,9 @@ test('live child aliases skip erased exports and occupied component ids', async 
   await p.write(
     'impl.ts',
     `import { definePrototype } from '@proto.ui/core/authoring';
-    const Panel_1 = definePrototype({ name: 'first', setup: () => view => view.el('i', {}, []) });
-    export const Leaf = definePrototype({ name: 'second', setup: () => view => view.el('span', {}, []) });
-    export default definePrototype({ name: 'owner', setup() {
+    const Panel_1 = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'first', setup: () => view => view.el('i', {}, []) });
+    export const Leaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'second', setup: () => view => view.el('span', {}, []) });
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'owner', setup() {
       return view => view.el('div', {}, [
         view.child(Panel_1, { key: 'first', props: {} }),
         view.child(Leaf, { key: 'second', props: {} }),
@@ -1484,7 +1484,7 @@ test('void TaskContext and ActionContext helpers specialize cleanly and preserve
       if (run.get(locked)) return;
       run.set(shown, 'done');
     }
-    export default definePrototype({ name: 'action-helper-guard', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'action-helper-guard', setup(def) {
       const props = def.props.define({ locked: { type: 'boolean', default: false } });
       const shown = def.state.define<string>('shown', { initialize: () => 'idle' });
       const press = def.action('press', (run) => { maybeWrite(run, props.locked, shown); });
@@ -1520,7 +1520,7 @@ test('exposed names follow the runtime expose contract, and aliases of one hook 
     const base = { name: 'spread' };
     const spread = defineAsHook({ ...base, setup(d) { d.expose.event('count'); } });
     const early = defineAsHook({ name: 'early', setup(d) { d.expose.event('early'); return; d.expose.event('late'); } });
-    export default definePrototype({ name: 'exposed', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'exposed', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const bump = def.action('bump', (run) => run.set(count, run.get(count) + 1));
       const focus = asFocusable();
@@ -1587,9 +1587,9 @@ test('authoring options read as the runtime builds them, else the compiler says 
     function mark(this: void, n: number) { if (n > 0) return 'y'; return 'n'; }
     function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('span', o, [mark(o.tabIndex)]); }
     const row = (v: Renderer, ...kids: string[]) => v.el('section', {}, [kids.length === 2 ? 'two' : 'no']);
-    const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) }), kid = (v: Renderer) => v.child(Kid, KID), kids = (v: Renderer) => kid(v);
+    const Kid = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) }), kid = (v: Renderer) => v.child(Kid, KID), kids = (v: Renderer) => kid(v);
     const SCROLL = { mode: 'vertical' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });
-    export default definePrototype({ name: 'opts', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'opts', setup(def) {
       ${body}
       return (view) => { const svg = view.svg; return view.el('span', SPAN, ['x', kids(view), svg.root({ viewBox: '0 0 1 1' }, [svg.path(PATH)]), box(view, { tabIndex: 1 })]); };
     } });`;
@@ -1659,7 +1659,7 @@ export const use = defineAsHook({ name: 'h${t}', setup(d) { d.task('f${t}', { po
   await p.write(
     'entry.ts',
     `import { definePrototype } from '@proto.ui/core/authoring'; import { use as useN } from './ext-n'; import { use as useS } from './ext-s';
-export default definePrototype({ name: 'two', setup(def) { useN(); useS(); return (view) => view.el('span', {}, ['x']); } });`
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'two', setup(def) { useN(); useS(); return (view) => view.el('span', {}, ['x']); } });`
   );
   const two = p.produce();
   assert.deepEqual(
@@ -1732,7 +1732,7 @@ test('helper rest length folds only for effect-free arguments and defaults', asy
       `import { definePrototype, type Renderer } from '@proto.ui/core/authoring';
 declare const ambientText: string;
 ${helpers}
-export default definePrototype({ name: 'rest-length', setup() {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'rest-length', setup() {
   return (view) => ${expr};
 } });`
     );
@@ -1774,7 +1774,7 @@ export default definePrototype({ name: 'rest-length', setup() {
       'entry.ts',
       `import { definePrototype, type Renderer } from '@proto.ui/core/authoring';
 declare const ambientText: string;
-export default definePrototype({ name: 'rest-length-bad', setup() {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'rest-length-bad', setup() {
   ${body}
 } });`
     );
@@ -1796,7 +1796,7 @@ test('a dynamic render table produces a geometry choice only when every entry re
       'entry.ts',
       `import { definePrototype, type Renderer } from '@proto.ui/core/authoring';
        const variants = { first: ${first}, second: ${second} };
-       export default definePrototype({ name: 'table', setup(def) {
+       export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'table', setup(def) {
          const props = def.props.define({ kind: { type: 'enum', options: ['first', 'second'], default: 'first' } });
          return view => { const render = variants[view.get(props.kind)]; return view.el('div', {}, [render(view)]); };
        } });`
@@ -1837,8 +1837,8 @@ test('an expression-bodied setup, hook helper or setup helper is its own return 
     import { definePrototype, type Definition } from '@proto.ui/core/authoring';
     const announce = (d: Definition) => d.expose.event<string>('announced');
     const counter = (d: Definition) => d.state.define<number>('count', { initialize: () => 0 });
-    const Inner = definePrototype({ name: 'inner', setup: () => (view) => view.el('i', {}, ['inner']) });
-    export default definePrototype({ name: 'outer', setup(def) {
+    const Inner = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'inner', setup: () => (view) => view.el('i', {}, ['inner']) });
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'outer', setup(def) {
       announce(def);
       const count = counter(def);
       def.expose.state('count', count);
@@ -1885,7 +1885,7 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
     const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });
     const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);
     const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };
-    export default definePrototype({ name: 'p', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'p', setup(def) {
       const a = def.state.define<number>('a', { initialize: () => 1 });
       ${body}
     } });`;
@@ -2035,7 +2035,7 @@ for (const [name, body] of [
     await p.write(
       'entry.ts',
       `import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'restored-capture', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'restored-capture', setup(def) {
         ${body}
         return view => view.el('div', {}, []);
       } });`
@@ -2054,7 +2054,7 @@ test('setup capture accepts unchanged data shared by multiple branches and callb
   await p.write(
     'entry.ts',
     `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'shared-capture', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'shared-capture', setup(def) {
       const branch = { values: [1, 2] };
       const shared = { left: branch, right: branch };
       const total = def.derive<number>('total', () =>
@@ -2073,7 +2073,7 @@ test('setup reaches only values of its own realm, and what depends on the machin
     'entry.ts',
     `import * as lib from '@proto.ui/core/authoring';
     import { asAccessible, asControlLabel, asFocusable, definePrototype, equals, text, tw, type ReadContext } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'realm', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'realm', setup(def) {
       const seen = new Set<unknown>(), alien: string[] = [];
       const walk = (v: unknown, at: string): void => {
         if ((typeof v !== 'object' && typeof v !== 'function') || v === null || seen.has(v)) return;
@@ -2140,7 +2140,7 @@ test('setup reaches only values of its own realm, and what depends on the machin
     await p.write(
       'entry.ts',
       `import { definePrototype, text } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: '${name}', setup() {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: '${name}', setup() {
         const s = ${code};
         return view => view.el('div', {}, [s]);
       } });`
@@ -2152,7 +2152,7 @@ test('setup reaches only values of its own realm, and what depends on the machin
   await p.write(
     'entry.ts',
     `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'boom', setup() {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'boom', setup() {
       const s: string = (() => { throw 'boom'; })();
       return view => view.el('div', {}, [s]);
     } });`
@@ -2165,7 +2165,7 @@ test('authored view-lifetime tasks are represented in ComponentIR', async (t) =>
   await p.write(
     'entry.ts',
     `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'view-task', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'view-task', setup(def) {
       const work = def.task('work', { policy: 'latest', lifetime: 'view' }, async () => {});
       const start = def.action('start', run => { run.start(work); });
       def.expose.action('start', start);
@@ -2184,7 +2184,7 @@ test('conditional view children lower to view-choice with target diagnostics', a
   const p = await project(t);
   const variantSource = (children) =>
     `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'conditional-children', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'conditional-children', setup(def) {
       const props = def.props.define({
         shown: { type: 'boolean', default: true, empty: 'fallback' },
       });
@@ -2270,7 +2270,7 @@ test('view-choice selectors count toward renderReads and viewReads', async (t) =
   await p.write(
     'entry.ts',
     `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'choice-reads', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'choice-reads', setup(def) {
       const props = def.props.define({ shown: { type: 'boolean', default: true } });
       const open = def.state.define<boolean>('open', { initialize: () => false });
       const toggle = def.action('toggle', run => { run.set(open, !run.get(open)); });
@@ -2308,7 +2308,7 @@ test('geometry-choice selectors count toward renderReads and viewReads', async (
       first: (v: Renderer) => v.svg.circle({ cx: 0, cy: 0, r: 2 }),
       second: (v: Renderer) => v.svg.path({ d: 'M0 0' }),
     };
-    export default definePrototype({ name: 'geo-choice-reads', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'geo-choice-reads', setup(def) {
       const props = def.props.define({ kind: { type: 'enum', options: ['first', 'second'], default: 'first' } });
       return view => view.el('div', {}, [shapes[view.get(props.kind)](view)]);
     } });`

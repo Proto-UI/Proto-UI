@@ -38,6 +38,7 @@ const missingHost = (error) =>
 function statelessRecordSummaryV6() {
   return {
     version: 6,
+    rootSurface: { source: span, resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     id: 'stateless-record-summary',
     name: 'StatelessRecordSummary',
     source: span,
@@ -140,7 +141,7 @@ test('Flutter exposes a blur command through the focus node with disposal guard'
   const component = createParts([], {
     'base/live-blur-probe': `
       import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'blur-probe',
         setup(def) {
           const focus = asFocusable();
@@ -213,7 +214,7 @@ test('CLI emits both pure Flutter widgets and realized transactional output', as
   await writeFile(
     source,
     `import { definePrototype } from '@proto.ui/core/authoring';
-export const Badge = definePrototype({ name: 'badge', setup(def) {
+export const Badge = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'badge', setup(def) {
   const props = def.props.define({ caption: { type: 'string', default: 'ready' } });
   return r => r.el('span', {}, [r.get(props.caption)]);
 }});`
@@ -249,7 +250,7 @@ export const Badge = definePrototype({ name: 'badge', setup(def) {
   await writeFile(
     source,
     `import { definePrototype } from '@proto.ui/core/authoring';
-export const Badge = definePrototype({ name: 'badge', setup(def) {
+export const Badge = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'badge', setup(def) {
   const count = def.state.define<number>('count', { initialize: () => 0 });
   const changed = def.expose.event<number>('changed');
   const act = def.action('act', run => { run.emit(changed, 1); run.set(count, 1); });
@@ -363,7 +364,7 @@ test('Flutter range, meter, switch toggled, and polite live Semantics run in the
       sources: {
         [switchFile]: `
 import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'switch-state-probe',
   setup(def) {
     const props = def.props.define({ label: { type: 'string', default: 'Toggle' }, checked: { type: 'boolean', default: false } });
@@ -379,7 +380,7 @@ export default definePrototype({
 `,
         [liveFile]: `
 import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'polite-live-probe',
   setup(def) {
     const props = def.props.define({
@@ -784,7 +785,7 @@ test('Flutter axis gestures lower to ProtoAxis and run in the SDK', (t) => {
       sources: {
         [immediateFile]: `
 import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'axis-immediate',
   setup(def) {
     const props = def.props.define({
@@ -820,7 +821,7 @@ export default definePrototype({
 `,
         [directionalFile]: `
 import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'axis-directional',
   setup(def) {
     const props = def.props.define({

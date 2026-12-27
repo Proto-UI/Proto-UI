@@ -41,7 +41,7 @@ function produce(entry, project, source, publicName) {
 }
 
 const preferenceSource = `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'wc-preference-probe',
   setup(def) {
     const contrast = def.meta.preference('preference.contrast');
@@ -52,7 +52,7 @@ export default definePrototype({
 `;
 
 const focusCommandSource = `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'wc-focus-probe',
   setup(def) {
     const props = def.props.define({ disabled: { type: 'boolean', default: false } });
@@ -71,7 +71,7 @@ const verticalScrollSource = `import {
   type ScrollSample,
 } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'wc-scroll-probe',
   setup(def) {
     const props = def.props.define({

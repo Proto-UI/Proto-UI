@@ -177,7 +177,7 @@ async function mountCompiled(target, code, exportName, initialProps = {}) {
   await flush();
   return {
     handle: () => el,
-    rootEl: () => (el.shadowRoot ?? el).firstElementChild,
+    rootEl: () => el,
     setProps: async (next) => {
       Object.assign(el, next);
       await flush();
@@ -197,7 +197,7 @@ const PORTABLE_FORMATTER_SOURCE = `
     return empty ? '' : text.fromNumber(value);
   }
 
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'portable-number-text',
     setup(def) {
       const setupBaseline = text.fromNumber(50);
@@ -232,7 +232,7 @@ const PROGRESS_LIKE_SOURCE = `
     return value;
   }
 
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
     name: 'progress-number-text',
     setup(def) {
       const props = def.props.define({
@@ -425,7 +425,7 @@ test('fail-closed diagnostics for wrong arity, non-number arguments, direct IR m
   const missingArg = produce(
     `
     import { definePrototype, text } from '@proto.ui/core/authoring';
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'bad-missing-arg',
       setup(def) {
         const s = def.derive<string>('s', () => (text.fromNumber as unknown as () => string)());
@@ -441,7 +441,7 @@ test('fail-closed diagnostics for wrong arity, non-number arguments, direct IR m
   const extraArg = produce(
     `
     import { definePrototype, text } from '@proto.ui/core/authoring';
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'bad-extra-arg',
       setup(def) {
         const s = def.derive<string>('s', () =>
@@ -459,7 +459,7 @@ test('fail-closed diagnostics for wrong arity, non-number arguments, direct IR m
   const wrongTypeSource = produce(
     `
     import { definePrototype, text } from '@proto.ui/core/authoring';
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'bad-arg-type',
       setup(def) {
         const s = def.derive<string>('s', () => text.fromNumber('50' as unknown as number));
@@ -475,7 +475,7 @@ test('fail-closed diagnostics for wrong arity, non-number arguments, direct IR m
   const badSetupArg = produce(
     `
     import { definePrototype, text } from '@proto.ui/core/authoring';
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'bad-setup-arg',
       setup() {
         const s = text.fromNumber('50' as unknown as number);
@@ -493,6 +493,7 @@ test('fail-closed diagnostics for wrong arity, non-number arguments, direct IR m
   const bind = (id, type) => ({ id, name: id, type, source: src });
   const makeIr = (args) => ({
     version: 6,
+    rootSurface: { source: src, resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     id: 'direct-ir',
     name: 'DirectIr',
     source: src,
@@ -555,7 +556,7 @@ test('fail-closed diagnostics for wrong arity, non-number arguments, direct IR m
       return n > 0 ? 'pos' : 'nonpos';
     }
     const text = { fromNumber: customFromNumber };
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'shadowed-text-runtime',
       setup(def) {
         const props = def.props.define({ n: { type: 'number', default: 1 } });
@@ -573,7 +574,7 @@ test('fail-closed diagnostics for wrong arity, non-number arguments, direct IR m
     `
     import { definePrototype } from '@proto.ui/core/authoring';
     const text = { fromNumber: (n: number): string => (n > 0 ? 'pos' : 'nonpos') };
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'shadowed-text-setup',
       setup() {
         const label = text.fromNumber(5);
@@ -589,7 +590,7 @@ test('fail-closed diagnostics for wrong arity, non-number arguments, direct IR m
   const aliased = produce(
     `
     import { definePrototype, text as protoText } from '@proto.ui/core/authoring';
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'aliased-text',
       setup(def) {
         const props = def.props.define({ n: { type: 'number', default: 7 } });
@@ -632,7 +633,7 @@ test('Flutter and GPUI support libraries provide canonical number formatting hel
   const plainIr = produce(
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'plain-label',
       setup() {
         return (r) => r.el('span', {}, ['hello']);
@@ -744,7 +745,7 @@ test('GPUI Rust format_number matches ECMAScript String(value) on exact tie-brea
 });
 
 const LIST_OPERATIONS_SOURCE = `import { definePrototype, list } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'list-operations-probe',
   setup(def) {
     const props = def.props.define({
@@ -775,7 +776,7 @@ const family = createAnatomyFamily('where-in-probe-family', {
     item: { states: { label: 'string' } },
   },
 });
-const Item = definePrototype({
+const Item = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'where-in-probe-item',
   setup(def) {
     def.anatomy.claim(family, { role: 'item' });
@@ -784,7 +785,7 @@ const Item = definePrototype({
     return (view) => view.el('div');
   },
 });
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'where-in-probe',
   setup(def) {
     def.anatomy.claim(family, { role: 'root' });

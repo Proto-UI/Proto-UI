@@ -77,9 +77,9 @@ const produced = (result) => {
 };
 const parts = createParts([], {
   'base/empty': `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'empty', setup: () => (r) => r.el('span', {}, []) });`,
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'empty', setup: () => (r) => r.el('span', {}, []) });`,
   'base/icon': `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'icon',
   setup(def) {
     const props = def.props.define({ size: { type: 'number', default: 24 } });
@@ -104,10 +104,14 @@ const handle = {
 const context = { ...handle, vue3: ['context'], vue2: ['context'] };
 /** The modules that a part needs on every target, and on one only. */
 const needs = {
-  Empty: { every: [] },
+  Empty: { every: [], 'web-components': ['elements'] },
   Icon: { every: ['values'], 'web-components': ['elements'] },
   Badge: { every: ['value-domain', 'values', 'web/actions'], ...handle },
-  Toggle: { every: ['values', 'web/actions'], ...handle },
+  Toggle: {
+    every: ['elements', 'values', 'web/actions', 'web/touch-press-focus'],
+    ...handle,
+    'web-components': [],
+  },
   Context: { every: ['value-domain', 'values', 'web/actions', 'web/index'], ...context },
   Tasks: {
     every: ['value-domain', 'values', 'web/actions', 'web/index', 'web/tasks'],
@@ -120,7 +124,11 @@ test('a bundle retains only the modules that the features of a part need', async
     for (const [target, emit] of Object.entries(webEmitters)) {
       const code = emit(components[name], name === 'Tasks' ? { bindings } : {});
       const { retained } = await bundle(code);
-      assert.deepEqual(retained, [...every, ...(own[target] ?? [])].sort(), `${name}, ${target}`);
+      assert.deepEqual(
+        retained,
+        [...every, 'root-surface', 'web/host-display', ...(own[target] ?? [])].sort(),
+        `${name}, ${target}`
+      );
     }
 });
 

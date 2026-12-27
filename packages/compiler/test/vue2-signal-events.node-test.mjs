@@ -9,7 +9,9 @@ import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 const file = fileURLToPath(
   new URL('./fixtures/authoring-created/created.proto.ts.txt', import.meta.url)
 );
-const project = fileURLToPath(new URL('./fixtures/authoring-created/tsconfig.json', import.meta.url));
+const project = fileURLToPath(
+  new URL('./fixtures/authoring-created/tsconfig.json', import.meta.url)
+);
 
 function produce(source) {
   const program = createProtoProgram({
@@ -27,7 +29,7 @@ function produce(source) {
 
 function authored(signals, actions) {
   return `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'vue2-signal-events',
   setup(def) {
     const props = def.props.define({ onReady: { type: 'string', default: 'seed' } });

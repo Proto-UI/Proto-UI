@@ -15,7 +15,7 @@ const root = path.resolve(import.meta.dirname, '../../..');
 const fixture = path.join(root, 'packages/compiler/test/fixtures/authoring-equals');
 const entry = path.join(fixture, 'parity.proto.ts.txt');
 const source = `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'host-dblclick-probe',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -72,7 +72,7 @@ test('host:dblclick lowers to a root DOM dblclick listener on Web targets and re
 
 test('host:dblclick rejects action payloads', () => {
   const bad = compile(`import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'host-dblclick-bad',
   setup(def) {
     const onDblclick = def.action<[number], void>('onDblclick', (_run, _value) => {});
@@ -101,7 +101,7 @@ test('host:dblclick rejects declared payload tuples regardless of callback arity
     ],
   ]) {
     const bad = compile(`import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'host-dblclick-bad-tuple',
   setup(def) {
     ${action}
@@ -122,7 +122,7 @@ export default definePrototype({
   for (const typeArgs of ['[]', undefined]) {
     const generic = typeArgs ? `<${typeArgs}, void>` : '';
     const good = compile(`import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'host-dblclick-good-arity',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });

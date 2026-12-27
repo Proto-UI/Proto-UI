@@ -35,7 +35,7 @@ const loadTab = declareExtern<[selected: string], string>({
   targets: ['react', 'vue3', 'vue2', 'web-components'],
 });
 
-export const SignalPanel = definePrototype({
+export const SignalPanel = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'signal-tab-panel',
   setup(def) {
     const active = def.context.consume(ACTIVE_TAB);
@@ -74,7 +74,7 @@ export const SignalPanel = definePrototype({
   },
 });
 
-export const PassiveNotice = definePrototype({
+export const PassiveNotice = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'passive-notice',
   setup(def) {
     const active = def.context.consume(ACTIVE_TAB);
@@ -83,7 +83,7 @@ export const PassiveNotice = definePrototype({
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'signal-tab-owner',
   setup(def) {
     const selected = def.state.define<string>('selected', { initialize: () => 'alpha' });
@@ -109,7 +109,7 @@ export default definePrototype({
 const signalChildWithPropSource = `
 import { definePrototype } from '@proto.ui/core/authoring';
 
-export const PropSignalLeaf = definePrototype({
+export const PropSignalLeaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'prop-signal-leaf',
   setup(def) {
     const props = def.props.define({ label: { type: 'string', default: 'x' } });
@@ -118,7 +118,7 @@ export const PropSignalLeaf = definePrototype({
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'prop-signal-owner',
   setup() {
     return (view) => view.el('div', {}, [view.child(PropSignalLeaf, { key: 'leaf', props: {} })]);
@@ -129,7 +129,7 @@ export default definePrototype({
 const signalChildWithSlotSource = `
 import { definePrototype } from '@proto.ui/core/authoring';
 
-export const SlotSignalLeaf = definePrototype({
+export const SlotSignalLeaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'slot-signal-leaf',
   setup(def) {
     def.expose.event<string>('changed');
@@ -137,7 +137,7 @@ export const SlotSignalLeaf = definePrototype({
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'slot-signal-owner',
   setup() {
     return (view) => view.el('div', {}, [view.child(SlotSignalLeaf, { key: 'leaf', props: {} })]);
@@ -148,7 +148,7 @@ export default definePrototype({
 const signalChildNestedSource = `
 import { definePrototype } from '@proto.ui/core/authoring';
 
-export const InnerSignalLeaf = definePrototype({
+export const InnerSignalLeaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'inner-signal-leaf',
   setup(def) {
     def.expose.event<string>('changed');
@@ -156,7 +156,7 @@ export const InnerSignalLeaf = definePrototype({
   },
 });
 
-export const MiddleLeaf = definePrototype({
+export const MiddleLeaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'middle-leaf',
   setup() {
     return (view) =>
@@ -164,7 +164,7 @@ export const MiddleLeaf = definePrototype({
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'nested-signal-owner',
   setup() {
     return (view) => view.el('div', {}, [view.child(MiddleLeaf, { key: 'middle', props: {} })]);
@@ -175,7 +175,7 @@ export default definePrototype({
 const collidingSignalChildSource = `
 import { definePrototype } from '@proto.ui/core/authoring';
 
-export const CollidingLeaf = definePrototype({
+export const CollidingLeaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'colliding-leaf',
   setup(def) {
     def.expose.event<string>('item-changed');
@@ -184,7 +184,7 @@ export const CollidingLeaf = definePrototype({
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'colliding-owner',
   setup() {
     return (view) => view.el('div', {}, [view.child(CollidingLeaf, { key: 'leaf', props: {} })]);
@@ -431,6 +431,7 @@ async function buildConsumer(t, moduleSource) {
     await symlink(source, destination, 'dir');
   };
   await link('@proto.ui/compiler', compiler);
+  await link('@proto.ui/module-feedback', path.resolve(compiler, '../modules/feedback'));
   for (const name of ['react', 'react-dom', '@types/react', '@types/react-dom']) {
     await link(name, path.dirname(require.resolve(`${name}/package.json`)));
   }

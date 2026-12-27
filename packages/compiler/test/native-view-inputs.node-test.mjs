@@ -12,7 +12,7 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const positionedSource = `
 import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'positioned-box',
   setup(def) {
     def.view.positioning({ x: 1, y: 2 });
@@ -23,7 +23,7 @@ export default definePrototype({
 
 const focusScopeSource = `
 import { asFocusScope, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'scoped-box',
   setup() {
     asFocusScope({});

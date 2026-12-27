@@ -49,7 +49,7 @@ function produce(source, files = {}) {
 function author(body, prelude = '', initial = 0) {
   return `import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';
     ${prelude}
-    export default definePrototype({ name: 'evaluation-probe', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'evaluation-probe', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => ${initial} });
       const exercise = def.action('exercise', ${body});
       def.expose.action('exercise', exercise);

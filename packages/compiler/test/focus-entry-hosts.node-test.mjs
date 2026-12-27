@@ -17,7 +17,7 @@ function region(focusEntry, extra = '') {
       project: fileURLToPath(new URL('tsconfig.json', fixture)),
       sourceOverrides: {
         [file]: `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
-          export default definePrototype({ name: 'entry-region', setup(def) {
+          export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'entry-region', setup(def) {
             const props = def.props.define({ off: { type: 'boolean', default: false } });
             def.view.focusEntry(${focusEntry});
             ${extra}

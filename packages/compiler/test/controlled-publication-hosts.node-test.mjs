@@ -56,7 +56,7 @@ function probeSource({ earlyAbort }) {
       run.emit(changed, committed);
       return committed;`;
   return `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'controlled-publication-probe', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'controlled-publication-probe', setup(def) {
   const props = def.props.define({
     first: { type: 'string', optional: true, controlMode: 'dynamic' },
     gate: { type: 'string', optional: true, controlMode: 'fixed-instance' },

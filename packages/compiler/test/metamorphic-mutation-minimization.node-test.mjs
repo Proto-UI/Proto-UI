@@ -133,7 +133,7 @@ ${elseBranches.join('\n')}
   const commitBody = reorder ? `${writeTick}\n${branch}` : `${branch}\n${writeTick}`;
   return `import { definePrototype } from '@proto.ui/core/authoring';
 
-${helper}export default definePrototype({
+${helper}export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'metamorphic-ledger',
   setup(def) {
     const ${ids.left} = def.state.define<string>('left', { initialize: () => '' });

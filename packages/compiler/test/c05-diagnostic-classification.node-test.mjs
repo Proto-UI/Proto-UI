@@ -107,7 +107,7 @@ function tempProject(t, source) {
 
 const sourceInvalid = `
 import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'c05-source-invalid', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'c05-source-invalid', setup(def) {
   const count = def.state.define<number>('count', { initialize: () => 0 });
   const label = def.derive('label', read => read.get(count) ? 'on' : 'off');
   return view => view.el('span', {}, [view.get(label)]);
@@ -163,7 +163,7 @@ test('unsupported authoring semantics classify every target as source-invalid an
 const compilerMissing = `
 import { definePrototype } from '@proto.ui/core/authoring';
 type Domain = 1 | 2;
-export default definePrototype({ name: 'c05-compiler-missing', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'c05-compiler-missing', setup(def) {
   const value = def.state.define<Domain>('value', { initialize: () => 1 });
   def.expose.state('value', value);
   return view => view.el('span', {}, ['visible']);
@@ -219,6 +219,21 @@ const irBinding = (id, type) => ({ id, name: id, type, source: irSource });
 function styleRuleComponent(root) {
   return {
     version: 6,
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source: irSource,
+    },
     id: 'c05-style-rule',
     name: 'C05StyleRule',
     source: irSource,
@@ -280,8 +295,9 @@ function styleRuleComponent(root) {
   };
 }
 
-test('unsupported host capabilities are backend-missing on targets without that root realization', () => {
+test('missing explicit root layout mappings are backend-missing before host realization', () => {
   const rejected = styleRuleComponent('slot');
+  rejected.rootSurface.layout = { kind: 'explicit', targets: { 'web-components': 'block' } };
   validateComponent(rejected);
 
   for (const target of TARGETS) {
@@ -298,7 +314,7 @@ test('unsupported host capabilities are backend-missing on targets without that 
         assert.equal(error.code, 'host-lowering', target);
         assert.deepEqual(error.source, irSource, target);
         assert.deepEqual(error.bindings, [rejected.id], target);
-        assert.match(error.message, /does not implement style-rule on root kind slot/, target);
+        assert.match(error.message, /has no explicit layout mapping/, target);
         return true;
       },
       target
@@ -306,7 +322,7 @@ test('unsupported host capabilities are backend-missing on targets without that 
   }
 
   // Negative control: the same portable capability on a supported root is admitted everywhere.
-  const supported = styleRuleComponent('div');
+  const supported = styleRuleComponent('slot');
   validateComponent(supported);
   for (const target of TARGETS) {
     const unit = analyzeComponent(supported, target);
@@ -340,7 +356,7 @@ const readLabel = declareExtern<[key: string], string>({
   async: true,
   targets: ['react', 'gpui', 'vue2', 'vue3', 'web-components', 'flutter'],
 });
-export default definePrototype({ name: 'c05-extern', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'c05-extern', setup(def) {
   const label = def.state.define<string>('label', { initialize: () => '' });
   const load = def.task('load', { policy: 'latest' }, async task => {
     const value = await task.await(readLabel, 'main');

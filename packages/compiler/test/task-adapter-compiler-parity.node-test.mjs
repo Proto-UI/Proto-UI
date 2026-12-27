@@ -89,7 +89,7 @@ const load = declareExtern<[id: string], string>({
   targets: ['react'],
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'bf3-task-parity',
   setup(def) {
     const log = def.state.define<string>('log', { initialize: () => '' });
@@ -489,6 +489,7 @@ test('unlowered React Adapter runs built-in delay without bindAuthoring, non-inl
 
   // 1. Built-in delay works directly without bindAuthoring or AST lowering
   const delayProto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'bf3-unbound-delay',
     setup(def) {
       const status = def.state.define('status', { initialize: () => 'idle' });
@@ -551,6 +552,7 @@ test('unlowered React Adapter runs built-in delay without bindAuthoring, non-inl
   };
 
   const crossProto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'bf3-cross-owner',
     setup(def) {
       const value = def.state.define('value', { initialize: () => 'init' });
@@ -623,6 +625,7 @@ test('unlowered React Adapter runs built-in delay without bindAuthoring, non-inl
     targets: ['react'],
   });
   const epochProto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'bf3-view-epoch',
     setup(def) {
       const log = def.state.define('log', { initialize: () => '' });

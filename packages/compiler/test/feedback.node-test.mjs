@@ -67,10 +67,10 @@ test('real Lucide modules retain sibling order and exclude unused fixed geometry
     import zoom from '${base}/zoom-out';
     import circle from '${base}/circle';
     const shapes = { zoom, circle };
-    export const Zoom = definePrototype({ name: 'fixed-zoom', setup() {
+    export const Zoom = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'fixed-zoom', setup() {
       return view => view.svg.root({ viewBox: '0 0 24 24' }, zoom(view.svg));
     }});
-    export const Choice = definePrototype({ name: 'choice', setup(def) {
+    export const Choice = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'choice', setup(def) {
       const p = def.props.define({ name: { type: 'enum', options: ['zoom', 'circle'], default: 'circle' } });
       return view => view.svg.root({ viewBox: '0 0 24 24' }, shapes[view.get(p.name)](view.svg));
     }});
@@ -244,7 +244,7 @@ test('factory hooks retain their own callback captures and install once per allo
       return value;
     } }); }
     const left = hook('left', false); const right = hook('right', true); const alias = left;
-    export const Pair = definePrototype({ name: 'pair', setup() { left(); right(); alias(); return view => view.el('div'); } });`);
+    export const Pair = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'pair', setup() { left(); right(); alias(); return view => view.el('div'); } });`);
   const unit = checked('Pair', source);
   const behavior = (id) => unit.behaviors.find((fn) => fn.binding.id === id);
   assert.deepEqual(
@@ -280,7 +280,7 @@ test('SVG attributes lower string-literal unions and statically indexed spread a
     const strokeLinecap = 'round' as 'round' | 'butt';
     const first = [8] as const;
     const sizes = [...first, 12, 16] as const;
-    export const StaticSvg = definePrototype({ name: 'static-svg', setup(def) {
+    export const StaticSvg = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'static-svg', setup(def) {
       return view => view.svg.root({ viewBox: '0 0 16 16', width: sizes[1], height: sizes[2], strokeLinecap }, [
         view.svg.path({ d: 'M0 0L12 12' }),
       ]);

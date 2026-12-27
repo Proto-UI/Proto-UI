@@ -41,7 +41,7 @@ function produce(source, publicName, { expectProduced = true } = {}) {
 
 const SLIDER_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'fr3-slider',
     setup(def) {
       const props = def.props.define({
@@ -78,7 +78,7 @@ const SLIDER_SOURCE = `
 
 const NUMBER_FIELD_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'fr3-number-field',
     setup(def) {
       const props = def.props.define({
@@ -118,7 +118,7 @@ const NUMBER_FIELD_SOURCE = `
 
 const METER_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'fr3-meter',
     setup(def) {
       const props = def.props.define({
@@ -132,7 +132,7 @@ const METER_SOURCE = `
 
 const RANGE_SLIDER_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'fr3-range-slider',
     setup(def) {
       const props = def.props.define({
@@ -445,7 +445,7 @@ test('FR-3 negative: producer and IR validation reject invalid constraint specs,
     const result = produce(
       `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'fr3-negative',
         setup(def) {
           ${body}

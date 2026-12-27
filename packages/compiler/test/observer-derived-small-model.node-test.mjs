@@ -76,7 +76,7 @@ function authoredSource({ swapObserverOrder = false } = {}) {
   const sumObserver = '    def.observe(sum, onSum);';
   return `import { definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'observer-ledger',
   setup(def) {
     const x = def.state.define<number>('x', { initialize: () => 0 });

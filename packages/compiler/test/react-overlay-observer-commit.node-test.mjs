@@ -17,7 +17,7 @@ const source = `import { asFocusScope, createAnatomyFamily, definePrototype, tw 
 const family = createAnatomyFamily('observer overlay', {
   roles: { root: { actions: { open: [], close: ['string'] } }, opener: {}, surface: {} },
 });
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'observer-overlay',
   setup(def) {
     const open = def.state.define<boolean>('open', { initialize: () => true });

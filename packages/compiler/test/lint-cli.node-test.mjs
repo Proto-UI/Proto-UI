@@ -174,7 +174,7 @@ test('CLI accepts synchronous setup-local helpers and rejects quoted setup persi
     writeFileSync(
       path.join(cwd, 'sync.proto.ts'),
       `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'cli-sync-helper',
   setup(def) {
     let count = 0;
@@ -194,7 +194,7 @@ export default definePrototype({
     writeFileSync(
       path.join(cwd, 'quoted.proto.ts'),
       `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'cli-quoted-setup',
   'setup'(def) {
     let n = 0;
@@ -226,7 +226,7 @@ export const plain = {
     return { inc };
   },
 };
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'cli-alias-helper',
   setup(def) {
     let count = 0;
@@ -248,7 +248,7 @@ export default definePrototype({
     writeFileSync(
       path.join(cwd, 'non-null.proto.ts'),
       `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'cli-non-null',
   setup(def) {
     let n: number | undefined = 0;
@@ -276,7 +276,7 @@ test('CLI target admission reports legal unlowered source as true, true, false p
     writeFileSync(
       path.join(cwd, 'wcname.proto.ts'),
       `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'wcname', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'wcname', setup(def) {
   const act = def.action('constructor', () => {});
   def.expose.action('constructor', act);
   return view => view.el('div');
@@ -338,7 +338,7 @@ test('CLI target admission reports supported Prototype lowering as compilable on
     writeFileSync(
       path.join(cwd, 'supported.proto.ts'),
       `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'status-panel', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'status-panel', setup(def) {
   const act = def.action('run', () => {});
   def.expose.action('run', act);
   return view => view.el('div');
@@ -367,7 +367,7 @@ test('CLI target admission differs between react and gpui when only gpui lowerin
     writeFileSync(
       path.join(cwd, file),
       `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'press-start', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'press-start', setup(def) {
   const onStart = def.action('onStart', () => {});
   def.event.on('press.start', onStart);
   return view => view.el('div');
@@ -430,7 +430,7 @@ test('CLI target admission keeps an unbound target extern extern-unbound without
 const readLabel = declareExtern<[key: string], string>({
   name: 'labels.browser', effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react', 'flutter'],
 });
-export default definePrototype({ name: 'extern-target', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'extern-target', setup(def) {
   const label = def.state.define<string>('label', { initialize: () => '' });
   const load = def.task('load', { policy: 'latest' }, async task => {
     const value = await task.await(readLabel, 'main');

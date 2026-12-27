@@ -23,7 +23,7 @@ function compiledReaders() {
     export const RECORD = createContextKey<Item>('record');
     export const PRESENCE = createContextKey<Presence<Item>>('presence');
     export const RESULT = createContextKey<Result<Item, string>>('result');
-    export default definePrototype({ name: 'value-readers', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'value-readers', setup(def) {
       const record = def.context.consume(RECORD);
       const presence = def.context.consume(PRESENCE);
       const result = def.context.consume(RESULT);
@@ -86,7 +86,10 @@ test('authored record, Presence and Result readers preserve values and render th
         )
       )
     );
-  assert.equal(markup(), '<span>record|present|ok</span>');
+  assert.equal(
+    markup(),
+    '<div data-pui-root-layout="contents"><span>record|present|ok</span></div>'
+  );
   assert.ok(Object.is(record.getSnapshot().details.score, -0));
   assert.ok(Number.isNaN(presence.getSnapshot().value.details.score));
   for (const value of [
@@ -97,7 +100,10 @@ test('authored record, Presence and Result readers preserve values and render th
     assert.ok(Object.isFrozen(value) && Object.isFrozen(value.details));
   presence.publish({ kind: 'omitted' });
   result.publish({ kind: 'err', error: 'refused' });
-  assert.equal(markup(), '<span>record|omitted|refused</span>');
+  assert.equal(
+    markup(),
+    '<div data-pui-root-layout="contents"><span>record|omitted|refused</span></div>'
+  );
 
   for (const [key, value, field] of [
     [RECORD, item('bad', '3'), '.details.score'],
@@ -126,7 +132,10 @@ test('authored record, Presence and Result readers preserve values and render th
     code: 'invalid-host-value',
   });
   assert.equal(result.getSnapshot(), snapshot);
-  assert.equal(markup(), '<span>record|omitted|refused</span>');
+  assert.equal(
+    markup(),
+    '<div data-pui-root-layout="contents"><span>record|omitted|refused</span></div>'
+  );
 });
 
 test('shared nested record types do not multiply generated React reader code', (t) => {
@@ -143,7 +152,7 @@ test('shared nested record types do not multiply generated React reader code', (
       import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
       ${types.join('\n')}
       export const SHARED = createContextKey<T${depth}>('shared');
-      export default definePrototype({ name: 'shared-readers', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'shared-readers', setup(def) {
         def.context.consume(SHARED);
         return view => view.el('div', {}, []);
       } });

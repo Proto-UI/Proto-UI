@@ -19,7 +19,7 @@ const level = `
     def.expose.state('unread', props.at);`;
 const reader = `r.el('div', { style: tw('w-[calc(var(--pui-stack-index)*1px)] rounded-[var(--pui-radius-md)]') }, [r.slot()])`;
 const single = (setup, view = reader) => `${imports}
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'level',
   setup(def) {${setup}
     return (r) => ${view};
@@ -38,7 +38,7 @@ const component = createParts([], {
     const on = def.state.define<boolean>('on', { initialize: () => false });
     def.expose.state('stackIndex', on);`),
   'base/level-composed': `${imports}
-const Inner = definePrototype({ name: 'inner', setup: () => (r) => ${reader} });
+const Inner = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'inner', setup: () => (r) => ${reader} });
 ${single(level, `r.el('div', {}, [r.child(Inner, { key: 'inner', props: {} })])`).replace(imports, '')}`,
   'base/level-family': `${imports}
 const FAMILY = createAnatomyFamily('level', {
@@ -49,21 +49,21 @@ const FAMILY = createAnatomyFamily('level', {
     { kind: 'contains', parent: 'group', child: 'mark' },
   ],
 });
-export const Root = definePrototype({
+export const Root = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'level-root',
   setup(def) {
     def.anatomy.claim(FAMILY, { role: 'root' });${level}
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
-export const Mark = definePrototype({
+export const Mark = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'level-mark',
   setup(def) {
     def.anatomy.claim(FAMILY, { role: 'mark' });
     return (r) => ${reader};
   },
 });
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'level-shell',
   setup: () => (r) =>
     r.el('div', {}, [
@@ -101,23 +101,29 @@ test('a root publishes the number states that a style in or under it reads, and 
       const [root, ...others] = published();
       assert.match(root.getAttribute('style'), text('2\\.5'), at);
       assert.equal(others.length, 0, at);
-      assert.equal(root.childElementCount, inner ? 1 : 0, `${at}, not the inner part`);
+      assert.equal(root.childElementCount, 1, `${at}, retained TemplateChildren wrapper`);
+      assert.ok(
+        root.hasAttribute('data-pui-root-layout'),
+        `${at}, explicit carrier owns publication`
+      );
       await mounted.setProps({ at: -0 });
       assert.match(root.getAttribute('style'), text('0'), `${at}, updated`);
       await mounted.dispose();
     }
 });
 
-test('a slot root publishes on the custom element, and Vue has no element for it', async () => {
+test('slot-only TemplateChildren retain an embodied publishing carrier on every DOM target', async () => {
   const ir = component('base/level-slot');
-  const { Part } = loadCompiled('web-components', ir);
-  const mounted = await mount('web-components', { name: 'Part', use: Part, props: { at: 3 } });
-  const element = mounted.handle('Part');
-  assert.equal(element.style.getPropertyValue('--pui-stack-index'), '3');
-  await mounted.dispose();
-  assert.equal(element.style.getPropertyValue('--pui-stack-index'), '');
-  for (const target of ['react', 'vue3', 'vue2'])
-    assert.throws(() => webEmitters[target](ir), located('host-lowering'), target);
+  for (const target of Object.keys(webEmitters)) {
+    const { Part } = loadCompiled(target, ir);
+    const mounted = await mount(target, { name: 'Part', use: Part, props: { at: 3 } });
+    const root = mounted.host.firstElementChild;
+    assert.equal(root.style.getPropertyValue('--pui-stack-index'), '3', target);
+    assert.equal(root.getAttribute('data-pui-root-layout'), 'block', target);
+    await mounted.dispose();
+    if (target === 'web-components')
+      assert.equal(root.style.getPropertyValue('--pui-stack-index'), '');
+  }
 });
 
 test('a style that reads a state without a value has a located error', () => {
@@ -137,8 +143,11 @@ test('a style that reads a state without a value has a located error', () => {
 });
 
 test('M-EXPOSE-STATE-WEB-0001-G: compiled roots emit style-read CSS variables and no data-* mirrors', async () => {
+  // The Root Surface layout marker is identity/layout metadata, not a State mirror.
   const compiledProfileDataAttrs = (el) =>
-    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+    el
+      .getAttributeNames()
+      .filter((name) => name.startsWith('data-') && name !== 'data-pui-root-layout');
   const fixture = createParts([], {
     'base/profile-vars': single(
       `const props = def.props.define({
@@ -174,7 +183,7 @@ test('M-EXPOSE-STATE-WEB-0001-G: compiled roots emit style-read CSS variables an
       use: loadCompiled(target, ir).Part,
       props: { at: 2.5, ratio: 0.25, enabled: true, label: 'alpha' },
     });
-    const div = mounted.host.querySelector('div');
+    const div = mounted.host.firstElementChild;
     assert.equal(div.style.getPropertyValue('--pui-stack-index'), '2.5', target);
     assert.equal(div.style.getPropertyValue('--pui-level-ratio'), '0.25', target);
     assert.equal(div.style.getPropertyValue('--pui-unread-gain'), '', target);
@@ -195,8 +204,11 @@ test('M-EXPOSE-STATE-WEB-0001-G: compiled roots emit style-read CSS variables an
 });
 
 test('M-EXPOSE-STATE-WEB-0001-G: styleVariables publishes only style-read exposed numbers supplied by parts', async () => {
+  // The Root Surface layout marker is identity/layout metadata, not a State mirror.
   const compiledProfileDataAttrs = (el) =>
-    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+    el
+      .getAttributeNames()
+      .filter((name) => name.startsWith('data-') && name !== 'data-pui-root-layout');
   const { styleVariables } = await import('../src/style-variables.ts');
   const fixture = createParts([], {
     'base/profile-reads': single(
@@ -229,7 +241,7 @@ test('M-EXPOSE-STATE-WEB-0001-G: styleVariables publishes only style-read expose
       use: loadCompiled(target, ir).Part,
       props: { at: 5 },
     });
-    const div = mounted.host.querySelector('div');
+    const div = mounted.host.firstElementChild;
     assert.equal(div.style.getPropertyValue('--pui-stack-index'), '5', target);
     assert.equal(div.style.getPropertyValue('--pui-unread-gain'), '', target);
     // A plain text literal 'var(--pui-ghost)' outside style tokens or painted SVG text is not a style read.
@@ -247,12 +259,15 @@ test('M-EXPOSE-STATE-WEB-0001-G: styleVariables publishes only style-read expose
 });
 
 test('M-EXPOSE-STATE-WEB-0001-G: compiled emit omits exposed-state data-* mirrors while preserving data-pui-a11y-actions', async () => {
+  // The Root Surface layout marker is identity/layout metadata, not a State mirror.
   const compiledProfileDataAttrs = (el) =>
-    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+    el
+      .getAttributeNames()
+      .filter((name) => name.startsWith('data-') && name !== 'data-pui-root-layout');
   const a11yParts = createParts([], {
     'base/profile-a11y': `${imports}
 import { asAccessible } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'profileA11y',
   setup(def) {
     const props = def.props.define({
@@ -276,14 +291,14 @@ export default definePrototype({
   for (const target of Object.keys(webEmitters)) {
     const code = webEmitters[target](ir);
     const dataTokens = [...new Set([...code.matchAll(/data-[a-z0-9-]+/gi)].map((m) => m[0]))];
-    assert.deepEqual(dataTokens, ['data-pui-a11y-actions'], target);
+    assert.deepEqual(dataTokens, ['data-pui-a11y-actions', 'data-pui-root-layout'], target);
 
     const mounted = await mount(target, {
       name: 'Part',
       use: loadCompiled(target, ir).Part,
       props: {},
     });
-    const div = mounted.host.querySelector('div');
+    const div = mounted.host.firstElementChild;
     assert.equal(div.getAttribute('role'), 'button', target);
     assert.equal(div.getAttribute('data-pui-a11y-actions'), 'activate', target);
     assert.deepEqual(compiledProfileDataAttrs(div), ['data-pui-a11y-actions'], target);
@@ -301,8 +316,11 @@ export default definePrototype({
 });
 
 test('M-EXPOSE-STATE-WEB-0001-G: public handle projections expose live read-only state without data-* mirrors', async () => {
+  // The Root Surface layout marker is identity/layout metadata, not a State mirror.
   const compiledProfileDataAttrs = (el) =>
-    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+    el
+      .getAttributeNames()
+      .filter((name) => name.startsWith('data-') && name !== 'data-pui-root-layout');
   const fixture = createParts([], {
     'base/profile-handle': single(
       `const props = def.props.define({
@@ -329,7 +347,7 @@ test('M-EXPOSE-STATE-WEB-0001-G: public handle projections expose live read-only
       use: loadCompiled(target, ir).Part,
       props: { at: 3, selected: true, label: 'alpha' },
     });
-    const div = mounted.host.querySelector('div');
+    const div = mounted.host.firstElementChild;
     const handle = mounted.handle('Part');
     assert.ok(handle, target);
     assert.equal(handle.stackIndex, 3, target);
@@ -350,8 +368,11 @@ test('M-EXPOSE-STATE-WEB-0001-G: public handle projections expose live read-only
 });
 
 test('M-EXPOSE-STATE-WEB-0001-G: publicAppearance styleProjection receives frozen state snapshots and updates cleanly', async () => {
+  // The Root Surface layout marker is identity/layout metadata, not a State mirror.
   const compiledProfileDataAttrs = (el) =>
-    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+    el
+      .getAttributeNames()
+      .filter((name) => name.startsWith('data-') && name !== 'data-pui-root-layout');
   const fixture = createParts([], {
     'base/profile-appearance': single(
       `const props = def.props.define({
@@ -388,7 +409,7 @@ test('M-EXPOSE-STATE-WEB-0001-G: publicAppearance styleProjection receives froze
       use: loadCompiled(target, ir).Part,
       props: { at: 3, selected: true, label: 'first', styleProjection },
     });
-    const div = mounted.host.querySelector('div');
+    const div = mounted.host.firstElementChild;
     assert.equal(div.style.getPropertyValue('--pui-stack-index'), '3', target);
     assert.equal(div.style.getPropertyValue('opacity'), '0.25', target);
     assert.equal(div.style.getPropertyValue('--pui-unread-gain'), '', target);
@@ -417,8 +438,11 @@ test('M-EXPOSE-STATE-WEB-0001-G: publicAppearance styleProjection receives froze
 });
 
 test('M-EXPOSE-STATE-WEB-0001-G: compiled emit and updates are deterministic without adapter mirror imports', async () => {
+  // The Root Surface layout marker is identity/layout metadata, not a State mirror.
   const compiledProfileDataAttrs = (el) =>
-    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+    el
+      .getAttributeNames()
+      .filter((name) => name.startsWith('data-') && name !== 'data-pui-root-layout');
   const fixture = createParts([], {
     'base/profile-determinism': single(
       `const props = def.props.define({
@@ -448,7 +472,7 @@ test('M-EXPOSE-STATE-WEB-0001-G: compiled emit and updates are deterministic wit
         use: loadCompiled(target, ir).Part,
         props: { at: round === 0 ? 2 : 5 },
       });
-      const div = mounted.host.querySelector('div');
+      const div = mounted.host.firstElementChild;
       assert.equal(
         div.style.getPropertyValue('--pui-stack-index'),
         round === 0 ? '2' : '5',

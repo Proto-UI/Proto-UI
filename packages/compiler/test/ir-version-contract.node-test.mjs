@@ -18,7 +18,7 @@ function produceMinimal() {
     project: path.join(fixtureRoot, 'tsconfig.json'),
     sourceOverrides: {
       [entry]: `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'version-probe', setup() {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'version-probe', setup() {
   return (r) => r.el('span', {}, ['ok']);
 } });
 `,

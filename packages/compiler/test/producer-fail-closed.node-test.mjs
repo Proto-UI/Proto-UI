@@ -14,7 +14,7 @@ const produce = (body, declarations = '', checkInput = false) => {
       definePrototype, type Definition, type Renderer,
     } from '@proto.ui/core/authoring';
     ${declarations}
-    export default definePrototype({ name: 'fail-closed', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'fail-closed', setup(def) {
       ${body}
     } });`;
   const program = createProtoProgram({
@@ -25,8 +25,14 @@ const produce = (body, declarations = '', checkInput = false) => {
   if (checkInput) {
     const file = program.getSourceFile(fileName);
     assert.ok(file);
-    assert.deepEqual(program.getSyntacticDiagnostics(file).map((d) => d.code), []);
-    assert.deepEqual(program.getSemanticDiagnostics(file).map((d) => d.code), []);
+    assert.deepEqual(
+      program.getSyntacticDiagnostics(file).map((d) => d.code),
+      []
+    );
+    assert.deepEqual(
+      program.getSemanticDiagnostics(file).map((d) => d.code),
+      []
+    );
   }
   return produceComponentIR(program, { fileName, publicName: 'Panel' });
 };

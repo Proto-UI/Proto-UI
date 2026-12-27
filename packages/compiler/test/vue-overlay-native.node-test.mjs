@@ -42,7 +42,7 @@ function produce(source, publicName, exportName = 'default') {
 
 const propOverlaySource = `import { definePrototype, tw } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'overlay-probe',
   setup(def) {
     const props = def.props.define({
@@ -56,14 +56,15 @@ export default definePrototype({
       container: props.container,
     });
     def.expose.state('isOpen', props.open);
-    return (view) => view.el('section', { style: tw('layer') }, [view.slot()]);
+    def.rule({ when: () => true, style: tw('layer') });
+    return (view) => view.slot();
   },
 });
 `;
 
 const stateOverlaySource = `import { definePrototype, tw } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'state-overlay',
   setup(def) {
     const open = def.state.define<boolean>('open', { initialize: () => false });
@@ -82,7 +83,8 @@ export default definePrototype({
         run.set(portal, next);
       })
     );
-    return (view) => view.el('section', { style: tw('layer') }, [view.slot()]);
+    def.rule({ when: () => true, style: tw('layer') });
+    return (view) => view.slot();
   },
 });
 `;
@@ -92,20 +94,21 @@ const contextOverlaySource = `import { createContextKey, definePrototype, tw } f
 export const OVERLAY_OPEN = createContextKey<boolean>('overlay-open');
 export const OVERLAY_DEST = createContextKey<string>('overlay-dest');
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'context-overlay',
   setup(def) {
     const open = def.context.consume(OVERLAY_OPEN);
     const container = def.context.consume(OVERLAY_DEST);
     def.view.overlay({ open, portal: true, container });
-    return (view) => view.el('section', { style: tw('layer') }, [view.slot()]);
+    def.rule({ when: () => true, style: tw('layer') });
+    return (view) => view.slot();
   },
 });
 `;
 
 const controlledOverlaySource = `import { definePrototype, tw } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'controlled-overlay',
   setup(def) {
     const props = def.props.define({
@@ -116,28 +119,29 @@ export default definePrototype({
     def.expose.controlled(props.open, openChange, open);
     def.view.overlay({ open, portal: true });
     def.expose.state('open', open);
-    return (view) => view.el('section', { style: tw('layer') }, [view.slot()]);
+    def.rule({ when: () => true, style: tw('layer') });
+    return (view) => view.slot();
   },
 });
 `;
 
 const bareOverlaySource = `import { definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'bare-overlay',
   setup(def) {
     const props = def.props.define({
       open: { type: 'boolean', default: false },
     });
     def.view.overlay({ open: props.open });
-    return (view) => view.el('section');
+    return () => null;
   },
 });
 `;
 
 const buttonOverlaySource = `import { definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'button-overlay',
   setup(def) {
     const open = def.state.define<boolean>('open', { initialize: () => true });
@@ -150,14 +154,14 @@ export default definePrototype({
       })
     );
     def.expose.state('hits', hits);
-    return (view) => view.el('button', {}, ['tap']);
+    return () => 'tap';
   },
 });
 `;
 
 const multiCapOverlaySource = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'multi-cap-overlay',
   setup(def) {
     const props = def.props.define({
@@ -166,7 +170,7 @@ export default definePrototype({
     const a11y = asAccessible();
     a11y.role('dialog');
     def.view.overlay({ open: props.open });
-    return (view) => view.el('section', {}, [view.slot()]);
+    return (view) => view.slot();
   },
 });
 `;

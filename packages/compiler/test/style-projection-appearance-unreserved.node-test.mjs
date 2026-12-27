@@ -68,7 +68,7 @@ function produce(source, publicName) {
 const APPEARANCE_WITH_PROJECTIONS_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
 
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
     name: 'appearance-badge',
     setup(def) {
       const props = def.props.define({
@@ -95,7 +95,7 @@ const APPEARANCE_WITH_PROJECTIONS_SOURCE = `
 const STYLE_PROJECTION_PROP_WITH_PROJECTIONS_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
 
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'reserved-style-projection',
     setup(def) {
       const props = def.props.define({
@@ -110,7 +110,7 @@ const STYLE_PROJECTION_PROP_WITH_PROJECTIONS_SOURCE = `
 const STYLE_PROJECTION_PROP_WITHOUT_PROJECTIONS_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
 
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'unprojected-style-projection',
     setup(def) {
       const props = def.props.define({
@@ -150,7 +150,7 @@ async function mountCompiled(target, code, exportName, initialProps) {
     await render();
     return {
       handle: () => ref.current,
-      color: () => host.querySelector('div')?.style.color ?? '',
+      color: () => host.querySelector('[data-pui-root-layout]')?.style.color ?? '',
       text: () => host.textContent,
       updateProps: async (next) => {
         currentProps = { ...currentProps, ...next };
@@ -180,7 +180,7 @@ async function mountCompiled(target, code, exportName, initialProps) {
     await flush();
     return {
       handle: () => ref.value,
-      color: () => host.querySelector('div')?.style.color ?? '',
+      color: () => host.querySelector('[data-pui-root-layout]')?.style.color ?? '',
       text: () => host.textContent,
       updateProps: async (next) => {
         state.value = { ...state.value, ...next };
@@ -239,10 +239,7 @@ async function mountCompiled(target, code, exportName, initialProps) {
   await flush();
   return {
     handle: () => el,
-    color: () =>
-      el.shadowRoot?.querySelector('div')?.style.color ??
-      el.querySelector('div')?.style.color ??
-      '',
+    color: () => el.style.color,
     text: () => (el.shadowRoot ?? el).textContent,
     updateProps: async (next) => {
       for (const [k, v] of Object.entries(next)) el[k] = v;

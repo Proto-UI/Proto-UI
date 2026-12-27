@@ -311,7 +311,7 @@ test('producer rejects invalid preference keys, material rules without slots, an
 
     badCase(
       `import { definePrototype } from '@proto.ui/core/authoring';
-       export const Bad = definePrototype({
+       export const Bad = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
          name: 'bad-pref',
          setup(def) {
            def.meta.preference('preference.bogus' as 'preference.reducedMotion');
@@ -322,7 +322,7 @@ test('producer rejects invalid preference keys, material rules without slots, an
     );
     badCase(
       `import { definePrototype } from '@proto.ui/core/authoring';
-       export const Bad = definePrototype({
+       export const Bad = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
          name: 'bad-rule',
          setup(def) {
            def.rule({ when: () => true, material: { intent: 'liquid-glass' } });
@@ -333,7 +333,7 @@ test('producer rejects invalid preference keys, material rules without slots, an
     );
     badCase(
       `import { definePrototype } from '@proto.ui/core/authoring';
-       export const Bad = definePrototype({
+       export const Bad = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
          name: 'bad-slot',
          setup(def) {
            def.view.material({ source: { kind: 'owned-scene', slot: '   ' } });
@@ -344,7 +344,7 @@ test('producer rejects invalid preference keys, material rules without slots, an
     );
     badCase(
       `import { definePrototype } from '@proto.ui/core/authoring';
-       export const Bad = definePrototype({
+       export const Bad = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
          name: 'bad-cand',
          setup(def) {
            def.view.material({ source: { kind: 'in-app-backdrop' } });
@@ -373,7 +373,7 @@ test('producer rejects invalid preference keys, material rules without slots, an
     ]) {
       badCase(
         `import { definePrototype } from '@proto.ui/core/authoring';
-         export const Bad = definePrototype({
+         export const Bad = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
            name: 'bad-domain',
            setup(def) {
              def.view.material(${opts} as never);

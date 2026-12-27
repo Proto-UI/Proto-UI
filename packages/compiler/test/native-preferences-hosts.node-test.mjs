@@ -14,7 +14,7 @@ const project = fileURLToPath(
   new URL('./fixtures/authoring-traits/tsconfig.json', import.meta.url)
 );
 const source = `import { definePrototype } from '@proto.ui/core/authoring';
-  export default definePrototype({ name: 'preference-view', setup(def) {
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'preference-view', setup(def) {
     const contrast = def.meta.preference('preference.contrast');
     return (view) => view.el('section', {}, [view.get(contrast)]);
   } });`;
