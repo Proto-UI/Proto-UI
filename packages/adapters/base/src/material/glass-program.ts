@@ -576,24 +576,22 @@ function createRenderer(canvas: HTMLCanvasElement) {
       const side = Math.min(width, height);
       const [clearGlass, lens] = [variant === 'clear', variant === 'lens'];
       const plain = clearGlass || lens;
-      const local = blur(
-        layer,
-        frame,
-        dpr *
-          (clearGlass
-            ? K.blurClear
-            : lens
-              ? K.blurLens
-              : mix(
-                  K.blurRegularSmall,
-                  K.blurRegularLarge,
-                  between(side, K.blurSideSmall, K.blurSideLarge)
-                ))
-      );
+      // 着色时填充和边缘都只用 tint，保留完整纹理绑定即可。大尺寸阴影仍需宽模糊。
+      const tinted = Boolean(frame.tint) && !plain;
+      const sigma = clearGlass
+        ? K.blurClear
+        : lens
+          ? K.blurLens
+          : mix(
+              K.blurRegularSmall,
+              K.blurRegularLarge,
+              between(side, K.blurSideSmall, K.blurSideLarge)
+            );
+      const local = tinted ? layer.picture! : blur(layer, frame, dpr * sigma);
       const small = side < K.turnSide;
       const wide = plain || small ? local : blur(layer, frame, dpr * K.wideBlur * side);
-      const shades = Boolean(frame.tint) && !plain && scheme === 'light';
-      const average = (small && !plain) || shades ? meanLuma(frame) : 0;
+      const shades = tinted && scheme === 'light';
+      const average = shades || (small && !plain && !tinted) ? meanLuma(frame) : 0;
       const fill = shades ? shadeTint(frame.tint!, small, average) : frame.tint;
       const sceneWidth = width / bounds[2];
       const sceneHeight = height / bounds[3];

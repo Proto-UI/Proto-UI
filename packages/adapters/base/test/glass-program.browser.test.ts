@@ -151,6 +151,51 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
   }
 }, 120_000);
 
+it('skips local blur for tinted fills and keeps the wide blur for their shadows', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const seen = await page.evaluate(() => {
+      const glass = (window as any).glass;
+      const program = glass.acquireGlassProgram(document, () => {});
+      const blurs = () => glass.inspectGlassProgram(document).blurs;
+      const pixels = new Uint8Array(192 * 96 * 4).fill(255);
+      const white = { width: 192, height: 96, pixels };
+      const grey = { ...white, pixels: pixels.map((_, i) => (i % 4 === 3 ? 255 : 128)) };
+      const frame = { variant: 'regular', scheme: 'light', dpr: 1, radius: 20, width: 192 };
+      const tint = [0, 0.533, 1];
+      const small = { ...frame, height: 48, bounds: [0, 0.25, 1, 0.5] };
+      const large = { ...frame, height: 96, bounds: [0, 0, 1, 1] };
+      const bright = program.render({ ...small, source: white, tint });
+      const shaded = program.render({ ...small, source: grey, tint });
+      const smallBlurs = blurs();
+      const tinted = program.render({ ...large, source: grey, tint });
+      const largeBlurs = blurs();
+      const neutral = program.render({ ...large, source: grey });
+      const neutralBlurs = blurs();
+      program.release();
+      return { bright, shaded, tinted, neutral, smallBlurs, largeBlurs, neutralBlurs };
+    });
+    expect(seen.smallBlurs).toBe(0);
+    expect(seen.bright.image).not.toBe(seen.shaded.image);
+    expect(seen.largeBlurs).toBe(1);
+    expect(seen.neutralBlurs).toBe(2);
+    expect(seen.tinted.shadow.color[0]).toBeGreaterThan(0);
+    expect(seen.tinted.shadow).toEqual(seen.neutral.shadow);
+    expect(seen.tinted.image).not.toBe(seen.neutral.image);
+  } finally {
+    await browser.close();
+  }
+}, 120_000);
+
 it('shares a regional blur across parts without sampling a stale scene or crop', async () => {
   const { outputFiles } = await build({
     entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
