@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { executeWithHost, type RuntimeHost } from '@proto.ui/runtime';
 import {
@@ -196,7 +197,9 @@ describe('liquid-glass reactivity, meta keys, prominent tint, and pointer resets
 
     await flush();
 
-    expect((row.getAttribute('data-pui-style') ?? '').split(/\s+/)).toContain('transition-none');
+    expect((rootSurface(row).getAttribute('data-pui-style') ?? '').split(/\s+/)).toContain(
+      'transition-none'
+    );
   });
 
   it('requests tint: style-fill on prominent liquid-glass autocomplete-trigger', () => {

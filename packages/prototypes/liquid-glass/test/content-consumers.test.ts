@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Prototype } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
@@ -69,7 +70,7 @@ async function flush(): Promise<void> {
   for (let index = 0; index < 30; index++) await Promise.resolve();
 }
 function latest(element: HTMLElement): VisualFeedbackFrame {
-  const frame = frames.get(element)?.at(-1);
+  const frame = frames.get(rootSurface(element))?.at(-1);
   if (!frame) throw new Error(`Missing feedback frame for ${element.localName}`);
   return frame;
 }
@@ -108,7 +109,7 @@ const pointer = (type: string, overrides: PointerEventInit = {}) =>
     ...overrides,
   });
 const click = (element: HTMLElement) =>
-  element.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+  rootSurface(element).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -280,15 +281,15 @@ describe('Liquid content: data and collection ownership survives neutral paint',
       columnCount: 1,
     });
     expect(body[0]!.cell.textContent).toBe('Zeta');
-    expect(head.tabIndex).toBe(-1);
-    expect(head.getAttribute('aria-selected')).toBeNull();
+    expect(rootSurface(head).tabIndex).toBe(-1);
+    expect(rootSurface(head).getAttribute('aria-selected')).toBeNull();
     click(head);
     click(header);
     click(body[0]!.row);
     await flush();
     expect(sortRequests).toEqual([{ sortKey: 'name', sortDirection: 'ascending' }]);
     expect(selections).toEqual([{ selectedKeys: ['a'] }]);
-    expect(header.getAttribute('aria-sort')).toBe('none');
+    expect(rootSurface(header).getAttribute('aria-sort')).toBe('none');
     expect(body[0]!.row.getExposes().selected.get()).toBe(false);
     expect(body[0]!.cell.textContent).toBe('Zeta');
     setElementProps(root, {
@@ -301,8 +302,8 @@ describe('Liquid content: data and collection ownership survives neutral paint',
     await flush();
     expect(body[0]!.cell.textContent).toBe('Alpha');
     expect(body[0]!.row.getExposes().selected.get()).toBe(true);
-    expect(body[0]!.row.getAttribute('aria-selected')).toBe('true');
-    expect(header.getAttribute('aria-sort')).toBe('ascending');
+    expect(rootSurface(body[0]!.row).getAttribute('aria-selected')).toBe('true');
+    expect(rootSurface(header).getAttribute('aria-sort')).toBe('ascending');
     expectNeutral(root, head, header, ...body.flatMap(({ row, cell }) => [row, cell]));
   });
 
@@ -956,7 +957,9 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     await flush();
     const editor = control.querySelector('input')!;
     expect(editor.disabled).toBe(true);
-    expect(control.hasAttribute('data-disabled')).toBe(true);
+    expect(rootSurface(control)).toBe(editor);
+    expect(control.hasAttribute('data-disabled')).toBe(false);
+    expect(editor.hasAttribute('data-disabled')).toBe(true);
     expect(control.querySelectorAll('input,textarea')).toHaveLength(1);
     expect(latest(control).style.tokens).toEqual(
       expect.arrayContaining(['bg-muted', 'text-muted-foreground', 'cursor-not-allowed'])
@@ -969,7 +972,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(latest(control).style.tokens).toEqual(
       expect.arrayContaining(['bg-secondary', 'text-foreground'])
     );
-    expect(control.hasAttribute('data-disabled')).toBe(false);
+    expect(editor.hasAttribute('data-disabled')).toBe(false);
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
     expectNeutral(root, label);
     expect(latest(control).material.candidates).toEqual([

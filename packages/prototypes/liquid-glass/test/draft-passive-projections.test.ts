@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 // Consumer-boundary tests for the neutral draft projections: real Web Component
 // adapter mounts and one host-executed Transition run. Assertions cover only
 // governed semantics, slots, modules and observed rule tokens; optical paint,
@@ -50,7 +51,8 @@ const flush = async () => {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 };
 
-const tokens = (el: Element) => (el.getAttribute('data-pui-style') ?? '').split(/\s+/);
+const tokens = (el: HTMLElement) =>
+  (rootSurface(el).getAttribute('data-pui-style') ?? '').split(/\s+/);
 
 afterEach(async () => {
   document.body.replaceChildren();
@@ -153,12 +155,14 @@ describe('liquid-glass draft Image projection', () => {
 
     const image = el.querySelector('img');
     expect(image).not.toBeNull();
-    expect(image?.getAttribute('part')).toBe('image');
+    expect(image?.getAttribute('part')).toBe('surface');
     expect(image?.getAttribute('src')).toBe('image:hero');
     expect(image?.alt).toBe('Hero');
     expect(image?.style.objectFit).toBe('cover');
     if (!image) throw new Error('Image View did not materialize its image target.');
     expect(el.querySelectorAll('img')).toHaveLength(1);
+    expect(rootSurface(el)).toBe(image);
+    expect(el.hasAttribute('part')).toBe(false);
     expect(tokens(image)).toContain('block');
     expect(tokens(image)).toContain('max-w-full');
     expect(el.getExposes().source.get()).toBe('image:hero');
@@ -231,20 +235,21 @@ describe('liquid-glass draft Table projection', () => {
       snapshot.rows[0].cells[0].ref,
     ]);
     expect(snapshot.caption).toBeDefined();
-    expect(root.getAttribute('role')).toBe('table');
-    expect(headerRow.getAttribute('role')).toBe('row');
-    expect(quarter.getAttribute('role')).toBe('columnheader');
-    expect(value.getAttribute('role')).toBe('cell');
-    expect(value.getAttribute('aria-rowindex')).toBe('2');
-    expect(value.getAttribute('aria-colindex')).toBe('2');
-    expect(quarter.getAttribute('aria-colspan')).toBe('2');
+    expect(rootSurface(root).getAttribute('role')).toBe('table');
+    expect(rootSurface(headerRow).getAttribute('role')).toBe('row');
+    expect(rootSurface(quarter).getAttribute('role')).toBe('columnheader');
+    expect(rootSurface(value).getAttribute('role')).toBe('cell');
+    expect(rootSurface(value).getAttribute('aria-rowindex')).toBe('2');
+    expect(rootSurface(value).getAttribute('aria-colindex')).toBe('2');
+    expect(rootSurface(quarter).getAttribute('aria-colspan')).toBe('2');
     expect(caption.textContent).toBe('Quarterly earnings');
     expect(value.textContent).toBe('42');
 
     // Neutral typography/framing only: no backdrop, material or sorting channel.
     for (const part of [root, caption, headerRow, quarter, value]) {
       expect(tokens(part).some((token) => token.startsWith('backdrop-'))).toBe(false);
-      expect(part.hasAttribute('data-pui-material-carrier')).toBe(false);
+      expect(rootSurface(part).hasAttribute('data-pui-material-carrier')).toBe(false);
+      expect(part.hasAttribute('role')).toBe(false);
     }
     expect(tokens(root)).toContain('w-full');
     expect(tokens(caption)).toContain('text-muted-foreground');
@@ -283,14 +288,15 @@ describe('liquid-glass draft Table projection', () => {
     expect(rejected?.diagnostics.map(({ code }) => code)).toContain('missing-row-parent');
     for (const part of [root, row, header, cell, orphan]) {
       expect(part.hasAttribute('role')).toBe(false);
+      expect(rootSurface(part).hasAttribute('role')).toBe(false);
     }
     expect(cell.textContent).toBe('Ada');
 
     orphan.remove();
     await flush();
     expect(root.getExposes().getStructure()?.valid).toBe(true);
-    expect(root.getAttribute('role')).toBe('table');
-    expect(cell.getAttribute('role')).toBe('cell');
+    expect(rootSurface(root).getAttribute('role')).toBe('table');
+    expect(rootSurface(cell).getAttribute('role')).toBe('cell');
     expect(cell.textContent).toBe('Ada');
   });
 });

@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AdaptToWebComponent,
@@ -49,7 +50,7 @@ const slot = {
 };
 const glass = { intent: 'liquid-glass', variant: 'regular' };
 function latest(host: HTMLElement): VisualFeedbackFrame {
-  const frame = frames.get(host)?.at(-1);
+  const frame = frames.get(rootSurface(host))?.at(-1);
   if (!frame) throw new Error(`Missing visual frame for ${host.localName}`);
   return frame;
 }
