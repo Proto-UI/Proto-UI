@@ -71,6 +71,24 @@ export function renderTemplateToReact(
   children: TemplateChildren,
   opt: RenderTemplateOptions = {}
 ): any {
+  return renderTemplate(runtime, children, opt, (props) => props);
+}
+
+// 子调用的业务字段可能与 React 的 key、ref 或宿主展示字段同名。
+export function renderAdapterTemplate(
+  runtime: ReactRuntime,
+  children: TemplateChildren,
+  opt: RenderTemplateOptions
+): any {
+  return renderTemplate(runtime, children, opt, (props) => ({ childProps: props }));
+}
+
+function renderTemplate(
+  runtime: ReactRuntime,
+  children: TemplateChildren,
+  opt: RenderTemplateOptions,
+  projectChildProps: (props: object) => object
+): any {
   collectWebOwnedDecorationTargets(children);
   let slotUsed = false;
   const out = renderChildren(children, 0);
@@ -158,7 +176,7 @@ export function renderTemplateToReact(
         if (typeof key !== 'string' && typeof key !== 'number')
           throw new TypeError('[React Adapter] child key must be a string or number.');
         return runtime.createElement(opt.authoredChild(t.ref), {
-          ...props,
+          ...projectChildProps(props),
           key: `${typeof key}:${key}`,
         });
       }
