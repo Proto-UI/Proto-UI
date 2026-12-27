@@ -33,6 +33,7 @@ async function observeMembershipOverride(override: string) {
       declare function unknown(): any;
       export default definePrototype({
         name: 'wave8-row-override',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         setup(def) {
           const active = def.state.enum('profile', 'nova', { options: ['nova', 'mira'] });
           def.expose.state('profile', active);
