@@ -406,6 +406,9 @@ export interface TextRegion extends WithSource {
   kind: 'text';
   value: string;
 }
+export interface EmptyView extends WithSource {
+  kind: 'empty';
+}
 export interface SlotView extends WithSource {
   kind: 'slot';
 }
@@ -456,8 +459,9 @@ export interface HtmlView extends WithSource {
   activate?: string;
 }
 export type ElementView = HtmlView | SvgView;
-export type RootView = ElementView | SlotView;
+export type RootView = ElementView | SlotView | EmptyView;
 export type ViewNode =
+  | EmptyView
   | TextRegion
   | ElementView
   | ChildView

@@ -248,6 +248,7 @@ export const gpuiStorage: RustStorageBinding = {
 
 /** Resolved native GPUI capability declarations for one component body. */
 interface GpuiCapabilities {
+  readonly rootView?: HtmlView;
   readonly focus: boolean;
   /** The view holds the handle of a root that the author gave none. GPUI would keep that one with
    * the press, which an inactive window makes it forget. */
@@ -368,7 +369,7 @@ interface GpuiCapabilities {
 export const gpuiRootPresses = (body: ComponentBody): boolean =>
   Boolean(
     body.connections?.some((c) => !c.scope && c.event === 'press.commit') ||
-    (body.view.kind === 'element' && body.view.activate) ||
+    (!body.rootSurface && body.view.kind === 'element' && body.view.activate) ||
     capabilityOf(body.capabilities, 'accessible')?.callback
   );
 
@@ -415,12 +416,13 @@ export function resolveGpuiCapabilities(
       )
     );
   const rootDisabled =
-    (body.view.kind === 'element' ? body.view.disabled : undefined) ??
+    (!body.rootSurface && body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
   const textDisabled = capInput(textControlCap, 'disabled');
   const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? textDisabled);
   const hidden = capInput(accessible, 'hidden');
   return {
+    rootView: info.nativeRootView,
     focus: focusHeld || Boolean(textControlCap) || info.realizations.has('focus'),
     focusHeld,
     focusDisabled,
@@ -750,9 +752,13 @@ export interface HostCapture {
   readonly bounds: readonly Bound[];
 }
 
-export const gpuiCaptures = (body: ComponentBody, appearance: readonly Bound[]): HostCapture[] => [
+export const gpuiCaptures = (
+  body: ComponentBody,
+  appearance: readonly Bound[],
+  neutral = false
+): HostCapture[] => [
   // A slot root draws no element of its own to style.
-  ...(body.view.kind === 'slot'
+  ...(neutral || (!body.rootSurface && body.view.kind === 'slot')
     ? []
     : [{ name: 'style_projection' as const, param: 'style', bounds: appearance }]),
   ...(hasSlot(body.view)
@@ -904,8 +910,9 @@ export const gpuiElementRole = (
 /** Whether the text a caller puts in the slot names an element around it. */
 export const gpuiSlotNames = (body: ComponentBody, caps: GpuiCapabilities): boolean => {
   const presses = (body.connections ?? []).filter((c) => !c.scope && c.event === 'press.commit');
-  return [...viewNodes(body.view)].some((view) => {
-    const root = view === body.view;
+  const rootView = caps.rootView ?? body.view;
+  return [...viewNodes(rootView)].some((view) => {
+    const root = view === rootView;
     return (
       view.kind === 'element' &&
       gpuiNamedByDescendants(view, gpuiElementRole(view, root, root ? presses : [], caps))
@@ -1022,10 +1029,10 @@ const gpuiElementStyles = (el: HtmlView, root: boolean, caps: GpuiCapabilities):
 
 /** Whether an element of the view moves between styles, which needs the window. */
 export const gpuiHasTransition = (body: ComponentBody, caps: GpuiCapabilities): boolean =>
-  [...viewNodes(body.view)].some(
+  [...viewNodes(caps.rootView ?? body.view)].some(
     (el) =>
       el.kind === 'element' &&
-      gpuiDeclaresTransition(body, gpuiElementStyles(el, el === body.view, caps))
+      gpuiDeclaresTransition(body, gpuiElementStyles(el, el === (caps.rootView ?? body.view), caps))
   );
 
 /** String token values of a literal token list block, which needs no ArcCow wrapper to apply. */

@@ -41,9 +41,11 @@ function wrapAccessibleCapability(
   const valueMin = capInputExpr(lowered, cap, 'valueMin');
   const valueMax = capInputExpr(lowered, cap, 'valueMax');
   const live = capInputExpr(lowered, cap, 'live');
-  const staticRole = cap.meta?.role;
   const dynamicRole = capInputExpr(lowered, cap, 'role');
-  if (cap.meta?.role === 'button') args.push(named('button', { kind: 'bool', value: true }));
+  const staticRole =
+    cap.meta?.role ??
+    (!dynamicRole && ctx.info.nativeRootView?.tag === 'button' ? 'button' : undefined);
+  if (staticRole === 'button') args.push(named('button', { kind: 'bool', value: true }));
   if (cap.meta?.role === 'heading') {
     if (level) args.push(named('headingLevel', call(member(level, 'toInt'))));
     else args.push(named('header', { kind: 'bool', value: true }));
@@ -431,6 +433,7 @@ export function finishFlutterViewTree(
   const { body, overlayCtrl } = ctx;
   const { admitted, fw, shrink } = ctx.lib;
   if (
+    !ctx.info.nativeRootView &&
     body.view.kind === 'svg' &&
     admitted.drawings.get(body.view)!.hidden &&
     ctx.capOf('accessible')

@@ -20,7 +20,10 @@ export function validateBodyViewNodes(
 ): void {
   const { isText } = unit;
   const { body, bodySource, fail, pureRef, actionRef } = ctx;
-  if (!['element', 'svg', 'slot'].includes(body.view.kind))
+  if (
+    !(body.rootSurface && body.view.kind === 'empty') &&
+    !['element', 'svg', 'slot'].includes(body.view.kind)
+  )
     fail('ir-shape', body.view.source ?? bodySource, 'Invalid root view kind.');
   const duplicateSlot = (
     node: ViewNode,
@@ -57,10 +60,19 @@ export function validateBodyViewNodes(
     fail('ir-shape', duplicate.source ?? body.view.source ?? bodySource, 'Duplicate slot node.');
   for (const node of nodes) {
     const nodeSource = node.source ?? bodySource;
+    if (node.kind === 'empty' && (!body.rootSurface || node !== body.view))
+      fail('ir-shape', nodeSource, 'Empty TemplateChildren require an explicit Root Surface.');
     if (
-      !['element', 'text', 'slot', 'child', 'svg', 'geometry-choice', 'view-choice'].includes(
-        node.kind
-      )
+      ![
+        'empty',
+        'element',
+        'text',
+        'slot',
+        'child',
+        'svg',
+        'geometry-choice',
+        'view-choice',
+      ].includes(node.kind)
     )
       fail('ir-shape', nodeSource, `Unknown view node ${displayKind(node.kind)}.`);
     if (node.kind === 'element') {

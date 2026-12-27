@@ -52,6 +52,7 @@ import {
 import { styleVariables, type StyleVariable } from './style-variables.ts';
 import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
 import { resolveRootSurface, rootSurfaceContractOf } from './root-surface.ts';
+import { nativeRootView } from './native-root-surface.ts';
 import { textChoices } from './semantic/text-choices.ts';
 import {
   ComponentIRDiagnostic,
@@ -295,6 +296,8 @@ export interface BodyAnalysis {
   styleRulePlan?: StyleRulePlan;
   /** One explicit target-resolved embodied Root Surface; absent only for staged legacy callers. */
   resolvedRootSurface?: ResolvedRootSurfaceIR;
+  /** Native target carrier with the original view as TemplateChildren. */
+  nativeRootView?: import('./ir.ts').HtmlView;
   /** Nullary pure behaviors whose single-return expression inlines directly at call sites. */
   inlinedPureBehaviors: ReadonlySet<string>;
 }
@@ -701,6 +704,7 @@ function selectBody(
     : undefined;
   if (typeof resolvedRootSurface === 'string')
     reject('host-lowering', body.rootSurface!.source, resolvedRootSurface, [body.id]);
+  const nativeSurface = nativeRootView(body, resolvedRootSurface, description.name);
   const { realizations, reservedProps, needsCapabilityRecord } = selectBodyCapabilities(
     body,
     description,
@@ -799,7 +803,7 @@ function selectBody(
         : [],
     observers,
     partActions: planPartActions(behaviors, observers),
-    controlLabel: controlLabelFact(body),
+    controlLabel: controlLabelFact(nativeSurface ? { ...body, view: nativeSurface } : body),
     partRelations: partRelations(body),
     hostRoot:
       body.rootSurface === undefined
@@ -808,6 +812,7 @@ function selectBody(
     ...(styleRulePlan ? { styleRulePlan } : {}),
     inlinedPureBehaviors,
     ...(resolvedRootSurface === undefined ? {} : { resolvedRootSurface }),
+    ...(nativeSurface ? { nativeRootView: nativeSurface } : {}),
   };
 }
 

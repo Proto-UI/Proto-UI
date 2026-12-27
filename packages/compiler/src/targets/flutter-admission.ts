@@ -118,7 +118,10 @@ export function admitFlutter(
   shared: SharedModules = new Map()
 ): FlutterAdmission {
   const { ir } = unit;
-  const allBodies = componentBodies(ir);
+  const allBodies = componentBodies(ir).map((body) => {
+    const view = unit.bodies.get(body.id)!.nativeRootView;
+    return view ? { ...body, view } : body;
+  });
 
   // 1. Validate all top-level Dart declarations independent of component order.
   const claimed = new Map<string, string>();

@@ -381,7 +381,10 @@ function lowerView(ctx: ViewLoweringContext, raw: ts.Expression, rEnv: StaticEnv
   fail('producer/view', expr, `Unsupported view ${expr.getText()}.`);
 }
 
-export function lowerRenderRoot(ctx: ViewLoweringContext): {
+export function lowerRenderRoot(
+  ctx: ViewLoweringContext,
+  explicitRootSurface = false
+): {
   rootExpr: ts.Expression;
   rootView: IR.RootView;
 } {
@@ -407,12 +410,14 @@ export function lowerRenderRoot(ctx: ViewLoweringContext): {
   }
   const rootView =
     unwrap(rootExpr).kind === ts.SyntaxKind.NullKeyword
-      ? ({
-          kind: 'element',
-          tag: 'div',
-          children: [],
-          source: host.spanOf(rootExpr),
-        } satisfies IR.HtmlView)
+      ? explicitRootSurface
+        ? ({ kind: 'empty', source: host.spanOf(rootExpr) } satisfies IR.EmptyView)
+        : ({
+            kind: 'element',
+            tag: 'div',
+            children: [],
+            source: host.spanOf(rootExpr),
+          } satisfies IR.HtmlView)
       : (lowerView(ctx, rootExpr, topRenderEnv) as IR.RootView);
   return { rootExpr, rootView };
 }

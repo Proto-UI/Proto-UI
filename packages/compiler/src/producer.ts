@@ -608,7 +608,7 @@ class ModuleProducer implements ProducerHost {
       for (const [symbol, value] of renderer.env) merged.set(symbol, value);
       this.staticEnv = merged;
       validateAnatomyClaims(this, comp, call);
-      const rootView = lowerPrototypeView(this, comp, renderer.decl);
+      const rootView = lowerPrototypeView(this, comp, renderer.decl, declaredRootSurface?.contract);
       const rootSurface = declaredRootSurface?.contract;
       const rootIssue =
         rootSurface === undefined

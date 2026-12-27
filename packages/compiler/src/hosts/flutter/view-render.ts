@@ -297,6 +297,7 @@ export function createFlutterViewRenderer(
     ]);
   };
   const render = (node: ViewNode, root = false, styled = false): Expr => {
+    if (node.kind === 'empty') return shrink;
     if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
     if (node.kind === 'slot')
       return { kind: 'binary', op: '??', left: member(name('widget'), 'child'), right: shrink };
@@ -373,6 +374,28 @@ export function createFlutterViewRenderer(
         ? renderNativeControlNode(ctx)
         : renderChildren(node.children, node.tag);
     let w: Expr = content;
+    if (root && ctx.info.nativeRootView) {
+      const layout = ctx.info.resolvedRootSurface!.layout;
+      const key = named(
+        'key',
+        call(name(fw('ValueKey')), [{ kind: 'string', value: `${widget}-root` }])
+      );
+      w =
+        layout === 'row'
+          ? call(name(fw('Row')), [
+              key,
+              named('mainAxisSize', member(name(fw('MainAxisSize')), 'min')),
+              named('children', { kind: 'list', items: [w] }),
+            ])
+          : call(
+              name(
+                fw(
+                  layout === 'boxless' || layout === 'carrier-neutral' ? 'KeyedSubtree' : 'SizedBox'
+                )
+              ),
+              [key, named('child', w)]
+            );
+    }
     const matRules: readonly CapabilityUse<'material-rule'>[] =
       root && ctx.capOf('material')
         ? body.capabilities.filter(

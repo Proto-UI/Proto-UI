@@ -15,6 +15,7 @@ import {
   type CapabilityUse,
   type MaterialSlot,
   type RootView,
+  type RootSurfaceIR,
   type SvgTag,
   type ValueType,
   type ViewNode,
@@ -396,13 +397,26 @@ export function isNativeControl(use: CapabilityUse): use is CapabilityUse<Native
 export function nativeControlIssue(
   caps: readonly CapabilityUse[],
   root: ViewNode,
-  nodes: Iterable<ViewNode> = viewNodes(root)
+  nodes: Iterable<ViewNode> = viewNodes(root),
+  surface?: RootSurfaceIR
 ): string | undefined {
   let declared = false;
   for (const cap of caps) {
     if (!isNativeControl(cap)) continue;
     if (declared) return 'A native control root requires exactly one native control declaration.';
     declared = true;
+  }
+  if (surface) {
+    for (const node of nodes)
+      if (node.kind === 'element' && node.tag === 'native-control')
+        return 'Explicit Root Surface controls are declared by tag; renderer.nativeControl() cannot appear in TemplateChildren.';
+    const control = caps.find(isNativeControl);
+    const tag = surface.resolution.kind === 'declared' ? surface.resolution.tag : undefined;
+    if (control && tag !== capabilityTag(control))
+      return `Native control requires declared(${capabilityTag(control)}) Root Surface, not template shape.`;
+    if ((control || tag === 'input' || tag === 'img') && root.kind !== 'empty')
+      return 'A native control Root Surface requires null TemplateChildren.';
+    return undefined;
   }
   if (declared) {
     if (root.kind !== 'element' || root.tag !== 'native-control' || root.children.length)

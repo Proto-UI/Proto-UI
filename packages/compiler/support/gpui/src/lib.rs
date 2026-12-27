@@ -614,6 +614,12 @@ impl<E: Element> Element for Shown<E> {
         }
     }
 }
+/// An embodied presentation-neutral carrier. Its Element lifecycle delegates to
+/// the template without allocating another layout box or changing its semantics.
+pub fn carrier_neutral<E: IntoElement>(element: E) -> impl Element {
+    Wrap(element.into_element(), |_: &mut ak::Node| {})
+}
+
 struct Wrap<E, F>(E, F);
 type G<'a> = Option<&'a GlobalElementId>;
 type I<'a> = Option<&'a InspectorElementId>;

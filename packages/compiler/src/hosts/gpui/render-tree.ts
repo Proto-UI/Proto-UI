@@ -362,11 +362,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (!inButton) labels.length = named;
     const before: Stmt[] = [];
     let base: Expr = rCall('g::div');
-    const neutralCarrier =
-      root &&
-      (ctx.b.info.resolvedRootSurface?.layout === 'boxless' ||
-        ctx.b.info.resolvedRootSurface?.layout === 'carrier-neutral');
-    if (!neutralCarrier && (el.tag === 'span' || el.tag === 'i'))
+    const rootLayout = root ? b.info.resolvedRootSurface?.layout : undefined;
+    if (rootLayout === 'row' || (rootLayout === undefined && (el.tag === 'span' || el.tag === 'i')))
       base = rMethod(rMethod(base, 'flex'), 'flex_row');
     if (gpuiNeedsStatefulId(el, root, presses, caps) || pointerConnections.length > 0 || wrapped) {
       base = rMethod(base, 'id', [
@@ -782,15 +779,37 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     return { stmts: lines, tail: gpuiPortal(b, root, caps, tail) };
   };
 
-  const root: Block =
-    body.view.kind === 'slot'
-      ? {
-          stmts: [],
-          tail: rMethod(content, 'unwrap_or_else', [
-            closure([], rMethod(rPath('g::Empty'), 'into_any_element')),
-          ]),
-        }
-      : element(body.view, true, false);
+  const renderRoot = b.info.nativeRootView ?? body.view;
+  const neutral =
+    b.info.nativeRootView &&
+    ['boxless', 'carrier-neutral'].includes(b.info.resolvedRootSurface!.layout);
+  const slotRoot: Block = {
+    stmts: [],
+    tail: rMethod(content, 'unwrap_or_else', [
+      closure([], rMethod(rPath('g::Empty'), 'into_any_element')),
+    ]),
+  };
+  // The neutral Element delegates request_layout to its child: it is embodied but
+  // adds no layout node. Template layout remains entirely the template's own.
+  const neutralContent: Block | undefined = neutral
+    ? body.view.kind === 'slot'
+      ? slotRoot
+      : body.view.kind === 'empty'
+        ? { stmts: [], tail: rPath('g::Empty') }
+        : element(body.view, false, false)
+    : undefined;
+  const root: Block = neutralContent
+    ? {
+        stmts: [],
+        tail: rCall('p::carrier_neutral', [
+          neutralContent.stmts.length
+            ? { kind: 'block', block: neutralContent }
+            : neutralContent.tail!,
+        ]),
+      }
+    : renderRoot.kind === 'slot'
+      ? slotRoot
+      : element(renderRoot, true, false);
 
   const renderGeometryStmts: Stmt[] = caps.geometry
     ? [

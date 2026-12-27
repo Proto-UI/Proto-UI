@@ -108,7 +108,14 @@ test('explicit Root Surface resolution reaches all six emitters with target-fait
         assert.match(source, /display: "contents"/);
         assert.match(source, /setAttribute\("part", "surface"\)/);
       }
-      if (target === 'gpui') assert.doesNotMatch(source, /flex\(\)\.flex_row\(\)/);
+      if (target === 'gpui') {
+        assert.match(source, /p::carrier_neutral/);
+        assert.match(
+          source,
+          /flex\(\)\.flex_row\(\)/,
+          'template span retains its own native layout'
+        );
+      }
       if (target === 'flutter') assert.match(source, /Text\('child'\)/);
     }
   } finally {
@@ -152,10 +159,9 @@ test('Web Components host and declared content-model surfaces remain distinct', 
     assert.match(emitWebComponents(host.result.component), /styles\(\{ display: "contents" \}\)/);
 
     assert.equal(declared.result.status, 'produced', JSON.stringify(declared.result.diagnostics));
-    const rowUnit = analyzeComponent(declared.result.component, 'gpui');
-    assert.equal(
-      rowUnit.bodies.get(declared.result.component.id)?.resolvedRootSurface?.layout,
-      'row'
+    assert.throws(
+      () => analyzeComponent(declared.result.component, 'gpui'),
+      /no faithful native carrier mapping/
     );
     const react = emitReact(declared.result.component);
     assert.match(react, /createElement\("tr"/);
@@ -411,8 +417,78 @@ test('native outputs retain GPUI and Flutter capability mechanisms, not DOM carr
     assert.match(dart, /ProtoFocus\(/);
     assert.match(dart, /Text\('real child'\)/);
     assert.doesNotMatch(dart, /createElement|display: "|part="surface"|HTMLElement/);
-    // These are target-mechanism checks, not native carrier/template conformance:
-    // independent native carrier ownership still needs separate conformance coverage.
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('declared native-control Root Surfaces own controls independent of template shape', async () => {
+  const { root, result } = await produce(`
+    import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'declared-input',
+      rootSurface: { resolution: { kind: 'declared', tag: 'input' }, layout: { kind: 'explicit', targets: {
+        react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box'
+      } } },
+      setup(def) {
+        const focus = asFocusable();
+        def.expose.method('focusSelf', focus.focusSelf);
+        def.native.textControl({ lineMode: 'single' });
+        return () => null;
+      }
+    });`);
+  try {
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    assert.equal(result.component.view.kind, 'empty');
+    for (const [target, emit] of [
+      ['react', emitReact],
+      ['vue3', emitVue3],
+      ['vue2', emitVue2],
+      ['web-components', emitWebComponents],
+    ]) {
+      const source = emit(result.component);
+      typecheckNativeModule(source, target);
+      assert.match(source, /input/);
+      assert.match(source, target === 'react' ? /createElement\("input"/ : /input/);
+    }
+    for (const [target, emit] of [
+      ['gpui', emitGpui],
+      ['flutter', emitFlutter],
+    ]) {
+      const source = emit(result.component);
+      if (target === 'gpui') {
+        assert.match(source, /TextInput|text_control|native/);
+        assert.doesNotMatch(source, /TemplateChildren|HTMLElement/);
+      } else {
+        assert.match(source, /TextField/);
+        assert.doesNotMatch(source, /HTML|native-control/);
+      }
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('unsupported native Root Surface tags fail closed before native printers', async () => {
+  const { root, result } = await produce(`
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'table-row-native',
+      rootSurface: { resolution: { kind: 'declared', tag: 'canvas' }, layout: { kind: 'explicit', targets: {
+        react: 'table-row', vue3: 'table-row', vue2: 'table-row', 'web-components': 'table-row', gpui: 'box', flutter: 'box'
+      } } },
+      setup: () => r => r.el('span', {}, ['row'])
+    });`);
+  try {
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    assert.throws(
+      () => emitGpui(result.component),
+      /declared tag|no faithful native carrier mapping/
+    );
+    assert.throws(
+      () => emitFlutter(result.component),
+      /declared tag|no faithful native carrier mapping/
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }

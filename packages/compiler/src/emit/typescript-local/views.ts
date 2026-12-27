@@ -349,6 +349,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         f.createArrayLiteralExpression(renderChildren(node.whenFalse))
       );
     }
+    if (node.kind === 'empty') return f.createNull();
     const attributes: [string, ts.Expression][] = [];
     if (isRootOwner(node) && lifecycle?.bind) {
       const epoch = id(lifecycle.bind.name);
@@ -549,14 +550,14 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     const attributes = rootSurfaceAttributes();
     addRootLayout(attributes, resolved.layout);
     host.rootSurfaceHost!(attributes, presenceGate ?? overlayOpen?.());
-    return rootContent([templateChildren])[0]!;
+    return ir.view.kind === 'empty' ? host.slot() : rootContent([templateChildren])[0]!;
   }
   const carrierTag =
     nativeControlTag ?? (resolved.resolution.kind === 'declared' ? resolved.resolution.tag : 'div');
   const attributes = rootSurfaceAttributes();
   addRootLayout(attributes, resolved.layout);
   if (resolved.splitSurface) attributes.push(['part', f.createStringLiteral('surface')]);
-  const content = rootContent([templateChildren]);
+  const content = rootContent(ir.view.kind === 'empty' ? [] : [templateChildren]);
   const children = presenceGate
     ? [
         f.createSpreadElement(

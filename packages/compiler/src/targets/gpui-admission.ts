@@ -163,7 +163,10 @@ function connectionReason(body: ComponentBody, connection: EventConnection) {
 /** A private family is found only inside its module, so a lookup needs both its root and the
  * role there. */
 function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
-  const bodies = componentBodies(unit.ir);
+  const bodies = componentBodies(unit.ir).map((body) => {
+    const view = unit.bodies.get(body.id)!.nativeRootView;
+    return view ? { ...body, view } : body;
+  });
   const claimed = new Set(
     bodies.flatMap((body) =>
       body.capabilities.flatMap((cap) =>
@@ -203,7 +206,10 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
 }
 
 export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
-  const bodies = componentBodies(unit.ir);
+  const bodies = componentBodies(unit.ir).map((body) => {
+    const view = unit.bodies.get(body.id)!.nativeRootView;
+    return view ? { ...body, view } : body;
+  });
   refuseStyleVariables('GPUI', unit.styleVariables, isOwnStyleVariable);
   admitAnatomyLookups(unit, shared);
   const byId = new Map(bodies.map((body) => [body.id, body]));

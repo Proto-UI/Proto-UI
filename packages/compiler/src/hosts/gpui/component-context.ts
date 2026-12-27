@@ -118,7 +118,12 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
     kind: 'dyn',
     bounds: [fnBound([{ kind: 'ref', to: projection }, sty])],
   };
-  const captures = gpuiCaptures(body, appearance.bounds);
+  const captures = gpuiCaptures(
+    body,
+    appearance.bounds,
+    b.info.resolvedRootSurface?.layout === 'boxless' ||
+      b.info.resolvedRootSurface?.layout === 'carrier-neutral'
+  );
   const caps = resolveGpuiCapabilities(body, b.info, b.unit.styleVariables.get(body.id) ?? []);
   const focus = caps.focus;
   const slotNames = gpuiSlotNames(body, caps);
