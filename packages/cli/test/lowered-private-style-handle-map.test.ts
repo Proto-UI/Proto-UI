@@ -95,15 +95,15 @@ async function observe({
     const file = path.join(directory, 'entry.proto.ts');
     const source = localHelper
       ? `${modulePrefix} ${paint} ${entryPrefix}
-          const entry = definePrototype({name:'private-style-map', setup(def){${call}}});
+          const entry = definePrototype({name:'private-style-map',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, setup(def){${call}}});
           export default entry; ${entrySuffix} ${suffix}`
       : imported
         ? `import { definePrototype } from '@proto.ui/core'; import { ${helperExport === 'aliased' ? 'palette as paint' : 'paint'} } from './paint';
           ${entryPrefix}
-          export default definePrototype({name:'private-style-map', setup(def){${call}}});
+          export default definePrototype({name:'private-style-map',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, setup(def){${call}}});
           ${entrySuffix}`
         : `${modulePrefix}
-          ${directDefaultCall ? 'export default' : 'const entry ='} definePrototype({name:'private-style-map',setup(def){
+          ${directDefaultCall ? 'export default' : 'const entry ='} definePrototype({name:'private-style-map',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(def){
             ${state} ${before}
             for (const profile of ${rows}) { ${body}
               def.rule({when:${when},intent:${intent}});

@@ -577,6 +577,7 @@ describe('hook source receiver mutation', () => {
       "import { definePrototype } from '@proto.ui/core';",
       "import { asProjected } from './producer';",
       'export default definePrototype({',
+      "  rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},",
       '  setup(def) {',
       "    const local = def.state.bool('local', false);",
       "    def.expose.state('local', local);",
