@@ -5,6 +5,7 @@ import { fieldRoot, asFieldSwitch } from '../src/field';
 const events: string[] = [];
 const probe = definePrototype({
   name: 'test-switch-field-report-order',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup() {
     const h = asFieldSwitch(),
       binding = h.getAsHookHandle!('as-optional-field-control')!,

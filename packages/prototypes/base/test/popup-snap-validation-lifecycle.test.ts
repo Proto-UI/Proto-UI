@@ -178,6 +178,7 @@ for (const [slug, proto, family] of [
       const trigger = make(
         definePrototype({
           name: slug + '-value-trigger',
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup(def) {
             def.anatomy.claim(family, { role: 'trigger' });
             def.expose.method('__collectionItem', () => ({
@@ -233,6 +234,7 @@ it.each(['normal', 'throw', 'nested-throw', 'dispose-throw', 'remount-throw'] as
       make(
         definePrototype({
           name: 'throwing-validation-field-' + index,
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup(def) {
             def.anatomy.claim(FORM_FAMILY, { role: 'field' });
             def.expose.method('__formField', () => ({
@@ -303,6 +305,7 @@ for (const method of ['requestSnapPoint', '__onAxisInput'])
       const root = make(
         definePrototype({
           name: 'snap-lifetime-owner',
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup(def) {
             def.anatomy.claim(DRAWER_FAMILY, { role: 'root' });
             def.context.provide(DRAWER_CONTEXT, {
@@ -328,6 +331,7 @@ for (const method of ['requestSnapPoint', '__onAxisInput'])
       const content = make(
         definePrototype({
           name: 'snap-lifetime-content',
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup(def) {
             def.anatomy.claim(DRAWER_FAMILY, { role: 'content' });
             def.props.define({

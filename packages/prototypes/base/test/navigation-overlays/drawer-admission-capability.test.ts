@@ -15,6 +15,7 @@ it('retains an owner-scoped Anatomy method after owner disposal without invoking
   let liveCalls = 0;
   const root = definePrototype({
     name: 'test-drawer-admission-root',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       def.anatomy.claim(family, { role: 'root' });
       def.expose.method('release', () => {
@@ -27,6 +28,7 @@ it('retains an owner-scoped Anatomy method after owner disposal without invoking
   });
   const content = definePrototype({
     name: 'test-drawer-admission-content',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       def.anatomy.claim(family, { role: 'content' });
       def.lifecycle.onCreated((run) => {

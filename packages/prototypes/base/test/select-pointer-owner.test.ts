@@ -52,6 +52,7 @@ async function fixture(
     const Observer = AdaptToWebComponent(
       definePrototype({
         name,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(SELECT_CONTEXT, (_run, next) => observe(next));
         },

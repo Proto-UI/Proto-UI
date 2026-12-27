@@ -41,6 +41,20 @@ describe('prototypes/base: useOpenState', () => {
     let openHandle: any;
     const P: Prototype = definePrototype({
       name: 'x-as-open-state-0100',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const res = useOpenState();
         openHandle = res.getState?.('open');
@@ -61,6 +75,20 @@ describe('prototypes/base: useOpenState', () => {
   it('supports controlled sync from props updates', () => {
     const P: Prototype = definePrototype({
       name: 'x-as-open-state-0200',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         useOpenState();
         return (r) => r.el('div', 'ok');
@@ -83,6 +111,20 @@ describe('prototypes/base: useOpenState', () => {
     let openHandle: any;
     const P: Prototype = definePrototype({
       name: 'x-as-open-state-0300',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const res = useOpenState();
         useOpenState();

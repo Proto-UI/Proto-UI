@@ -23,6 +23,7 @@ describe.each(roots.map((hook, index) => [index, hook] as const))(
       const observed: boolean[] = [];
       const P = definePrototype({
         name: `test-finf-root-capture-${index}`,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           result = hook();
           const child = result.getAsHookHandle?.('useOpenState');

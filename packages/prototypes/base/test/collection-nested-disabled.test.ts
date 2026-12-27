@@ -62,6 +62,20 @@ it('control: legal nested capture registers disabled style without compiler chan
   AdaptToWebComponent(
     definePrototype({
       name: 'audit-nested-navigation-control',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const inherited = asCarouselPrevious();
         captured = inherited;

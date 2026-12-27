@@ -20,6 +20,20 @@ import { updateTooltipInteraction } from '../src/tooltip/shared';
 
 const rootProto = definePrototype({
   name: 'test-tooltip-lifetime-root',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     asTooltipRoot();
     let run: RunHandle<any>;
@@ -43,6 +57,7 @@ const rootProto = definePrototype({
 });
 const groupProto = definePrototype({
   name: 'test-tooltip-lifetime-group',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     asTooltipGroup();
     let run: RunHandle<any>;
