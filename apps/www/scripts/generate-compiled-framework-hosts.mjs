@@ -1,3 +1,5 @@
+import { planMultiPartSharing } from '@proto.ui/compiler/multi-part';
+import { ComponentIRDiagnostic } from '@proto.ui/compiler/targets/validate';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +22,10 @@ const esm = { format: 'esm', target: 'es2022', charset: 'utf8' };
 // Bind framework imports to the instance selected by the preview loader. In
 // particular the compiler workspace uses React 19 while the site uses React 18.
 // Keep all other dependencies as ordinary ESM imports so Vite shares them.
-function factory(code, support = false) {
+function factory(
+  code,
+  { support = false, shared, compact = false, componentName, hookImports } = {}
+) {
   const file = ts.createSourceFile('host.js', code, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   const imports = [],
     body = [],
@@ -30,14 +35,21 @@ function factory(code, support = false) {
     if (ts.isImportDeclaration(statement)) {
       const id = statement.moduleSpecifier.text;
       const isHook = id.startsWith('@proto.ui/compiler/support/react');
-      const binding = isHook
-        ? 'hooks'
-        : id === 'react-dom'
-          ? 'dom'
-          : ['vue', 'react'].includes(id)
-            ? 'runtime'
-            : null;
+      const module = shared?.get(id);
+      const local = `bindShared${imports.length}`;
+      if (module) imports.push(`import ${local} from './${module}.mjs';`);
+      const binding = module
+        ? `${local}(runtime,dom)`
+        : isHook
+          ? 'hooks'
+          : id === 'react-dom'
+            ? 'dom'
+            : ['vue', 'react'].includes(id)
+              ? 'runtime'
+              : null;
       if (!binding) {
+        if (!id.startsWith('@proto.ui/compiler/support/'))
+          throw new Error(`Unexpected preview dependency ${id}`);
         imports.push(statement.getText(file));
         continue;
       }
@@ -46,6 +58,12 @@ function factory(code, support = false) {
       if (name) body.push(`const ${name.text} = ${binding};`);
       if (namedBindings) {
         if (!ts.isNamedImports(namedBindings)) throw new Error(`Unexpected namespace import ${id}`);
+        if (isHook) {
+          if (!hookImports || name) throw new Error(`Unexpected React support import ${id}`);
+          if (!hookImports.has(id)) hookImports.set(id, new Set());
+          for (const e of namedBindings.elements)
+            hookImports.get(id).add((e.propertyName ?? e.name).text);
+        }
         body.push(
           `const {${namedBindings.elements.map((e) => (e.propertyName ? `${e.propertyName.text}: ${e.name.text}` : e.name.text)).join(',')}}=${binding};`
         );
@@ -53,12 +71,18 @@ function factory(code, support = false) {
     } else if (ts.isExportDeclaration(statement)) {
       if (statement.moduleSpecifier || !ts.isNamedExports(statement.exportClause))
         throw new Error('Expected local named exports');
-      for (const e of statement.exportClause.elements)
-        exports.push(e.propertyName ? `${e.name.text}: ${e.propertyName.text}` : e.name.text);
+      for (const e of statement.exportClause.elements) {
+        if (!support && e.name.text !== componentName) continue;
+        exports.push(
+          support && e.propertyName
+            ? `${e.name.text}: ${e.propertyName.text}`
+            : (e.propertyName ?? e.name).text
+        );
+      }
     } else body.push(statement.getText(file));
   }
   if (!exports.length || (!support && exports.length !== 1))
-    throw new Error(`Unexpected exports ${exports}`);
+    throw new Error(`Unexpected exports for ${componentName}: ${exports}`);
   if (hooks) {
     imports.push(`import bindHooks from './hooks.mjs';`);
     body.unshift(`const hooks = bindHooks(runtime, dom);`);
@@ -75,22 +99,27 @@ function factory(code, support = false) {
     ...esm,
     minifySyntax: true,
     minifyWhitespace: true,
-    lineLimit: 132,
+    minifyIdentifiers: compact,
+    lineLimit: compact ? 1024 : 132,
   }).code;
 }
 
-async function reactHooks() {
+async function reactHooks(hookImports) {
+  const contents = [...hookImports]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(
+      ([specifier, names]) =>
+        `export {${[...names].sort().join(',')}} from ${JSON.stringify(specifier)};`
+    )
+    .join('\n');
   const result = await build({
     ...esm,
     write: false,
     bundle: true,
     external: ['react', 'react-dom'],
     stdin: {
-      resolveDir: repo,
-      contents: `
-      export {useFallbackInputs,useInputPublication} from './packages/compiler/src/support/react/index.ts';
-      export {usePublishedInputs,useRetainedHandle,useRetainedInputs} from './packages/compiler/src/support/react/earlier.ts';
-      export {useCreatedActions} from './packages/compiler/src/support/react/retained.ts';`,
+      resolveDir: path.join(repo, 'apps/www'),
+      contents,
     },
     plugins: [
       {
@@ -104,15 +133,27 @@ async function reactHooks() {
       },
     ],
   });
-  return banner + factory(result.outputFiles[0].text, true);
+  return banner + factory(result.outputFiles[0].text, { support: true });
 }
 
-function reactRoot(code) {
+function reactRoot(code, id, ir) {
+  const slot = ir.view.kind === 'slot';
   // React only forwards className. Forward the preview's owner/ref attributes
   // and surface styles to the same native root, never to an SVG child or wrapper.
   const file = ts.createSourceFile('component.ts', code, ts.ScriptTarget.Latest, true);
   const roots = [];
+  const components = [];
   function visit(node) {
+    if (
+      (ts.isFunctionDeclaration(node) ||
+        (ts.isArrowFunction(node) &&
+          ts.isCallExpression(node.parent) &&
+          node.parent.expression.getText(file) === 'forwardRef')) &&
+      node.parameters[0]?.name.getText(file) === 'props' &&
+      node.body &&
+      ts.isBlock(node.body)
+    )
+      components.push(node);
     if (
       ts.isCallExpression(node) &&
       ts.isIdentifier(node.expression) &&
@@ -122,44 +163,34 @@ function reactRoot(code) {
       if (
         attrs &&
         ts.isObjectLiteralExpression(attrs) &&
-        attrs.properties.some((p) => p.name?.getText(file) === 'className')
+        attrs.properties.some(
+          (p) =>
+            p.name?.getText(file) === 'className' && p.getText(file).includes('props.className')
+        )
       )
         roots.push(attrs);
     }
     ts.forEachChild(node, visit);
   }
   visit(file);
-  if (roots.length !== 1) throw new Error('Expected one React host root');
-  const at = roots[0].getStart(file) + 1;
-  const forwarded = code.slice(0, at) + '...props.previewRoot,' + code.slice(at);
-  if (!code.includes('readonly styleProjection?:')) {
-    const component = file.statements.find(
-      (s) =>
-        ts.isFunctionDeclaration(s) &&
-        s.parameters[0]?.name.getText(file) === 'props' &&
-        s.body &&
-        s.body.pos < at &&
-        s.body.end > at
-    );
-    if (!component) throw new Error('Expected a React function component');
-    const start = component.body.getStart(file) + 1;
-    return (
-      `import {useLayoutEffect as previewLayout} from 'react';\n` +
-      forwarded.slice(0, start) +
-      `
-    previewLayout(()=>{
-      const attach=props.previewRef;
-      if(attach){attach({});return ()=>attach(null);}
-    },[props.previewRef]);` +
-      forwarded.slice(start)
-    );
-  }
-  const updated = forwarded.replace(
-    '(props, ref) => {',
-    '(props, ref) => { previewLayout(() => { props.previewCommit?.(); });'
+  if (!slot && roots.length !== 1) throw new Error(`Expected one React host root for ${id}`);
+  const at = slot ? undefined : roots[0].getStart(file) + 1;
+  const candidates = components.filter(
+    ({ body }) => at === undefined || (body.pos < at && body.end > at)
   );
-  if (updated === forwarded) throw new Error('Expected a forwarded React handle');
-  return `import {useLayoutEffect as previewLayout} from 'react';\n${updated}`;
+  if (candidates.length !== 1) throw new Error(`Expected one React component for ${id}`);
+  const component = candidates[0];
+  const forwarded = slot ? code : code.slice(0, at) + '...props.previewRoot,' + code.slice(at);
+  const start = component.body.getStart(file) + 1;
+  const effect = ts.isArrowFunction(component)
+    ? ir.projections.length
+      ? `previewLayout(() => { props.previewCommit?.(); });`
+      : `${component.parameters[1].name.getText(file)} ??= props.previewRef;`
+    : `previewLayout(()=>{
+        const attach=props.previewRef;
+        if(attach){attach({});return ()=>attach(null);}
+      },[props.previewRef]);`;
+  return `import {useLayoutEffect as previewLayout} from "react";\n${forwarded.slice(0, start)}${effect}${forwarded.slice(start)}`;
 }
 
 export async function compileFrameworkHosts() {
@@ -172,36 +203,76 @@ export async function compileFrameworkHosts() {
     (d) => !d.location?.file || sources.has(path.resolve(d.location.file))
   );
   if (diagnostics.length) throw new Error(JSON.stringify(diagnostics));
-  const outputs = new Map([['react/hooks.mjs', await reactHooks()]]);
+  const outputs = new Map();
+  const hookImports = new Map();
   const registries = { react: [], vue: [], vue2: [] };
   const independent = new Set(frameworkEntries.map((e) => e.id));
   const extensions = { react: [], vue: [], vue2: [] };
-  for (const { id, source } of compilerEntries) {
-    const componentName = id.replace(/(?:^|-)(\w)/g, (_, c) => c.toUpperCase());
+  const inputs = compilerEntries.map(({ id, source, exportName, componentName }) => {
     const result = produceComponentIR(program, {
       fileName: path.join(repo, source),
       publicName: componentName,
-      exportName: 'default',
+      exportName,
     });
     if (result.status !== 'produced' || result.diagnostics.length)
       throw new Error(`${id}: ${JSON.stringify(result.diagnostics)}`);
-    const ir = result.component;
-    if (ir.keys.length || ir.families?.length || !['element', 'svg'].includes(ir.view.kind))
-      throw new Error(`${id} needs a shared provider or a non-element host`);
-    for (const [host, emit] of Object.entries(hosts)) {
-      const code = emit(ir, {
-        componentName,
-        onWarning(w) {
-          throw new Error(`${id}: ${JSON.stringify(w)}`);
-        },
+    const declarations = new Map();
+    for (const [key, site] of result.declarations) {
+      declarations.set(key, {
+        name: site.name,
+        fileName: path.relative(repo, site.fileName).split(path.sep).join('/'),
       });
-      const js = transformSync(host === 'react' ? reactRoot(code) : code, {
+    }
+    return { component: result.component, declarations };
+  });
+  const rejected = { react: [], vue: [], vue2: [] };
+  for (const [host, emit] of Object.entries(hosts)) {
+    const plan = await planMultiPartSharing(inputs, host === 'vue' ? 'vue3' : host, {
+      pureFunctions: false,
+    });
+    const shared = new Map(plan.modules.map((m) => [m.specifier, m.name]));
+    for (const mod of plan.modules) {
+      const js = transformSync(mod.text, { ...esm, loader: 'ts' }).code;
+      outputs.set(
+        `${host}/${mod.name}.mjs`,
+        banner + factory(js, { support: true, shared, compact: true, hookImports })
+      );
+    }
+    for (const [i, { id, source, componentName }] of compilerEntries.entries()) {
+      const ir = inputs[i].component;
+      let code;
+      try {
+        code = emit(ir, {
+          ...plan.parts[i],
+          componentName,
+          onWarning(w) {
+            throw new Error(`${id}: ${JSON.stringify(w)}`);
+          },
+        });
+      } catch (error) {
+        if (
+          !(error instanceof ComponentIRDiagnostic) ||
+          error.category !== 'backend-missing' ||
+          error.code !== 'host-lowering' ||
+          !error.source?.file ||
+          independent.has(id)
+        )
+          throw error;
+        rejected[host].push(id);
+        continue;
+      }
+      const js = transformSync(host === 'react' ? reactRoot(code, id, ir) : code, {
         ...esm,
         loader: 'ts',
       }).code;
       const name = `${host}/${id}.mjs`;
       if (outputs.has(name)) throw new Error(`Duplicate host entry ${name}`);
-      outputs.set(name, banner + `// ${source}\n` + factory(js));
+      outputs.set(
+        name,
+        banner +
+          `// ${source}\n` +
+          factory(js, { shared, compact: !independent.has(id), componentName, hookImports })
+      );
       const meta = {
         trigger: ir.capabilities.some((cap) => cap.kind === 'trigger'),
         facts: ir.projections.map((p) => p.name),
@@ -213,7 +284,12 @@ export async function compileFrameworkHosts() {
       );
     }
   }
+  outputs.set('react/hooks.mjs', await reactHooks(hookImports));
   for (const [host, rows] of Object.entries(registries)) {
+    if (rows.length !== independent.size) throw new Error(`Missing independent ${host} entry`);
+    console.log(
+      `${host} ${rows.length + extensions[host].length} compiled, host-lowering: ${rejected[host].join(', ')}`
+    );
     outputs.set(
       `${host}/index.mjs`,
       banner +
@@ -252,7 +328,7 @@ async function run(check) {
   if (check && changed.length)
     throw new Error(`Run generate:framework-hosts. Drift: ${changed.join(', ')}`);
   console.log(
-    `Framework previews: ${compilerEntries.length} per host (react, vue, vue2), ${changed.length} changed`
+    `Framework previews: ${compilerEntries.length} sources (react, vue, vue2), ${changed.length} changed`
   );
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))

@@ -1,3 +1,4 @@
+import { COMPILER_PREVIEW_ENTRIES, previewId } from './compiled-components-manifest.mjs';
 // Only independent, single-root preview entries. Context/anatomy families need
 // shared declarations across parts. Material surfaces need a preview provider.
 // Neither can be substituted one part at a time in an adapter-owned tree.
@@ -83,14 +84,10 @@ export const frameworkEntries = [
 ];
 
 // 编译模式按完整依赖图加载，原有混合模式只使用上面的独立宿主。
-export const compilerEntries = [
-  ...frameworkEntries,
-  ...['rotate-ccw', 'send-horizontal', 'sparkles'].map((icon) => ({
-    id: `lucide-${icon}-icon`,
-    source: `packages/prototypes/lucide/src/icons/${icon}.ts`,
-  })),
-  ...['button', 'toggle', 'surface'].map((part) => ({
-    id: `liquid-glass-${part}${part === 'surface' ? '-root' : ''}`,
-    source: `packages/prototypes/liquid-glass/src/${part}/${part === 'surface' ? 'root' : part}.proto.ts`,
-  })),
-];
+const independentSources = new Map(frameworkEntries.map((e) => [e.source, e.id]));
+export const compilerEntries = COMPILER_PREVIEW_ENTRIES.map((entry) => {
+  const id = previewId(entry);
+  if (independentSources.has(entry.source) && independentSources.get(entry.source) !== id)
+    throw new Error(`Inconsistent framework ID for ${entry.source}`);
+  return { ...entry, id };
+});
