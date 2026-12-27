@@ -446,7 +446,7 @@ describe('liquid-glass hover-card projection', () => {
 
 describe('liquid-glass tooltip projection', () => {
   it('keeps Group semantic-only while Roots honor warm handoff within skip delay', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const h = createHarness();
     const group = h.create(tooltipGroup, { openDelay: 400, closeDelay: 50, skipDelay: 300 });
     await group.session.mount();
@@ -472,7 +472,7 @@ describe('liquid-glass tooltip projection', () => {
             frame.material.candidates.length === 0
         )
       ).toBe(true);
-      expect(group.exposes).toEqual({});
+      expect(Object.keys(group.exposes).filter((key) => !key.startsWith('__'))).toEqual([]);
 
       firstTrigger.input('pointer.enter');
       // Inherits the Group openDelay because Root did not provide its own.
@@ -525,7 +525,7 @@ describe('liquid-glass tooltip projection', () => {
   });
 
   it('honors controlled refusal after a delayed close request', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const h = createHarness();
     const root = h.create(tooltipRoot, { open: true, closeDelay: 40 });
     await root.session.mount();

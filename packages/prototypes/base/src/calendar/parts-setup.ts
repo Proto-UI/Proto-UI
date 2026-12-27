@@ -3,8 +3,6 @@ import { asAccessible } from '@proto.ui/hooks';
 import { calendarDateLabel, calendarWeekdayInfo as weekdayInfo } from './model';
 import { CALENDAR_CONTEXT, CALENDAR_FAMILY } from './shared';
 import type {
-  CalendarCaptionExposes,
-  CalendarCaptionProps,
   CalendarGridExposes,
   CalendarGridProps,
   CalendarHeadingExposes,
@@ -13,8 +11,6 @@ import type {
   CalendarRowProps,
   CalendarWeekdayExposes,
   CalendarWeekdayProps,
-  CalendarWeekdaysExposes,
-  CalendarWeekdaysProps,
 } from './types';
 
 function readCalendarContext(run: RunHandle<any>) {
@@ -97,25 +93,6 @@ export function setupHeading(def: DefHandle<CalendarHeadingProps, CalendarHeadin
     mounted = false;
   });
   return () => [display.get()];
-}
-
-export function setupCaption(def: DefHandle<CalendarCaptionProps, CalendarCaptionExposes>) {
-  def.anatomy.claim(CALENDAR_FAMILY, { role: 'caption' });
-  def.props.define({ a11yLabel: { type: 'string' } });
-  def.props.setDefaults({ a11yLabel: 'Calendar navigation' });
-  const label = def.state.string('a11yLabel', 'Calendar navigation');
-  const a = asAccessible();
-  a.role('group');
-  a.name(label);
-  const sync = (run: RunHandle<CalendarCaptionProps>) =>
-    label.set(run.props.get().a11yLabel ?? 'Calendar navigation', 'calendar caption name');
-  def.lifecycle.onCreated(sync);
-  def.props.watchAll(sync);
-}
-
-export function setupWeekdays(def: DefHandle<CalendarWeekdaysProps, CalendarWeekdaysExposes>) {
-  def.anatomy.claim(CALENDAR_FAMILY, { role: 'weekdays' });
-  asAccessible().role('row');
 }
 
 export function setupWeekday(def: DefHandle<CalendarWeekdayProps, CalendarWeekdayExposes>) {

@@ -6,43 +6,19 @@ import {
   TOOLTIP_CONTEXT as TOOLTIP_CONTEXT_AUTHORING,
   TOOLTIP_FAMILY as TOOLTIP_FAMILY_AUTHORING,
   TOOLTIP_GROUP_CONTEXT as TOOLTIP_GROUP_CONTEXT_AUTHORING,
+  TOOLTIP_GROUP_FAMILY as TOOLTIP_GROUP_FAMILY_AUTHORING,
+  type TooltipContextValue,
+  type TooltipGroupContextValue,
   type TooltipInteractionPart,
   type TooltipInteractionReason,
 } from './authoring';
 
-export type { TooltipInteractionPart, TooltipInteractionReason } from './authoring';
-
-export type TooltipContextValue = {
-  rootId: string;
-  open: boolean;
-  controlled: boolean;
-  disabled: boolean;
-  openDelay: number;
-  closeDelay: number;
-  triggerHovered: boolean;
-  triggerFocused: boolean;
-  contentHovered: boolean;
-  groupHandoff: boolean;
-  triggerInteractionOwner?: number | string | null;
-  contentInteractionOwner?: number | string | null;
-  interactionReason: TooltipInteractionReason | null;
-  interactionVersion: number;
-  requestedOpen: boolean;
-  requestReason: string | null;
-  requestVersion: number;
-};
-
-export type TooltipGroupContextValue = {
-  openDelay: number;
-  closeDelay: number;
-  skipDelay: number;
-  warm: boolean;
-  activeTooltipId: string | null;
-  requestTooltipId: string | null;
-  requestOpen: boolean;
-  requestReason: string | null;
-  requestVersion: number;
-};
+export type {
+  TooltipContextValue,
+  TooltipGroupContextValue,
+  TooltipInteractionPart,
+  TooltipInteractionReason,
+} from './authoring';
 
 let nextTooltipRootId = 0;
 let nextTooltipInteractionId = 0;
@@ -54,11 +30,21 @@ export function createTooltipRootId(): string {
 
 export type TooltipReleaseInteraction = (
   part: TooltipInteractionPart,
-  contributionId: number | string
+  contributionId: string
 ) => boolean;
 
 export function deriveTooltipInteractionOpen(ctx: TooltipContextValue): boolean {
   return ctx.triggerHovered || ctx.triggerFocused || ctx.contentHovered;
+}
+
+function findTooltipRoot(run: RunHandle<any>) {
+  try {
+    return run.anatomy.partsOf(TOOLTIP_FAMILY, 'root')[0] ?? null;
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === 'ANATOMY_CLAIM_INVALID' || code === 'CONTEXT_DISCONNECTED') return null;
+    throw error;
+  }
 }
 
 export function updateTooltipInteraction<P extends PropsBaseType>(
@@ -68,36 +54,39 @@ export function updateTooltipInteraction<P extends PropsBaseType>(
   role?: TooltipInteractionPart,
   owner?: number | string
 ): boolean {
-  try {
-    run.context.update(
-      TOOLTIP_CONTEXT,
-      (prev): TooltipContextValue => ({
-        ...prev,
-        ...patch,
-        ...(role === 'trigger' ? { triggerInteractionOwner: owner ?? null } : {}),
-        ...(role === 'content' ? { contentInteractionOwner: owner ?? null } : {}),
-        interactionReason: reason,
-        interactionVersion: prev.interactionVersion + 1,
-      })
-    );
-    return true;
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
-    throw error;
+  const root = findTooltipRoot(run);
+  if (!root) return false;
+  const resolvedRole: TooltipInteractionPart =
+    role ?? (reason.startsWith('content.') ? 'content' : 'trigger');
+  const resolvedOwner =
+    owner !== undefined && owner !== ''
+      ? String(owner)
+      : resolvedRole === 'content'
+        ? 'legacy-content'
+        : 'legacy-trigger';
+  if (resolvedRole === 'content') {
+    const fn = root.getExpose('__updateContentInteraction') as
+      | ((owner: string, hovered: boolean, reason: string) => boolean)
+      | undefined;
+    if (typeof fn !== 'function') return false;
+    return fn(resolvedOwner, Boolean(patch.contentHovered), reason);
   }
+  const fn = root.getExpose('__updateTriggerInteraction') as
+    | ((owner: string, reason: string) => boolean)
+    | undefined;
+  if (typeof fn !== 'function') return false;
+  return fn(resolvedOwner, reason);
 }
 
 /** Borrow the current Root's cleanup operation before the part leaves its domain. */
 export function createTooltipInteraction(role: TooltipInteractionPart) {
-  let owner: number | null = null;
+  let owner: string | null = null;
   let releaseOwner: TooltipReleaseInteraction | null = null;
   return {
     mount(run: RunHandle<any>) {
       if (owner !== null) this.release();
-      const release = run.anatomy
-        .partsOf(TOOLTIP_FAMILY, 'root')[0]
-        ?.getExpose('__releaseInteraction');
-      owner = ++nextTooltipInteractionId;
+      const release = findTooltipRoot(run)?.getExpose('__releaseInteraction');
+      owner = `legacy-${++nextTooltipInteractionId}`;
       releaseOwner = typeof release === 'function' ? (release as TooltipReleaseInteraction) : null;
     },
     update(
@@ -117,7 +106,7 @@ export function createTooltipInteraction(role: TooltipInteractionPart) {
       }
       const recordedOwner =
         role === 'trigger' ? current.triggerInteractionOwner : current.contentInteractionOwner;
-      if (recordedOwner != null && recordedOwner !== owner && !Object.values(patch).some(Boolean))
+      if (recordedOwner !== '' && recordedOwner !== owner && !Object.values(patch).some(Boolean))
         return;
       updateTooltipInteraction(run, patch, reason, role, owner ?? undefined);
     },
@@ -136,43 +125,22 @@ export function requestTooltipOpen<P extends PropsBaseType>(
   nextOpen: boolean,
   reason: string
 ): boolean {
-  try {
-    run.context.update(TOOLTIP_CONTEXT, (prev) => ({
-      ...prev,
-      open: prev.controlled ? prev.open : nextOpen,
-      requestedOpen: nextOpen,
-      requestReason: reason,
-      requestVersion: prev.requestVersion + 1,
-    }));
-    return true;
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
-    throw error;
-  }
+  const root = findTooltipRoot(run);
+  if (!root) return false;
+  const fn = root.getExpose(nextOpen ? 'openTooltip' : 'close') as
+    | ((reason?: string) => void)
+    | undefined;
+  if (typeof fn !== 'function') return false;
+  fn(reason);
+  return true;
 }
 
 export function dismissTooltipFromEscape<P extends PropsBaseType>(run: RunHandle<P>): boolean {
-  try {
-    run.context.update(
-      TOOLTIP_CONTEXT,
-      (prev): TooltipContextValue => ({
-        ...prev,
-        triggerHovered: false,
-        triggerFocused: false,
-        contentHovered: false,
-        interactionReason: 'escape',
-        interactionVersion: prev.interactionVersion + 1,
-        open: prev.controlled ? prev.open : false,
-        requestedOpen: false,
-        requestReason: 'escape',
-        requestVersion: prev.requestVersion + 1,
-      })
-    );
-    return true;
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
-    throw error;
-  }
+  const root = findTooltipRoot(run);
+  if (!root) return false;
+  const fn = root.getExpose('__dismissFromEscape') as (() => boolean) | undefined;
+  if (typeof fn !== 'function') return false;
+  return fn();
 }
 
 export function announceTooltipToGroup<P extends PropsBaseType>(
@@ -181,18 +149,25 @@ export function announceTooltipToGroup<P extends PropsBaseType>(
   open: boolean,
   reason: string
 ): boolean {
-  return run.context.tryUpdate(TOOLTIP_GROUP_CONTEXT, (prev) => ({
-    ...prev,
-    requestTooltipId: tooltipId,
-    requestOpen: open,
-    requestReason: reason,
-    requestVersion: prev.requestVersion + 1,
-  }));
+  try {
+    const group = run.anatomy.partsOf(TOOLTIP_GROUP_FAMILY, 'root')[0];
+    const fn = group?.getExpose('__announce') as
+      | ((tooltipId: string, partId: string, open: boolean, reason: string) => void)
+      | undefined;
+    if (typeof fn !== 'function') return false;
+    fn(tooltipId, '', open, reason);
+    return true;
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === 'ANATOMY_CLAIM_INVALID' || code === 'CONTEXT_DISCONNECTED') return false;
+    throw error;
+  }
 }
 
 // The 0.4 authoring helpers create the same runtime handles as the 0.3 parts
 // read and provide. Share those handles across both sides of the family.
 export const TOOLTIP_FAMILY = TOOLTIP_FAMILY_AUTHORING as unknown as AnatomyFamily;
+export const TOOLTIP_GROUP_FAMILY = TOOLTIP_GROUP_FAMILY_AUTHORING as unknown as AnatomyFamily;
 export const TOOLTIP_CONTEXT =
   TOOLTIP_CONTEXT_AUTHORING as unknown as ContextKey<TooltipContextValue>;
 export const TOOLTIP_GROUP_CONTEXT =

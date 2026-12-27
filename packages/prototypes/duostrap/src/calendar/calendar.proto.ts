@@ -23,14 +23,14 @@ import type {
 import { definePrototype, tw, type Prototype } from '@proto.ui/core';
 import {
   asCalendarRoot,
-  asCalendarCaption,
   asCalendarGrid,
-  asCalendarWeekdays,
   asCalendarWeekday,
   asCalendarRow,
   asCalendarDay,
   asCalendarHeading,
 } from '@proto.ui/prototypes-base/calendar';
+import calendarCaptionProto from './caption.proto';
+import calendarWeekdaysProto from './weekdays.proto';
 import { applyDuostrapCalendarDayPaint } from './day-paint';
 import calendarPreviousProto from './previous.proto';
 import calendarNextProto from './next.proto';
@@ -63,15 +63,8 @@ export const calendarRoot = definePrototype<CalendarRootProps, CalendarRootExpos
 });
 export { calendarRoot as duostrapCalendarRoot };
 
-export const calendarCaption = definePrototype<CalendarCaptionProps, CalendarCaptionExposes>({
-  name: 'duostrap-calendar-caption',
-  modules: asCalendarCaption.modules,
-  setup(def) {
-    const behavior = asCalendarCaption();
-    def.feedback.style.use(tw('flex w-full items-center justify-between gap-[5px]'));
-    return behavior.render;
-  },
-});
+export const calendarCaption: Prototype<CalendarCaptionProps, CalendarCaptionExposes> =
+  calendarCaptionProto as Prototype<CalendarCaptionProps, CalendarCaptionExposes>;
 export { calendarCaption as duostrapCalendarCaption };
 
 export const calendarGrid = definePrototype<CalendarGridProps, CalendarGridExposes>({
@@ -85,15 +78,8 @@ export const calendarGrid = definePrototype<CalendarGridProps, CalendarGridExpos
 });
 export { calendarGrid as duostrapCalendarGrid };
 
-export const calendarWeekdays = definePrototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>({
-  name: 'duostrap-calendar-weekdays',
-  modules: asCalendarWeekdays.modules,
-  setup(def) {
-    const behavior = asCalendarWeekdays();
-    def.feedback.style.use(tw('grid w-full grid-cols-7 border-b border-border'));
-    return behavior.render;
-  },
-});
+export const calendarWeekdays: Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes> =
+  calendarWeekdaysProto as unknown as Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>;
 export { calendarWeekdays as duostrapCalendarWeekdays };
 
 export const calendarWeekday = definePrototype<CalendarWeekdayProps, CalendarWeekdayExposes>({

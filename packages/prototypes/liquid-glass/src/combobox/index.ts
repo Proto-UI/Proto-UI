@@ -3,14 +3,12 @@ import type * as Contracts from '@proto.ui/prototypes-base/combobox';
 import comboboxEmptyProto from './empty.proto';
 import type { ComboboxTriggerProps } from './trigger.proto';
 import comboboxTriggerProto from './trigger.proto';
+import comboboxLabelProto from './label.proto';
+import comboboxSeparatorProto from './separator.proto';
 import comboboxChipsProto from './chips.proto';
 import comboboxChipRemoveProto from './chip-remove.proto';
-import {
-  asComboboxGroup,
-  asComboboxLabel,
-  asComboboxSeparator,
-} from '@proto.ui/prototypes-base/combobox';
-import { createLiquidGlassSearchGrouping } from '../search-extensions';
+import { asComboboxGroup } from '@proto.ui/prototypes-base/combobox';
+import { createLiquidGlassSearchGroup } from '../search-extensions';
 
 export { default as comboboxRoot } from './root.proto';
 export { default as comboboxInput } from './input.proto';
@@ -35,17 +33,15 @@ export const comboboxChipRemove = comboboxChipRemoveProto as Prototype<
   Contracts.ComboboxChipRemoveExposes
 >;
 
-const grouping = createLiquidGlassSearchGrouping({
-  slug: 'combobox',
-  hooks: {
-    group: asComboboxGroup,
-    label: asComboboxLabel,
-    separator: asComboboxSeparator,
-  },
-});
-export const comboboxGroup = grouping.group;
-export const comboboxLabel = grouping.label;
-export const comboboxSeparator = grouping.separator;
+export const comboboxGroup = createLiquidGlassSearchGroup('combobox', asComboboxGroup);
+export const comboboxLabel = comboboxLabelProto as Prototype<
+  Contracts.ComboboxLabelProps,
+  Contracts.ComboboxLabelExposes
+>;
+export const comboboxSeparator = comboboxSeparatorProto as Prototype<
+  Contracts.ComboboxSeparatorProps,
+  Contracts.ComboboxSeparatorExposes
+>;
 
 export { default } from './root.proto';
 export type {
