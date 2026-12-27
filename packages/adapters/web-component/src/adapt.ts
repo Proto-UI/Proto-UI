@@ -318,6 +318,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
     private _mountedOnce = false;
     private _runtimeGeneration = 0;
     private _instanceToken: LogicalInstanceToken;
+    private _logicalAncestry: LogicalInstanceToken[] = [];
     private _invokeUnmounted: (() => void | Promise<void>) | null = null;
     private _terminalDisposing = false;
     private _terminalReconnectRequested = false;
@@ -585,6 +586,16 @@ function createElementClass<TProto extends Prototype<any, any>>(
       ]);
     }
 
+    private _captureLogicalAncestry(): LogicalInstanceToken[] {
+      const ancestry: LogicalInstanceToken[] = [];
+      let parent = getLogicalParent(this._instanceToken);
+      while (parent) {
+        ancestry.push(parent);
+        parent = getLogicalParent(parent);
+      }
+      return ancestry;
+    }
+
     private _connectOwner(relocationIsCurrent: () => boolean) {
       const {
         proto,
@@ -629,8 +640,15 @@ function createElementClass<TProto extends Prototype<any, any>>(
         }
         this._hostDisplay?.sync();
         this._pendingOwnedTokens = null;
-        if (!relocationIsCurrent() || getLogicalParent(this._instanceToken) !== previousParent)
-          this._controller?.update();
+        // A retained child can keep its immediate owner while that owner moves
+        // between context providers. Owned projection is only a no-op when the
+        // complete logical ancestry is unchanged, not just its first parent.
+        const ancestry = this._captureLogicalAncestry();
+        const ancestryChanged =
+          ancestry.length !== this._logicalAncestry.length ||
+          ancestry.some((parent, index) => parent !== this._logicalAncestry[index]);
+        this._logicalAncestry = ancestry;
+        if (!relocationIsCurrent() || ancestryChanged) this._controller?.update();
         const token = this._instanceToken;
         schedule(() => {
           if (this._instanceToken === token && !this._terminalDisposing)
@@ -726,6 +744,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
       // Retain acquired owner cleanup before marker/source publication can
       // reenter or fail; guarded retirement still owns reconnects.
       markProtoInstance(this, proto as Prototype<any>, instanceToken);
+      this._logicalAncestry = this._captureLogicalAncestry();
       const transferNativeLinkChildren = () => {
         if (!nativeLinkTarget || shadow) return;
         for (const node of Array.from(thisEl.childNodes)) {
