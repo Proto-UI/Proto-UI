@@ -12,6 +12,10 @@ import label from '@proto.ui/prototypes-base/label';
 // An isolated real-protocol consumer. The production Switch recipe is deliberately
 // not resized or activated until exact-head native evidence has been reviewed.
 const probe = definePrototype({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': { 'kind': 'explicit', 'targets': { 'web-components': 'inline-flex' } },
+  },
   name: 'static-hit-switch-probe',
   setup() {
     asSwitchRoot();

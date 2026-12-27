@@ -8,6 +8,10 @@ import { switchRoot, switchThumb } from '@proto.ui/prototypes-shadcn/switch';
 // Dynamic border widths are a separate rejected recipe: used border rounding
 // cannot be represented by continuously interpolated compensation margins.
 const sizing = definePrototype({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': { 'kind': 'explicit', 'targets': { 'web-components': 'flex' } },
+  },
   name: 's2-sizing-probe',
   setup(def) {
     def.props.define({ large: { type: 'boolean', empty: 'fallback' } });
@@ -22,18 +26,30 @@ const sizing = definePrototype({
   },
 });
 const hitProbe = definePrototype({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': { 'kind': 'explicit', 'targets': { 'web-components': 'block' } },
+  },
   name: 's2-hit-probe',
   setup(def) {
     def.feedback.style.use(tw('block w-32 h-8 pointer-events-none'));
   },
 });
 const hintProbe = definePrototype({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': { 'kind': 'explicit', 'targets': { 'web-components': 'block' } },
+  },
   name: 's2-hint-probe',
   setup(def) {
     def.feedback.style.use(tw('block w-32 h-8 will-change-transform'));
   },
 });
 const motionHitProbe = definePrototype({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': { 'kind': 'explicit', 'targets': { 'web-components': 'block' } },
+  },
   name: 's2-motion-hit-probe',
   setup(def) {
     def.feedback.style.use(tw('block w-32 h-8 translate-x-[calc(100%_-_2px)]'));

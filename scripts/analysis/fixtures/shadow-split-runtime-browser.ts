@@ -32,6 +32,10 @@ export async function run(artifact: ShadowStyleArtifactV1, documentCss: string) 
       let scheme: 'light' | 'dark' = 'light';
       const listeners = new Set<() => void>();
       const proto = definePrototype({
+        rootSurface: {
+          'resolution': { 'kind': 'host' },
+          'layout': { 'kind': 'explicit', 'targets': { 'web-components': 'block' } },
+        },
         name: 'split-browser-pilot',
         setup(def) {
           active = def.state.bool('pilot.active', initial);

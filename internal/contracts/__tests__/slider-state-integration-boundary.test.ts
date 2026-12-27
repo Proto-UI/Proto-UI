@@ -31,6 +31,20 @@ it('actual Root exposes one stable read-only list identity and immutable replace
 it('real authored hook exposes its actual list State rather than a synthesized array handle', async () => {
   let h: any;
   const p = definePrototype({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: 'test-slider-values-hook-list',
     setup(def) {
       h = asSliderValuesRoot();

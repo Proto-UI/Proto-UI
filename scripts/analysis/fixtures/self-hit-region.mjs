@@ -16,6 +16,18 @@ let original;
 const events = [];
 async function mount(runtime) {
   const proto = definePrototype({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'inline-flex',
+          'vue3': 'inline-flex',
+          'vue2': 'inline-flex',
+          'web-components': 'inline-flex',
+        },
+      },
+    },
     name: `self-hit-${runtime}-native`,
     setup(def) {
       asSwitchRoot();

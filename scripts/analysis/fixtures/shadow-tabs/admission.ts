@@ -139,6 +139,10 @@ export function mountHidingProbe(split: boolean, mechanism: 'tree' | 'state') {
     mounts = 0,
     unmounts = 0;
   const proto = definePrototype<{ hidden: boolean; present: boolean }>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': { 'kind': 'explicit', 'targets': { 'web-components': 'block' } },
+    },
     name: 's3-hiding-probe',
     setup(def) {
       setup++;

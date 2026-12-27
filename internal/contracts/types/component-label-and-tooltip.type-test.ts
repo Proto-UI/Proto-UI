@@ -16,6 +16,20 @@ const portableAssociation: import('@proto.ui/prototypes-base/button').ButtonProp
   instanceAssociations,
 };
 const composed = definePrototype({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'block',
+        'vue3': 'block',
+        'vue2': 'block',
+        'web-components': 'block',
+        'gpui': 'box',
+        'flutter': 'box',
+      },
+    },
+  },
   name: 'type-test-tooltip-button',
   setup() {
     asButton();

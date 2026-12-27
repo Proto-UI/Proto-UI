@@ -11,6 +11,10 @@ export function mount(artifact: ShadowStyleArtifactV1) {
     for (const mode of ['plain', 'ring-only', 'patch', 'rule', 'descendant']) {
       const key = `${split ? 'split' : 'light'}-${mode}`;
       const proto = definePrototype({
+        rootSurface: {
+          'resolution': { 'kind': 'host' },
+          'layout': { 'kind': 'explicit', 'targets': { 'web-components': 'inline-flex' } },
+        },
         name: `focus-probe-${key}`,
         setup(def) {
           asFocusable().configure({ disabled: false });
@@ -48,6 +52,10 @@ export function mount(artifact: ShadowStyleArtifactV1) {
       el.textContent = key;
       if (mode === 'descendant') {
         const childProto = definePrototype({
+          rootSurface: {
+            'resolution': { 'kind': 'host' },
+            'layout': { 'kind': 'explicit', 'targets': { 'web-components': 'inline' } },
+          },
           name: `focus-probe-child-${key}`,
           setup(def) {
             def.feedback.style.use(tw('outline-none'));

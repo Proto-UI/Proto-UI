@@ -92,12 +92,27 @@ void [
 ];
 
 definePrototype<AutocompleteRootProps, AutocompleteRootExposes>({
+  rootSurface: { 'resolution': { 'kind': 'host' }, 'layout': { 'kind': 'neutral' } },
   name: 'typed-autocomplete-root',
   setup() {
     asAutocompleteRoot();
   },
 });
 definePrototype<AutocompleteTextareaProps, AutocompleteTextareaExposes>({
+  rootSurface: {
+    'resolution': { 'kind': 'declared', 'tag': 'textarea' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'inline-block',
+        'vue3': 'inline-block',
+        'vue2': 'inline-block',
+        'web-components': 'inline-block',
+        'gpui': 'box',
+        'flutter': 'box',
+      },
+    },
+  },
   name: 'typed-autocomplete-textarea',
   modules: asAutocompleteTextarea.modules,
   setup() {
@@ -106,18 +121,60 @@ definePrototype<AutocompleteTextareaProps, AutocompleteTextareaExposes>({
   },
 });
 definePrototype<AutocompleteGroupProps, AutocompleteGroupExposes>({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'block',
+        'vue3': 'block',
+        'vue2': 'block',
+        'web-components': 'block',
+        'gpui': 'box',
+        'flutter': 'box',
+      },
+    },
+  },
   name: 'typed-autocomplete-group',
   setup() {
     asAutocompleteGroup();
   },
 });
 definePrototype<AutocompleteLabelProps, AutocompleteLabelExposes>({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'block',
+        'vue3': 'block',
+        'vue2': 'block',
+        'web-components': 'block',
+        'gpui': 'box',
+        'flutter': 'box',
+      },
+    },
+  },
   name: 'typed-autocomplete-label',
   setup() {
     asAutocompleteLabel();
   },
 });
 definePrototype<AutocompleteSeparatorProps, AutocompleteSeparatorExposes>({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'block',
+        'vue3': 'block',
+        'vue2': 'block',
+        'web-components': 'block',
+        'gpui': 'box',
+        'flutter': 'box',
+      },
+    },
+  },
   name: 'typed-autocomplete-separator',
   setup() {
     asAutocompleteSeparator();

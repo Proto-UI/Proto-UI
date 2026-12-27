@@ -25,6 +25,10 @@ export function mount(artifact: ShadowStyleArtifactV1) {
       patch: boolean;
       offset: boolean;
     }>({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': { 'kind': 'explicit', 'targets': { 'web-components': 'block' } },
+      },
       name: 'i1-probe',
       setup(def) {
         counts.setup++;
