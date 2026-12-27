@@ -444,8 +444,9 @@ export function createWebComponentOwnerModules<Props extends PropsBaseType>(
     .use('a11y', [
       [
         A11Y_PROJECT_CAP,
-        createWebA11yProjector(getTriggerSurface, (listener) =>
-          subscribeLogicalTriggerSurface(instanceToken, listener)
+        createWebA11yProjector(
+          () => (args.rootSurface ? getControlLabelSurface() : getTriggerSurface()),
+          (listener) => subscribeLogicalTriggerSurface(instanceToken, listener)
         ),
       ],
     ])
@@ -567,7 +568,10 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   const physicalControl = () => args.textControlTarget;
   const physicalImage = () => args.imageViewTarget;
   const getAccessibilitySurface = () => {
-    if (args.rootSurface) return getConnectedTriggerSurface();
+    // Slot transport can temporarily detach a declared carrier while its
+    // logical owner stays mounted. A11y projection follows the view lifetime,
+    // not native focus readiness; retain its target across that transport gap.
+    if (args.rootSurface) return getPhysicalTriggerSurface();
     const surface = args.surfaceProjection.getSurfaceTarget();
     return surface === el ? getConnectedTriggerSurface() : surface;
   };
