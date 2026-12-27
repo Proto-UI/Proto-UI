@@ -22,6 +22,47 @@ const flush = async () => {
 let seq = 0;
 describe('explicit WC Root Surface profiles', () => {
   it.each([false, true, split])(
+    'native carrier clears stale authored editors without losing its physical identity (profile %#)',
+    async (shadow) => {
+      const proto = definePrototype({
+        name: 'native-cleanup',
+        rootSurface: {
+          resolution: { kind: 'declared', tag: 'input' },
+          layout: { kind: 'explicit', targets: {} },
+        },
+        setup(def) {
+          def.native.textControl({ lineMode: 'single', defaultValue: 'initial' });
+          return () => null;
+        },
+      });
+      const Element = AdaptToWebComponent(proto, { registerAs: `native-cleanup-${++seq}`, shadow });
+      const host = new Element();
+      const stale = document.createElement('textarea');
+      stale.value = 'stale';
+      host.append(stale);
+      document.body.append(host);
+      try {
+        await flush();
+        const container = host.shadowRoot ?? host;
+        const input = container.querySelector<HTMLInputElement>('input')!;
+        expect(stale.isConnected).toBe(false);
+        expect(host.querySelector('textarea')).toBeNull();
+        expect(container.querySelectorAll('input')).toHaveLength(1);
+        expect(input.value).toBe('initial');
+        input.value = 'dirty';
+        input.dispatchEvent(new InputEvent('input', { data: 'y' }));
+        setElementProps(host, {});
+        await flush();
+        expect(container.querySelector('input')).toBe(input);
+        expect(input.value).toBe('dirty');
+        expect(input.getAttribute('part')).toBe('surface');
+      } finally {
+        host.remove();
+        await flush();
+      }
+    }
+  );
+  it.each([false, true, split])(
     'inner carrier owns capabilities and caller slots (profile %#)',
     async (shadow) => {
       const proto = definePrototype({
@@ -118,15 +159,42 @@ describe('explicit WC Root Surface profiles', () => {
       }
     }
   );
-  it('rejects a host contract with an inner-split-only profile', () => {
+  it('refines the same authored host contract only for the governed split profile', async () => {
     const proto = definePrototype({
-      name: 'invalid-profile',
-      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
-      setup: () => () => null,
+      name: 'refined-host',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
+      setup() {
+        asAccessible().role('region');
+        return (r) => r.slot();
+      },
     });
-    expect(() =>
-      AdaptToWebComponent(proto, { registerAs: `explicit-root-${++seq}`, shadow: split })
-    ).toThrow(/RootSurface.*host surface/);
+    for (const shadow of [false, split]) {
+      const Element = AdaptToWebComponent(proto, { registerAs: `refined-host-${++seq}`, shadow });
+      const host = new Element(),
+        caller = document.createElement('b');
+      caller.textContent = 'caller';
+      host.append(caller);
+      document.body.append(host);
+      try {
+        await flush();
+        const root = shadow
+          ? host.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!
+          : host;
+        expect(root.getAttribute('role')).toBe('region');
+        expect(root.style.display).toBe('block');
+        if (shadow) {
+          expect(host.hasAttribute('role')).toBe(false);
+          expect(root.querySelector('slot')!.assignedNodes()).toContain(caller);
+        } else expect(host.querySelector('[part="surface"]')).toBeNull();
+        expect(proto.rootSurface!.resolution.kind).toBe('host');
+      } finally {
+        host.remove();
+        await flush();
+      }
+    }
   });
 });
 

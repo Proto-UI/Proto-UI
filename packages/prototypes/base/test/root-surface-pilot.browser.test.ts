@@ -24,133 +24,161 @@ it('migrated corpus uses the sole carrier in native browser layout, controls and
     await page.addStyleTag({
       content: renderProtoStyleTokenCss(['hidden', 'z-50', 'overflow-y-auto', 'select-none']),
     });
-    const result = await page.evaluate(async (artifact) => {
-      const p = (window as any).Closeout;
-      const settle = () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-        );
-      let seq = 0;
-      const owned: HTMLElement[] = [];
-      const make = (proto: any, props = {}, shadow: any = false): any => {
-        const Element = p.adapt(proto, { registerAs: `pilot-native-${++seq}`, shadow });
-        const element = new Element();
-        p.setProps(element, props);
-        owned.push(element);
-        return element;
-      };
-      try {
-        let hostSplitRejected = false;
+    const result = await page.evaluate(
+      async (artifact) => {
+        const p = (window as any).Closeout;
+        const settle = () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          );
+        let seq = 0;
+        const owned: HTMLElement[] = [];
+        const make = (proto: any, props = {}, shadow: any = false): any => {
+          const Element = p.adapt(proto, { registerAs: `pilot-native-${++seq}`, shadow });
+          const element = new Element();
+          p.setProps(element, props);
+          owned.push(element);
+          return element;
+        };
         try {
-          make(p.button, {}, { mode: 'open', presentation: 'split', styleArtifact: artifact });
-        } catch (error) {
-          hostSplitRejected = String(error).includes('host surface cannot use an inner-split');
-        }
-        const button = make(p.button),
-          text = make(p.text);
-        const content = document.createElement('span');
-        content.textContent = 'Action';
-        button.append(content);
-        text.append('Text');
-        document.body.append(button, text);
-        await settle();
-        button.getExposes().focusSelf();
-        const action = {
-          role: button.getAttribute('role'),
-          focused: document.activeElement === button,
-          children: button.children.length,
-          caller: button.firstElementChild === content,
-          display: getComputedStyle(button).display,
-          childRole: content.getAttribute('role'),
-        };
-        const neutral = {
-          display: getComputedStyle(text).display,
-          width: text.getBoundingClientRect().width,
-          content: text.textContent,
-        };
-        const controls: any[] = [];
-        for (const proto of [p.input, p.textarea])
+          const splitButton = make(
+            p.button,
+            {},
+            { mode: 'open', presentation: 'split', styleArtifact: artifact }
+          );
+          document.body.append(splitButton);
+          await settle();
+          const hostSplitRefined =
+            splitButton.shadowRoot.querySelector('[part="surface"]')?.getAttribute('role') ===
+              'button' && !splitButton.hasAttribute('role');
+          const button = make(p.button),
+            text = make(p.text);
+          const content = document.createElement('span');
+          content.textContent = 'Action';
+          button.append(content);
+          text.append('Text');
+          document.body.append(button, text);
+          await settle();
+          button.getExposes().focusSelf();
+          const action = {
+            role: button.getAttribute('role'),
+            focused: document.activeElement === button,
+            children: button.children.length,
+            caller: button.firstElementChild === content,
+            display: getComputedStyle(button).display,
+            childRole: content.getAttribute('role'),
+          };
+          const neutral = {
+            display: getComputedStyle(text).display,
+            width: text.getBoundingClientRect().width,
+            content: text.textContent,
+          };
+          const controls: any[] = [];
+          for (const proto of [p.input, p.textarea])
+            for (const shadow of [
+              false,
+              true,
+              { mode: 'open', presentation: 'split', styleArtifact: artifact },
+            ]) {
+              const host = make(proto, { defaultValue: 'Draft' }, shadow);
+              document.body.append(host);
+              await settle();
+              const surface = (host.shadowRoot ?? host).querySelector('[part="surface"]');
+              host.getExposes().focusSelf();
+              await settle();
+              controls.push({
+                tag: surface.localName,
+                value: surface.value,
+                display: getComputedStyle(surface).display,
+                focused: (host.shadowRoot?.activeElement ?? document.activeElement) === surface,
+                parts: (host.shadowRoot ?? host).querySelectorAll('[part="surface"]').length,
+                shellRole: host.getAttribute('role'),
+                shellTab: host.getAttribute('tabindex'),
+                children: surface.children.length,
+              });
+            }
+          const table = make(p.tableRoot),
+            row = make(p.tableRow),
+            header = make(p.tableHeaderCell, { headerKey: 'name', headerKind: 'column' }),
+            cell = make(p.tableCell, { headers: ['name'] });
+          cell.append('Ada');
+          header.append('Name');
+          row.append(header, cell);
+          table.append(row);
+          document.body.append(table);
+          await settle();
+          const tr = row.querySelector('tr'),
+            td = cell.querySelector('td'),
+            th = header.querySelector('th');
+          const tableFacts = {
+            valid: table.getExposes().getStructure().valid,
+            rowDisplay: getComputedStyle(tr).display,
+            cellDisplay: getComputedStyle(td).display,
+            headerDisplay: getComputedStyle(th).display,
+            rowRole: tr.getAttribute('role'),
+            cellRole: td.getAttribute('role'),
+            headerRole: th.getAttribute('role'),
+            shellRoles: [row, cell, header].map((x) => x.getAttribute('role')),
+            text: td.textContent,
+          };
+          const panels = [];
           for (const shadow of [
             false,
-            true,
             { mode: 'open', presentation: 'split', styleArtifact: artifact },
           ]) {
-            const host = make(proto, { defaultValue: 'Draft' }, shadow);
-            document.body.append(host);
+            const popover = make(p.popoverRoot, { open: true }),
+              panel = make(p.popoverContent, {}, shadow);
+            const caller = document.createElement('span');
+            caller.textContent = 'Panel child';
+            panel.append(caller);
+            popover.append(panel);
+            document.body.append(popover);
             await settle();
-            const surface = (host.shadowRoot ?? host).querySelector('[part="surface"]');
-            host.getExposes().focusSelf();
+            const owner = shadow ? panel.shadowRoot.querySelector('[part="surface"]') : panel;
+            const openPanel = {
+              role: owner.getAttribute('role'),
+              display: getComputedStyle(owner).display,
+              overflow: getComputedStyle(owner).overflowY,
+              caller: panel.contains(caller),
+              childRole: caller.getAttribute('role'),
+              parts: (panel.shadowRoot ?? panel).querySelectorAll('[part="surface"]').length,
+              portalled: !popover.contains(panel) && document.body.contains(panel),
+              tokens: owner.getAttribute('data-pui-style'),
+              shellRole: shadow ? panel.getAttribute('role') : null,
+              callerProjected: shadow
+                ? owner.querySelector('slot').assignedNodes().includes(caller)
+                : owner.contains(caller),
+            };
+            p.setProps(popover, { open: false });
+            await new Promise((resolve) => setTimeout(resolve, 260));
             await settle();
-            controls.push({
-              tag: surface.localName,
-              value: surface.value,
-              display: getComputedStyle(surface).display,
-              focused: (host.shadowRoot?.activeElement ?? document.activeElement) === surface,
-              parts: (host.shadowRoot ?? host).querySelectorAll('[part="surface"]').length,
-              shellRole: host.getAttribute('role'),
-              shellTab: host.getAttribute('tabindex'),
-              children: surface.children.length,
+            panels.push({
+              split: !!shadow,
+              openPanel,
+              closedPanel: {
+                connected: panel.isConnected,
+                display: getComputedStyle(panel).display,
+                caller: panel.contains(caller),
+              },
             });
           }
-        const table = make(p.tableRoot),
-          row = make(p.tableRow),
-          header = make(p.tableHeaderCell, { headerKey: 'name', headerKind: 'column' }),
-          cell = make(p.tableCell, { headers: ['name'] });
-        cell.append('Ada');
-        header.append('Name');
-        row.append(header, cell);
-        table.append(row);
-        document.body.append(table);
-        await settle();
-        const tr = row.querySelector('tr'),
-          td = cell.querySelector('td'),
-          th = header.querySelector('th');
-        const tableFacts = {
-          valid: table.getExposes().getStructure().valid,
-          rowDisplay: getComputedStyle(tr).display,
-          cellDisplay: getComputedStyle(td).display,
-          headerDisplay: getComputedStyle(th).display,
-          rowRole: tr.getAttribute('role'),
-          cellRole: td.getAttribute('role'),
-          headerRole: th.getAttribute('role'),
-          shellRoles: [row, cell, header].map((x) => x.getAttribute('role')),
-          text: td.textContent,
-        };
-        const popover = make(p.popoverRoot, { open: true }),
-          panel = make(p.popoverContent);
-        const caller = document.createElement('span');
-        caller.textContent = 'Panel child';
-        panel.append(caller);
-        popover.append(panel);
-        document.body.append(popover);
-        await settle();
-        const openPanel = {
-          role: panel.getAttribute('role'),
-          display: getComputedStyle(panel).display,
-          overflow: getComputedStyle(panel).overflowY,
-          caller: panel.contains(caller),
-          childRole: caller.getAttribute('role'),
-          parts: panel.querySelectorAll('[part="surface"]').length,
-          portalled: !popover.contains(panel) && document.body.contains(panel),
-          tokens: panel.getAttribute('data-pui-style'),
-        };
-        p.setProps(popover, { open: false });
-        await new Promise((resolve) => setTimeout(resolve, 260));
-        await settle();
-        const closedPanel = {
-          detached: panel.hasAttribute('data-pui-view-detached'),
-          connected: panel.isConnected,
-          display: getComputedStyle(panel).display,
-          caller: panel.contains(caller),
-        };
-        return { action, neutral, controls, tableFacts, openPanel, closedPanel, hostSplitRejected };
-      } finally {
-        for (const element of owned.reverse()) element.remove();
-        await settle();
-      }
-    }, renderProtoShadowSplitStyleArtifact([]));
+          return { action, neutral, controls, tableFacts, panels, hostSplitRefined };
+        } finally {
+          for (const element of owned.reverse()) element.remove();
+          await settle();
+        }
+      },
+      renderProtoShadowSplitStyleArtifact([
+        'select-none',
+        'hidden',
+        'z-50',
+        'overflow-y-auto',
+        'max-w-[var(--proto-ui-available-width)]',
+        'max-h-[var(--proto-ui-available-height)]',
+      ])
+    );
     expect(errors).toEqual([]);
-    expect(result.hostSplitRejected).toBe(true);
+    expect(result.hostSplitRefined).toBe(true);
     expect(result.action).toEqual({
       role: 'button',
       focused: true,
@@ -182,17 +210,21 @@ it('migrated corpus uses the sole carrier in native browser layout, controls and
       shellRoles: [null, null, null],
       text: 'Ada',
     });
-    expect(result.openPanel).toMatchObject({
-      role: 'dialog',
-      display: 'block',
-      overflow: 'auto',
-      caller: true,
-      childRole: null,
-      parts: 0,
-      portalled: true,
-    });
-    expect(result.openPanel.tokens).toContain('overflow-y-auto');
-    expect(result.closedPanel.display === 'none' || !result.closedPanel.connected).toBe(true);
+    for (const { split, openPanel, closedPanel } of result.panels) {
+      expect(openPanel).toMatchObject({
+        role: 'dialog',
+        display: 'block',
+        overflow: 'auto',
+        caller: true,
+        childRole: null,
+        parts: split ? 1 : 0,
+        portalled: true,
+        shellRole: null,
+        callerProjected: true,
+      });
+      expect(openPanel.tokens).toContain('overflow-y-auto');
+      expect(closedPanel.display === 'none' || !closedPanel.connected).toBe(true);
+    }
   } finally {
     await page.close();
   }

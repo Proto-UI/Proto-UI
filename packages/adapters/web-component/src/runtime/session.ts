@@ -798,6 +798,14 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
     }
 
     const nativeTarget = textControlTarget ?? imageViewTarget ?? filePickerTarget;
+    if (nativeTarget && args.rootSurface) {
+      // The explicit native carrier consumes no caller children. It can live in
+      // light DOM or inside a retained Shadow/split shell; never relocate it just
+      // to clear stale caller content from the custom-element boundary.
+      for (const child of Array.from(host.childNodes)) {
+        if (child !== nativeTarget && !child.contains(nativeTarget)) child.remove();
+      }
+    }
     if (nativeTarget && root === nativeTarget) {
       return;
     } else if (nativeTarget) {

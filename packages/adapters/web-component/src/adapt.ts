@@ -227,14 +227,24 @@ function elementConfig<TProto extends Prototype<any, any>>(
         : nativeLink
           ? resolveWebNativeLinkLocalName()
           : undefined;
-  const rootSurface = resolveRuntimeRootSurface(runtimeProto, 'web-components', { nativeTag });
+  const authoredRootSurface = resolveRuntimeRootSurface(runtimeProto, 'web-components', {
+    nativeTag,
+  });
   const profile = normalizeShadowProfile(opt.shadow);
   const split = typeof profile === 'object' ? profile : null;
   const shadow = profile !== false;
-  if (rootSurface?.customElementIsSurface && split)
-    throw new TypeError(
-      '[RootSurface] A host surface cannot use an inner-split presentation profile.'
-    );
+  // An explicitly selected governed split profile refines host ownership to its
+  // inner carrier. This is a target-profile decision, never template inference.
+  const rootSurface =
+    authoredRootSurface?.customElementIsSurface && split
+      ? resolveRuntimeRootSurface(
+          {
+            rootSurface: { ...authoredRootSurface.contract, resolution: { kind: 'materialized' } },
+          },
+          'web-components',
+          { nativeTag }
+        )
+      : authoredRootSurface;
   if (split && nativeLink) throw new Error('shadow-split:native-link unsupported');
   if (split && imageView) {
     throw new Error('shadow-split:image-view');

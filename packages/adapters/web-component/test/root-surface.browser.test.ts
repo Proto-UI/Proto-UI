@@ -25,7 +25,6 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
         let seq = 0;
         for (const kind of ['host', 'materialized', 'declared'])
           for (const mode of ['light', 'shadow', 'split']) {
-            if (kind === 'host' && mode === 'split') continue;
             const proto = author({
               name: `browser-${++seq}`,
               rootSurface: {
@@ -65,7 +64,9 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
             document.body.append(host);
             await settle();
             const carrier =
-              kind === 'host' ? host : (host.shadowRoot ?? host).querySelector('[part="surface"]');
+              kind === 'host' && mode !== 'split'
+                ? host
+                : (host.shadowRoot ?? host).querySelector('[part="surface"]');
             if (mode === 'shadow' && kind !== 'host') {
               const sheet = document.createElement('style');
               sheet.textContent = css;
@@ -73,7 +74,7 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
             }
             host.getExposes().focusSelf();
             await settle();
-            const templateRoot = kind === 'host' && host.shadowRoot ? host.shadowRoot : carrier;
+            const templateRoot = kind === 'host' && mode === 'shadow' ? host.shadowRoot : carrier;
             const row = {
               kind,
               mode,
@@ -145,7 +146,7 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
         shellCount: 1,
         shellRole: null,
         caller: true,
-        parts: row.kind === 'host' ? 0 : 1,
+        parts: row.kind === 'host' && row.mode !== 'split' ? 0 : 1,
       });
     }
   } finally {
