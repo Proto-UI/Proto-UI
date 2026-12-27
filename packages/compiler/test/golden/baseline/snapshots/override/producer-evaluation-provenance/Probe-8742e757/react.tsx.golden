@@ -47,8 +47,9 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
                 pendingEffect = [parts[0]!];
             }
             const operand = performance.now();
+            const sourceView = $part_fam_0.viewGeneration;
             return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                pendingEffect![0]().activate();
+                sourceView === $part_fam_0.viewGeneration && pendingEffect![0]().activate();
             }), operand);
         });
     }

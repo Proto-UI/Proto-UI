@@ -101,8 +101,9 @@ function Trigger(props_2: TriggerProps) {
     function activate(): ActionDispatch<void> {
         return dispatchAction($owner_2, () => {
             const operand = $part_fam_0.partsOf("root")[0]!;
+            const sourceView = $part_fam_0.viewGeneration;
             return sendSignals($owner_2, () => {
-                operand().open();
+                sourceView === $part_fam_0.viewGeneration && operand().open();
             });
         });
     }
@@ -263,8 +264,9 @@ function Panel(props_5: PanelProps) {
         return dispatchAction($owner_5, () => {
             const operand = $part_fam_0_3.partsOf("root")[0]!;
             const operand_2 = reason_2;
+            const sourceView = $part_fam_0_3.viewGeneration;
             return sendSignals($owner_5, () => {
-                operand().close(operand_2);
+                sourceView === $part_fam_0_3.viewGeneration && operand().close(operand_2);
             });
         });
     }
@@ -363,8 +365,9 @@ function Dialog(props_6: DialogProps) {
         return dispatchAction($owner_6, () => {
             const operand = $part_fam_0_4.partsOf("root")[0]!;
             const operand_2 = reason_2;
+            const sourceView = $part_fam_0_4.viewGeneration;
             return sendSignals($owner_6, () => {
-                operand().close(operand_2);
+                sourceView === $part_fam_0_4.viewGeneration && operand().close(operand_2);
             });
         });
     }

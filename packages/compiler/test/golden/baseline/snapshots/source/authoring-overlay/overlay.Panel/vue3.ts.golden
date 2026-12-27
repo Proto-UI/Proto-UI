@@ -80,8 +80,9 @@ const Panel = defineComponent({
             return dispatchAction($owner, () => {
                 const operand = $part_fam_0.partsOf("root")[0]!;
                 const operand_2 = reason;
+                const sourceView = $part_fam_0.viewGeneration;
                 return sendSignals($owner, () => {
-                    operand().close(operand_2);
+                    sourceView === $part_fam_0.viewGeneration && operand().close(operand_2);
                 });
             });
         }

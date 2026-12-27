@@ -19,6 +19,26 @@ interface SelectorParts {
 }
 const selection = createElementContext<string>("current choice");
 const SelectorDomain = createElementContext<PartDomain<SelectorParts>>("SelectorDomain");
+interface ChoiceEvents {
+    readonly pending: globalThis.CustomEvent<null>;
+}
+type ChoiceKey = keyof ChoiceEvents | keyof globalThis.HTMLElementEventMap;
+interface Choice {
+    addEventListener<K extends ChoiceKey>(type: K, listener: ((this: Choice, event: (K extends keyof ChoiceEvents ? ChoiceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ChoiceEvents ? ChoiceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends ChoiceKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends ChoiceKey>(type: K, listener: ((this: Choice, event: (K extends keyof ChoiceEvents ? ChoiceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ChoiceEvents ? ChoiceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends ChoiceKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data4 = {};
 type Data5 = {
     readonly altKey: boolean;
@@ -170,6 +190,7 @@ class Group extends HTMLElement {
                 return;
             });
         }
+        const readConnection = () => this.#epoch;
         function sub_choice(parts: Data0): ActionDispatch<void> {
             if (!$owner_2.active())
                 return disposed;
@@ -186,6 +207,7 @@ class Group extends HTMLElement {
                 else {
                     pendingEffect = [$part_fam_0.partsOf("root")[0]!];
                 }
+                const sourceView = readConnection();
                 const provided = active;
                 if (!Object.is(orderChanges, orderChanges = orderChanges_2))
                     $invalidate_2();
@@ -195,7 +217,7 @@ class Group extends HTMLElement {
                 if (changed)
                     $host_2.#provider0.publish();
                 return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
-                    pendingEffect![0]().reconcile();
+                    sourceView === readConnection() && pendingEffect![0]().reconcile();
                 });
             });
         }
@@ -222,6 +244,7 @@ class Group extends HTMLElement {
                 active_2 = target().label();
                 pendingEffect = [target];
                 pendingEffect_2 = [focusValue(target, Object.freeze({}))];
+                const sourceView = readConnection();
                 const provided = active;
                 if (!Object.is(active, active = active_2))
                     $invalidate_2();
@@ -229,9 +252,9 @@ class Group extends HTMLElement {
                 if (changed)
                     $host_2.#provider0.publish();
                 return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
-                    pendingEffect![0]().mark();
+                    sourceView === readConnection() && pendingEffect![0]().mark();
                 }, pendingEffect_2 === undefined ? undefined : () => {
-                    pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
+                    sourceView === readConnection() && pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
                 });
             });
         }
@@ -242,6 +265,7 @@ class Group extends HTMLElement {
                 active_2 = target().label();
                 const operand = target;
                 const operand_2 = target;
+                const sourceView = readConnection();
                 const provided = active;
                 if (!Object.is(active, active = active_2))
                     $invalidate_2();
@@ -249,9 +273,9 @@ class Group extends HTMLElement {
                 if (changed)
                     $host_2.#provider0.publish();
                 return sendSignals($owner_2, () => {
-                    operand().mark();
+                    sourceView === readConnection() && operand().mark();
                 }, () => {
-                    operand_2().focusSelf();
+                    sourceView === readConnection() && operand_2().focusSelf();
                 });
             });
         }
@@ -393,6 +417,7 @@ export interface ChoiceProjection {
 }
 export interface ChoiceHandle extends ChoiceProjection {
     mark(): ActionDispatch<void>;
+    visit(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
 type ChoiceView = {
@@ -464,6 +489,7 @@ class Choice extends HTMLElement {
     #epoch = 0;
     #view: ChoiceView | undefined;
     #open(): ChoiceView {
+        const $host_3 = this;
         const $part_fam_0_2 = new PartParticipant<SelectorParts, "choice">("choice", false);
         const context_current_choice = () => {
             return this.#ctx0.read();
@@ -524,11 +550,28 @@ class Choice extends HTMLElement {
                 return;
             });
         }
+        const readConnection_2 = () => this.#epoch;
+        function visit(): ActionDispatch<void> {
+            return dispatchAction($owner_3, () => {
+                const first = $part_fam_0_2.partsOf("choice")[0]!;
+                const operand = first;
+                const operand_2 = first;
+                const sourceView = readConnection_2();
+                return sendSignals($owner_3, () => {
+                    $host_3.dispatchEvent(new ($host_3.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("pending", { detail: null, bubbles: true, cancelable: true }));
+                }, () => {
+                    sourceView === readConnection_2() && operand().mark();
+                }, () => {
+                    sourceView === readConnection_2() && operand_2().focusSelf();
+                });
+            });
+        }
         function update(): ActionDispatch<void> {
             return dispatchAction($owner_3, () => {
                 const operand = $part_fam_0_2.partsOf("root")[0]!;
+                const sourceView = readConnection_2();
                 return sendSignals($owner_3, () => {
-                    operand().reconcile();
+                    sourceView === readConnection_2() && operand().reconcile();
                 });
             });
         }
@@ -544,8 +587,9 @@ class Choice extends HTMLElement {
                 if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
                     pendingEffect = [$part_fam_0_2.partsOf("root")[0]!, event.key];
                 }
+                const sourceView = readConnection_2();
                 return sendSignals($owner_3, pendingEffect === undefined ? undefined : () => {
-                    pendingEffect![0]().navigate(pendingEffect![1]);
+                    sourceView === readConnection_2() && pendingEffect![0]().navigate(pendingEffect![1]);
                 });
             });
         }
@@ -666,6 +710,7 @@ class Choice extends HTMLElement {
                     return $inputs_3.disabled;
                 },
                 mark: mark,
+                visit: visit,
                 focusSelf(options?: FocusRequestOptions): void {
                     $focusTarget.focusSelf(options);
                 }
@@ -686,6 +731,9 @@ class Choice extends HTMLElement {
     }
     mark(...args: Parameters<ChoiceHandle["mark"]>) {
         return (this.#view ?? this.#open()).handle.mark(...args);
+    }
+    visit(...args: Parameters<ChoiceHandle["visit"]>) {
+        return (this.#view ?? this.#open()).handle.visit(...args);
     }
     focusSelf(...args: Parameters<ChoiceHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);

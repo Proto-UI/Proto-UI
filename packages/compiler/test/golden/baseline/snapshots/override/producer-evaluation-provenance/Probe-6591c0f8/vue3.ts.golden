@@ -41,8 +41,9 @@ const Probe = defineComponent({
                 const options = Object.freeze({ reason: reason(performance.now()), preventScroll: false });
                 const operand = focusValue($part_fam_0.partsOf("root")[0]!, options);
                 const operand_2 = performance.now();
+                const sourceView = $part_fam_0.viewGeneration;
                 return actionValue(sendSignals($owner, () => {
-                    operand().focusSelf({ reason: "keyboard", preventScroll: false });
+                    sourceView === $part_fam_0.viewGeneration && operand().focusSelf({ reason: "keyboard", preventScroll: false });
                 }), operand_2);
             });
         }
