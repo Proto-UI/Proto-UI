@@ -331,7 +331,7 @@ function addExposeStateModules(
       ],
     ])
     .use('expose-state-web', () => [
-      [HOST_ELEMENT_CAP, args.rootSurface ?? el],
+      [HOST_ELEMENT_CAP, el],
       [EXPOSE_STATE_WEB_MAP_CAP, createExposeStateWebNameMap],
       ...(mirrorTargets ? [[EXPOSE_STATE_WEB_MIRROR_TARGETS_CAP, mirrorTargets] as const] : []),
       ...(exposeStateWebMode ? [[EXPOSE_STATE_WEB_MODE_CAP, exposeStateWebMode] as const] : []),
@@ -587,8 +587,8 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
       offTrigger();
     };
   };
-  // Legacy projections mirror selector context from the boundary. An explicit
-  // Root Surface alone owns those style variables and never duplicates them.
+  // Canonical instance state belongs to the boundary. A distinct surface gets
+  // equivalent selector values, not another state owner or instance identity.
   const presentationSurface =
     args.rootSurface ??
     args.textControlTarget ??
@@ -818,7 +818,7 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
       ],
     ]);
   addExposeStateModules(wiring, args, () =>
-    args.rootSurface || presentationSurface === el ? [] : [presentationSurface]
+    presentationSurface === el ? [] : [presentationSurface]
   );
 
   // C-HOST-SURFACE-PROJECTION-0001's governed split profile retains whole-root
