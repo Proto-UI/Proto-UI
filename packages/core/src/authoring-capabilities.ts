@@ -6,8 +6,7 @@ import {
   type AnatomyPartView,
 } from './anatomy.ts';
 import type { AuthoringPreferenceKey } from './authoring-contract.ts';
-import { isCoreHandle } from './handle.ts';
-import { equalValues } from './internal/value-equality.ts';
+import { equals } from './authoring-values.ts';
 import type {
   AnatomyFamily,
   AnatomyOrder,
@@ -15,6 +14,8 @@ import type {
   KeyFacts,
   Option,
   OrderedParts,
+  PartRequest,
+  PartRequestResult,
   PartRole,
   PartRoles,
   PartScalar,
@@ -29,7 +30,8 @@ import type {
 import type { TextControlEvent } from './text-control.ts';
 
 const PART_SCALARS = new Set<string>(['boolean', 'number', 'string']);
-const anatomySpecs = new WeakMap<object, PartRoles>();
+type RoleSpec = PartRole & { wrapOrderedParts: typeof wrapOrderedParts };
+const anatomySpecs = new WeakMap<object, Record<string, RoleSpec>>();
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -37,7 +39,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
-function validateRoleSpec(roleName: string, raw: unknown): PartRole {
+function validateRoleSpec(roleName: string, raw: unknown): RoleSpec {
   if (!isPlainRecord(raw))
     throw new TypeError(`[Authoring] anatomy role ${roleName} must be a plain record`);
   const statesRaw = raw.states;
@@ -73,11 +75,37 @@ function validateRoleSpec(roleName: string, raw: unknown): PartRole {
     }
     Object.freeze(actions);
   }
+  let requests: Record<string, PartRequest> | undefined;
+  if (raw.requests !== undefined) {
+    if (!isPlainRecord(raw.requests)) throw new TypeError('[Authoring] invalid requests');
+    requests = Object.create(null) as Record<string, PartRequest>;
+    for (const [key, request] of Object.entries(raw.requests)) {
+      if (
+        !key ||
+        (actions && Object.hasOwn(actions, key)) ||
+        (states && Object.hasOwn(states, key)) ||
+        (raw.focusSelf && key === 'focusSelf') ||
+        !isPlainRecord(request) ||
+        !Array.isArray(request.params) ||
+        request.params.some((p) => !PART_SCALARS.has(p)) ||
+        typeof request.result !== 'string' ||
+        !PART_SCALARS.has(request.result)
+      )
+        throw new TypeError(`[Authoring] invalid anatomy request ${roleName}.${key}`);
+      requests[key] = Object.freeze({
+        params: Object.freeze([...request.params]),
+        result: request.result as PartScalar,
+      });
+    }
+    Object.freeze(requests);
+  }
   if (raw.focusSelf !== undefined && raw.focusSelf !== true)
     throw new TypeError(`[Authoring] anatomy role ${roleName}.focusSelf must be true when present`);
   return Object.freeze({
+    wrapOrderedParts,
     ...(states !== undefined ? { states } : {}),
     ...(actions !== undefined ? { actions } : {}),
+    ...(requests && { requests }),
     ...(raw.focusSelf === true ? { focusSelf: true as const } : {}),
   });
 }
@@ -97,7 +125,7 @@ export function createAnatomyFamily<const R extends PartRoles>(
     throw new TypeError('[Authoring] createAnatomyFamily requires a { roles } specification');
   if (!Object.hasOwn(spec.roles, 'root'))
     throw new TypeError('[Authoring] createAnatomyFamily requires a root role');
-  const normalized: Record<string, PartRole> = Object.create(null);
+  const normalized: Record<string, RoleSpec> = Object.create(null);
   const coreRoles: AnatomyFamilyDecl['roles'] = {};
   for (const [roleName, roleSpec] of Object.entries(spec.roles)) {
     normalized[roleName] = validateRoleSpec(roleName, roleSpec);
@@ -114,23 +142,12 @@ export function createAnatomyFamily<const R extends PartRoles>(
     ...(spec.relations ? { relations: spec.relations } : {}),
     ...(spec.profiles ? { profiles: spec.profiles } : {}),
   }) as AnatomyFamily<R>;
-  anatomySpecs.set(family, Object.freeze(normalized) as PartRoles);
+  anatomySpecs.set(family, Object.freeze(normalized));
   return family;
 }
 
-export function getAnatomyRoles(family: unknown): PartRoles | undefined {
+export function getAnatomyRoles(family: unknown) {
   return typeof family === 'object' && family !== null ? anatomySpecs.get(family) : undefined;
-}
-
-function isOpaqueIdentity(value: object): boolean {
-  if (isCoreHandle(value)) return true;
-  const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) return true;
-  return Object.getOwnPropertySymbols(value).length > 0;
-}
-
-function eq(left: unknown, right: unknown): boolean {
-  return equalValues(left, right, (a, b) => !isOpaqueIdentity(a) && !isOpaqueIdentity(b));
 }
 
 const fallbackPartIds = new WeakMap<object, string>();
@@ -336,7 +353,44 @@ function readExpose(part: AnatomyPartView, name: string): unknown {
   return exposed;
 }
 
+export type Reply = PartRequestResult<boolean | string | number>;
+export type BindReply = (action: unknown) => (result: Reply) => void;
+
+function deliverRequest(
+  part: AnatomyPartView,
+  name: string,
+  args: unknown[],
+  spec: PartRequest,
+  reply: (result: Reply) => void
+) {
+  const method = part.getExpose(name);
+  if (typeof method !== 'function') return reply({ kind: 'invalid' });
+  const finish = (value: unknown) => {
+    if (!part.hasExpose(name)) return reply({ kind: 'cancelled' });
+    if (typeof value !== spec.result) throw new TypeError(`[Authoring] invalid result for ${name}`);
+    reply({ kind: 'ok', value: value as string | number | boolean });
+  };
+  const complete = (out: import('./authoring-publication.ts').Outcome) => {
+    if (out.status === 'disposed') return reply({ kind: 'cancelled' });
+    if (out.status === 'effect-failed')
+      throw new AggregateError(out.errors, 'Post-commit delivery failed.');
+    finish(out.value);
+  };
+  const out = method(...args);
+  if (out?.status === 'queued') {
+    void Promise.resolve(out.completion)
+      .then(complete)
+      .catch((error) =>
+        queueMicrotask(() => {
+          throw error;
+        })
+      );
+  } else if (out?.status === 'disposed' || out?.status === 'effect-failed') complete(out);
+  else finish(out);
+}
+
 export function createAnatomyOrder({
+  bindReply,
   getOrder,
   isCleanup,
   claimedRoles,
@@ -344,6 +398,7 @@ export function createAnatomyOrder({
   snapshot,
   check,
 }: {
+  bindReply: BindReply;
   getOrder: () => AnatomyOrderView | undefined;
   isCleanup: () => boolean;
   claimedRoles: ReadonlyMap<object, string>;
@@ -370,7 +425,7 @@ export function createAnatomyOrder({
         | undefined;
       const rawParts =
         order?.partsOf(family, role, isCleanup() ? { missing: 'empty' } : undefined) ?? [];
-      return wrapOrderedParts<R[K]>(rawParts, stage, snapshot, check);
+      return roles[role]!.wrapOrderedParts<R[K]>(rawParts, stage, snapshot, check, bindReply);
     },
     indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
       check();
@@ -441,12 +496,15 @@ export function createAnatomyOrder({
   });
 }
 
-export function wrapOrderedParts<R extends PartRole>(
+function wrapOrderedParts<R extends PartRole>(
+  this: PartRole,
   rawParts: readonly AnatomyPartView[],
   stage: (effect: () => void) => void,
   snapshot: (value: unknown) => unknown,
-  check: () => void = () => undefined
+  check: () => void,
+  bindReply: BindReply
 ): OrderedParts<R> {
+  const role = this;
   function wrapView(part: AnatomyPartView): PartView<R> {
     const partId = partIdOf(part);
     return Object.freeze({
@@ -457,6 +515,18 @@ export function wrapOrderedParts<R extends PartRole>(
       get(name: string) {
         check();
         return readExpose(part, name);
+      },
+      request(name: string, action: unknown, ...args: unknown[]) {
+        check();
+        const spec = role.requests?.[name];
+        if (
+          !spec ||
+          args.length !== spec.params.length ||
+          args.some((arg, i) => typeof arg !== spec.params[i])
+        )
+          throw new TypeError(`[Authoring] invalid request ${name}`);
+        const reply = bindReply(action);
+        stage(() => deliverRequest(part, name, args, spec, reply));
       },
       call(name: string, ...args: unknown[]) {
         check();
@@ -494,7 +564,7 @@ export function wrapOrderedParts<R extends PartRole>(
       where(state: string, value: unknown) {
         check();
         return makeList(
-          entries.filter((_entry, idx) => eq(views[idx]!.get(state as never), value))
+          entries.filter((_entry, idx) => equals(views[idx]!.get(state as never), value))
         );
       },
       whereIn(state: string, values: readonly string[]) {
@@ -510,7 +580,7 @@ export function wrapOrderedParts<R extends PartRole>(
       },
       indexOfState(state: string, value: unknown) {
         check();
-        return views.findIndex((view) => eq(view.get(state as never), value));
+        return views.findIndex((view) => equals(view.get(state as never), value));
       },
       indexOfId(id: string) {
         check();

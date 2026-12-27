@@ -106,7 +106,12 @@ export type EventHandle<T> = TypedHandle<'event', Invariant<T>>;
 
 type Scalar = { string: string; number: number; boolean: boolean };
 export type PartScalar = keyof Scalar;
+export type PartRequestResult<T extends Scalar[PartScalar]> = Readonly<
+  { kind: 'ok'; value: T } | { kind: 'invalid' } | { kind: 'cancelled' }
+>;
+export type PartRequest = { params: readonly PartScalar[]; result: PartScalar };
 export type PartRole = {
+  requests?: Record<string, PartRequest>;
   states?: Record<string, PartScalar>;
   actions?: Record<string, readonly PartScalar[]>;
   focusSelf?: true;
@@ -121,6 +126,7 @@ export type AnatomyFamilySpec<R extends PartRoles> = Readonly<{
   profiles?: CoreAnatomyFamily['decl']['profiles'];
 }>;
 type RoleStates<R extends PartRole> = R['states'] & {};
+type RoleRequests<R extends PartRole> = R['requests'] & {};
 type RoleActions<R extends PartRole> = R['actions'] & {};
 type RoleStateKeysOf<R extends PartRole, S extends PartScalar> = {
   [K in keyof RoleStates<R> & string]: RoleStates<R>[K] extends S ? K : never;
@@ -143,6 +149,11 @@ export type TableCoordinates = Readonly<{
 export interface PartView<R extends PartRole> {
   id(): string;
   get<K extends keyof RoleStates<R> & string>(name: K): Scalar[RoleStates<R>[K]];
+  request<K extends keyof RoleRequests<R> & string>(
+    name: K,
+    onResult: ActionHandle<[PartRequestResult<Scalar[RoleRequests<R>[K]['result']]>], void>,
+    ...args: PartArgs<RoleRequests<R>[K]['params']>
+  ): void;
   call<K extends keyof RoleActions<R> & string>(
     name: K,
     ...args: PartArgs<RoleActions<R>[K]>

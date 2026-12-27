@@ -1,4 +1,4 @@
-import type { TableCoordinates } from '@proto.ui/core/authoring';
+import type { PartRequestResult, TableCoordinates } from '@proto.ui/core/authoring';
 import {
   computeTableCellCoordinates,
   matchOrderedPrefix,
@@ -9,7 +9,45 @@ import {
   PartParticipant as BasePartParticipant,
   type Lease,
 } from '@proto.ui/module-anatomy/web';
-import { DisposedInstanceError } from './actions.ts';
+import {
+  DisposedInstanceError,
+  observeCallback,
+  type ActionDispatch,
+  type ActionResult,
+  rethrowAsync,
+} from './actions.ts';
+
+export function requestPart<P, T extends boolean | number | string>(
+  current: () => boolean,
+  lease: Lease<P>,
+  invoke: (target: P) => ActionDispatch<T>,
+  reply: (result: PartRequestResult<T>) => ActionDispatch<void>
+) {
+  const read = () => {
+    try {
+      return lease();
+    } catch (error) {
+      if (error instanceof DisposedInstanceError) return undefined;
+      throw error;
+    }
+  };
+  const deliver = (result: PartRequestResult<T>) => {
+    if (current()) observeCallback(reply(result));
+  };
+  if (!current()) return;
+  const target = read();
+  if (target === undefined) return queueMicrotask(() => deliver({ kind: 'invalid' }));
+  const finish = (out: ActionResult<T>) => {
+    if (out.status === 'failed' || out.status === 'effect-failed') return observeCallback(out);
+    if (!current()) return;
+    if (out.status === 'disposed' || read() !== target) return deliver({ kind: 'cancelled' });
+    if (!('value' in out)) throw new TypeError('Missing part request result.');
+    deliver({ kind: 'ok', value: out.value });
+  };
+  const out = invoke(target);
+  if (out.status === 'queued') void out.completion.then(finish).catch(rethrowAsync);
+  else queueMicrotask(() => finish(out));
+}
 
 export { PartDomain };
 

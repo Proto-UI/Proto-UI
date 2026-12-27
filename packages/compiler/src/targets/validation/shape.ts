@@ -252,13 +252,27 @@ function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
       )
         reject('ir-shape', sourceSpanOf(source) ?? roleAt, 'Invalid anatomy cardinality.');
     }
+    const requests = new Set<unknown>();
+    const members = new Set<unknown>(role.focusSelf ? ['focusSelf'] : []);
     for (const [state, stateAt] of requireRecords(role, 'states', roleAt)) {
+      members.add(state.name);
       requireText(state, 'name', stateAt, 'Anatomy role state requires a name.');
       requireText(state, 'type', stateAt, 'Anatomy role state requires a type.');
     }
     for (const [action, actionAt] of requireRecords(role, 'actions', roleAt)) {
       requireText(action, 'name', actionAt, 'Anatomy role action requires a name.');
       requireStrings(action, 'params', actionAt);
+      if ((action.result !== undefined && members.has(action.name)) || requests.has(action.name))
+        reject('ir-shape', actionAt, 'Duplicate anatomy member.');
+      members.add(action.name);
+      if (action.result !== undefined) requests.add(action.name);
+      if (
+        action.result !== undefined &&
+        ![action.result, ...(action.params as unknown[])].every(
+          (t) => t === 'bool' || t === 'number' || t === 'text'
+        )
+      )
+        reject('ir-shape', actionAt, 'Anatomy requests require scalar parameters and result.');
     }
   }
   const isRepeatedRelation = repeatCheck();

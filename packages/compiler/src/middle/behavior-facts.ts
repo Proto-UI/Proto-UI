@@ -18,6 +18,7 @@ const keys = [
   'cancels',
   'awaits',
   'capOps',
+  'replies',
 ] as const;
 type Raw = Record<(typeof keys)[number] | 'calls', Set<string>> & {
   mayFail: boolean;
@@ -94,6 +95,7 @@ function scanBehaviorRaw(
     cancels: new Set(),
     awaits: new Set(),
     capOps: new Set(),
+    replies: new Set(),
     mayFail: false,
     usedLocals: new Set(),
     exitedScopes: new Set(),
@@ -164,6 +166,7 @@ function scanBehaviorRaw(
         raw.awaits.add(stmt.extern);
         stmt.args.forEach(scanExpr);
       } else if (stmt.kind === 'call') {
+        if (stmt.cap === 'anatomy' && stmt.op === 'request') raw.replies.add(stmt.fn);
         const bucket =
           stmt.effect === 'start'
             ? raw.starts
