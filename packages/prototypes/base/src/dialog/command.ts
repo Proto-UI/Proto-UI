@@ -187,7 +187,7 @@ export function setupDialogCloseCommand(def: Definition, disabled: ReadHandle<bo
       const owner = run.get(context);
       if (run.get(disabled) || owner.kind === 'none' || owner.value.disabled) return;
       const roots = run.anatomy.order.partsOf(DIALOG_FAMILY, 'root');
-      if (roots.length)
+      if (roots.length > 0)
         roots.at(0).call('close', 'close.press', event.key === '' ? 'pointer' : 'keyboard');
     })
   );
