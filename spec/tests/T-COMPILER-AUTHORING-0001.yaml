@@ -128,6 +128,13 @@ cases:
       Bind each entrypoint and its reached authored helpers to the same content digests for Adapter and compiler, and run the independent Badge, Toggle and Tabs traces on each. Matching incorrect behavior fails. Before a real consumer migration, compare its full governing definition and original behavior; the bounded Toggle/Tabs scenarios do not establish accessibility, anatomy, focus or full family conformance. An old Adapter that does not implement the new authoring surface remains missing work rather than a reason to maintain two source files, change the selected source silently or retire Adapter delivery. Any automatic transformation obeys the lint contract's semantic-preservation and source-precondition requirements; upstream still owns completing the required common-source migration.
 
 
+  - id: T-COMPILER-AUTHORING-0001-CASE-ROOT-STYLE-READ
+    title: Dynamic tokens stay on one explicit Root Surface
+    covers: [C-COMPILER-AUTHORING-0001-ROOT-STYLE-READ, C-COMPILER-AUTHORING-0001-DERIVE]
+    expectation: >-
+      Declare an explicit Root Surface, derive a token list from reactive inputs and pass the handle to one Rule. Changes update the same carrier, guard withdrawal removes the contribution, and a later static Rule still wins its semantic group. Invalid token publication leaves the prior committed style and State intact. Verify the runtime and generated DOM traces, typed token-read IR, native generation and missing native layout rejection. The GPUI percentage-width fixture must retain its dynamic token loop and direct width-fraction handling rather than call the generic resolver for that token. Native SDK execution remains separate evidence.
+
+
 implementations:
   - id: compiler-hook-identity
     kind: runtime-test
@@ -138,6 +145,29 @@ implementations:
     notes:
       - Real source modules exercise aliases, factory allocations, public-name conflicts and recursive installation. Generated React instances execute the shared installed action and keep their state independent.
       - This bounded compiler route does not establish the full common-source Adapter migration.
+  - id: runtime-dynamic-root-style
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/core/test/authoring-dynamic-root-style.test.ts
+    consumesCases: [T-COMPILER-AUTHORING-0001-CASE-ROOT-STYLE-READ]
+  - id: compiler-dynamic-root-style
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/dynamic-root-style.node-test.mjs
+    consumesCases: [T-COMPILER-AUTHORING-0001-CASE-ROOT-STYLE-READ]
+    notes:
+      - Executes four DOM emitters and checks native generation and admission; Flutter SDK execution is optional and does not establish general native parity.
+  - id: gpui-dynamic-root-percentage
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/gpui-target.node-test.mjs
+    consumesCases: [T-COMPILER-AUTHORING-0001-CASE-ROOT-STYLE-READ]
+    notes:
+      - The unchanged token-loop assertion verifies generated percentage-width handling, not native Cargo execution.
+
   - id: shared-authoring-analysis
     kind: module-test
     status: missing
@@ -209,4 +239,8 @@ revisions:
   - version: 0.4.0-alpha.0
     change: clarified
     summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Record bounded runtime and generated-target coverage for reactive Root token reads and the existing GPUI percentage-width loop.
+
 tags: [compiler, authoring, conformance, controlled, context, async]

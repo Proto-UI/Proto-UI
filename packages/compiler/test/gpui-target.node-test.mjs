@@ -746,22 +746,18 @@ test('GPUI paints pure --pui-percentage width tokens as a width fraction and low
   const source = `
     import { definePrototype, tw } from '@proto.ui/core/authoring';
     export default definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
       name: 'dynamic-percentage-width',
       setup(def) {
         const value = def.state.define<number>('value', { initialize: () => 40 });
         const alt = def.state.define<boolean>('alt', { initialize: () => false });
         def.expose.state('percentage', value);
         def.expose.state('alt', alt);
-        return (r) =>
-          r.el(
-            'div',
-            {
-              style: r.get(alt)
-                ? tw('w-[calc(var(--pui-percentage)*1%)]')
-                : tw('block w-[calc(var(--pui-percentage)*1%)]'),
-            },
-            []
-          );
+        const rootStyle = def.derive('rootStyle', (read) => read.get(alt)
+          ? tw('w-[calc(var(--pui-percentage)*1%)]')
+          : tw('block w-[calc(var(--pui-percentage)*1%)]'));
+        def.rule({ when: () => true, style: rootStyle });
+        return () => null;
       },
     });
   `;

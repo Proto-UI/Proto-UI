@@ -20,7 +20,8 @@ import type {
   FocusRovingHandle,
   FocusScopeHandle,
 } from './focus';
-import type { DefHandle, RendererHandle, RunHandle } from './handles';
+import type { DefHandle, RendererHandle, RunHandle, RuleIntent } from './handles';
+import { assertTwTokenV0 } from './spec/feedback/tokens';
 import {
   declareMotion,
   motionSettled,
@@ -862,7 +863,15 @@ function createAuthoringOwner(
       }
     | undefined;
   const rulePort = (activeContext?.ports as Record<string, unknown> | undefined)?.rule as
-    | { registerExtension?(ext: { beforePlan?: (ctx: unknown) => unknown }): void }
+    | {
+        registerExtension?(ext: {
+          beforePlan?: (ctx: unknown) => unknown;
+          transformRules?<R extends { id: number; intent: RuleIntent<PropsBaseType> }>(
+            rules: R[]
+          ): R[];
+        }): void;
+        requestStyleReevaluation?(): void;
+      }
     | undefined;
   const inputs = new Map<string, { spec: Field; key: object }>();
   const cells: Changes = new Map();
@@ -874,6 +883,8 @@ function createAuthoringOwner(
   const projections: Projection[] = [];
   const providers: Provider[] = [];
   const syncs: ReactiveSync[] = [];
+  const dynamicRuleStyles = new Map<number, StyleHandle>();
+  let samplingPreferences = false;
   const materialRuleSyncs: {
     when: (read: ReadContext) => boolean;
     active: { set(v: boolean): void };
@@ -1113,6 +1124,22 @@ function createAuthoringOwner(
       );
     }
     return direct;
+  }
+  function samplePreferences(): undefined {
+    if (!alive || !runtime || samplingPreferences) return undefined;
+    const writes: Changes = new Map();
+    for (const [key, handle] of preferences) {
+      const next = readPreferenceValue(key, runtime);
+      if (cells.get(handle) !== next) writes.set(handle, next);
+    }
+    if (!writes.size) return undefined;
+    samplingPreferences = true;
+    try {
+      observeDelivery(dispatch(() => publish(writes, [])));
+    } finally {
+      samplingPreferences = false;
+    }
+    return undefined;
   }
   function make<T>(): T {
     ensureSetup('declarations');
@@ -2632,11 +2659,73 @@ function createAuthoringOwner(
       if (hasStyle === hasMaterial)
         throw new TypeError('[Authoring] rule requires either style or material');
       if (hasStyle) {
+        if (isOwnedReadHandle(spec.style)) {
+          if (
+            !def.state?.bool ||
+            !def.rule ||
+            !rulePort?.registerExtension ||
+            !rulePort.requestStyleReevaluation
+          )
+            throw new TypeError('[Authoring] dynamic Root style requires the Rule runtime port');
+          const style = spec.style as ReadHandle<StyleTokens>;
+          const active = def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
+          // The stable Rule keeps declaration order and its evaluator-owned gate.
+          // Its exported setup intent is empty, so static selector optimization
+          // cannot cache or filter a changing style contribution.
+          const owner = def.rule({
+            when: (w) => w.state(active).eq(true),
+            intent: (i) => i.feedback.style.use({ kind: 'tw', tokens: [] }),
+          });
+          if (dynamicRuleStyles.size === 0)
+            rulePort.registerExtension({
+              transformRules: (rules) => {
+                // Meta invalidation can enter Rule directly. Refresh its read
+                // view before capturing a token snapshot, not after projection.
+                samplePreferences();
+                return rules.map((rule) => {
+                  const current = dynamicRuleStyles.get(rule.id);
+                  return current
+                    ? {
+                        ...rule,
+                        intent: {
+                          kind: 'ops' as const,
+                          ops: [{ kind: 'feedback.style.use' as const, handles: [current] }],
+                        },
+                      }
+                    : rule;
+                });
+              },
+            });
+          dynamicRuleStyles.set(owner.id, { kind: 'tw', tokens: [] });
+          let matched = false;
+          addSync(
+            (read) => {
+              const nextMatched = Boolean(spec.when(read));
+              const value = nextMatched ? read.get(style) : { kind: 'tw', tokens: [] };
+              if (!value || value.kind !== 'tw' || !Array.isArray(value.tokens))
+                throw new TypeError('[Authoring] dynamic Root style requires a tw token value');
+              const tokens = [...value.tokens];
+              for (const token of tokens) assertTwTokenV0(token, 'dynamic Root style');
+              return { matched: nextMatched, style: { kind: 'tw' as const, tokens } };
+            },
+            (value) => {
+              const next = value as { matched: boolean; style: StyleHandle };
+              const gateChanged = matched !== next.matched;
+              dynamicRuleStyles.set(owner.id, next.style);
+              matched = next.matched;
+              if (gateChanged) {
+                if (typeof statePort?.set === 'function') statePort.set(active, matched);
+                else active.set(matched);
+              } else if (matched) rulePort.requestStyleReevaluation!();
+            }
+          );
+          return;
+        }
         const style = spec.style as StyleHandle;
         const copied: StyleHandle = { kind: style.kind, tokens: [...style.tokens] };
         if (spec.when.length === 0) {
           if (Boolean(spec.when(undefined as never))) {
-            def.feedback?.style?.use?.(copied);
+            def.rule({ when: (w) => w.t(), intent: (i) => i.feedback.style.use(copied) });
           }
         } else if (def.state?.bool && def.rule) {
           const active = def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
@@ -3085,25 +3174,7 @@ function createAuthoringOwner(
       releaseView();
     });
     if (preferences.size > 0 && typeof rulePort?.registerExtension === 'function') {
-      let samplingPreferences = false;
-      rulePort.registerExtension({
-        beforePlan() {
-          if (!alive || !runtime || samplingPreferences) return undefined;
-          const writes: Changes = new Map();
-          for (const [key, handle] of preferences) {
-            const next = readPreferenceValue(key, runtime);
-            if (cells.get(handle) !== next) writes.set(handle, next);
-          }
-          if (!writes.size) return undefined;
-          samplingPreferences = true;
-          try {
-            observeDelivery(dispatch(() => publish(writes, [])));
-          } finally {
-            samplingPreferences = false;
-          }
-          return undefined;
-        },
-      });
+      rulePort.registerExtension({ beforePlan: samplePreferences });
     }
     def.lifecycle.onBeforeDispose(() => {
       alive = false;

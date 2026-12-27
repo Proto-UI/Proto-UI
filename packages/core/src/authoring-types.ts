@@ -949,9 +949,13 @@ export interface Definition {
   lifecycle: LifecycleDefinition;
   context: ContextDefinition;
   meta: MetaDefinition;
+  /** Root-owned tokens or a reactive read of tokens; active Rules merge in declaration order. */
   rule(
     rule:
-      | { when: (read: ReadContext) => boolean; style: ReadValue<StyleTokens> }
+      | {
+          when: (read: ReadContext) => boolean;
+          style: ReadValue<StyleTokens> | ReadHandle<ReadValue<StyleTokens>>;
+        }
       | { when: (read: ReadContext) => boolean; material: MaterialCandidate }
   ): void;
   observe(

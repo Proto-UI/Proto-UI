@@ -73,6 +73,11 @@ criteria:
       defineAsHook({ name, setup(def) }) declares a reusable setup. Calling the same resolved declaration through aliases or other hooks installs its fields, actions and rules once in the calling component. Each component instance owns its contributions. asFocusable() returns readonly focused and focusVisible facts, a configure({ disabled }) method and a focusSelf command that def.expose.method can publish. asAccessible() declares a role, a text or content name, pressed and disabled states, and an activate action. Directly nested asTrigger() members share the innermost interaction surface and keep their own action entries. A second direct Trigger child has a source-bound diagnostic. asControlLabel().label({ naming, activation }) and .target(action) opt into InstanceAssociations.controlLabel at the host boundary. A current pair contributes its Label as a naming source and may request the target action. def.rule({ when, style }) contributes tw tokens while its pure predicate holds. The root merges its base style and all currently active contributions in declaration order.
 
 
+  - id: C-COMPILER-AUTHORING-0001-ROOT-STYLE-READ
+    text: >-
+      A Root style Rule accepts either a readonly StyleTokens value or an owned ReadHandle of that value, including a def.derive result. While when holds, the read supplies one Root Surface contribution from the current read view; when false, the Rule withdraws its contribution without reading the style. Token changes replace that contribution in declaration order without replacing its logical owner or introducing a Template carrier. Unconditional static Rules participate in the same ordering. Existing token validation, Root layout policy and target admission still apply; a target without a faithful realization fails closed. The compiler carries the read through its existing tokens-typed style-rule input, rather than recovering Root ownership from template shape or splitting a dynamic token list into static conditional Rules.
+
+
   - id: C-COMPILER-AUTHORING-0001-ANATOMY
     text: >-
       createAnatomyFamily(debugName, { roles }) allocates a distinct family with a root role. Each role declares readable states, unit-returning actions with typed arguments, and an optional focusSelf capability. The scalar spellings are boolean, number and string. def.anatomy.claim(family, { role }) binds one role per family per instance. The component must expose each declared member with its signature. run.anatomy.order.partsOf(family, role) returns the ordered mounted parts in the nearest logical root, and indexOfSelf(family) gives the caller’s index within its own role. The projection supports length, at(index), where(state, value), and indexOfState(state, value). A part reads its declared state with get(name) and delivers call(name, ...args) or focusSelf(options) to the target after a successful segment commit. A setup-only subscribeParts(family, role, callback) receives the changed projection and returns a setup-only cancellation function. Registration and business-state changes alone do not notify. An author can combine these operations with a numeric element tabIndex to select, focus, wrap, clamp, or reconcile a control.
@@ -239,4 +244,8 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Allow native controls to share the root material slot and styled fallback.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Admit reactive Root token reads through existing pure reads and ordered Rule contributions without changing token grammar or target admission.
+
 tags: [compiler, authoring, language, migration, controlled, context, async]
