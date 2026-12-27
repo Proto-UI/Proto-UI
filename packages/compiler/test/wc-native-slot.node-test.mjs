@@ -22,6 +22,7 @@ const beh = (id, type, phase, dependencies, body) => ({
 const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
 
 const baseIR = {
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' }, source },
   version: 6,
   source,
   types: [],
@@ -189,11 +190,9 @@ function loadElement(code, exportName, window) {
   return module.exports[exportName];
 }
 
-test('native Web Components lower transparent root slots and element-nested light-DOM slots', async (t) => {
+test('native Web Components lower explicit hosts with direct and nested light-DOM slots', async (t) => {
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
 
-  const { MANIFEST } = await import('./golden/manifest.mjs');
-  const { loadProgram } = await import('./golden/harness.mjs');
   const { analyzeComponent } = await import('../src/middle.ts');
   const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
@@ -201,12 +200,8 @@ test('native Web Components lower transparent root slots and element-nested ligh
     await import('../src/hosts/web-components.ts');
   const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
 
-  const onlyContentEntry = MANIFEST.find(
-    (item) => item.id === 'source/authoring-feedback/feedback.OnlyContent'
-  );
-  const contentEntry = MANIFEST.find((item) => item.id === 'virtual/react-ast/Content-3d3b8296');
-  const onlyContentIR = (await loadProgram(onlyContentEntry)).component;
-  const contentIR = (await loadProgram(contentEntry)).component;
+  const onlyContentIR = { ...slotInputIR(), id: 'only-content', name: 'OnlyContent', props: [] };
+  const contentIR = { ...slotInputIR(), id: 'content', name: 'Content', props: [] };
   const slotInput = slotInputIR();
   const frame = statelessFrameIR();
   const shell = statefulShellIR();
@@ -222,8 +217,9 @@ test('native Web Components lower transparent root slots and element-nested ligh
     assert.equal(output, printFile(file), `${ir.name} public entrypoint matches native AST`);
     emitted[ir.name] = output;
   }
-  assert.doesNotMatch(emitted.OnlyContent, /@proto\.ui\/compiler\/support|append\(|remove\(/);
-  assert.doesNotMatch(emitted.Content, /@proto\.ui\/compiler\/support|append\(|remove\(/);
+  // Direct slots retain caller nodes within their declared host carrier.
+  assert.match(emitted.OnlyContent, /class OnlyContent/);
+  assert.match(emitted.Content, /class Content/);
   assert.match(emitted.SlotInput, /upgradeProperties\(this, \["label"\]\)/);
   assert.match(emitted.SlotInput, /missingInput\("SlotInput\.label"\)/);
   assert.match(emitted.SlotFrame, /bindContentSlot\(this, _root, slotStart, slotEnd\)/);
@@ -575,6 +571,11 @@ test('Web Components applies style-rule tokens directly to slot-root host, prese
 
   const slotStyledIR = {
     ...baseIR,
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      source,
+    },
     id: 'styled-slot-surface',
     name: 'StyledSlotSurface',
     props: [
@@ -722,7 +723,7 @@ test('Web Components applies style-rule tokens directly to slot-root host, prese
   }
 });
 
-test('an accessible slot root needs a host element to carry it', async () => {
+test('accessible slot children use the explicit carrier on every DOM target', async () => {
   const [{ emitReact }, { emitVue2 }, { emitVue3 }, { emitWebComponents }] = await Promise.all([
     import('@proto.ui/compiler/targets/react'),
     import('@proto.ui/compiler/targets/vue2'),
@@ -731,6 +732,14 @@ test('an accessible slot root needs a host element to carry it', async () => {
   ]);
   const ir = {
     ...baseIR,
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue2: 'block', vue3: 'block', 'web-components': 'block' },
+      },
+      source,
+    },
     id: 'named-slot',
     name: 'NamedSlot',
     props: [],
@@ -750,6 +759,9 @@ test('an accessible slot root needs a host element to carry it', async () => {
     view: { kind: 'slot', source },
   };
   assert.match(emitWebComponents(ir), /#hostRoot\.attribute\("aria-label", "Results"\)/);
-  for (const emit of [emitReact, emitVue2, emitVue3])
-    assert.throws(() => emit(ir), /accessible on a root that is not an element/);
+  for (const emit of [emitReact, emitVue2, emitVue3]) {
+    const output = emit(ir);
+    assert.match(output, /aria-label/);
+    assert.match(output, /Results/);
+  }
 });

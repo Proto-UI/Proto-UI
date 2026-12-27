@@ -1,4 +1,4 @@
-// A custom element whose root adds nothing to it is that root, as it is with the runtime Adapter.
+// Explicit host ownership is invariant under the shape of TemplateChildren.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
@@ -14,7 +14,7 @@ const project = path.join(repoRoot, 'tsconfig.json');
 const entry = path.join(import.meta.dirname, 'wc-host-root.proto.ts');
 const part = (file) => path.join(repoRoot, `packages/prototypes/${file}.proto.ts`);
 
-// The name of each view tells what stands for its root.
+// Each view is a child of the same explicit host carrier; none can replace it.
 const roots = {
   divSlot: "r.el('div', {}, [r.slot()])",
   spanSlot: "r.el('span', {}, [r.slot()])",
@@ -31,6 +31,7 @@ const source = `
     .map(
       ([name, view]) => `export const ${name} = definePrototype({
         name: 'x-${name.toLowerCase()}',
+        rootSurface: {resolution: {kind: 'host'}, layout: {kind: 'neutral'}},
         setup() { return (r) => ${view}; },
       });`
     )
@@ -38,6 +39,7 @@ const source = `
   // Every public event has the name of a DOM event that the root listens to.
   export const echo = definePrototype({
     name: 'x-echo',
+    rootSurface: {resolution: {kind: 'host'}, layout: {kind: 'explicit', targets: {'web-components': 'block'}}},
     setup(def) {
       const log = def.state.define<string>('log', { initialize: () => '' });
       def.expose.state('log', log);
@@ -56,18 +58,19 @@ const source = `
         run.set(log, run.get(log) + 'P');
         run.emit(pointerdown, undefined);
       }));
-      return (r) => r.el('div', {}, [r.slot()]);
+      return (r) => r.slot();
     },
   });
   export const panel = definePrototype({
     name: 'x-panel',
+    rootSurface: {resolution: {kind: 'host'}, layout: {kind: 'explicit', targets: {'web-components': 'block'}}},
     setup(def) {
       const closed = def.state.define<boolean>('closed', { initialize: () => true });
       asAccessible().state('hidden', closed);
       def.expose.action('toggle', def.action('toggle', (run) => {
         run.set(closed, !run.get(closed));
       }));
-      return (r) => r.el('div', {}, [r.slot()]);
+      return (r) => r.slot();
     },
   });`;
 
@@ -148,7 +151,9 @@ before(async () => {
     args: ['--no-sandbox'],
   });
   page = await browser.newPage();
-  await page.setContent('<style>body { font: 16px/24px sans-serif }</style><main></main>');
+  await page.setContent(
+    '<style>body { font: 16px/24px sans-serif } .caller-grid { display: grid }</style><main></main>'
+  );
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   await page.evaluate(() => {
     window.settle = () =>
@@ -162,55 +167,56 @@ before(async () => {
 });
 after(() => browser?.close());
 
-test('the Adapter and the compiler agree on which root is the custom element', limit, async () => {
-  const drawn = (kind) =>
-    page.evaluate(
-      async ([kind, names]) => {
+test(
+  'the Adapter and the compiler keep template children below the explicit host',
+  limit,
+  async () => {
+    const drawn = (kind) =>
+      page.evaluate(
+        async ([kind, names]) => {
+          const out = {};
+          for (const name of names) {
+            const el = await window.mount(
+              `<${kind}-${name.toLowerCase()}></${kind}-${name.toLowerCase()}>`
+            );
+            out[name] = el.firstElementChild?.localName ?? null;
+          }
+          return out;
+        },
+        [kind, Object.keys(roots)]
+      );
+    const expected = {
+      divSlot: 'div',
+      spanSlot: 'span',
+      emptyDiv: 'div',
+      ownNodes: 'div',
+      styled: 'div',
+      tabbable: 'div',
+      disabled: 'div',
+      section: 'section',
+    };
+    assert.deepEqual(await drawn('runtime'), expected);
+    assert.deepEqual(await drawn('compiled'), expected);
+    for (const name of Object.keys(roots)) assert.equal(facts[name], true, name);
+    assert.equal(facts.separator, true);
+
+    // The layout policy and authored paint, not child shape, establish the box.
+    const box = (kind) =>
+      page.evaluate(async (kind) => {
         const out = {};
-        for (const name of names) {
-          const el = await window.mount(
-            `<${kind}-${name.toLowerCase()}></${kind}-${name.toLowerCase()}>`
-          );
-          out[name] = el.firstElementChild?.localName ?? null;
+        for (const name of ['text', 'separator', 'button']) {
+          const el = await window.mount(`<${kind}-${name}>Text</${kind}-${name}>`);
+          if (name === 'separator') el.replaceChildren();
+          const { width, height } = el.getBoundingClientRect();
+          out[name] = [getComputedStyle(el).display, width, height];
         }
         return out;
-      },
-      [kind, Object.keys(roots)]
-    );
-  const expected = {
-    divSlot: null,
-    spanSlot: null,
-    styled: 'div',
-    tabbable: 'div',
-    disabled: 'div',
-    section: 'section',
-  };
-  assert.deepEqual(await drawn('runtime'), { ...expected, emptyDiv: null, ownNodes: 'i' });
-  // The compiled element still draws a root around nodes of its own, and an empty one on which
-  // nothing could be set. The separator below is empty and has a role.
-  assert.deepEqual(await drawn('compiled'), { ...expected, emptyDiv: 'div', ownNodes: 'div' });
-  assert.deepEqual(
-    Object.entries(expected).map(([name]) => [name, facts[name]]),
-    Object.entries(expected).map(([name, tag]) => [name, tag === null])
-  );
-  assert.deepEqual([facts.emptyDiv, facts.ownNodes, facts.separator], [false, false, true]);
-
-  // An element is inline until something says otherwise. The Adapter makes a root a block.
-  const box = (kind) =>
-    page.evaluate(async (kind) => {
-      const out = {};
-      for (const name of ['text', 'separator', 'button']) {
-        const el = await window.mount(`<${kind}-${name}>Text</${kind}-${name}>`);
-        if (name === 'separator') el.replaceChildren();
-        const { width, height } = el.getBoundingClientRect();
-        out[name] = [getComputedStyle(el).display, width, height];
-      }
-      return out;
-    }, kind);
-  const runtime = await box('runtime');
-  assert.equal(runtime.text[0], 'block');
-  assert.deepEqual(await box('compiled'), runtime);
-});
+      }, kind);
+    const runtime = await box('runtime');
+    assert.equal(runtime.text[0], 'inline');
+    assert.deepEqual(await box('compiled'), runtime);
+  }
+);
 
 test(
   'a retired view returns the element to its caller, and a new one takes it again',
@@ -359,11 +365,11 @@ test(
       await window.settle();
       out.retired = el.className;
 
-      // The default display is a class as well, and gives way to a display of the caller.
+      // The declared inline baseline gives way to an authored caller display.
       const text = await window.mount('<compiled-text>Text</compiled-text>');
       text.className = 'mine';
       out.display = [getComputedStyle(text).display];
-      text.className = 'mine inline';
+      text.className = 'mine caller-grid';
       out.display.push(getComputedStyle(text).display);
       return out;
     });
@@ -371,7 +377,7 @@ test(
     assert.deepEqual(Object.values(seen.missing), Array(6).fill([]), JSON.stringify(seen.missing));
     assert.deepEqual(seen.held, ['d', 'inline-flex']);
     assert.equal(seen.retired, 'd inline-flex e');
-    assert.deepEqual(seen.display, ['block', 'inline']);
+    assert.deepEqual(seen.display, ['inline', 'grid']);
   }
 );
 
@@ -435,7 +441,7 @@ test('the caller and the part can both hide the element', limit, async () => {
       ])
         for (const value of ['', 'until-found']) {
           const html = (tag) => `<${tag} class="${classes}" hidden="${value}">Text</${tag}>`;
-          const plain = display(await window.mount(html('div')));
+          const plain = display(await window.mount(html(tag === 'text' ? 'span' : 'div')));
           const compiled = display(await window.mount(html(`compiled-${tag}`)));
           const runtime = display(await window.mount(html(`runtime-${tag}`)));
           out.shown[name].push({ tag, value, plain, compiled, runtime });

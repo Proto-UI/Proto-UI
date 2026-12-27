@@ -31,6 +31,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function slotControllerProgram() {
   return {
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' }, source },
     version: 6,
     id: 'vue-slot-controller',
     name: 'SlotController',
@@ -101,6 +102,7 @@ function slotControllerProgram() {
 
 function slotEpochProgram() {
   return {
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' }, source },
     version: 6,
     id: 'vue-slot-epoch',
     name: 'SlotEpochOwner',
@@ -173,6 +175,11 @@ function slotEpochProgram() {
 function connectedSlotProgram() {
   return {
     version: 6,
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block', vue2: 'block' } },
+      source,
+    },
     id: 'vue-slot-connected',
     name: 'ConnectedSlot',
     source,
@@ -288,7 +295,7 @@ function mountEpochVue2(Vue, window, Component, events) {
   };
 }
 
-test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
+test('Vue 3 and Vue 2 lower embodied controllers with slot children natively', async (t) => {
   const window = new Window({ url: 'http://localhost/' });
   const names = [
     'window',
@@ -327,14 +334,10 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
       const epochIr = slotEpochProgram();
       const connectedIr = connectedSlotProgram();
 
-      // A slot root can own the module, but it has no element to connect to the DOM.
-      assert.equal(localModuleBlocker(analyzeComponent(controllerIr, target)), undefined, target);
-      assert.equal(localModuleBlocker(analyzeComponent(epochIr, target)), undefined, target);
-      assert.equal(
-        localModuleBlocker(analyzeComponent(connectedIr, target)),
-        'an event connection on a root that is not an element',
-        `${target} keeps DOM-connected slot roots out of rootless lowering`
-      );
+      // Explicit carriers admit both neutral controllers and connected surfaces.
+      for (const ir of [controllerIr, epochIr, connectedIr])
+        assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, target);
+      typecheckNativeModule(emitter(connectedIr), target);
 
       const Vue = require(target === 'vue2' ? 'vue2' : 'vue');
       const errors = [];
@@ -540,7 +543,7 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
       );
 
       await t.test(
-        'rootless view epoch binds cleanup and view tasks across KeepAlive',
+        'embodied view epoch binds cleanup and view tasks across KeepAlive',
         async (t) => {
           const waits = [];
           const waitView = (signal) =>
@@ -551,18 +554,6 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
             bindings: { 'fixture.wait-view': { module: './wait-view', export: 'waitView' } },
           });
           assert.doesNotMatch(generated, /^  [^ ]/m, `${target} uses native AST indentation`);
-          if (target === 'vue3')
-            assert.doesNotMatch(
-              generated,
-              /shallowRef<HTMLElement \| null>\(null\)/,
-              'Vue 3 slot root binds a stable rootless epoch token instead of an unbound ref'
-            );
-          else
-            assert.doesNotMatch(
-              generated,
-              /\$viewEpoch\(\$vm\.\$el\)/,
-              'Vue 2 slot root binds a stable rootless epoch token instead of borrowed $el'
-            );
           typecheckNativeModule(generated, target, {
             'wait-view': 'export function waitView(signal: AbortSignal): Promise<string>;',
           });
