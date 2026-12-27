@@ -1,4 +1,5 @@
 import {
+  asAccessible,
   asFocusable,
   createAnatomyFamily,
   createContextKey,
@@ -88,6 +89,7 @@ export const Group = definePrototype({
   },
 });
 export const Choice = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'selectable-row',
   setup(def) {
     def.anatomy.claim(family, { role: 'choice' });
@@ -105,7 +107,11 @@ export const Choice = definePrototype({
     def.lifecycle.onCreated(reindex);
     const mark = def.action('mark', (run) => run.set(marks, run.get(marks) + 1));
     const focus = asFocusable();
-    focus.configure({ disabled: props.disabled });
+    const navParticipation = def.derive<'auto' | 'none'>('navigation', (read) =>
+      read.get(active) === read.get(props.label) ? 'auto' : 'none'
+    );
+    focus.configure({ disabled: props.disabled, navParticipation });
+    asAccessible().state('disabled', props.disabled);
     def.expose.method('focusSelf', focus.focusSelf);
     def.expose.action('mark', mark);
     def.expose.state('marks', marks);
@@ -126,15 +132,7 @@ export const Choice = definePrototype({
         run.anatomy.order.partsOf(family, 'root').at(0).call('navigate', event.key);
     });
     def.event.on('key.down', keydown);
-    return (view) =>
-      view.el(
-        'button',
-        {
-          tabIndex: view.get(active) === view.get(props.label) ? 0 : -1,
-          disabled: view.get(props.disabled),
-        },
-        [view.get(props.label)]
-      );
+    return (view) => [view.get(props.label)];
   },
 });
 export const Indicator = definePrototype({

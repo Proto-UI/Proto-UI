@@ -100,6 +100,7 @@ export const PressWatch = definePrototype({
 
 /** A portalled surface outside the tab order that takes Escape and Ctrl+Space from the window. */
 export const Popup = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'popup',
   setup(def) {
     const closed = def.state.define('closed', { initialize: () => 0 });
@@ -108,6 +109,7 @@ export const Popup = definePrototype({
     def.expose.state('created', created);
     def.lifecycle.onCreated(def.action('created', (run) => run.set(created, true)));
     const focus = asFocusable();
+    focus.configure({ navParticipation: 'none' });
     def.expose.state('focused', focus.focused);
     def.expose.method('focusSelf', focus.focusSelf);
     def.view.overlay({
@@ -133,7 +135,7 @@ export const Popup = definePrototype({
       'press.commit',
       def.action('press', () => {})
     );
-    return (view) => view.el('div', { tabIndex: -1 }, []);
+    return (view) => null;
   },
 });
 
@@ -167,8 +169,10 @@ export const PlainPress = definePrototype({
 
 /** Reports the key and modifier facts of each press commit. */
 export const PressFacts = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'press-facts',
   setup(def) {
+    asFocusable().configure({ navParticipation: 'auto' });
     const lastKey = def.state.define('lastKey', { initialize: () => 'none' });
     const alt = def.state.define('alt', { initialize: () => false });
     const ctrl = def.state.define('ctrl', { initialize: () => false });
@@ -189,7 +193,7 @@ export const PressFacts = definePrototype({
     def.expose.state('ctrl', ctrl);
     def.expose.state('meta', meta);
     def.expose.state('shift', shift);
-    return (view) => view.el('div', { tabIndex: 0 }, []);
+    return (view) => null;
   },
 });
 
