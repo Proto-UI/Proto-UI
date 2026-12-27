@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
+import { PROTO_TARGETS } from '../src/ir.ts';
 import {
   discoverFamilies,
   measureEntry,
@@ -75,18 +76,11 @@ test('the public aliases select one source binding per object across disjoint sh
   );
   const { resultSha256, ...row } = await measureEntry(icon, inventory);
   assert.equal(resultSha256, createHash('sha256').update(JSON.stringify(row)).digest('hex'));
-  assert.deepEqual(Object.keys(row.targets).sort(), [
-    'gpui',
-    'react',
-    'vue2',
-    'vue3',
-    'web-components',
-  ]);
-  assert.deepEqual(Object.keys(row.experimentalTargets), ['flutter']);
+  assert.deepEqual(Object.keys(row.targets), [...PROTO_TARGETS]);
   assert.ok(
     row.frontend.analysisComplete || row.frontend.diagnosticsByCategory['compiler-missing'] > 0
   );
-  for (const outcome of Object.values({ ...row.targets, ...row.experimentalTargets })) {
+  for (const outcome of Object.values(row.targets)) {
     assert.equal(outcome.nativeBuildVerified, false);
     assert.equal(outcome.independentTraceVerified, false);
     if (row.producer.status !== 'produced') {
@@ -94,4 +88,31 @@ test('the public aliases select one source binding per object across disjoint sh
       assert.equal(outcome.sourceGenerated, false);
     }
   }
+
+  const glass = families.find((family) => family.family === 'liquid-glass');
+  const entry = 'packages/prototypes/liquid-glass/src/button/button.proto.ts';
+  const { targets } = await measureEntry(
+    {
+      family: glass.family,
+      package: glass.package,
+      sourceDigest: glass.sourceDigest,
+      entry,
+      entrySha256: inventory.sources.get(path.resolve(root, entry)),
+      exportName: 'default',
+      publicName: 'OfficialProbe',
+    },
+    inventory
+  );
+  assert.equal(targets.gpui.sourceGenerated, true);
+  assert.equal(targets.gpui.nativeBuildVerified, false);
+  assert.ok(
+    targets.gpui.warnings.some(
+      (w) =>
+        w.category === 'host-limit' &&
+        w.code === 'host-unexpressed' &&
+        w.source.file.endsWith('held-button.ts') &&
+        w.message.includes('motion')
+    )
+  );
+  assert.deepEqual(targets.flutter.warnings, []);
 });
