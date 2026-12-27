@@ -16,6 +16,21 @@ describe('Runtime Root style roles', () => {
     let active!: OwnedStateHandle<boolean>;
     let setupCount = 0;
     const proto = definePrototype({
+      // Keep template-local width separate from Root style placement and patch roles.
+      rootSurface: {
+        resolution: { kind: 'materialized' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'root-role-session',
       setup(def) {
         setupCount++;

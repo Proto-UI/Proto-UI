@@ -8,13 +8,27 @@ import { RULE_META_GET_CAP } from '@proto.ui/module-rule-meta';
 describe('runtime contract: rule meta (v0)', () => {
   it('evaluates when.meta using host-provided meta getter', () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'rule-meta-dark-contract',
       setup(def: DefHandle<any>) {
         def.rule({
           when: (w) => w.meta('colorScheme').eq('dark'),
           intent: (i) => i.feedback.style.use(tw('bg-zinc-950')),
         });
-        return (r: any) => [r.el('div', {}, ['ok'])];
+        return (r: any) => [['ok']];
       },
     } as any;
 

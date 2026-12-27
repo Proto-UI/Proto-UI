@@ -36,12 +36,13 @@ describe('runtime contract: state basic (v0)', () => {
     };
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-state-name',
       setup(def) {
         expect(() => def.state.bool('', false)).toThrow(/state name/i);
         def.state.bool('open', false);
         expect(() => def.state.bool('open', true)).toThrow(/duplicate state name/i);
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -67,6 +68,7 @@ describe('runtime contract: state basic (v0)', () => {
     let s!: OwnedStateHandle<boolean>;
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-state-basic',
       setup(def) {
         s = def.state.bool('open', false);
@@ -84,7 +86,7 @@ describe('runtime contract: state basic (v0)', () => {
 
         return (r) => {
           logs.push(`render:${String(s.get())}`);
-          return [r.el('div', 'ok')];
+          return ['ok'];
         };
       },
     };
@@ -120,6 +122,7 @@ describe('runtime contract: state basic (v0)', () => {
     let controller!: { update(): void };
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-state-update',
       setup(def) {
         s = def.state.numberDiscrete('count', 0);
@@ -179,6 +182,7 @@ describe('runtime contract: state basic (v0)', () => {
     let s!: OwnedStateHandle<boolean>;
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-state-dispose',
       setup(def) {
         s = def.state.bool('alive', true);
@@ -190,7 +194,7 @@ describe('runtime contract: state basic (v0)', () => {
           // setDefault is runtime-forbidden; we intentionally don't assert it here.
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 

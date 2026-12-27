@@ -7,12 +7,13 @@ describe('contract: runtime / update strict order (v0)', () => {
     const calls: string[] = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-life-update-order',
       setup(def) {
         def.lifecycle.onUpdated(() => calls.push('updated'));
         return (_r) => {
           calls.push('render');
-          return [{ type: 'div', children: ['x'] } as any];
+          return ['x'];
         };
       },
     };

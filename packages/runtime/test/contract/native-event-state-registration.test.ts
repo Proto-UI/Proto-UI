@@ -10,6 +10,20 @@ describe('native Def Event registration retains State until runtime dispatch', (
     const global = new EventTarget();
     let readSelected: () => boolean = () => false;
     const prototype = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: `native-event-private-state-${method}`,
       setup(def) {
         const selected = def.state.bool('privateHover', false);
@@ -21,7 +35,7 @@ describe('native Def Event registration retains State until runtime dispatch', (
         });
         trace.push('after registration');
         expect(selected.get()).toBe(false);
-        return (r) => r.el('div', selected.get() ? 'hovered' : 'idle');
+        return (r) => (selected.get() ? 'hovered' : 'idle');
       },
     });
     const scheduled: Array<() => void> = [];

@@ -57,6 +57,7 @@ describe('runtime integration: with-host presence wiring', () => {
     let handle!: PresenceHandle;
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-presence-mount-delay',
       setup(def) {
         capturePresenceFacade();
@@ -64,7 +65,7 @@ describe('runtime integration: with-host presence wiring', () => {
         expect(facade).toBeTruthy();
         handle = facade!.createHandle();
         def.lifecycle.onMounted(() => calls.push('mounted'));
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -136,12 +137,13 @@ describe('runtime integration: with-host presence wiring', () => {
         }
       };
       const proto: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'presence-terminal-reentry',
         setup(def) {
           capturePresenceFacade();
           handle = capturedPresenceFacade!.createHandle();
           def.lifecycle.onUnmounted(() => calls.push('unmounted'));
-          return (run) => run.el('div', 'ok');
+          return (run) => 'ok';
         },
       };
       session = createRuntimeSession(proto, host);
@@ -168,10 +170,11 @@ describe('runtime integration: with-host presence wiring', () => {
     const { host, calls, scheduled } = createMockHost();
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-presence-no-handle',
       setup(def) {
         def.lifecycle.onMounted(() => calls.push('mounted'));
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 

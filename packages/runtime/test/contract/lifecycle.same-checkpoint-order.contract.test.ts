@@ -57,6 +57,7 @@ describe('authored lifecycle callbacks share setup registration order', () => {
       },
     });
     const prototype = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifecycle-same-checkpoint-order',
       setup(def) {
         setupCalls++;
@@ -68,7 +69,7 @@ describe('authored lifecycle callbacks share setup registration order', () => {
         expect(useB()).toBe(first);
         register(def, 'D');
         expect(calls).toEqual([]);
-        return (r) => r.el('div', 'ordered');
+        return (r) => 'ordered';
       },
     });
     const session = createRuntimeSession(prototype, host(events));

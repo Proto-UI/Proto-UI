@@ -22,6 +22,7 @@ describe('contract: runtime / prototype render syntax (v0)', () => {
     let seenDef: any;
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-setup-def',
       setup(def) {
         seenDef = def;
@@ -43,6 +44,8 @@ describe('contract: runtime / prototype render syntax (v0)', () => {
     ),
     () => {
       const proto: Prototype = {
+        // Renderer syntax is tested on TemplateChildren beneath a separate surface.
+        rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
         name: 'x-runtime-return-render',
         setup() {
           return (renderer) => renderer.el('div', 'from-render');
@@ -66,6 +69,7 @@ describe('contract: runtime / prototype render syntax (v0)', () => {
     ),
     () => {
       const proto: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'x-runtime-default-slot',
         setup() {},
       };
@@ -85,6 +89,7 @@ describe('contract: runtime / prototype render syntax (v0)', () => {
     ),
     () => {
       const proto: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'x-runtime-invalid-setup-return',
         setup() {
           return 1 as any;
@@ -106,6 +111,8 @@ describe('contract: runtime / prototype render syntax (v0)', () => {
       let seenRenderer: any;
 
       const proto: Prototype = {
+        // Renderer syntax is tested on TemplateChildren beneath a separate surface.
+        rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
         name: 'x-runtime-renderer-handle',
         setup() {
           return (renderer) => {
@@ -170,6 +177,8 @@ describe('contract: runtime / prototype render syntax (v0)', () => {
       };
 
       const proto: Prototype<{ label: string }> = {
+        // Renderer syntax is tested on TemplateChildren beneath a separate surface.
+        rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
         name: 'x-runtime-render-read',
         setup(def) {
           def.props.define({ label: { type: 'string', default: 'fallback' } });

@@ -25,12 +25,13 @@ async function fixture(options: { supported?: boolean; admitted?: boolean } = {}
     ...(options.supported === false ? {} : { viewOperations: provider }),
   };
   const proto: Prototype = {
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: host.prototypeName,
     setup(def) {
       def.lifecycle.onCreated((value) => {
         run = value;
       });
-      return (renderer) => renderer.el('div', 'source');
+      return (renderer) => 'source';
     },
   };
   const session = createRuntimeSession(proto, host);

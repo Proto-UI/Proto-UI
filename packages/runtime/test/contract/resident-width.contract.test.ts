@@ -11,6 +11,20 @@ describe('resident width reads final Runtime targets and registered State', () =
     const frames: ResidentMotionFrame[] = [];
     let commits = 0;
     const prototype = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'resident-width-runtime',
       setup(def) {
         percentage = def.state.numberRange('percentage', 25, { min: 0, max: 100 });
@@ -83,6 +97,20 @@ describe('resident width reads final Runtime targets and registered State', () =
     let getterCalls = 0;
     const frames: ResidentMotionFrame[] = [];
     const prototype = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'resident-width-foreign-runtime',
       setup(def) {
         def.expose.value('percentage', {

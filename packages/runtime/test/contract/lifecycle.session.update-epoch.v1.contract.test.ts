@@ -33,6 +33,20 @@ function createFixture(options?: { unmounted?: () => void; updated?: () => void 
     },
   };
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'inline-block',
+          vue3: 'inline-block',
+          vue2: 'inline-block',
+          'web-components': 'inline-block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'lifecycle-update-epoch',
     setup(def) {
       asAccessible().role('button');
@@ -48,7 +62,7 @@ function createFixture(options?: { unmounted?: () => void; updated?: () => void 
       def.lifecycle.onBeforeDispose(() => callbacks.push('disposed'));
       return (run) => {
         renders += 1;
-        return run.el('button', String(renders));
+        return String(renders);
       };
     },
   });

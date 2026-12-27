@@ -18,8 +18,9 @@ function createHost(): RuntimeHost<any> {
 describe('runtime contract: L1 view intent (v1)', () => {
   it('defaults to present when the prototype does not write view intent', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'view-intent-default-present',
-      setup: () => (renderer) => renderer.el('div', 'ok'),
+      setup: () => (renderer) => 'ok',
     };
 
     const session = createRuntimeSession(proto, createHost());
@@ -29,8 +30,9 @@ describe('runtime contract: L1 view intent (v1)', () => {
   });
 
   it('lets created settle an initially detached intent before the first render', () => {
-    const render = vi.fn((renderer: any) => renderer.el('div', 'ok'));
+    const render = vi.fn(() => 'ok');
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'view-intent-initial-detached',
       setup(def) {
         def.lifecycle.onCreated((run) => run.lifecycle.setPresent(false));
@@ -47,8 +49,9 @@ describe('runtime contract: L1 view intent (v1)', () => {
   });
 
   it('dispatches prop watchers while detached so controlled input can request a view', () => {
-    const render = vi.fn((renderer: any) => renderer.el('div', 'ok'));
+    const render = vi.fn(() => 'ok');
     const proto: Prototype<any> = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'view-intent-controlled-detached-update',
       setup(def) {
         def.props.define({ open: { type: 'boolean', empty: 'fallback' } });
@@ -78,6 +81,7 @@ describe('runtime contract: L1 view intent (v1)', () => {
   it('is callback-only and rejects captured run usage during unknown and render phases', () => {
     let capturedRun!: RunHandle<any>;
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'view-intent-callback-only',
       setup(def) {
         def.lifecycle.onCreated((run) => {
@@ -86,7 +90,7 @@ describe('runtime contract: L1 view intent (v1)', () => {
         });
         return (renderer) => {
           capturedRun.lifecycle.setPresent(true);
-          return renderer.el('div', 'ok');
+          return 'ok';
         };
       },
     };
@@ -101,12 +105,13 @@ describe('runtime contract: L1 view intent (v1)', () => {
   it('versions changed intent, suppresses identical writes, and does not mutate actual mount phase', async () => {
     let capturedRun!: RunHandle<any>;
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'view-intent-versioning',
       setup(def) {
         def.lifecycle.onCreated((run) => {
           capturedRun = run;
         });
-        return (renderer) => renderer.el('div', 'ok');
+        return (renderer) => 'ok';
       },
     };
     const session = createRuntimeSession(proto, createHost());
@@ -129,6 +134,7 @@ describe('runtime contract: L1 view intent (v1)', () => {
   it('rejects intent mutation after terminal disposal begins', async () => {
     let terminalError: unknown;
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'view-intent-terminal-owner',
       setup(def) {
         def.lifecycle.onBeforeDispose((run) => {
@@ -138,7 +144,7 @@ describe('runtime contract: L1 view intent (v1)', () => {
             terminalError = error;
           }
         });
-        return (renderer) => renderer.el('div', 'ok');
+        return (renderer) => 'ok';
       },
     };
     const session = createRuntimeSession(proto, createHost());

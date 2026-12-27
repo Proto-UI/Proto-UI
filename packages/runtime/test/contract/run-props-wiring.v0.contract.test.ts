@@ -40,6 +40,7 @@ describe('runtime contract: run.props wiring (v0)', () => {
     const seen: string[] = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-run-props-wiring',
       setup(def) {
         // Declare one prop so resolved snapshot is well-defined
@@ -75,7 +76,7 @@ describe('runtime contract: run.props wiring (v0)', () => {
           seen.push('raw');
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -123,6 +124,7 @@ describe('runtime contract: run.props wiring (v0)', () => {
     };
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-isProvided',
       setup(def) {
         def.props.define({
@@ -137,7 +139,7 @@ describe('runtime contract: run.props wiring (v0)', () => {
           expect(run.props.isProvided('a' as any)).toBe(hasOwn);
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 

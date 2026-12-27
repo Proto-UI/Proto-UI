@@ -12,6 +12,20 @@ async function create(
   let overlay!: OverlayHandle;
   let requests = 0;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name,
     setup() {
       overlay = asOverlay();
@@ -21,7 +35,7 @@ async function create(
         requests++;
         if (options.controlled) overlay.openOverlay('controlled.sync');
       });
-      return (r) => r.el('div');
+      return (r) => null;
     },
   });
   const host: RuntimeHost<any> = {
@@ -121,6 +135,20 @@ describe('C-AS-OVERLAY-0001-P: scoped single-sample Escape', async () => {
     const sessions = [0, 1].map((index) => {
       let port: EventPort;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         name: `input-identity-${index}`,
         setup(def) {
           def.event.onGlobal('key.down', (_run, payload) => {
@@ -128,7 +156,7 @@ describe('C-AS-OVERLAY-0001-P: scoped single-sample Escape', async () => {
             expect(Object.keys(payload).sort()).toEqual(['control', 'key', 'type']);
             expect(Object.isFrozen(payload)).toBe(true);
           });
-          return (r) => r.el('div');
+          return (r) => null;
         },
       });
       const session = createRuntimeSession(proto, {
@@ -167,12 +195,26 @@ it('HC-EVENT-BINDING-0001-D: root-only delivery never reads the global input sou
   let deliveries = 0;
   let globalReads = 0;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'root-only-input-scope',
     setup(def) {
       def.event.on('key.down', () => {
         deliveries++;
       });
-      return (r) => r.el('div');
+      return (r) => null;
     },
   });
   const { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_INPUT_SCOPE_CAP } =

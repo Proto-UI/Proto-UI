@@ -31,6 +31,7 @@ describe('runtime contract: repeatable lifecycle session (v1)', () => {
     let state!: OwnedStateHandle<number>;
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifecycle-session-v1',
       setup(def) {
         setupCount++;
@@ -42,7 +43,7 @@ describe('runtime contract: repeatable lifecycle session (v1)', () => {
           state.set(state.get() + 1, 'test: increment per detached epoch');
         });
         def.lifecycle.onBeforeDispose(() => callbacks.push(`beforeDispose:${state.get()}`));
-        return (r) => [r.el('div', String(state.get()))];
+        return (r) => [String(state.get())];
       },
     };
 
@@ -99,11 +100,12 @@ describe('runtime contract: repeatable lifecycle session (v1)', () => {
     let renders = 0;
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifecycle-session-dirty',
       setup() {
         return (r) => {
           renders++;
-          return [r.el('div', String(renders))];
+          return [String(renders)];
         };
       },
     };
@@ -136,6 +138,7 @@ describe('runtime contract: repeatable lifecycle session (v1)', () => {
     const callbacks: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifecycle-session-cancel-mount',
       setup(def) {
         def.lifecycle.onMounted(() => callbacks.push('mounted'));

@@ -27,6 +27,7 @@ describe('runtime contract: state phase guards (v0)', () => {
       let source!: OwnedStateHandle<boolean>;
       let derived!: OwnedStateHandle<boolean>;
       const proto: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `nested-render-phase-${throws}`,
         setup(def) {
           source = def.state.bool('source', false);
@@ -82,6 +83,7 @@ describe('runtime contract: state phase guards (v0)', () => {
     let s!: OwnedStateHandle<boolean>;
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-state-guards',
       setup(def) {
         s = def.state.bool('open', false);
@@ -96,7 +98,7 @@ describe('runtime contract: state phase guards (v0)', () => {
           expect(() => s.set(true)).not.toThrow();
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -110,12 +112,13 @@ describe('runtime contract: state phase guards (v0)', () => {
       let rejectRender = false;
       const renderFailure = new Error('nested render failed');
       const P: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'x-runtime-nested-render-state',
         setup(def) {
           value = def.state.bool('value', false);
           return (renderer) => {
             if (rejectRender) throw renderFailure;
-            return [renderer.el('div', value.get() ? 'changed' : 'initial')];
+            return [value.get() ? 'changed' : 'initial'];
           };
         },
       };
@@ -162,6 +165,7 @@ describe('runtime contract: state phase guards (v0)', () => {
     let source!: OwnedStateHandle<boolean>;
     let derived!: OwnedStateHandle<boolean>;
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-state-watch-callback-scope',
       setup(def) {
         source = def.state.bool('source', false);

@@ -57,6 +57,7 @@ describe('defineAsHook and defineHook recovery after failed initial setup()', ()
     let firstSuccessHandle: unknown;
     let reusedHandle: unknown;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'hook-retry-recovery',
       setup() {
         expect(() => useRecoverableAsHook()).toThrow('transient-ashook');
@@ -66,7 +67,7 @@ describe('defineAsHook and defineHook recovery after failed initial setup()', ()
         expect(() => useRecoverableConfigHook({ tag: 'bad' })).toThrow('transient-config');
         useRecoverableConfigHook({ tag: 'first' });
         useRecoverableConfigHook({ tag: 'second' });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -101,12 +102,13 @@ describe('defineAsHook and defineHook recovery after failed initial setup()', ()
       },
     });
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'hook-projection-retry-recovery',
       setup() {
         expect(() => useProjected()).toThrow('transient-projection');
         expect(useProjected()).toEqual({ ok: true });
         expect(useProjected()).toEqual({ ok: true });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
     const session = createRuntimeSession(proto, makeImmediateHost(proto.name));

@@ -12,12 +12,13 @@ describe('RuntimeSession dirty update flushing across mount lifecycle', () => {
     const callbacks: string[] = [];
 
     const proto = definePrototype<{ count: number }>({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'dirty-during-mounting',
       setup(def) {
         def.props.define({ count: { type: 'number', default: 0 } });
         def.lifecycle.onMounted((run) => callbacks.push(`mounted:${run.props.get().count}`));
         def.lifecycle.onUpdated((run) => callbacks.push(`updated:${run.props.get().count}`));
-        return (r) => r.el('div', String(r.read.props.get().count));
+        return (r) => String(r.read.props.get().count);
       },
     });
 
@@ -25,7 +26,7 @@ describe('RuntimeSession dirty update flushing across mount lifecycle', () => {
       prototypeName: proto.name,
       getRawProps: () => raw,
       commit(children, signal) {
-        commits.push((children as any).children);
+        commits.push(children);
         if (signal) signals.push(signal);
       },
       schedule: (fn) => fn(),
@@ -61,7 +62,7 @@ describe('RuntimeSession dirty update flushing across mount lifecycle', () => {
       await mounting;
 
       expect(commits).toEqual(['1', '2']);
-      expect((session.children as any).children).toBe('2');
+      expect(session.children).toBe('2');
       expect(signals).toHaveLength(1);
 
       signals.shift()!.done();
@@ -78,12 +79,13 @@ describe('RuntimeSession dirty update flushing across mount lifecycle', () => {
     const callbacks: string[] = [];
 
     const proto = definePrototype<{ count: number }>({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'dirty-before-mount',
       setup(def) {
         def.props.define({ count: { type: 'number', default: 0 } });
         def.lifecycle.onMounted((run) => callbacks.push(`mounted:${run.props.get().count}`));
         def.lifecycle.onUpdated((run) => callbacks.push(`updated:${run.props.get().count}`));
-        return (r) => r.el('div', String(r.read.props.get().count));
+        return (r) => String(r.read.props.get().count);
       },
     });
 
@@ -91,7 +93,7 @@ describe('RuntimeSession dirty update flushing across mount lifecycle', () => {
       prototypeName: proto.name,
       getRawProps: () => raw,
       commit(children, signal) {
-        commits.push((children as any).children);
+        commits.push(children);
         signal?.done();
       },
       schedule: (fn) => fn(),

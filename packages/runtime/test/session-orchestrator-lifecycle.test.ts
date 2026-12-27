@@ -35,11 +35,12 @@ describe('Runtime session orchestrator and as-hook lifecycle', () => {
       },
     });
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'rt-presence-leave-enter-dispose',
       setup(def) {
         bindPresence();
         def.lifecycle.onMounted(() => {});
-        return (r) => r.el('div', {}, ['ok']);
+        return (r) => ['ok'];
       },
     });
 
@@ -92,12 +93,13 @@ describe('Runtime session orchestrator and as-hook lifecycle', () => {
       let unmountBeginCalls = 0;
       let unmountedCalls = 0;
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `rt-presence-unmount-fail-${mode}`,
         setup(def) {
           def.lifecycle.onUnmounted(() => {
             unmountedCalls += 1;
           });
-          return (r) => r.el('div', {}, ['ok']);
+          return (r) => ['ok'];
         },
       });
 
@@ -136,12 +138,13 @@ describe('Runtime session orchestrator and as-hook lifecycle', () => {
     const scheduled: Array<() => void> = [];
     let mountedRan = false;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'rt-concurrent-mount-schedule',
       setup(def) {
         def.lifecycle.onMounted(() => {
           mountedRan = true;
         });
-        return (r) => r.el('div', {}, ['ok']);
+        return (r) => ['ok'];
       },
     });
 
@@ -218,6 +221,7 @@ describe('Runtime session orchestrator and as-hook lifecycle', () => {
 
   it('aggregates beforeDispose errors with unmount errors during session.dispose()', async () => {
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'rt-dispose-error-aggregation',
       setup(def) {
         def.lifecycle.onUnmounted(() => {
@@ -226,7 +230,7 @@ describe('Runtime session orchestrator and as-hook lifecycle', () => {
         def.lifecycle.onBeforeDispose(() => {
           throw new Error('before-dispose-err');
         });
-        return (r) => r.el('div', {}, ['ok']);
+        return (r) => ['ok'];
       },
     });
 
@@ -266,20 +270,22 @@ describe('Runtime session orchestrator and as-hook lifecycle', () => {
     });
     const frozenProto = Object.freeze(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'rt-frozen-proto',
         setup(def) {
           asSample();
           def.anatomy.claim(family, { role: 'root' });
-          return (r) => r.el('div', {}, ['frozen']);
+          return (r) => ['frozen'];
         },
       })
     );
     const frozenMissingHook = Object.freeze(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'rt-frozen-proto-missing',
         setup(def) {
           def.anatomy.claim(family, { role: 'root' });
-          return (r) => r.el('div', {}, ['missing']);
+          return (r) => ['missing'];
         },
       })
     );

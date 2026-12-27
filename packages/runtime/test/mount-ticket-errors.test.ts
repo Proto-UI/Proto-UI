@@ -4,10 +4,11 @@ import { createRuntimeSession, type CommitSignal, type RuntimeHost } from '../sr
 
 function createBasicProto(name: string, onMounted?: () => void): Prototype {
   return {
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name,
     setup(def) {
       if (onMounted) def.lifecycle.onMounted(onMounted);
-      return (r) => [r.el('div', 'ok')];
+      return (r) => ['ok'];
     },
   };
 }

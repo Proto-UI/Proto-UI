@@ -49,6 +49,20 @@ describe('runtime lifecycle, disposer, and flush invariants (R1-R4)', () => {
     });
 
     const P: Prototype = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-r1-ashook-event-disposers',
       setup() {
         const res = asEvents();
@@ -57,7 +71,7 @@ describe('runtime lifecycle, disposer, and flush invariants (R1-R4)', () => {
         for (const dispose of eventDisposers) dispose();
         // Idempotent re-disposal during setup must also succeed.
         for (const dispose of eventDisposers) dispose();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -109,6 +123,20 @@ describe('runtime lifecycle, disposer, and flush invariants (R1-R4)', () => {
     const mountB = { mount: vi.fn(), unmount: vi.fn() };
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-r2a-overlay-rewire',
       setup(def) {
         overlay = asOverlay<PropsBaseType>();
@@ -116,7 +144,7 @@ describe('runtime lifecycle, disposer, and flush invariants (R1-R4)', () => {
         def.lifecycle.onMounted(() => {
           overlay.registerContent(content);
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -335,6 +363,20 @@ describe('runtime lifecycle, disposer, and flush invariants (R1-R4)', () => {
     const getter = (key: string) => (key === 'colorScheme' ? 'dark' : undefined);
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-r3-session-dispose-phase-isolation',
       setup(def) {
         asAccessible().role('button');
@@ -345,7 +387,7 @@ describe('runtime lifecycle, disposer, and flush invariants (R1-R4)', () => {
         def.lifecycle.onBeforeDispose(() => {
           projectorDisposedBeforeHook = projectorDispose.mock.calls.length === 1;
         });
-        return (r) => r.el('button', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -389,6 +431,7 @@ describe('runtime lifecycle, disposer, and flush invariants (R1-R4)', () => {
     let propsDuringBeforeDispose: number | undefined;
 
     const P = definePrototype<{ count: number }>({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-r4-apply-raw-props-disposing',
       setup(def) {
         def.props.define({ count: { type: 'number', default: 1 } });
@@ -400,7 +443,7 @@ describe('runtime lifecycle, disposer, and flush invariants (R1-R4)', () => {
           session.controller.applyRawProps({ count: 99 });
           propsDuringBeforeDispose = run.props.get().count;
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 

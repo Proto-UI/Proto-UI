@@ -22,6 +22,20 @@ it('retains static same-owner declarations through repeatable view lifetime with
   };
   let projected: readonly HitParticipationRegion[] = [];
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'static-hit-test',
     setup() {
       hit = asHitParticipation();
@@ -32,7 +46,7 @@ it('retains static same-owner declarations through repeatable view lifetime with
       expect(() =>
         hit.configure({ mode: 'disabled', staticHitInset: { top: { value: -1, unit: 'px' } } })
       ).toThrow();
-      return (r) => r.el('span', 'content');
+      return (r) => 'content';
     },
   });
   const session = createRuntimeSession(proto, {
@@ -85,6 +99,20 @@ it('leases the existing self host without exposing a host address or reopening s
   let rebind!: (next: HTMLElement | null, replaceBridge?: boolean) => void;
   const bridgeFrames: (readonly HitParticipationRegion[])[][] = [];
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'self-hit-runtime-lease',
     setup() {
       hit = asHitParticipation();

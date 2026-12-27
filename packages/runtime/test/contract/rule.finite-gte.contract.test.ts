@@ -3,6 +3,20 @@ import { definePrototype, tw } from '@proto.ui/core';
 import { createRuntimeSession, type RuntimeHost } from '../../src';
 it('reevaluates a generic numeric prop threshold and withdraws its contribution through the runtime', async () => {
   const proto = definePrototype<{ width?: number }>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'runtime-generic-gte',
     setup(def) {
       def.props.define({ width: { type: 'number', default: 0 } });

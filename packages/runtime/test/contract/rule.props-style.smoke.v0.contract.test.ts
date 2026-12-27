@@ -9,6 +9,20 @@ import { executeWithHost, type RuntimeHost } from '../../src';
 describe('rule contract smoke: props -> style (v0)', () => {
   it('evaluates rule on props and produces style tokens', () => {
     const proto: Prototype<{ active?: boolean }> = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'rule-props-style-smoke',
       setup(def) {
         def.props.define({ active: { type: 'boolean', default: false } } as any);
@@ -16,7 +30,7 @@ describe('rule contract smoke: props -> style (v0)', () => {
           when: (w) => w.prop('active').eq(true),
           intent: (i) => i.feedback.style.use(tw('text-red-500')),
         });
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -57,6 +71,20 @@ describe('rule contract smoke: props -> style (v0)', () => {
     let handle: any;
 
     const proto: Prototype<{ active?: boolean }> = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'rule-props-style-dispose',
       setup(def) {
         def.props.define({ active: { type: 'boolean', default: true } } as any);
@@ -64,7 +92,7 @@ describe('rule contract smoke: props -> style (v0)', () => {
           when: (w) => w.prop('active').eq(true),
           intent: (i) => i.feedback.style.use(tw('opacity-50')),
         });
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 

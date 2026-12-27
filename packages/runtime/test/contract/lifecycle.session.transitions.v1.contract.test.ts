@@ -37,6 +37,20 @@ function createControlledHost(options?: { project?: () => void }) {
 
 const simpleProto = (callbacks: string[] = []): Prototype =>
   definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'inline-block',
+          vue3: 'inline-block',
+          vue2: 'inline-block',
+          'web-components': 'inline-block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'lifecycle-transition-matrix',
     setup(def) {
       asAccessible().role('button');
@@ -44,7 +58,7 @@ const simpleProto = (callbacks: string[] = []): Prototype =>
       def.lifecycle.onUpdated(() => callbacks.push('updated'));
       def.lifecycle.onUnmounted(() => callbacks.push('unmounted'));
       def.lifecycle.onBeforeDispose(() => callbacks.push('disposed'));
-      return (run) => run.el('button', 'ok');
+      return (run) => 'ok';
     },
   });
 
@@ -73,12 +87,13 @@ describe('runtime contract: lifecycle transition matrix (v1)', () => {
           expect(alive.get()).toBe(true);
         });
         const proto = definePrototype({
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: 'dispose-from-unmounted',
           setup(def) {
             alive = def.state.bool('alive', true);
             def.lifecycle.onUnmounted(unmounted);
             def.lifecycle.onBeforeDispose(before);
-            return (run) => run.el('div', 'ok');
+            return (run) => 'ok';
           },
         });
         session = createRuntimeSession(proto, host);
@@ -178,12 +193,13 @@ describe('runtime contract: lifecycle transition matrix (v1)', () => {
     let renders = 0;
     const { host, signals, scheduled, events } = createControlledHost();
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifecycle-update-coalescing',
       setup(def) {
         def.lifecycle.onUpdated(() => callbacks.push('updated'));
         return (run) => {
           renders += 1;
-          return run.el('div', String(renders));
+          return String(renders);
         };
       },
     });
@@ -226,10 +242,24 @@ describe('runtime contract: lifecycle transition matrix (v1)', () => {
         wiring.attach('feedback', [[FINAL_STYLE_SINK_CAP, { commit() {}, release }]]);
       };
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         name: 'reentrant-material-retirement',
         setup(def) {
           def.lifecycle.onBeforeDispose(before);
-          return (run) => run.el('div', 'ok');
+          return (run) => 'ok';
         },
       });
       session = createRuntimeSession(proto, host);
@@ -288,10 +318,24 @@ describe('runtime contract: lifecycle transition matrix (v1)', () => {
       wiring.attach('feedback', [[FINAL_STYLE_SINK_CAP, { commit() {}, release }]]);
     };
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'material-release-convergence',
       setup(def) {
         state = def.state.bool('retired', false);
-        return (run) => run.el('div', 'ok');
+        return (run) => 'ok';
       },
     });
     const session = createRuntimeSession(proto, host);
@@ -310,6 +354,7 @@ describe('runtime contract: lifecycle transition matrix (v1)', () => {
   it('reaches detached/disposed terminal phases even when callbacks throw', async () => {
     const { host, signals, scheduled } = createControlledHost();
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifecycle-callback-error-convergence',
       setup(def) {
         def.lifecycle.onUnmounted(() => {
@@ -318,7 +363,7 @@ describe('runtime contract: lifecycle transition matrix (v1)', () => {
         def.lifecycle.onBeforeDispose(() => {
           throw new Error('dispose failure');
         });
-        return (run) => run.el('div', 'ok');
+        return (run) => 'ok';
       },
     });
     const session = createRuntimeSession(proto, host);

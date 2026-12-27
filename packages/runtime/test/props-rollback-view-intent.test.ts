@@ -23,6 +23,7 @@ describe('Runtime props rollback and view intent lifecycle', () => {
       const onBeforeDispose = vi.fn();
 
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `wave6-failed-setup-${registerBeforeDispose}`,
         setup(def) {
           def.props.define({ count: { type: 'number' } });

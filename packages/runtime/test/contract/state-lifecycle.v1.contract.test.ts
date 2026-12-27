@@ -9,10 +9,11 @@ describe('runtime contract: state instance lifecycle (v1)', () => {
     let count!: OwnedStateHandle<number>;
     const events: Array<{ type: string; next?: number }> = [];
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'state-instance-lifecycle',
       setup(def) {
         count = def.state.numberDiscrete('count', 0);
-        return (run) => run.el('div', String(count.get()));
+        return (run) => String(count.get());
       },
     };
     const host: RuntimeHost<any> = {

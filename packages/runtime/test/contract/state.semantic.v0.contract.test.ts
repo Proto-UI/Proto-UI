@@ -64,6 +64,20 @@ describe('runtime contract: state semantic accessors (v0)', () => {
     let b: any;
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'state-interaction-shared',
       setup(def) {
         a = def.state.fromInteraction('disabled');
@@ -78,7 +92,7 @@ describe('runtime contract: state semantic accessors (v0)', () => {
           a.set(true);
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -95,6 +109,20 @@ describe('runtime contract: state semantic accessors (v0)', () => {
     let b: any;
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'state-accessibility-shared',
       setup(def) {
         a = def.state.fromAccessibility('expanded');
@@ -109,7 +137,7 @@ describe('runtime contract: state semantic accessors (v0)', () => {
           a.set(true);
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -126,11 +154,25 @@ describe('runtime contract: state semantic accessors (v0)', () => {
     let b: any;
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'state-interaction-focus-visible-shared',
       setup(def) {
         a = def.state.fromInteraction('focusVisible');
         b = def.state.fromInteraction('focusVisible');
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -148,10 +190,24 @@ describe('runtime contract: state semantic accessors (v0)', () => {
     const root = createMockTarget();
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'state-interaction-hovered-wiring',
       setup(def) {
         hovered = def.state.fromInteraction('hovered');
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -169,13 +225,27 @@ describe('runtime contract: state semantic accessors (v0)', () => {
     const root = createMockTarget();
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'state-interaction-before-author-event',
       setup(def) {
         const hovered = def.state.fromInteraction('hovered');
         def.event.on('pointer.enter', () => {
           seenInAuthorCallback = hovered.get();
         });
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -192,12 +262,26 @@ describe('runtime contract: state semantic accessors (v0)', () => {
     const root = createMockTarget();
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'state-interaction-disabled-gate',
       setup(def) {
         disabled = def.state.fromInteraction('disabled');
         hovered = def.state.fromInteraction('hovered');
         pressed = def.state.fromInteraction('pressed');
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -229,10 +313,24 @@ describe('runtime contract: state semantic accessors (v0)', () => {
     const global = createMockTarget();
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'state-interaction-focus-visible-pointer-modality',
       setup(def) {
         focusVisible = def.state.fromInteraction('focusVisible');
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -259,11 +357,25 @@ describe('runtime contract: state semantic accessors (v0)', () => {
     });
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'state-interaction-as-hook-shared',
       setup(def) {
         asInteraction();
         outer = def.state.fromInteraction('hovered');
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 

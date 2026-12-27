@@ -8,6 +8,7 @@ it('delivers host completion inside the actual instance callback scope for State
   let setReady!: () => void;
   let readReady!: () => boolean;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'positioning-callback-consumer',
     setup(def) {
       const ready = def.state.bool('ready', false);

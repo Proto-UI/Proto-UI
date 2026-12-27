@@ -30,6 +30,7 @@ describe('BF-2: rule-meta direct preference subscription without legacy rule IR'
     const observed: unknown[] = [];
     let readCurrent: (() => unknown) | undefined;
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'bf2-direct-pref-sub',
       setup(def) {
         def.meta?.subscribe(['preference.reducedMotion'], () => {
@@ -39,7 +40,7 @@ describe('BF-2: rule-meta direct preference subscription without legacy rule IR'
           readCurrent = () => run.meta?.get('preference.reducedMotion');
           observed.push(readCurrent());
         });
-        return (r) => r.el('div');
+        return (r) => null;
       },
     };
 

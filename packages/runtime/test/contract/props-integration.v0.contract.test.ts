@@ -62,6 +62,7 @@ describe('runtime: props integration (v0)', () => {
     }> = [];
 
     const Proto = definePrototype<P>({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'rt-props-0100',
       setup: (def) => {
         def.props.define(specs);
@@ -102,7 +103,7 @@ describe('runtime: props integration (v0)', () => {
           });
         });
 
-        return (r) => r.el('div', {}, []);
+        return (r) => [];
       },
     });
 
@@ -162,6 +163,7 @@ describe('runtime: props integration (v0)', () => {
     }> = [];
 
     const Proto = definePrototype<P>({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'rt-props-0120',
       setup: (def) => {
         def.props.define(specs);
@@ -190,7 +192,7 @@ describe('runtime: props integration (v0)', () => {
           });
         });
 
-        return (r) => r.el('div', {}, []);
+        return (r) => [];
       },
     });
 
@@ -234,6 +236,7 @@ describe('runtime: props integration (v0)', () => {
     const seen: any[] = [];
 
     const Proto = definePrototype<P>({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'rt-props-0200',
       setup: (def) => {
         def.props.define(specs);
@@ -274,7 +277,7 @@ describe('runtime: props integration (v0)', () => {
           );
         });
 
-        return (r) => r.el('div', {}, []);
+        return (r) => [];
       },
     });
 
@@ -308,6 +311,7 @@ describe('runtime: props integration (v0)', () => {
     const order: string[] = [];
 
     const Proto = definePrototype<P>({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'rt-props-0300',
       setup: (def) => {
         def.props.define(specs);
@@ -322,7 +326,7 @@ describe('runtime: props integration (v0)', () => {
         def.props.watch(['a'], () => order.push('resKey-2'));
         def.props.watchAll(() => order.push('resAll-2'));
 
-        return (r) => r.el('div', {}, []);
+        return (r) => [];
       },
     });
 
@@ -356,11 +360,12 @@ describe('runtime: props integration (v0)', () => {
     let watched = 0;
 
     const Proto = definePrototype<P>({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'rt-props-0400',
       setup: (def) => {
         def.props.define(specs);
         def.props.watch(['a'], () => watched++);
-        return (r) => r.el('div', {}, []);
+        return (r) => [];
       },
     });
 

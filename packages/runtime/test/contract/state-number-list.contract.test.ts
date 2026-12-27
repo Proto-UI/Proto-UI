@@ -33,6 +33,7 @@ describe('draft number.list public runtime capability', () => {
     });
     let commits = 0;
     const proto: Prototype<{}> = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'state-number-list',
       setup(def) {
         retainedDef = def;
@@ -47,7 +48,7 @@ describe('draft number.list public runtime capability', () => {
         expect(() =>
           def.rule({ when: (w) => (w.state(borrowed) as any).eq(1), intent: () => {} })
         ).toThrow(/number.list/);
-        return (run) => run.el('div', borrowed.get().join(','));
+        return (run) => borrowed.get().join(',');
       },
     };
     const host: RuntimeHost<{}> = {

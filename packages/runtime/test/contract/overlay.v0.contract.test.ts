@@ -59,6 +59,20 @@ describe('runtime contract: overlay (v0)', () => {
     };
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-overlay-0050',
       setup(def) {
         overlay = asOverlay<PropsBaseType>();
@@ -76,7 +90,7 @@ describe('runtime contract: overlay (v0)', () => {
           overlay.registerAnchor(anchor);
           overlay.registerContent(content);
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -126,13 +140,27 @@ describe('runtime contract: overlay (v0)', () => {
     let b!: OverlayHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-overlay-0100',
       setup() {
         a = asOverlay<PropsBaseType>();
         a.configure({ placement: 'bottom', defaultOpen: true });
         b = asOverlay<PropsBaseType>();
         b.configure({ placement: 'top', closeOnOutsidePress: false });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -163,6 +191,20 @@ describe('runtime contract: overlay (v0)', () => {
     let thrown: unknown;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-overlay-0200',
       setup(def) {
         overlay = asOverlay<PropsBaseType>();
@@ -173,7 +215,7 @@ describe('runtime contract: overlay (v0)', () => {
             thrown = error;
           }
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -188,6 +230,20 @@ describe('runtime contract: overlay (v0)', () => {
     let overlay!: OverlayHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-overlay-0300',
       setup(def) {
         overlay = asOverlay<PropsBaseType>();
@@ -196,7 +252,7 @@ describe('runtime contract: overlay (v0)', () => {
           overlay.toggle('item.commit');
           overlay.openOverlay('controlled.sync');
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -215,13 +271,27 @@ describe('runtime contract: overlay (v0)', () => {
     const content = { id: 'content' };
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-overlay-0400',
       setup() {
         overlay = asOverlay<PropsBaseType>();
         overlay.registerTrigger(trigger);
         overlay.registerAnchor(anchor);
         overlay.registerContent(content);
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -241,6 +311,20 @@ describe('runtime contract: overlay (v0)', () => {
     const outsider = document.createElement('button');
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-overlay-0500',
       setup(def) {
         overlay = asOverlay<PropsBaseType>();
@@ -248,7 +332,7 @@ describe('runtime contract: overlay (v0)', () => {
         def.lifecycle.onMounted(() => {
           overlay.registerTrigger(document.createElement('button'));
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -280,11 +364,25 @@ describe('runtime contract: overlay (v0)', () => {
     const globalTarget = new EventTarget();
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-overlay-0550',
       setup() {
         const overlay = asOverlay<PropsBaseType>();
         overlay.configure({ closeOnEscape: true, defaultOpen: true });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -306,10 +404,24 @@ describe('runtime contract: overlay (v0)', () => {
     let overlay!: OverlayHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-overlay-0600',
       setup() {
         overlay = asOverlay<PropsBaseType>();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -327,11 +439,25 @@ describe('runtime contract: overlay (v0)', () => {
     let overlay!: OverlayHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-overlay-0700',
       setup() {
         overlay = asOverlay<PropsBaseType>();
         overlay.keepMounted();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -368,6 +494,20 @@ describe('runtime contract: overlay (v0)', () => {
     const mounted: HTMLElement[] = [];
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-overlay-0800',
       setup() {
         overlay = asOverlay<PropsBaseType>();
@@ -377,7 +517,7 @@ describe('runtime contract: overlay (v0)', () => {
           leave: () => setPresent(false),
           present: presentHandle,
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 

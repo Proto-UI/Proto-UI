@@ -26,6 +26,7 @@ describe('real native observation registration and later State delivery', () => 
     const trace: string[] = [];
     let readSelected = () => false;
     const prototype = definePrototype<Props>({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'native-observation-props',
       setup(def) {
         def.props.define({ enabled: { type: 'boolean' } });
@@ -42,7 +43,7 @@ describe('real native observation registration and later State delivery', () => 
         });
         trace.push('after');
         expect(selected.get()).toBe(false);
-        return (r) => r.el('div', selected.get() ? 'selected' : 'idle');
+        return (r) => (selected.get() ? 'selected' : 'idle');
       },
     });
     const session = createRuntimeSession(prototype, host(prototype.name));
@@ -68,6 +69,7 @@ describe('real native observation registration and later State delivery', () => 
     const trace: string[] = [];
     let readSelected = () => false;
     const prototype = definePrototype<Props>({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'native-observation-context',
       setup(def) {
         def.props.define({ enabled: { type: 'boolean' } });
@@ -86,7 +88,7 @@ describe('real native observation registration and later State delivery', () => 
         def.props.watch(['enabled'], (run, next) =>
           run.context.update(key, { enabled: next.enabled })
         );
-        return (r) => r.el('div', selected.get() ? 'selected' : 'idle');
+        return (r) => (selected.get() ? 'selected' : 'idle');
       },
     });
     const ownerHost = host(prototype.name);
@@ -128,6 +130,7 @@ describe('real native observation registration and later State delivery', () => 
     const counts: number[] = [];
     let readCount = () => 0;
     const rootPrototype = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'native-observation-anatomy-root',
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
@@ -142,14 +145,15 @@ describe('real native observation registration and later State delivery', () => 
           trace.push('callback');
         });
         trace.push('after');
-        return (r) => r.el('div', String(count.get()));
+        return (r) => String(count.get());
       },
     });
     const itemPrototype = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'native-observation-anatomy-item',
       setup(def) {
         def.anatomy.claim(family, { role: 'item' });
-        return (r) => r.el('div', 'item');
+        return (r) => 'item';
       },
     });
     const anatomyHost = (
