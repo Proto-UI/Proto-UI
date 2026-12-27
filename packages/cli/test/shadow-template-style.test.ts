@@ -331,7 +331,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
         definition.feedback.style.to(target).use(tw('p-[10%]'));
         return target;
       }
-      definePrototype({ name: 'conditional-helper', setup(def) {
+      definePrototype({ name: 'conditional-helper', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         if (enabled) {
           const decoration = declarePaint(def);
           return r => r.decoration(decoration);
@@ -369,7 +369,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
         return target;
       }
       function outer(definition) { return inner(definition); }
-      definePrototype({ name: 'nested-decoration-helpers', setup(def) {
+      definePrototype({ name: 'nested-decoration-helpers', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = outer(def);
         return r => r.decoration(target);
       }});
@@ -386,7 +386,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
         import { definePrototype } from '@proto.ui/core';
         import { add as prepare } from './paint';
         const delegate = definition => prepare(definition);
-        definePrototype({ name: 'function-valued-decoration-helper', setup(def) {
+        definePrototype({ name: 'function-valued-decoration-helper', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
           const target = delegate(def);
           return r => r.decoration(target);
         }});
@@ -412,7 +412,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
       `
         import { definePrototype } from '@proto.ui/core';
         import add from './paint';
-        definePrototype({ name: 'default-decoration-helper', setup(def) {
+        definePrototype({ name: 'default-decoration-helper', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
           const target = add(def);
           return r => r.decoration(target);
         }});
@@ -494,7 +494,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('classifies a method-shorthand Rule intent as targeted paint', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'method-intent-decoration', setup(def) {
+      definePrototype({ name: 'method-intent-decoration', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         const active = def.state.bool('active', true);
         def.rule({
@@ -598,7 +598,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('follows inline spread arrays into the targeted rest argument', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'spread-decoration', setup(def) {
+      definePrototype({ name: 'spread-decoration', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         const compact = tw('p-2');
         def.feedback.style.to(target).use(...[...[tw('p-[10%]')], compact]);
