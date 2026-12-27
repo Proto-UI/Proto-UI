@@ -453,7 +453,7 @@ describe.sequential('native membership proof retains authored intrinsic identity
         file,
         `import { definePrototype, tw } from '@proto.ui/core';
         import { SHADCN_STYLE_IDS as IDS } from ${JSON.stringify(specifier)};
-        export default definePrototype({ name: 'actual-membership-scope', setup(def) {
+        export default definePrototype({ name: 'actual-membership-scope', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
           const selected = def.state.enum('profile', 'vega', { options: [...IDS] });
           def.expose.state('profile', selected);
           IDS.includes('vega');
@@ -716,7 +716,7 @@ describe.sequential('literal row snapshots retain their shared-array read origin
             }
           }`,
         'safe.proto.ts': `import { definePrototype } from '@proto.ui/core'; import { paint } from './visual';
-          export default definePrototype({ name: 'safe-rows', setup(def) { paint(def, 'bg-primary'); } });`,
+          export default definePrototype({ name: 'safe-rows', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) { paint(def, 'bg-primary'); } });`,
         'unsafe.proto.ts': `import { definePrototype } from '@proto.ui/core'; import { paint } from './visual';
           import { mutateRows } from './mutator';
           export default definePrototype({ name: 'unsafe-rows', setup(def) { mutateRows(); paint(def, 'bg-muted'); } });`,
