@@ -8,9 +8,12 @@ import type {
   AlertDialogDescriptionProps,
   AlertDialogTitleExposes,
   AlertDialogTitleProps,
+  AlertDialogTriggerExposes,
+  AlertDialogTriggerProps,
 } from '@proto.ui/prototypes-base/alert-dialog';
 import alertDialogHeaderProto from './header.proto';
 import alertDialogFooterProto from './footer.proto';
+import alertDialogTriggerProto from './trigger.proto';
 import alertDialogActionProto from './action.proto';
 import alertDialogCancelProto from './cancel.proto';
 import alertDialogTitleProto from './title.proto';
@@ -23,7 +26,8 @@ import type {
 } from './types';
 
 export { default as alertDialogRoot } from './root.proto';
-export { default as alertDialogTrigger } from './trigger.proto';
+export const alertDialogTrigger: Prototype<AlertDialogTriggerProps, AlertDialogTriggerExposes> =
+  alertDialogTriggerProto as Prototype<AlertDialogTriggerProps, AlertDialogTriggerExposes>;
 export { default as alertDialogContent } from './content.proto';
 export const alertDialogHeader: Prototype<
   BrutalistAlertDialogHeaderProps,

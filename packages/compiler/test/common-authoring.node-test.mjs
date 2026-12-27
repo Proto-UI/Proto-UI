@@ -678,6 +678,13 @@ test(
     });
     assert.equal(measured.producer.status, 'produced');
     assert.equal(measured.targets.react.outputSha256, digest(toggle.generated.contents));
+    const dart = readFileSync(
+      new URL(
+        './golden/baseline/snapshots/source/examples/controlled-toggle.ControlledToggle/flutter.dart.golden',
+        import.meta.url
+      )
+    );
+    assert.equal(measured.targets.flutter.outputSha256, digest(dart));
     assert.equal(measured.targets.react.independentTraceVerified, false);
     await t.test('reports unsupported lexical task captures before changing their meaning', () => {
       const capture = `

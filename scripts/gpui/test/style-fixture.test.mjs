@@ -77,20 +77,21 @@ test('authored Toast styles are declarations rather than selector-only markers',
   const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'));
   for (const token of [
     'duration-300',
-    'ease-out',
+    'duration-350',
+    'ease-[cubic-bezier(0.22,1,0.36,1)]',
     'leading-[1.4]',
-    'opacity-95',
+    'text-muted-foreground',
     'pointer-events-auto',
     'shadow-[0_4px_12px_rgb(0_0_0/10%)]',
-    'order-[var(--pui-stack-index)]',
     'z-0',
     'pointer-events-none',
     'order-[var(--pui-stack-index)]',
     'z-[calc(1000_-_var(--pui-stack-index))]',
-    'w-[max(50%,calc(100%_-_var(--pui-stack-index)*18px))]',
-    'top-[calc(var(--pui-stack-index)*14px)]',
-    'bottom-[calc(var(--pui-stack-index)*14px)]',
-    'transition-[width,top,bottom,opacity]',
+    'scale-[calc(1_-_var(--pui-stack-index)*0.05)]',
+    'opacity-[calc(1_-_var(--pui-stack-index)*0.08)]',
+    'translate-y-[calc(var(--pui-stack-index)*-14px)]',
+    'translate-y-[calc(var(--pui-stack-index)*14px)]',
+    'transition-[transform,opacity,height,visibility]',
   ]) {
     assert.ok(fixture.tokens[token], `${token} must retain its compiled declarations`);
     assert.ok(fixture.order.includes(token), `${token} must retain cascade order`);
@@ -103,6 +104,12 @@ test('authored Toast styles are declarations rather than selector-only markers',
   });
   assert.deepEqual(fixture.tokens['z-[calc(1000_-_var(--pui-stack-index))]'], {
     'z-index': 'calc(1000 - var(--pui-stack-index))',
+  });
+  assert.deepEqual(fixture.tokens['opacity-[calc(1_-_var(--pui-stack-index)*0.08)]'], {
+    opacity: 'calc(1 - var(--pui-stack-index)*0.08)',
+  });
+  assert.deepEqual(fixture.tokens['text-muted-foreground'], {
+    color: 'var(--pui-muted-foreground)',
   });
   // The native vocabulary treats every noDeclarations entry as intentionally
   // ignorable. A fresh snapshot must not conceal an unimplemented utility.

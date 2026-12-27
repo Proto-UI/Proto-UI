@@ -108,6 +108,8 @@ export function bindContextProvide(
 
 export function createAnatomyHost(state: WcHostState): NonNullable<LocalHost['anatomy']> {
   return {
+    // A synchronous DOM move keeps state and bindings, but ends the source connection.
+    connectionEpoch: state.epoch,
     family(table, channel, imported) {
       const handle = state.declare.family(table, channel, imported);
       anatomyDomainTypes.set(handle, () => partDomain(state.imports, table));
