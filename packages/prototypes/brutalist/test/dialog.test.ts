@@ -412,6 +412,7 @@ describe('prototypes/brutalist: dialog', () => {
       definePrototype({
         ...buttonPrototype,
         name: 'brutalist-composed-dialog-close-button',
+        rootSurface: buttonPrototype.rootSurface,
         setup(def) {
           const { disabled } = setupBrutalistButton(def);
           setupDialogCloseCommand(def, disabled);

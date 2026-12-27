@@ -9,12 +9,40 @@ import bootstrap from '../../duostrap/src/button';
 
 const hook = definePrototype({
   name: 'test-button-selection-hook',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup() {
     asButton();
   },
 });
 const selectable = definePrototype({
   name: 'test-button-selection-restored',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     asButton();
     def.feedback.style.use(tw('select-text'));

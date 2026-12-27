@@ -26,6 +26,20 @@ const registrations: (OverlayTargetAlignmentBinding | null)[] = [];
 let applied = 0;
 const owner = definePrototype<SelectContentProps>({
   name: 'select-alignment-request-test-owner',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     let currentRun!: RunHandle<SelectContentProps>;
     def.props.define({

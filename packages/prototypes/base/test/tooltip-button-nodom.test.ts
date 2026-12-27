@@ -202,6 +202,20 @@ function createNativeTree() {
 
 const TooltipButton = definePrototype<ButtonProps, ButtonExposes>({
   name: 'nodom-tooltip-button',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup() {
     asButton();
     useTooltipTrigger();
@@ -210,6 +224,20 @@ const TooltipButton = definePrototype<ButtonProps, ButtonExposes>({
 
 const DisabledTooltipButton = definePrototype<ButtonProps, ButtonExposes>({
   name: 'nodom-tooltip-disabled-button',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     asButton();
     def.props.setDefaults({ disabled: true });

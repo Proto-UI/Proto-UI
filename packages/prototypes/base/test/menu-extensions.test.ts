@@ -610,30 +610,35 @@ describe('Base Context Menu extensions (Grouping, CheckboxItem, RadioGroup/Radio
     vi.useFakeTimers();
     const customDropdownCb = definePrototype({
       name: 'test-hook-dropdown-cb',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asDropdownCheckboxItem();
       },
     });
     const customMenubarGroup = definePrototype({
       name: 'test-hook-menubar-group',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asMenubarGroup();
       },
     });
     const customContextSub = definePrototype({
       name: 'test-hook-context-sub',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asContextMenuSub();
       },
     });
     const customContextSubTrigger = definePrototype({
       name: 'test-hook-context-sub-trigger',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asContextMenuSubTrigger();
       },
     });
     const customContextSubContent = definePrototype({
       name: 'test-hook-context-sub-content',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asContextMenuSubContent();
       },

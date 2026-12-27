@@ -6,6 +6,7 @@ import { fieldRoot, asFieldSelectTrigger } from '../src/field';
 const events: string[] = [];
 const probe = definePrototype({
   name: 'test-select-field-report-order',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup() {
     const h = asFieldSelectTrigger();
     const b = h.getAsHookHandle!('as-optional-field-control')!;

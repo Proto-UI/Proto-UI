@@ -15,6 +15,7 @@ AdaptToWebComponent(messageScrollerRoot, { registerAs: 'capture-message-scroller
 AdaptToWebComponent(
   definePrototype({
     name: 'capture-message-scroller-viewport',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       const capture = asMessageScrollerViewport();
       captures.viewport = capture;
@@ -34,6 +35,7 @@ AdaptToWebComponent(
 AdaptToWebComponent(
   definePrototype({
     name: 'capture-message-scroller-jump',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       const capture = asMessageScrollerJump();
       captures.jump = capture;

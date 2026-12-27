@@ -189,6 +189,20 @@ describe('prototypes/base: image', () => {
   it('can consume the same protocol through asImageRoot without anatomy materialization', () => {
     const Authored: Prototype<ImageRootProps> = definePrototype({
       name: 'x-authored-image-root',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'img' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       modules: asImageRoot.modules,
       setup() {
         asImageRoot();

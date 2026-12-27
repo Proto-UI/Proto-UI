@@ -13,6 +13,7 @@ let requests = 0;
 // or claiming physical scrolling. The real Jump and Button prototypes run unchanged.
 const viewportProbe = definePrototype({
   name: 'collection-guard-viewport-probe',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     def.anatomy.claim(MESSAGE_SCROLLER_FAMILY, { role: 'viewport' });
     def.expose.method('jumpToEnd', () => {
