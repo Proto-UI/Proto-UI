@@ -101,7 +101,7 @@ function caseSpecs() {
         ? `import { definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
-  name: 'small-model-${index}',
+  rootSurface: {resolution:{kind:'declared',tag:'span'},layout:{kind:'explicit',targets:{}}}, name: 'small-model-${index}',
   setup(def) {
     const props = def.props.define({
       initial: { type: 'number', default: ${initial} },
@@ -115,14 +115,14 @@ export default definePrototype({
     def.expose.state('count', count);
     def.expose.state('label', label);
     def.expose.action('advance', advance);
-    return view => view.el('span', {}, [view.get(label)]);
+    return view => view.get(label);
   },
 });
 `
         : `import { definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
-  name: 'small-model-${index}',
+  rootSurface: {resolution:{kind:'declared',tag:'button'},layout:{kind:'explicit',targets:{}}}, name: 'small-model-${index}',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => ${initial} });
     const advance = def.action('advance', run => {
@@ -131,7 +131,7 @@ export default definePrototype({
     def.expose.state('count', count);
     def.expose.action('advance', advance);
     def.event.on('press.commit', advance);
-    return view => view.el('button', {}, [(${predicate}) ? '${high}' : '${low}']);
+    return view => (${predicate}) ? '${high}' : '${low}';
   },
 });
 `;

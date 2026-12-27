@@ -14,7 +14,7 @@ const file = fileURLToPath(new URL('feedback.proto.ts.txt', project));
 function panel(body, drawn = `'content'`, publicName = 'Panel') {
   const source = `import { createContextKey, definePrototype, type AxisSample, type DismissReason, type PresenceSample } from '@proto.ui/core/authoring';
     const Lent = createContextKey<number>('Lent');
-    export const Panel = definePrototype({ name: 'panel', setup(def) {
+    export const Panel = definePrototype({ rootSurface: {resolution:{kind:'materialized'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'panel', setup(def) {
       const log = def.expose.event<string>('logged');
       const flag = def.state.define<boolean>('flag', { initialize: () => false });
       const count = def.state.define<number>('count', { initialize: () => 40 });
@@ -25,15 +25,15 @@ function panel(body, drawn = `'content'`, publicName = 'Panel') {
       const spare = def.state.define<number>('spare', { initialize: () => 0 });
       def.expose.action('unrelated', def.action('unrelated', run => run.set(spare, 1)));
       def.expose.action('step', def.action('step', run => run.set(count, 41)));
-      return view => view.el('div', {}, [${drawn}]);
+      return view => [${drawn}];
     } });
-    export const Lender = definePrototype({ name: 'lender', setup(def) {
+    export const Lender = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'lender', setup(def) {
       const given = def.state.define<number>('given', { initialize: () => 0 });
       def.context.provide(Lent, run => run.get(given));
       def.expose.action('step', def.action('step', run => run.set(given, 1)));
       return view => view.el('section', {}, [view.slot()]);
     } });
-    export default definePrototype({ name: 'pair', setup() {
+    export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'pair', setup() {
       return view => view.el('div', {}, [
         view.child(Lender, { key: 'lender', props: {} }),
         view.child(Panel, { key: 'panel', props: {} }),

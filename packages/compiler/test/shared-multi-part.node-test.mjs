@@ -40,6 +40,7 @@ import { definePrototype } from '@proto.ui/core/authoring';
 import { THEME_LABEL } from './keys';
 
 export default definePrototype({
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}},
   name: ${JSON.stringify(name)},
   setup(def) {
     const props = def.props.define(${propsBlock});
@@ -72,7 +73,7 @@ import { definePrototype } from '@proto.ui/core/authoring';
 import { THEME_LABEL } from './keys';
 
 export default definePrototype({
-  name: 'mp-provider',
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'mp-provider',
   setup(def) {
     const props = def.props.define({ mode: { type: 'string', default: 'dark' } });
     def.context.provide(THEME_LABEL, (read) => read.get(props.mode));

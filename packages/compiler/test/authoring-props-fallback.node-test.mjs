@@ -111,7 +111,7 @@ const FALLBACK_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
 
   export default definePrototype({
-    name: 'fallback-subject',
+    rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'fallback-subject',
     setup(def) {
       const props = def.props.define({
         size: {
@@ -176,7 +176,7 @@ const STRICT_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
 
   export default definePrototype({
-    name: 'strict-subject',
+    rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'strict-subject',
     setup(def) {
       const props = def.props.define({
         size: {
@@ -200,7 +200,7 @@ const MIXED_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
 
   export default definePrototype({
-    name: 'mixed-subject',
+    rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'mixed-subject',
     setup(def) {
       const props = def.props.define({
         size: {
@@ -225,7 +225,7 @@ const CONSTRAINED_FALLBACK_SOURCE = `
   import { definePrototype } from '@proto.ui/core/authoring';
 
   export default definePrototype({
-    name: 'constrained-fallback',
+    rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'constrained-fallback',
     setup(def) {
       const props = def.props.define({
         level: {
@@ -473,7 +473,7 @@ test('Producer accepts empty:fallback with valid default and rejects missing def
       `
       import { definePrototype } from '@proto.ui/core/authoring';
       export default definePrototype({
-        name: 'fallback-negative',
+        rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'fallback-negative',
         setup(def) {
           ${body}
           return (r) => r.el('div');
@@ -550,7 +550,7 @@ test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, an
   // Mixed component: fallback prop recovers, strict prop still throws HostValueError
   assert.equal(
     renderToStaticMarkup(React.createElement(MixedSubject, { size: 'invalid', strictFlag: true })),
-    '<span>base</span>'
+    '<div data-pui-root-layout="contents"><span>base</span></div>'
   );
   for (const badStrict of ['nope', null, undefined]) {
     assert.throws(
@@ -566,6 +566,7 @@ test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, an
   const { createReactAdapter } = await loadAdapters();
   const { createRoot } = require('react-dom/client');
   const badProto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'bad-runtime-fallback',
     setup(def) {
       def.props.define({
@@ -591,6 +592,7 @@ test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, an
 
   // Adapter runtime still rejects invalid / null / own-property undefined on strict 0.4 props
   const strictProto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'adapter-strict-subject',
     setup(def) {
       const props = def.props.define({
@@ -624,7 +626,7 @@ test('An optional prop reads host undefined as omitted and still rejects null an
   const sourceFor = (sizeField, sizeRead) => `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'optional-subject',
+      rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'optional-subject',
       setup(def) {
         const props = def.props.define({
           open: { type: 'boolean', optional: true },
@@ -740,7 +742,7 @@ test('An optional prop with empty:fallback keeps its last accepted value until t
   const source = `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'recovering-subject',
+      rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'recovering-subject',
       setup(def) {
         const props = def.props.define({
           open: { type: 'boolean', optional: true, controlMode: 'dynamic', empty: 'fallback' },
@@ -883,6 +885,7 @@ test('An optional prop with empty:fallback keeps its last accepted value until t
 
   const declare = (extra) =>
     coreAuthoring.definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'fixed-recovering',
       setup(def) {
         const props = def.props.define({
@@ -902,6 +905,7 @@ test('bindAuthoring delegates mount-time InputRejection to onInputRejection with
   const { createRoot } = require('react-dom/client');
 
   const strictProto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'adapter-mount-rejection-subject',
     setup(def) {
       const props = def.props.define({
@@ -986,6 +990,7 @@ test('bindAuthoring mount fallback selects defaults and omitted Presence through
   const observedCounts = [];
   const createdReads = [];
   const proto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'adapter-mount-fallback-defaults-presence',
     setup(def) {
       const props = def.props.define({
@@ -1118,6 +1123,7 @@ test('bindAuthoring unrecoverable no-default mount fails strictly without false 
   const stateInitReads = [];
   const createdReads = [];
   const proto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'adapter-unrecoverable-no-default-boolean',
     setup(def) {
       const props = def.props.define({
@@ -1176,6 +1182,7 @@ test('bindAuthoring unrecoverable no-default mount fails strictly without false 
   }
 
   const numProto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'adapter-unrecoverable-no-default-constrained-number',
     setup(def) {
       const props = def.props.define({
@@ -1224,6 +1231,7 @@ test('bindAuthoring fixed-instance optional invalid mount never locks omitted mo
   const { createRoot } = require('react-dom/client');
 
   const proto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'adapter-fixed-instance-optional-mount',
     setup(def) {
       const props = def.props.define({
@@ -1333,6 +1341,7 @@ test('@proto.ui/core/authoring Adapter bridge (React Adapter + Web Component Ada
   const { createRoot } = require('react-dom/client');
 
   const proto = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'adapter-fallback-subject',
     setup(def) {
       const props = def.props.define({
@@ -1449,7 +1458,7 @@ test('Vue 2 releases an omitted prop before parent updated and KeepAlive activat
   const source = `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'fallback-button',
+      rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'fallback-button',
       setup(def) {
         const props = def.props.define({
           disabled: { type: 'boolean', default: false, empty: 'fallback' },
@@ -1469,7 +1478,7 @@ test('Vue 2 releases an omitted prop before parent updated and KeepAlive activat
           if (!run.get(disabled)) run.set(clicks, run.get(clicks) + 1);
         }));
         def.expose.state('clicks', clicks);
-        return (r) => r.el('div', {}, ['Save']);
+        return () => 'Save';
       },
     });
   `;
@@ -1536,7 +1545,7 @@ test('render-only fallback distinguishes explicit undefined from omission withou
   const ir = produce(
     `
     import { definePrototype } from "@proto.ui/core/authoring";
-    export default definePrototype({ name: "fallback-leaf", setup(def) {
+    export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: "fallback-leaf", setup(def) {
       const props = def.props.define({
         textSize: { type: "enum", options: ["sm", "lg"], default: "sm", empty: "fallback" },
       });

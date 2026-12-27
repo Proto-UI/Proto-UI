@@ -27,7 +27,7 @@ const waitEpoch = declareExtern<[id: string], string>({
 });
 
 export default definePrototype({
-  name: 'epoch-probe',
+  rootSurface: {resolution:{kind:'declared',tag:'button'},layout:{kind:'explicit',targets:{}}}, name: 'epoch-probe',
   setup(def) {
     const label = def.state.define<string>('label', { initialize: () => 'idle' });
     const entry = def.expose.event<string>('entry');
@@ -43,7 +43,7 @@ export default definePrototype({
     def.lifecycle.onUnmounted(unmounted);
     def.event.on('press.commit', startTask);
     def.expose.state('label', label);
-    return view => view.el('button', {}, [view.get(label)]);
+    return view => view.get(label);
   },
 });
 `;

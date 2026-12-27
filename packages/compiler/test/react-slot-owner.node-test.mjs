@@ -39,6 +39,7 @@ async function openReactCode(t, generated, name, clientSource) {
     await symlink(target, destination, 'dir');
   };
   await link('@proto.ui/compiler', compiler);
+  await link('@proto.ui/module-feedback', path.resolve(compiler, '../modules/feedback'));
   for (const module of ['react', 'react-dom', '@types/react', '@types/react-dom'])
     await link(module, path.dirname(require.resolve(`${module}/package.json`)));
   await writeFile(path.join(directory, `${name}.tsx`), generated);
@@ -89,7 +90,7 @@ const slotOwnerSource = `
 
   function increment(value: number): number { return value + 1; }
 
-  export default definePrototype({ name: 'slot-owner', setup(def) {
+  export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'slot-owner', setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });
     const bump = def.action('bump', run => { run.set(count, increment(run.get(count))); });
     def.context.provide(COUNT, read => read.get(count));
@@ -151,14 +152,15 @@ test('owned slot-root React modules retain the slot identity and owner lifetime'
   const generated = emitReact(component);
   assert.match(generated, /useRetainedHandle/);
   assert.match(generated, /props\.children/);
-  assert.match(generated, /createElement\(Fragment, null, createElement\(COUNT\.Provider/);
+  assert.match(generated, /createElement\(COUNT\.Provider/);
+  assert.match(generated, /data-pui-root-layout/);
   assert.doesNotMatch(generated, /FieldStore/);
 
   const { page, errors } = await openReactCode(t, generated, 'SlotOwner', clientSource);
   await page.waitForFunction(() => window.slotTrace !== undefined);
   await page.evaluate(() => window.slotTrace.mount('stable'));
   await page.waitForFunction(() => window.slotTrace.mounts() === 1);
-  assert.equal(await page.locator('#app > output').innerText(), '0');
+  assert.equal(await page.locator('#app > [data-pui-root-layout] output').innerText(), '0');
 
   await page.evaluate(() => window.slotTrace.bump());
   await page.waitForFunction(() => document.querySelector('output')?.textContent === '1');

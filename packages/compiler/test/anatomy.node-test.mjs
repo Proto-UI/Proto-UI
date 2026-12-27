@@ -54,7 +54,7 @@ test('family identity follows each allocation, including repeated calls of the s
   function fresh(role = 'member') { return createAnatomyFamily('same', { roles: {root:{},[role]:{}} }); }
   function make(family = fresh()) { return family; }
   const first = make(); const second = make(); const alias = first;
-  export default definePrototype({name:'foreign',setup(def){
+  export default definePrototype({rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'foreign',setup(def){
     def.anatomy.claim(alias,{role:'root'}); def.anatomy.claim(second,{role:'member'});
     return view=>view.el('div');
   }});`;
@@ -80,7 +80,12 @@ test('family identity follows each allocation, including repeated calls of the s
   );
   const data = ir.types[Number(fn.params[0].type.slice(5))];
   assert.deepEqual([data.kind, data.family, data.role], ['parts', ir.families[0].id, 'choice']);
-  assert.ok(choice(ir).view.tabIndex);
+  assert.equal(choice(ir).rootSurface.resolution.tag, 'button');
+  assert.ok(
+    choice(ir)
+      .capabilities.find((c) => c.kind === 'focus')
+      ?.inputs.some((input) => input.name === 'navParticipation')
+  );
   for (const op of ['partsOf', 'at', 'get', 'where', 'indexOfState', 'length', 'call', 'focusSelf'])
     assert.ok(edge(group(ir), op), op);
   const ios = edge(choice(ir), 'indexOfSelf');
@@ -96,7 +101,7 @@ test('a top-level helper creating a family inside setup() cannot be hoisted to m
   }
   ${callInSetup ? '' : 'const family = makeFamily();'}
   export default definePrototype({
-    name: 'dyn-root',
+    rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'dyn-root',
     setup(def) {
       def.anatomy.claim(${callInSetup ? 'makeFamily()' : 'family'}, { role: 'root' });
       return (view) => view.el('div');
@@ -116,7 +121,7 @@ test('a top-level helper creating a family inside setup() cannot be hoisted to m
 
 test('unknown roles, wrong public members, duplicate claims, scope and cancellation report the authored line', () => {
   const prefix =
-    "import {createAnatomyFamily,definePrototype} from '@proto.ui/core/authoring';\nconst make = () => createAnatomyFamily('duplicate',{roles:{root:{},member:{}}});\nconst family = make(); const other = make();\nexport default definePrototype({name:'test',setup(def){\n";
+    "import {createAnatomyFamily,definePrototype} from '@proto.ui/core/authoring';\nconst make = () => createAnatomyFamily('duplicate',{roles:{root:{},member:{}}});\nconst family = make(); const other = make();\nexport default definePrototype({rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'test',setup(def){\n";
   const end = "\nreturn view=>view.el('div'); }});";
   for (const [text, expectedLine] of [
     [prefix + "def.anatomy.claim(family,{role:'wrong'});" + end, "role:'wrong'"],
@@ -387,7 +392,7 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
     const OTHER = createAnatomyFamily('Other', { roles: { root: {} } });
     const ROWS = createAnatomyFamily('Rows', { roles: { root: {}, row: {
       states: { label: 'string' }, actions: { pick: [] }, focusSelf: true } } });
-    export default definePrototype({ name: 'probe', setup(def) {
+    export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'probe', setup(def) {
       def.anatomy.claim(ROWS, { role: 'root' });
       const seen = def.state.define<number>('seen', { initialize: () => 0 });
       const same = def.state.define<boolean>('same', { initialize: () => false });

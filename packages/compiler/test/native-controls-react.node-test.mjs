@@ -31,7 +31,7 @@ const lifecyclePickerSource = `import {
   type FileSelectionFacts,
 } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'lifecycle-picker',
+  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{}}}, name: 'lifecycle-picker',
   setup(def) {
     const props = def.props.define({
       accept: { type: 'string', default: '' },
@@ -51,7 +51,7 @@ export default definePrototype({
       onSelection: observe,
     });
     def.expose.method('resetSelection', picker.reset);
-    return (view) => view.nativeControl();
+    return () => null;
   },
 });`;
 
@@ -60,7 +60,7 @@ const singleEditorSource = `import {
   type TextEditFacts,
 } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'single-editor',
+  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{}}}, name: 'single-editor',
   setup(def) {
     const props = def.props.define({
       value: { type: 'string', optional: true, controlMode: 'dynamic' },
@@ -92,7 +92,7 @@ export default definePrototype({
       name,
       onEdit: publish,
     });
-    return (renderer) => renderer.nativeControl();
+    return () => null;
   },
 });`;
 
@@ -101,7 +101,7 @@ const multiEditorSource = `import {
   type TextEditFacts,
 } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'multi-editor',
+  rootSurface: {resolution:{kind:'declared',tag:'textarea'},layout:{kind:'explicit',targets:{}}}, name: 'multi-editor',
   setup(def) {
     const props = def.props.define({
       value: { type: 'string', optional: true, controlMode: 'dynamic' },
@@ -123,17 +123,17 @@ export default definePrototype({
       placeholder: props.placeholder,
       onEdit: publish,
     });
-    return (renderer) => renderer.nativeControl();
+    return () => null;
   },
 });`;
 
 const reservedRefPickerSource = `import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'reserved-ref-picker',
+  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{}}}, name: 'reserved-ref-picker',
   setup(def) {
     def.props.define({ ref: { type: 'string', default: 'bad' } });
     def.native.filePicker({});
-    return (view) => view.nativeControl();
+    return () => null;
   },
 });`;
 

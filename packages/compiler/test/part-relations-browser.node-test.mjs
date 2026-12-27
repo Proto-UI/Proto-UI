@@ -49,16 +49,16 @@ const component = createParts([], {
     .map(
       ([name, facts]) => `
   export const ${name} = definePrototype({
-    name: 'moved-${name}',
+    rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'moved-${name}',
     setup(def) {
       ${facts}
-      return (r) => r.el('div', {}, [r.slot()]);
+      return r => r.slot();
     },
   });`
     )
     .join('')}
   export default definePrototype({
-    name: 'moved-shell',
+    rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'moved-shell',
     setup: () => (r) => r.el('div', {}, [
       r.child(Root, { key: 'root', props: {} }),
       r.child(First, { key: 'first', props: {} }),

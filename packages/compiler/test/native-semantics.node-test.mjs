@@ -95,7 +95,7 @@ test('GPUI keeps ordinary setup lowercase and substring operations distinct from
     sourceOverrides: {
       [fileName]: `
       import { definePrototype, text } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'case-label', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'case-label', setup(def) {
         const label: string = ${JSON.stringify(input)}.toLowerCase();
         const value = def.derive('value', (): string => label);
         const matches = def.derive('matches', (read): boolean => text.contains(read.get(value), 'é'));

@@ -105,7 +105,7 @@ export const PICKER_FAMILY = createAnatomyFamily('test-picker', {
   },
 });
 export const Picker = definePrototype({
-  name: 'picker',
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'picker',
   setup(def) {
     def.anatomy.claim(PICKER_FAMILY, { role: 'root' });
     const order = def.expose.event<string>('order');
@@ -136,7 +136,7 @@ export const Picker = definePrototype({
   },
 });
 export const Item = definePrototype({
-  name: 'item',
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'item',
   setup(def) {
     def.anatomy.claim(PICKER_FAMILY, { role: 'item' });
     const props = def.props.define({
@@ -385,7 +385,7 @@ const family = (roles, name = 'fam') =>
 const ITEM = "{ root: {}, item: { states: { open: 'boolean' }, actions: { mark: ['number'] } } }";
 const part = (body, declarations = family(ITEM)) => `${AUTHORING}
 ${declarations}
-export const Probe = definePrototype({ name: 'probe', setup(def) { ${body}
+export const Probe = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'probe', setup(def) { ${body}
   return (view) => view.el('div', {}, [view.slot()]);
 } });`;
 const claim = (role, name = 'FAM') => `def.anatomy.claim(${name}, { role: '${role}' });`;
@@ -481,7 +481,7 @@ test('names that Dart would hide still work across libraries in the SDK', (t) =>
 ${family("{ root: {}, '2nd-item': { states: { off: 'boolean' }, actions: { mark: ['number'] } } }", '3d-tabs')}
 export const LEAF_FAMILY = createAnatomyFamily('leaf-of-a-family', { roles: { root: {}, leaf: { states: { shared: 'string' } } } });
 export const _3D = createContextKey<{ readonly on: boolean }>('d');
-export const Probe = definePrototype({ name: 'probe', setup(def) {
+export const Probe = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'probe', setup(def) {
   ${claim('root')} ${claim('leaf', 'LEAF_FAMILY')}
   def.context.provide(_3D, () => ({ on: true }));
   const a = asAccessible();
@@ -500,7 +500,7 @@ export const Probe = definePrototype({ name: 'probe', setup(def) {
     run.anatomy.order.partsOf(FAM, '2nd-item').where('off', false).at(0).call('mark', 1); }));
   return (view) => view.el('div', {}, [view.slot()]);
 } });
-export const Listener = definePrototype({ name: 'listener', setup(def) {
+export const Listener = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'listener', setup(def) {
   ${claim('root')}
   const seen = def.expose.event<number>('seen');
   const wait = def.state.define<number>('wait', { initialize: () => 300 });
@@ -511,25 +511,25 @@ export const Listener = definePrototype({ name: 'listener', setup(def) {
   return (view) => view.el('div', {}, [view.slot()]);
 } });
 // A part call is the only effect of these.
-export const PressCaller = definePrototype({ name: 'press-caller', setup(def) {
+export const PressCaller = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'press-caller', setup(def) {
   ${claim('root')}
   def.event.on('press.commit', def.action('press', (run) => {
     run.anatomy.order.partsOf(FAM, '2nd-item').at(0).call('mark', 1); }));
   return (view) => view.el('div', {}, [view.slot()]);
 } });
-export const CreatedCaller = definePrototype({ name: 'created-caller', setup(def) {
+export const CreatedCaller = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'created-caller', setup(def) {
   ${claim('root')}
   def.lifecycle.onCreated(def.action('created', (run) => {
     run.anatomy.order.partsOf(FAM, '2nd-item').at(0).call('mark', 1); }));
   return (view) => view.el('div', {}, [view.slot()]);
 } });
-export const PartsCaller = definePrototype({ name: 'parts-caller', setup(def) {
+export const PartsCaller = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'parts-caller', setup(def) {
   ${claim('root')}
   def.anatomy.subscribeParts(FAM, '2nd-item', (_run, items) => {
     if (items.length > 0) items.at(0).call('mark', items.length); });
   return (view) => view.el('div', {}, [view.slot()]);
 } });
-export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def) {
+export const ProbeWithALongerName = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'silent', setup(def) {
   ${claim('root')} ${claim('root', 'LEAF_FAMILY')}
   return (view) => view.el('div', {}, [view.slot()]);
 } });`;
@@ -557,23 +557,23 @@ test('the official Tabs share one tab stop and move by arrow keys in the SDK', a
   const slot = "return (view) => view.el('div', {}, [view.slot()]);";
   const roving = `
 import { asAccessible, asFocusable, definePrototype } from '@proto.ui/core/authoring';
-export const Bar = definePrototype({ name: 'bar', setup(def) {
+export const Bar = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bar', setup(def) {
   const props = def.props.define({ last: { type: 'boolean', default: false } });
   ${group}
   def.observe([props.last], def.action('move', () => roving.focusLast()));
   ${slot}
 } });
-export const Opening = definePrototype({ name: 'opening', setup(def) {
+export const Opening = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'opening', setup(def) {
   ${group}
   def.lifecycle.onCreated(def.action('open', () => roving.focusFirst()));
   ${slot}
 } });
-export const Pressing = definePrototype({ name: 'pressing', setup(def) {
+export const Pressing = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'pressing', setup(def) {
   ${group}
   def.event.on('press.commit', def.action('press', () => roving.focusLast()));
   ${slot}
 } });
-export const Entry = definePrototype({ name: 'entry', setup(def) {
+export const Entry = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'entry', setup(def) {
   const props = def.props.define({ label: { type: 'string', default: '' }, selected: { type: 'boolean', default: false } });
   const focus = asFocusable();
   focus.roving({ selected: props.selected });
@@ -581,7 +581,7 @@ export const Entry = definePrototype({ name: 'entry', setup(def) {
   def.expose.state('focused', focus.focused);
   ${slot}
 } });
-export const Region = definePrototype({ name: 'region', setup(def) {
+export const Region = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'region', setup(def) {
   asAccessible().role('tabpanel');
   def.view.focusEntry({ strategy: 'descendant-first', fallback: 'self' });
   ${slot}

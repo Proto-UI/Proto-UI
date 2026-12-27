@@ -15,11 +15,11 @@ const component = createParts([], {
     import { asButton } from './button.proto.ts';
     import { asFocusRetainedVisibility } from './focus-retained-visibility.proto.ts';
     export default definePrototype({
-      name: 'verify-focus-retained-live',
+      rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'verify-focus-retained-live',
       setup() {
         asButton();
         asFocusRetainedVisibility();
-        return (r) => r.el('div', {}, [r.slot()]);
+        return r => r.slot();
       },
     });
   `,
@@ -27,7 +27,7 @@ const component = createParts([], {
     import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
 
     export default definePrototype({
-      name: 'wave0c-focus-blur-probe',
+      rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'wave0c-focus-blur-probe',
       setup(def) {
         const props = def.props.define({
           disabled: { type: 'boolean', default: false },
@@ -45,14 +45,14 @@ const component = createParts([], {
         def.expose.method('blurSelf', focus.blurSelf);
         def.expose.action('focusViaAction', focusViaAction);
         def.expose.action('focusViaActionBare', focusViaActionBare);
-        return (r) => r.el('div', { tabIndex: 0 }, []);
+        return () => null;
       },
     });
   `,
   'base/live-void-event': `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'verify-unit-negative',
+      rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'verify-unit-negative',
       setup(def) {
         const flag = def.state.define<boolean>('flag', { initialize: () => false });
         const bad = def.action('bad', (run) => {

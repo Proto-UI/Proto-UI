@@ -11,7 +11,7 @@ const component = createParts([], {
     import List from './list.proto';
     import Trigger from './trigger.proto';
     export default definePrototype({
-      name: 'moved-tabs',
+      rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'moved-tabs',
       setup: () => (r) => r.el('div', {}, [
         r.child(Root, { key: 'root', props: {} }),
         r.child(List, { key: 'list', props: {} }),

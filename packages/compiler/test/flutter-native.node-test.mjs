@@ -941,6 +941,7 @@ test('native Flutter lowers transactional effects, pending helpers, observers, d
   const span = { file: 'observer-multi.proto.ts', start: 0, end: 1 };
   const bind = (id, type, name = id) => ({ id, name, type, source: span });
   const multiObs = {
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' }, source: span },
     version: 6,
     id: 'multi-observer',
     name: 'MultiObserver',
@@ -1307,7 +1308,7 @@ test('native Flutter C-PROPS-0009 fallback props analyze clean and distinguish m
     import { definePrototype } from '@proto.ui/core/authoring';
 
     export default definePrototype({
-      name: 'fallback-probe',
+      rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'fallback-probe',
       setup(def) {
         const props = def.props.define({
           size: {
@@ -1654,7 +1655,7 @@ const arms: Record<'left' | 'right', (svg: SvgFactories) => SvgNode> = {
   right: (svg) => svg.rect({ x: 35, y: 10, width: 5, height: 10, fill: '#00f' }),
 };
 export default definePrototype({
-  name: 'svg-probe',
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'svg-probe',
   setup(def) {
     const props = def.props.define({
       ink: { type: 'string', default: 'none' },
@@ -1839,7 +1840,7 @@ test('the official Button takes taps and keys, and prevents only its own Space i
     sourceOverrides: {
       [listener]: `import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'keys-probe',
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'keys-probe',
   setup(def) {
     const key = def.expose.event<string>('key');
     const code = def.expose.event<string>('code');
@@ -1854,7 +1855,7 @@ export default definePrototype({
 `,
       [hidden]: `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'hidden-probe',
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'hidden-probe',
   setup(def) {
     const props = def.props.define({ hidden: { type: 'boolean', empty: 'fallback', default: true } });
     asAccessible().tree({ hidden: props.hidden });

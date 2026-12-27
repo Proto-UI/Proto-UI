@@ -68,7 +68,12 @@ const roles = [
       ir.capabilities = [
         { kind: 'file-picker', inputs: [], source: ir.source, meta: { reset: member } },
       ];
-      ir.view = { kind: 'element', tag: 'native-control', children: [], source: ir.source };
+      ir.rootSurface = {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: {} },
+        source: ir.source,
+      };
+      ir.view = { kind: 'empty', source: ir.source };
       return ir;
     },
   },
@@ -117,11 +122,11 @@ test('Every component of one module has the public method setProps', async (t) =
   t.after(() => window.happyDOM.close());
   const part = (name) => `
   export const ${name} = definePrototype({
-    name: 'named-${name}',
+    rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'named-${name}',
     setup(def) {
       const props = def.props.define({ ariaLabel: { type: 'string', default: '' } });
       asAccessible().name(props.ariaLabel);
-      return (r) => r.el('div', {}, []);
+      return () => null;
     },
   });`;
   const component = createParts([], {
@@ -130,7 +135,7 @@ test('Every component of one module has the public method setProps', async (t) =
   ${part('First')}
   ${part('Second')}
   export default definePrototype({
-    name: 'named-shell',
+    rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'named-shell',
     setup: () => (r) => r.el('div', {}, [
       r.child(First, { key: 'first', props: { ariaLabel: 'nested' } }),
       r.child(Second, { key: 'second', props: {} }),

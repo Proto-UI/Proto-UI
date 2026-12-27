@@ -477,7 +477,7 @@ test('compileUnit preserves emitted bytes, audit bindings, diagnostic locations 
     path.join(root, hostNameRel),
     `import { definePrototype } from '@proto.ui/core/authoring';
 import { activate } from './helper';
-export default definePrototype({ name: 'panel', setup(def) {
+export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'panel', setup(def) {
   const act = def.action('constructor', activate);
   def.expose.action('constructor', act);
   return view => view.el('div');

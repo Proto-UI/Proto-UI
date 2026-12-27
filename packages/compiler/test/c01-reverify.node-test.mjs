@@ -159,7 +159,18 @@ async function mount(target, text, { props = {}, clock = performance, modules = 
   await flush();
   return {
     handle: () => element,
-    rendered: () => (element.shadowRoot ?? element).firstElementChild,
+    rendered: () => {
+      // Resolve the emitted contract marker, never the first template child.
+      const carrier = element.hasAttribute('data-pui-root-layout')
+        ? element
+        : Array.from((element.shadowRoot ?? element).children).find(
+            (child) =>
+              child.getAttribute('part') === 'surface' && child.hasAttribute('data-pui-root-layout')
+          );
+      assert.ok(carrier, 'an explicit carrier is present');
+      return carrier;
+    },
+    canonicalRootTag: () => (element.hasAttribute('data-pui-root-layout') ? 'div' : undefined),
     update,
     dispose: async () => {
       host.remove();
@@ -229,7 +240,7 @@ const referenceUrl = new URL('./fixtures/reference-authoring.mjs', import.meta.u
 const { renderReference } = await import(referenceUrl);
 const head = `import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\n`;
 const proto = (setup, prelude = '') =>
-  `${head}${prelude}\nexport default definePrototype({ name: 'p', setup${setup} });\n`;
+  `${head}${prelude}\nexport default definePrototype({ rootSurface: {resolution:{kind:'materialized'},layout:{kind:'neutral'}}, name: 'p', setup${setup} });\n`;
 const titleHook = `const useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.derive<string>('title', () => 'ok') });`;
 const FIRST_RENDER = [
   {
@@ -455,15 +466,19 @@ const treeOf = (tag, attrs, children) => {
 };
 const referenceTree = (n) =>
   typeof n === 'object' ? treeOf(n.tag, n.attrs, n.children.map(referenceTree)) : n;
-function domTree(element) {
+function domTree(element, surface = true) {
   const children = [];
   for (const child of element.childNodes) {
-    if (child.nodeType === 1) children.push(domTree(child));
+    if (child.nodeType === 1) children.push(domTree(child, false));
     else if (child.nodeType === 3) children.push(child.textContent);
   }
   return treeOf(
     element.tagName,
-    Object.fromEntries([...element.attributes].map((a) => [a.name, a.value])),
+    Object.fromEntries(
+      [...element.attributes]
+        .filter((a) => !(surface && a.name === 'part' && a.value === 'surface'))
+        .map((a) => [a.name, a.value])
+    ),
     children
   );
 }
@@ -482,7 +497,9 @@ const firstRender = (props) => async (target, text) => {
   for (const values of props) {
     const mounted = await mount(target, text, { props: values });
     try {
-      trees.push(domTree(mounted.rendered()));
+      const tree = domTree(mounted.rendered());
+      tree.tag = mounted.canonicalRootTag?.() ?? tree.tag;
+      trees.push(tree);
     } finally {
       await mounted.dispose();
     }
@@ -517,7 +534,7 @@ test('A. first-render rows match the reference authoring run on every target, or
 function author(body, prelude = '') {
   return `import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';
     ${prelude}
-    export default definePrototype({ name: 'evaluation-probe', setup(def) {
+    export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'evaluation-probe', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const exercise = def.action('exercise', ${body});
       def.expose.action('exercise', exercise);
@@ -728,7 +745,7 @@ test('B. action rows execute like ordinary JavaScript on every target, or are de
       produce(
         `import { definePrototype } from './api.ts';
     import { readBoth, write } from './helpers.ts';
-    export default definePrototype({ name: 'aliased-context', setup(def) {
+    export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'aliased-context', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 3 });
       const exercise = def.action('exercise', (run, extra: number): number => {
         const alias = run;
@@ -816,7 +833,7 @@ function taskSource(prelude, body, overrides = {}) {
   return `import { definePrototype, declareExtern, type TaskContext } from '@proto.ui/core/authoring';
   const load = declareExtern<[], string>({ name: 'fixture.context-alias-load', ${contract} });
   ${prelude}
-    export default definePrototype({ name: 'task-context-provenance', setup(def) {
+    export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'task-context-provenance', setup(def) {
       const value = def.state.define<string>('value', { initialize: () => 'initial' });
       const work = def.task<[], void>('work', { policy: 'latest' }, async task => { ${body} });
       def.expose.action('begin', def.action('begin', run => { const actual = run; actual.start(work); }));
@@ -896,7 +913,7 @@ function anatomySource(body, prelude) {
       root: {}, member: { states: { label: 'string' }, actions: { activate: [] } }
     } });
     ${prelude}
-    export default definePrototype({ name: 'anatomy-evaluation', setup(def) {
+    export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'anatomy-evaluation', setup(def) {
       def.anatomy.claim(family, { role: 'root' });
       def.expose.action('exercise', def.action('exercise', ${body}));
       return view => view.el('span', {}, []);
@@ -908,7 +925,7 @@ const fakeContext = (
       interface ${name} { get(handle: StateHandle<number>): number }
       const fake: ${name} = { get: _handle => 99 };
       function readCustom(ctx: ${name}, handle: StateHandle<number>): number { return ctx.get(handle); }
-      export default definePrototype({ name: 'fake-context', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'fake-context', setup(def) {
         const count = def.state.define<number>('count', { initialize: () => 0 });
         const exercise = def.action('exercise', run => { run.set(count, readCustom(fake, count)); });
         def.expose.action('exercise', exercise);
@@ -920,7 +937,7 @@ const hookSource = (
   calls
 ) => `import { definePrototype, defineAsHook, type Definition } from '@proto.ui/core/authoring';
     ${prelude}
-    export default definePrototype({ name: 'hook-probe', setup(def) {
+    export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'hook-probe', setup(def) {
       ${calls}
       return view => view.el('span', {}, []);
     } });`;

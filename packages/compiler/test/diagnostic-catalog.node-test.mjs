@@ -38,7 +38,7 @@ function analyzeSource(t, source, name = 'entry.ts') {
 }
 
 const componentSource = (body, extraImports = '') =>
-  `import { definePrototype } from '@proto.ui/core/authoring';\n${extraImports}\nexport default definePrototype({ name: 'catalog-probe', setup(def) {\n  ${body}\n} });\n`;
+  `import { definePrototype } from '@proto.ui/core/authoring';\n${extraImports}\nexport default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'catalog-probe', setup(def) {\n  ${body}\n} });\n`;
 
 const inputFixture = fileURLToPath(
   new URL('./fixtures/authoring-input/input.proto.ts.txt', import.meta.url)
@@ -144,10 +144,10 @@ test('analyzeProtoProgram emits all ten lint rules with catalog codes and exact 
       source: `import { definePrototype, type ActionContext, type KeyFacts } from '@proto.ui/core/authoring';
 declare function hostCommand(): boolean;
 function helper() { return hostCommand(); }
-export default definePrototype({ name: 'input-test', setup(def) {
+export default definePrototype({ rootSurface: {resolution:{kind:'declared',tag:'button'},layout:{kind:'explicit',targets:{}}}, name: 'input-test', setup(def) {
   const enabled = def.state.define<boolean>('enabled', { initialize: () => true });
   def.event.onGlobal('key.down', def.action('run', () => {}), { preventDefault: () => helper() });
-  return view => view.el('button', {}, ['Test']);
+  return () => 'Test';
 } });
 `,
       fixtureProject: inputProject,
@@ -334,7 +334,7 @@ test('producer emits catalog-owned rejectSource, completeness and trigger-branch
       code: 'PUI_TEXT_CONTROL_OPTIONS',
       capabilityKey: 'native',
       ruleId: 'proto/native',
-      body: "def.native.textControl({ lineMode: 'single', rows: 4 }); return r => r.nativeControl();",
+      body: "def.native.textControl({ lineMode: 'single', rows: 4 }); return () => null;",
     },
   ];
 
@@ -515,7 +515,7 @@ test('F-04: bad tsconfig JSON and missing target lowering keep capability identi
   const tsconfig = path.join(dir, 'tsconfig.json');
   writeFileSync(
     entry,
-    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ name: 'panel', setup(def) {\n  const act = def.action('constructor', () => undefined);\n  def.expose.action('constructor', act);\n  return v => v.el('div');\n} });\n"
+    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'panel', setup(def) {\n  const act = def.action('constructor', () => undefined);\n  def.expose.action('constructor', act);\n  return v => v.el('div');\n} });\n"
   );
 
   writeFileSync(tsconfig, '{ "compilerOptions": ');
@@ -575,7 +575,7 @@ test('compile CLI --json error envelopes emit catalog codes with exact public by
   const entry = path.join(dir, 'entry.proto.ts');
   writeFileSync(
     entry,
-    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ name: 'cli-probe', setup() {\n  return v => v.el('div');\n} });\n"
+    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'cli-probe', setup() {\n  return v => v.el('div');\n} });\n"
   );
   t.after(() => rmSync(dir, { recursive: true, force: true }));
 

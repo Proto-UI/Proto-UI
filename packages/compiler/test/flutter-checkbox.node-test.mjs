@@ -26,7 +26,7 @@ test('the official Checkbox roots toggle, announce themselves and leave Enter al
         [probe]: `
 import { asFocusable, definePrototype, type PressCommitFacts } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'press-probe',
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'press-probe',
   setup(def) {
     const focus = asFocusable();
     const press = def.expose.event<string>('press');

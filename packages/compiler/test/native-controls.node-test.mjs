@@ -222,7 +222,12 @@ const cases = {
 };
 
 test('作者声明按绑定解析，原生控件要求自己的渲染根', () => {
-  const result = edited(source.replace('renderer.nativeControl()', "renderer.el('div')"), 'Single');
+  const nonempty = source.replace(
+    'return (renderer) => null;',
+    "return (renderer) => renderer.el('div');"
+  );
+  assert.notEqual(nonempty, source, 'the reviewed native editor fixture has empty children');
+  const result = edited(nonempty, 'Single');
   assert.equal(result.status, 'unavailable');
   assert.ok(
     result.diagnostics.some((d) => d.code === 'PUI_NATIVE_ROOT' && d.location.file === file)
@@ -282,7 +287,7 @@ test('one native control owns the empty root even without inputs or callbacks', 
       (error) => {
         assert.equal(error.category, 'invalid-ir');
         assert.deepEqual(error.source, root.source);
-        assert.match(error.message, /nativeControl\(\) root/);
+        assert.match(error.message, /null TemplateChildren/);
         return true;
       }
     );
@@ -369,7 +374,7 @@ test('TypeScript 校验错误声明并验证 GPUI 原生控制诊断与任务/�
       }
     });
   const clock = edited(
-    "import { definePrototype } from '@proto.ui/core/authoring'; export const Clock=definePrototype({name:'clock',setup(def){const value=def.state.define<number>('sample',{initialize:()=>0}); def.expose.action('sample',def.action('sample',run=>run.set(value,run.now())));return view=>view.el('span');}});",
+    "import { definePrototype } from '@proto.ui/core/authoring'; export const Clock=definePrototype({rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'clock',setup(def){const value=def.state.define<number>('sample',{initialize:()=>0}); def.expose.action('sample',def.action('sample',run=>run.set(value,run.now())));return view=>view.el('span');}});",
     'Clock'
   );
   assert.equal(clock.status, 'produced');

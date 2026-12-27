@@ -20,7 +20,7 @@ import {
   definePrototype,
 } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'form-single-text-control',
+  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{}}}, name: 'form-single-text-control',
   setup(def) {
     const props = def.props.define({
       value: { type: 'string', optional: true },
@@ -84,14 +84,14 @@ export default definePrototype({
     def.expose.method('blurSelf', focus.blurSelf);
     def.expose.method('resetValue', control.resetValue);
 
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 `,
   'multiline': `
 import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'form-multiline-text-control',
+  rootSurface: {resolution:{kind:'declared',tag:'textarea'},layout:{kind:'explicit',targets:{}}}, name: 'form-multiline-text-control',
   setup(def) {
     const props = def.props.define({
       defaultValue: { type: 'string', default: '', empty: 'fallback' },
@@ -113,14 +113,14 @@ export default definePrototype({
       wrap: props.wrap,
     });
     def.expose.method('resetValue', control.resetValue);
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 `,
   'relation': `
 import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'form-standalone-relation',
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'form-standalone-relation',
   setup(def) {
     const props = def.props.define({
       labelledBy: { type: 'string', default: '', empty: 'fallback' },
@@ -137,7 +137,7 @@ export default definePrototype({
   'press': `
 import { definePrototype, type PressCommitFacts } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'form-press-commit-facts',
+  rootSurface: {resolution:{kind:'declared',tag:'button'},layout:{kind:'explicit',targets:{}}}, name: 'form-press-commit-facts',
   setup(def) {
     const commits = def.state.define<number>('commits', { initialize: () => 0 });
     const lastKey = def.state.define<string>('lastKey', { initialize: () => '' });
@@ -158,14 +158,14 @@ export default definePrototype({
     def.expose.state('lastShift', lastShift);
     def.expose.state('lastCtrl', lastCtrl);
 
-    return (r) => r.el('button', {}, [r.slot()]);
+    return r => r.slot();
   },
 });
 `,
   'list': `
 import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'form-string-list-props',
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'form-string-list-props',
   setup(def) {
     const props = def.props.define({
       defaults: { type: 'string-list', default: ['a', 'b'] },
@@ -259,10 +259,10 @@ test('a single-line control rejects the options of a multiline one', () => {
     'base/form-invalid': `
 import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'form-invalid',
+  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{}}}, name: 'form-invalid',
   setup(def) {
     def.native.textControl({ lineMode: 'single', rows: 4 });
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });`,
   });

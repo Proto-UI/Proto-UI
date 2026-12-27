@@ -50,7 +50,7 @@ const { parse: parseYaml } = rootRequire('yaml');
 const CROSS_OS_SOURCE_LF = `import { definePrototype } from '@proto.ui/core/authoring';
 
 export const CrossOsCounter = definePrototype({
-  name: 'cross-os-counter',
+  rootSurface: {resolution:{kind:'declared',tag:'button'},layout:{kind:'explicit',targets:{}}}, name: 'cross-os-counter',
   setup(def) {
     const props = def.props.define({
       caption: { type: 'string', default: 'count' },
@@ -67,7 +67,7 @@ export const CrossOsCounter = definePrototype({
     def.expose.state('value', value);
     def.expose.action('bump', bump);
     def.event.on('press.commit', bump);
-    return (view) => view.el('button', {}, [view.get(summary)]);
+    return view => view.get(summary);
   },
 });
 `;

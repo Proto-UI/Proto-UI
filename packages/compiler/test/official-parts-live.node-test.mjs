@@ -1093,7 +1093,7 @@ const shellSource = (id, uses) => `
     })
     .join('\n')}
   export default definePrototype({
-    name: 'live-shell',
+    rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'live-shell',
     setup() {
       return (r) => r.el('div', {}, [${Object.keys(uses).map(
         (name) => `r.child(${name}, { key: '${name}', props: {} })`

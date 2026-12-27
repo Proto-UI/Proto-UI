@@ -34,8 +34,8 @@ const targets = {
 
 function localCounter() {
   const source = `
-    import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'native-local', setup(def) {
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ rootSurface: {resolution:{kind:'declared',tag:'button'},layout:{kind:'explicit',targets:{}}}, name: 'native-local', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const copied = def.state.define<number>('copied', { initialize: () => 0 });
       const value = def.state.define<number>('value', { initialize: () => 0 });
@@ -59,8 +59,9 @@ function localCounter() {
         return step + ':' + numeric + ':' + (read.get(copied) === c ? 'copied' : 'stale')
           + ':' + (read.get(active) ? 'active' : 'idle');
       });
+      asAccessible().state('disabled', disabled);
       def.event.on('press.commit', advance);
-      return view => view.el('button', { disabled: view.get(disabled) }, [view.get(label)]);
+      return view => view.get(label);
     } });
   `;
   const program = createProtoProgram({
@@ -75,7 +76,7 @@ function localCounter() {
 
 function readonlyInputs() {
   const source = `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'native-readonly', setup(def) {
+    export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'native-readonly', setup(def) {
       const props = def.props.define({
         label: { type: 'string', default: 'fallback' },
         enabled: { type: 'boolean' },

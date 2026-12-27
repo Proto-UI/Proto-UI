@@ -241,7 +241,7 @@ const bindings = {
       const trace = [], ref = React.createRef(), pending = Promise.withResolvers();
       const external = declareExtern<[string], number>({ name: 'load-return', targets: ['react'], async: true,
         effect: 'after-state-commit', lifetime: 'task' });
-      const spec = definePrototype({ name: 'terminal-returns', setup(def) {
+      const spec = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'terminal-returns', setup(def) {
         const first = def.state.define('first', { initialize: () => 1 });
         const second = def.state.define('second', { initialize: () => 2 });
         const selected = def.state.define('selected', { initialize: () => first });
@@ -284,7 +284,7 @@ const bindings = {
       const trace = [], ref = React.createRef(), pending = Promise.withResolvers();
       const external = declareExtern({ name: 'delay', targets: ['react'], async: true,
         effect: 'after-state-commit', lifetime: 'task' });
-      const bound = bindAuthoring(definePrototype({ name: 'delay-lifetime', setup(def) {
+      const bound = bindAuthoring(definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'delay-lifetime', setup(def) {
         const label = def.state.define('label', { initialize: () => 'idle' });
         const declare = def.task;
         const work = declare('work', { policy: 'parallel' }, async (task, phase) => {
@@ -682,7 +682,7 @@ test(
     await t.test('reports unsupported lexical task captures before changing their meaning', () => {
       const capture = `
         import { definePrototype } from '@proto.ui/core/authoring';
-        definePrototype({ name: 'captured', setup(def) {
+        definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'captured', setup(def) {
           def.task('read', { policy: 'latest' }, async () => await Promise.resolve(READ));
           return r => r.el('span');
         } });

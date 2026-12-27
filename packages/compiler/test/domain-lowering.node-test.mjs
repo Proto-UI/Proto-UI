@@ -12,7 +12,7 @@ const fileName = fileURLToPath(new URL('./fixtures/domains.proto.ts', import.met
 const produce = () => {
   const source = `
     import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'domains', setup(def) {
+    export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'domains', setup(def) {
       const focus = asFocusable();
       const again = asFocusable();
       const contrast = def.meta.preference('preference.contrast');

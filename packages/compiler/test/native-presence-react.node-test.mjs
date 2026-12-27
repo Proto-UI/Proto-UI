@@ -28,7 +28,7 @@ const presentationFixture = new URL(
 const transitionSource = `
 import { definePrototype, type PresenceSample } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'transition-box',
+  rootSurface: {resolution:{kind:'declared',tag:'section'},layout:{kind:'explicit',targets:{}}}, name: 'transition-box',
   setup(def) {
     const props = def.props.define({
       shown: { type: 'boolean', default: true },
@@ -41,7 +41,7 @@ export default definePrototype({
       duration: props.ms,
       onSample: def.action<[PresenceSample], void>('sample', (run, s) => run.emit(samples, s)),
     });
-    return (v) => v.el('section', {}, [v.el('span', {}, [v.slot()])]);
+    return v => [v.el('span', {}, [v.slot()])];
   },
 });
 `;
@@ -49,7 +49,7 @@ export default definePrototype({
 const immediateSource = `
 import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'immediate-box',
+  rootSurface: {resolution:{kind:'declared',tag:'section'},layout:{kind:'explicit',targets:{}}}, name: 'immediate-box',
   setup(def) {
     const open = def.state.define<boolean>('open', { initialize: () => true });
     const ended = def.expose.event<string>('ended');
@@ -63,7 +63,7 @@ export default definePrototype({
         run.emit(ended, 'unmounted');
       })
     );
-    return (v) => v.el('section', {}, [v.el('i', {}, ['body'])]);
+    return v => [v.el('i', {}, ['body'])];
   },
 });
 `;
@@ -72,7 +72,7 @@ const contextStateSource = `
 import { createContextKey, definePrototype, type PresenceSample } from '@proto.ui/core/authoring';
 export const OPEN = createContextKey<boolean>('open');
 export default definePrototype({
-  name: 'context-box',
+  rootSurface: {resolution:{kind:'declared',tag:'section'},layout:{kind:'explicit',targets:{}}}, name: 'context-box',
   setup(def) {
     const open = def.context.consume(OPEN);
     const ms = def.state.define<number>('ms', { initialize: () => 150 });
@@ -95,7 +95,7 @@ export default definePrototype({
         run.set(ms, next);
       })
     );
-    return (v) => v.el('section', {}, [v.el('i', {}, [v.get(lastPhase)])]);
+    return v => [v.el('i', {}, [v.get(lastPhase)])];
   },
 });
 `;

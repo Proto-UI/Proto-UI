@@ -37,6 +37,7 @@ const binding = (id, type) => ({ id, name: id, type, source });
 const field = (name, type) => ({ name, type, source });
 const record = (...fields) => ({ kind: 'record', fields, source });
 const component = (types) => ({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' }, source },
   version: 6,
   id: 'HotPaths',
   name: 'HotPaths',
@@ -64,7 +65,7 @@ const fixture = path.join(checkout, 'packages/compiler/test/fixtures/authoring-e
 const entry = path.join(fixture, 'parity.proto.ts.txt');
 const fields = Array.from({ length: 512 }, (_, i) => `f${i}: ${i}`).join(', ');
 const authoring = `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'wide-record', setup(def) {
+export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'wide-record', setup(def) {
   const item = def.derive('item', () => ({ ${fields} }));
   def.expose.state('item', item);
   return view => view.el('div', {}, []);

@@ -123,7 +123,7 @@ test('Phase 1 (frontend): transitive imported violations keep exact span, cross-
   const entryText = [
     "import { definePrototype } from '@proto.ui/core/authoring';",
     "import { readValue } from './barrel';",
-    "export default definePrototype({ name: 'c57-pure-chain', setup(def) {",
+    "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'c57-pure-chain', setup(def) {",
     "  const derived = def.derive('derived', () => readValue());",
     "  def.expose.state('derived', derived);",
     "  return (view) => view.el('span', {}, [view.get(derived) > 0 ? 'ok' : 'zero']);",
@@ -235,7 +235,7 @@ test('Phase 1 (frontend): transitive imported violations keep exact span, cross-
 test('Phase 2 (producer): bad authoring calls and unsupported value domains report exact authored spans in CLI text and JSON', (t) => {
   const badTraitSource = [
     "import { asAccessible, definePrototype } from '@proto.ui/core/authoring';",
-    "export default definePrototype({ name: 'c57-bad-trait', setup(def) {",
+    "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'c57-bad-trait', setup(def) {",
     "  const flag = def.state.define<boolean>('flag', { initialize: () => false });",
     "  asAccessible().state('nonexistent' as any, flag);",
     "  return (view) => view.el('div');",
@@ -259,7 +259,7 @@ test('Phase 2 (producer): bad authoring calls and unsupported value domains repo
   const unsupportedDomainSource = [
     "import { definePrototype } from '@proto.ui/core/authoring';",
     'type Narrow = 1 | 2;',
-    "export default definePrototype({ name: 'c57-domain', setup(def) {",
+    "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'c57-domain', setup(def) {",
     "  const value = def.state.define<Narrow>('value', { initialize: () => 1 });",
     "  def.expose.state('value', value);",
     "  return (view) => view.el('span', {}, ['ok']);",
@@ -285,6 +285,7 @@ test('Phase 3 (IR validation): phase violations, pure cycles, and duplicate decl
   const dupSpan = { file: 'ir-phase3.proto.ts', start: 110, end: 130 };
 
   const baseIr = () => ({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' }, source: rootSpan },
     version: 6,
     id: 'phase3',
     name: 'Phase3',
@@ -423,7 +424,7 @@ test('Phase 4 (target admission & externs): host-name, backend-missing, and exte
     'entry.proto.ts': [
       "import { definePrototype } from '@proto.ui/core/authoring';",
       "import { activate } from './helper';",
-      "export default definePrototype({ name: 'c57-host', setup(def) {",
+      "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'c57-host', setup(def) {",
       "  const act = def.action('constructor', activate);",
       "  def.expose.action('constructor', act);",
       "  return (view) => view.el('div');",
@@ -451,7 +452,7 @@ test('Phase 4 (target admission & externs): host-name, backend-missing, and exte
   const wsStart = tempWorkspace(t, {
     'start.proto.ts': [
       "import { definePrototype } from '@proto.ui/core/authoring';",
-      "export default definePrototype({ name: 'c57-start', setup(def) {",
+      "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'c57-start', setup(def) {",
       "  def.event.on('press.start', def.action('start', () => undefined));",
       "  return (view) => view.el('div');",
       '} });',
@@ -479,7 +480,7 @@ test('Phase 4 (target admission & externs): host-name, backend-missing, and exte
       '  async: true,',
       "  targets: ['react', 'gpui'],",
       '});',
-      "export default definePrototype({ name: 'c57-ext', setup(def) {",
+      "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'c57-ext', setup(def) {",
       "  const label = def.state.define<string>('label', { initialize: () => '' });",
       "  const fetchTask = def.task('fetch', { policy: 'latest' }, async (task) => {",
       "    const next = await task.await(loadValue, 'item-1');",
@@ -545,7 +546,7 @@ function multiFileFixture(t) {
     "import { useCounterState } from './counter-hook';",
     "import { scaleCount } from './helpers';",
     '',
-    'export default definePrototype({',
+    "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}},",
     "  name: 'c57-counter',",
     '  setup(def) {',
     '    const props = def.props.define({',
@@ -690,7 +691,7 @@ test('canonicalSpanFileName matches producer span filenames and omits ambiguous 
     `import { leftValue } from '${importSpec(ext.file('a/shared'))}';`,
     `import { rightValue } from '${importSpec(ext.file('b/shared'))}';`,
     '',
-    'export default definePrototype({',
+    "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}},",
     "  name: 'span-file-probe',",
     '  setup(def) {',
     "    const props = def.props.define({ n: { type: 'number', default: 1 } });",
@@ -1005,7 +1006,7 @@ test('compile CLI emits identical canonical spans and source maps for ./-prefixe
   const ws = tempWorkspace(t, {
     'src/entry.proto.ts': [
       "import { definePrototype } from '@proto.ui/core/authoring';",
-      "export default definePrototype({ name: 'span-entry', setup() {",
+      "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'span-entry', setup() {",
       "  return view => view.el('div', {}, ['canonical-span']);",
       '}});',
       '',
@@ -1323,7 +1324,7 @@ test('Negative control: deliberate failure statement in generated TS and Rust ma
     '// Line 4',
     '// Line 5',
     '// Line 6',
-    'export default definePrototype({',
+    "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}},",
     "  name: 'c57-negative-control',",
     '  setup(def) {',
     "    const count = def.state.define<number>('count', {",
@@ -1444,6 +1445,11 @@ function linkCompilerSupport(dir, { includeReact = false } = {}) {
   const scopeDir = path.join(dir, 'node_modules', '@proto.ui');
   mkdirSync(scopeDir, { recursive: true });
   symlinkSync(compilerPackageDir, path.join(scopeDir, 'compiler'), 'dir');
+  symlinkSync(
+    path.resolve(compilerPackageDir, '../modules/feedback'),
+    path.join(scopeDir, 'module-feedback'),
+    'dir'
+  );
   if (includeReact) {
     symlinkSync(
       path.dirname(require.resolve('react/package.json')),
@@ -1608,7 +1614,7 @@ test('Real Node/V8 runtime exception stack frames resolve through emitted Source
     "import { useCounterState } from './counter-hook';",
     "import { scaleCount } from './helpers';",
     '',
-    'export default definePrototype({',
+    "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}},",
     "  name: 'c57-runtime-counter',",
     '  setup(def) {',
     '    const props = def.props.define({',
@@ -1638,7 +1644,7 @@ test('Real Node/V8 runtime exception stack frames resolve through emitted Source
     "import { definePrototype } from '@proto.ui/core/authoring';",
     "import { scaleCount } from './helpers';",
     '',
-    'export default definePrototype({',
+    "export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}},",
     "  name: 'c57-react-seed',",
     '  setup(def) {',
     "    const seed = def.state.define<number>('seed', {",

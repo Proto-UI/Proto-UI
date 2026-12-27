@@ -364,7 +364,7 @@ test('cached ComponentIR and target artifacts stay byte-identical across target 
 
 const sharedEntry = path.join(repoRoot, 'shared-declarations.proto.ts');
 const sharedText = `${authoringImport}
-export default definePrototype({ name: 'shared', setup: () => (view) => view.el('div', {}, []) });`;
+export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}}, name: 'shared', setup: () => (view) => view.el('div', {}, []) });`;
 const openShared = ({ files = {}, options = {} } = {}) =>
   createProtoProgram({
     rootNames: [

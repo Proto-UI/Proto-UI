@@ -202,7 +202,7 @@ const sharedHook = defineAsHook({
 });
 
 export const ParitySurface = definePrototype({
-  name: 'parity-surface',
+  rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'parity-surface',
   setup(def) {
     const props = sharedHook();
     const recovering = def.props.define({
@@ -395,16 +395,31 @@ export const ParitySurface = definePrototype({
 });
 
 export const NativeControlsSurface = definePrototype({
+  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{}}},
   name: 'native-controls-surface',
   setup(def) {
     const onEdit = def.action<[TextEditFacts], void>('edit', () => undefined);
-    const onStatus = def.action<[ImageStatus], void>('status', () => undefined);
-    const onSelection = def.action<[FileSelectionFacts], void>('sel', () => undefined);
     def.native.textControl({ lineMode: 'single', onEdit });
+    return () => null;
+  },
+});
+export const NativeImageSurface = definePrototype({
+  rootSurface: {resolution:{kind:'declared',tag:'img'},layout:{kind:'explicit',targets:{}}},
+  name: 'native-image-surface',
+  setup(def) {
+    const onStatus = def.action<[ImageStatus], void>('status', () => undefined);
     def.native.imageView({ src: 'a.png', onStatus });
+    return () => null;
+  },
+});
+export const NativeFileSurface = definePrototype({
+  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{}}},
+  name: 'native-file-surface',
+  setup(def) {
+    const onSelection = def.action<[FileSelectionFacts], void>('sel', () => undefined);
     const picker = def.native.filePicker({ accept: '.txt', onSelection });
     def.expose.method('reset', picker.reset);
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 `;
@@ -414,7 +429,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects unsupported accessible state key',
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-a11y', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-a11y', setup(def) {
         const s = def.state.define<number>('s', { initialize: () => 2 });
         asAccessible().state('colCount', s);
         return (r) => r.el('div');
@@ -425,7 +440,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects invalid accessible live enum value',
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-a11y-live', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-a11y-live', setup(def) {
         const s = def.state.define<'loud'>('s', { initialize: () => 'loud' });
         asAccessible().state('live', s);
         return (r) => r.el('div');
@@ -436,7 +451,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects numeric handle for accessible checked state',
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-a11y-checked', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-a11y-checked', setup(def) {
         const n = def.state.define<number>('n', { initialize: () => 123 });
         asAccessible().state('checked', n);
         return (r) => r.el('div');
@@ -447,7 +462,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects invalid accessible hasPopup token',
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-a11y-popup', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-a11y-popup', setup(def) {
         const s = def.state.define<'foo'>('s', { initialize: () => 'foo' });
         asAccessible().state('hasPopup', s);
         return (r) => r.el('div');
@@ -458,7 +473,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects invalid accessible orientation token',
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-a11y-orientation', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-a11y-orientation', setup(def) {
         const s = def.state.define<'diagonal'>('s', { initialize: () => 'diagonal' });
         asAccessible().state('orientation', s);
         return (r) => r.el('div');
@@ -469,7 +484,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects string handle for accessible valueNow state',
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-a11y-valuenow', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-a11y-valuenow', setup(def) {
         const s = def.state.define<string>('s', { initialize: () => '50' });
         asAccessible().state('valueNow', s);
         return (r) => r.el('div');
@@ -480,7 +495,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects numeric handle for accessible valueText state',
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-a11y-valuetext', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-a11y-valuetext', setup(def) {
         const n = def.state.define<number>('n', { initialize: () => 50 });
         asAccessible().state('valueText', n);
         return (r) => r.el('div');
@@ -491,7 +506,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects invalid static accessible role',
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-a11y-role-static', setup() {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-a11y-role-static', setup() {
         asAccessible().role('not-a-role');
         return (r) => r.el('div');
       } });
@@ -501,7 +516,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects empty static accessible role',
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-a11y-role-empty', setup() {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-a11y-role-empty', setup() {
         asAccessible().role('');
         return (r) => r.el('div');
       } });
@@ -511,7 +526,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects unbounded string handle for accessible role',
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-a11y-role-unbounded', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-a11y-role-unbounded', setup(def) {
         const role = def.state.define<string>('role', { initialize: () => 'status' });
         asAccessible().role(role);
         return (r) => r.el('div');
@@ -522,7 +537,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects non-boolean handle for control-label naming',
     source: `
       import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-control-label-naming', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-control-label-naming', setup(def) {
         const s = def.state.define<string>('s', { initialize: () => 'true' });
         asControlLabel().label({ naming: s, activation: true });
         return (r) => r.el('label');
@@ -533,7 +548,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects exposing non-command handle via expose.method',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-method', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-method', setup(def) {
         const s = def.state.define<boolean>('s', { initialize: () => false });
         def.expose.method('bad', s);
         return (r) => r.el('div');
@@ -544,7 +559,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects unsupported preference key',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-pref', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-pref', setup(def) {
         def.meta.preference('preference.unsupported');
         return (r) => r.el('div');
       } });
@@ -555,7 +570,7 @@ const NEGATIVE_TYPE_CASES = [
     source: `
       import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
       const fam = createAnatomyFamily('f', { roles: { root: {}, plain: {} } });
-      export default definePrototype({ name: 'bad-focus-self', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-focus-self', setup(def) {
         def.anatomy.claim(fam, { role: 'root' });
         def.action('go', (run) => {
           run.anatomy.order.partsOf(fam, 'plain').at(0).focusSelf();
@@ -569,7 +584,7 @@ const NEGATIVE_TYPE_CASES = [
     source: `
       import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
       const key = createContextKey<string>('opt');
-      export default definePrototype({ name: 'bad-opt-write', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-opt-write', setup(def) {
         const opt = def.context.consumeOptional(key);
         def.action('bad', (run) => {
           run.set(opt, { kind: 'none' });
@@ -583,7 +598,7 @@ const NEGATIVE_TYPE_CASES = [
     source: `
       import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
       const key = createContextKey<string>('opt');
-      export default definePrototype({ name: 'bad-opt-narrow', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-opt-narrow', setup(def) {
         const opt = def.context.consumeOptional(key);
         def.derive('bad', (read) => read.get(opt).value);
         return (r) => r.el('div');
@@ -594,7 +609,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects numeric constraints on boolean state',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-bool-constraint', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-bool-constraint', setup(def) {
         def.state.define<boolean>('flag', { initialize: () => false, constraints: { min: 0 } });
         return (r) => r.el('div');
       } });
@@ -604,7 +619,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects list-only constraint on scalar number state',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-scalar-list-constraint', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-scalar-list-constraint', setup(def) {
         def.state.define<number>('n', { initialize: () => 0, constraints: { sorted: 'asc' } });
         return (r) => r.el('div');
       } });
@@ -614,7 +629,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects function predicate inside constraints',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-fn-constraint', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-fn-constraint', setup(def) {
         def.state.define<number>('n', { initialize: () => 0, constraints: { validate: (v: number) => v > 0 } });
         return (r) => r.el('div');
       } });
@@ -624,7 +639,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects invalid def.view.hitParticipation mode',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-hit', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-hit', setup(def) {
         def.view.hitParticipation({ mode: 'blocked' });
         return (r) => r.el('div');
       } });
@@ -635,7 +650,7 @@ const NEGATIVE_TYPE_CASES = [
     source: `
       import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
       const fam = createAnatomyFamily('f', { roles: { root: {}, item: { states: { disabled: 'boolean' } } } });
-      export default definePrototype({ name: 'bad-prefix', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-prefix', setup(def) {
         def.anatomy.claim(fam, { role: 'root' });
         def.action('go', (run) => {
           run.anatomy.order.partsOf(fam, 'item').matchPrefix('disabled', 'a');
@@ -651,7 +666,7 @@ const NEGATIVE_TYPE_CASES = [
       const fam = createAnatomyFamily('f', {
         roles: { root: {}, row: {}, cell: { states: { rowId: 'string', badSpan: 'boolean' } } },
       });
-      export default definePrototype({ name: 'bad-table', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-table', setup(def) {
         def.anatomy.claim(fam, { role: 'root' });
         def.action('go', (run) => {
           run.anatomy.order.tableCell(
@@ -668,7 +683,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects empty fallback prop without default',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-empty-no-default', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-empty-no-default', setup(def) {
         def.props.define({ size: { type: 'enum', options: ['sm', 'lg'], empty: 'fallback' } });
         return (r) => r.el('div');
       } });
@@ -678,7 +693,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects empty fallback on a fixed-instance prop',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-empty-fixed', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-empty-fixed', setup(def) {
         def.props.define({ active: { type: 'boolean', optional: true, controlMode: 'fixed-instance', empty: 'fallback' } });
         return (r) => r.el('div');
       } });
@@ -688,7 +703,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects a default on an optional enum prop',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-optional-default', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-optional-default', setup(def) {
         def.props.define({ size: { type: 'enum', options: ['sm', 'lg'], optional: true, default: 'sm' } });
         return (r) => r.el('div');
       } });
@@ -698,7 +713,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects null as the value of a recovering optional prop',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-optional-null', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-optional-null', setup(def) {
         const props = def.props.define({ size: { type: 'enum', options: ['sm', 'lg'], optional: true, empty: 'fallback' } });
         def.derive('bad', (read) => {
           const size = read.get(props.size);
@@ -713,7 +728,7 @@ const NEGATIVE_TYPE_CASES = [
     name: 'rejects non-number argument to text.fromNumber',
     source: `
       import { definePrototype, text } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-from-number', setup(def) {
+      export default definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'bad-from-number', setup(def) {
         const label = def.derive('label', () => text.fromNumber('50'));
         return (r) => r.el('span', {}, [r.get(label)]);
       } });
@@ -796,7 +811,7 @@ test('compiler producer accepts multi-arg tw and trait/anatomy/rule/meta minimal
     });
 
     export default definePrototype({
-      name: 'bf1-producer-parity',
+      rootSurface: {resolution:{kind:'declared',tag:'button'},layout:{kind:'explicit',targets:{}}}, name: 'bf1-producer-parity',
       setup(def) {
         const active = def.state.define<boolean>('active', { initialize: () => false });
         const motion = def.meta.preference('preference.reducedMotion');
@@ -822,7 +837,8 @@ test('compiler producer accepts multi-arg tw and trait/anatomy/rule/meta minimal
           when: (read) => read.get(active) && read.get(motion) !== 'unknown',
           style: tw('px-2', 'py-1'),
         });
-        return (r) => r.el('button', { tabIndex: 0, style: tw('btn', 'primary') }, [r.slot()]);
+        def.rule({when:()=>true,style:tw('btn','primary')});
+        return r => r.slot();
       },
     });
   `;

@@ -17,7 +17,7 @@ const arities = [0, 1, 2, 3];
 function actionSource() {
   const lines = [
     "import { definePrototype } from '@proto.ui/core/authoring';",
-    'const widget = definePrototype({',
+    "const widget = definePrototype({ rootSurface: {resolution:{kind:'host'},layout:{kind:'neutral'}},",
     "  name: 'widget',",
     '  setup(def) {',
     "    const last = def.state.define<string>('last', { initialize: () => '' });",
@@ -28,7 +28,9 @@ function actionSource() {
       (_, index) => `input${index}: { p${index}: string }`
     ).join(', ');
     const callbackParams = Array.from({ length: arity }, (_, index) => `input${index}`).join(', ');
-    const value = Array.from({ length: arity }, (_, index) => `input${index}.p${index}`).join(" + ',' + ");
+    const value = Array.from({ length: arity }, (_, index) => `input${index}.p${index}`).join(
+      " + ',' + "
+    );
     const valueExpression = arity ? `'act${arity}:' + ${value}` : `'act${arity}'`;
     lines.push(
       `    const act${arity} = def.action<[${params}], void>('act${arity}', (run${callbackParams ? `, ${callbackParams}` : ''}) => {`,
@@ -37,7 +39,14 @@ function actionSource() {
       `    def.expose.action('act${arity}', act${arity});`
     );
   }
-  lines.push("    def.expose.state('last', last);", "    return view => view.el('div');", '  },', '});', '', 'export default widget;');
+  lines.push(
+    "    def.expose.state('last', last);",
+    "    return view => view.el('div');",
+    '  },',
+    '});',
+    '',
+    'export default widget;'
+  );
   return lines.join('\n');
 }
 
@@ -61,25 +70,39 @@ test('Web Component actions admit retired calls before reading any argument and 
   );
   const emitted = spawnSync(
     process.execPath,
-    [cli, 'compile', 'arity.proto.ts', '--target', 'web-components', '--name', 'ActionArity', '--out', 'ActionArity.ts'],
+    [
+      cli,
+      'compile',
+      'arity.proto.ts',
+      '--target',
+      'web-components',
+      '--name',
+      'ActionArity',
+      '--out',
+      'ActionArity.ts',
+    ],
     { cwd, encoding: 'utf8' }
   );
   assert.equal(emitted.status, 0, emitted.stderr);
-  const { outputText } = ts.transpileModule(readFileSync(path.join(cwd, 'ActionArity.ts'), 'utf8'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  });
+  const { outputText } = ts.transpileModule(
+    readFileSync(path.join(cwd, 'ActionArity.ts'), 'utf8'),
+    {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+    }
+  );
 
   const window = new Window();
   t.after(() => window.happyDOM.close());
   const module = { exports: {} };
-  new Function('require', 'module', 'exports', 'HTMLElement', 'document', 'CustomEvent', outputText)(
-    require,
-    module,
-    module.exports,
-    window.HTMLElement,
-    window.document,
-    window.CustomEvent
-  );
+  new Function(
+    'require',
+    'module',
+    'exports',
+    'HTMLElement',
+    'document',
+    'CustomEvent',
+    outputText
+  )(require, module, module.exports, window.HTMLElement, window.document, window.CustomEvent);
   window.customElements.define('proto-action-arity', module.exports.ActionArity);
   const element = window.document.createElement('proto-action-arity');
   window.document.body.append(element);
@@ -90,7 +113,10 @@ test('Web Component actions admit retired calls before reading any argument and 
     const args = Array.from({ length: arity }, (_, index) => argument(index, reads));
     const result = element[`act${arity}`](...args);
     assert.equal(result.status, 'committed');
-    assert.deepEqual(reads, Array.from({ length: arity }, (_, index) => index));
+    assert.deepEqual(
+      reads,
+      Array.from({ length: arity }, (_, index) => index)
+    );
     assert.equal(
       element.last,
       `act${arity}${arity ? `:${Array.from({ length: arity }, (_, index) => `v${index}`).join(',')}` : ''}`
@@ -104,8 +130,14 @@ test('Web Component actions admit retired calls before reading any argument and 
       const args = Array.from({ length: arity }, (_, index) =>
         argument(index, reads, `v${index}`, index === failedAt ? failure : undefined)
       );
-      assert.throws(() => element[`act${arity}`](...args), (error) => error === failure);
-      assert.deepEqual(reads, Array.from({ length: failedAt + 1 }, (_, index) => index));
+      assert.throws(
+        () => element[`act${arity}`](...args),
+        (error) => error === failure
+      );
+      assert.deepEqual(
+        reads,
+        Array.from({ length: failedAt + 1 }, (_, index) => index)
+      );
     }
   }
 

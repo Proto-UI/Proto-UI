@@ -55,7 +55,7 @@ const verticalProbeSource = `import {
 } from '@proto.ui/core/authoring';
 
 export default definePrototype({
-  name: 'scroll-probe',
+  rootSurface: {resolution:{kind:'declared',tag:'section'},layout:{kind:'explicit',targets:{}}}, name: 'scroll-probe',
   setup(def) {
     const props = def.props.define({
       position: { type: 'number', default: 0 },
@@ -75,7 +75,8 @@ export default definePrototype({
     });
     def.expose.state('lastRevision', lastRevision);
     def.expose.state('lastPosition', lastPosition);
-    return (view) => view.el('section', { style: tw('scroll-root') }, [view.slot()]);
+    def.rule({when:()=>true,style:tw('scroll-root')});
+    return view => view.slot();
   },
 });
 `;
@@ -86,7 +87,7 @@ const horizontalStateSource = `import {
 } from '@proto.ui/core/authoring';
 
 export default definePrototype({
-  name: 'horizontal-scroll',
+  rootSurface: {resolution:{kind:'declared',tag:'section'},layout:{kind:'explicit',targets:{}}}, name: 'horizontal-scroll',
   setup(def) {
     const pos = def.state.define<number>('pos', { initialize: () => 0 });
     const sampled = def.expose.event<ScrollSample>('sampled');
@@ -103,7 +104,7 @@ export default definePrototype({
         run.set(pos, next);
       })
     );
-    return (view) => view.el('section', {}, [view.slot()]);
+    return view => view.slot();
   },
 });
 `;
@@ -117,7 +118,7 @@ const contextScrollSource = `import {
 export const SCROLL_POS = createContextKey<number>('scroll-pos');
 
 export default definePrototype({
-  name: 'context-scroll',
+  rootSurface: {resolution:{kind:'declared',tag:'section'},layout:{kind:'explicit',targets:{}}}, name: 'context-scroll',
   setup(def) {
     const pos = def.context.consume(SCROLL_POS);
     const sampled = def.expose.event<ScrollSample>('sampled');
@@ -128,7 +129,7 @@ export default definePrototype({
         run.emit(sampled, sample);
       }),
     });
-    return (view) => view.el('section', {}, [view.slot()]);
+    return view => view.slot();
   },
 });
 `;
@@ -136,10 +137,10 @@ export default definePrototype({
 const bareScrollSource = `import { definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
-  name: 'bare-scroll',
+  rootSurface: {resolution:{kind:'declared',tag:'section'},layout:{kind:'explicit',targets:{}}}, name: 'bare-scroll',
   setup(def) {
     def.view.scroll({ mode: 'vertical' });
-    return (view) => view.el('section', {}, [view.slot()]);
+    return view => view.slot();
   },
 });
 `;
@@ -150,7 +151,7 @@ const controlledScrollSource = `import {
 } from '@proto.ui/core/authoring';
 
 export default definePrototype({
-  name: 'controlled-scroll',
+  rootSurface: {resolution:{kind:'declared',tag:'section'},layout:{kind:'explicit',targets:{}}}, name: 'controlled-scroll',
   setup(def) {
     const props = def.props.define({
       position: { type: 'number', optional: true, controlMode: 'dynamic' },
@@ -167,7 +168,7 @@ export default definePrototype({
       }),
     });
     def.expose.state('pos', pos);
-    return (view) => view.el('section', {}, [view.slot()]);
+    return view => view.slot();
   },
 });
 `;
@@ -175,12 +176,12 @@ export default definePrototype({
 const multiCapScrollSource = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
-  name: 'multi-cap-scroll',
+  rootSurface: {resolution:{kind:'declared',tag:'section'},layout:{kind:'explicit',targets:{}}}, name: 'multi-cap-scroll',
   setup(def) {
     const a11y = asAccessible();
     a11y.role('region');
     def.view.scroll({ mode: 'vertical', preserveAnchor: true });
-    return (view) => view.el('section', {}, [view.slot()]);
+    return view => view.slot();
   },
 });
 `;
