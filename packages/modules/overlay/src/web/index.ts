@@ -299,7 +299,20 @@ function projectPortal(
   root.hidden = !shown;
 }
 
+/** Native host projection may retain a logical origin while moving its own host Root. */
+export interface OverlayPortalProjection {
+  project(
+    root: HTMLElement,
+    owner: HTMLElement,
+    shown: boolean,
+    portal: boolean,
+    container?: string
+  ): boolean;
+  detach(root: HTMLElement, owner: HTMLElement): void;
+}
+
 export class OverlaySurface {
+  constructor(private readonly projection?: OverlayPortalProjection) {}
   #layer?: Layer;
   // Undefined starts a new opening. An adopted layer can have no opener (null).
   #adoptedFocus?: HTMLElement | null;
@@ -338,13 +351,15 @@ export class OverlaySurface {
     this.#project = () => {
       const { open, shown, portal = true, container } = read();
       if (!open) this.close();
-      projectPortal(moved, owner, shown, portal, container);
+      if (!this.projection?.project(moved, owner, shown, portal, container))
+        projectPortal(moved, owner, shown, portal, container);
       if (holder) root.hidden = !shown;
     };
     signal.addEventListener(
       'abort',
       () => {
         this.#project = undefined;
+        this.projection?.detach(moved, owner);
         this.#adoptedFocus = undefined;
         if (holder) holder.remove();
         else if (root !== owner && root.parentNode !== owner) owner.append(root);

@@ -97,6 +97,7 @@
     "status": "node src/cli-entry.mjs --status"
   },
   "dependencies": {
+    "@proto.ui/adapter-base": "workspace:*",
     "@proto.ui/core": "workspace:*",
     "@proto.ui/module-anatomy": "workspace:*",
     "@proto.ui/module-as-trigger": "workspace:*",

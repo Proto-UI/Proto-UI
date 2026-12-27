@@ -206,6 +206,8 @@ export function assembleWebComponentModule(
   const setProps = buildSetProps(state, inputs);
   const { fields: contextFields, unpublished } = buildContextAndAnatomyFields(state);
   const { bind, created = [] } = lifecycle ?? {};
+  const relocating = id(imports.add('@proto.ui/compiler/support/overlay', 'isWebPortalRelocating'));
+  const portalMove = () => call(relocating, [f.createThis()]);
   const disconnected = () => f.createLogicalNot(member(f.createThis(), 'isConnected'));
   const properties = inputs.filter(({ native }) => !native);
 
@@ -283,8 +285,9 @@ export function assembleWebComponentModule(
       method(
         'connectedCallback',
         [
-          // Every connection, a move included, asks its current providers again. A
-          // view that binds a root, or an owner that runs creation, settles its own reentry.
+          leave(portalMove()),
+          // Caller connections and reparenting resolve current providers. The owned
+          // portal move above preserves Context, anatomy and the existing view epoch.
           ...(bind ||
           anatomyBindings.length ||
           (hasOwner && (created.length || ownerChildren.length || ownerRerender)) ||
@@ -302,6 +305,7 @@ export function assembleWebComponentModule(
       method(
         'disconnectedCallback',
         [
+          leave(portalMove()),
           ...detach,
           variable(root, mounted),
           readers.length || anatomyBindings.length

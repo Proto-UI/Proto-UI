@@ -1,16 +1,15 @@
 import {
+  isWebOwnedRelocating as isWebComponentOwnedRelocating,
+  claimWebPortalRelocation as claimWebComponentOwnedRelocation,
+  withWebPortalRelocation,
+  wasWebPortalRelocationRevoked,
+  webPortalRelocationPath as pathToRoot,
+} from '@proto.ui/adapter-base/platform/web-component-portal';
+import {
   getLogicalEventRouteSurfaceForTarget,
   isFocusTargetOwnerReady,
 } from './platform/instance-tree';
-/** Private synchronous authority for one exact adapter-owned physical move. */
-type Window = {
-  document: Document;
-  path: readonly Node[];
-  previous?: Window;
-  claimed?: boolean;
-  revoked?: boolean;
-};
-const windows = new WeakMap<Node, Window>();
+export { isWebComponentOwnedRelocating, claimWebComponentOwnedRelocation };
 let movingRoots: readonly Node[] = [];
 /** Scope focus-loss admission to the actual adapter DOM operation, not its caller callback. */
 export function withWebComponentCallerDomMove<T>(roots: readonly Node[], move: () => T): T {
@@ -21,37 +20,6 @@ export function withWebComponentCallerDomMove<T>(roots: readonly Node[], move: (
   } finally {
     movingRoots = previous;
   }
-}
-const parentOf = (node: Node): Node | null =>
-  node.parentNode ?? (node.nodeType === 11 && 'host' in node ? (node as ShadowRoot).host : null);
-function pathToRoot(node: Node): Node[] {
-  const path: Node[] = [];
-  for (let current: Node | null = node; current; current = parentOf(current)) path.push(current);
-  return path;
-}
-export function isWebComponentOwnedRelocating(node: Node): boolean {
-  const active = windows.get(node);
-  if (!active || active.revoked || active.document !== node.ownerDocument) return false;
-  const actual = pathToRoot(node);
-  return (
-    actual.length === active.path.length &&
-    actual.every((part, index) => part === active.path[index])
-  );
-}
-/** One reconnect allowance, claimed before any extensible lifecycle hook runs. */
-export function claimWebComponentOwnedRelocation(node: Node): (() => boolean) | null {
-  const active = windows.get(node);
-  if (!active) return null;
-  if (active.claimed || !isWebComponentOwnedRelocating(node)) {
-    active.revoked = true;
-    return null;
-  }
-  active.claimed = true;
-  return () => {
-    if (windows.get(node) !== active) return false;
-    if (!isWebComponentOwnedRelocating(node)) active.revoked = true;
-    return !active.revoked;
-  };
 }
 /** Preserve only a live caller's focus lost by this transport, never steal author focus. */
 export function captureWebComponentCallerFocus(roots: readonly Node[]) {
@@ -90,7 +58,7 @@ export function captureWebComponentCallerFocus(roots: readonly Node[]) {
         !isCurrent(target) ||
         getLogicalEventRouteSurfaceForTarget(target) !== owner ||
         (owner !== null && !isFocusTargetOwnerReady(target)) ||
-        pathToRoot(target).some((node) => windows.get(node)?.revoked) ||
+        pathToRoot(target).some(wasWebPortalRelocationRevoked) ||
         target.matches(':disabled') ||
         pathToRoot(target).some(
           (node) => node.nodeType === 1 && (node as Element).hasAttribute('inert')
@@ -126,39 +94,19 @@ export function withWebComponentOwnedRelocation<T>(
   move: () => T,
   stagingRoot?: Node
 ): T {
-  const acquired: Array<[Node, Window]> = [];
-  const seen = new Set<Node>();
-  const destinationPath = pathToRoot(destination);
   const focus = captureWebComponentCallerFocus(roots);
-  const visit = (node: Node, expected: readonly Node[]) => {
-    if (seen.has(node)) return;
-    seen.add(node);
-    if (!node.ownerDocument || destination.ownerDocument !== node.ownerDocument) return;
-    const entry = { document: node.ownerDocument, path: expected, previous: windows.get(node) };
-    windows.set(node, entry);
-    acquired.push([node, entry]);
-    for (const child of Array.from(node.childNodes)) visit(child, [child, ...expected]);
-    const shadow = (node as Element).shadowRoot;
-    if (shadow) visit(shadow, [shadow, ...expected]);
-  };
   try {
-    for (const root of roots) {
-      if (stagingRoot) {
-        const path = pathToRoot(root),
-          index = path.indexOf(stagingRoot);
-        if (index < 1) continue;
-        visit(root, [...path.slice(0, index), ...destinationPath]);
-      } else visit(root, [root, ...destinationPath]);
-    }
-    const result = move();
-    focus.restore(isWebComponentOwnedRelocating);
-    return result;
+    return withWebPortalRelocation(
+      roots,
+      destination,
+      () => {
+        const result = move();
+        focus.restore(isWebComponentOwnedRelocating);
+        return result;
+      },
+      stagingRoot
+    );
   } finally {
     focus.dispose();
-    for (const [node, entry] of acquired) {
-      if (windows.get(node) !== entry) continue;
-      if (entry.previous) windows.set(node, entry.previous);
-      else windows.delete(node);
-    }
   }
 }

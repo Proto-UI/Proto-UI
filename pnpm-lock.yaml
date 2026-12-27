@@ -799,6 +799,9 @@ importers:
 
   packages/compiler:
     dependencies:
+      '@proto.ui/adapter-base':
+        specifier: workspace:*
+        version: link:../adapters/base
       '@proto.ui/core':
         specifier: workspace:*
         version: link:../core

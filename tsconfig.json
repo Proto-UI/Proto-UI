@@ -10,6 +10,9 @@
       "@proto.ui/adapter-base/internal/instance-associations": [
         "packages/adapters/base/src/host/instance-associations.ts"
       ],
+      "@proto.ui/adapter-base/platform/web-component-portal": [
+        "packages/adapters/base/src/platform/web-component-portal.ts"
+      ],
       "@proto.ui/adapter-base/platform/web-overlay-target-host": [
         "packages/adapters/base/src/platform/web-overlay-target-host.ts"
       ],

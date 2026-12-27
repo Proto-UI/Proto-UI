@@ -43,6 +43,11 @@
       "types": "./dist/material/index.d.ts",
       "import": "./dist/material/index.js",
       "default": "./dist/material/index.js"
+    },
+    "./platform/web-component-portal": {
+      "types": "./dist/platform/web-component-portal.d.ts",
+      "import": "./dist/platform/web-component-portal.js",
+      "default": "./dist/platform/web-component-portal.js"
     }
   },
   "description": "Base package for building Proto UI adapters.",
