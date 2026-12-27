@@ -162,7 +162,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('classifies each verified decoration operation in a Rule intent block', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'decorations-in-rule', setup(def) {
+      definePrototype({ name: 'decorations-in-rule', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const track = def.feedback.style.declareDecoration();
         const marker = def.feedback.style.declareDecoration();
         const active = def.state.bool('active', true);
@@ -190,7 +190,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
         definition.feedback.style.to(target).use(tw('p-[10%]'));
         return target;
       }
-      definePrototype({ name: 'decoration-helper', setup(def) {
+      definePrototype({ name: 'decoration-helper', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = declareDecoration(def);
         return r => r.decoration(target);
       }});
@@ -236,7 +236,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('follows a local synchronous helper that closes over the setup receiver', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'local-decoration-helper', setup(def) {
+      definePrototype({ name: 'local-decoration-helper', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         function declareDecoration() {
           const target = def.feedback.style.declareDecoration();
           def.feedback.style.to(target).use(tw('p-[10%]'));
@@ -300,7 +300,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
         });
         return target;
       }
-      definePrototype({ name: 'helper-rule', setup(def) {
+      definePrototype({ name: 'helper-rule', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = declarePaint(def);
         return r => r.decoration(target);
       }});
@@ -312,7 +312,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('keeps decoration scope when setup retains the targeted use disposer', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'decoration-disposer', setup(def) {
+      definePrototype({ name: 'decoration-disposer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         const stop = def.feedback.style.to(target).use(tw('p-[10%]'));
         def.lifecycle.onUnmounted(stop);
