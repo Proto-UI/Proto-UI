@@ -13,11 +13,11 @@ anatomy:
   roles:
     root:
       cardinality: { min: 1, max: 1 }
-      summary: One inherited Base Input host-owned physical editor; renderer returns renderer.nativeControl().
+      summary: One inherited Base Input host-owned physical editor on an explicit declared(input) Root Surface with null TemplateChildren.
 criteria:
   - id: P-SHADCN-INPUT-SHELL-CONTROL-BASE-OWNERSHIP
     text:
-      en: The public inputShellControl entry invokes asInputRoot() and retains Base Input controlled/uncontrolled value, normalized events and IME, live native text props, naming/description, disabled/readOnly and physical focus. Its renderer returns renderer.nativeControl() and must not create a second editing surface or use caller children as an editor.
+      en: The public inputShellControl entry invokes asInputRoot() and retains Base Input controlled/uncontrolled value, normalized events and IME, live native text props, naming/description, disabled/readOnly and physical focus. It declares one explicit declared(input) Root Surface that owns the editor and returns null TemplateChildren; it must not create a second editing surface or use caller children as an editor.
     references:
       prototypes:
         - id: P-BASE-INPUT

@@ -87,8 +87,8 @@ criteria:
           anchors: [P-BASE-INPUT-A11Y-AND-FOCUS]
   - id: P-SHADCN-INPUT-CONTENTLESS
     text:
-      zh-CN: 投射 renderer 必须返回 renderer.nativeControl()；caller children 不得成为第二个编辑面或额外 physical control。
-      en: The projection renderer must return renderer.nativeControl(); caller children must not become a second editing surface or additional physical control.
+      zh-CN: 投射必须声明显式 `declared(input)` Root Surface 并返回 null TemplateChildren；Root Surface 是唯一编辑面，caller children 不得成为第二个编辑面或额外 physical control。
+      en: The projection declares an explicit `declared(input)` Root Surface and returns null TemplateChildren; the Root Surface is the sole editing surface. Caller children must not become a second editing surface or additional physical control.
     references:
       prototypes:
         - id: P-BASE-INPUT
