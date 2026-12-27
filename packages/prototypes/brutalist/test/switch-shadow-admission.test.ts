@@ -60,7 +60,7 @@ describe('actual Brutalist Shadow Switch setup with canonical companion', () => 
         expect(thumb.getAttribute('data-pui-split-root-style')).toContain(
           checked ? 'translate-x-5' : 'translate-x-0'
         );
-        const track = root.shadowRoot!.querySelector('[part="surface"]')!;
+        const track = root.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!;
         const geometry = root.getAttribute('data-pui-split-root-style')?.split(/\s+/);
         const paint = track.getAttribute('data-pui-style')?.split(/\s+/);
         for (const [event, state, prefix, spacing] of [

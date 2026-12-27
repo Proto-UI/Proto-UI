@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
 import { normalizeRootSurfaceContract } from '../../../core/src/root-surface';
 import { resolveRuntimeRootSurface } from '../../../adapters/base/src/host/root-surface';
 import manifest from '../../../../scripts/prototypes/root-surface-brutalist.json';
 
-const modules = import.meta.glob('../src/**/*.proto.ts', { eager: true });
+const source = path.resolve('packages/prototypes/brutalist/src');
+const modules = await Promise.all(
+  readdirSync(source, { recursive: true })
+    .filter((file) => String(file).endsWith('.proto.ts'))
+    .map((file) => import(path.join(source, String(file))))
+);
 const prototypes = new Map<string, { name: string; rootSurface: unknown }>();
 for (const module of Object.values(modules)) {
   for (const value of Object.values(module as Record<string, unknown>)) {

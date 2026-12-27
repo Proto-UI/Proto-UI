@@ -1,4 +1,4 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type Definition } from '@proto.ui/core/authoring';
 import { asButton } from '@proto.ui/prototypes-base/button/proto';
 import {
   BRUTALIST_DISABLED_TOKENS,
@@ -108,6 +108,143 @@ const WRAP_SIZE_TOKENS: Record<TextButtonSize, string> = {
   lg: 'min-h-11 h-auto px-8 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center',
 };
 
+/** Install the Button behavior and paint once; command composition reuses its disabled handle. */
+export function setupBrutalistButton(def: Definition) {
+  // P-BRUTALIST-BUTTON-BASE-INHERITANCE (disabled and interaction states from Base Button)
+  const button = asButton();
+  const { disabled, hovered, focusVisible, pressed } = button;
+
+  // P-BRUTALIST-BUTTON-VARIANT-PROP, P-BRUTALIST-BUTTON-COLOR-PROP,
+  // P-BRUTALIST-BUTTON-SIZE-PROP, P-BRUTALIST-BUTTON-DEFAULTS
+  const props = def.props.define({
+    variant: {
+      type: 'enum',
+      options: BUTTON_VARIANTS,
+      default: 'solid',
+      empty: 'fallback',
+    },
+    color: {
+      type: 'enum',
+      options: BUTTON_COLORS,
+      default: 'main',
+      empty: 'fallback',
+    },
+    size: {
+      type: 'enum',
+      options: BUTTON_SIZES,
+      default: 'default',
+      empty: 'fallback',
+    },
+    wrap: {
+      type: 'boolean',
+      default: false,
+      empty: 'fallback',
+    },
+  });
+
+  const reducedMotion = def.meta.preference('preference.reducedMotion');
+
+  def.rule({
+    when: () => true,
+    style: tw(BUTTON_BASE_TOKENS),
+  });
+
+  // P-BRUTALIST-BUTTON-MOTION: one CSS clock covers both transform and shadow.
+  // The bounded preference lease updates already-mounted controls. Unknown is
+  // deliberately static; no resident writer competes for these properties.
+  def.rule({
+    when: (read) => read.get(reducedMotion) === 'no-preference',
+    style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
+  });
+  def.rule({
+    when: (read) => read.get(reducedMotion) !== 'no-preference',
+    style: tw('transition-none'),
+  });
+
+  // P-BRUTALIST-BUTTON-COLOR-PROP — solid and noShadow color pairs
+  for (let i = 0; i < BUTTON_COLORS.length; i++) {
+    const color = BUTTON_COLORS[i]!;
+    def.rule({
+      when: (read) => read.get(props.variant) === 'solid' && read.get(props.color) === color,
+      style: tw(SOLID_COLOR_TOKENS[color]),
+    });
+    def.rule({
+      when: (read) => read.get(props.variant) === 'noShadow' && read.get(props.color) === color,
+      style: tw(NO_SHADOW_COLOR_TOKENS[color]),
+    });
+  }
+
+  // P-BRUTALIST-BUTTON-VARIANT-PROP — surface / destructive fills
+  for (let i = 0; i < VARIANT_FILL_KEYS.length; i++) {
+    const variant = VARIANT_FILL_KEYS[i]!;
+    def.rule({
+      when: (read) => read.get(props.variant) === variant,
+      style: tw(VARIANT_FILL_TOKENS[variant]),
+    });
+  }
+
+  // P-BRUTALIST-BUTTON-SIZE-PROP & P-BRUTALIST-BUTTON-WRAP
+  for (let i = 0; i < TEXT_SIZES.length; i++) {
+    const size = TEXT_SIZES[i]!;
+    def.rule({
+      when: (read) => read.get(props.size) === size && !read.get(props.wrap),
+      style: tw(SIZE_TOKENS[size]),
+    });
+    def.rule({
+      when: (read) => read.get(props.size) === size && read.get(props.wrap),
+      style: tw(WRAP_SIZE_TOKENS[size]),
+    });
+  }
+  for (let i = 0; i < ICON_SIZES.length; i++) {
+    const size = ICON_SIZES[i]!;
+    def.rule({
+      when: (read) => read.get(props.size) === size,
+      style: tw(SIZE_TOKENS[size]),
+    });
+  }
+
+  // P-BRUTALIST-BUTTON-INTERACTION — hover feedback (omitted for noShadow)
+  def.rule({
+    when: (read) => read.get(hovered) && read.get(props.variant) !== 'noShadow',
+    style: tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
+  });
+  for (let i = 0; i < BUTTON_COLORS.length; i++) {
+    const color = BUTTON_COLORS[i]!;
+    def.rule({
+      when: (read) =>
+        (read.get(hovered) || read.get(pressed)) &&
+        read.get(props.variant) === 'noShadow' &&
+        read.get(props.color) === color,
+      style: tw(NO_SHADOW_HOVER_TOKENS[color]),
+    });
+  }
+  def.rule({
+    when: (read) => read.get(pressed) && read.get(props.variant) === 'noShadow',
+    style: tw(NO_SHADOW_PRESS_TOKENS),
+  });
+  // P-BRUTALIST-BUTTON-INTERACTION — press snap (omitted for noShadow)
+  def.rule({
+    when: (read) => read.get(pressed) && read.get(props.variant) !== 'noShadow',
+    style: tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
+  });
+  // P-BRUTALIST-BUTTON-INTERACTION — focus-visible ring
+  def.rule({
+    when: (read) => read.get(focusVisible),
+    style: tw(BRUTALIST_FOCUS_TOKENS),
+  });
+  // P-BRUTALIST-BUTTON-INTERACTION — disabled
+  def.rule({
+    when: (read) => read.get(disabled),
+    style: tw(BRUTALIST_DISABLED_TOKENS),
+  });
+
+  // Intentionally no blanket dark `text-foreground` override.
+  // P-BRUTALIST-BUTTON-PAIR-INVARIANT, P-BRUTALIST-BUTTON-LIGHT-DARK:
+  // accent pairs are theme-invariant; surface/destructive use CSS variables so a
+  // host theme change repaints mounted controls without pointer interaction.
+  return button;
+}
+
 const button = definePrototype({
   rootSurface: {
     resolution: { kind: 'host' },
@@ -126,137 +263,7 @@ const button = definePrototype({
   // P-BRUTALIST-BUTTON-ENTRY
   name: 'brutalist-button',
   setup(def) {
-    // P-BRUTALIST-BUTTON-BASE-INHERITANCE (disabled and interaction states from Base Button)
-    const { disabled, hovered, focusVisible, pressed } = asButton();
-
-    // P-BRUTALIST-BUTTON-VARIANT-PROP, P-BRUTALIST-BUTTON-COLOR-PROP,
-    // P-BRUTALIST-BUTTON-SIZE-PROP, P-BRUTALIST-BUTTON-DEFAULTS
-    const props = def.props.define({
-      variant: {
-        type: 'enum',
-        options: BUTTON_VARIANTS,
-        default: 'solid',
-        empty: 'fallback',
-      },
-      color: {
-        type: 'enum',
-        options: BUTTON_COLORS,
-        default: 'main',
-        empty: 'fallback',
-      },
-      size: {
-        type: 'enum',
-        options: BUTTON_SIZES,
-        default: 'default',
-        empty: 'fallback',
-      },
-      wrap: {
-        type: 'boolean',
-        default: false,
-        empty: 'fallback',
-      },
-    });
-
-    const reducedMotion = def.meta.preference('preference.reducedMotion');
-
-    def.rule({
-      when: () => true,
-      style: tw(BUTTON_BASE_TOKENS),
-    });
-
-    // P-BRUTALIST-BUTTON-MOTION: one CSS clock covers both transform and shadow.
-    // The bounded preference lease updates already-mounted controls. Unknown is
-    // deliberately static; no resident writer competes for these properties.
-    def.rule({
-      when: (read) => read.get(reducedMotion) === 'no-preference',
-      style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
-    });
-    def.rule({
-      when: (read) => read.get(reducedMotion) !== 'no-preference',
-      style: tw('transition-none'),
-    });
-
-    // P-BRUTALIST-BUTTON-COLOR-PROP — solid and noShadow color pairs
-    for (let i = 0; i < BUTTON_COLORS.length; i++) {
-      const color = BUTTON_COLORS[i]!;
-      def.rule({
-        when: (read) => read.get(props.variant) === 'solid' && read.get(props.color) === color,
-        style: tw(SOLID_COLOR_TOKENS[color]),
-      });
-      def.rule({
-        when: (read) => read.get(props.variant) === 'noShadow' && read.get(props.color) === color,
-        style: tw(NO_SHADOW_COLOR_TOKENS[color]),
-      });
-    }
-
-    // P-BRUTALIST-BUTTON-VARIANT-PROP — surface / destructive fills
-    for (let i = 0; i < VARIANT_FILL_KEYS.length; i++) {
-      const variant = VARIANT_FILL_KEYS[i]!;
-      def.rule({
-        when: (read) => read.get(props.variant) === variant,
-        style: tw(VARIANT_FILL_TOKENS[variant]),
-      });
-    }
-
-    // P-BRUTALIST-BUTTON-SIZE-PROP & P-BRUTALIST-BUTTON-WRAP
-    for (let i = 0; i < TEXT_SIZES.length; i++) {
-      const size = TEXT_SIZES[i]!;
-      def.rule({
-        when: (read) => read.get(props.size) === size && !read.get(props.wrap),
-        style: tw(SIZE_TOKENS[size]),
-      });
-      def.rule({
-        when: (read) => read.get(props.size) === size && read.get(props.wrap),
-        style: tw(WRAP_SIZE_TOKENS[size]),
-      });
-    }
-    for (let i = 0; i < ICON_SIZES.length; i++) {
-      const size = ICON_SIZES[i]!;
-      def.rule({
-        when: (read) => read.get(props.size) === size,
-        style: tw(SIZE_TOKENS[size]),
-      });
-    }
-
-    // P-BRUTALIST-BUTTON-INTERACTION — hover feedback (omitted for noShadow)
-    def.rule({
-      when: (read) => read.get(hovered) && read.get(props.variant) !== 'noShadow',
-      style: tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
-    });
-    for (let i = 0; i < BUTTON_COLORS.length; i++) {
-      const color = BUTTON_COLORS[i]!;
-      def.rule({
-        when: (read) =>
-          (read.get(hovered) || read.get(pressed)) &&
-          read.get(props.variant) === 'noShadow' &&
-          read.get(props.color) === color,
-        style: tw(NO_SHADOW_HOVER_TOKENS[color]),
-      });
-    }
-    def.rule({
-      when: (read) => read.get(pressed) && read.get(props.variant) === 'noShadow',
-      style: tw(NO_SHADOW_PRESS_TOKENS),
-    });
-    // P-BRUTALIST-BUTTON-INTERACTION — press snap (omitted for noShadow)
-    def.rule({
-      when: (read) => read.get(pressed) && read.get(props.variant) !== 'noShadow',
-      style: tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
-    });
-    // P-BRUTALIST-BUTTON-INTERACTION — focus-visible ring
-    def.rule({
-      when: (read) => read.get(focusVisible),
-      style: tw(BRUTALIST_FOCUS_TOKENS),
-    });
-    // P-BRUTALIST-BUTTON-INTERACTION — disabled
-    def.rule({
-      when: (read) => read.get(disabled),
-      style: tw(BRUTALIST_DISABLED_TOKENS),
-    });
-
-    // Intentionally no blanket dark `text-foreground` override.
-    // P-BRUTALIST-BUTTON-PAIR-INVARIANT, P-BRUTALIST-BUTTON-LIGHT-DARK:
-    // accent pairs are theme-invariant; surface/destructive use CSS variables so a
-    // host theme change repaints mounted controls without pointer interaction.
+    setupBrutalistButton(def);
     return (r) => r.slot();
   },
 });

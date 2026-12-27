@@ -15,6 +15,9 @@ import {
   dialogTrigger,
 } from '../src/dialog';
 import { brutalistButton } from '../src/button';
+import buttonPrototype, { setupBrutalistButton } from '../src/button/button.proto';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { setupDialogCloseCommand } from '@proto.ui/prototypes-base/dialog';
 import type {
   BrutalistDialogContentExposes,
   BrutalistDialogContentProps,
@@ -404,19 +407,32 @@ describe('prototypes/brutalist: dialog', () => {
   it('gives a composed footer Close one control surface and one dismissal', async () => {
     // T-BRUTALIST-DIALOG-0001-CASE-7
     vi.useFakeTimers();
-    const { root, trigger, close } = createDialog();
-    const button = document.createElement(brutalistButton.name) as HTMLElement;
+    const { root, trigger, close, footer } = createDialog();
+    const ClosingButton = AdaptToWebComponent(
+      definePrototype({
+        ...buttonPrototype,
+        name: 'brutalist-composed-dialog-close-button',
+        setup(def) {
+          const { disabled } = setupBrutalistButton(def);
+          setupDialogCloseCommand(def, disabled);
+          return (r) => r.slot();
+        },
+      })
+    );
+    const button = new ClosingButton();
     button.textContent = 'Close';
-    close.replaceChildren(button);
+    close.replaceWith(button);
     await flush();
     trigger.click();
     await vi.advanceTimersByTimeAsync(0);
     await flush();
 
-    // The Close keeps dismissal ownership but stays off the tab ring; the Button
-    // is the only control surface, so there is one stop and one command.
-    expect(close.getAttribute('role')).toBeNull();
-    expect(close.tabIndex).toBe(-1);
+    // The Footer only owns layout. The zero-node dismissal command composes
+    // explicitly onto the Button rather than collapsing two standalone controls.
+    expect(footer.getAttribute('role')).toBeNull();
+    expect(footer.tabIndex).toBe(-1);
+    expect(footer.querySelectorAll('[role="button"]')).toHaveLength(1);
+    expect(footer.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
     expect(button.getAttribute('role')).toBe('button');
     expect(button.tabIndex).toBe(0);
     for (const token of ['border-2', 'shadow-[4px_4px_0_0_#000]']) {
@@ -428,9 +444,20 @@ describe('prototypes/brutalist: dialog', () => {
     expect(styleContains(button, 'ring-2')).toBe(true);
 
     expect(root.getExposes().open.get()).toBe(true);
+    const dismissals = vi.fn();
+    root.addEventListener('openChange', dismissals);
+    setElementProps(button, { disabled: true });
+    await flush();
+    button.click();
+    await flush();
+    expect(root.getExposes().open.get()).toBe(true);
+    expect(dismissals).not.toHaveBeenCalled();
+    setElementProps(button, { disabled: false });
+    await flush();
     button.click();
     await vi.advanceTimersByTimeAsync(0);
     await flush();
     expect(root.getExposes().open.get()).toBe(false);
+    expect(dismissals).toHaveBeenCalledTimes(1);
   });
 });
