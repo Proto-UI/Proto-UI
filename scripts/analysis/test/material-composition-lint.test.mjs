@@ -56,14 +56,14 @@ test('aliases, const string concatenation, same-file composable and handle alias
       assert.equal(risks(run(dir)).length, 1);
     },
     {
-      'parent.ts': `import {definePrototype as define,tw as tokens} from '@proto.ui/core'; const paint='bg-'+'background'; function apply(x){ const s=x.feedback.style; s.use(tokens(paint)); } export default define({name:'parent',setup(d){apply(d);}});`,
+      'parent.ts': `import {definePrototype as define,tw as tokens} from '@proto.ui/core'; const paint='bg-'+'background'; function apply(x){ const s=x.feedback.style; s.use(tokens(paint)); } export default define({name:'parent',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(d){apply(d);}});`,
     }
   ));
 
 test('relative imported composable is followed without executing source', () =>
   fixture((dir) => assert.equal(risks(run(dir)).length, 1), {
     'paint.ts': `import {tw as tokens} from '@proto.ui/core'; export function apply(d){d.feedback.style.use(tokens('bg-background'));}`,
-    'parent.ts': `import {definePrototype} from '@proto.ui/core'; import {apply as skin} from './paint'; export default definePrototype({name:'parent',setup(d){skin(d);}});`,
+    'parent.ts': `import {definePrototype} from '@proto.ui/core'; import {apply as skin} from './paint'; export default definePrototype({name:'parent',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(d){skin(d);}});`,
   }));
 
 test('unused helper and a different object with feedback do not invent paint', () =>
@@ -155,7 +155,7 @@ test('material-only composable is detected through alias without name dispatch',
       assert.equal(s.slots.length, 1);
     },
     {
-      'child.ts': `import {definePrototype as define} from '@proto.ui/core'; function skin(d){${slot}} const apply=skin;export default define({name:'not-a-known-component',setup(d){apply(d);}});`,
+      'child.ts': `import {definePrototype as define} from '@proto.ui/core'; function skin(d){${slot}} const apply=skin;export default define({name:'not-a-known-component',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(d){apply(d);}});`,
     }
   ));
 
