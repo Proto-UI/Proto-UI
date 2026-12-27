@@ -2,14 +2,16 @@ import type { Prototype } from '@proto.ui/core';
 import type * as Contracts from './types';
 import comboboxEmptyProto from './empty.proto';
 import comboboxTriggerProto from './trigger.proto';
+import comboboxLabelProto from './label.proto';
+import comboboxSeparatorProto from './separator.proto';
 import comboboxChipsProto from './chips.proto';
 import comboboxChipRemoveProto from './chip-remove.proto';
+import { asComboboxGroup } from '@proto.ui/prototypes-base/combobox';
 import {
-  asComboboxGroup,
-  asComboboxLabel,
-  asComboboxSeparator,
-} from '@proto.ui/prototypes-base/combobox';
-import { createShadcnSearchGrouping } from '../search-extensions';
+  createShadcnSearchGroup,
+  type ShadcnSearchLabelProps,
+  type ShadcnSearchSeparatorProps,
+} from '../search-extensions';
 
 export { default as comboboxRoot } from './root.proto';
 export { default as comboboxInput } from './input.proto';
@@ -33,17 +35,15 @@ export const comboboxChipRemove = comboboxChipRemoveProto as Prototype<
   Contracts.ComboboxChipRemoveExposes
 >;
 
-const grouping = createShadcnSearchGrouping({
-  slug: 'combobox',
-  hooks: {
-    group: asComboboxGroup,
-    label: asComboboxLabel,
-    separator: asComboboxSeparator,
-  },
-});
-export const comboboxGroup = grouping.group;
-export const comboboxLabel = grouping.label;
-export const comboboxSeparator = grouping.separator;
+export const comboboxGroup = createShadcnSearchGroup('combobox', asComboboxGroup);
+export const comboboxLabel = comboboxLabelProto as Prototype<
+  ShadcnSearchLabelProps,
+  import('@proto.ui/prototypes-base/combobox').ComboboxLabelExposes
+>;
+export const comboboxSeparator = comboboxSeparatorProto as Prototype<
+  ShadcnSearchSeparatorProps,
+  import('@proto.ui/prototypes-base/combobox').ComboboxSeparatorExposes
+>;
 
 export { default } from './root.proto';
 export type {
