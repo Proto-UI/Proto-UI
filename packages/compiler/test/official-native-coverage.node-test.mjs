@@ -210,7 +210,7 @@ const drawerCommands = [
   ...drawerTriggers,
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/close`),
 ];
-const alertDialogTriggers = ['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+const alertDialogTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/alert-dialog/trigger`
 );
 const alertDialogCommands = [
@@ -220,7 +220,7 @@ const alertDialogCommands = [
     `${library}/alert-dialog/cancel`,
   ]),
 ];
-const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/tooltip/trigger`
 );
 const targets = {
@@ -738,7 +738,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 612;
+const partCount = 614;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
