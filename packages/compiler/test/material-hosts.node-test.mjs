@@ -397,11 +397,15 @@ test('preferences and material feedback run consistently across all four Web tar
   const authored = compile();
   // Keep the same consumers and material declarations. Removing just the base styles
   // leaves the button with its conditional rules and the blur panel with no style at all.
-  const noBaseStyle = compile({
-    [fileName]: (await readFile(fixtureUrl, 'utf8'))
-      .replace("style: tw('glass-root')", '')
-      .replace("style: tw('blur-panel bg-card text-card-foreground')", ''),
-  });
+  let noBaseStyleSource = await readFile(fixtureUrl, 'utf8');
+  for (const rule of [
+    "    def.rule({ when: () => true, style: tw('glass-root') });",
+    "    def.rule({ when: () => true, style: tw('blur-panel bg-card text-card-foreground') });",
+  ]) {
+    assert.equal(noBaseStyleSource.split(rule).length, 2, 'remove exactly one complete base Rule');
+    noBaseStyleSource = noBaseStyleSource.replace(rule, '');
+  }
+  const noBaseStyle = compile({ [fileName]: noBaseStyleSource });
 
   const dir = await mkdtemp(path.join(tmpdir(), 'proto-material-hosts-'));
   t.after(() => rm(dir, { recursive: true, force: true }));

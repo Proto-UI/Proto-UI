@@ -109,8 +109,17 @@ function dispatchKeys({ target, name }) {
     root.append(handle);
     dispose = () => handle.remove();
   }
-  // The counter is an empty root, so its custom element is the root.
-  const span = target === 'web-components' ? handle : root.querySelector('span');
+  // The materialized Root Surface owns key input, not its empty template span
+  // or the Web Components instantiation shell.
+  const surface = (target === 'web-components' ? handle : root).querySelector(
+    ':scope > [data-pui-root-layout]'
+  );
+  if (
+    !surface ||
+    surface.tagName !== 'DIV' ||
+    surface.getAttribute('data-pui-root-layout') !== 'block'
+  )
+    throw new Error('Expected the counter materialized block Root Surface.');
   function key(cancelable = true) {
     const event = new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable });
     event.preventDefault = () => {
@@ -119,7 +128,7 @@ function dispatchKeys({ target, name }) {
       if (name === 'cancelRetire') dispose();
       KeyboardEvent.prototype.preventDefault.call(event);
     };
-    const allowed = span.dispatchEvent(event);
+    const allowed = surface.dispatchEvent(event);
     return [allowed, event.defaultPrevented, trace.splice(0)];
   }
   function error(event) {

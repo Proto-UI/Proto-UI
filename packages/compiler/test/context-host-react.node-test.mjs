@@ -121,7 +121,10 @@ test('a derived observer follows the selected input and ignores changes to inact
     rendered: ['local!', 'local!', 'next!', 'next!', 'one!', 'one!', 'two!', 'later!', 'later!'],
     seen: ['next!', 'one!', 'two!', 'later!'],
   });
-  assert.equal(await page.locator('span').innerText(), 'later!');
+  assert.equal(
+    await page.locator('#app > [data-pui-root-layout="contents"]').innerText(),
+    'later!'
+  );
   assert.deepEqual(errors, []);
 });
 

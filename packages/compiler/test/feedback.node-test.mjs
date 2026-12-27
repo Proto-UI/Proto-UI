@@ -19,6 +19,17 @@ const fixture = new URL('./fixtures/authoring-feedback/feedback.proto.ts.txt', i
 const file = fileURLToPath(fixture);
 const project = fileURLToPath(new URL('tsconfig.json', fixture));
 const original = readFileSync(file, 'utf8');
+const explicitRootLayout = {
+  kind: 'explicit',
+  targets: {
+    react: 'block',
+    vue3: 'block',
+    vue2: 'block',
+    'web-components': 'block',
+    gpui: 'box',
+    flutter: 'box',
+  },
+};
 const options = { rootNames: [file], project };
 const program = createProtoProgram(options);
 const changed = (text) => createProtoProgram({ ...options, sourceOverrides: { [file]: text } });
@@ -439,7 +450,7 @@ test('invalid slots, geometry and unproved factory inputs have source locations'
   }
 });
 
-test('GPUI draws caller content and names a button by it, and rejects a slot that another name or a root fact would need', () => {
+test('GPUI draws caller content with Root facts and rejects unreadable slot-derived names', () => {
   for (const name of ['Wrapper', 'OnlyContent'])
     assert.match(emitGpui(checked(name)), /with_content/);
   const rejected = (unit, source, message) =>
@@ -467,10 +478,14 @@ test('GPUI draws caller content and names a button by it, and rejects a slot tha
   });
   rejected(tab, tab.view.children[1].children[0].source, /name of its element/);
   const root = checked('OnlyContent');
+  root.rootSurface.layout = explicitRootLayout;
   root.capabilities = [
     { kind: 'accessible', inputs: [], meta: { role: 'group' }, source: root.source },
   ];
-  rejected(root, root.source, /slot/);
+  // Root facts attach to the embodied carrier, not to the caller's slot.
+  assert.match(emitGpui(root), /Role::Group/);
+  root.capabilities[0].meta.nameFromContent = true;
+  rejected(root, root.view.source, /slot/);
 });
 
 test('GPUI lowers static and dynamic SVG feedback views', () => {
@@ -490,6 +505,7 @@ test('GPUI structurally lowers nested geometry-choice and preserves SVG root wir
   assert.doesNotThrow(() => emitGpui(nested), 'nested geometry-choice');
 
   const addPress = (unit) => {
+    unit.rootSurface.layout = explicitRootLayout;
     const id = 'onPress';
     unit.behaviors.push({
       binding: { id, name: id, type: 'unit', source: unit.source },

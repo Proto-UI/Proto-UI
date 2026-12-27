@@ -171,7 +171,7 @@ test('a generated component delivers the two typed edges and named nested record
     const html = renderToStaticMarkup(
       createElement(SelectionSummary, { ...props, styleProjection })
     );
-    assert.equal(html, `<span>${label}</span>`);
+    assert.equal(html, `<div data-pui-root-layout="block"><span>${label}</span></div>`);
     assert.deepEqual(projection, { detail: { choice: { label, enabled } }, supplied });
   }
 });
