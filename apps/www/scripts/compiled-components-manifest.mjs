@@ -1488,7 +1488,6 @@ export const LINKED_WC_ENTRIES = Object.freeze(
     (entry) =>
       REQUIRED_WC_LINKS.has(entry) ||
       VIRTUAL_PREVIEW_ENTRIES.includes(entry) ||
-      !isPreviewEntry(entry) ||
-      entry.id.includes('-progress-')
+      !isPreviewEntry(entry)
   )
 );
