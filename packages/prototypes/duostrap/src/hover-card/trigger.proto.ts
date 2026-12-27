@@ -7,6 +7,20 @@ import { asHoverCardTrigger } from '@proto.ui/prototypes-base/hover-card/trigger
 // https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/scaffolding.less
 // https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/variables.less
 const hoverCardTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-hover-card-trigger',
   setup(def) {
     const behavior = asHoverCardTrigger();
@@ -33,7 +47,7 @@ const hoverCardTrigger = definePrototype({
       when: (read) => read.get(disabled),
       style: tw('opacity-50 pointer-events-none cursor-not-allowed no-underline'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

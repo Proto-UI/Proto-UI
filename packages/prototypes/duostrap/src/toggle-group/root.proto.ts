@@ -7,6 +7,20 @@ const VARIANTS = ['default', 'primary', 'warning', 'danger', 'success', 'info', 
 const SIZES = ['default', 'large', 'small', 'mini'] as const;
 
 const toggleGroupRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-toggle-group-root',
   setup(def) {
     const props = def.props.define({
@@ -44,7 +58,7 @@ const toggleGroupRoot = definePrototype({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw('flex-col'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

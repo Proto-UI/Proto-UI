@@ -11,6 +11,18 @@ const asTableCaption = defineAsHook<TableCaptionProps, TableCaptionExposes, {}>(
 });
 
 export const tableCaption = definePrototype<TableCaptionProps, TableCaptionExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'caption' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-caption',
+        vue3: 'table-caption',
+        vue2: 'table-caption',
+        'web-components': 'table-caption',
+      },
+    },
+  },
   name: 'duostrap-table-caption',
   modules: asTableCaption.modules,
   setup(def) {

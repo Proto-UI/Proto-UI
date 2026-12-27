@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asMeterValue } from '@proto.ui/prototypes-base/meter/value/proto';
 
 const meterValue = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'materialized' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-meter-value',
   setup(def) {
     const { valueText } = asMeterValue();

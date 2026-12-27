@@ -6,6 +6,20 @@ export type DuostrapImageRootProps = {
 };
 
 export const imageRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'img' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-image-root',
   setup(def) {
     const appearance = def.props.define({
@@ -36,7 +50,7 @@ export const imageRoot = definePrototype({
       when: (read) => read.get(appearance.appearance) === 'circle',
       style: tw('rounded-[500px]'),
     });
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

@@ -10,6 +10,20 @@ import { setupInputVisual, duostrapLightControlInvalidPaint } from '../input/vis
 // The optional Field binding owns invalid/pending and label/description
 // relationships; this prototype adds no second editor or validation owner.
 export default definePrototype<FieldTextareaProps, FieldTextareaExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-field-textarea',
   modules: asFieldTextarea.modules,
   setup(def) {

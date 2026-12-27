@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asAccordionItem } from '@proto.ui/prototypes-base/accordion';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-accordion-item',
   setup(def) {
     asAccordionItem();
@@ -11,6 +25,6 @@ export default definePrototype({
     });
     const scheme = def.meta.preference('preference.colorScheme');
     def.rule({ when: (read) => read.get(scheme) === 'dark', style: tw('border-border') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

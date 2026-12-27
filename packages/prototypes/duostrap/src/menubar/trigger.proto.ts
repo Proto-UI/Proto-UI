@@ -5,6 +5,20 @@ import {
   type MenubarTriggerExposes,
 } from '@proto.ui/prototypes-base/menubar';
 export default definePrototype<MenubarTriggerProps, MenubarTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-menubar-trigger',
   modules: asMenubarTrigger.modules,
   setup(def) {

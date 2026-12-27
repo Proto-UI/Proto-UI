@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asProgressValue } from '@proto.ui/prototypes-base/progress/value/proto';
 
 const progressValue = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'materialized' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-progress-value',
   setup(def) {
     const { valueText } = asProgressValue();

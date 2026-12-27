@@ -5,6 +5,20 @@ import { asDrawerHeader } from '@proto.ui/prototypes-base/drawer/header/proto';
 // bottom rule (twbs/bootstrap@b4c4072 less/modals.less). Drawer is a family extension
 // reusing the same modal chrome vocabulary; the Base anatomy claim and slot stay Base's.
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-drawer-header',
   setup(def) {
     asDrawerHeader();
@@ -12,6 +26,6 @@ export default definePrototype({
       when: () => true,
       style: tw('min-w-0 px-[15px] py-[9px] border-b border-border'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

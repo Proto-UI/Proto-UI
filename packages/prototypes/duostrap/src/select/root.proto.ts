@@ -3,6 +3,20 @@ import { asSelectRoot } from '@proto.ui/prototypes-base/select';
 import type { DuostrapSelectRootProps, DuostrapSelectRootExposes } from './types';
 
 export default definePrototype<DuostrapSelectRootProps, DuostrapSelectRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-select-root',
   setup(def) {
     // Base alone owns open, selection, collection and controlled requests.

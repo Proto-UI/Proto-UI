@@ -5,6 +5,20 @@ import {
   type AutocompleteContentExposes,
 } from '@proto.ui/prototypes-base/autocomplete';
 export default definePrototype<AutocompleteContentProps, AutocompleteContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-autocomplete-content',
   modules: asAutocompleteContent.modules,
   setup(def) {

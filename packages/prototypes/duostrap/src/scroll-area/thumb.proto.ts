@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asScrollAreaThumb } from '@proto.ui/prototypes-base/scroll-area/thumb/proto';
 
 const scrollAreaThumb = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-scroll-area-thumb',
   setup(def) {
     asScrollAreaThumb();
@@ -18,7 +32,7 @@ const scrollAreaThumb = definePrototype({
       when: (read) => read.get(forcedColors) === 'active',
       style: tw('box-border border border-current'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

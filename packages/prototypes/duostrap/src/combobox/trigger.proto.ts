@@ -7,6 +7,20 @@ import {
   duostrapButtonRaised,
 } from '../button/paint';
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-combobox-trigger',
   setup(def) {
     const { disabled, focused, focusVisible } = asComboboxTrigger();
@@ -35,6 +49,6 @@ export default definePrototype({
       when: (read) => read.get(disabled),
       style: tw(`${duostrapButtonFlatFill.default} opacity-65 cursor-default shadow-none`),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

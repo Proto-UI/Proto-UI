@@ -42,6 +42,20 @@ const SIZE_TOKENS: Record<DuostrapToggleSize, string> = {
 // stateful .btn is only the visual reference, not a copied jQuery behavior.
 // Source attribution: ../../THIRD_PARTY_NOTICES.md.
 const toggle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-toggle',
   setup(def) {
     const { active, disabled, hovered, focused, focusVisible, pressed } = asToggle();
@@ -148,7 +162,7 @@ const toggle = definePrototype({
       style: tw('opacity-65 pointer-events-none cursor-default shadow-none'),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -8,6 +8,20 @@ export const dataTableHeaderRow = definePrototype<
   DataTableHeaderRowProps,
   DataTableHeaderRowExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-data-table-header-row',
   modules: asDataTableHeaderRow.modules,
   setup(def) {

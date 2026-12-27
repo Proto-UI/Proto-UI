@@ -6,6 +6,20 @@ import {
 import type { DuostrapAlertDialogContentProps } from './types';
 
 export default definePrototype<DuostrapAlertDialogContentProps, AlertDialogContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-alert-dialog-content',
   modules: asAlertDialogContent.modules,
   setup(def) {

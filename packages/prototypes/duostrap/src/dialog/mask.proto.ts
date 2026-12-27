@@ -10,6 +10,20 @@ import {
 // less/component-animations.less). Presence endpoints keep the 0 -> 0.8 opacity path;
 // the 150ms retention and host-managed reduced motion stay on the Transition module.
 export default definePrototype<DialogMaskProps, DialogMaskExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-dialog-mask',
   setup(def) {
     const behavior = asDialogMask();

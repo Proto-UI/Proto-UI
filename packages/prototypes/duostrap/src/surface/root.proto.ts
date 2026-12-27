@@ -11,6 +11,20 @@ import {
 } from '../button/paint';
 import { asSurfaceRoot } from '@proto.ui/prototypes-base/surface/proto';
 export const DuostrapSurfaceRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-surface-root',
   setup(def) {
     const inherited = asSurfaceRoot();
@@ -351,7 +365,7 @@ export const DuostrapSurfaceRoot = definePrototype({
         'forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background'
       ),
     });
-    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    return (renderer) => renderer.slot();
   },
 });
 export default DuostrapSurfaceRoot;

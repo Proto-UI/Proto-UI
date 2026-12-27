@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/autocomplete';
 
 export default definePrototype<AutocompleteItemProps, AutocompleteItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-autocomplete-item',
   modules: asAutocompleteItem.modules,
   setup(def) {

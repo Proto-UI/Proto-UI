@@ -48,6 +48,20 @@ function setupPointerHover(def: DefHandle<any, any>) {
 // 2.3.2 has .table, not this interactive DataTable protocol. The baseline table
 // recipe is used while guarding display tokens against Base's hidden state.
 export const dataTableRoot = definePrototype<DataTableRootProps, DataTableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-data-table-root',
   modules: asDataTableRoot.modules,
   setup(def) {
@@ -63,6 +77,20 @@ export const dataTableRoot = definePrototype<DataTableRootProps, DataTableRootEx
 export { dataTableRoot as duostrapDataTableRoot };
 
 export const dataTableRow = definePrototype<DataTableRowProps, DataTableRowExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-data-table-row',
   modules: asDataTableRow.modules,
   setup(def) {
@@ -104,6 +132,20 @@ export const dataTableRow = definePrototype<DataTableRowProps, DataTableRowExpos
 export { dataTableRow as duostrapDataTableRow };
 
 export const dataTableCell = definePrototype<DataTableCellProps, DataTableCellExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-data-table-cell',
   modules: asDataTableCell.modules,
   setup(def) {
@@ -123,6 +165,20 @@ export const dataTableCell = definePrototype<DataTableCellProps, DataTableCellEx
 export { dataTableCell as duostrapDataTableCell };
 
 export const dataTableHeader = definePrototype<DataTableHeaderProps, DataTableHeaderExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-data-table-header',
   modules: asDataTableHeader.modules,
   setup(def) {
@@ -174,6 +230,20 @@ export const dataTableHeader = definePrototype<DataTableHeaderProps, DataTableHe
 export { dataTableHeader as duostrapDataTableHeader };
 
 export const dataTableCaption = definePrototype<DataTableCaptionProps, DataTableCaptionExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-data-table-caption',
   modules: asDataTableCaption.modules,
   setup(def) {
@@ -187,6 +257,20 @@ export { dataTableCaption as duostrapDataTableCaption };
 // These are standalone Proto paging commands, not a fabricated Bootstrap
 // .pagination ul/li topology. Consume passive .btn paint, not another Button.
 export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTablePreviousExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-data-table-previous',
   modules: asDataTablePrevious.modules,
   setup(def) {
@@ -263,6 +347,20 @@ export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTab
 export { dataTablePrevious as duostrapDataTablePrevious };
 
 export const dataTableNext = definePrototype<DataTableNextProps, DataTableNextExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-data-table-next',
   modules: asDataTableNext.modules,
   setup(def) {

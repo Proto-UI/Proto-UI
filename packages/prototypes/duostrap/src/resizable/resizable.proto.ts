@@ -23,6 +23,20 @@ export type DuostrapResizableHandleProps = ResizableHandleProps & {
 // Proto extension: no Resizable component existed in Duostrap.
 // Base retains its ratios, direction, keyboard input and host AxisInput lease.
 export const resizableRoot = definePrototype<ResizableRootProps, ResizableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-resizable-root',
   modules: asResizableRoot.modules,
   setup(def) {
@@ -38,6 +52,20 @@ export const resizableRoot = definePrototype<ResizableRootProps, ResizableRootEx
 export { resizableRoot as duostrapResizableRoot };
 
 export const resizablePanel = definePrototype<ResizablePanelProps, ResizablePanelExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-resizable-panel',
   modules: asResizablePanel.modules,
   setup(def) {
@@ -52,6 +80,20 @@ export const resizableHandle = definePrototype<
   DuostrapResizableHandleProps,
   ResizableHandleExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-resizable-handle',
   modules: asResizableHandle.modules,
   setup(def) {

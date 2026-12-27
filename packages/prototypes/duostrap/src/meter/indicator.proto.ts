@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asMeterIndicator } from '@proto.ui/prototypes-base/meter/indicator/proto';
 
 const meterIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-meter-indicator',
   setup(def) {
     const { status } = asMeterIndicator();
@@ -30,7 +44,7 @@ const meterIndicator = definePrototype({
       when: (read) => read.get(status) === 'critical',
       style: tw('bg-[#dd514c_linear-gradient(#ee5f5b,#c43c35)_0_0_repeat-x]'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

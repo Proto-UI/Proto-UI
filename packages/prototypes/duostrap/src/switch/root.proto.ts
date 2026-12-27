@@ -5,6 +5,20 @@ import { asSwitchRoot } from '@proto.ui/prototypes-base/switch/root/proto';
 // Base retains all semantics; source attribution: ../../THIRD_PARTY_NOTICES.md.
 // Extension: core Duostrap does not supply a Switch component.
 const switchRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-switch-root',
   setup(def) {
     const { checked, hovered, pressed, disabled, focusVisible } = asSwitchRoot();
@@ -42,7 +56,7 @@ const switchRoot = definePrototype({
       style: tw('opacity-65 cursor-not-allowed'),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

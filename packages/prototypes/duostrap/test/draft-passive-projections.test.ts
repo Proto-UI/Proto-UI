@@ -240,12 +240,12 @@ describe('Duostrap draft passive projections', () => {
     expect(root.getAttribute('role')).toBe('alert');
     expect(root.getAttribute('aria-live')).toBe('assertive');
     expect(root.getAttribute('aria-atomic')).toBe('false');
-    expect(root.firstChild).toBe(payload);
+    expect(root.querySelector('div')?.firstChild).toBe(payload);
     setElementProps(root, { politeness: 'polite', atomic: true });
     expect(root.getAttribute('role')).toBe('status');
     expect(root.getAttribute('aria-live')).toBe('polite');
     expect(root.getAttribute('aria-atomic')).toBe('true');
-    expect(root.firstChild).toBe(payload);
+    expect(root.querySelector('div')?.firstChild).toBe(payload);
     expect(root.textContent).toBe('3 new messages');
     expect(root.hasAttribute('tabindex')).toBe(false);
     expect(tokens(root)).toEqual([]);
@@ -264,12 +264,12 @@ describe('Duostrap draft passive projections', () => {
       before.rows[1].cells[0].ref,
       before.rows[0].cells[0].ref,
     ]);
-    expect(table.root.getAttribute('role')).toBe('table');
-    expect(table.caption.getAttribute('role')).toBe('caption');
-    expect(table.heading.getAttribute('role')).toBe('row');
-    expect(table.quarter.getAttribute('role')).toBe('columnheader');
-    expect(table.owner.getAttribute('role')).toBe('rowheader');
-    expect(table.value.getAttribute('role')).toBe('cell');
+    expect(table.root.querySelector('table')).not.toBeNull();
+    expect(table.caption.querySelector('caption')).not.toBeNull();
+    expect(table.heading.querySelector('tr')).not.toBeNull();
+    expect(table.quarter.querySelector('th')).not.toBeNull();
+    expect(table.owner.querySelector('th')).not.toBeNull();
+    expect(table.value.querySelector('td')).not.toBeNull();
     table.link.focus();
     table.quarter.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     table.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
@@ -309,13 +309,13 @@ describe('Duostrap draft passive projections', () => {
     await settle();
     expect(structure(inner.root).valid).toBe(false);
     expect(inner.root.getAttribute('role')).toBeNull();
-    expect(inner.value.getAttribute('role')).toBeNull();
+    expect(inner.value.querySelector('td')?.hasAttribute('headers')).toBe(false);
     expect(structure(outer.root).valid).toBe(true);
-    expect(outer.root.getAttribute('role')).toBe('table');
+    expect(outer.root.querySelector('table')).not.toBeNull();
     inner.heading.append(inner.quarter);
     await settle();
     expect(structure(inner.root).valid).toBe(true);
-    expect(inner.value.getAttribute('role')).toBe('cell');
+    expect(inner.value.querySelector('td')).not.toBeNull();
     expect(inner.value.querySelector('a')).toBe(inner.link);
   });
 
@@ -323,18 +323,19 @@ describe('Duostrap draft passive projections', () => {
     const table = createTable();
     document.body.append(table.root);
     await settle();
-    expect(tokens(table.quarter)).not.toContain('border-t');
-    expect(tokens(table.owner)).toContain('border-t');
+    expect(tokens(table.quarter.querySelector('th') ?? table.quarter)).not.toContain('border-t');
+    expect(tokens(table.owner.querySelector('th') ?? table.owner)).toContain('border-t');
+    const tableSurface = table.root.querySelector('table')!;
     const earlierRow = element(tableRow);
     const earlierHeader = element(tableHeaderCell, { headerKey: 'earlier', headerKind: 'column' });
     earlierRow.append(earlierHeader);
-    table.root.insertBefore(earlierRow, table.heading);
+    tableSurface.insertBefore(earlierRow, table.heading);
     await settle();
     expect(structure(table.root).valid).toBe(true);
-    expect(tokens(table.quarter)).toContain('border-t');
+    expect(tokens(table.quarter.querySelector('th') ?? table.quarter)).toContain('border-t');
     earlierRow.remove();
     await settle();
-    expect(tokens(table.quarter)).not.toContain('border-t');
+    expect(tokens(table.quarter.querySelector('th') ?? table.quarter)).not.toContain('border-t');
     expect(table.value.querySelector('a')).toBe(table.link);
   });
 
@@ -350,7 +351,7 @@ describe('Duostrap draft passive projections', () => {
     const target = root.querySelector('img');
     expect(target).not.toBeNull();
     expect(root.querySelectorAll('img')).toHaveLength(1);
-    expect(target!.getAttribute('part')).toBe('image');
+    expect(target!.getAttribute('part')).toBe('surface');
     expect(target!.hasAttribute('src')).toBe(false);
     expect(target!.alt).toBe('');
     expect(target!.style.objectFit).toBe('cover');

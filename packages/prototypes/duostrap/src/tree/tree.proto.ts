@@ -46,6 +46,20 @@ function setupItemHover(def: DefHandle<TreeItemProps, TreeItemExposes>, disabled
 // upstream Tree API. Base remains the only hierarchy, selection, expansion and
 // navigation owner.
 export const treeRoot = definePrototype<TreeRootProps, TreeRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-tree-root',
   modules: asTreeRoot.modules,
   setup(def) {
@@ -61,6 +75,20 @@ export const treeRoot = definePrototype<TreeRootProps, TreeRootExposes>({
 export { treeRoot as duostrapTreeRoot };
 
 export const treeItem = definePrototype<TreeItemProps, TreeItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-tree-item',
   modules: asTreeItem.modules,
   setup(def) {
@@ -108,6 +136,20 @@ export const treeItem = definePrototype<TreeItemProps, TreeItemExposes>({
 export { treeItem as duostrapTreeItem };
 
 export const treeGroup = definePrototype<TreeGroupProps, TreeGroupExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-tree-group',
   modules: asTreeGroup.modules,
   setup(def) {
@@ -129,6 +171,20 @@ export const treeGroup = definePrototype<TreeGroupProps, TreeGroupExposes>({
 export { treeGroup as duostrapTreeGroup };
 
 export const treeToggle = definePrototype<TreeToggleProps, TreeToggleExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-tree-toggle',
   modules: asTreeToggle.modules,
   setup(def) {

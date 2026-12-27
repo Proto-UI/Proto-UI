@@ -4,6 +4,20 @@ import type { DuostrapSelectTriggerProps, DuostrapSelectTriggerExposes } from '.
 import { setupSelectTriggerVisual } from './trigger-visual';
 
 export default definePrototype<DuostrapSelectTriggerProps, DuostrapSelectTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-select-trigger',
   setup(def) {
     const state = asSelectTrigger().stateHandles;

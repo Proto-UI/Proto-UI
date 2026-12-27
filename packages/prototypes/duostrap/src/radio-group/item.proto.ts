@@ -10,6 +10,20 @@ import {
 // Item works both as a compact control host (wrapping Indicator paired with an
 // external Label) and as a labeled row (wrapping Indicator + caption content).
 export default definePrototype<RadioGroupItemProps, RadioGroupItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-radio-group-item',
   modules: asRadioGroupItem.modules,
   setup(def) {

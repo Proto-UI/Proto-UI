@@ -12,6 +12,20 @@ import {
 // The available-region clamps retain the surface within the Proto overlay. Top
 // uses the positioning containing block, independently of the panel's own height.
 export default definePrototype<DialogContentProps, DialogContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-dialog-content',
   setup(def) {
     const behavior = asDialogContent();

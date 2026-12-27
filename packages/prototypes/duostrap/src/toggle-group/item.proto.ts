@@ -135,6 +135,20 @@ const VARIANT_PAINT: Record<
 
 /** Bootstrap v2.3.2 button-group item. Base owns selection, disabled and keyboard focus. */
 const toggleGroupItem = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-toggle-group-item',
   setup(def) {
     const props = def.props.define({
@@ -363,7 +377,7 @@ const toggleGroupItem = definePrototype({
         read.get(active) || read.get(focused) || (read.get(hovered) && !read.get(disabled)),
       style: tw('z-[2]'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

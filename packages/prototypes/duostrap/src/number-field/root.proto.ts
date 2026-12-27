@@ -5,6 +5,20 @@ import type {
 import { definePrototype, tw } from '@proto.ui/core';
 import { asNumberFieldRoot } from '@proto.ui/prototypes-base/number-field';
 export default definePrototype<NumberFieldRootProps, NumberFieldRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-number-field-root',
   modules: asNumberFieldRoot.modules,
   setup(def) {

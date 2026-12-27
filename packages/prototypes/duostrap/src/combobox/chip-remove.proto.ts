@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asComboboxChipRemove } from '@proto.ui/prototypes-base/combobox/chip-remove/proto';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-combobox-chip-remove',
   setup(def) {
     const { disabled, focusVisible } = asComboboxChipRemove();
@@ -19,6 +33,6 @@ export default definePrototype({
       when: (read) => read.get(disabled),
       style: tw('opacity-50 pointer-events-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

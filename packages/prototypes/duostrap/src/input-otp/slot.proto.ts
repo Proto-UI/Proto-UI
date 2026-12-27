@@ -6,6 +6,20 @@ import { duostrapLightControlInvalidPaint } from '../input/visual';
 import { DUOSTRAP_INPUT_OTP_VISUAL, type DuostrapInputOtpSlotProps } from './visual';
 
 export default definePrototype<DuostrapInputOtpSlotProps, InputOtpSlotExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-input-otp-slot',
   modules: asInputOtpSlot.modules,
   setup(def) {

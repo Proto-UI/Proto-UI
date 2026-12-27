@@ -17,6 +17,20 @@ export type * from '@proto.ui/prototypes-base/virtual-list';
 // Proto extension, not a Duostrap collection widget. Materialization and
 // logical collection state stay in Base and its existing public host boundary.
 export const virtualListRoot = definePrototype<VirtualListRootProps, VirtualListRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-virtual-list-root',
   modules: asVirtualListRoot.modules,
   setup(def) {
@@ -35,6 +49,20 @@ export const virtualListViewport = definePrototype<
   VirtualListViewportProps,
   VirtualListViewportExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-virtual-list-viewport',
   modules: asVirtualListViewport.modules,
   setup(def) {
@@ -57,6 +85,20 @@ export const virtualListContent = definePrototype<
   VirtualListContentProps,
   VirtualListContentExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-virtual-list-content',
   modules: asVirtualListContent.modules,
   setup(def) {

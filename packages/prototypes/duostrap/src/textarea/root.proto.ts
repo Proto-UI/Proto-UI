@@ -5,6 +5,20 @@ import { asTextareaRoot } from '@proto.ui/prototypes-base/textarea/root/proto';
 // Base retains all semantics; source attribution: ../../THIRD_PARTY_NOTICES.md.
 // Upstream textarea: same forms.less text-control paint with AUTO height.
 const textareaRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-textarea-root',
   setup(def) {
     const { disabled, readOnly, focused, focusVisible } = asTextareaRoot();
@@ -33,7 +47,7 @@ const textareaRoot = definePrototype({
       when: (r) => r.get(disabled) || r.get(readOnly),
       style: tw('bg-[#eee] cursor-not-allowed'),
     });
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

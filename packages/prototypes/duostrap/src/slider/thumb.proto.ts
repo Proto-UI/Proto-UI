@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderThumb } from '@proto.ui/prototypes-base/slider/thumb/proto';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-slider-thumb',
   setup(def) {
     const { orientation, direction, disabled, readOnly, hovered, pressed, focusVisible } =
@@ -65,6 +79,6 @@ export default definePrototype({
       when: (read) => !read.get(disabled) && !read.get(readOnly),
       style: tw('cursor-pointer'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

@@ -45,7 +45,7 @@ describe('Duostrap passive Thumbnail', () => {
       expect(css).not.toContain('Unsupported Proto UI style tokens');
       expect(css).toContain(`font-size: ${sizeCss};`);
       expect(css).toContain(`line-height: ${leadingCss};`);
-      expect(subject.firstChild).toBe(content);
+      expect(subject.querySelector('span')?.firstChild).toBe(content);
       expect(owner.firstChild).toBe(subject);
       expect(subject.hasAttribute('role')).toBe(false);
       expect(subject.hasAttribute('tabindex')).toBe(false);

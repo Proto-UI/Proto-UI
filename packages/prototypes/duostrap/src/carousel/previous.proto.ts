@@ -3,11 +3,25 @@ import { asCarouselPrevious } from '@proto.ui/prototypes-base/carousel/previous/
 import { setupDuostrapCarouselNavigation04 } from './navigation-04';
 
 const carouselPrevious = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-carousel-previous',
   setup(def) {
     const behavior = asCarouselPrevious();
     setupDuostrapCarouselNavigation04(def, behavior, 'previous');
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

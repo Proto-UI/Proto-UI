@@ -10,6 +10,20 @@ import {
 } from '../button/paint';
 
 const messageScrollerJump = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-message-scroller-jump',
   setup(def) {
     const behavior = asMessageScrollerJump();
@@ -58,7 +72,7 @@ const messageScrollerJump = definePrototype({
       when: () => true,
       style: tw('absolute bottom-3 right-4 z-10'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

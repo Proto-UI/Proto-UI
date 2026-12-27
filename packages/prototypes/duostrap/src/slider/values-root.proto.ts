@@ -8,6 +8,20 @@ import {
 // Duostrap has no multi-thumb Slider. This is a Proto extension using
 // its forms/buttons palette, 14px/20px type and 4px corner vocabulary.
 export default definePrototype<SliderValuesRootProps, SliderValuesRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-slider-values-root',
   setup(def) {
     const inherited = asSliderValuesRoot();

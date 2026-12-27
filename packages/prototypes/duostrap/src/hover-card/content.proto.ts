@@ -13,6 +13,20 @@ import { POPOVER_FADE_MS, setupPopoverFade } from '../popover/fade';
 // https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/js/bootstrap-popover.js
 // https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/js/bootstrap-tooltip.js
 const hoverCardContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-hover-card-content',
   setup(def) {
     const behavior = setupHoverCardContent(def, {

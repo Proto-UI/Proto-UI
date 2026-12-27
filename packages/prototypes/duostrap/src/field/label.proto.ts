@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/field';
 
 export default definePrototype<FieldLabelProps, FieldLabelExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-field-label',
   modules: asFieldLabel.modules,
   setup(def) {

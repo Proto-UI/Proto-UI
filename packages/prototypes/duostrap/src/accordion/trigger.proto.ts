@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asAccordionTrigger } from '@proto.ui/prototypes-base/accordion';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-accordion-trigger',
   setup(def) {
     const { disabled, collapseBlocked, hovered, focusVisible } = asAccordionTrigger();
@@ -28,6 +42,6 @@ export default definePrototype({
     });
     def.rule({ when: (read) => read.get(collapseBlocked), style: tw('cursor-not-allowed') });
     def.rule({ when: (read) => read.get(disabled), style: tw('opacity-65 cursor-not-allowed') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

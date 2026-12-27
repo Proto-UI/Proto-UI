@@ -5,6 +5,20 @@ import {
   type CommandInputExposes,
 } from '@proto.ui/prototypes-base/command';
 export default definePrototype<CommandInputProps, CommandInputExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-command-input',
   modules: asCommandInput.modules,
   setup(def) {

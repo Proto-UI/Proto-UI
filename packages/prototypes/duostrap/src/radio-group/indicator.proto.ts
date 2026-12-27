@@ -6,6 +6,20 @@ import { asRadioGroupIndicator } from '@proto.ui/prototypes-base/radio-group/ind
 // Renders a beveled 16px circular well when unchecked and a classic Bootstrap
 // 2.3.2 blue vertical gradient with a crisp white center dot when checked.
 const radioGroupIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-radio-group-indicator',
   setup(def) {
     const { checked } = asRadioGroupIndicator();

@@ -3,6 +3,20 @@ import { setupPopoverContent } from '@proto.ui/prototypes-base/popover/content/p
 import { POPOVER_FADE_MS, setupPopoverFade } from '../popover/fade';
 
 const datePickerContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-date-picker-content',
   setup(def) {
     const popup = setupPopoverContent(def, {

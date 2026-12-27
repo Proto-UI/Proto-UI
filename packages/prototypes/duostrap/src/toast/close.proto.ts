@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToastClose } from '@proto.ui/prototypes-base/toast/close/proto';
 
 const toastClose = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-toast-close',
   setup(def) {
     const { disabled, focused, focusVisible } = asToastClose();
@@ -48,7 +62,7 @@ const toastClose = definePrototype({
       when: (read) => read.get(focusVisible),
       style: tw('outline-none ring-2 ring-ring ring-offset-2 ring-offset-background'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

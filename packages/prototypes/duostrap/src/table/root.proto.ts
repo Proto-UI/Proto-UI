@@ -14,6 +14,13 @@ const asTableRoot = defineAsHook<TableRootProps, TableRootExposes, {}>({
 });
 
 export const tableRoot = definePrototype<DuostrapTableRootProps, DuostrapTableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'table' },
+    layout: {
+      kind: 'explicit',
+      targets: { react: 'table', vue3: 'table', vue2: 'table', 'web-components': 'table' },
+    },
+  },
   name: 'duostrap-table-root',
   modules: asTableRoot.modules,
   setup(def) {

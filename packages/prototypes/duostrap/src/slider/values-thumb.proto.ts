@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/slider';
 
 export default definePrototype<SliderValuesPartProps, SliderValuesThumbExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-slider-values-thumb',
   setup(def) {
     const inherited = asSliderValuesThumb();

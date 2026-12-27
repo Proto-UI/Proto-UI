@@ -1,9 +1,4 @@
-import {
-  definePrototype,
-  tw,
-  type SvgFactories,
-  type SvgNode,
-} from '@proto.ui/core/authoring';
+import { definePrototype, tw, type SvgFactories, type SvgNode } from '@proto.ui/core/authoring';
 import { asCheckboxIndicator } from '@proto.ui/prototypes-base/checkbox/indicator/proto';
 
 type GlyphKind = 'none' | 'checked' | 'indeterminate';
@@ -18,6 +13,20 @@ const GLYPHS = {
 // Base retains all semantics; source attribution: ../../THIRD_PARTY_NOTICES.md.
 // Custom parts and glyph; not the upstream browser-native checkbox skin.
 const checkboxIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-checkbox-indicator',
   setup(def) {
     const { checked, indeterminate } = asCheckboxIndicator();

@@ -17,6 +17,20 @@ export type DuostrapFieldSelectTriggerAsHookContract = FieldSelectTriggerAsHookC
 // same-family button-dropdown paint; the Base Field binding alone owns
 // invalid/pending and FIELD_LABEL_PAIR relationships.
 export default definePrototype<DuostrapFieldSelectTriggerProps, DuostrapFieldSelectTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-field-select-trigger',
   modules: asFieldSelectTrigger.modules,
   setup(def) {

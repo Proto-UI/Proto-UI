@@ -5,6 +5,20 @@ import { asCheckboxRoot } from '@proto.ui/prototypes-base/checkbox/root/proto';
 // Base retains all semantics; source attribution: ../../THIRD_PARTY_NOTICES.md.
 // Custom parts and glyph; not the upstream browser-native checkbox skin.
 const checkboxRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-checkbox-root',
   setup(def) {
     const { hovered, pressed, disabled, readOnly, focusVisible } = asCheckboxRoot();
@@ -34,7 +48,7 @@ const checkboxRoot = definePrototype({
       when: (r) => r.get(disabled),
       style: tw('bg-[#e6e6e6_none_0_0_repeat-x] opacity-65 cursor-not-allowed shadow-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 export default checkboxRoot;

@@ -4,6 +4,20 @@ import { asSelectItemText } from '@proto.ui/prototypes-base/select/item-text/pro
 // Long/translated option text keeps wrapping inside the Item row; the
 // selection indicator stays on Item.
 const selectItemText = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-select-item-text',
   setup(def) {
     asSelectItemText();
@@ -11,7 +25,7 @@ const selectItemText = definePrototype({
       when: () => true,
       style: tw('min-w-0 whitespace-normal wrap-anywhere'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -6,6 +6,20 @@ export interface DuostrapDropdownLabelProps {
 }
 
 const dropdownLabel = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-dropdown-label',
   setup(def) {
     const props = def.props.define({
@@ -26,7 +40,7 @@ const dropdownLabel = definePrototype({
       when: (read) => read.get(props.inset),
       style: tw('pl-9'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

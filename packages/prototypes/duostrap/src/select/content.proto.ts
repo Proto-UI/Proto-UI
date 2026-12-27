@@ -3,6 +3,20 @@ import { asSelectContent } from '@proto.ui/prototypes-base/select';
 import type { DuostrapSelectContentProps, DuostrapSelectContentExposes } from './types';
 
 export default definePrototype<DuostrapSelectContentProps, DuostrapSelectContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-select-content',
   setup(def) {
     const select = asSelectContent();

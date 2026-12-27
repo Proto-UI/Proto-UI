@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/drawer';
 
 export default definePrototype<DrawerRootProps, DrawerRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-drawer-root',
   setup(def) {
     const behavior = asDrawerRoot();

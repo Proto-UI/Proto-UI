@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/field';
 import { setupInputVisual, duostrapLightControlInvalidPaint } from '../input/visual';
 export default definePrototype<FieldControlProps, FieldControlExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-field-control',
   modules: asFieldTextControl.modules,
   setup(def) {

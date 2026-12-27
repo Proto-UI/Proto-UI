@@ -3,6 +3,20 @@ import { asCollapsibleRoot } from '@proto.ui/prototypes-base/collapsible';
 
 // P-DUOSTRAP-COLLAPSIBLE-BASE-INHERITANCE: Base is the only semantic owner.
 const collapsibleRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-collapsible-root',
   setup(def) {
     asCollapsibleRoot();
@@ -18,7 +32,7 @@ const collapsibleRoot = definePrototype({
       when: (read) => read.get(colorScheme) === 'dark',
       style: tw('border-border'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

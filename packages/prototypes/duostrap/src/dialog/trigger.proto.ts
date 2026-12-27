@@ -6,10 +6,24 @@ import { setupPopoverCommandPaint } from '../popover/command-paint';
 // Upstream .modal callers are plain .btn controls (twbs/bootstrap@b4c4072 less/modals.less,
 // less/buttons.less), so the default .btn raised/fill recipe applies here.
 const dialogTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-dialog-trigger',
   setup(def) {
     setupPopoverCommandPaint(def, asDialogTrigger());
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

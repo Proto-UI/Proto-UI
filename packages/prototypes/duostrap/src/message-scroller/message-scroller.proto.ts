@@ -17,6 +17,20 @@ export const messageScrollerRoot = definePrototype<
   MessageScrollerRootProps,
   MessageScrollerRootExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-message-scroller-root',
   modules: asMessageScrollerRoot.modules,
   setup(def) {
@@ -35,6 +49,20 @@ export const messageScrollerViewport = definePrototype<
   MessageScrollerViewportProps,
   MessageScrollerViewportExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-message-scroller-viewport',
   modules: asMessageScrollerViewport.modules,
   setup(def) {

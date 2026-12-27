@@ -5,6 +5,20 @@ import { asInputOtpRoot } from '@proto.ui/prototypes-base/input-otp';
 import { DUOSTRAP_INPUT_OTP_VISUAL, type DuostrapInputOtpRootProps } from './visual';
 
 export default definePrototype<DuostrapInputOtpRootProps, InputOtpRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-input-otp-root',
   modules: asInputOtpRoot.modules,
   setup(def) {

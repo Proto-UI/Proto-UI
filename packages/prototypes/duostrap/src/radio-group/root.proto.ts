@@ -10,6 +10,20 @@ import { asRadioGroupRoot } from '@proto.ui/prototypes-base/radio-group';
 // Extension: upstream 2.3.2 uses the native radio control; the custom Proto
 // Root/Item/Indicator parts are design-language extensions, not DOM parity.
 export default definePrototype<RadioGroupRootProps, RadioGroupRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-radio-group-root',
   setup(def) {
     // Base alone owns value, collection order, roving focus and controlled requests.

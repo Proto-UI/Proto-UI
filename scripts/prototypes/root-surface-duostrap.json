@@ -1,0 +1,5417 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "packages/prototypes/duostrap/src/accordion/content.proto.ts",
+      "name": "duostrap-accordion-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/accordion/heading.proto.ts",
+      "name": "duostrap-accordion-heading",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/accordion/item.proto.ts",
+      "name": "duostrap-accordion-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/accordion/root.proto.ts",
+      "name": "duostrap-accordion-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/accordion/trigger.proto.ts",
+      "name": "duostrap-accordion-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/alert-dialog/action.proto.ts",
+      "name": "duostrap-alert-dialog-action",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/alert-dialog/cancel.proto.ts",
+      "name": "duostrap-alert-dialog-cancel",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/alert-dialog/content.proto.ts",
+      "name": "duostrap-alert-dialog-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/alert-dialog/description.proto.ts",
+      "name": "duostrap-alert-dialog-description",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/alert-dialog/footer.proto.ts",
+      "name": "duostrap-alert-dialog-footer",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/alert-dialog/mask.proto.ts",
+      "name": "duostrap-alert-dialog-mask",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/alert-dialog/root.proto.ts",
+      "name": "duostrap-alert-dialog-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/alert-dialog/title.proto.ts",
+      "name": "duostrap-alert-dialog-title",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/alert-dialog/trigger.proto.ts",
+      "name": "duostrap-alert-dialog-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/async-region/root.proto.ts",
+      "name": "duostrap-async-region-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/autocomplete/content.proto.ts",
+      "name": "duostrap-autocomplete-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/autocomplete/empty.proto.ts",
+      "name": "duostrap-autocomplete-empty",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/autocomplete/input.proto.ts",
+      "name": "duostrap-autocomplete-input",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "input"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Autocomplete Input is the native input editor surface; declare input with explicit native layout and preserve Base autocomplete semantics, feedback and request ownership."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/autocomplete/item.proto.ts",
+      "name": "duostrap-autocomplete-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: manual renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/autocomplete/root.proto.ts",
+      "name": "duostrap-autocomplete-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/autocomplete/textarea.proto.ts",
+      "name": "duostrap-autocomplete-textarea",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "textarea"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "This textarea control is the native editor surface; declare textarea with explicit native layout while preserving helper setup, existing Base semantics and single control ownership."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/autocomplete/trigger.proto.ts",
+      "name": "duostrap-autocomplete-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/button/button.proto.ts",
+      "name": "duostrap-button",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "name": "duostrap-calendar-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-grid",
+            "vue3": "inline-grid",
+            "vue2": "inline-grid",
+            "web-components": "inline-grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "name": "duostrap-calendar-caption",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-grid",
+            "vue3": "inline-grid",
+            "vue2": "inline-grid",
+            "web-components": "inline-grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "name": "duostrap-calendar-grid",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-grid",
+            "vue3": "inline-grid",
+            "vue2": "inline-grid",
+            "web-components": "inline-grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "name": "duostrap-calendar-weekdays",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-grid",
+            "vue3": "inline-grid",
+            "vue2": "inline-grid",
+            "web-components": "inline-grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "name": "duostrap-calendar-weekday",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-grid",
+            "vue3": "inline-grid",
+            "vue2": "inline-grid",
+            "web-components": "inline-grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "name": "duostrap-calendar-row",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-grid",
+            "vue3": "inline-grid",
+            "vue2": "inline-grid",
+            "web-components": "inline-grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "name": "duostrap-calendar-day",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-grid",
+            "vue3": "inline-grid",
+            "vue2": "inline-grid",
+            "web-components": "inline-grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "name": "duostrap-calendar-heading",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-grid",
+            "vue3": "inline-grid",
+            "vue2": "inline-grid",
+            "web-components": "inline-grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "name": "duostrap-calendar-previous",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-grid",
+            "vue3": "inline-grid",
+            "vue2": "inline-grid",
+            "web-components": "inline-grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "name": "duostrap-calendar-next",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-grid",
+            "vue3": "inline-grid",
+            "vue2": "inline-grid",
+            "web-components": "inline-grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/carousel/carousel.proto.ts",
+      "name": "duostrap-carousel-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/carousel/carousel.proto.ts",
+      "name": "duostrap-carousel-viewport",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/carousel/carousel.proto.ts",
+      "name": "duostrap-carousel-slide",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/carousel/next.proto.ts",
+      "name": "duostrap-carousel-next",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/carousel/previous.proto.ts",
+      "name": "duostrap-carousel-previous",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/checkbox/indicator.proto.ts",
+      "name": "duostrap-checkbox-indicator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/checkbox/root.proto.ts",
+      "name": "duostrap-checkbox-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/checkbox-group/all.proto.ts",
+      "name": "duostrap-checkbox-group-all",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: manual renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/checkbox-group/item.proto.ts",
+      "name": "duostrap-checkbox-group-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: manual renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/checkbox-group/root.proto.ts",
+      "name": "duostrap-checkbox-group-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/collapsible/content.proto.ts",
+      "name": "duostrap-collapsible-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div",
+      "moveStyleToRule": true
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/collapsible/root.proto.ts",
+      "name": "duostrap-collapsible-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/collapsible/trigger.proto.ts",
+      "name": "duostrap-collapsible-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/chip-remove.proto.ts",
+      "name": "duostrap-combobox-chip-remove",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/chip.proto.ts",
+      "name": "duostrap-combobox-chip",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/chips.proto.ts",
+      "name": "duostrap-combobox-chips",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/content.proto.ts",
+      "name": "duostrap-combobox-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/empty.proto.ts",
+      "name": "duostrap-combobox-empty",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/input.proto.ts",
+      "name": "duostrap-combobox-input",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "input"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "This input control is the native editor surface; declare input with explicit native layout while preserving helper setup, existing Base semantics and single control ownership."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/item.proto.ts",
+      "name": "duostrap-combobox-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/root.proto.ts",
+      "name": "duostrap-combobox-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/trigger.proto.ts",
+      "name": "duostrap-combobox-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/command/content.proto.ts",
+      "name": "duostrap-command-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/command/empty.proto.ts",
+      "name": "duostrap-command-empty",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/command/input.proto.ts",
+      "name": "duostrap-command-input",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "input"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Command Input owns the native search editor; declare input with explicit inline-block/box layout so its native input hint is honored while preserving Base command policy."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/command/item.proto.ts",
+      "name": "duostrap-command-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/command/root.proto.ts",
+      "name": "duostrap-command-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/context-menu/content.proto.ts",
+      "name": "duostrap-context-menu-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/context-menu/item.proto.ts",
+      "name": "duostrap-context-menu-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/context-menu/root.proto.ts",
+      "name": "duostrap-context-menu-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/context-menu/trigger.proto.ts",
+      "name": "duostrap-context-menu-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/data-table/data-table.proto.ts",
+      "name": "duostrap-data-table-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/data-table/data-table.proto.ts",
+      "name": "duostrap-data-table-row",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/data-table/data-table.proto.ts",
+      "name": "duostrap-data-table-cell",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/data-table/data-table.proto.ts",
+      "name": "duostrap-data-table-header",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/data-table/data-table.proto.ts",
+      "name": "duostrap-data-table-caption",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/data-table/data-table.proto.ts",
+      "name": "duostrap-data-table-previous",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/data-table/data-table.proto.ts",
+      "name": "duostrap-data-table-next",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/data-table/header-row.proto.ts",
+      "name": "duostrap-data-table-header-row",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/date-picker/content.proto.ts",
+      "name": "duostrap-date-picker-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/date-picker/date-picker.proto.ts",
+      "name": "duostrap-date-picker-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/date-picker/date-picker.proto.ts",
+      "name": "duostrap-date-picker-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/date-picker/date-picker.proto.ts",
+      "name": "duostrap-date-picker-day",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/date-picker/date-picker.proto.ts",
+      "name": "duostrap-date-picker-value",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dialog/close-icon.proto.ts",
+      "name": "duostrap-dialog-close-icon",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dialog/close.proto.ts",
+      "name": "duostrap-dialog-close",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dialog/content.proto.ts",
+      "name": "duostrap-dialog-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dialog/description.proto.ts",
+      "name": "duostrap-dialog-description",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dialog/footer.proto.ts",
+      "name": "duostrap-dialog-footer",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dialog/header.proto.ts",
+      "name": "duostrap-dialog-header",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dialog/mask.proto.ts",
+      "name": "duostrap-dialog-mask",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dialog/root.proto.ts",
+      "name": "duostrap-dialog-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dialog/title.proto.ts",
+      "name": "duostrap-dialog-title",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dialog/trigger.proto.ts",
+      "name": "duostrap-dialog-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/drawer/close.proto.ts",
+      "name": "duostrap-drawer-close",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/drawer/content.proto.ts",
+      "name": "duostrap-drawer-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/drawer/description.proto.ts",
+      "name": "duostrap-drawer-description",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/drawer/footer.proto.ts",
+      "name": "duostrap-drawer-footer",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/drawer/handle.proto.ts",
+      "name": "duostrap-drawer-handle",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/drawer/header.proto.ts",
+      "name": "duostrap-drawer-header",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/drawer/mask.proto.ts",
+      "name": "duostrap-drawer-mask",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/drawer/root.proto.ts",
+      "name": "duostrap-drawer-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/drawer/title.proto.ts",
+      "name": "duostrap-drawer-title",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/drawer/trigger.proto.ts",
+      "name": "duostrap-drawer-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dropdown/content.proto.ts",
+      "name": "duostrap-dropdown-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dropdown/group.proto.ts",
+      "name": "duostrap-dropdown-group",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dropdown/item.proto.ts",
+      "name": "duostrap-dropdown-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dropdown/label.proto.ts",
+      "name": "duostrap-dropdown-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dropdown/root.proto.ts",
+      "name": "duostrap-dropdown-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dropdown/separator.proto.ts",
+      "name": "duostrap-dropdown-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: empty renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dropdown/shortcut.proto.ts",
+      "name": "duostrap-dropdown-shortcut",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/dropdown/trigger.proto.ts",
+      "name": "duostrap-dropdown-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/field/control.proto.ts",
+      "name": "duostrap-field-control",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "input"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Field TextControl owns the native input mechanism and reuses the Base Field binding; declare input with explicit native layout while preserving the imported helper renderer and Field relationship ownership."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/field/description.proto.ts",
+      "name": "duostrap-field-description",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/field/error.proto.ts",
+      "name": "duostrap-field-error",
+      "rootSurface": {
+        "resolution": {
+          "kind": "materialized"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The renderer emits dynamic text directly, so retain its reviewed authoring wrapper as TemplateChildren and materialize the declared block/box Root Surface without changing value rendering."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/field/label.proto.ts",
+      "name": "duostrap-field-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/field/root.proto.ts",
+      "name": "duostrap-field-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/field/select-trigger.proto.ts",
+      "name": "duostrap-field-select-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/field/switch.proto.ts",
+      "name": "duostrap-field-switch",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/field/textarea.proto.ts",
+      "name": "duostrap-field-textarea",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "textarea"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Field textarea reuses Base text-control semantics and native editor ownership; declare the textarea surface with explicit native layout while retaining the Field binding and renderer."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/field/validity.proto.ts",
+      "name": "duostrap-field-validity",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/fieldset/description.proto.ts",
+      "name": "duostrap-fieldset-description",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/fieldset/legend.proto.ts",
+      "name": "duostrap-fieldset-legend",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/fieldset/root.proto.ts",
+      "name": "duostrap-fieldset-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/form/field.proto.ts",
+      "name": "duostrap-form-field",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/form/reset.proto.ts",
+      "name": "duostrap-form-reset",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/form/root.proto.ts",
+      "name": "duostrap-form-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/form/submit.proto.ts",
+      "name": "duostrap-form-submit",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/hover-card/content.proto.ts",
+      "name": "duostrap-hover-card-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/hover-card/root.proto.ts",
+      "name": "duostrap-hover-card-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/hover-card/trigger.proto.ts",
+      "name": "duostrap-hover-card-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/image/root.proto.ts",
+      "name": "duostrap-image-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "img"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "native-empty",
+      "reason": "Native editor/image capability owns the physical surface; declare the matching native tag, explicit inline-block/box layout, and native-empty TemplateChildren while preserving Base hook policy."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/input/root.proto.ts",
+      "name": "duostrap-input-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "input"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "native-empty",
+      "reason": "Native editor/image capability owns the physical surface; declare the matching native tag, explicit inline-block/box layout, and native-empty TemplateChildren while preserving Base hook policy."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/input-otp/control.proto.ts",
+      "name": "duostrap-input-otp-control",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "input"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Input OTP Control is the native input editor surface and sole owner of its Field binding; declare input with explicit native layout and preserve imported setup/render behavior."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/input-otp/input.proto.ts",
+      "name": "duostrap-input-otp-input",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "input"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "This control prototype owns the native input mechanism; declare input with explicit native layout while preserving its helper renderer and existing semantic owner."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/input-otp/root.proto.ts",
+      "name": "duostrap-input-otp-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/input-otp/separator.proto.ts",
+      "name": "duostrap-input-otp-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/input-otp/slot.proto.ts",
+      "name": "duostrap-input-otp-slot",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/label/root.proto.ts",
+      "name": "duostrap-label-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "span"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/live-region/root.proto.ts",
+      "name": "duostrap-live-region-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline",
+            "vue3": "inline",
+            "vue2": "inline",
+            "web-components": "inline",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Source-level identity assertion demonstrates the single-child authoring wrapper is not obsolete: preserving it retains caller Text node identity across dynamic state updates; keep the explicit embodied layout contract."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/menubar/content.proto.ts",
+      "name": "duostrap-menubar-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/menubar/item.proto.ts",
+      "name": "duostrap-menubar-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/menubar/root.proto.ts",
+      "name": "duostrap-menubar-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/menubar/trigger.proto.ts",
+      "name": "duostrap-menubar-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/message-scroller/jump.proto.ts",
+      "name": "duostrap-message-scroller-jump",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/message-scroller/message-scroller.proto.ts",
+      "name": "duostrap-message-scroller-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/message-scroller/message-scroller.proto.ts",
+      "name": "duostrap-message-scroller-viewport",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/meter/indicator.proto.ts",
+      "name": "duostrap-meter-indicator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/meter/label.proto.ts",
+      "name": "duostrap-meter-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/meter/root.proto.ts",
+      "name": "duostrap-meter-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/meter/track.proto.ts",
+      "name": "duostrap-meter-track",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/meter/value.proto.ts",
+      "name": "duostrap-meter-value",
+      "rootSurface": {
+        "resolution": {
+          "kind": "materialized"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The renderer emits dynamic text directly, so retain its reviewed authoring wrapper as TemplateChildren and materialize the declared block/box Root Surface without changing value rendering."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/navigation-menu/content.proto.ts",
+      "name": "duostrap-navigation-menu-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/navigation-menu/item.proto.ts",
+      "name": "duostrap-navigation-menu-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/navigation-menu/link.proto.ts",
+      "name": "duostrap-navigation-menu-link",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "a"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Navigation Menu Link owns native-link capability; declare an anchor with explicit block/box layout so href, focus, native events and authored children share one surface."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/navigation-menu/root.proto.ts",
+      "name": "duostrap-navigation-menu-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/navigation-menu/trigger.proto.ts",
+      "name": "duostrap-navigation-menu-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/number-field/control.proto.ts",
+      "name": "duostrap-number-field-control",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "input"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The NumberField control owns the native text editor and Field binding; declare input with explicit native layout and preserve its helper renderer and single state owner."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/number-field/decrement.proto.ts",
+      "name": "duostrap-number-field-decrement",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/number-field/increment.proto.ts",
+      "name": "duostrap-number-field-increment",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/number-field/input.proto.ts",
+      "name": "duostrap-number-field-input",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "input"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "This control prototype owns the native input mechanism; declare input with explicit native layout while preserving its helper renderer and existing semantic owner."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/number-field/label.proto.ts",
+      "name": "duostrap-number-field-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/number-field/root.proto.ts",
+      "name": "duostrap-number-field-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/popover/close.proto.ts",
+      "name": "duostrap-popover-close",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/popover/content.proto.ts",
+      "name": "duostrap-popover-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/popover/description.proto.ts",
+      "name": "duostrap-popover-description",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/popover/root.proto.ts",
+      "name": "duostrap-popover-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: slot renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/popover/title.proto.ts",
+      "name": "duostrap-popover-title",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/popover/trigger.proto.ts",
+      "name": "duostrap-popover-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/progress/indicator.proto.ts",
+      "name": "duostrap-progress-indicator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/progress/label.proto.ts",
+      "name": "duostrap-progress-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/progress/root.proto.ts",
+      "name": "duostrap-progress-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/progress/track.proto.ts",
+      "name": "duostrap-progress-track",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/progress/value.proto.ts",
+      "name": "duostrap-progress-value",
+      "rootSurface": {
+        "resolution": {
+          "kind": "materialized"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The renderer emits dynamic text directly, so retain its reviewed authoring wrapper as TemplateChildren and materialize the declared block/box Root Surface without changing value rendering."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/radio-group/indicator.proto.ts",
+      "name": "duostrap-radio-group-indicator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/radio-group/item.proto.ts",
+      "name": "duostrap-radio-group-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/radio-group/root.proto.ts",
+      "name": "duostrap-radio-group-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/resizable/resizable.proto.ts",
+      "name": "duostrap-resizable-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/resizable/resizable.proto.ts",
+      "name": "duostrap-resizable-panel",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/resizable/resizable.proto.ts",
+      "name": "duostrap-resizable-handle",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: manual renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/scroll-area/root.proto.ts",
+      "name": "duostrap-scroll-area-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/scroll-area/scrollbar.proto.ts",
+      "name": "duostrap-scroll-area-scrollbar",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/scroll-area/thumb.proto.ts",
+      "name": "duostrap-scroll-area-thumb",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/scroll-area/viewport.proto.ts",
+      "name": "duostrap-scroll-area-viewport",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/content.proto.ts",
+      "name": "duostrap-select-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/group.proto.ts",
+      "name": "duostrap-select-group",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/item-text.proto.ts",
+      "name": "duostrap-select-item-text",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/item.proto.ts",
+      "name": "duostrap-select-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: manual renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/label.proto.ts",
+      "name": "duostrap-select-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/root.proto.ts",
+      "name": "duostrap-select-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/separator.proto.ts",
+      "name": "duostrap-select-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: empty renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/surface.proto.ts",
+      "name": "duostrap-select-surface",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/trigger.proto.ts",
+      "name": "duostrap-select-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/value.proto.ts",
+      "name": "duostrap-select-value",
+      "rootSurface": {
+        "resolution": {
+          "kind": "materialized"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The renderer emits dynamic text directly, so retain its reviewed authoring wrapper as TemplateChildren and materialize the declared block/box Root Surface without changing value rendering."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/select/viewport.proto.ts",
+      "name": "duostrap-select-viewport",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/separator/root.proto.ts",
+      "name": "duostrap-separator-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: empty renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/field-thumb.proto.ts",
+      "name": "duostrap-slider-field-thumb",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/indicator.proto.ts",
+      "name": "duostrap-slider-indicator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/label.proto.ts",
+      "name": "duostrap-slider-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/root.proto.ts",
+      "name": "duostrap-slider-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/thumb.proto.ts",
+      "name": "duostrap-slider-thumb",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/track.proto.ts",
+      "name": "duostrap-slider-track",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/value.proto.ts",
+      "name": "duostrap-slider-value",
+      "rootSurface": {
+        "resolution": {
+          "kind": "materialized"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The renderer emits dynamic text directly, so retain its reviewed authoring wrapper as TemplateChildren and materialize the declared block/box Root Surface without changing value rendering."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/values-indicator.proto.ts",
+      "name": "duostrap-slider-values-indicator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/values-label.proto.ts",
+      "name": "duostrap-slider-values-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/values-root.proto.ts",
+      "name": "duostrap-slider-values-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/values-thumb.proto.ts",
+      "name": "duostrap-slider-values-thumb",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/values-track.proto.ts",
+      "name": "duostrap-slider-values-track",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/slider/values-value.proto.ts",
+      "name": "duostrap-slider-values-value",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/surface/root.proto.ts",
+      "name": "duostrap-surface-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/switch/root.proto.ts",
+      "name": "duostrap-switch-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/switch/thumb.proto.ts",
+      "name": "duostrap-switch-thumb",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/table/cell.proto.ts",
+      "name": "duostrap-table-cell",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "td"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "table-cell",
+            "vue3": "table-cell",
+            "vue2": "table-cell",
+            "web-components": "table-cell"
+          }
+        },
+        "contentModel": "table-cell"
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed structural table cell: preserve the Base cell renderer and Duostrap feedback while declaring the sole td carrier and parent-dependent table-cell content model."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/table/header-cell.proto.ts",
+      "name": "duostrap-table-header-cell",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "th"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "table-cell",
+            "vue3": "table-cell",
+            "vue2": "table-cell",
+            "web-components": "table-cell"
+          }
+        },
+        "contentModel": "table-cell"
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed structural header cell: preserve the Base header relationships and Duostrap feedback while declaring the sole th carrier and parent-dependent table-cell content model."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/table/row.proto.ts",
+      "name": "duostrap-table-row",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "tr"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "table-row",
+            "vue3": "table-row",
+            "vue2": "table-row",
+            "web-components": "table-row"
+          }
+        },
+        "contentModel": "table-row"
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed structural table row: preserve the Base row renderer and Duostrap feedback while declaring the sole tr carrier and parent-dependent table-row content model."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tabs/content.proto.ts",
+      "name": "duostrap-tabs-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tabs/indicator.proto.ts",
+      "name": "duostrap-tabs-indicator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tabs/list.proto.ts",
+      "name": "duostrap-tabs-list",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tabs/root.proto.ts",
+      "name": "duostrap-tabs-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tabs/trigger.proto.ts",
+      "name": "duostrap-tabs-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/text/root.proto.ts",
+      "name": "duostrap-text-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline",
+            "vue3": "inline",
+            "vue2": "inline",
+            "web-components": "inline",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Source-level identity assertion demonstrates the single-child authoring wrapper is not obsolete: preserving it retains caller Text node identity across dynamic state updates; keep the explicit embodied layout contract."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/textarea/root.proto.ts",
+      "name": "duostrap-textarea-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "textarea"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "native-empty",
+      "reason": "Native editor/image capability owns the physical surface; declare the matching native tag, explicit inline-block/box layout, and native-empty TemplateChildren while preserving Base hook policy."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toast/action.proto.ts",
+      "name": "duostrap-toast-action",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toast/close.proto.ts",
+      "name": "duostrap-toast-close",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toast/description.proto.ts",
+      "name": "duostrap-toast-description",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toast/root.proto.ts",
+      "name": "duostrap-toast-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toast/title.proto.ts",
+      "name": "duostrap-toast-title",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toast/viewport.proto.ts",
+      "name": "duostrap-toast-viewport",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toggle/toggle.proto.ts",
+      "name": "duostrap-toggle",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toggle-group/item.proto.ts",
+      "name": "duostrap-toggle-group-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toggle-group/root.proto.ts",
+      "name": "duostrap-toggle-group-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toolbar/button.proto.ts",
+      "name": "duostrap-toolbar-button",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toolbar/root.proto.ts",
+      "name": "duostrap-toolbar-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/toolbar/separator.proto.ts",
+      "name": "duostrap-toolbar-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap authoring prototype root: empty renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tooltip/content.proto.ts",
+      "name": "duostrap-tooltip-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tooltip/group.proto.ts",
+      "name": "duostrap-tooltip-group",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: slot renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tooltip/root.proto.ts",
+      "name": "duostrap-tooltip-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: no-render renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tooltip/trigger.proto.ts",
+      "name": "duostrap-tooltip-trigger",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Reviewed Duostrap authoring prototype root: element-candidate renderer evidence and local setup capabilities remain owned by this declaration; remove only the single-child authoring wrapper while retaining setup capabilities.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/transition/transition.proto.ts",
+      "name": "duostrap-transition",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: slot renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology. The standalone surface remains embodied and uses an explicit block/box layout so imported semantic/interaction capabilities have a declared carrier."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tree/tree.proto.ts",
+      "name": "duostrap-tree-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tree/tree.proto.ts",
+      "name": "duostrap-tree-item",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tree/tree.proto.ts",
+      "name": "duostrap-tree-group",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/tree/tree.proto.ts",
+      "name": "duostrap-tree-toggle",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/virtual-list/virtual-list.proto.ts",
+      "name": "duostrap-virtual-list-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "grid",
+            "vue3": "grid",
+            "vue2": "grid",
+            "web-components": "grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/virtual-list/virtual-list.proto.ts",
+      "name": "duostrap-virtual-list-viewport",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "grid",
+            "vue3": "grid",
+            "vue2": "grid",
+            "web-components": "grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/virtual-list/virtual-list.proto.ts",
+      "name": "duostrap-virtual-list-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "grid",
+            "vue3": "grid",
+            "vue2": "grid",
+            "web-components": "grid",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/table/root.proto.ts",
+      "name": "duostrap-table-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "table"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "table",
+            "vue3": "table",
+            "vue2": "table",
+            "web-components": "table"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The standalone table owns table paint and structural semantics; declared(table) with native table layout preserves the Base table helper and fails closed on GPUI/Flutter."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/table/caption.proto.ts",
+      "name": "duostrap-table-caption",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "caption"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "table-caption",
+            "vue3": "table-caption",
+            "vue2": "table-caption",
+            "web-components": "table-caption"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The standalone caption has table-caption display styling and native structural semantics; declared(caption) maps faithfully on DOM targets and fails closed on GPUI/Flutter."
+    }
+  ]
+}

@@ -57,6 +57,20 @@ const SIZE_TOKENS: Record<DuostrapButtonSize, string> = {
 // Upstream source attribution and license: ../../THIRD_PARTY_NOTICES.md.
 
 const button = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-button',
   setup(def) {
     const { hovered, pressed, focused, focusVisible, disabled } = asButton();
@@ -220,7 +234,7 @@ const button = definePrototype({
       style: tw('opacity-65 pointer-events-none cursor-default shadow-none'),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

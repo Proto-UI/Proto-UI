@@ -6,6 +6,20 @@ import { definePrototype, tw } from '@proto.ui/core';
 import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
 import { setupInputVisual, duostrapLightControlInvalidPaint } from '../input/visual';
 export default definePrototype<NumberFieldPartProps, NumberFieldControlExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-number-field-control',
   modules: asNumberFieldControl.modules,
   setup(def) {

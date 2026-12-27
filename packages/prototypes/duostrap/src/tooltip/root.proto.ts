@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/tooltip';
 
 export default definePrototype<TooltipRootProps, TooltipRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-tooltip-root',
   setup(def) {
     asTooltipRoot();

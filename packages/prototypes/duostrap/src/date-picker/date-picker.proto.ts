@@ -32,6 +32,20 @@ export type * from '@proto.ui/prototypes-base/date-picker';
 // DatePicker is a Proto extension, not an official Duostrap widget.
 // Its single Base hook composes Calendar selection and Popover open ownership.
 export const datePickerRoot = definePrototype<DatePickerRootProps, DatePickerRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-date-picker-root',
   modules: asDatePickerRoot.modules,
   setup(def) {
@@ -56,6 +70,20 @@ export const datePickerRoot = definePrototype<DatePickerRootProps, DatePickerRoo
 export { datePickerRoot as duostrapDatePickerRoot };
 
 export const datePickerTrigger = definePrototype<DatePickerTriggerProps, DatePickerTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-date-picker-trigger',
   modules: asDatePickerTrigger.modules,
   setup(def) {
@@ -134,6 +162,20 @@ export const datePickerContent: Prototype<DatePickerContentProps, DatePickerCont
 export { datePickerContent as duostrapDatePickerContent };
 
 export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-date-picker-day',
   modules: asDatePickerDay.modules,
   setup(def) {
@@ -148,6 +190,20 @@ export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayEx
 export { datePickerDay as duostrapDatePickerDay };
 
 export const datePickerValue = definePrototype<DatePickerValueProps, DatePickerValueExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-date-picker-value',
   modules: asDatePickerValue.modules,
   setup(def) {

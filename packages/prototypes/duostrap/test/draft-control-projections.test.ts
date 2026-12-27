@@ -183,7 +183,9 @@ describe('duostrap: Field compositions (simulated WC host)', () => {
     await update(m.field, { invalid: true, errors: ['Invalid message'] });
     expect(m.control.getExposes().invalid.get()).toBe(true);
     expect(editor.getAttribute('aria-invalid')).toBe('true');
-    expect(editor.getAttribute('aria-errormessage')).toBe(m.error.id);
+    expect(editor.getAttribute('aria-errormessage')).toBe(
+      m.error.querySelector('[id]')?.id ?? m.error.id
+    );
 
     await update(m.field, { invalid: false });
     expect(m.control.getExposes().invalid.get()).toBe(false);
@@ -221,7 +223,9 @@ describe('duostrap: Field compositions (simulated WC host)', () => {
 
     await update(m.field, { invalid: true, errors: ['Required toggle'] });
     expect(m.control.getAttribute('aria-invalid')).toBe('true');
-    expect(m.control.getAttribute('aria-errormessage')).toBe(m.error.id);
+    expect(m.control.getAttribute('aria-errormessage')).toBe(
+      m.error.querySelector('[id]')?.id ?? m.error.id
+    );
 
     await click(m.control);
     expect(m.control.getExposes().checked.get()).toBe(true);

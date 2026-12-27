@@ -200,7 +200,9 @@ describe('prototypes/duostrap: select complete projection', () => {
     // Field binding owns invalid without rewriting Select's committed value.
     setElementProps(field, { invalid: true, errors: ['Invalid choice'] });
     await settle();
-    expect(trigger.getAttribute('aria-errormessage')).toBe(error.id);
+    expect(trigger.getAttribute('aria-errormessage')).toBe(
+      error.querySelector('[id]')?.id ?? error.id
+    );
     expect(trigger.getAttribute('aria-invalid')).toBe('true');
     expect(root.getExposes().value.get()).toBe('alpha');
     setElementProps(field, { invalid: false });

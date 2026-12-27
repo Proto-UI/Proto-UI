@@ -3,11 +3,25 @@ import { asAlertDialogAction } from '@proto.ui/prototypes-base/alert-dialog/auth
 import { setupAlertDialogPaint } from './command-paint';
 
 const alertDialogAction = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-alert-dialog-action',
   setup(def) {
     const command = asAlertDialogAction();
     setupAlertDialogPaint(def, command, 'primary');
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

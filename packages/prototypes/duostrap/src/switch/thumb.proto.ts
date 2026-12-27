@@ -5,6 +5,20 @@ import { asSwitchThumb } from '@proto.ui/prototypes-base/switch/thumb/proto';
 // Base retains all semantics; source attribution: ../../THIRD_PARTY_NOTICES.md.
 // Extension: core Duostrap does not supply a Switch component.
 const switchThumb = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-switch-thumb',
   setup(def) {
     const { direction, dragging } = asSwitchThumb();
@@ -35,7 +49,7 @@ const switchThumb = definePrototype({
       style: tw('transition-none'),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

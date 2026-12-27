@@ -3,8 +3,23 @@ import { asCollapsibleContent } from '@proto.ui/prototypes-base/collapsible';
 
 // P-DUOSTRAP-COLLAPSIBLE-CONTENT-BASE-INHERITANCE: Base is the only semantic owner.
 const collapsibleContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-collapsible-content',
   setup(def) {
+    def.rule({ when: () => true, style: tw('border-t border-inherit px-[15px] py-[9px]') });
     asCollapsibleContent();
     const colorScheme = def.meta.preference('preference.colorScheme');
     // P-DUOSTRAP-COLLAPSIBLE-CONTENT-VISUAL-SAFETY: no fixed width/height or clipped long label.
@@ -18,15 +33,7 @@ const collapsibleContent = definePrototype({
       when: (read) => read.get(colorScheme) === 'dark',
       style: tw('border-border'),
     });
-    return (r) =>
-      r.el(
-        'div',
-        {
-          // Only color inherits; the presence host keeps zero border width and padding.
-          style: tw('border-t border-inherit px-[15px] py-[9px]'),
-        },
-        [r.slot()]
-      );
+    return (r) => r.slot();
   },
 });
 

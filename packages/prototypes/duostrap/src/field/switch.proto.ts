@@ -10,6 +10,20 @@ import { setupSwitchRootVisual } from '../switch/root-visual';
 // The optional Field binding owns invalid/pending, disabled/readOnly policy and
 // label pairing; this prototype adds no second activation or validation owner.
 export default definePrototype<FieldSwitchProps, FieldSwitchExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-field-switch',
   modules: asFieldSwitch.modules,
   setup(def) {

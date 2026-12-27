@@ -3,11 +3,25 @@ import { asCarouselNext } from '@proto.ui/prototypes-base/carousel/next/proto';
 import { setupDuostrapCarouselNavigation04 } from './navigation-04';
 
 const carouselNext = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-carousel-next',
   setup(def) {
     const behavior = asCarouselNext();
     setupDuostrapCarouselNavigation04(def, behavior, 'next');
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

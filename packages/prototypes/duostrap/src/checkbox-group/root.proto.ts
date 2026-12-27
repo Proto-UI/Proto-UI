@@ -10,6 +10,20 @@ type DuostrapCheckboxGroupRootProps = CheckboxGroupRootProps & {
 };
 
 export default definePrototype<DuostrapCheckboxGroupRootProps, CheckboxGroupRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-checkbox-group-root',
   setup(def) {
     const inherited = asCheckboxGroupRoot();

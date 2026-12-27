@@ -3,6 +3,20 @@ import { asDialogClose } from '@proto.ui/prototypes-base/dialog/authoring';
 
 /** Icon-only form of the inherited Bootstrap close command. */
 const dialogCloseIcon = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-dialog-close-icon',
   setup(def) {
     const { disabled, hovered, focusVisible } = asDialogClose();

@@ -12,6 +12,19 @@ const asTableRow = defineAsHook<TableRowProps, TableRowExposes, {}>({
 });
 
 export const tableRow = definePrototype<DuostrapTableRowProps, DuostrapTableRowExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'tr' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-row',
+        vue3: 'table-row',
+        vue2: 'table-row',
+        'web-components': 'table-row',
+      },
+    },
+    contentModel: 'table-row',
+  },
   name: 'duostrap-table-row',
   modules: asTableRow.modules,
   setup(def) {

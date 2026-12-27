@@ -5,6 +5,20 @@ import {
   type DropdownContentExposes,
 } from '@proto.ui/prototypes-base/dropdown';
 export default definePrototype<DropdownContentProps, DropdownContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-dropdown-content',
   modules: asDropdownContent.modules,
   setup(def) {

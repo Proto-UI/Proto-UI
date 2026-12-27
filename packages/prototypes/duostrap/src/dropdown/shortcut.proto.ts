@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asDropdownShortcut } from '@proto.ui/prototypes-base/dropdown/shortcut/proto';
 
 const dropdownShortcut = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-dropdown-shortcut',
   setup(def) {
     const { active } = asDropdownShortcut();
@@ -14,7 +28,7 @@ const dropdownShortcut = definePrototype({
       when: (read) => read.get(active),
       style: tw('text-primary-foreground'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

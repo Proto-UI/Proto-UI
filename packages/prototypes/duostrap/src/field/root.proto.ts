@@ -11,6 +11,20 @@ export type DuostrapFieldRootProps = FieldRootProps & {
 };
 
 export default definePrototype<DuostrapFieldRootProps, FieldRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-field-root',
   modules: asFieldRoot.modules,
   setup(def) {

@@ -3,6 +3,20 @@ import { asSelectItem } from '@proto.ui/prototypes-base/select';
 import type { DuostrapSelectItemProps, DuostrapSelectItemExposes } from './types';
 
 export default definePrototype<DuostrapSelectItemProps, DuostrapSelectItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-select-item',
   setup(def) {
     const state = asSelectItem().stateHandles;

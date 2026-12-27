@@ -4,6 +4,20 @@ import { asInputRoot } from '@proto.ui/prototypes-base/input/root/proto';
 // Independently expressed Duostrap design-language projection.
 // Base retains all semantics; source attribution: ../../THIRD_PARTY_NOTICES.md.
 const inputRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-input-root',
   setup(def) {
     const { disabled, readOnly, focused, focusVisible } = asInputRoot();
@@ -28,7 +42,7 @@ const inputRoot = definePrototype({
       when: (r) => r.get(disabled) || r.get(readOnly),
       style: tw('bg-[#eee] cursor-not-allowed'),
     });
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

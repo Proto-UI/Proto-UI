@@ -5,6 +5,20 @@ import { asSelectSurface } from '@proto.ui/prototypes-base/select/surface/proto'
 // bounds stay on Content. Surface carries the item-aligned structure without
 // adding a second popup or scroll owner.
 const selectSurface = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-select-surface',
   setup(def) {
     asSelectSurface();
@@ -12,7 +26,7 @@ const selectSurface = definePrototype({
       when: () => true,
       style: tw('flex min-h-0 min-w-0 flex-col'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

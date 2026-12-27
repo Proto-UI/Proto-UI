@@ -11,6 +11,20 @@ import { setupTooltipContent } from '@proto.ui/prototypes-base/tooltip/content/p
 // the 150ms fade rules below; the directional .tooltip-arrow has no Base part and is
 // reported as a documented anatomy gap rather than invented markup.
 const tooltipContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-tooltip-content',
   setup(def) {
     const { transitionState } = setupTooltipContent(def, {
@@ -40,7 +54,7 @@ const tooltipContent = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('transition-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

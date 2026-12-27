@@ -5,6 +5,20 @@ import {
   type CommandContentExposes,
 } from '@proto.ui/prototypes-base/command';
 export default definePrototype<CommandContentProps, CommandContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-command-content',
   modules: asCommandContent.modules,
   setup(def) {

@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/context-menu';
 
 export default definePrototype<ContextMenuContentProps, ContextMenuContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-context-menu-content',
   modules: asContextMenuContent.modules,
   setup(def) {

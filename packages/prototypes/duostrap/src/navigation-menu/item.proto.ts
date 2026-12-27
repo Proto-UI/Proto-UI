@@ -7,6 +7,20 @@ import {
 import { DUOSTRAP_NAVIGATION_CONTENT_PAINT } from './content.proto';
 
 export default definePrototype<NavigationMenuItemProps, NavigationMenuItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-navigation-menu-item',
   modules: asNavigationMenuItem.modules,
   setup(def) {

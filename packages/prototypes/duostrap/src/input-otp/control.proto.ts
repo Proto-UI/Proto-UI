@@ -7,6 +7,20 @@ import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp';
 import { setupInputVisual, duostrapLightControlInvalidPaint } from '../input/visual';
 
 export default definePrototype<InputOtpInputProps, InputOtpControlExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-input-otp-control',
   modules: asInputOtpControl.modules,
   setup(def) {

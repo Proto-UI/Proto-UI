@@ -5,6 +5,20 @@ import {
   type ComboboxItemExposes,
 } from '@proto.ui/prototypes-base/combobox';
 export default definePrototype<ComboboxItemProps, ComboboxItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-combobox-item',
   modules: asComboboxItem.modules,
   setup(def) {

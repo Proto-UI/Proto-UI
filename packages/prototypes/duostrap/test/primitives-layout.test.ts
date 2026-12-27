@@ -452,18 +452,16 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     await update(root, { open: true });
     expect(content.getExposes().hidden.get()).toBe(false);
     expect(content.getAttribute('role')).toBeNull();
-    // The retained animation host wraps the authored slot in its padded body;
-    // compare the original node inside that body, not the wrapper with the node.
+    // The explicit Root Surface owns the padded animation body; the obsolete
+    // single-child authoring wrapper is gone and the caller slot remains direct.
     const body = content.firstElementChild;
-    expect(body?.tagName).toBe('DIV');
-    expect(body?.firstElementChild).toBe(authored);
+    expect(body).toBe(authored);
     expect(content.querySelectorAll('span')).toHaveLength(1);
     await update(root, { open: true, disabled: true });
     await click(trigger);
     expect(requests).toHaveLength(1);
     expect(root.getExposes().open.get()).toBe(true);
     expect(content.firstElementChild).toBe(body);
-    expect(body?.firstElementChild).toBe(authored);
   });
 
   it('preserves one standalone editor and controlled refusal through policy withdrawal', async () => {
@@ -525,7 +523,9 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(root.getExposes().invalid.get()).toBe(true);
     expect(root.hasAttribute('data-invalid')).toBe(true);
 
-    expect(input.getAttribute('aria-errormessage')).toBe(error.id);
+    expect(input.getAttribute('aria-errormessage')).toBe(
+      error.querySelector('[id]')?.id ?? error.id
+    );
     expect(error.textContent).toContain('Owner rejected the account');
     expect(input.readOnly).toBe(true);
     help.remove();
@@ -924,8 +924,9 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
       expect(root.getExposes().value.get()).toBe(25);
       expect(thumb.getExposes().value.get()).toBe(25);
       expect(value.textContent).toBe('Quarter');
-      expect(value.getAttribute('data-pui-style')).toContain('text-muted-foreground');
-      expect(value.getAttribute('data-pui-style')).not.toContain('text-[#555]');
+      const valueSurface = value.querySelector('div') ?? value;
+      expect(valueSurface.getAttribute('data-pui-style')).toContain('text-muted-foreground');
+      expect(valueSurface.getAttribute('data-pui-style')).not.toContain('text-[#555]');
       await update(root, {
         value: 75,
         valueText: 'Three quarters',

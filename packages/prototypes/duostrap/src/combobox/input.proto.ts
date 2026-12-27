@@ -5,6 +5,20 @@ import {
   type ComboboxInputExposes,
 } from '@proto.ui/prototypes-base/combobox';
 export default definePrototype<ComboboxInputProps, ComboboxInputExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-combobox-input',
   modules: asComboboxInput.modules,
   setup(def) {

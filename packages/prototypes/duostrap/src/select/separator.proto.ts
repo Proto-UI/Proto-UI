@@ -5,6 +5,20 @@ import { asSelectSeparator } from '@proto.ui/prototypes-base/select/separator/pr
 // top line over a 1px white bottom line at `margin: 9px 1px`. The caller
 // renders no content; the part keeps Base's aria-hidden tree marker.
 const selectSeparator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-select-separator',
   setup(def) {
     asSelectSeparator();

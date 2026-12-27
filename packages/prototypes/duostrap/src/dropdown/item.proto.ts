@@ -11,6 +11,20 @@ export interface DuostrapDropdownItemProps extends BaseDropdownItemProps {
 }
 
 export default definePrototype<DuostrapDropdownItemProps, DropdownItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'duostrap-dropdown-item',
   modules: asDropdownItem.modules,
   setup(def) {

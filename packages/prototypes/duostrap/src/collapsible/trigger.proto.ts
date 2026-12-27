@@ -3,6 +3,20 @@ import { asCollapsibleTrigger } from '@proto.ui/prototypes-base/collapsible';
 
 // P-DUOSTRAP-COLLAPSIBLE-TRIGGER-BASE-INHERITANCE: Base is the only semantic owner.
 const collapsibleTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-collapsible-trigger',
   setup(def) {
     const { hovered, pressed, focusVisible, disabled } = asCollapsibleTrigger();
@@ -50,7 +64,7 @@ const collapsibleTrigger = definePrototype({
       when: (read) => read.get(disabled),
       style: tw('opacity-65 pointer-events-none cursor-default'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

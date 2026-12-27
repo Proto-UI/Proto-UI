@@ -6,6 +6,20 @@ import { asSeparatorRoot } from '@proto.ui/prototypes-base/separator/proto';
 // Base retains orientation and decorative accessibility semantics.
 // Source attribution: ../../THIRD_PARTY_NOTICES.md.
 export const separatorRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'duostrap-separator-root',
   setup(def) {
     const { orientation } = asSeparatorRoot();
