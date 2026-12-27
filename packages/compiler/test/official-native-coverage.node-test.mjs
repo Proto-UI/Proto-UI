@@ -205,22 +205,17 @@ const gpui = [
   ]),
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
 ];
-const dialogTriggers = ['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
-  (library) => `${library}/dialog/trigger`
-);
+const commandLibraries = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'];
+const dialogTriggers = commandLibraries.map((library) => `${library}/dialog/trigger`);
 const dialogCommands = [
   ...dialogTriggers,
-  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-    (library) => `${library}/dialog/close`
-  ),
-  ...['duostrap', 'shadcn'].map((library) => `${library}/dialog/close-icon`),
+  ...commandLibraries.map((library) => `${library}/dialog/close`),
+  ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/dialog/close-icon`),
 ];
-const drawerTriggers = ['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
-  (library) => `${library}/drawer/trigger`
-);
+const drawerTriggers = commandLibraries.map((library) => `${library}/drawer/trigger`);
 const drawerCommands = [
   ...drawerTriggers,
-  ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/close`),
+  ...commandLibraries.map((library) => `${library}/drawer/close`),
 ];
 const alertDialogTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/alert-dialog/trigger`
@@ -751,7 +746,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 649;
+const partCount = 653;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

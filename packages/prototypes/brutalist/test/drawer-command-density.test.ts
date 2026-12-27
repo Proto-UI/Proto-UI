@@ -216,18 +216,27 @@ describe('Neo Brutalism Drawer command default density with bounded label wrappi
     expect(nodes.requests).toEqual([
       { open: false, reason: 'close.press', focusReason: 'pointer' },
     ]);
+    const commands = [nodes.trigger, nodes.close];
+    const expectDisabledPaint = (disabled: boolean) => {
+      for (const command of commands) {
+        expect(tokensOf(command).includes('opacity-50')).toBe(disabled);
+        expect(tokensOf(command).includes('cursor-not-allowed')).toBe(disabled);
+      }
+    };
+    expectDisabledPaint(false);
     setElementProps(nodes.root, { open: true, disabled: true });
     await flush();
-    for (const part of ['trigger', 'close'] as const) {
-      expect(nodes[part].getAttribute('aria-disabled')).toBe('true');
-      expect(tokensOf(nodes[part])).toEqual(
-        expect.arrayContaining(['data-[disabled]:opacity-50', 'data-[disabled]:cursor-not-allowed'])
-      );
-      nodes[part].click();
+    expectDisabledPaint(true);
+    for (const command of commands) {
+      expect(command.getAttribute('aria-disabled')).toBe('true');
+      command.click();
     }
     await flush();
     expect(nodes.requests).toHaveLength(1);
     expect(nodes.trigger.getAttribute('aria-expanded')).toBe('true');
+    setElementProps(nodes.root, { open: true, disabled: false });
+    await flush();
+    expectDisabledPaint(false);
     setElementProps(nodes.root, { open: false, disabled: false });
     await flush();
     expect(nodes.trigger.getAttribute('aria-expanded')).toBe('false');

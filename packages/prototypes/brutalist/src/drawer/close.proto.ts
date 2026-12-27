@@ -1,30 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDrawerClose,
-  type DrawerCloseProps,
-  type DrawerCloseExposes,
-} from '@proto.ui/prototypes-base/drawer';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDrawerClose } from '@proto.ui/prototypes-base/drawer/close/proto';
+import { setupDrawerCommandPaint } from './command-paint';
 
-export default definePrototype<DrawerCloseProps, DrawerCloseExposes>({
+const drawerClose = definePrototype({
   name: 'brutalist-drawer-close',
   setup(def) {
-    const behavior = asDrawerClose();
-    // The admitted density-only slice keeps these commands flat; generic
-    // Button elevation and expanded hit regions are outside this boundary.
-    def.feedback.style.use(
-      tw(
-        'inline-flex items-center justify-center rounded-base border-2 border-foreground bg-background min-h-10 px-4 py-2 text-sm font-medium min-w-0 max-w-full whitespace-normal wrap-anywhere text-center outline-none'
-      )
-    );
-    const state = behavior.getState!;
-    def.rule({
-      when: (w) => w.state(state('focusVisible')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw('ring-2 ring-ring ring-offset-2')),
-    });
-    def.rule({
-      when: (w) => w.state(state('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed')),
-    });
-    return behavior.render;
+    setupDrawerCommandPaint(def, asDrawerClose());
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerClose;
