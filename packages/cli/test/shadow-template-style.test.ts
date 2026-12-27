@@ -752,7 +752,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('classifies targeted paint from an aliased canonical prototype factory', async () => {
     const { artifact } = await generate(`
       import { definePrototype as define, tw } from '@proto.ui/core';
-      define({ name: 'aliased-decoration-factory', setup(def) {
+      define({ name: 'aliased-decoration-factory', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         def.feedback.style.to(target).use(tw('p-[10%]'));
         return r => r.decoration(target);
@@ -808,7 +808,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
         receiver.feedback.style.to(target).use(tw('p-[10%]'));
         return target;
       }
-      definePrototype({ name: 'indexed-decoration-receiver', setup(def) {
+      definePrototype({ name: 'indexed-decoration-receiver', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = add({}, def);
         return r => r.decoration(target);
       }});
@@ -910,7 +910,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   ])('recognizes the declared decoration through %s', async (initializer) => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'wrapped-decoration-target', setup(def) {
+      definePrototype({ name: 'wrapped-decoration-target', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = ${initializer};
         def.feedback.style.to(target).use(tw('p-[10%]'));
         return r => r.decoration(target);
@@ -923,7 +923,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('keeps both conditional handle alternatives on the targeted decoration', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'conditional-decoration-handle', setup(def) {
+      definePrototype({ name: 'conditional-decoration-handle', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         const compact = tw('p-2');
         def.feedback.style.to(target).use(enabled ? (large ? tw('p-[10%]') : compact) : tw('p-4'));
@@ -973,7 +973,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
     async (prefix) => {
       const { artifact } = await generate(`
         import { definePrototype, tw } from '@proto.ui/core';
-        definePrototype({ name: 'function-setup', setup: ${prefix} {
+        definePrototype({ name: 'function-setup', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup: ${prefix} {
           const target = def.feedback.style.declareDecoration();
           def.feedback.style.to(target).use(tw('p-[10%]'));
           return r => r.decoration(target);
@@ -1008,7 +1008,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
       `
       import { definePrototype } from '@proto.ui/core';
       import { prepare as addDecoration } from './recipe';
-      definePrototype({ name: 'exported-decoration-helper', setup(def) {
+      definePrototype({ name: 'exported-decoration-helper', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = addDecoration(def);
         return r => r.decoration(target);
       }});
