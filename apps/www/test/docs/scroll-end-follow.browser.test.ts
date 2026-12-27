@@ -75,7 +75,7 @@ const probeSource = `
 
   globalThis.setupScrollEndFollowProbe = async (mode = 'default') => {
     const proto = definePrototype({
-      name: 'scroll-end-follow-browser-probe',
+      name: 'scroll-end-follow-browser-probe', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
       setup() {
         surface = asScrollSurface();
         surface.configure({

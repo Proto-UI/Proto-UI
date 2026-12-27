@@ -36,7 +36,7 @@ function createProject(t, manifest, sources) {
 const DELAY_ONLY_PROTO = `import { definePrototype, delay } from '@proto.ui/core/authoring';
 
 export default definePrototype({
-  name: 'delay-only',
+  name: 'delay-only', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   setup(def) {
     const status = def.state.define<string>('status', { initialize: () => 'idle' });
     const timer = def.task<[number], void>('timer', { policy: 'latest' }, async (task, ms) => {
@@ -63,7 +63,7 @@ const fetchCount = declareExtern<[id: string], Result<number, string>>({
 });
 
 export default definePrototype({
-  name: 'delay-and-extern',
+  name: 'delay-and-extern', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   setup(def) {
     const status = def.state.define<string>('status', { initialize: () => 'idle' });
     const job = def.task<[string], void>('job', { policy: 'latest' }, async (task, id) => {
