@@ -1,3 +1,4 @@
+import { resolveHostMode, type PreviewHostMode } from './host-mode';
 import { loadDemo } from './demo-modules';
 import { prepareDemoRuntime, renderDemo } from './demo-renderer';
 import type { DemoSpec } from './demo-types';
@@ -41,6 +42,7 @@ import { isRuntimeId, type RuntimeId } from './runtimes/ids';
 
 export type ProjectionMaterializerOptions = Readonly<{
   mount: HTMLElement;
+  hostMode?: PreviewHostMode;
   /** Use this owner's theme for preparation and subsequent color-mode changes. */
   themeSource?: Readonly<{
     scope: Element;
@@ -400,11 +402,12 @@ async function prepareProjectionCandidate(
     eventGateOpen: false,
   });
 
-  const { ids, compiledOnly } = await previewSources(composition.demo.root, runtimeId);
+  const hostMode = resolveHostMode(options.hostMode, options.mount);
+  const { ids, compiledOnly } = await previewSources(composition.demo.root, runtimeId, hostMode);
   options.backgroundPreparation?.signal.throwIfAborted();
   await Promise.all([
-    ids.size ? loadPrototypes([...ids]) : undefined,
-    prepareDemoRuntime(runtimeId, compiledOnly),
+    hostMode === 'adapter' && ids.size ? loadPrototypes([...ids]) : undefined,
+    prepareDemoRuntime(runtimeId, hostMode === 'compiler' || compiledOnly),
   ]);
   // Shared dependency completion can otherwise start every independent
   // framework render in the same foreground turn.
@@ -478,6 +481,7 @@ async function prepareProjectionCandidate(
   try {
     renderResult = await renderDemo({
       runtime: runtimeId,
+      hostMode,
       demo: composition.demo,
       host,
       ...(options.automaticMaterialScene === false ? { automaticMaterialScene: false } : {}),

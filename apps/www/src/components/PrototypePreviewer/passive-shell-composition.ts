@@ -3,6 +3,7 @@ import { registerNativeContentContainer, withNativeContentLease } from './native
 import { createProjectionScopeController } from './projection-scope';
 import { isCompiledLeaf, renderDemo } from './demo-renderer';
 import { loadPrototypes } from './preview-prototype-loader';
+import { resolveHostMode, type PreviewHostMode } from './host-mode';
 import {
   applyProjectionThemeSurfaceStyle,
   type ProjectionThemeSurfaceStyle,
@@ -32,6 +33,7 @@ function runAppearanceStep(step: (() => void) | undefined): void {
  * Return that subtree synchronously before its renderer tears down. */
 export function createPassiveShellComposition(options: {
   runtime: RuntimeId;
+  hostMode?: PreviewHostMode;
   mount: HTMLElement;
   content: HTMLElement;
   family: string;
@@ -112,9 +114,10 @@ export function createPassiveShellComposition(options: {
       // with its family request, and exposes both through the scope commit.
       const theme = requestedTheme;
       const prototypeId = options.prototypeId(request.selection.projectionFamilyId);
+      const hostMode = resolveHostMode(options.hostMode, mount);
       const compiled = await isCompiledLeaf(options.runtime, prototypeId);
       if (!alive) throw new Error('Passive shell composition disposed');
-      if (!compiled) await loadPrototypes([prototypeId]);
+      if (hostMode === 'adapter' && !compiled) await loadPrototypes([prototypeId]);
       if (!alive) throw new Error('Passive shell composition disposed');
       const automaticMaterialScene = options.automaticMaterialScene?.();
       const host = document.createElement('div');
@@ -169,6 +172,7 @@ export function createPassiveShellComposition(options: {
         assertProjectionRecipeClosure(demo.root, [prototypeId], `passive-shell:${prototypeId}`);
         rendered = await renderDemo({
           runtime: options.runtime,
+          hostMode,
           automaticMaterialScene,
           host,
           isCurrent: () => alive,

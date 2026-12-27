@@ -8,7 +8,13 @@ import {
   type DemoRenderResult,
 } from './demo-types';
 import { findPreviewMaterialProvider } from './preview-material-provider';
-import { planCompiledHosts } from './renderers/compiled-framework';
+import { clearCompiledHostCaches, planCompiledHosts } from './renderers/compiled-framework';
+import { resolveHostMode, type PreviewHostMode } from './host-mode';
+import {
+  MissingCompiledHostsError,
+  compiledHostQueryKey,
+  missingHostFrameworkLabel,
+} from './missing-compiled-hosts-error';
 import { renderDemoReact } from './renderers/react';
 import {
   EMPTY_DEMO_RENDER,
@@ -25,7 +31,12 @@ import { renderDemoWc } from './renderers/wc';
 import { claimHostMount } from './runtimes/host-mount';
 import type { RuntimeId } from './runtimes/ids';
 import { retryableModule } from './runtimes/retryable-module';
-import { planPreviewWc, prepareCompiledPreviewWc, usesCompiledWc } from './wc-registry';
+import {
+  clearCompiledWcHostCaches,
+  planPreviewWc,
+  prepareCompiledPreviewWc,
+  usesCompiledWc,
+} from './wc-registry';
 
 export { revokeFailedDemoRender };
 
@@ -102,7 +113,11 @@ function hasLiquidSurface(node: DemoChild): boolean {
 }
 
 /** Warm modules only. Material attachment and host registration require a lease. */
-export async function preloadDemoWc(root: DemoChild, signal: AbortSignal) {
+export async function preloadDemoWc(
+  root: DemoChild,
+  signal: AbortSignal,
+  hostMode: PreviewHostMode = 'compiler'
+) {
   if (signal.aborted) return;
   const { ids, deferred } = planPreviewWc(root, true);
   await Promise.all([
@@ -110,13 +125,20 @@ export async function preloadDemoWc(root: DemoChild, signal: AbortSignal) {
     hasLiquidSurface(root) || planMaterialStages(root).length
       ? import('./preview-material-scene')
       : undefined,
-    ids.size ? import('./wc-adapter') : undefined,
-    loadPrototypes([...ids], signal),
+    hostMode === 'adapter' && ids.size ? import('./wc-adapter') : undefined,
+    hostMode === 'adapter' && ids.size ? loadPrototypes([...ids], signal) : undefined,
   ]);
+}
+
+/** Clear failed compiled-host caches before an explicit MissingCompiledHosts retry. */
+export function clearCompiledHostRetryCaches(): void {
+  clearCompiledHostCaches();
+  clearCompiledWcHostCaches();
 }
 
 export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResult> {
   if (opt.isCurrent?.() === false) return EMPTY_DEMO_RENDER;
+  opt = { ...opt, hostMode: resolveHostMode(opt.hostMode, opt.host) };
   const stages = planMaterialStages(opt.demo.root);
   let lease = claimHostMount(opt.host);
   let scene: ReturnType<
@@ -179,9 +201,26 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
       !!findPreviewMaterialProvider(opt.host)
     );
     if (!ownsLease(opt, lease)) return abandonLease(lease);
+    if (opt.hostMode === 'compiler') {
+      // Compiler-only default never loads prototypes or Adapters and never
+      // falls back to them on missing compiled products.
+      const missing = [...ids].filter((id) => !plan.isCompiled(id)).sort();
+      if (missing.length) {
+        throw new MissingCompiledHostsError(
+          missingHostFrameworkLabel(opt.runtime),
+          missing.map((id) => ({ queryKey: compiledHostQueryKey(id), prototypeId: id }))
+        );
+      }
+    } else {
+      const adapterIds = [...ids].filter((id) => !plan.isCompiled(id));
+      if (adapterIds.length) {
+        await loadPrototypes(adapterIds);
+        if (!ownsLease(opt, lease)) return abandonLease(lease);
+      }
+    }
     // Stage reporting observes real module, adapter-binding and mount boundaries
     // without reordering or serializing any load.
-    const hasAdaptStage = !plan.compiledOnly;
+    const hasAdaptStage = opt.hostMode === 'adapter' && !plan.compiledOnly;
     const stagePlan = hasAdaptStage
       ? (['load', 'adapt', 'render'] as const)
       : (['load', 'render'] as const);
@@ -218,7 +257,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
     const prepareFramework = async (runtime: object, dom?: object) => {
       const [compiled, material] = await Promise.all([
         plan.load(runtime, dom),
-        plan.compiledOnly ? undefined : import('./preview-material-sink'),
+        hasAdaptStage ? import('./preview-material-sink') : undefined,
       ]);
       syncStage();
       return {
@@ -234,7 +273,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
     switch (opt.runtime) {
       case 'react': {
         const [[adapter, runtime]] = await Promise.all([
-          reactModules(() => ownsLease(opt, lease), plan.compiledOnly),
+          reactModules(() => ownsLease(opt, lease), !hasAdaptStage),
           compiledModulesReady,
         ]);
         if (!runtime || !ownsLease(opt, lease)) {
@@ -258,7 +297,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
       }
       case 'vue': {
         const [[adapter, { loadVue }]] = await Promise.all([
-          vueModules(plan.compiledOnly),
+          vueModules(!hasAdaptStage),
           compiledModulesReady,
         ]);
         if (!ownsLease(opt, lease)) {
@@ -283,7 +322,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
       }
       case 'vue2': {
         const [[adapter, { loadVue2, toVue2ComponentData, toVue2Runtime }]] = await Promise.all([
-          vue2Modules(plan.compiledOnly),
+          vue2Modules(!hasAdaptStage),
           compiledModulesReady,
         ]);
         if (!ownsLease(opt, lease)) {

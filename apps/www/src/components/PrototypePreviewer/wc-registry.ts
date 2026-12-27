@@ -8,33 +8,14 @@ import {
 import type { RuntimeId } from './runtimes/ids';
 import { normalizeVueSurfaceStyle } from './renderers/shared';
 import { getPreviewWcName } from './wc-name';
-import {
-  compiledPreviewWc,
-  deferredPreviewWc,
-} from '../../generated/compiled/wc/previewer-registry.generated';
-import { BaseTabsRoot } from '../../generated/compiled/wc/base-tabs-root';
-import { BaseTabsList } from '../../generated/compiled/wc/base-tabs-list';
-import { BaseTabsTrigger } from '../../generated/compiled/wc/base-tabs-trigger';
+import * as previewWcRegistry from '../../generated/compiled/wc/previewer-registry.generated';
 import { BaseTabsContent } from 'virtual:proto-ui/wc/base-tabs-content';
-import { BaseTabsIndicator } from '../../generated/compiled/wc/base-tabs-indicator';
-import { BrutalistTabsRoot } from '../../generated/compiled/wc/brutalist-tabs-root';
-import { BrutalistTabsList } from '../../generated/compiled/wc/brutalist-tabs-list';
-import { BrutalistTabsTrigger } from '../../generated/compiled/wc/brutalist-tabs-trigger';
 import { BrutalistTabsContent } from 'virtual:proto-ui/wc/brutalist-tabs-content';
-import { DuostrapTabsRoot } from '../../generated/compiled/wc/duostrap-tabs-root';
-import { DuostrapTabsList } from '../../generated/compiled/wc/duostrap-tabs-list';
-import { DuostrapTabsTrigger } from '../../generated/compiled/wc/duostrap-tabs-trigger';
 import { DuostrapTabsContent } from 'virtual:proto-ui/wc/duostrap-tabs-content';
-import { DuostrapTabsIndicator } from '../../generated/compiled/wc/duostrap-tabs-indicator';
 import { LiquidGlassSurfaceRoot } from 'virtual:proto-ui/wc/liquid-glass-surface-root';
-
-import { LiquidGlassTabsRoot } from '../../generated/compiled/wc/liquid-glass-tabs-root';
-import { LiquidGlassTabsList } from '../../generated/compiled/wc/liquid-glass-tabs-list';
-import { LiquidGlassTabsTrigger } from '../../generated/compiled/wc/liquid-glass-tabs-trigger';
 import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
-import { LiquidGlassTabsIndicator } from '../../generated/compiled/wc/liquid-glass-tabs-indicator';
 
-type CompiledWcRegistration = {
+export type CompiledWcRegistration = {
   readonly tagName?: string;
   readonly ctor?: CustomElementConstructor;
   readonly load?: () => Promise<CustomElementConstructor>;
@@ -49,46 +30,12 @@ type CompiledWcRegistration = {
   readonly exposeMethods?: readonly string[];
 };
 
-const TABS_ROOT_KEYS = [
-  'value',
-  'defaultValue',
-  'orientation',
-  'activationMode',
-  'styleProjection',
-] as const;
-const TABS_ROOT_PUBLIC = {
-  exposeReadKeys: ['value', 'activeValue', 'orientation', 'activationMode'],
-  exposeMethods: ['requestValue', 'setActiveValue', 'validateSelection'],
-} as const;
-const BASE_TABS_LIST_KEYS = ['orientation', 'loop', 'a11yLabel', 'styleProjection'] as const;
-const TABS_LIST_KEYS = ['appearance', 'variant', ...BASE_TABS_LIST_KEYS] as const;
-const TABS_LIST_PUBLIC = {
-  exposeReadKeys: ['orientation', 'a11yLabel'],
-  exposeMethods: ['focusFirst', 'focusLast', 'focusNext', 'focusPrev', 'focusSelected'],
-} as const;
-const BASE_TABS_TRIGGER_KEYS = ['value', 'disabled', 'styleProjection'] as const;
-const TABS_TRIGGER_KEYS = [...BASE_TABS_TRIGGER_KEYS, 'appearance'] as const;
-const TABS_TRIGGER_PUBLIC = {
-  exposeReadKeys: [
-    'value',
-    'disabled',
-    'selected',
-    'focused',
-    'hovered',
-    'pressed',
-    'focusVisible',
-  ],
-  exposeMethods: ['activate', 'focusSelf'],
-} as const;
 const TABS_CONTENT_KEYS = ['value', 'keepMounted', 'styleProjection'] as const;
 // Presence owns an inner panel. Its outer element must not leave a flex item
 // behind when the panel detaches or stays mounted with its hidden style.
 const TABS_CONTENT_PUBLIC = {
   defaultDisplay: 'contents',
   exposeReadKeys: ['value', 'current', 'hidden'],
-} as const;
-const TABS_INDICATOR_PUBLIC = {
-  exposeReadKeys: ['value', 'activeValue', 'orientation'],
 } as const;
 
 // Virtual products have no standalone registry entry. Check their public inputs
@@ -104,60 +51,26 @@ function linkedPart<T extends HTMLElement & { setProps(props: never): void }>(
   return { ctor, propKeys, ...surface };
 }
 
-const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
-  ...compiledPreviewWc,
-  ...deferredPreviewWc,
+// Consume only compilerPreviewWc plus virtual products that have no standalone
+// registry entry. Never spread compiledPreviewWc or deferredPreviewWc directly.
+const generatedCompilerPreviewWc =
+  (previewWcRegistry as { compilerPreviewWc?: Record<string, CompiledWcRegistration> })
+    .compilerPreviewWc ?? {};
+
+export const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
+  ...generatedCompilerPreviewWc,
   'liquid-glass-surface-root': linkedPart(
     LiquidGlassSurfaceRoot,
-    [...compiledPreviewWc['base-surface-root'].propKeys, 'material'],
+    [...(generatedCompilerPreviewWc['base-surface-root']?.propKeys ?? []), 'material'],
     { staticMaterial: 'opaque' }
   ),
-  'base-tabs-root': linkedPart(BaseTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
-  'base-tabs-list': linkedPart(BaseTabsList, BASE_TABS_LIST_KEYS, TABS_LIST_PUBLIC),
-  'base-tabs-trigger': linkedPart(BaseTabsTrigger, BASE_TABS_TRIGGER_KEYS, TABS_TRIGGER_PUBLIC),
   'base-tabs-content': linkedPart(BaseTabsContent, TABS_CONTENT_KEYS, TABS_CONTENT_PUBLIC),
-  'base-tabs-indicator': linkedPart(BaseTabsIndicator, ['styleProjection'], TABS_INDICATOR_PUBLIC),
-  'brutalist-tabs-root': linkedPart(BrutalistTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
-  'brutalist-tabs-list': linkedPart(BrutalistTabsList, TABS_LIST_KEYS, TABS_LIST_PUBLIC),
-  'brutalist-tabs-trigger': linkedPart(
-    BrutalistTabsTrigger,
-    TABS_TRIGGER_KEYS,
-    TABS_TRIGGER_PUBLIC
-  ),
-  'brutalist-tabs-content': linkedPart(
-    BrutalistTabsContent,
-    TABS_CONTENT_KEYS,
-    TABS_CONTENT_PUBLIC
-  ),
-  'duostrap-tabs-root': linkedPart(DuostrapTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
-  'duostrap-tabs-list': linkedPart(DuostrapTabsList, TABS_LIST_KEYS, TABS_LIST_PUBLIC),
-  'duostrap-tabs-trigger': linkedPart(DuostrapTabsTrigger, TABS_TRIGGER_KEYS, TABS_TRIGGER_PUBLIC),
+  'brutalist-tabs-content': linkedPart(BrutalistTabsContent, TABS_CONTENT_KEYS, TABS_CONTENT_PUBLIC),
   'duostrap-tabs-content': linkedPart(DuostrapTabsContent, TABS_CONTENT_KEYS, TABS_CONTENT_PUBLIC),
-  'duostrap-tabs-indicator': linkedPart(
-    DuostrapTabsIndicator,
-    ['styleProjection'],
-    TABS_INDICATOR_PUBLIC
-  ),
-  'liquid-glass-tabs-root': linkedPart(LiquidGlassTabsRoot, TABS_ROOT_KEYS, TABS_ROOT_PUBLIC),
-  'liquid-glass-tabs-list': linkedPart(
-    LiquidGlassTabsList,
-    [...TABS_LIST_KEYS, 'material', 'prominence'],
-    { ...TABS_LIST_PUBLIC, exposeMethods: [...TABS_LIST_PUBLIC.exposeMethods, 'hold'] }
-  ),
-  'liquid-glass-tabs-trigger': linkedPart(
-    LiquidGlassTabsTrigger,
-    TABS_TRIGGER_KEYS,
-    TABS_TRIGGER_PUBLIC
-  ),
   'liquid-glass-tabs-content': linkedPart(
     LiquidGlassTabsContent,
     TABS_CONTENT_KEYS,
     TABS_CONTENT_PUBLIC
-  ),
-  'liquid-glass-tabs-indicator': linkedPart(
-    LiquidGlassTabsIndicator,
-    ['styleProjection'],
-    TABS_INDICATOR_PUBLIC
   ),
 };
 
@@ -173,10 +86,43 @@ export function isCompiledPreviewWc(prototypeId: string): boolean {
 }
 
 const loadedCtors = new Map<string, CustomElementConstructor>();
+const pendingLoads = new Map<string, Promise<void>>();
 
 export async function prepareCompiledPreviewWc(id: string) {
-  const load = COMPILED_PREVIEW_WC[id]?.load;
-  if (load && !loadedCtors.has(id)) loadedCtors.set(id, await load());
+  const entry = COMPILED_PREVIEW_WC[id];
+  if (!entry) return;
+  if (entry.ctor) {
+    if (!loadedCtors.has(id)) loadedCtors.set(id, entry.ctor);
+    return;
+  }
+  if (!entry.load || loadedCtors.has(id)) return;
+  let pending = pendingLoads.get(id);
+  if (!pending) {
+    pending = entry.load().then(
+      (ctor) => {
+        loadedCtors.set(id, ctor);
+      },
+      (error) => {
+        // A failed load must never stay cached: an explicit retry re-invokes load().
+        pendingLoads.delete(id);
+        throw error;
+      }
+    );
+    pendingLoads.set(id, pending);
+  }
+  return pending;
+}
+
+/** Clear deferred host lookup caches before an explicit MissingCompiledHosts retry. */
+export function clearCompiledWcHostCaches(): void {
+  loadedCtors.clear();
+  pendingLoads.clear();
+}
+
+export function getCompiledPreviewWcRegistration(
+  prototypeId: string
+): CompiledWcRegistration | undefined {
+  return COMPILED_PREVIEW_WC[prototypeId];
 }
 
 export function getCompiledPreviewWcCtor(
@@ -387,11 +333,11 @@ export function planPreviewWc(root: DemoChild, material: boolean) {
     const compiled = node.kind === 'proto' && usesCompiledWc(node, scope);
     if (node.kind === 'proto') {
       if (!compiled) ids.add(node.prototypeId);
-      else if (Object.hasOwn(deferredPreviewWc, node.prototypeId)) deferred.add(node.prototypeId);
+      else if (COMPILED_PREVIEW_WC[node.prototypeId]?.load && !loadedCtors.has(node.prototypeId)) deferred.add(node.prototypeId);
     } else {
       collectSlotAdapters(node, scope, ids);
       for (const id of node.dynamicChildren?.prototypeIds ?? []) {
-        if (Object.hasOwn(deferredPreviewWc, id)) deferred.add(id);
+        if (COMPILED_PREVIEW_WC[id]?.load && !loadedCtors.has(id)) deferred.add(id);
       }
     }
     if (!node.children?.length) return;

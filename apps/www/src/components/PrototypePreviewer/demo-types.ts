@@ -380,6 +380,8 @@ export type DemoProgressStage = 'load' | 'adapt' | 'render';
 export type DemoRenderOptions = {
   /** Composition-owned opt-out for an automatic backdrop only; explicit stages remain enabled. */
   automaticMaterialScene?: boolean;
+  /** Defaults to compiler products only; Adapter requires an explicit 'adapter' grant. */
+  hostMode?: import('./host-mode').PreviewHostMode;
   runtime: RuntimeId;
   demo: DemoSpec;
   host: HTMLElement;

@@ -3,10 +3,19 @@ import { preloadDemoWc } from './demo-renderer';
 import type { DemoChild, DemoSpec } from './demo-types';
 import { planCompiledHosts } from './renderers/compiled-framework';
 import type { RuntimeId } from './runtimes/ids';
+import { resolveHostMode, type PreviewHostMode } from './host-mode';
 import { previewPrototypeIds } from './wc-registry';
 
 /** Keep the recipe intact. Only source acquisition depends on the selected host. */
-export async function previewSources(root: DemoChild, runtime: RuntimeId) {
+export async function previewSources(
+  root: DemoChild,
+  runtime: RuntimeId,
+  hostMode: PreviewHostMode = 'compiler'
+) {
+  if (hostMode === 'compiler') {
+    // Compiler mode never acquires Adapter prototype source modules.
+    return { ids: new Set<string>(), compiledOnly: true };
+  }
   const ids = previewPrototypeIds(root, runtime);
   if (runtime === 'wc' || !ids.size) return { ids, compiledOnly: !ids.size };
 
@@ -30,10 +39,11 @@ export function preloadPreviewer(
   } catch {
     if (root.dataset.initialRuntime !== 'wc') return;
   }
+  const hostMode = resolveHostMode(undefined, root);
   const prepare = async () => {
     const demo = await recipe;
     if (signal.aborted) return;
-    if (demo) await preloadDemoWc(demo.root, signal);
+    if (demo) await preloadDemoWc(demo.root, signal, hostMode);
     else if (root.dataset.prototypeId)
       await preloadDemoWc(
         {
@@ -41,7 +51,8 @@ export function preloadPreviewer(
           prototypeId: root.dataset.prototypeId,
           props: JSON.parse(root.dataset.props || '{}'),
         },
-        signal
+        signal,
+        hostMode
       );
   };
   // The renderer repeats admission against the actual family, provider and

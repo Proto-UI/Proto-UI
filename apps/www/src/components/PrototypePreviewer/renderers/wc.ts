@@ -11,6 +11,14 @@ import type {
   DemoRuntimeApi,
 } from '../demo-types';
 import { getPrototype } from '../registry';
+import { loadPrototypes } from '../preview-prototype-loader';
+import { resolveHostMode } from '../host-mode';
+import {
+  MissingCompiledHostsError,
+  compiledHostQueryKey,
+  missingHostFrameworkLabel,
+} from '../missing-compiled-hosts-error';
+import { getPreviewWcName } from '../wc-name';
 import { findPreviewMaterialProvider } from '../preview-material-provider';
 import type { HostMountLease } from '../runtimes/host-mount';
 import {
@@ -21,6 +29,7 @@ import {
   ensurePreviewWcRegistered,
   getPreviewAdapterWcName,
   getCompiledPreviewWcExposes,
+  getCompiledPreviewWcRegistration,
   isCompiledPreviewWc,
   isShadcnPreviewProvider,
   usesCompiledWc,
@@ -257,11 +266,22 @@ export async function renderDemoWc(
   lease: HostMountLease
 ): Promise<DemoRenderResult> {
   const { host, demo } = opt;
+  const hostMode = resolveHostMode(opt.hostMode, host);
   const material = !!findPreviewMaterialProvider(host);
   const { ids, deferred } = planPreviewWc(demo.root, material);
+  if (hostMode === 'compiler' && ids.size > 0) {
+    throw new MissingCompiledHostsError(
+      missingHostFrameworkLabel('wc'),
+      [...ids].sort().map((id) => ({
+        queryKey: compiledHostQueryKey(id),
+        prototypeId: id,
+        tagName: getCompiledPreviewWcRegistration(id)?.tagName ?? getPreviewWcName(id),
+      }))
+    );
+  }
   // Compiled WC chunks stay in the load stage; WC adapter preparation is the
   // adapt stage and element creation reports the render stage.
-  const hasAdaptStage = ids.size > 0;
+  const hasAdaptStage = hostMode === 'adapter' && ids.size > 0;
   const stagePlan = hasAdaptStage
     ? (['load', 'adapt', 'render'] as const)
     : (['load', 'render'] as const);
@@ -293,7 +313,8 @@ export async function renderDemoWc(
     );
   };
   const loading = Promise.all([
-    ids.size ? import('../wc-adapter') : undefined,
+    hostMode === 'adapter' && ids.size ? import('../wc-adapter') : undefined,
+    hostMode === 'adapter' && ids.size ? loadPrototypes([...ids]) : undefined,
     ...Array.from(deferred, trackCompiledWc),
   ] as const);
   syncStage();
