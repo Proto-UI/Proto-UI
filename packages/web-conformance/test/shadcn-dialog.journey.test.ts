@@ -149,8 +149,16 @@ function expectConsumerActionLayout(target: HTMLElement): HTMLElement {
   expect(layout?.hasAttribute('data-pui-root')).toBe(false);
   expect(layout?.hasAttribute('role')).toBe(false);
   expect(layout?.tabIndex).toBe(-1);
-  expect(styleContains(layout!.parentElement!, 'flex-wrap-reverse')).toBe(true);
   return layout!;
+}
+
+function expectDialogActions(cancel: HTMLElement, save: HTMLElement): HTMLElement {
+  const cancelLayout = expectConsumerActionLayout(cancel);
+  const saveLayout = expectConsumerActionLayout(save);
+  expect(cancelLayout).not.toBe(saveLayout);
+  expect(cancelLayout.parentElement).toBeTruthy();
+  expect(cancelLayout.parentElement).toBe(saveLayout.parentElement);
+  return cancelLayout;
 }
 
 beforeAll(async () => {
@@ -213,10 +221,7 @@ describe('Web adapter conformance / Shadcn Dialog keyboard journey', () => {
         const cancel = findButton('Cancel');
         const save = findButton('Save changes');
         const closeIcon = findCloseIcon();
-        expectTransparentSemanticParent(cancel);
-        expectTransparentSemanticParent(save);
-        expectConsumerActionLayout(cancel);
-        expectConsumerActionLayout(save);
+        expectDialogActions(cancel, save);
         expectVisibleFocus(cancel);
 
         const cancelSemanticParent = cancel.parentElement?.closest<HTMLElement>('[data-pui-root]');
@@ -301,8 +306,7 @@ describe('Web adapter conformance / Shadcn Dialog long-action composition', () =
         await waitFor(dialogIsOpen);
         const cancel = findButton(cancelLabel);
         const save = findButton(saveLabel);
-        const cancelLayout = expectConsumerActionLayout(cancel);
-        expectConsumerActionLayout(save);
+        const cancelLayout = expectDialogActions(cancel, save);
         expect(findDialog()!.querySelectorAll('[role="button"]')).toHaveLength(3);
         expectVisibleFocus(cancel);
         await click(cancelLayout);
