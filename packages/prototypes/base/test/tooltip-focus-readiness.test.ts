@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
 import { createRuntimeSession, type RuntimeHost } from '@proto.ui/runtime';
 import { tooltipRoot, tooltipTrigger } from '../src/tooltip';
@@ -25,6 +25,7 @@ import {
 let fixtureId = 0;
 
 async function fixture(rootProps: Record<string, unknown> = {}) {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   let contextObserver: ((next: any) => void) | null = null;
   const probeProto = definePrototype({
     name: `tooltip-readiness-probe-${++fixtureId}`,
@@ -170,14 +171,18 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
     while ([root, trigger, probe].some((item) => item.queue.length))
       for (const item of [root, trigger, probe]) while (item.queue.length) item.queue.shift()!();
   }
-  function tick(ms: number) {
+  async function tick(ms: number) {
     now += ms;
+    await vi.advanceTimersByTimeAsync(ms);
+    flush();
     for (const timer of timers) {
       if (timer.active && timer.due <= now) {
         timer.active = false;
         timer.task();
       }
     }
+    flush();
+    await Promise.resolve();
     flush();
   }
   async function mount(item = trigger) {
@@ -223,6 +228,7 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
     },
     async cleanup() {
       for (const item of [trigger, probe, root]) await item.session.dispose();
+      vi.useRealTimers();
     },
   };
 }
@@ -238,19 +244,19 @@ describe('TooltipTrigger consumes real Focus readiness transitions without owner
       // Focus onMountPhase fulfilled the request before author onMounted ran.
       expect(f.snapshot().focused).toBe(true);
       expect(f.applications).toHaveLength(1);
-      expect(f.snapshot().context.triggerInteractionOwner).toBe(null);
+      expect(f.snapshot().context.triggerInteractionOwner).toBe('');
 
       f.flush();
       await pending;
-      f.tick(10);
+      await f.tick(10);
       expect(f.snapshot().context.triggerFocused).toBe(true);
-      expect(f.snapshot().context.triggerInteractionOwner).not.toBe(null);
+      expect(f.snapshot().context.triggerInteractionOwner).not.toBe('');
       expect(f.snapshot().open).toBe(true);
 
       // Subsequent blur must match the active owner ID, clear triggerFocused, and close Tooltip.
       f.fire('host:blur');
       f.flush();
-      f.tick(10);
+      await f.tick(10);
       expect(f.snapshot().context.triggerFocused).toBe(false);
       expect(f.snapshot().open).toBe(false);
     } finally {
@@ -263,15 +269,15 @@ describe('TooltipTrigger consumes real Focus readiness transitions without owner
     try {
       await f.preparePending();
       await f.mount(f.trigger);
-      f.tick(0);
+      await f.tick(0);
       expect(f.snapshot().context.triggerFocused).toBe(true);
       expect(f.snapshot().open).toBe(true);
 
       await f.trigger.session.unmount();
       f.flush();
-      f.tick(10);
+      await f.tick(10);
       expect(f.snapshot().context.triggerFocused).toBe(false);
-      expect(f.snapshot().context.triggerInteractionOwner).toBe(null);
+      expect(f.snapshot().context.triggerInteractionOwner).toBe('');
       expect(f.snapshot().open).toBe(false);
     } finally {
       await f.cleanup();
@@ -290,10 +296,10 @@ describe('TooltipTrigger consumes real Focus readiness transitions without owner
       await f.trigger.session.unmount();
       f.flush();
       await pending;
-      f.tick(10);
+      await f.tick(10);
 
       expect(f.snapshot().context.triggerFocused).toBe(false);
-      expect(f.snapshot().context.triggerInteractionOwner).toBe(null);
+      expect(f.snapshot().context.triggerInteractionOwner).toBe('');
       expect(f.snapshot().open).toBe(false);
     } finally {
       await f.cleanup();
@@ -309,14 +315,14 @@ describe('TooltipTrigger consumes real Focus readiness transitions without owner
 
       // Trigger mounts with fulfilled pending focus before Root mounts.
       await f.mount(f.trigger);
-      f.tick(50);
+      await f.tick(50);
       expect(f.snapshot().context.triggerFocused).toBe(true);
       expect(f.snapshot().open).toBe(false);
       expect(f.root.requests).toEqual([]);
 
       // Mounting Root reconciles the active focus intent immediately (0ms focus delay).
       await f.mount(f.root);
-      f.tick(0);
+      await f.tick(0);
       expect(f.snapshot().open).toBe(true);
       expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
     } finally {
@@ -332,16 +338,16 @@ describe('TooltipTrigger consumes real Focus readiness transitions without owner
 
       f.fire('pointer.enter');
       f.flush();
-      f.tick(100);
+      await f.tick(100);
       expect(f.snapshot().context.triggerHovered).toBe(true);
       expect(f.snapshot().open).toBe(false);
       expect(f.root.requests).toEqual([]);
 
       // Mounting Root starts openDelay from the new mount epoch.
       await f.mount(f.root);
-      f.tick(49);
+      await f.tick(49);
       expect(f.snapshot().open).toBe(false);
-      f.tick(1);
+      await f.tick(1);
       expect(f.snapshot().open).toBe(true);
       expect(f.root.requests).toEqual([
         ['openChange', { open: true, reason: 'trigger.pointerenter' }],
@@ -372,15 +378,15 @@ describe('TooltipTrigger consumes real Focus readiness transitions without owner
         f.flush();
       });
 
-      f.tick(50);
+      await f.tick(50);
       expect(remounted).toBe(true);
       expect(f.snapshot().open).toBe(false);
       expect(f.root.requests).toEqual([]);
 
       // Epoch 2's own 80ms openDelay must govern opening rather than epoch 1's stale callback.
-      f.tick(79);
+      await f.tick(79);
       expect(f.snapshot().open).toBe(false);
-      f.tick(1);
+      await f.tick(1);
       expect(f.snapshot().open).toBe(true);
       expect(f.root.requests).toEqual([
         ['openChange', { open: true, reason: 'trigger.pointerenter' }],

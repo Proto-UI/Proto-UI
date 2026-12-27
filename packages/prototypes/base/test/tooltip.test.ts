@@ -70,7 +70,7 @@ afterEach(async () => {
 
 describe('prototypes/base: tooltip', () => {
   it('delays pointer opening, reverses pending intent, and delays closing', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger } = createTooltip({ openDelay: 100, closeDelay: 50 });
     await flushViewReconciliation();
 
@@ -92,7 +92,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('opens immediately from focus and keeps hoverable content open', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger, content } = createTooltip({ openDelay: 500, closeDelay: 80 });
     await flushViewReconciliation();
 
@@ -109,7 +109,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('preserves controlled ownership and routes Escape as a close request', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger, content } = createTooltip({ open: false, openDelay: 0, closeDelay: 0 });
     const requests = collectRequests(root);
     await flushViewReconciliation();
@@ -140,7 +140,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('stays closed on controlled Escape when the owner synchronously accepts open: false', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, content } = createTooltip({ open: true, openDelay: 0, closeDelay: 0 });
     const requests: OpenChangeRequest[] = [];
     root.addEventListener('openChange', (event) => {
@@ -170,7 +170,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('settles an initially open content closed when closed before first mount and re-enters on reopen', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = new TooltipRootElement();
     const trigger = new TooltipTriggerElement();
     const content = new TooltipContentElement();
@@ -199,7 +199,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('projects data-transition-state values across entering, entered, leaving, and closed', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { trigger, content } = createTooltip({ openDelay: 0, closeDelay: 0 });
     await flushViewReconciliation();
     expect(content.getExposes().transitionState.get()).toBe('closed');
@@ -224,7 +224,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('retires hover on trigger replacement and starts a fresh delay for the new owner', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger } = createTooltip({ openDelay: 20, closeDelay: 10 });
     await flushViewReconciliation();
     trigger.dispatchEvent(new Event('pointerenter'));
@@ -251,7 +251,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('releases content hover when a keyed content replacement appears', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = new TooltipRootElement();
     const trigger = new TooltipTriggerElement();
     const outgoing = new TooltipContentElement();
@@ -276,7 +276,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('syncs interactionVersion and cancels pending leave timers when Escape dismisses', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger, content } = createTooltip({
       open: true,
       openDelay: 0,
@@ -308,7 +308,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('projects tooltip semantics additively only while open', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger, content } = createTooltip({ openDelay: 0, closeDelay: 0 });
     trigger.setAttribute('aria-describedby', 'host-help');
     await flushViewReconciliation();
@@ -327,7 +327,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('closes when disabled and ignores later trigger interaction', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger } = createTooltip({ defaultOpen: true, openDelay: 0, closeDelay: 0 });
     await flushViewReconciliation();
     expect(root.getExposes().open.get()).toBe(true);
@@ -341,7 +341,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('clears content hover when disabled so re-enabling does not leave tooltip stuck open', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger, content } = createTooltip({ openDelay: 0, closeDelay: 50 });
     await flushViewReconciliation();
 
@@ -375,7 +375,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('ignores content pointerenter while disabled so re-enabling does not keep tooltip stuck open', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     // Uncontrolled: disabled while leaving (content still present) must ignore content pointerenter.
     const { root, trigger, content } = createTooltip({
       defaultOpen: true,
@@ -437,7 +437,7 @@ describe('prototypes/base: tooltip', () => {
   });
 
   it('releases content hover when programmatic close detaches the retained content view', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger, content } = createTooltip({ openDelay: 0, closeDelay: 50 });
     await flushViewReconciliation();
 
@@ -473,7 +473,7 @@ describe('prototypes/base: tooltip', () => {
 
 describe('prototypes/base: tooltip group', () => {
   it('warms sibling tooltips, coordinates one active owner, then restores delay', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const group = new TooltipGroupElement();
     setElementProps(group, {
       openDelay: 100,
@@ -514,7 +514,7 @@ describe('prototypes/base: tooltip group', () => {
   });
 
   it('restores cold delay after the active root is removed', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const group = new TooltipGroupElement();
     setElementProps(group, { openDelay: 100, closeDelay: 0, skipDelay: 50 });
     document.body.appendChild(group);
@@ -536,7 +536,7 @@ describe('prototypes/base: tooltip group', () => {
   });
 
   it('requests the previous controlled owner to close without mutating it', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const group = new TooltipGroupElement();
     setElementProps(group, { openDelay: 0, closeDelay: 0, skipDelay: 50 });
     document.body.appendChild(group);

@@ -890,10 +890,22 @@ function createAuthoringOwner(
   }
   function dispatch(next: () => Outcome) {
     if (bridged && isActive()) return next();
+    const queued = isActive();
+    const runNext =
+      queued && invokeInCallbackScope
+        ? () => {
+            let out!: Outcome;
+            invokeInCallbackScope(() => {
+              out = next();
+              if (out.status === 'committed' && dispatchDepth === 0) drainObservers();
+            });
+            return out;
+          }
+        : next;
     dispatchDepth++;
     let result: ReturnType<typeof rawDispatch>;
     try {
-      result = rawDispatch(next);
+      result = rawDispatch(runNext);
     } finally {
       dispatchDepth--;
     }
@@ -1421,7 +1433,12 @@ function createAuthoringOwner(
   function taskHost(): TaskHost {
     return {
       target: host?.target,
-      enqueue,
+      enqueue(enter) {
+        if (!isActive() && alive && invokeInCallbackScope) {
+          invokeInCallbackScope(() => {});
+        }
+        enqueue(enter);
+      },
       now: () => performance.now(),
       bind: host?.bind ?? (() => undefined),
       report:
@@ -1431,12 +1448,17 @@ function createAuthoringOwner(
         }),
       open() {
         const tx = segment();
+        const openedEpoch = epoch;
         return {
           get: tx.run.get,
           set: tx.run.set,
           commit() {
             let out: ReturnType<typeof tx.publish> | undefined;
             const commit = () => {
+              if (openedEpoch && (openedEpoch.signal.aborted || epoch !== openedEpoch)) {
+                tx.discard();
+                return;
+              }
               out = tx.publish();
               if (out.status === 'committed' && dispatchDepth === 0) drainObservers();
             };
