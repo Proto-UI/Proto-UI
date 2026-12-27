@@ -217,6 +217,7 @@ it('finishes a split optical teardown after a throwing release reconnects the sa
       controller = host._controller;
     const resources = host._splitResources;
     const oldSurface = host.shadowRoot!.querySelector('[part="surface"]')!;
+    const oldStyles = Array.from(host.shadowRoot!.querySelectorAll('style'));
     host.remove();
     await flush();
     expect(errors).toEqual([failure]);
@@ -225,13 +226,31 @@ it('finishes a split optical teardown after a throwing release reconnects the sa
     expect(host._controller).not.toBe(controller);
     expect(host._splitResources).not.toBe(resources);
     expect(oldSurface.isConnected).toBe(false);
-    expect(host.shadowRoot!.querySelectorAll('style')).toHaveLength(1);
+    const styles = Array.from(host.shadowRoot!.querySelectorAll('style'));
+    expect(styles).toHaveLength(2);
+    expect(styles[0]).not.toBe(styles[1]);
+    expect(
+      styles.map((style) => [
+        style.hasAttribute('data-pui-shadow-stylesheet'),
+        style.hasAttribute('data-pui-root-layout-rule'),
+      ])
+    ).toEqual(
+      expect.arrayContaining([
+        [true, false],
+        [false, true],
+      ])
+    );
+    for (const oldStyle of oldStyles) {
+      expect(styles).not.toContain(oldStyle);
+      expect(oldStyle.isConnected).toBe(false);
+    }
     expect(host.shadowRoot!.querySelector('[part="surface"]')!.textContent).toBe('fresh view');
     host.remove();
     await flush();
     expect(releases).toBe(2);
     expect(host._controller).toBeNull();
     expect(host._splitResources).toBeNull();
+    expect(host.shadowRoot!.querySelectorAll('style')).toHaveLength(0);
     expect(host.shadowRoot!.childNodes).toHaveLength(0);
     expect(errors).toEqual([failure]);
   } finally {

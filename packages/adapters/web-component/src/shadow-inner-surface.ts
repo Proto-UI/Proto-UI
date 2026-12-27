@@ -1,4 +1,5 @@
 import type { ShadowOwnerShell } from './shadow-owner-shell';
+import { isOwnedVisualNode } from './visual-surface';
 
 export type ShadowInnerSurface = {
   readonly element: HTMLElement;
@@ -48,12 +49,16 @@ export function createShadowInnerSurface(shell: ShadowOwnerShell, tag = 'div'): 
       // Replacing an equivalent native slot removes assigned content from the
       // flattened tree and cancels its CSS transitions, even if consumer Node
       // identities never change. Preserve the validated slot-only view within
-      // an epoch. This is split-local; detach/remount still clears the view.
+      // an epoch, including siblings owned by this host's optical sink. Caller
+      // nodes and another host's visual nodes cannot authorize continuity.
+      // This is split-local; detach/remount still clears the view.
       const previous = renderedNode;
       const nextSlot = nodes[0];
       if (
         nodes.length === 1 &&
-        element.childNodes.length === 1 &&
+        Array.from(element.childNodes).every(
+          (node) => node === previous || isOwnedVisualNode(shell.root.host as HTMLElement, node)
+        ) &&
         previous?.parentNode === element &&
         previous.nodeType === 1 &&
         (previous as Element).localName === 'slot' &&

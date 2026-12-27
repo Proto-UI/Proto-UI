@@ -150,13 +150,15 @@ describe('split mounted consumer delivery', () => {
       expect(assigned).toHaveLength(1);
       expect(assigned?.[0]).toBe(f.caller);
       expect(f.environmentListeners.size).toBe(1);
+      const surface = f.host.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!;
+      expect(surface).not.toBeNull();
       f.host.remove();
       await f.disposed;
+      expect(surface.isConnected).toBe(false);
       expect(f.host.getExposes?.() ?? {}).toEqual({});
       expect(f.host.shadowRoot?.childNodes).toHaveLength(0);
       expect(f.environmentListeners.size).toBe(0);
       f.flushScheduled();
-      const surface = f.host.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!;
       f.host.click();
       expect(f.actions).toEqual([]);
       surface.click();
