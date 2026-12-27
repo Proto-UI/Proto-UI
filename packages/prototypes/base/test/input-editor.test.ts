@@ -18,6 +18,20 @@ import labelRoot from '../src/label';
 let captured: AsHookResult<InputRootProps, InputRootAsHookContract> | undefined;
 const editor = definePrototype<InputRootProps, InputRootExposes>({
   name: 'standalone-input-editor-consumer',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   modules: asInputEditor.modules,
   setup() {
     captured = asInputEditor();

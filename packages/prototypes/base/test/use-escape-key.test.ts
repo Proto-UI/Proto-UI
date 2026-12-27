@@ -35,6 +35,7 @@ describe('prototypes/base: useEscapeKey', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-escape-key-0100',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         useEscapeKey({
           onEscape: () => {
@@ -59,6 +60,7 @@ describe('prototypes/base: useEscapeKey', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-escape-key-0200',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         useEscapeKey({
           onEscape: () => {
@@ -87,6 +89,7 @@ describe('prototypes/base: useEscapeKey', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-escape-key-0300',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         useEscapeKey({
           onEscape: () => {

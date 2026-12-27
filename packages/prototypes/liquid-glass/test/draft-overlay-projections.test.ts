@@ -550,6 +550,7 @@ describe('liquid-glass drawer structural parts', () => {
     const facts: Record<string, any> = {};
     const probe = definePrototype({
       name: 'liquid-glass-drawer-structure-probe',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.context.subscribe(DRAWER_CONTEXT);
         def.lifecycle.onMounted((run) => {

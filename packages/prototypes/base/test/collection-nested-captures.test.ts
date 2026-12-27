@@ -44,6 +44,20 @@ for (const [name, use, child] of rows) {
   AdaptToWebComponent(
     definePrototype({
       name: `frame-${name}`,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const inherited = use();
         def.expose.method('readCapture', () => inherited);

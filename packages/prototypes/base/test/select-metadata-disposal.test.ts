@@ -24,6 +24,7 @@ it('a metadata Context subscriber synchronously disposes Item before its props n
     disposed = false;
   const observer = definePrototype({
     name: 'select-metadata-disposal-observer',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       def.context.subscribe(SELECT_CONTEXT, () => {
         if (armed && !disposed) {

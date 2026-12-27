@@ -29,6 +29,7 @@ let reentryPlan: ReentryPlan | null = null;
 let reentryFired = false;
 const selectContextReentryProbe = definePrototype({
   name: 'field-select-context-reentry-probe',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     def.context.subscribe(SELECT_CONTEXT, (_run, next) => {
       const plan = reentryPlan;

@@ -64,6 +64,7 @@ function probe(target: Record<string, any>) {
   observe(
     definePrototype({
       name,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.context.subscribe(base.DRAWER_CONTEXT);
         def.lifecycle.onMounted((run) => {
@@ -114,6 +115,7 @@ describe('portable Drawer structural parts', () => {
       observe(
         definePrototype({
           name,
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup() {
             const hook = role === 'header' ? base.asDrawerHeader : base.asDrawerFooter;
             hook();
@@ -192,12 +194,14 @@ it.each(['children-first', 'owner-first'] as const)(
     ]);
     const members = definePrototype({
       name: 'x-drawer-structure-neutral-root',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(base.DRAWER_FAMILY, { role: 'root' });
       },
     });
     const content = definePrototype({
       name: 'x-drawer-structure-neutral-content',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(base.DRAWER_FAMILY, { role: 'content' });
       },

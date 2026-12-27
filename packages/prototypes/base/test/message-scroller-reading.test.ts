@@ -283,6 +283,20 @@ AdaptToWebComponent(messageScrollerRoot, { registerAs: 'reading-contract-root' }
 AdaptToWebComponent(
   definePrototype({
     name: 'reading-contract-viewport',
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     setup() {
       asMessageScrollerViewport();
       asMessageScrollerReading();
@@ -469,6 +483,20 @@ it('isolates stale frames and selection tickets across one RuntimeSession mount 
   let api!: ReadingApi;
   const prototype = definePrototype({
     name: 'reading-runtime-epoch',
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     setup() {
       asMessageScrollerReading();
     },

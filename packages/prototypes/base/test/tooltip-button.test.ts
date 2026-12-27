@@ -7,6 +7,20 @@ import { useTooltipTrigger, tooltipRoot, tooltipContent } from '../src/tooltip';
 const TooltipButton = AdaptToWebComponent(
   definePrototype<ButtonProps, ButtonExposes>({
     name: 'test-tooltip-button',
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     setup() {
       asButton();
       useTooltipTrigger();
@@ -47,6 +61,20 @@ it('does not replace the command default disabled value or its public focus owne
   const DisabledButton = AdaptToWebComponent(
     definePrototype<ButtonProps, ButtonExposes>({
       name: 'test-tooltip-disabled-command',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asButton();
         def.props.setDefaults({ disabled: true });
