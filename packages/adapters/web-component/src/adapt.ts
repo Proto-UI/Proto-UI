@@ -1226,7 +1226,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
                 },
                 getOwned: () => splitOwnedTokens,
               }
-            : this._textControlTarget && !rootSurface
+            : this._textControlTarget
               ? createNativeTextLayoutApplier(
                   thisEl,
                   this._textControlTarget,
