@@ -122,6 +122,10 @@ export class PartParticipant<Roles, K extends keyof Roles> {
   readonly #id = `pui-part-${nextWebPartId++}`;
   #domain?: PartDomain<Roles>;
   #read?: Lease<Roles[K]>;
+  #view?: AbortSignal;
+  get viewSignal() {
+    return this.#view;
+  }
   #install?: () => void;
   #leave?: () => void;
 
@@ -163,6 +167,7 @@ export class PartParticipant<Roles, K extends keyof Roles> {
   ) {
     if (signal.aborted) return;
     this.#leave?.();
+    this.#view = signal;
     const install = () => {
       this.#leave?.();
       const domain = this.#domain;
@@ -190,6 +195,8 @@ export class PartParticipant<Roles, K extends keyof Roles> {
     signal.addEventListener(
       'abort',
       () => {
+        if (this.#view !== signal) return;
+        this.#view = undefined;
         this.#leave?.();
         this.#install = undefined;
       },

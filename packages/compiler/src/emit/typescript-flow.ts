@@ -60,6 +60,7 @@ const arrow = (
 /** Delivery binding for the current owner. Prepared operands belong to the
  * checked segment, including across conditional suspension and joins. */
 export interface TsDelivery {
+  partView?: ts.Expression;
   owner: ts.Expression;
   support(name: string): ts.Expression;
   input?: ts.ParameterDeclaration;
@@ -148,7 +149,8 @@ function lowerTsDelivery(
   scope: NameAllocator,
   locals: Map<string, string>,
   ex: (value: Expr) => ts.Expression,
-  resumable: boolean
+  resumable: boolean,
+  sourceView: ts.Expression | undefined
 ): ts.Expression {
   const operation = (effect: CommitEffect): ts.Expression => {
     if (effect.kind === 'emit') return binding.signal(effect.target, () => ex(effect.value));
@@ -157,12 +159,18 @@ function lowerTsDelivery(
     if (effect.cap === 'anatomy') {
       const [receiver, name, ...args] = effect.args;
       const part = call(ex(receiver!));
-      if (!name) return call(member(part, 'focusSelf'));
+      if (!sourceView || !binding.partView)
+        reject('ir-shape', effect.source, 'Missing anatomy owner view.');
+      const deliver = (op: ts.Expression) =>
+        f.createLogicalAnd(f.createStrictEquality(sourceView, binding.partView!), op);
+      if (!name) return deliver(call(member(part, 'focusSelf')));
       if (name.kind !== 'lit' || name.value.kind !== 'text')
         reject('host-lowering', effect.source, 'Expected static anatomy operation metadata.');
-      return effect.op === 'focusSelf'
-        ? call(member(part, 'focusSelf'), [plainNode(JSON.parse(name.value.value))])
-        : call(member(part, name.value.value), args.map(ex));
+      return deliver(
+        effect.op === 'focusSelf'
+          ? call(member(part, 'focusSelf'), [plainNode(JSON.parse(name.value.value))])
+          : call(member(part, name.value.value), args.map(ex))
+      );
     }
     if (effect.cap === 'focus' && effect.op === 'focusSelf') {
       if (!binding.capability)
@@ -331,10 +339,23 @@ export function lowerTsStatements(
                 )
               );
           }
+          const sourceView =
+            delivery.partView && s.effects.some((e) => e.kind === 'call' && e.cap === 'anatomy')
+              ? id(ctx.scope.take('sourceView'))
+              : undefined;
+          if (sourceView) ctx.nodes.push(tsVariable(sourceView.text, delivery.partView));
           if (publish && s.fields.length)
             ctx.nodes.push(...withOriginAll(publish(s.fields, ctx.scope), s.source));
           const outcome = s.effects.length
-            ? lowerTsDelivery(s.effects, delivery, ctx.scope, bindings.locals, ex, !!task)
+            ? lowerTsDelivery(
+                s.effects,
+                delivery,
+                ctx.scope,
+                bindings.locals,
+                ex,
+                !!task,
+                sourceView
+              )
             : undefined;
           if (result === 'deferred') {
             if (outcome)

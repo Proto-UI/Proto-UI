@@ -9,7 +9,7 @@ import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const source = new URL('./fixtures/authoring-anatomy/selector.proto.ts.txt', import.meta.url);
-async function exercise(page, portal) {
+async function exercise(page, portal, host) {
   const settle = () =>
     page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -109,6 +109,29 @@ async function exercise(page, portal) {
     await update({ portal: false });
     assert.equal(await chosen('outer'), 'C');
   }
+  if (host === 'web-components') {
+    await button('C').focus();
+    const result = await page.evaluate(() => {
+      const rows = document.querySelector('#sibling-rows');
+      const [target, source] = rows.children;
+      const snapshot = () => [target.marks, document.activeElement.textContent];
+      const before = snapshot();
+      source.addEventListener(
+        'pending',
+        () => {
+          source.remove();
+          rows.append(source);
+        },
+        { once: true }
+      );
+      source.visit();
+      const retired = snapshot();
+      source.visit();
+      return { before, retired, fresh: snapshot() };
+    });
+    assert.deepEqual(result.retired, [result.before[0], 'C']);
+    assert.deepEqual(result.fresh, [result.before[0] + 1, 'P']);
+  }
   await page.evaluate(() => window.selector.dispose());
   await settle();
 }
@@ -145,7 +168,7 @@ test('同族部件在五条宿主路径按 key 重排，公开调用与键盘焦
         await page.setContent('<main id="app"></main><aside id="portal"></aside>');
         await page.addScriptTag({ content });
         assert.deepEqual(errors, []);
-        await exercise(page, host === 'react' || host === 'vue3');
+        await exercise(page, host === 'react' || host === 'vue3', host);
         assert.deepEqual(errors, []);
       } finally {
         await page.close();

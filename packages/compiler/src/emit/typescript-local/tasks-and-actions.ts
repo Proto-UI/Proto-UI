@@ -118,6 +118,8 @@ export function emitOwnedTasks(
   const delivery: TsDelivery = {
     owner,
     support: actions,
+    // All of this owner’s claims attach with the same host view signal.
+    ...(ctx.claims[0] && { partView: member(id(ctx.claims[0].partName), 'viewSignal') }),
     ...(readsListener && { input: param(current) }),
     signal: (target, value) => signals.get(target)!(value),
     task: (kind, target, args, scope) =>
