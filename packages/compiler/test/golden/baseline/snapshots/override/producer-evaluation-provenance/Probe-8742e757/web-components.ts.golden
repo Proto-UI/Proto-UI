@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
 interface Evaluation_familyParts {
     readonly root: {};
@@ -9,7 +9,7 @@ interface Evaluation_familyParts {
     };
 }
 const Evaluation_familyDomain = createElementContext<PartDomain<Evaluation_familyParts>>("Evaluation_familyDomain");
-type Data1 = () => Evaluation_familyParts["member"];
+type Data1 = Lease<Evaluation_familyParts["member"]>;
 function name(value: number): string {
     return "member";
 }

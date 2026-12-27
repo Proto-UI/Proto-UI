@@ -49,7 +49,7 @@ export function requestPart<P, T extends boolean | number | string>(
   else queueMicrotask(() => finish(out));
 }
 
-export { PartDomain };
+export { PartDomain, type Lease };
 
 export class PartParticipant<Roles, K extends keyof Roles> extends BasePartParticipant<Roles, K> {
   constructor(role: K, root: boolean) {

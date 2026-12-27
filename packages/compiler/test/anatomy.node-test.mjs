@@ -9,7 +9,7 @@ import { authoredParts } from './fixtures/authoring-source.mjs';
 import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { PartParticipant, requestPart } from '@proto.ui/compiler/support/anatomy';
-import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import { ActionFailure, DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 
 const fixture = new URL('./fixtures/authoring-anatomy/selector.proto.ts.txt', import.meta.url);
 const file = fileURLToPath(fixture);
@@ -497,6 +497,20 @@ test('请求声明保留标量类型，四个 Web 宿主生成可检查的独立
   assert.throws(() => validateComponent(ir), /continuation/);
 });
 
+test('跨条件保留的部件仍可向同一目标发起类型化请求', async (t) => {
+  const conditional = requesting.replace(
+    "target.request('admit', reply, label);",
+    "if (label !== '') target.request('admit', reply, label);"
+  );
+  assert.notEqual(conditional, requesting);
+  const ir = checked(conditional);
+  validateComponent(ir);
+  const { emitters } = await import('./fixtures/input-consumer.mjs');
+  const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
+  for (const [host, emit] of Object.entries(emitters))
+    await t.test(host, () => typecheckNativeModule(emit(ir), host));
+});
+
 test('拒绝错误的请求签名、单向调用和伪造的 IR 返回类型', () => {
   for (const text of [
     requesting.replace(`result: 'boolean'`, `result: 'string'`),
@@ -509,10 +523,21 @@ test('拒绝错误的请求签名、单向调用和伪造的 IR 返回类型', (
     assert.equal(produce(text).status, 'unavailable');
   }
   const ir = checked(requesting);
-  ir.families[0].roles
+  const request = ir.families[0].roles
     .find((r) => r.name === 'choice')
-    .actions.find((a) => a.name === 'admit').result = 'unit';
+    .actions.find((a) => a.name === 'admit');
+  request.result = 'unit';
   assert.throws(() => validateComponent(ir), /scalar/);
+  request.result = 'bool';
+  for (const [params, diagnostic] of [
+    ['text', /params must be an array/],
+    [[false], /params\[0\] must be a string/],
+    [new Array(1), /params\[0\] must be a string/],
+    [['unit'], /scalar/],
+  ]) {
+    request.params = params;
+    assert.throws(() => validateComponent(ir), diagnostic);
+  }
 });
 
 test('过期目标、待处理结果与有效 false 不混淆，发起方换代后丢弃旧结果', async () => {
@@ -548,6 +573,56 @@ test('过期目标、待处理结果与有效 false 不混淆，发起方换代�
     { kind: 'ok', value: false },
     { kind: 'cancelled' },
   ]);
+});
+
+test('即时与排队请求在换代后仍传播目标失败，不触发业务回执', async () => {
+  const reason = new Error('target');
+  const target = {};
+  const tasks = [];
+  const enqueue = globalThis.queueMicrotask;
+  try {
+    globalThis.queueMicrotask = (task) => tasks.push(task);
+    for (const out of [
+      { status: 'failed', reason: reason.message, source: { file, start: 0, end: 1 } },
+      { status: 'effect-failed', value: false, errors: [reason] },
+    ]) {
+      for (const queued of [false, true]) {
+        let current = true;
+        requestPart(
+          () => current,
+          () => target,
+          () => (queued ? { status: 'queued', completion: Promise.resolve(out) } : out),
+          () => assert.fail('unexpected reply')
+        );
+        current = false;
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.equal(tasks.length, 1);
+        assert.throws(tasks.shift(), (error) =>
+          out.status === 'failed'
+            ? error instanceof ActionFailure &&
+              error.reason === out.reason &&
+              error.source === out.source
+            : error instanceof AggregateError && error.errors[0] === reason
+        );
+      }
+    }
+    assert.throws(
+      () =>
+        requestPart(
+          () => true,
+          () => target,
+          () => {
+            throw reason;
+          },
+          assert.fail
+        ),
+      (error) => error === reason
+    );
+    assert.equal(tasks.length, 0);
+  } finally {
+    globalThis.queueMicrotask = enqueue;
+  }
 });
 
 test('GPUI 与 Flutter 拒绝未实现的部件请求', async () => {
