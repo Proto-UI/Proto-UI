@@ -6948,7 +6948,8 @@ function createHookSourceSummaryContextInternal(
     for (const property of config.properties) {
       if (ts.isSpreadAssignment(property) || ts.isComputedPropertyName(property.name)) return null;
       const key = propertyName(property.name);
-      if (!key || keys.has(key) || !['name', 'setup', 'modules'].includes(key)) return null;
+      if (!key || keys.has(key) || !['name', 'setup', 'modules', 'rootSurface'].includes(key))
+        return null;
       keys.add(key);
       if (
         key === 'name' &&
@@ -6961,6 +6962,7 @@ function createHookSourceSummaryContextInternal(
         (!ts.isPropertyAssignment(property) || !hasEmptyStaticModules(property.initializer, module))
       )
         return null;
+      if (key === 'rootSurface' && !ts.isPropertyAssignment(property)) return null;
     }
     const property = configProperty(config, 'setup');
     const setup = property ? functionFor(propertyExpression(property), module) : null;

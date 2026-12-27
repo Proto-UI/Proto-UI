@@ -388,6 +388,10 @@ export function createHookSourceMetadataCreationGuard(
           !['once', 'multiple', 'configurable'].includes(mode.text)
         )
           return false;
+      } else if (key === 'rootSurface' && kind === 'prototype') {
+        // Root Surface metadata is a closed, explicit data object; unlike
+        // setup/projectHandle/configure it is not a function reference.
+        if (!ts.isObjectLiteralExpression(unwrap(expression))) return false;
       } else if (
         key !== 'setup' &&
         !(kind === 'asHook' && key === 'projectHandle') &&

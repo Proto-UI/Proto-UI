@@ -63,7 +63,7 @@ describe('configured setup references with a first native Def invocation', () =>
          setup(def) { def.state.bool('selected', false); } });`
     );
     const text = fixture(
-      `export default definePrototype({ name: 'selected', setup: setupBody });`,
+      `export default definePrototype({ name: 'selected', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup: setupBody });`,
       {
         imports: `import { defineAsHook, definePrototype, tw } from '@proto.ui/core';
           import { asFacts } from './facts';`,
