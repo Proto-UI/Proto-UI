@@ -398,7 +398,15 @@ function createElementClass<TProto extends Prototype<any, any>>(
           : createRebindableColorSchemeSource(this._getMeta, this.ownerDocument);
       this._globalEventTarget.setTarget(this.ownerDocument.defaultView);
       this._overlayModal = createRebindableWebOverlayModal(this.ownerDocument);
-      this._root = shadow ? (this.attachShadow({ mode: 'open' }) as ShadowRoot) : this;
+      this._root = shadow
+        ? this.attachShadow({
+            mode: 'open',
+            // Native/isolated-world focus on the shell cannot call our JS
+            // forwarding override. Delegate to the selected inner Root without
+            // adding a second focus stop or moving its event ownership.
+            delegatesFocus: Boolean(rootSurface && !rootSurface.customElementIsSurface),
+          })
+        : this;
       if ([textControl, imageView, filePicker, nativeLink].filter(Boolean).length > 1) {
         throw new Error('WC:text/image/file-picker/native-link conflict');
       }
