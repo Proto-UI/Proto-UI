@@ -26,6 +26,9 @@ export interface StyleTokens extends Identity<'style-tokens'> {}
 export declare function tw(tokens: string, ...more: string[]): StyleTokens;
 export declare function equals<V>(left: V, right: V): boolean;
 export interface TextOperations {
+  utf16Length(value: string): number;
+  sliceUtf16(value: string, start: number, end: number): string;
+  trim(value: string): string;
   fold(value: string): string;
   contains(value: string, query: string): boolean;
   fromNumber(value: number): string;

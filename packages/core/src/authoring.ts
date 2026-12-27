@@ -310,6 +310,10 @@ export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
 export type { Prototype } from './prototype';
 
 export const text: TextOperations = /* @__PURE__ */ Object.freeze({
+  utf16Length: (value: string) => value.length,
+  sliceUtf16: (value: string, start: number, end: number) =>
+    value.slice(start, end).replace(/[\uD800-\uDFFF]/gu, '\uFFFD'),
+  trim: (value: string) => value.trim(),
   fold: (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(),
   contains: (value: string, query: string) => value.includes(query),
   fromNumber: (value: number) => {

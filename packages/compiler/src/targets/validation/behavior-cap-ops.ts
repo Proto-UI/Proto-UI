@@ -23,6 +23,9 @@ export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan)
 
 const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'clock.now': 0,
+  'text.utf16Length': 1,
+  'text.sliceUtf16': 3,
+  'text.trim': 1,
   'text.fold': 1,
   'text.contains': 2,
   'text.fromNumber': 1,
@@ -123,8 +126,10 @@ export function checkCapOpExpr(
       takes(0, 'number');
       return 'text';
     }
-    takes(0, ...args.map(() => 'text' as const));
-    return e.op === 'fold' ? 'text' : 'bool';
+    if (e.op === 'sliceUtf16') takes(0, 'text', 'number', 'number');
+    else if (e.op === 'contains') takes(0, 'text', 'text');
+    else takes(0, 'text');
+    return e.op === 'contains' ? 'bool' : e.op === 'utf16Length' ? 'number' : 'text';
   }
   if (onFamily) {
     const family = text(0);

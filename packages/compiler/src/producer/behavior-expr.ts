@@ -518,24 +518,30 @@ function lowerCallExpr(
     const recv = unwrap(member.expression),
       method = member.name.text;
     if (host.authName(recv) === 'text') {
-      if (method === 'fold' || method === 'contains')
+      if (
+        method === 'fold' ||
+        method === 'contains' ||
+        method === 'trim' ||
+        method === 'utf16Length' ||
+        method === 'sliceUtf16' ||
+        method === 'fromNumber'
+      ) {
+        checkArguments(expr, method === 'contains' ? 2 : method === 'sliceUtf16' ? 3 : 1);
+        const args = expr.arguments.map(
+          (arg, index) =>
+            lowerExpr(
+              env,
+              arg,
+              method === 'fromNumber' || (method === 'sliceUtf16' && index > 0) ? 'number' : 'text'
+            ).expr
+        );
         return capExpr(
           env,
           expr,
           'text',
           method,
-          expr.arguments.map((a) => lowerExpr(env, a, 'text').expr),
-          method === 'contains' ? 'bool' : 'text'
-        );
-      if (method === 'fromNumber') {
-        checkArguments(expr, 1);
-        return capExpr(
-          env,
-          expr,
-          'text',
-          'fromNumber',
-          [lowerExpr(env, expr.arguments[0]!, 'number').expr],
-          'text'
+          args,
+          method === 'contains' ? 'bool' : method === 'utf16Length' ? 'number' : 'text'
         );
       }
     }
