@@ -363,8 +363,8 @@ it.each(['host', 'wrap'])(
       main { position: relative; width: 400px; height: 200px }
       canvas { position: absolute; width: 100%; height: 100% }
       #wrap, #host { position: absolute; top: 70px; width: 96px; height: 48px; border-radius: 8px }
-      #wrap { left: 60px; background: #eed7ba }
-      #host { left: 160px; z-index: 2; background: #9bd8ff80 }
+      #wrap { left: 60px; background: #eed7ba; box-shadow: 10px 0 8px #888 }
+      #host { left: 161px; z-index: 2; background: #9bd8ff80 }
       #peer { font: 20px/48px monospace; white-space: nowrap; text-indent: 78px }
     </style><main><canvas></canvas><div id="wrap"><div id="peer">X</div></div><div id="host"></div></main>`);
       await page.addScriptTag({ content: outputFiles[0]!.text });
@@ -378,11 +378,17 @@ it.each(['host', 'wrap'])(
           document.querySelector('main'),
           document.querySelector('canvas')
         );
-        lease.draw((ctx: CanvasRenderingContext2D) => {
-          ctx.fillStyle = '#fafafa';
-          ctx.fillRect(0, 0, 400, 200);
-        });
-        const reason = () => inspectCanvasBackdrop(host, lease.current()).reason;
+        const draw = () =>
+          lease.draw((ctx: CanvasRenderingContext2D, width: number, height: number) => {
+            ctx.fillStyle = '#fafafa';
+            ctx.fillRect(0, 0, width, height);
+          });
+        draw();
+        const inspect = () => inspectCanvasBackdrop(host, lease.current());
+        const reason = () => inspect().reason;
+        const paints = () =>
+          inspect().boxes?.map((box: { shadow?: unknown }) => (box.shadow ? 'shadow' : 'fill'));
+        const restPaints = paints();
         const range = document.createRange();
         range.selectNodeContents(peer.firstChild!);
         const overlap = () =>
@@ -416,6 +422,22 @@ it.each(['host', 'wrap'])(
         await new Promise<void>((resolve) => motion.settled(resolve));
         const during = overlap();
         const dragOnly = reason();
+        const dragPaints = paints();
+        // 单独验证两块玻璃，排除文字相交和普通背景可重建的影响。
+        peer.hidden = true;
+        wrap.dataset.materialIntent = 'glass';
+        const glassDrag = reason();
+        // 场景外的缩放也会改变根控件的位移和缩放原点在视口中的距离。
+        document.body.style.transformOrigin = '0 0';
+        document.body.style.scale = '2';
+        draw();
+        const scaledGlassDrag = reason();
+        delete wrap.dataset.materialIntent;
+        peer.hidden = false;
+        const scaledDrag = reason();
+        const scaledPaints = paints();
+        document.body.style.scale = 'none';
+        draw();
         peer.style.textIndent = '104px';
         const obstructed = reason();
         wrap.style.overflow = 'hidden';
@@ -430,6 +452,12 @@ it.each(['host', 'wrap'])(
           before,
           overflow,
           beforePress,
+          restPaints,
+          dragPaints,
+          glassDrag,
+          scaledGlassDrag,
+          scaledDrag,
+          scaledPaints,
           during,
           dragOnly,
           obstructed,
@@ -437,11 +465,17 @@ it.each(['host', 'wrap'])(
           selfClip,
         };
       }, moving);
-      expect(result.gap).toBeGreaterThan(0);
+      expect(result.gap).toBe(5);
       expect(result.before).toBeLessThan(0);
       expect(result.overflow).toBeGreaterThan(0);
       expect(result.during).toBeGreaterThan(0);
       expect(result).toMatchObject({
+        restPaints: ['shadow', 'fill'],
+        dragPaints: ['shadow', 'fill'],
+        scaledPaints: ['shadow', 'fill'],
+        glassDrag: 'visible-app-canvas',
+        scaledGlassDrag: 'visible-app-canvas',
+        scaledDrag: 'visible-app-canvas',
         beforePress: 'source-overlapping-content',
         dragOnly: 'visible-app-canvas',
         obstructed: 'source-overlapping-content',

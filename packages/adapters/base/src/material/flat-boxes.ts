@@ -32,6 +32,13 @@ const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
 const CORNERS = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'] as const;
 const set = (value: string | undefined, none = 'none') => !!value && value !== none;
 
+export const composedParent = (element: Element): Element | null => {
+  if (element.assignedSlot) return element.assignedSlot;
+  if (element.parentElement) return element.parentElement;
+  const root = element.getRootNode();
+  return root instanceof element.ownerDocument.defaultView!.ShadowRoot ? root.host : null;
+};
+
 export const overlaps = (a: Area, b: Area) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
@@ -317,8 +324,9 @@ export function createFlatBoxes(
   function scale(element: Element): Scale | null {
     if (!scales.has(element)) {
       const own = scaleOf(style(element));
-      const outer: Scale | null =
-        element === root || !element.parentElement ? [1, 1] : scale(element.parentElement);
+      // 几何与投影都使用视口坐标，场景之上的祖先缩放也参与换算。
+      const parent = composedParent(element);
+      const outer: Scale | null = parent ? scale(parent) : [1, 1];
       scales.set(element, own && outer && [own[0] * outer[0], own[1] * outer[1]]);
     }
     return scales.get(element)!;
@@ -419,7 +427,8 @@ export function createFlatBoxes(
     const css = style(owner);
     if (set(css.transform)) return null;
     const own = scaleOf(css);
-    const outer = owner.parentElement ? scale(owner.parentElement) : ([1, 1] as const);
+    const parent = composedParent(owner);
+    const outer: Scale | null = parent ? scale(parent) : [1, 1];
     if (!own || !outer) return null;
     const shifts = set(css.translate) ? css.translate.split(/\s+/) : [];
     if (shifts.length > 2 || shifts.some((value) => !value.endsWith('px'))) return null;
@@ -566,23 +575,24 @@ export function createFlatBoxes(
       const cuts = clips(element);
       // A box cut away by an ancestor paints nothing where it is laid out.
       const box = clipped(raw, cuts);
-      const under = box && overlaps(target, box);
+      const under = !!box && overlaps(target, box);
       // 边框和阴影都没碰到玻璃时，越界文字仍可能落在玻璃下面。
-      if (!under && textOverlaps(element, raw, target, (line) => clipped(line, cuts)))
-        return isOver(element) || pulledBeside(element, raw, cuts, target) === true;
-      if (!box) return true;
+      const textOnly = !under && textOverlaps(element, raw, target, (line) => clipped(line, cuts));
       const css = style(element);
-      const by = shadowReach(css);
-      if (!under) {
-        const shadow = clipped(grown(box, by), cuts);
+      if (!under && !textOnly) {
+        if (!box) return true;
+        const by = shadowReach(css);
+        const reach = by ? by * Math.max(...(scale(element) ?? [1, 1])) : 0;
+        const shadow = clipped(grown(box, reach), cuts);
         if (!shadow || !overlaps(area, shadow)) return true;
       }
       // What is painted over the glass, such as a label on it, is not behind it.
       if (isOver(element)) return true;
-      if (under) {
-        const allowed = pulledBeside(element, raw, cuts, target);
-        if (allowed !== undefined) return allowed;
-      }
+      const beside = under || textOnly ? pulledBeside(element, raw, cuts, target) : undefined;
+      if (beside === false || (textOnly && !beside)) return false;
+      if (!box) return true;
+      // 形变造成的临时相交仍按相邻盒采样，保留静置时就延伸到玻璃下方的外阴影。
+      const behind = under && !beside;
       const paint = paintOf(element, raw, false);
       if (
         !paint ||
@@ -590,11 +600,11 @@ export function createFlatBoxes(
         element.shadowRoot ||
         (css.display === 'list-item' && set(css.listStyleType)) ||
         (paint.length > 0 && element.getClientRects().length > 1) ||
-        (under && textOverlaps(element, raw, target, (line) => clipped(line, cuts)))
+        (behind && textOverlaps(element, raw, target, (line) => clipped(line, cuts)))
       )
-        return !under;
+        return !behind;
       if (!paint.length) return true;
-      if (compare(element, host) > 0) return !under;
+      if (compare(element, host) > 0) return !behind;
       let opacity = 1;
       for (const node of chain(element)) {
         if (node.contains(host)) break;

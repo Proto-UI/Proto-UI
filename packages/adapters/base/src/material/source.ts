@@ -1,6 +1,7 @@
 import { runAllSteps } from '../host/synchronous-steps';
 import {
   alphaOf,
+  composedParent,
   createFlatBoxes,
   overlaps,
   signFlatBoxes,
@@ -127,12 +128,6 @@ export function createCanvasBackdropLease(
     },
   };
 }
-const composedParent = (element: Element): Element | null => {
-  if (element.assignedSlot) return element.assignedSlot;
-  if (element.parentElement) return element.parentElement;
-  const root = element.getRootNode();
-  return root instanceof element.ownerDocument.defaultView!.ShadowRoot ? root.host : null;
-};
 const holds = (outer: DOMRect, inner: DOMRect) =>
   inner.left >= outer.left &&
   inner.top >= outer.top &&
