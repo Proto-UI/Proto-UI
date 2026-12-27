@@ -55,6 +55,7 @@ describe('@proto.ui/hooks composition and lifecycle behavior', () => {
     let secondHandle: unknown;
     let recovered: unknown;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'test-privileged-hook-proto',
       setup() {
         firstHandle = useConfigurable();
@@ -94,6 +95,20 @@ describe('@proto.ui/hooks composition and lifecycle behavior', () => {
     let item!: CollectionItemHandles;
 
     const rootProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'test-coll-root',
       setup() {
         provider = asCollection();
@@ -103,6 +118,20 @@ describe('@proto.ui/hooks composition and lifecycle behavior', () => {
       },
     });
     const itemProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'test-coll-item',
       setup() {
         item = asCollectionItem();
@@ -172,6 +201,20 @@ describe('@proto.ui/hooks composition and lifecycle behavior', () => {
     let overlay!: OverlayHandle<any>;
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'test-overlay-explicit-content',
       setup() {
         overlay = asOverlay();

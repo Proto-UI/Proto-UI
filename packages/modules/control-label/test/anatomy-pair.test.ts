@@ -21,6 +21,7 @@ const family = createAnatomyFamily('control-label-anatomy-fixture', {
 });
 const pair = { family, labelRole: 'label', targetRole: 'target' };
 const rootProto = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'anatomy-label-test-root',
   setup(def) {
     def.anatomy.claim(family, { role: 'root' });
@@ -28,6 +29,20 @@ const rootProto = definePrototype({
   },
 });
 const labelProto = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'anatomy-label-test-label',
   setup(def) {
     def.anatomy.claim(family, { role: 'label' });
@@ -37,6 +52,20 @@ const labelProto = definePrototype({
   },
 });
 const targetProto = definePrototype<{ disabled?: boolean }>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'anatomy-label-test-target',
   setup(def) {
     def.anatomy.claim(family, { role: 'target' });

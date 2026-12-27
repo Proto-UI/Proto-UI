@@ -59,6 +59,20 @@ describe('public split disabled token boundary', () => {
 
   it('rejects an authored native disabled variant before applying Root styles', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'materialized' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: name(),
       setup(def) {
         def.feedback.style.use(tw('disabled:opacity-50'));
@@ -87,6 +101,20 @@ describe('public split disabled token boundary', () => {
     async (tag) => {
       const hook = tag === 'input' ? asInputRoot : asTextareaRoot;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'declared', tag },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'inline-block',
+              vue3: 'inline-block',
+              vue2: 'inline-block',
+              'web-components': 'inline-block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         name: name(),
         modules: hook.modules,
         setup(def) {

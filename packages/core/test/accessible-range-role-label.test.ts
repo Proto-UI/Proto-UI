@@ -137,6 +137,20 @@ function mountAuthoring(
 describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, and dynamic control-label', () => {
   it('bridges valueMin, valueMax, valueNow, valueText, and orientation including non-finite withdrawal', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'range-orientation-runtime',
       setup(def) {
         const valueMin = def.state.define<number>('valueMin', { initialize: () => 0 });
@@ -165,7 +179,7 @@ describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, 
             run.set(orientation, 'vertical');
           })
         );
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -187,6 +201,20 @@ describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, 
 
   it('bridges dynamic reactive asAccessible().role(...) including empty withdrawal for decorative elements', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'dynamic-role-runtime',
       setup(def) {
         const role = def.state.define<AccessibleRoleValue>('role', { initialize: () => 'status' });
@@ -195,7 +223,7 @@ describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, 
           'setRole',
           def.action<[AccessibleRoleValue], void>('setRole', (run, next) => run.set(role, next))
         );
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -213,6 +241,20 @@ describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, 
 
   it('bridges dynamic BoolIn for asControlLabel().label({ naming, activation }) across prop and state updates', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'dynamic-control-label-runtime',
       setup(def) {
         const props = def.props.define({
@@ -224,7 +266,7 @@ describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, 
           'toggleActivation',
           def.action('toggleActivation', (run) => run.set(activation, !run.get(activation)))
         );
-        return (r) => r.el('span');
+        return (r) => null;
       },
     });
 
@@ -247,91 +289,217 @@ describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, 
 
   it('rejects invalid roles, invalid range/orientation values, duplicate declarations, and non-boolean control-label inputs', () => {
     const invalidStaticRole = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'invalid-static-role',
       setup() {
         asAccessible().role('not-a-role' as any);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(invalidStaticRole)).toThrow(/valid WAI-ARIA role/);
 
     const emptyStaticRole = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'empty-static-role',
       setup() {
         asAccessible().role('' as any);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(emptyStaticRole)).toThrow(/valid WAI-ARIA role/);
 
     const duplicateRole = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'duplicate-role',
       setup() {
         const a11y = asAccessible();
         a11y.role('dialog');
         a11y.role('alertdialog');
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(duplicateRole)).toThrow(/duplicate asAccessible\(\)\.role/);
 
     const invalidDynamicRole = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'invalid-dynamic-role',
       setup(def) {
         const bad = def.state.define<string>('bad', { initialize: () => 'bogus-role' });
         asAccessible().role(bad as any);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(invalidDynamicRole)).toThrow(/valid WAI-ARIA role/);
 
     const invalidOrientation = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'invalid-orientation',
       setup(def) {
         const bad = def.state.define<string>('bad', { initialize: () => 'diagonal' });
         asAccessible().state('orientation', bad as any);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(invalidOrientation)).toThrow(/horizontal, vertical/);
 
     const nonNumericValueNow = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'non-numeric-valuenow',
       setup(def) {
         const bad = def.state.define<string>('bad', { initialize: () => '50' });
         asAccessible().state('valueNow', bad as any);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(nonNumericValueNow)).toThrow(/requires a number value/);
 
     const nonStringValueText = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'non-string-valuetext',
       setup(def) {
         const bad = def.state.define<number>('bad', { initialize: () => 50 });
         asAccessible().state('valueText', bad as any);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(nonStringValueText)).toThrow(/requires a string value/);
 
     const nonBoolControlLabel = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'non-bool-control-label',
       setup(def) {
         const bad = def.state.define<string>('bad', { initialize: () => 'yes' });
         asControlLabel().label({ naming: bad as any, activation: true });
-        return (r) => r.el('span');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(nonBoolControlLabel)).toThrow(/naming requires a boolean value/);
 
     const duplicateControlLabel = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'duplicate-control-label',
       setup() {
         const cl = asControlLabel();
         cl.label({ naming: true, activation: true });
         cl.label({ naming: false, activation: false });
-        return (r) => r.el('span');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(duplicateControlLabel)).toThrow(

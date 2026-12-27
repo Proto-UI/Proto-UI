@@ -318,6 +318,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
 
     let cancelAfterSetup: (() => void) | undefined;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'anatomy-repro',
       setup(def) {
         def.anatomy.claim(family, { role: 'item' });
@@ -348,7 +349,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
         });
         def.expose.state('count', count);
         def.expose.action('inspect', inspect);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -403,6 +404,20 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     });
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'materialized' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'focus-repro',
       setup(def) {
         const props = def.props.define({ disabled: { type: 'boolean', default: false } });
@@ -471,6 +486,20 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
 
     let activated = 0;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'traits-repro',
       setup(def) {
         const pressed = def.state.define<boolean>('pressed', { initialize: () => true });
@@ -491,7 +520,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
         cl.target(activate);
         asFocusScope({ entry: 'first', restore: 'trigger', trap: true, loop: true });
         expect(() => def.view.focusScope({ trap: false })).toThrow(/duplicate capability/);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -520,6 +549,20 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     });
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'meta-rule-repro',
       setup(def) {
         const motion = def.meta.preference('preference.reducedMotion');
@@ -550,7 +593,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
           when: (read) => read.get(motion) === 'no-preference',
           material: { intent: 'liquid-glass', variant: 'regular' },
         });
-        return (r) => r.el('div', {}, [r.get(motion)]);
+        return (r) => r.get(motion);
       },
     });
 
@@ -576,6 +619,20 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     };
     for (const [input, declare] of Object.entries(layers)) {
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         name: 'no-overlay-module',
         setup(def) {
           declare(def);
@@ -588,7 +645,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     }
   });
 
-  it('def.view.* and def.native.* + renderer.nativeControl() + def.event facts/preventDefault + svg transform', () => {
+  it('def.view.* and explicitly declared native controls + def.event facts/preventDefault + svg transform', () => {
     const overlayOpen = vi.fn();
     const overlayClose = vi.fn();
     let requestDismiss: ((reason: DismissReason) => void) | undefined;
@@ -612,6 +669,20 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     });
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'view-native-repro',
       setup(def) {
         const keys = def.props.define({ keys: { type: 'string-list' } }).keys;
@@ -641,14 +712,15 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
           preventDefault: (_read, facts) => facts.pointerType === 'mouse',
         });
 
-        return (r) => r.nativeControl();
+        return () => null;
       },
     });
 
     const mounted = harness.mount(proto);
     expect(overlayOpen).toHaveBeenCalledWith('controlled.sync');
     expect(harness.presentChanges).toEqual([true]);
-    expect(mounted.render()).toMatchObject({ type: 'input' });
+    expect(proto.rootSurface?.resolution).toEqual({ kind: 'declared', tag: 'input' });
+    expect(mounted.render()).toBeNull();
 
     requestDismiss?.('escape');
     // An input that the prototype does not enable is not a request.
@@ -663,9 +735,10 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     expect(pointerLog).toEqual([{ pointerType: 'mouse', pointerButtons: 'active' }]);
     mounted.dispose();
 
-    // Renderer nativeControl() must reject when no def.native.* was declared, and svg supports transform.
+    // Template sentinels cannot declare a Root Surface, and SVG remains a template child.
     const svgHarness = createTestHarness();
     const svgProto = definePrototype({
+      rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
       name: 'svg-and-native-guard',
       setup() {
         return (r) =>
@@ -685,19 +758,20 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
 
     const noNativeHarness = createTestHarness();
     const noNativeProto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'no-native-guard',
       setup() {
         return (r) => r.nativeControl();
       },
     });
     const noNativeMounted = noNativeHarness.mount(noNativeProto);
-    expect(() => noNativeMounted.render()).toThrow(/requires a def\.native declaration/);
+    expect(() => noNativeMounted.render()).toThrow(/RootSurface.*Declare the native control tag/);
     noNativeMounted.dispose();
   });
 });
 
 describe('explicit Root Surface authoring bridge', () => {
-  it('preserves plain div/span templates and leaves legacy unwrapping isolated', () => {
+  it('preserves plain div/span TemplateChildren without shape-based unwrapping', () => {
     for (const tag of ['div', 'span']) {
       const harness = createTestHarness();
       const view = harness.mount(
@@ -709,11 +783,6 @@ describe('explicit Root Surface authoring bridge', () => {
       );
       expect(view.render()).toMatchObject({ type: tag, children: 'child' });
       view.dispose();
-      const legacy = createTestHarness().mount(
-        definePrototype({ name: 'legacy-template', setup: () => (r) => r.el(tag, {}, ['child']) })
-      );
-      expect(legacy.render()).toBe('child');
-      legacy.dispose();
     }
   });
   it.each(['focus', 'accessible', 'trigger', 'style', 'event'] as const)(

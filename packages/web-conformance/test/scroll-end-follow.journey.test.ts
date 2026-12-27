@@ -74,6 +74,20 @@ describe('Web adapter conformance / Scroll end-follow', () => {
     async (runtime) => {
       let surface: any;
       const proto = definePrototype<any, any>({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         name: `x-scroll-end-follow-${runtime}`,
         setup(def) {
           surface = asScrollSurface();

@@ -276,6 +276,7 @@ function createContextTree() {
 
 function createProvider04<T>(name: string, key: ContextKey<T>, initial: T): Prototype {
   return definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name,
     setup(def) {
       const value = def.state.define<T>('value', { initialize: () => initial });
@@ -294,28 +295,31 @@ function createProvider04<T>(name: string, key: ContextKey<T>, initial: T): Prot
 
 function createOptionalConsumer04<T>(name: string, key: ContextKey<T>): Prototype {
   return definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name,
     setup(def) {
       const consumed = def.context.consumeOptional(key);
       def.expose.state('consumed', consumed);
-      return (r) => r.el('div');
+      return (r) => null;
     },
   });
 }
 
 function createRequiredConsumer04<T>(name: string, key: ContextKey<T>): Prototype {
   return definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name,
     setup(def) {
       const consumed = def.context.consume(key);
       def.expose.state('consumed', consumed);
-      return (r) => r.el('div');
+      return (r) => null;
     },
   });
 }
 
 function createLegacyProvider(name: string, key: HostKey, initial: JsonObject): Prototype {
   return {
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name,
     setup(def) {
       let currentRun: RunHandle<any> | null = null;
@@ -327,13 +331,14 @@ function createLegacyProvider(name: string, key: HostKey, initial: JsonObject): 
         if (!currentRun) throw new Error('[Test] legacy provider not mounted');
         currentRun.context.update(key as never, next as never);
       });
-      return (r) => r.el('div');
+      return (r) => null;
     },
   };
 }
 
 function createLegacyConsumer(name: string, key: HostKey): Prototype {
   return {
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name,
     setup(def) {
       let currentRun: RunHandle<any> | null = null;
@@ -348,7 +353,7 @@ function createLegacyConsumer(name: string, key: HostKey): Prototype {
         currentRun ? currentRun.context.read(key as never) : null
       );
       def.expose.method('updates', () => [...updates]);
-      return (r) => r.el('div');
+      return (r) => null;
     },
   };
 }

@@ -79,6 +79,7 @@ function mount(proto: Prototype) {
 
 it('runs an exposed action reentered by a value subscriber after the current publication', () => {
   const Counter = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'exposed-action-reentry',
     setup(def) {
       const value = def.state.define<number>('value', { initialize: () => 0 });
@@ -88,7 +89,7 @@ it('runs an exposed action reentered by a value subscriber after the current pub
       });
       def.expose.state('value', value);
       def.expose.action('set', set);
-      return (r) => r.el('div');
+      return (r) => null;
     },
   });
   const node = mount(Counter);
@@ -109,6 +110,7 @@ it('runs an exposed action reentered by a value subscriber after the current pub
 
 it('snapshots exposed action arguments before a queued reentrant call executes', () => {
   const Counter = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'exposed-action-arg-snapshot',
     setup(def) {
       const value = def.state.define<number>('value', { initialize: () => 0 });
@@ -118,7 +120,7 @@ it('snapshots exposed action arguments before a queued reentrant call executes',
       });
       def.expose.state('value', value);
       def.expose.action('set', set);
-      return (r) => r.el('div');
+      return (r) => null;
     },
   });
   const node = mount(Counter);

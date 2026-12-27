@@ -94,6 +94,20 @@ describe('Control Label Module owns host action projection', () => {
   });
   it('a target participant never acquires a Label action even if its options change', async () => {
     const target = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'label-action-target',
       setup(def) {
         const handle = asControlLabel().target(() => {});

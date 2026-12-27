@@ -10,6 +10,7 @@ describe('contract: core / prototype definition syntax (v0)', () => {
   it(DEFINITION_SHAPE_CASE?.title ?? 'prototype definitions require name and setup', () => {
     expect(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'x-core-prototype-definition',
         setup() {
           return () => null;
@@ -17,10 +18,19 @@ describe('contract: core / prototype definition syntax (v0)', () => {
       })
     ).toMatchObject({ name: 'x-core-prototype-definition' });
 
+    // Deliberately invalid input, not an inherited or standalone Prototype declaration.
     expect(() => definePrototype(null as any)).toThrow(/\[Prototype\] definePrototype/);
-    expect(() => definePrototype({ setup() {} } as any)).toThrow(/\[Prototype\] illegal name/);
-    expect(() => definePrototype({ name: 'x-missing-setup' } as any)).toThrow(
-      /\[Prototype\] setup must be a function/
-    );
+    expect(() =>
+      definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        setup() {},
+      } as any)
+    ).toThrow(/\[Prototype\] illegal name/);
+    expect(() =>
+      definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        name: 'x-missing-setup',
+      } as any)
+    ).toThrow(/\[Prototype\] setup must be a function/);
   });
 });

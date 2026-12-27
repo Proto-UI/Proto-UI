@@ -111,6 +111,20 @@ describe('runtime lowered rule & style token closure across all shipped prototyp
     };
 
     const syntheticButton = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'synthetic-runtime-closure-probe',
       modules: asButton.modules,
       setup(def) {

@@ -103,6 +103,7 @@ describe('FR-3: constrained numeric and collection values in @proto.ui/core/auth
     const anchoredConstraints: NumberConstraints = { min: 1, max: 9, step: 2, stepBase: 1 };
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'fr3-slider',
       setup(def) {
         const value = def.state.define<number>('value', {
@@ -154,7 +155,7 @@ describe('FR-3: constrained numeric and collection values in @proto.ui/core/auth
             run.set(anchored, next);
           })
         );
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -206,6 +207,7 @@ describe('FR-3: constrained numeric and collection values in @proto.ui/core/auth
 
   it('enforces NumberField integer/step constraints and controlled prop write-back boundaries', () => {
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'fr3-number-field',
       setup(def) {
         const props = def.props.define({
@@ -238,7 +240,7 @@ describe('FR-3: constrained numeric and collection values in @proto.ui/core/auth
             run.emit(onChange, next);
           })
         );
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -286,6 +288,7 @@ describe('FR-3: constrained numeric and collection values in @proto.ui/core/auth
     };
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'fr3-range-slider',
       setup(def) {
         const props = def.props.define({
@@ -325,7 +328,7 @@ describe('FR-3: constrained numeric and collection values in @proto.ui/core/auth
             run.set(desc, next);
           })
         );
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -384,13 +387,14 @@ describe('FR-3: constrained numeric and collection values in @proto.ui/core/auth
 
     for (const [_label, badSpec, pattern] of badStateSpecs) {
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'bad-state-spec',
         setup(def) {
           def.state.define<number>('v', {
             initialize: () => 0,
             constraints: badSpec as any,
           });
-          return (r) => r.el('div');
+          return (r) => null;
         },
       });
       expect(() => mountPrototype(proto)).toThrow(pattern);
@@ -398,24 +402,26 @@ describe('FR-3: constrained numeric and collection values in @proto.ui/core/auth
 
     // Invalid default violating prop constraints rejects at setup.
     const badDefaultProto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'bad-default',
       setup(def) {
         def.props.define({
           value: { type: 'number', default: 12, constraints: { min: 0, max: 100, step: 5 } },
         });
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountPrototype(badDefaultProto)).toThrow(/align to step/);
 
     // Constraints on boolean prop reject at setup.
     const badPropTypeProto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'bad-prop-type',
       setup(def) {
         def.props.define({
           flag: { type: 'boolean', default: false, constraints: { min: 0 } } as any,
         });
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountPrototype(badPropTypeProto)).toThrow(/only supported on number/);

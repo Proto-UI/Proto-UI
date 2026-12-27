@@ -187,6 +187,7 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
     const PRES = createContextKey<Presence<string>>('pres');
 
     const Provider = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'falsy-provider',
       setup(def) {
         def.context.provide(BOOL, () => false);
@@ -199,6 +200,7 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
     });
 
     const Reader = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'optional-reader',
       setup(def) {
         const b = def.context.consumeOptional(BOOL);
@@ -215,7 +217,7 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
           'optIsAbsent',
           def.derive('optIsAbsent', (read) => equals(read.get(o), { kind: 'none' }))
         );
-        return (r) => r.el('span');
+        return (r) => null;
       },
     });
 
@@ -248,6 +250,7 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
     const SCOPE = createContextKey<string>('scope');
 
     const ScopeProvider = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'scope-provider',
       setup(def) {
         const props = def.props.define({ initial: { type: 'string', default: 'seed' } });
@@ -267,6 +270,7 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
 
     const observed: Option<string>[] = [];
     const Consumer = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'scope-consumer',
       setup(def) {
         const scope = def.context.consumeOptional(SCOPE);
@@ -277,7 +281,7 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
           })
         );
         def.expose.state('scope', scope);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -347,15 +351,17 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
   it('refreshes consumed context on mount after reparenting before first mount', () => {
     const KEY = createContextKey<string>('mount-refresh');
     const Provider = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-refresh-provider',
       setup(def) {
         const props = def.props.define({ value: { type: 'string', default: '' } });
         def.context.provide(KEY, (read) => read.get(props.value));
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     const observed: Option<string>[] = [];
     const Consumer = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-refresh-consumer',
       setup(def) {
         const value = def.context.consumeOptional(KEY);
@@ -366,7 +372,7 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
           })
         );
         def.expose.state('value', value);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -390,11 +396,12 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
   it('keeps required consume fail-closed when no provider exists (independent negative test)', () => {
     const REQ = createContextKey<string>('required-only');
     const RequiredReader = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'required-reader',
       setup(def) {
         const val = def.context.consume(REQ);
         def.expose.state('val', val);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     const tree = createContextTree();
@@ -409,10 +416,11 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
     // 1. Calling consumeOptional outside setup fails closed.
     let leakedContextApi: { consumeOptional(k: typeof KEY): unknown } | undefined;
     const OutsideSetup = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'outside-setup',
       setup(def) {
         leakedContextApi = def.context;
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     const tree = createContextTree();
@@ -423,10 +431,11 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
 
     // 2. Passing a non-key fails closed.
     const InvalidKey = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'invalid-key',
       setup(def) {
         def.context.consumeOptional({ debugName: 'fake' } as never);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => tree.mount('invalid-key', InvalidKey)).toThrow(
@@ -435,6 +444,7 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
 
     // 3. Writing to an optional consumed handle fails closed.
     const WriteConsumed = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'write-consumed',
       setup(def) {
         const opt = def.context.consumeOptional(KEY);
@@ -444,7 +454,7 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
             run.set(opt as never, { kind: 'none' } as never);
           })
         );
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     const writer = tree.mount('write-consumed', WriteConsumed);
@@ -453,20 +463,22 @@ describe('FR-2 optional context (def.context.consumeOptional)', () => {
     // 4. Cross-owner leak: Owner B reading Owner A's optional context handle fails closed.
     let ownerAHandle: unknown;
     const OwnerA = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'owner-a',
       setup(def) {
         ownerAHandle = def.context.consumeOptional(KEY);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     const OwnerB = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'owner-b',
       setup(def) {
         def.expose.action(
           'steal',
           def.action('steal', (run) => run.get(ownerAHandle as never))
         );
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     tree.mount('owner-a', OwnerA);

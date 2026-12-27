@@ -41,6 +41,15 @@ async function mount(
   proto: Prototype<TextRootProps, {}>,
   owner: HTMLElement
 ) {
+  // These fixtures place the presentation subject inside native phrasing owners.
+  // Preserve the requested span carrier as a contract, not an adapter rootTag override.
+  const phrasingPrototype: Prototype<TextRootProps, {}> = {
+    ...proto,
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'span' },
+      layout: { kind: 'explicit', targets: { react: 'inline', vue3: 'inline', vue2: 'inline' } },
+    },
+  };
   let update: (props: TextRootProps) => void;
   let unmount: () => void;
   if (runtime === 'wc') {
@@ -54,12 +63,12 @@ async function mount(
     };
     unmount = () => element.remove();
   } else if (runtime === 'react') {
-    const Text = createReactAdapter(React)(proto, { rootTag: 'span' });
+    const Text = createReactAdapter(React)(phrasingPrototype);
     const root = createRoot(owner);
     update = (props) => flushSync(() => root.render(React.createElement(Text, props, TEXT)));
     unmount = () => flushSync(() => root.unmount());
   } else if (runtime === 'vue') {
-    const Text = createVueAdapter(Vue)(proto, { rootTag: 'span' });
+    const Text = createVueAdapter(Vue)(phrasingPrototype);
     const props = Vue.shallowRef<TextRootProps>({});
     const app = Vue.createApp({ render: () => Vue.h(Text, props.value, { default: () => TEXT }) });
     app.mount(owner);
@@ -68,7 +77,7 @@ async function mount(
     };
     unmount = () => app.unmount();
   } else {
-    const Text = createVue2Adapter(Vue2RuntimeAny)(proto, { rootTag: 'span' });
+    const Text = createVue2Adapter(Vue2RuntimeAny)(phrasingPrototype);
     const vm = new Vue2Any({
       data: () => ({ textProps: {} }),
       render(this: { textProps: TextRootProps }, h: any) {

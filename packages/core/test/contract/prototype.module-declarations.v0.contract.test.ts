@@ -48,6 +48,7 @@ describe('contract: core / prototype static module declarations (v0)', () => {
     const tokenB = moduleDeclaration('M-CORE-DECL-DUP');
     expect(() =>
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'x-core-decl-dup',
         setup() {},
         modules: [declareModule(tokenA, { v: 1 }), declareModule(tokenB, { v: 2 })],
@@ -58,6 +59,7 @@ describe('contract: core / prototype static module declarations (v0)', () => {
   it('definePrototype freezes the declarations view and preserves the first winning declaration', () => {
     const tokenWin = moduleDeclaration('M-CORE-DECL-FIRST');
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-core-decl-first',
       setup() {},
       modules: [declareModule(tokenWin, { v: 'keep' })],
@@ -72,6 +74,7 @@ describe('contract: core / prototype static module declarations (v0)', () => {
     const token: ModuleDeclarationToken<Cfg> = moduleDeclaration('M-CORE-DECL-LOOKUP');
     const otherToken = moduleDeclaration('M-CORE-DECL-ABSENT');
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-core-decl-lookup',
       setup() {},
       modules: [declareModule(token, { k: 'v' })],
@@ -86,6 +89,7 @@ describe('contract: core / prototype static module declarations (v0)', () => {
   it('getModuleDeclaration returns undefined on a prototype with no modules', () => {
     const token = moduleDeclaration('M-CORE-DECL-NO-MODS');
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-core-decl-no-mods',
       setup() {},
     });
@@ -96,6 +100,7 @@ describe('contract: core / prototype static module declarations (v0)', () => {
     type Cfg = { a: number };
     const token: ModuleDeclarationToken<Cfg> = moduleDeclaration('M-CORE-DECL-FROZEN');
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-core-decl-frozen',
       setup() {},
       modules: [declareModule(token, { a: 1 })],
@@ -113,6 +118,7 @@ describe('contract: core / prototype static module declarations (v0)', () => {
       setup() {},
     });
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-core-decl-as-hook',
       modules: asTextEditing.modules,
       setup() {},

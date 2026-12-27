@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createAnatomyFamily,
+  definePrototype,
   type AnatomyPartView,
   type AnchoredPositionConnection,
   type TargetAlignmentStatus,
@@ -514,17 +515,30 @@ it('makes edge sizing and target alignment alternative intents with independent 
 });
 
 it('exposes and forwards live registration and withdrawal through the real asOverlay consumer handle', async () => {
-  const { definePrototype } = await import('@proto.ui/core');
   const { asOverlay } = await import('@proto.ui/hooks');
   const { createRuntimeSession } = await import('../../../runtime/src');
   const f = fixture();
   const delegated = vi.spyOn(OverlayModuleImpl.prototype, 'registerSizeMatch');
   let consumer: import('@proto.ui/core').OverlayHandle | undefined;
   const prototype = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'safe-edge-hook-consumer',
     setup() {
       consumer = asOverlay();
-      return (run) => run.el('div');
+      return () => null;
     },
   });
   const session = createRuntimeSession(prototype, {

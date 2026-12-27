@@ -18,6 +18,20 @@ describe('Web Rule Root role lowering', () => {
     const host = document.createElement('div');
     let checked!: OwnedStateHandle<boolean>;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'root-role-state-lowering',
       setup(def) {
         checked = def.state.bool('pilot.checked', false);
@@ -63,6 +77,20 @@ describe('Web Rule Root role lowering', () => {
   it('retains placement, fallback, composite and unresolved roles through dark lowering and replay', async () => {
     const queued: StyleHandle[] = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'root-role-meta-lowering',
       setup(def) {
         def.rule({
@@ -126,6 +154,20 @@ describe('Web Rule Root role lowering', () => {
     >[0];
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'root-role-live-optimization-toggle',
       setup(def) {
         open = def.state.bool('pilot.open', true);

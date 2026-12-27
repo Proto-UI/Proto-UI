@@ -44,6 +44,20 @@ function participant(kind: 'label' | 'target', scope: object) {
     }),
   };
   const prototype = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: `label-recovery-${kind}`,
     setup() {
       const label = asControlLabel();

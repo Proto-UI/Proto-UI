@@ -64,6 +64,7 @@ function observeProjection(kind: 'plain-data' | 'reentrant-getter') {
   });
 
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'projector-reentry-consumer-' + kind,
     setup(def) {
       replacementBag.expanded = def.state.bool('replacement', false);

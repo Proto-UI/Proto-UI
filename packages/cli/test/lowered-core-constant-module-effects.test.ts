@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createContextKey } from '../../core/src/context';
-import { definePrototype } from '../../core/src/prototype';
+import { definePrototype, type Prototype } from '../../core/src/prototype';
 import { constantModuleHasUnmodeledEffects } from '../src/services/constant-module-effects';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
@@ -28,7 +28,11 @@ describe('the actual Core constructors used by constant-module admission', () =>
     const setup = vi.fn(() => {
       sharedRows[0] = 'changed';
     });
-    const config = { name: 'constant-row-prototype', setup };
+    const config = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'constant-row-prototype',
+      setup,
+    } satisfies Prototype;
     const prototype = definePrototype(config);
     expect(prototype).toBe(config);
     expect(setup).not.toHaveBeenCalled();
@@ -71,7 +75,7 @@ describe('finite rows beside narrowly modeled Core construction', () => {
         import { definePrototype, tw } from '@proto.ui/core';
         import { SHADCN_STYLE_IDS as IDS } from ${JSON.stringify(specifier)};
         const TOKENS = ${JSON.stringify(Object.fromEntries(profiles.map((profile, index) => [profile, 'p-' + (index + 1)])))};
-        export default definePrototype({ name: 'real-finite-style-ids', setup(def) {
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'real-finite-style-ids', setup(def) {
           const selected = def.state.enum('profile', 'vega', { options: ${JSON.stringify(profiles)} });
           def.expose.state('profile', selected);
           for (const profile of IDS) {

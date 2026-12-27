@@ -116,6 +116,20 @@ function mountAuthoring(
 describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', () => {
   it('bridges all 18 typed accessible states and projects reactive updates cleanly', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'all-accessible-states',
       setup(def) {
         const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
@@ -184,7 +198,7 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
         });
         def.expose.action('update', update);
 
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -220,6 +234,20 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
 
   it('normalizes boolean handles for checked and hasPopup to canonical ARIA tokens', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'bool-checked-haspopup',
       setup(def) {
         const checked = def.state.define<boolean>('checked', { initialize: () => false });
@@ -234,7 +262,7 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
             run.set(hasPopup, false);
           })
         );
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     const mounted = mountAuthoring(proto);
@@ -247,11 +275,25 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
 
   it('rejects unknown keys, duplicate declarations, non-handles, and non-setup calls', () => {
     const unknownKeyProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'bad-unknown-key',
       setup(def) {
         const s = def.state.define<boolean>('s', { initialize: () => false });
         (asAccessible().state as any)('colCount', s);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(unknownKeyProto)).toThrow(
@@ -259,13 +301,27 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
     );
 
     const duplicateKeyProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'bad-dup-key',
       setup(def) {
         const a = def.state.define<boolean>('a', { initialize: () => false });
         const b = def.state.define<boolean>('b', { initialize: () => true });
         asAccessible().state('selected', a);
         asAccessible().state('selected', b);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(duplicateKeyProto)).toThrow(
@@ -273,15 +329,43 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
     );
 
     const nonHandleProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'bad-non-handle',
       setup() {
         (asAccessible().state as any)('expanded', true);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     expect(() => mountAuthoring(nonHandleProto)).toThrow(/requires an owned read handle/);
 
     const nonSetupProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'bad-non-setup',
       setup(def) {
         const s = def.state.define<boolean>('s', { initialize: () => false });
@@ -292,7 +376,7 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
             a11y.state('busy', s);
           })
         );
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     const mounted = mountAuthoring(nonSetupProto);
@@ -301,6 +385,20 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
 
   it('atomically rejects invalid runtime values without corrupting prior state', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'atomic-invalid-values',
       setup(def) {
         const live = def.state.define<AccessibleLiveValue>('live', { initialize: () => 'polite' });
@@ -343,7 +441,7 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
             run.set(rowCount, '2' as any);
           })
         );
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 

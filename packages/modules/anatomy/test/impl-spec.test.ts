@@ -13,7 +13,11 @@ function makeExposePort(record: Record<string, unknown> = {}) {
 }
 
 function makeProto(hooks: string[] = []): Prototype<any> {
-  const proto: Prototype<any> = { name: `x-${hooks.join('-') || 'plain'}`, setup: () => {} };
+  const proto: Prototype<any> = {
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+    name: `x-${hooks.join('-') || 'plain'}`,
+    setup: () => {},
+  };
   Object.defineProperty(proto as any, '__asHooks', {
     value: hooks.map((name) => ({ name, order: 0, privileged: true })),
     configurable: true,

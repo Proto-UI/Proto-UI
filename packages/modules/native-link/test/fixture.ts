@@ -7,6 +7,20 @@ export function linkFixture(
   options: { slot?: boolean; observe?: (event: NativeLinkNavigate) => void } = {}
 ) {
   return definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'a' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'inline',
+          vue3: 'inline',
+          vue2: 'inline',
+          'web-components': 'inline',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: `x-native-link-fixture-${++next}`,
     modules: [declareNativeLink()],
     setup(def) {

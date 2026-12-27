@@ -20,6 +20,7 @@ export function ancestorConformance(name: string, mount: (tree: ContextTree[]) =
       const reads = new Map<string, number | null>();
       const provider = (label: string, local: number) =>
         definePrototype({
+          rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
           name: `ancestor-${name}-${label}`,
           setup(def) {
             def.context.provide(key, { value: local });
@@ -38,23 +39,25 @@ export function ancestorConformance(name: string, mount: (tree: ContextTree[]) =
         middle = provider('middle', 10),
         inner = provider('inner', 100);
       const leaf = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `ancestor-${name}-leaf`,
         setup(def) {
           def.context.subscribe(key, (run, next) => {
             transitions.push(next.value);
             run.update();
           });
-          return (r) => r.el('span', `leaf=${r.read.context.read(key).value}`);
+          return (r) => `leaf=${r.read.context.read(key).value}`;
         },
       });
       const request = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `ancestor-${name}-request`,
         setup(def) {
           def.context.subscribe(key);
           def.event.on('press.commit', (run) =>
             run.context.update(key, (prev) => ({ value: prev.value + 1 }))
           );
-          return (r) => r.el('span', 'Request');
+          return (r) => 'Request';
         },
       });
       const tree = [

@@ -78,13 +78,13 @@ export async function mountAlignmentProof(
   };
   const adapt = createReactAdapter(React);
   const Root = adapt(selectRoot),
-    Trigger = adapt(selectTrigger, { rootTag: 'button' }),
-    Value = adapt(selectValue, { rootTag: 'span' });
+    Trigger = adapt(selectTrigger),
+    Value = adapt(selectValue);
   const Content = adapt(selectContent),
     Surface = adapt(selectSurface),
     Viewport = adapt(selectViewport),
     Item = adapt(selectItem),
-    Text = adapt(selectItemText, { rootTag: 'span' });
+    Text = adapt(selectItemText);
   const items = Array.from({ length: count }, (_, i) => {
     const itemProps: React.ComponentProps<typeof Item> & { 'data-demo-ref': string } = {
       className: 'proof-item',

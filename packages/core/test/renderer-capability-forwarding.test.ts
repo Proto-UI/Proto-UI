@@ -89,8 +89,9 @@ describe('BF-2: core template & authoring renderer capability forwarding', () =>
     ).toThrow(/native-control must be an empty unstyled node/);
   });
 
-  it('forwards disabled, tabIndex, style, and nativeControl through @proto.ui/core/authoring renderer', () => {
+  it('forwards template attributes and declares native controls outside TemplateChildren', () => {
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
       name: 'bf2-authoring-el',
       setup(def) {
         const props = def.props.define({
@@ -124,10 +125,24 @@ describe('BF-2: core template & authoring renderer capability forwarding', () =>
     });
 
     const nativeProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'bf2-authoring-native',
       setup(def) {
         def.native.textControl({ lineMode: 'single' });
-        return (renderer) => renderer.nativeControl();
+        return () => null;
       },
     });
 
@@ -187,10 +202,7 @@ describe('BF-2: core template & authoring renderer capability forwarding', () =>
     });
 
     const nativeRenderFn = nativeProto.setup(fakeDef) as any;
-    expect(nativeRenderFn(primitives)).toEqual({
-      type: 'input',
-      style: undefined,
-      children: null,
-    });
+    expect(nativeProto.rootSurface?.resolution).toEqual({ kind: 'declared', tag: 'input' });
+    expect(nativeRenderFn(primitives)).toBeNull();
   });
 });

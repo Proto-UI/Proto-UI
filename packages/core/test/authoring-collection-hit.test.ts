@@ -215,6 +215,20 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
     let currentItems: AnatomyPartView[] = [partA, partB, partC];
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'menu-root-fr4',
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
@@ -279,7 +293,7 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
         def.expose.action('move', move);
         def.expose.action('typeahead', typeahead);
         def.expose.action('reconcile', reconcile);
-        return (r) => r.el('div', {}, [r.slot()]);
+        return (r) => r.slot();
       },
     });
 
@@ -374,6 +388,20 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
     let latestCoords: TableCoordinates | undefined;
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'table-root-fr4',
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
@@ -391,7 +419,7 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
           );
         });
         def.expose.action('inspect', inspect);
-        return (r) => r.el('div', {}, [r.slot()]);
+        return (r) => r.slot();
       },
     });
 
@@ -426,6 +454,20 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
   it('wires def.view.hitParticipation to hit-participation facade and cleans up on update/unmount', () => {
     const hitRegions: Array<{ mode: string; disposed: boolean }> = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'hit-surface-fr4',
       setup(def) {
         const mode = def.state.define<HitParticipationMode>('mode', {
@@ -436,7 +478,7 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
           run.set(mode, next);
         });
         def.expose.action('setMode', setMode);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 
@@ -481,10 +523,24 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
     // 1. Invalid static hitParticipation mode
     expect(() => {
       const bad = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         name: 'bad-hit-mode',
         setup(def) {
           def.view.hitParticipation({ mode: 'blocked' as HitParticipationMode });
-          return (r) => r.el('div');
+          return (r) => null;
         },
       });
       createTestHarness().mount(bad);
@@ -493,10 +549,24 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
     // 2. Out-of-setup call to def.view.hitParticipation
     let leakedView: { hitParticipation(opts: { mode: HitParticipationMode }): void } | undefined;
     const leakSetup = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'leak-setup-view',
       setup(def) {
         leakedView = def.view;
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
     createTestHarness().mount(leakSetup);
@@ -516,6 +586,20 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
     let leakedParts: OrderedParts<{ states: { label: 'string' } }> | undefined;
     let leakedPart: PartView<{ states: { label: 'string' } }> | undefined;
     const leakProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'leak-parts',
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
@@ -536,7 +620,7 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
         def.expose.action('capture', capture);
         def.expose.action('badStep', badStep);
         def.expose.action('badTable', badTable);
-        return (r) => r.el('div');
+        return (r) => null;
       },
     });
 

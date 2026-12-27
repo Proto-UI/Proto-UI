@@ -207,6 +207,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
     let view: View | undefined;
     const signals: unknown[] = [];
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-rejection-recovery',
       setup(def) {
         const props = def.props.define({
@@ -239,7 +240,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
             mirror: r.get(mirror),
             summary: r.get(summary),
           };
-          return r.el('span', {}, [`${String(view.disabled)}|${String(view.label)}`]);
+          return `${String(view.disabled)}|${String(view.label)}`;
         };
       },
     });
@@ -308,6 +309,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
     const observed: unknown[] = [];
     const createdReads: unknown[] = [];
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-rejection-presence-and-snapshot-fallback',
       setup(def) {
         const props = def.props.define({
@@ -335,7 +337,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
         );
         return (r) => {
           view = { count: r.get(props.count), note: r.get(props.note) };
-          return r.el('span', {}, [String(r.get(mirror))]);
+          return String(r.get(mirror));
         };
       },
     });
@@ -378,6 +380,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
     const stateReads: unknown[] = [];
     const createdReads: unknown[] = [];
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-unrecoverable-no-default-boolean',
       setup(def) {
         const props = def.props.define({
@@ -404,7 +407,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
           'readFlag',
           def.action('read-flag', (run) => run.get(props.flag))
         );
-        return (r) => r.el('span', {}, [String(r.get(props.flag))]);
+        return (r) => String(r.get(props.flag));
       },
     });
 
@@ -431,6 +434,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
     expect(h.call('readFlag')).toEqual({ status: 'disposed' });
 
     const numProto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-unrecoverable-no-default-constrained-number',
       setup(def) {
         const props = def.props.define({
@@ -439,7 +443,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
         def.state.define('numMirror', {
           initialize: (read) => read.get(props.strictNum),
         });
-        return (r) => r.el('span', {}, [String(r.get(props.strictNum))]);
+        return (r) => String(r.get(props.strictNum));
       },
     });
     const numRejections: InputRejection[] = [];
@@ -463,6 +467,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
   it('keeps strict InputRejection on invalid values when a callback recovers them, never accepting raw invalid data', () => {
     let renderedSize: unknown;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-rejection-strict-value-not-accepted',
       setup(def) {
         const props = def.props.define({
@@ -470,7 +475,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
         });
         return (r) => {
           renderedSize = r.get(props.size);
-          return r.el('span');
+          return null;
         };
       },
     });
@@ -493,12 +498,13 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
 
   it('preserves strict InputRejection propagation at mount without a host rejection callback', () => {
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-strict-without-callback',
       setup(def) {
         const props = def.props.define({
           disabled: { type: 'boolean', default: false },
         });
-        return (r) => r.el('span', {}, [String(r.get(props.disabled))]);
+        return (r) => String(r.get(props.disabled));
       },
     });
 
@@ -528,12 +534,13 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
 
   it('does not swallow non-InputRejection decoding errors, callback failures, or later onCreated failures', () => {
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-non-input-rejection-errors',
       setup(def) {
         const props = def.props.define({
           disabled: { type: 'boolean', default: false },
         });
-        return (r) => r.el('span', {}, [String(r.get(props.disabled))]);
+        return (r) => String(r.get(props.disabled));
       },
     });
 
@@ -588,6 +595,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
     // a mount InputRejection was already delegated to onInputRejection.
     const initializerFailure = new Error('state initializer failed');
     const throwingInitProto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-later-created-phase-error',
       setup(def) {
         const props = def.props.define({
@@ -598,7 +606,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
             throw initializerFailure;
           },
         });
-        return (r) => r.el('span', {}, [String(r.get(props.disabled))]);
+        return (r) => String(r.get(props.disabled));
       },
     });
     const rejections: InputRejection[] = [];
@@ -620,13 +628,14 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
     // fallback preparation also propagates before any recovery callback fires.
     const resolvedFailure = new Error('resolved getter exploded');
     const twoFieldProto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-non-input-rejection-resolved-fallback',
       setup(def) {
         def.props.define({
           first: { type: 'boolean', default: false },
           second: { type: 'string', default: 'ok' },
         });
-        return (r) => r.el('span');
+        return (r) => null;
       },
     });
     const resolvedRejections: InputRejection[] = [];
@@ -666,6 +675,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
     let view: View | undefined;
     const createdCounts: unknown[] = [];
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-constrained-default-fallback',
       setup(def) {
         const props = def.props.define({
@@ -695,7 +705,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
             text: r.get(props.text),
             label: r.get(props.label),
           };
-          return r.el('span', {}, [String(r.get(countState))]);
+          return String(r.get(countState));
         };
       },
     });
@@ -739,6 +749,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
     };
     let view: View | undefined;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-optional-constrained-presence-fallback',
       setup(def) {
         const props = def.props.define({
@@ -754,7 +765,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
             keep: r.get(props.keep),
             nKind: r.get(nKind),
           };
-          return r.el('span');
+          return null;
         };
       },
     });
@@ -794,6 +805,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
   it('keeps fixed-instance optional mode aligned with creation raw presence across mount fallback and updates', () => {
     let view: unknown;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'mount-fixed-instance-optional-fallback',
       setup(def) {
         const props = def.props.define({
@@ -809,7 +821,7 @@ describe('0.4 authoring mount-time InputRejection boundary', () => {
         );
         return (r) => {
           view = r.get(props.val);
-          return r.el('span', {}, [`${r.get(props.val).kind}:${String(r.get(kindState))}`]);
+          return `${r.get(props.val).kind}:${String(r.get(kindState))}`;
         };
       },
     });
