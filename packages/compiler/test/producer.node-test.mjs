@@ -2261,7 +2261,7 @@ test('conditional view children lower to view-choice with target diagnostics', a
   validateComponent(conditionalText.component);
   assert.throws(
     () => emitGpui(conditionalText.component),
-    /conditional text children are not supported/
+    /conditional text children require exactly one text node in each branch/
   );
 });
 

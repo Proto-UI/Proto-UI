@@ -488,3 +488,45 @@ test('unsupported native Root Surface tags fail closed before native printers', 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('declared buttons carry overlay and Rule paint without becoming native editor roots', async () => {
+  const source = (tag) => `
+    import { definePrototype, tw } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'declared-overlay',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: '${tag}' },
+        layout: { kind: 'explicit', targets: {
+          react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block',
+          'web-components': 'inline-block', gpui: 'box', flutter: 'box'
+        } }
+      },
+      setup(def) {
+        const props = def.props.define({ open: { type: 'boolean', default: false } });
+        def.view.overlay({ open: props.open });
+        def.rule({ when: () => true, style: tw('opacity-50') });
+        return () => null;
+      }
+    });
+  `;
+  const button = await produce(source('button'));
+  const editor = await produce(source('input'));
+  try {
+    assert.equal(button.result.status, 'produced', JSON.stringify(button.result.diagnostics));
+    assert.equal(editor.result.status, 'produced', JSON.stringify(editor.result.diagnostics));
+    for (const [target, emit] of [
+      ['react', emitReact],
+      ['vue3', emitVue3],
+      ['vue2', emitVue2],
+      ['web-components', emitWebComponents],
+    ]) {
+      const output = emit(button.result.component);
+      typecheckNativeModule(output, target);
+      assert.match(output, /opacity-50/, target);
+      assert.throws(() => emit(editor.result.component), /overlay.*native.control/, target);
+    }
+  } finally {
+    await rm(button.root, { recursive: true, force: true });
+    await rm(editor.root, { recursive: true, force: true });
+  }
+});

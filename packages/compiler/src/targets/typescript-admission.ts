@@ -253,7 +253,9 @@ function capabilityBlocker(
           ...(overlay.role !== 'unsupported' ? (overlay.surfaceCompanions ?? []) : []),
         ]
       : rule.beside;
-    const other = beside && [...kinds].find((item) => item !== kind && !beside.includes(item));
+    const other =
+      beside &&
+      [...kinds].find((item) => item !== kind && item !== 'style-rule' && !beside.includes(item));
     if (other) return `${kind} with ${other} on one root`;
     if (!surface && !rule.composes && unit.ir.components.length && !composedChild)
       return `${kind} on a root that composes children`;

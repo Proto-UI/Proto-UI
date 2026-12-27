@@ -383,7 +383,10 @@ function lowerBody(ir, types, keys, component, root) {
   const children = [],
     content = [];
   function visit(node) {
-    if (node.kind === 'element') {
+    if (node.kind === 'empty') return;
+    if (node.kind === 'fragment') {
+      node.children.forEach(visit);
+    } else if (node.kind === 'element') {
       if (node.activate || node.disabled || node.tag === 'native-control')
         unsupported('element-specific input behavior');
       node.children.forEach(visit);
@@ -414,6 +417,12 @@ function lowerBody(ir, types, keys, component, root) {
   // Only immediate, zero-duration presence has a deterministic physical boundary here.
   let present;
   for (const cap of ir.capabilities) {
+    if (cap.kind === 'style-rule' && !cap.callback) {
+      // The logical oracle preserves owners and transactions, not physical paint.
+      // Still require pure inputs just as for template-local style reads.
+      for (const input of cap.inputs) pure(input.fn);
+      continue;
+    }
     if (
       cap.kind !== 'presence' ||
       present ||

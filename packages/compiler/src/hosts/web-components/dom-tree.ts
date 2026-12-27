@@ -698,10 +698,7 @@ export function lowerDomView(
       stmt(
         call(
           id(
-            imports.add(
-              '@proto.ui/module-feedback/web/host-display',
-              'installRootSurfaceLayoutRule'
-            )
+            imports.add('@proto.ui/compiler/support/root-surface', 'installRootSurfaceLayoutRule')
           ),
           [document]
         )

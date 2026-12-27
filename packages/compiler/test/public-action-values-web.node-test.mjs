@@ -387,11 +387,11 @@ const controlMount = {
 
 const controlClient = `import { NativeControlCounter } from 'generated:NativeControlCounter';
   window.prepareNativeControls = () => {
-    const instance = mount(), button = instance.host.querySelector('button');
-    window.nativeControl = { instance, button };
-    return { count: instance.handle.count, className: button.className, color: button.style.color, disabled: button.disabled };
+    const instance = mount(), surface = instance.host.querySelector('[data-pui-root-layout]'), button = instance.host.querySelector('button');
+    window.nativeControl = { instance, button, surface };
+    return { count: instance.handle.count, className: button.className, color: surface.style.color, disabled: button.disabled, separateTemplateControl: button.parentElement === surface };
   };
-  window.nativeControlState = () => ({ count: nativeControl.instance.handle.count, color: nativeControl.button.style.color, disabled: nativeControl.button.disabled });
+  window.nativeControlState = () => ({ count: nativeControl.instance.handle.count, color: nativeControl.surface.style.color, disabled: nativeControl.button.disabled });
 `;
 
 const scalarActivationMount = {
@@ -488,7 +488,7 @@ const lifecycleClient = `import { LifecycleCounter } from 'generated:LifecycleCo
 const taskMount = {
   vue2: `import Vue from 'vue';
     function mount(onFinished) { const vm = new NativeTaskCounter();vm.$on('finished', onFinished);vm.$mount();document.body.append(vm.$el);
-      return {host:vm.$el,start(){vm.$el.click();},dispose(){vm.$destroy();vm.$el.remove();}}; }`,
+      return {host:vm.$el,start(){vm.$el.querySelector('button').click();},dispose(){vm.$destroy();vm.$el.remove();}}; }`,
   react: `import { createElement } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
     function mount(onFinished) { const host = document.body.appendChild(document.createElement('main')), root = createRoot(host);
@@ -1286,7 +1286,13 @@ test('native public transactions preserve activation, disabled state, class toke
         assert.deepEqual(
           { before, activated, disabled: disabled.disabled, blocked: blocked.count, retired },
           {
-            before: { count: 0, className: 'native-control', color: 'blue', disabled: false },
+            before: {
+              count: 0,
+              className: 'native-control',
+              color: 'blue',
+              disabled: false,
+              separateTemplateControl: true,
+            },
             activated: { count: 1, color: 'green', disabled: false },
             disabled: true,
             blocked: 1,
@@ -1511,12 +1517,17 @@ test('a Context key cannot replace a public handle export', () => {
     );
 });
 
-test('a React view lifetime requires an element even when a provider wraps a slot', () => {
+test('a React view lifetime requires an explicit Root Surface even when a provider wraps a slot', () => {
   const ir = lifecycleCounter();
   ir.view = { kind: 'slot', source: ir.source };
   ir.keys = contextProvider().keys;
   ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
-  assert.throws(() => emitReact(ir), /does not lower this component/);
+  const { rootSurface, ...missingSurface } = ir;
+  assert.throws(
+    () => emitReact(missingSurface),
+    /Standalone components require explicit rootSurface/
+  );
+  assert.doesNotThrow(() => emitReact(ir));
 });
 
 test('native lifecycle actions run on mount and dispose', async (t) => {
@@ -1924,11 +1935,13 @@ test('public serial view tasks roll back cancellation and retire active and queu
           () => page.clock.runFor(20),
           async (color) => {
             await page.waitForFunction(
-              (value) => document.querySelector('button')?.style.color === value,
+              (value) => document.querySelector('[data-pui-root-layout]')?.style.color === value,
               color,
               { polling: 10, timeout: 2000 }
             );
-            return page.evaluate(() => document.querySelector('button').style.color);
+            return page.evaluate(
+              () => document.querySelector('[data-pui-root-layout]').style.color
+            );
           }
         );
         assert.deepEqual(errors, [], target);
@@ -2336,7 +2349,23 @@ test('golden Panel routes a lone press through the live helper guard until retir
   const snapshot = 'virtual/producer/Panel-5d2ddeaa/ir.json.golden';
   const text = readBaseline().get(snapshot);
   assert.notEqual(text, undefined, snapshot);
-  const ir = JSON.parse(text);
+  const ir = {
+    ...JSON.parse(text),
+    rootSurface: {
+      resolution: { kind: 'materialized' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue2: 'block',
+          vue3: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
+  };
   assert.equal(ir.version, 6);
   const locked = ir.props.find((prop) => prop.name === 'locked').id;
   const create = lowerReference(ir),
@@ -2418,8 +2447,8 @@ const compositeClient = `import { CompositeProbe } from 'generated:CompositeProb
   window.mountComposite = (initial, changed) => {
     const host = document.body.appendChild(document.createElement('main'));
     return { ...mount(host, initial, changed), view() {
-      const span = host.querySelector('span');
-      return [span.textContent, span.style.color];
+      const surface = host.querySelector('[data-pui-root-layout]');
+      return [surface.textContent, surface.style.color];
     } };
   };`;
 

@@ -147,10 +147,8 @@ export function webComponentsBlocker(unit: LoweredUnit): string | undefined {
   const { ir } = unit;
   for (const body of [ir, ...ir.components]) {
     if (ownsPublicInstance(unit, body)) {
-      // Only the root's slot is mounted through the element owner. A nested slot binds its
-      // element's children between markers.
-      if (body.view.kind === 'slot' && body !== ir)
-        return `a composed child that owns its slot root (${body.name})`;
+      // Every standalone child has its own explicit surface. Its template slot
+      // binds caller children within that owner, not an inferred slot-root owner.
       continue;
     }
     const inputs = new Set([

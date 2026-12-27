@@ -70,6 +70,7 @@
     "./support/actions": "./src/support/actions.ts",
     "./support/context": "./src/support/context.ts",
     "./support/elements": "./src/support/elements.ts",
+    "./support/root-surface": "./src/support/root-surface.ts",
     "./support/anatomy": "./src/support/anatomy.ts",
     "./support/focus-entry": "./src/support/focus-entry.ts",
     "./support/focus-roving": "./src/support/focus-roving.ts",

@@ -226,7 +226,7 @@ export function elementVNodeExpr(
       plain.push(legacy ? property('on', object([property('click', raw)])) : property(key, raw));
     } else if (key === 'data-pui-root-layout' && legacy) {
       const install = id(
-        state.imports.add('@proto.ui/module-feedback/web/host-display', 'rootSurfaceLayoutRef')
+        state.imports.add('@proto.ui/compiler/support/root-surface', 'rootSurfaceLayoutRef')
       );
       plain.push(
         property(

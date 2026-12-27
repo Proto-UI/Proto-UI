@@ -211,7 +211,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     if (!host.rootSurfaceHost) {
       const ref = attributes.findIndex(([key]) => key === 'ref');
       const bindLayout = id(
-        ctx.imports.add('@proto.ui/module-feedback/web/host-display', 'rootSurfaceLayoutRef')
+        ctx.imports.add('@proto.ui/compiler/support/root-surface', 'rootSurfaceLayoutRef')
       );
       const value = call(bindLayout, ref < 0 ? [] : [attributes[ref]![1]]);
       if (ref < 0) attributes.push(['ref', value]);

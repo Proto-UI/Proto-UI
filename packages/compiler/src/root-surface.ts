@@ -225,9 +225,11 @@ export function rootSurfaceCarrierKind(root: ResolvedRootSurfaceIR): RootSurface
   // A host resolution is an embodied host carrier, not a template slot.
   // Keep capability admission independent of the authored template's outer node.
   if (root.resolution.kind === 'host') return 'element';
+  // A declared button remains a drawable element surface; unlike an editor,
+  // its tag alone does not install a host-owned native control capability.
   if (
     root.resolution.kind === 'declared' &&
-    new Set(['button', 'input', 'textarea', 'select', 'option']).has(root.resolution.tag)
+    new Set(['input', 'textarea', 'select', 'option']).has(root.resolution.tag)
   )
     return 'native-control';
   return 'element';

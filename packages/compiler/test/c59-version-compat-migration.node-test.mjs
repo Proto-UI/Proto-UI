@@ -23,6 +23,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
+import * as coreRuntime from '@proto.ui/core';
 import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { COMPILER_STATUS } from '../src/index.ts';
@@ -418,11 +419,18 @@ async function loadMigrationRuntimeBundle(projectDir) {
     write: false,
     format: 'cjs',
     platform: 'node',
-    external: ['react', 'react-dom', '@proto.ui/core/authoring', '@proto.ui/core/internal'],
+    external: [
+      'react',
+      'react-dom',
+      '@proto.ui/core',
+      '@proto.ui/core/authoring',
+      '@proto.ui/core/internal',
+    ],
   });
   const mod = { exports: {} };
   const deps = {
     react: React,
+    '@proto.ui/core': coreRuntime,
     '@proto.ui/core/authoring': coreAuthoring,
     '@proto.ui/core/internal': coreInternal,
   };
@@ -1750,11 +1758,19 @@ async function c59ExtBundleRuntime(projectDir, bootstrapName, extraExternal = []
     write: false,
     format: 'cjs',
     platform: 'node',
-    external: ['react', 'react-dom', ...extraExternal],
+    external: [
+      'react',
+      'react-dom',
+      '@proto.ui/core',
+      '@proto.ui/core/authoring',
+      '@proto.ui/core/internal',
+      ...extraExternal,
+    ],
   });
   const mod = { exports: {} };
   const deps = {
     react: require('react'),
+    '@proto.ui/core': coreRuntime,
     '@proto.ui/core/authoring': coreAuthoring,
     '@proto.ui/core/internal': coreInternal,
   };

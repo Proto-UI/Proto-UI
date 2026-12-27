@@ -119,6 +119,12 @@ export function emitDataDecls(ctx) {
 
 export function emitView(node, bindings) {
   switch (node.kind) {
+    case 'empty':
+      return '""';
+    case 'fragment':
+      return `[${node.children.map((child) => emitView(child, bindings)).join(', ')}].join("")`;
+    case 'view-choice':
+      return `(${bindings.read(node.selector)} ? [${node.whenTrue.map((child) => emitView(child, bindings)).join(', ')}] : [${node.whenFalse.map((child) => emitView(child, bindings)).join(', ')}]).join("")`;
     case 'text':
       return bindings.renderText(bindings.read(node.value));
     case 'slot':
