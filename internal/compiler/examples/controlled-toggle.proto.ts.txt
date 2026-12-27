@@ -49,6 +49,6 @@ export default definePrototype({
     def.event.on('press.commit', activate);
 
     def.rule({ when: () => true, style: tw('authoring-toggle') });
-    return (renderer) => renderer.get(active) ? 'On' : 'Off';
+    return (renderer) => [renderer.get(active) ? 'On' : 'Off'];
   },
 });
