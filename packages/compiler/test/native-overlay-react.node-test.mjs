@@ -188,12 +188,20 @@ test('overlay composes with positioning and rejects an unsupported companion', (
   assert.doesNotMatch(generated, /\$bindInputs/);
   typecheckNativeModule(generated, 'react');
 
-  const unsupported = overlayProgram({ extra: 'def.view.geometry({ revision: 1 });' });
-  assert.equal(
-    localModuleBlocker(analyzeComponent(unsupported, 'react')),
-    'overlay with geometry on one root'
-  );
-  assert.throws(() => emitReact(unsupported), /does not lower this component/);
+  const unsupported = overlayProgram({
+    extra: 'def.view.positioning({ x: 1, y: 2 }); def.view.geometry({ revision: 1 });',
+  });
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue2', emitVue2],
+    ['vue3', emitVue3],
+  ]) {
+    assert.equal(
+      localModuleBlocker(analyzeComponent(unsupported, target)),
+      'overlay with geometry on one root'
+    );
+    assert.throws(() => emit(unsupported), /does not lower this component/);
+  }
 
   const ir = overlayProgram();
   for (const [target, emit] of [
@@ -253,7 +261,7 @@ test('a composed React overlay surface lowers Panel natively with shared geometr
   assert.match(generated, /observeNativeAction\(dismiss\(\$sample\)\)/);
   assert.match(generated, /observeNativeAction\(measure\(\$sample\)\)/);
   assert.match(generated, /\$overlay\.project\(\);/);
-  assert.match(generated, /\$geometry\.commitRender\(\$rendered\);/);
+  assert.match(generated, /\$geometry\.commitRender\(\$rendered, \$publishView\);/);
   typecheckNativeModule(generated, 'react');
 
   const dialog = authoredSource(

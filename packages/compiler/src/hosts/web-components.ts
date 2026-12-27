@@ -1,5 +1,6 @@
 /** Custom-element binding for an already compiled local TypeScript module. */
 import type { LocalHost, LocalHostContext } from '../emit/typescript-local.ts';
+import { call } from '../emit/typescript-ast.ts';
 import { tsVariable as variable } from '../emit/typescript-flow.ts';
 import { priv } from './web-components/ast.ts';
 import { eventDeclarations, webComponentsDeclarations } from './web-components/surface.ts';
@@ -71,6 +72,7 @@ export function webComponentsLocalBinding(context: LocalHostContext): LocalHost 
     contextKey: (key, value, imported) => bindContextKey(state, key, value, imported),
     contextRead: (key, type, debugName, origin, optional) =>
       bindContextRead(state, key, type, debugName, origin, optional),
+    contextInputs: () => call(state.ownerReader!),
     contextProvide: (key, _rendered, read, meta) => bindContextProvide(state, key, read, meta),
     styleProjection: (type, origin) => bindStyleProjection(state, type, origin),
     slot: (attributes) => bindSlot(state, attributes),

@@ -301,15 +301,19 @@ export function createPublicOwner(state: WcHostState): LocalHost['publicOwner'] 
       ];
     },
     initialize(_inputs, reader) {
+      const published = ts.isIdentifier(reader) ? reader : id(state.names.take('$publishedInputs'));
+      state.ownerReader = published;
       state.ownerStatement = variable(
         state.owner,
         f.createNewExpression(
           id(state.imports.add('@proto.ui/compiler/support/actions', 'LiveInputs')),
           undefined,
-          [reader]
+          [published]
         )
       );
-      return [state.ownerStatement];
+      return published === reader
+        ? [state.ownerStatement]
+        : [variable(published.text, reader), state.ownerStatement];
     },
   };
 }
