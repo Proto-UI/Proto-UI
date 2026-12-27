@@ -77,6 +77,16 @@ export async function planCompiledHosts(
     isCompiled,
     // A recipe with only plain boxes and text needs no framework Adapter either.
     compiledOnly: ids.every(isCompiled),
+    /** Start compiled host chunk downloads without binding so they overlap runtime loading. */
+    preloadModules(track?: (request: Promise<unknown>) => Promise<unknown>) {
+      return Promise.all(
+        ids.map((id) => {
+          if (!isCompiled(id)) return undefined;
+          const request = registry.get(id)!.load();
+          return track ? track(request) : request;
+        })
+      );
+    },
     async load(runtime: object, dom?: object) {
       const result = new Map<string, CompiledHost>();
       let cache = caches.get(runtime);

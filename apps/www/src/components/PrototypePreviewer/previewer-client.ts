@@ -27,6 +27,7 @@ import {
 import { describeLazyChunkFailure, isLazyChunkFailure } from './lazy-chunk-recovery';
 import { PREVIEW_ERROR_MARKER, PREVIEW_RECOVERY_ATTRIBUTE } from './preview-error-surface';
 import { deferUntilDocsHeaderPrepared } from '../docs-header-preparation';
+import { createPreviewProgress } from './preview-progress';
 
 export { preloadPreviewer } from './preview-sources';
 export { demoModuleCount, warmDemoModules } from './demo-modules';
@@ -59,6 +60,14 @@ export function initPreviewer(options: PreviewerOptions) {
   root.dataset.inited = '1';
 
   const host = root.querySelector('.host') as HTMLElement;
+  const progressContainer = host.parentElement instanceof HTMLElement ? host.parentElement : host;
+  const progress = createPreviewProgress(progressContainer);
+  const pathLanguage = root.ownerDocument.defaultView?.location.pathname ?? '';
+  const progressLanguage =
+    pathLanguage.startsWith('/zh-cn/') ||
+    (root.ownerDocument.documentElement.lang || '').toLowerCase().startsWith('zh')
+      ? 'zh'
+      : 'en';
   // The renderer owns host children, including clearing them before asynchronous
   // preparation. Keep the initial status in its application shell until publish.
   const startupStatus = host.querySelector<HTMLElement>('.proto-previewer__skeleton');
@@ -330,6 +339,21 @@ export function initPreviewer(options: PreviewerOptions) {
     let committed = false;
     requestedRuntime = runtime;
     const myVersion = ++version;
+    const initialFamily = runtimePreviewFamily(root);
+    const initialTheme =
+      initialFamily === 'shadcn' ||
+      initialFamily === 'brutalist' ||
+      initialFamily === 'duostrap' ||
+      initialFamily === 'liquid-glass'
+        ? resolveProjectionThemeSurfaceStyle(initialFamily, root)
+        : undefined;
+    progress.begin({
+      generation: myVersion,
+      family: initialFamily,
+      language: progressLanguage,
+      runtime,
+      theme: initialTheme,
+    });
     // Invalidate a runtime that is still awaiting its loader before this
     // switch reaches the next runtime's mount() call.
     releaseHostMount(host);
@@ -370,8 +394,14 @@ export function initPreviewer(options: PreviewerOptions) {
         resolveProjectionThemeSurfaceStyle(family, root),
         runtime
       );
-      const { ids } = await previewSources(surface.demo.root, runtime);
+      const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime);
       if (destroyed || myVersion !== version) return;
+      // Prototype module downloads stay in the load stage. Adaptation and render
+      // are reported from renderDemo's real adapter and mount boundaries.
+      const stagePlan = compiledOnly
+        ? (['load', 'render'] as const)
+        : (['load', 'adapt', 'render'] as const);
+      progress.update(myVersion, { plan: stagePlan, stage: 'load' });
       if (!demoId && prototypeId && ids.has(prototypeId)) {
         await ensurePrototypeLoaded();
         if (destroyed || myVersion !== version) return;
@@ -379,11 +409,20 @@ export function initPreviewer(options: PreviewerOptions) {
       }
       if (ids.size) await loadPrototypes(Array.from(ids));
       if (destroyed || myVersion !== version) return;
+      const stageRank = { load: 0, adapt: 1, render: 2 } as const;
+      let maxStageRank = 0;
       const result = await renderDemo({
         runtime,
         demo: surface.demo,
         host,
         isCurrent: () => !destroyed && myVersion === version,
+        onProgress: (update) => {
+          const rank = stageRank[update.stage];
+          // Material-scene re-entry can restart renderDemo; keep stages forward-only.
+          if (rank < maxStageRank) return;
+          maxStageRank = rank;
+          progress.update(myVersion, { plan: stagePlan, stage: update.stage });
+        },
       });
       const themeWatch: {
         stop?: () => void;
@@ -473,8 +512,10 @@ export function initPreviewer(options: PreviewerOptions) {
       // 旧的重试逻辑已被更可靠的动态加载机制取代
 
       // 显示错误信息
+      progress.done(myVersion);
       reportSwitchError(err);
     } finally {
+      progress.done(myVersion);
       if (myVersion === version && !destroyed) {
         requestedRuntime = null;
         setPreviewerSelectDisabled(false);
@@ -572,6 +613,7 @@ export function initPreviewer(options: PreviewerOptions) {
       if (destroyPromise) return destroyPromise;
       destroyed = true;
       version++;
+      progress.dispose();
       pendingAdapterSwitch = null;
       deferredAdapterSwitch.cancel();
       activeFocusLease?.cancel();

@@ -259,10 +259,45 @@ export async function renderDemoWc(
   const { host, demo } = opt;
   const material = !!findPreviewMaterialProvider(host);
   const { ids, deferred } = planPreviewWc(demo.root, material);
-  const [adapter] = await Promise.all([
+  // Compiled WC chunks stay in the load stage; WC adapter preparation is the
+  // adapt stage and element creation reports the render stage.
+  const hasAdaptStage = ids.size > 0;
+  const stagePlan = hasAdaptStage
+    ? (['load', 'adapt', 'render'] as const)
+    : (['load', 'render'] as const);
+  let pendingCompiledModules = 0;
+  let mountStarted = false;
+  let lastStage: string | undefined;
+  const syncStage = () => {
+    const stage = mountStarted
+      ? 'render'
+      : pendingCompiledModules === 0 && hasAdaptStage
+        ? 'adapt'
+        : 'load';
+    if (stage === lastStage) return;
+    lastStage = stage;
+    opt.onProgress?.({ plan: stagePlan, stage });
+  };
+  const trackCompiledWc = (id: string) => {
+    pendingCompiledModules++;
+    return prepareCompiledPreviewWc(id).then(
+      (value) => {
+        pendingCompiledModules--;
+        syncStage();
+        return value;
+      },
+      (error) => {
+        pendingCompiledModules--;
+        throw error;
+      }
+    );
+  };
+  const loading = Promise.all([
     ids.size ? import('../wc-adapter') : undefined,
-    ...Array.from(deferred, prepareCompiledPreviewWc),
+    ...Array.from(deferred, trackCompiledWc),
   ] as const);
+  syncStage();
+  const [adapter] = await loading;
   if (!ownsLease(opt, lease)) return abandonLease(lease);
   if (material !== !!findPreviewMaterialProvider(host)) {
     // Losing an inherited provider can require an automatic scene. Hand the
@@ -317,6 +352,8 @@ export async function renderDemoWc(
   )
     return EMPTY_DEMO_RENDER;
 
+  mountStarted = true;
+  syncStage();
   renderDemoNodeWc(
     adapter,
     demo.root,
