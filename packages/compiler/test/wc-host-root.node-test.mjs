@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { createProtoProgram } from '../src/frontend.ts';
 import { analyzeComponent } from '../src/middle.ts';
+import { rootSurfaceIsComponentElement } from '../src/root-surface.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 
@@ -99,7 +100,11 @@ before(async () => {
     const result = produceComponentIR(program, { fileName, exportName, publicName: 'Part' });
     assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
     const { component } = result;
-    facts[name] = analyzeComponent(component, 'web-components').bodies.get(component.id).hostRoot;
+    const unit = analyzeComponent(component, 'web-components');
+    facts[name] = rootSurfaceIsComponentElement(
+      unit.bodies.get(component.id).resolvedRootSurface,
+      unit.description
+    );
     compiled[name] = emitWebComponents(component);
   }
   const names = Object.keys(parts);

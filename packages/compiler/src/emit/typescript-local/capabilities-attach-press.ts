@@ -1,3 +1,4 @@
+import { rootSurfaceIsComponentElement } from '../../root-surface.ts';
 import { capabilityOf } from '../../ir.ts';
 import { call, factory as f, identifier as id, member, property } from '../typescript-ast.ts';
 import { tsBlock as block, tsVariable as variable } from '../typescript-flow.ts';
@@ -125,7 +126,10 @@ function buildPressProperties(ctx: LowerBodyContext): ts.PropertyAssignment[] {
           return predicates.map((pred) => invokeBehavior(ctx, pred.binding.id, args(pred), entry));
         },
         // The component's own events are dispatched on a root that is its element.
-        info.hostRoot && !group[0]!.scope && !group[0]!.event.startsWith('press.')
+        ctx.unit.description.componentElement?.events === 'native-and-public' &&
+          rootSurfaceIsComponentElement(info.resolvedRootSurface, ctx.unit.description) &&
+          !group[0]!.scope &&
+          !group[0]!.event.startsWith('press.')
           ? (event) => call(elements('isDomEvent'), [event])
           : undefined
       );

@@ -710,8 +710,8 @@ export function lowerDomView(
   if (windowTracks.has(view)) createWindow(view, root);
   else if (rootView.hasTemplate) create(view, root);
   if (writesHost) {
-    // The element is its own root. It keeps the caller's classes, attributes and styles,
-    // so everything the view sets there goes through a record that can withdraw it.
+    // Reversible writes only: explicit host resolution placed these attributes on
+    // the component element. Inner carriers never populate this boundary record.
     const write = (methodName: string, args: readonly ts.Expression[] = []) =>
       stmt(call(member(hostRoot, methodName), args));
     for (const [key, value] of hostWrites)

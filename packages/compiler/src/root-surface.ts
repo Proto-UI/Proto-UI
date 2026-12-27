@@ -7,6 +7,7 @@ import {
   type RootSurfaceResolution,
   type RootSurfaceTarget,
 } from '@proto.ui/core/internal';
+import { TARGET_DESCRIPTIONS, type TargetDescription } from './target-description.ts';
 import type { CapabilityKind } from './capabilities.ts';
 import type {
   CapabilityUse,
@@ -197,7 +198,8 @@ export function resolveRootSurface(
     return `Root Surface for ${target} has no explicit layout mapping for its contract.`;
 
   const resolution: RootSurfaceResolution = contract.resolution;
-  const separateShell = target === 'web-components' && resolution.kind !== 'host';
+  const boundary = TARGET_DESCRIPTIONS[target].componentElement;
+  const separateShell = boundary?.innerSurface === 'light-dom' && resolution.kind !== 'host';
   return {
     owner: 'root-surface',
     resolution,
@@ -206,6 +208,14 @@ export function resolveRootSurface(
     shell: separateShell ? 'separate' : 'same',
     splitSurface: separateShell,
   };
+}
+
+/** Only an explicit host resolution can embody the target's own component element. */
+export function rootSurfaceIsComponentElement(
+  root: ResolvedRootSurfaceIR,
+  target: TargetDescription
+): boolean {
+  return target.componentElement?.kind === 'custom-element' && root.resolution.kind === 'host';
 }
 
 export type RootSurfaceCarrierKind = 'element' | 'native-control';

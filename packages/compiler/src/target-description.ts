@@ -36,7 +36,10 @@ export type TargetCapabilities = {
     | (Implementation &
         CapabilitySlice<K> &
         Pick<CapabilityTargetBinding, 'reservedProps' | 'needsSyncRecord' | 'roots'> &
-        (K extends NativeControlKind ? Partial<DomControlRealization> : unknown));
+        (K extends NativeControlKind ? Partial<DomControlRealization> : unknown) &
+        (K extends 'overlay'
+          ? { readonly surfaceCompanions?: readonly CapabilityKind[] }
+          : unknown));
 };
 
 const native = { role: 'native' } as const;
@@ -383,6 +386,8 @@ export type CapabilityImplementation = Implementation &
   CapabilityTargetBinding &
   Partial<DomControlRealization> & {
     readonly reservedProps?: readonly ReservedHostProp[];
+    /** Root capabilities that this overlay realization can retain on its resolved surface. */
+    readonly surfaceCompanions?: readonly CapabilityKind[];
   };
 type Realizations = Readonly<Record<CapabilityKind, CapabilityImplementation | Missing>>;
 
@@ -404,8 +409,12 @@ export interface TargetDescription {
   readonly ownership: LanguageFacts['ownership'];
   /** Root input routing when a view composes another logical component. */
   readonly composedRootInput: 'verified-trigger' | 'declared-trigger' | 'isolated-press' | 'native';
-  /** The target can resolve an explicit host Root Surface to its own component element. */
-  readonly hostRoot?: true;
+  /** Physical component boundary supplied by the target, independent of Root resolution. */
+  readonly componentElement?: {
+    readonly kind: 'custom-element';
+    readonly innerSurface: 'light-dom';
+    readonly events: 'native-and-public';
+  };
   /** Host-level props accepted on every element-rooted component and merged into its root. */
   readonly rootProps?: readonly RootHostProp[];
   readonly realizations: Realizations;
@@ -455,22 +464,31 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   'web-components': describe({
     name: 'web-components',
     composedRootInput: 'isolated-press',
-    hostRoot: true,
+    componentElement: {
+      kind: 'custom-element',
+      innerSurface: 'light-dom',
+      events: 'native-and-public',
+    },
     realizations: {
       ...webWithRenderer,
+      overlay: {
+        ...webWithRenderer.overlay,
+        // These bindings attach to the resolved carrier, including an inner one.
+        surfaceCompanions: ['accessible', 'preferences', 'style-rule', 'material', 'material-rule'],
+      },
       focus: {
         ...webWithRenderer.focus,
-        roots: ['element', 'native-control', 'slot'],
+        roots: ['element', 'native-control'],
       },
       trigger: {
         ...webWithRenderer.trigger,
-        roots: ['element', 'native-control', 'slot'],
+        roots: ['element', 'native-control'],
       },
-      // The custom element itself receives what a slot root declares.
-      accessible: { ...webWithRenderer.accessible, roots: ['element', 'native-control', 'slot'] },
+      // Template slots are children; capability admission uses the resolved carrier.
+      accessible: { ...webWithRenderer.accessible, roots: ['element', 'native-control'] },
       'style-rule': {
         ...webWithRenderer['style-rule'],
-        roots: ['element', 'native-control', 'svg', 'slot'],
+        roots: ['element', 'native-control'],
       },
     },
     language: 'typescript',

@@ -180,17 +180,6 @@ const SURFACE_ROOT: readonly CapabilityKind[] = [
   'motion',
 ];
 
-// The custom element remains the owner of a portalled subtree. Its rendered surface
-// carries accessibility, preference-driven styles and material across the move.
-const ELEMENT_SURFACE_ROOT: readonly CapabilityKind[] = [
-  ...SURFACE_ROOT,
-  'accessible',
-  'preferences',
-  'style-rule',
-  'material',
-  'material-rule',
-];
-
 const SCROLL_SAMPLE_FIELDS = [
   ['generation', 'number'],
   ['revision', 'number'],
@@ -257,10 +246,12 @@ function capabilityBlocker(
       nativeControl
     )
       return `${kind} on a native control`;
+    const overlay = unit.description.realizations.overlay;
     const beside = surface
-      ? unit.description.hostRoot
-        ? ELEMENT_SURFACE_ROOT
-        : SURFACE_ROOT
+      ? [
+          ...SURFACE_ROOT,
+          ...(overlay.role !== 'unsupported' ? (overlay.surfaceCompanions ?? []) : []),
+        ]
       : rule.beside;
     const other = beside && [...kinds].find((item) => item !== kind && !beside.includes(item));
     if (other) return `${kind} with ${other} on one root`;

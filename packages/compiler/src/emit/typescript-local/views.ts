@@ -1,5 +1,6 @@
 /** View tree lowering, context/anatomy wrapping, render setup, and final component module assembly. */
 import ts from 'typescript';
+import { rootSurfaceIsComponentElement } from '../../root-surface.ts';
 import { trivialPureValue, type ViewNode } from '../../ir.ts';
 import {
   call,
@@ -90,8 +91,10 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
   } = ctx;
 
   // Root attributes belong exclusively to the resolved carrier, never to a template node.
-  const explicitWebHost =
-    unit.target === 'web-components' && info.resolvedRootSurface.resolution.kind === 'host';
+  const componentElementSurface = rootSurfaceIsComponentElement(
+    info.resolvedRootSurface,
+    unit.description
+  );
 
   const rootSurfaceAttributes = (): [string, ts.Expression][] => {
     const attributes: [string, ts.Expression][] = [];
@@ -410,7 +413,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
 
   const templateChildren = view(ir.view);
   const resolved = info.resolvedRootSurface;
-  if (explicitWebHost) {
+  if (componentElementSurface) {
     const attributes = rootSurfaceAttributes();
     addRootLayout(attributes, resolved.layout);
     host.rootSurfaceHost!(attributes, presenceGate ?? overlayOpen?.());

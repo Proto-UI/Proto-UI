@@ -260,8 +260,6 @@ export interface BodyAnalysis {
   /** The accessible relations to parts that hold. As on the Web, one that replaces drops every
    * other one with its key, and the last of those wins. */
   partRelations: readonly PartRelation[];
-  /** The target's own component element is this root, so the view draws no element for it. */
-  hostRoot: boolean;
   /** Target-independent compiled style-rule plan for the root view, when present. */
   styleRulePlan?: StyleRulePlan;
   /** One explicit target-resolved embodied Root Surface. */
@@ -778,7 +776,6 @@ function selectBody(
     partActions: planPartActions(behaviors, observers),
     controlLabel: controlLabelFact(body),
     partRelations: partRelations(body),
-    hostRoot: description.hostRoot === true && resolvedRootSurface.resolution.kind === 'host',
     ...(styleRulePlan ? { styleRulePlan } : {}),
     inlinedPureBehaviors,
     resolvedRootSurface,
