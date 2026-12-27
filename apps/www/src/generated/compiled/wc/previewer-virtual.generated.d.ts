@@ -2,6 +2,8 @@
 declare module 'virtual:proto-ui/wc/base-alert-dialog-action' { export const BaseAlertDialogAction: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-alert-dialog-cancel' { export const BaseAlertDialogCancel: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-autocomplete-empty' { export const BaseAutocompleteEmpty: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/base-autocomplete-label' { export const BaseAutocompleteLabel: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/base-autocomplete-separator' { export const BaseAutocompleteSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-autocomplete-trigger' { export const BaseAutocompleteTrigger: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-calendar-caption' { export const BaseCalendarCaption: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-calendar-weekdays' { export const BaseCalendarWeekdays: CustomElementConstructor; }
@@ -12,6 +14,8 @@ declare module 'virtual:proto-ui/wc/base-combobox-label' { export const BaseComb
 declare module 'virtual:proto-ui/wc/base-combobox-separator' { export const BaseComboboxSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-combobox-trigger' { export const BaseComboboxTrigger: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-command-empty' { export const BaseCommandEmpty: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/base-command-label' { export const BaseCommandLabel: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/base-command-separator' { export const BaseCommandSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-dialog-close' { export const BaseDialogClose: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-field-error' { export const BaseFieldError: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-field-validity' { export const BaseFieldValidity: CustomElementConstructor; }
@@ -69,6 +73,8 @@ declare module 'virtual:proto-ui/wc/base-toolbar-separator' { export const BaseT
 declare module 'virtual:proto-ui/wc/brutalist-alert-dialog-action' { export const BrutalistAlertDialogAction: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/brutalist-alert-dialog-cancel' { export const BrutalistAlertDialogCancel: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/brutalist-autocomplete-empty' { export const BrutalistAutocompleteEmpty: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/brutalist-autocomplete-label' { export const BrutalistAutocompleteLabel: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/brutalist-autocomplete-separator' { export const BrutalistAutocompleteSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/brutalist-autocomplete-trigger' { export const BrutalistAutocompleteTrigger: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/brutalist-calendar-caption' { export const BrutalistCalendarCaption: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/brutalist-calendar-weekdays' { export const BrutalistCalendarWeekdays: CustomElementConstructor; }
@@ -79,6 +85,8 @@ declare module 'virtual:proto-ui/wc/brutalist-combobox-label' { export const Bru
 declare module 'virtual:proto-ui/wc/brutalist-combobox-separator' { export const BrutalistComboboxSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/brutalist-combobox-trigger' { export const BrutalistComboboxTrigger: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/brutalist-command-empty' { export const BrutalistCommandEmpty: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/brutalist-command-label' { export const BrutalistCommandLabel: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/brutalist-command-separator' { export const BrutalistCommandSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/brutalist-dialog-close' { export const BrutalistDialogClose: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/brutalist-field-error' { export const BrutalistFieldError: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/brutalist-field-validity' { export const BrutalistFieldValidity: CustomElementConstructor; }
@@ -136,6 +144,8 @@ declare module 'virtual:proto-ui/wc/brutalist-toolbar-separator' { export const 
 declare module 'virtual:proto-ui/wc/duostrap-alert-dialog-action' { export const DuostrapAlertDialogAction: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/duostrap-alert-dialog-cancel' { export const DuostrapAlertDialogCancel: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/duostrap-autocomplete-empty' { export const DuostrapAutocompleteEmpty: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/duostrap-autocomplete-label' { export const DuostrapAutocompleteLabel: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/duostrap-autocomplete-separator' { export const DuostrapAutocompleteSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/duostrap-autocomplete-trigger' { export const DuostrapAutocompleteTrigger: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/duostrap-calendar-caption' { export const DuostrapCalendarCaption: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/duostrap-calendar-weekdays' { export const DuostrapCalendarWeekdays: CustomElementConstructor; }
@@ -146,6 +156,8 @@ declare module 'virtual:proto-ui/wc/duostrap-combobox-label' { export const Duos
 declare module 'virtual:proto-ui/wc/duostrap-combobox-separator' { export const DuostrapComboboxSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/duostrap-combobox-trigger' { export const DuostrapComboboxTrigger: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/duostrap-command-empty' { export const DuostrapCommandEmpty: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/duostrap-command-label' { export const DuostrapCommandLabel: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/duostrap-command-separator' { export const DuostrapCommandSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/duostrap-dialog-close' { export const DuostrapDialogClose: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/duostrap-field-error' { export const DuostrapFieldError: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/duostrap-field-validity' { export const DuostrapFieldValidity: CustomElementConstructor; }
@@ -203,6 +215,8 @@ declare module 'virtual:proto-ui/wc/duostrap-toolbar-separator' { export const D
 declare module 'virtual:proto-ui/wc/liquid-glass-alert-dialog-action' { export const LiquidGlassAlertDialogAction: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-alert-dialog-cancel' { export const LiquidGlassAlertDialogCancel: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-autocomplete-empty' { export const LiquidGlassAutocompleteEmpty: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/liquid-glass-autocomplete-label' { export const LiquidGlassAutocompleteLabel: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/liquid-glass-autocomplete-separator' { export const LiquidGlassAutocompleteSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-autocomplete-trigger' { export const LiquidGlassAutocompleteTrigger: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-calendar-caption' { export const LiquidGlassCalendarCaption: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-calendar-weekdays' { export const LiquidGlassCalendarWeekdays: CustomElementConstructor; }
@@ -213,6 +227,8 @@ declare module 'virtual:proto-ui/wc/liquid-glass-combobox-label' { export const 
 declare module 'virtual:proto-ui/wc/liquid-glass-combobox-separator' { export const LiquidGlassComboboxSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-combobox-trigger' { export const LiquidGlassComboboxTrigger: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-command-empty' { export const LiquidGlassCommandEmpty: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/liquid-glass-command-label' { export const LiquidGlassCommandLabel: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/liquid-glass-command-separator' { export const LiquidGlassCommandSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-dialog-close' { export const LiquidGlassDialogClose: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-field-error' { export const LiquidGlassFieldError: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-field-validity' { export const LiquidGlassFieldValidity: CustomElementConstructor; }
@@ -270,6 +286,8 @@ declare module 'virtual:proto-ui/wc/liquid-glass-toolbar-separator' { export con
 declare module 'virtual:proto-ui/wc/shadcn-alert-dialog-action' { export const ShadcnAlertDialogAction: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-alert-dialog-cancel' { export const ShadcnAlertDialogCancel: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-autocomplete-empty' { export const ShadcnAutocompleteEmpty: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/shadcn-autocomplete-label' { export const ShadcnAutocompleteLabel: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/shadcn-autocomplete-separator' { export const ShadcnAutocompleteSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-autocomplete-trigger' { export const ShadcnAutocompleteTrigger: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-calendar-caption' { export const ShadcnCalendarCaption: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-calendar-weekdays' { export const ShadcnCalendarWeekdays: CustomElementConstructor; }
@@ -280,6 +298,8 @@ declare module 'virtual:proto-ui/wc/shadcn-combobox-label' { export const Shadcn
 declare module 'virtual:proto-ui/wc/shadcn-combobox-separator' { export const ShadcnComboboxSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-combobox-trigger' { export const ShadcnComboboxTrigger: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-command-empty' { export const ShadcnCommandEmpty: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/shadcn-command-label' { export const ShadcnCommandLabel: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/shadcn-command-separator' { export const ShadcnCommandSeparator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-dialog-close' { export const ShadcnDialogClose: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-field-error' { export const ShadcnFieldError: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-field-validity' { export const ShadcnFieldValidity: CustomElementConstructor; }
