@@ -3,10 +3,14 @@ import toastTitleProto, { asToastTitle as asToastTitleProto } from './title.prot
 import toastDescriptionProto, {
   asToastDescription as asToastDescriptionProto,
 } from './description.proto';
+import toastActionProto, { asToastAction as asToastActionProto } from './action.proto';
 import toastCloseProto, { asToastClose as asToastCloseProto } from './close.proto';
 import type {
+  ToastActionAsHookContract,
   ToastCloseAsHookContract,
+  ToastActionExposes,
   ToastCloseExposes,
+  ToastActionProps,
   ToastCloseProps,
   ToastDescriptionAsHookContract,
   ToastDescriptionExposes,
@@ -40,7 +44,17 @@ export const asToastDescription: AsHookCaller<
 >;
 export const toastDescription: Prototype<ToastDescriptionProps, ToastDescriptionExposes> =
   toastDescriptionProto as Prototype<ToastDescriptionProps, ToastDescriptionExposes>;
-export { default as toastAction, asToastAction } from './action.proto';
+export const asToastAction: AsHookCaller<
+  ToastActionProps,
+  ToastActionExposes,
+  ToastActionAsHookContract
+> = asToastActionProto as unknown as AsHookCaller<
+  ToastActionProps,
+  ToastActionExposes,
+  ToastActionAsHookContract
+>;
+export const toastAction: Prototype<ToastActionProps, ToastActionExposes> =
+  toastActionProto as Prototype<ToastActionProps, ToastActionExposes>;
 export const asToastClose: AsHookCaller<
   ToastCloseProps,
   ToastCloseExposes,
