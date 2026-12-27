@@ -37,7 +37,7 @@ async function observe({
       file,
       `import {definePrototype,tw} from '@proto.ui/core';
       ${table}
-      export default definePrototype({name:'nullable-map-consumer',setup(def){
+      export default definePrototype({rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' } } },name:'nullable-map-consumer',setup(def){
         const selected=def.state.enum('profile','nova',{options:['nova','mira']});
         def.expose.state('profile',selected);
         for(const profile of ['nova','mira'] as const){

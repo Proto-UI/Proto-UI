@@ -23,11 +23,16 @@ const helper = `export function paint(def,disabled) {
   ${watch}
   return hovered;
 }`;
-const entry = (prefix = '', suffix = '', argument = 'facts.stateHandles.disabled') => `
+const entry = (
+  prefix = '',
+  suffix = '',
+  argument = 'facts.stateHandles.disabled',
+  positiveStandalone = false
+) => `
   import { definePrototype, tw } from '@proto.ui/core';
   import { asFacts } from './facts';
   import { paint } from './paint';
-  export default definePrototype({name:'borrowed-relay',setup(def){
+  export default definePrototype({${positiveStandalone ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' } } }," : ''}name:'borrowed-relay',setup(def){
     const facts = asFacts();
     ${prefix}
     const hovered = paint(def,${argument});
@@ -62,7 +67,7 @@ describe('source borrowed State with a closed zero-argument callback relay', () 
     return { files };
   };
   it('retains the actual Rule and raw token while keeping the returned handle private', async () => {
-    const { files } = await scan();
+    const { files } = await scan({ 'entry.proto.ts': entry('', '', undefined, true) });
     expect(await collectProtoStyleTokensFromFiles(files)).toEqual(['bg-primary']);
   });
   it.each([

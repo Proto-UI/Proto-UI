@@ -13,14 +13,17 @@ type Fixture = {
   subject?: string;
 };
 
-async function observe({
-  rows = "const ROWS = [['left', 'bg-primary'], ['right', 'bg-muted']] as const;",
-  binding = 'const [position, paint]',
-  before = '',
-  body = '',
-  after = '',
-  subject = 'state.position',
-}: Fixture = {}) {
+async function observe(
+  {
+    rows = "const ROWS = [['left', 'bg-primary'], ['right', 'bg-muted']] as const;",
+    binding = 'const [position, paint]',
+    before = '',
+    body = '',
+    after = '',
+    subject = 'state.position',
+  }: Fixture = {},
+  positiveStandalone = false
+) {
   const directory = await realpath(await mkdtemp(path.join(tmpdir(), 'pui-compound-css-')));
   try {
     await writeFile(
@@ -40,7 +43,7 @@ async function observe({
       import { asPosition } from './state';
       declare const external: any;
       ${rows}
-      export default definePrototype({ name: 'compound-css', setup(def) {
+      export default definePrototype({${positiveStandalone ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' } } }," : ''} name: 'compound-css', setup(def) {
         const state = asPosition();
         ${before}
         for (${binding} of ROWS) {
@@ -70,7 +73,7 @@ describe('compound-row CSS inventory stays separate from complete lowering proof
       },
     ],
   ] as const)('retains known comparison/token pairs from %s', async (_name, fixture) => {
-    const { tokens } = await observe(fixture);
+    const { tokens } = await observe(fixture, true);
     expect(tokens.filter((token) => token.startsWith('data-[position=')).sort()).toEqual([
       'data-[position=left]:bg-primary',
       'data-[position=right]:bg-muted',

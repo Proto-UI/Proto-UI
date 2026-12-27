@@ -17,10 +17,10 @@ const paint = `
     });
   }
 `;
-const entry = (calls = "paint(def, ready, secondary, 'trigger');") => `
+const entry = (calls = "paint(def, ready, secondary, 'trigger');", positiveStandalone = false) => `
   import { definePrototype } from '@proto.ui/core';
   import { paint } from './paint';
-  export default definePrototype({ name: 'closed-scalar-condition', setup(def) {
+  export default definePrototype({${positiveStandalone ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' } } }," : ''} name: 'closed-scalar-condition', setup(def) {
     const ready = def.state.bool('primaryFlag', false);
     const secondary = def.state.bool('secondaryFlag', false);
     def.expose.state('publicReady', ready);
@@ -57,7 +57,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
     ['direct link literal', "paint(def, ready, secondary, 'link');", false],
     ['stable caller alias', "const kind = 'trigger'; paint(def, ready, secondary, kind);", true],
   ] as const)('selects only the actual branch for %s', async (_label, call, trigger) => {
-    const { tokens } = await observe(entry(call));
+    const { tokens } = await observe(entry(call, true));
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
       'bg-primary',
       trigger
@@ -71,7 +71,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
       "const trigger = kind === 'trigger';",
       "const alias = kind; const trigger = (alias === 'trigger') satisfies boolean;"
     );
-    const { tokens } = await observe(entry(), helper);
+    const { tokens } = await observe(entry(undefined, true), helper);
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
       'bg-primary',
       'data-[primary-flag]:bg-primary',
@@ -80,7 +80,10 @@ describe('closed scalar Rule conditions agree with the production collector', ()
 
   it.each([true, false])('captures the actual boolean argument %s', async (value) => {
     const helper = paint.replace("const trigger = kind === 'trigger';", 'const trigger = !!kind;');
-    const { tokens } = await observe(entry(`paint(def, ready, secondary, ${value});`), helper);
+    const { tokens } = await observe(
+      entry(`paint(def, ready, secondary, ${value});`, true),
+      helper
+    );
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
       'bg-primary',
       value
@@ -101,7 +104,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
       "const trigger = kind === 'trigger';",
       'const trigger = kind && unknownTest();'
     );
-    const { tokens } = await observe(entry('paint(def, ready, secondary);'), helper);
+    const { tokens } = await observe(entry('paint(def, ready, secondary);', true), helper);
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
       'bg-primary',
       'data-[primary-flag]:data-[secondary-flag]:bg-primary',
@@ -124,7 +127,10 @@ describe('closed scalar Rule conditions agree with the production collector', ()
         'trigger ? w.state(ready).eq(true)\n        : w.all(w.state(ready).eq(true), w.state(secondary).eq(true))',
         "w.all(w.state(ready).eq(true), ...(kind === 'trigger' ? [] : [w.state(secondary).eq(true)]))"
       );
-      const { tokens } = await observe(entry(`paint(def, ready, secondary, '${kind}');`), helper);
+      const { tokens } = await observe(
+        entry(`paint(def, ready, secondary, '${kind}');`, true),
+        helper
+      );
       expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
         'bg-primary',
         kind === 'trigger'
@@ -135,7 +141,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
   );
 
   it('retains every inline boolean row without borrowing an unproved stable binding', async () => {
-    const source = entry()
+    const source = entry(undefined, true)
       .replace(
         "paint(def, ready, secondary, 'trigger');",
         `for (const selected of [false, true]) {
@@ -156,7 +162,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
   });
 
   it('retains finite profile rows when the induction-binding proof remains unavailable', async () => {
-    const source = entry()
+    const source = entry(undefined, true)
       .replace(
         "paint(def, ready, secondary, 'trigger');",
         `const mode = def.state.enum('mode', 'classic', { options: ['classic', 'modern'] });

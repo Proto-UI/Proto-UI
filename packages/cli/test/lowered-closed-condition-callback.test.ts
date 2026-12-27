@@ -30,7 +30,11 @@ describe('all closed condition proofs require a pure returned When callback', ()
     await rm(directory, { recursive: true, force: true });
   });
 
-  const observe = async (mode: 'scalar' | 'omitted', callback: string) => {
+  const observe = async (
+    mode: 'scalar' | 'omitted',
+    callback: string,
+    positiveStandalone = false
+  ) => {
     const file = path.join(directory, 'entry.proto.ts');
     const helper = path.join(directory, 'paint.ts');
     await writeFile(
@@ -39,7 +43,7 @@ describe('all closed condition proofs require a pure returned When callback', ()
       import { definePrototype } from '@proto.ui/core';
       import { asFacts } from './producer';
       import { paint } from './paint';
-      export default definePrototype({ name: 'closed-callback', setup(def) {
+      export default definePrototype({${positiveStandalone ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' } } }," : ''} name: 'closed-callback', setup(def) {
         const state = asFacts();
         paint(def, state${mode === 'scalar' ? ', true' : ''});
       } });
@@ -65,7 +69,7 @@ describe('all closed condition proofs require a pure returned When callback', ()
 
   for (const mode of ['scalar', 'omitted'] as const) {
     it(`${mode}: keeps the actual native DSL branch as a positive control`, async () => {
-      const { tokens } = await observe(mode, `w => ${returned}`);
+      const { tokens } = await observe(mode, `w => ${returned}`, true);
       expect(tokens).toEqual([
         'bg-primary',
         `data-[${mode === 'scalar' ? 'ready' : 'focused'}]:bg-primary`,
