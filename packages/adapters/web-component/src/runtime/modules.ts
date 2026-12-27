@@ -1,3 +1,4 @@
+import { getElementSurfaceTarget } from '../props';
 import type { WebShaderHostOptions } from '@proto.ui/adapter-base';
 import { subscribeScrollTarget } from './scroll-target';
 import { createWebPresencePresentationSink } from '@proto.ui/adapter-base';
@@ -206,8 +207,16 @@ export function createRebindableWebOverlayModal(doc: Document) {
 
 function resolveWebComponentTriggerSurface(
   root: HTMLElement,
-  logicalSurface: HTMLElement | null
+  logicalSurface: HTMLElement | null,
+  explicitRoot?: HTMLElement
 ): HTMLElement | null {
+  if (explicitRoot) {
+    // The group chooses a logical member. Its separately declared carrier,
+    // including a split inner surface, remains the sole physical owner.
+    return logicalSurface && logicalSurface !== root
+      ? (getElementSurfaceTarget(logicalSurface) ?? logicalSurface)
+      : explicitRoot;
+  }
   if (!(root as unknown as Record<symbol, unknown>)[TRIGGER_OWNER_MARK]) {
     return logicalSurface;
   }
@@ -387,7 +396,12 @@ export function createWebComponentOwnerModules<Props extends PropsBaseType>(
 ) {
   const { el, instanceToken, rawPropsSource } = args;
   const getControlLabelSurface = () => {
-    if (args.rootSurface) return args.rootSurface;
+    if (args.rootSurface)
+      return resolveWebComponentTriggerSurface(
+        el,
+        getLogicalTriggerSurfaceRoot(instanceToken),
+        args.rootSurface
+      );
     if (args.textControlTarget) return args.textControlTarget;
     if (args.imageViewTarget) return args.imageViewTarget;
     if (args.filePickerTarget) return args.filePickerTarget;
@@ -512,9 +526,14 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   const { el, instanceToken, router, rawPropsSource, effectsPort, scrollProjection } = args;
 
   const getPhysicalTriggerSurface = () =>
-    args.rootSurface ??
-    args.nativeLinkTarget ??
-    resolveWebComponentTriggerSurface(el, getLogicalTriggerSurfaceRoot(instanceToken));
+    args.rootSurface
+      ? resolveWebComponentTriggerSurface(
+          el,
+          getLogicalTriggerSurfaceRoot(instanceToken),
+          args.rootSurface
+        )
+      : (args.nativeLinkTarget ??
+        resolveWebComponentTriggerSurface(el, getLogicalTriggerSurfaceRoot(instanceToken)));
   const getConnectedTriggerSurface = () => {
     const surface = getPhysicalTriggerSurface();
     return surface?.isConnected ? surface : null;
@@ -548,11 +567,13 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   const physicalControl = () => args.textControlTarget;
   const physicalImage = () => args.imageViewTarget;
   const getAccessibilitySurface = () => {
+    if (args.rootSurface) return getConnectedTriggerSurface();
     const surface = args.surfaceProjection.getSurfaceTarget();
     return surface === el ? getConnectedTriggerSurface() : surface;
   };
   const getControlLabelSurface = () => {
     if (!args.isViewReady()) return null;
+    if (args.rootSurface) return getPhysicalTriggerSurface();
     const surface = args.surfaceProjection.getSurfaceTarget();
     return surface === el ? getPhysicalTriggerSurface() : surface;
   };
@@ -731,7 +752,10 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
             () => radioFocusHistory?.recent() ?? null
           ),
       ],
-      [FOCUS_ROOT_TARGET_CAP, () => physicalControl() ?? getTriggerSurface()],
+      [
+        FOCUS_ROOT_TARGET_CAP,
+        () => (args.rootSurface ? getTriggerSurface() : (physicalControl() ?? getTriggerSurface())),
+      ],
       [FOCUS_IS_NATIVELY_FOCUSABLE_CAP, isNativelyFocusable],
       [FOCUS_ORDER_CAP, orderFocusTargetsByDocument],
       [
@@ -741,8 +765,9 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
           // programmatic-only tabindex=-1; a previous entry observer must not
           // overwrite it after the target becomes enabled.
           if (options?.programmatic) focusEntryObserver.stop();
-          const surface =
-            args.rootSurface ?? physicalControl() ?? getLogicalTriggerSurfaceRoot(instanceToken);
+          const surface = args.rootSurface
+            ? getPhysicalTriggerSurface()
+            : (physicalControl() ?? getLogicalTriggerSurfaceRoot(instanceToken));
           projectFocusable(target, enabled && (!surface || surface === target), options);
         },
       ],

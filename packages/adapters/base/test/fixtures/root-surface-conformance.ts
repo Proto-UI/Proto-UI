@@ -293,64 +293,78 @@ export function rootSurfaceConformance(
       await view.dispose();
     }
   });
-  it('explicit parent and child triggers do not merge root ownership', async () => {
-    const surface: RootSurfaceContract = { resolution: { kind: 'host' }, layout: explicitLayout };
-    const child = definePrototype({
-      name: 'surface-child',
-      rootSurface: surface,
-      setup(def) {
-        const count = def.state.define<number>('count', { initialize: () => 0 });
-        asTrigger();
-        def.event.on(
-          'press.commit',
-          def.action('press', (run) => {
-            run.set(count, run.get(count) + 1);
-          })
-        );
-        return (r) => r.el('span', {}, [String(r.get(count))]);
-      },
-    });
-    const parent = definePrototype({
-      name: 'surface-parent',
-      rootSurface: surface,
-      setup(def) {
-        const count = def.state.define<number>('count', { initialize: () => 0 });
-        def.expose.state('count', count);
-        const focus = asFocusable();
-        def.expose.method('focusSelf', focus.focusSelf);
-        asTrigger();
-        const a11y = asAccessible();
-        a11y.role('region');
-        a11y.name('parent');
-        def.event.on(
-          'press.commit',
-          def.action('press', (run) => {
-            run.set(count, run.get(count) + 1);
-          })
-        );
-        return (r) => r.el('div', {}, [r.child(child, { key: 'child', props: {} })]);
-      },
-    });
-    const view = await mount(parent, {}, {});
-    try {
-      await view.flush();
-      const root = view.root();
-      const inner = root.querySelector('[data-pui-root]') as HTMLElement;
-      expect(inner).not.toBeNull();
-      expect(root.getAttribute('role')).toBe('region');
-      expect(inner.getAttribute('role')).toBeNull();
-      await view.flush(() => view.exposes().focusSelf());
-      expect(document.activeElement).toBe(root);
-      await view.flush(() => inner.click());
-      expect(inner.textContent).toBe('1');
-      expect(view.exposes().count.get()).toBe(0);
-      await view.flush(() => root.click());
-      expect(inner.textContent).toBe('1');
-      expect(view.exposes().count.get()).toBe(1);
-    } finally {
-      await view.dispose();
+  it.each(['host', 'declared'] as const)(
+    'explicit %s carriers preserve one inner interaction owner for a continuous trigger group',
+    async (kind) => {
+      const surface: RootSurfaceContract = { resolution: { kind: 'host' }, layout: explicitLayout };
+      const child = definePrototype({
+        name: 'surface-child',
+        rootSurface:
+          kind === 'declared'
+            ? { resolution: { kind: 'declared', tag: 'button' }, layout: explicitLayout }
+            : surface,
+        setup(def) {
+          const count = def.state.define<number>('count', { initialize: () => 0 });
+          asTrigger();
+          asFocusable();
+          asAccessible().role('button');
+          def.event.on(
+            'press.commit',
+            def.action('press', (run) => {
+              run.set(count, run.get(count) + 1);
+            })
+          );
+          return (r) => r.el('span', {}, [String(r.get(count))]);
+        },
+      });
+      const parent = definePrototype({
+        name: 'surface-parent',
+        rootSurface: surface,
+        setup(def) {
+          const count = def.state.define<number>('count', { initialize: () => 0 });
+          def.expose.state('count', count);
+          const focus = asFocusable();
+          def.expose.method('focusSelf', focus.focusSelf);
+          asTrigger();
+          const a11y = asAccessible();
+          a11y.role('button');
+          a11y.name('parent');
+          def.event.on(
+            'press.commit',
+            def.action('press', (run) => {
+              run.set(count, run.get(count) + 1);
+            })
+          );
+          return (r) => r.el('div', {}, [r.child(child, { key: 'child', props: {} })]);
+        },
+      });
+      const view = await mount(parent, {}, {});
+      try {
+        await view.flush();
+        const root = view.root();
+        const childRoot = root.querySelector('[data-pui-root]') as HTMLElement;
+        const inner =
+          target === 'web-components' && kind === 'declared'
+            ? (childRoot.querySelector('[part=surface]') as HTMLElement)
+            : childRoot;
+        expect(inner).not.toBeNull();
+        expect(root.getAttribute('role')).toBeNull();
+        expect(root.hasAttribute('tabindex')).toBe(false);
+        expect(inner.getAttribute('role')).toBe('button');
+        expect(inner.tabIndex).toBe(0);
+        await view.flush(() => view.exposes().focusSelf());
+        expect(document.activeElement).toBe(inner);
+        await view.flush(() => inner.click());
+        expect(inner.textContent).toBe('1');
+        expect(view.exposes().count.get()).toBe(1);
+        await view.flush(() => root.click());
+        expect(inner.textContent).toBe('1');
+        expect(view.exposes().count.get()).toBe(1);
+      } finally {
+        await view.dispose();
+      }
     }
-  });
+  );
   it('0.3 prototypes use the same explicit carrier without authoring-bridge shape folding', async () => {
     const surface: RootSurfaceContract = {
       resolution: { kind: 'declared', tag: 'section' },

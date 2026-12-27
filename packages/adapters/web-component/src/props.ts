@@ -101,6 +101,11 @@ export function bindElementSurfaceProjection(
   };
 }
 
+/** Resolve an already bound carrier without inspecting its template children. */
+export function getElementSurfaceTarget(el: HTMLElement): HTMLElement | null {
+  return surfaceBindingMap.get(el)?.projection.getSurfaceTarget() ?? null;
+}
+
 export function getElementProps(el: HTMLElement) {
   return rawMap.get(el);
 }
