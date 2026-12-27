@@ -293,7 +293,9 @@ function projectPortal(
   const doc = owner.ownerDocument;
   const parent =
     shown && portal ? (container && doc.getElementById(container)) || doc.body || owner : owner;
-  if (root.parentNode !== parent) parent.append(root);
+  // A host-resolved Root is also its logical owner, not a container for itself.
+  // Nonportal projection only updates visibility in that case.
+  if ((root !== owner || parent !== owner) && root.parentNode !== parent) parent.append(root);
   root.hidden = !shown;
 }
 
@@ -345,7 +347,7 @@ export class OverlaySurface {
         this.#project = undefined;
         this.#adoptedFocus = undefined;
         if (holder) holder.remove();
-        else if (root.parentNode !== owner) owner.append(root);
+        else if (root !== owner && root.parentNode !== owner) owner.append(root);
       },
       { once: true }
     );
