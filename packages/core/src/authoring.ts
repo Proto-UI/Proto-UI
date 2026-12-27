@@ -66,6 +66,7 @@ import {
 } from './authoring-capabilities.ts';
 import type {
   Accessible,
+  AccessibleAutocompleteValue,
   AccessibleCheckedValue,
   AccessibleHasPopupValue,
   AccessibleLiveValue,
@@ -207,6 +208,7 @@ export function equals<Value>(left: Value, right: Value): boolean {
 export { createAnatomyFamily };
 export type {
   Accessible,
+  AccessibleAutocompleteValue,
   AccessibleCheckedValue,
   AccessibleHasPopupValue,
   AccessibleLiveValue,

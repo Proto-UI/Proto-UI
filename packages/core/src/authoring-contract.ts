@@ -45,6 +45,11 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
     values: ['off', 'polite', 'assertive'] as const,
   },
   atomic: { kind: 'boolean' },
+  autocomplete: {
+    kind: 'enum',
+    values: ['none', 'inline', 'list', 'both'] as const,
+  },
+  multiSelectable: { kind: 'boolean' },
   orientation: {
     kind: 'enum',
     values: ['horizontal', 'vertical'] as const,
@@ -79,6 +84,8 @@ export const AUTHORING_ACCESSIBLE_ARIA = /* @__PURE__ */ Object.freeze({
   busy: 'aria-busy',
   live: 'aria-live',
   atomic: 'aria-atomic',
+  autocomplete: 'aria-autocomplete',
+  multiSelectable: 'aria-multiselectable',
   orientation: 'aria-orientation',
   valueMin: 'aria-valuemin',
   valueMax: 'aria-valuemax',
@@ -394,6 +401,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'NativeDefinition',
   'FocusRequestOptions',
   'Focusable',
+  'AccessibleAutocompleteValue',
   'AccessibleCheckedValue',
   'AccessibleHasPopupValue',
   'AccessibleLiveValue',

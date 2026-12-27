@@ -3,6 +3,7 @@ import {
   asAccessible,
   bindAuthoring,
   definePrototype,
+  type AccessibleAutocompleteValue,
   type AccessibleCheckedValue,
   type AccessibleHasPopupValue,
   type AccessibleLiveValue,
@@ -114,7 +115,7 @@ function mountAuthoring(
 }
 
 describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', () => {
-  it('bridges all 18 typed accessible states and projects reactive updates cleanly', () => {
+  it('bridges all 20 typed accessible states and projects reactive updates cleanly', () => {
     const proto = definePrototype({
       name: 'all-accessible-states',
       setup(def) {
@@ -134,6 +135,12 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
         const busy = def.state.define<boolean>('busy', { initialize: () => false });
         const live = def.state.define<AccessibleLiveValue>('live', { initialize: () => 'polite' });
         const atomic = def.state.define<boolean>('atomic', { initialize: () => true });
+        const autocomplete = def.state.define<AccessibleAutocompleteValue>('autocomplete', {
+          initialize: () => 'list',
+        });
+        const multiSelectable = def.state.define<boolean>('multiSelectable', {
+          initialize: () => false,
+        });
         const rowCount = def.state.define<number>('rowCount', { initialize: () => 4 });
         const columnCount = def.state.define<number>('columnCount', { initialize: () => 3 });
         const rowIndex = def.state.define<number>('rowIndex', { initialize: () => 2 });
@@ -155,6 +162,8 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
         a11y.state('busy', busy);
         a11y.state('live', live);
         a11y.state('atomic', atomic);
+        a11y.state('autocomplete', autocomplete);
+        a11y.state('multiSelectable', multiSelectable);
         a11y.state('rowCount', rowCount);
         a11y.state('columnCount', columnCount);
         a11y.state('rowIndex', rowIndex);
@@ -175,6 +184,8 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
           run.set(busy, true);
           run.set(live, 'assertive');
           run.set(atomic, false);
+          run.set(autocomplete, 'both');
+          run.set(multiSelectable, true);
           run.set(rowCount, -1);
           run.set(columnCount, 5);
           run.set(rowIndex, 3);
@@ -194,6 +205,8 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
     expect(mounted.readA11y('checked')).toBe('false');
     expect(mounted.readA11y('hasPopup')).toBe('dialog');
     expect(mounted.readA11y('live')).toBe('polite');
+    expect(mounted.readA11y('autocomplete')).toBe('list');
+    expect(mounted.readA11y('multiSelectable')).toBe(false);
     expect(mounted.readA11y('rowCount')).toBe(4);
     expect(mounted.readA11y('columnSpan')).toBe(2);
 
@@ -210,6 +223,8 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
     expect(mounted.readA11y('busy')).toBe(true);
     expect(mounted.readA11y('live')).toBe('assertive');
     expect(mounted.readA11y('atomic')).toBe(false);
+    expect(mounted.readA11y('autocomplete')).toBe('both');
+    expect(mounted.readA11y('multiSelectable')).toBe(true);
     expect(mounted.readA11y('rowCount')).toBe(-1);
     expect(mounted.readA11y('columnCount')).toBe(5);
     expect(mounted.readA11y('rowIndex')).toBe(3);
@@ -310,12 +325,20 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
         const hasPopup = def.state.define<AccessibleHasPopupValue>('hasPopup', {
           initialize: () => 'menu',
         });
+        const autocomplete = def.state.define<AccessibleAutocompleteValue>('autocomplete', {
+          initialize: () => 'list',
+        });
+        const multiSelectable = def.state.define<boolean>('multiSelectable', {
+          initialize: () => true,
+        });
         const rowCount = def.state.define<number>('rowCount', { initialize: () => 2 });
 
         const a11y = asAccessible();
         a11y.state('live', live);
         a11y.state('checked', checked);
         a11y.state('hasPopup', hasPopup);
+        a11y.state('autocomplete', autocomplete);
+        a11y.state('multiSelectable', multiSelectable);
         a11y.state('rowCount', rowCount);
 
         def.expose.state('live', live);
@@ -338,6 +361,18 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
           })
         );
         def.expose.action(
+          'badAutocomplete',
+          def.action('badAutocomplete', (run) => {
+            run.set(autocomplete, 'all' as any);
+          })
+        );
+        def.expose.action(
+          'badMultiSelectable',
+          def.action('badMultiSelectable', (run) => {
+            run.set(multiSelectable, 'true' as any);
+          })
+        );
+        def.expose.action(
           'badRowCount',
           def.action('badRowCount', (run) => {
             run.set(rowCount, '2' as any);
@@ -354,6 +389,8 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
       ['badLive', /requires one of: off, polite, assertive/],
       ['badChecked', /requires a boolean or one of: true, false, mixed/],
       ['badPopup', /requires a boolean or one of: false, true, menu, listbox, tree, grid, dialog/],
+      ['badAutocomplete', /requires one of: none, inline, list, both/],
+      ['badMultiSelectable', /requires a boolean value/],
       ['badRowCount', /requires a number value/],
     ] as const) {
       expect(() => (mounted.exposed.get(actionName) as () => void)()).toThrow(TypeError);
@@ -365,6 +402,8 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
     expect(mounted.readA11y('live')).toBe('polite');
     expect(mounted.readA11y('checked')).toBe('false');
     expect(mounted.readA11y('hasPopup')).toBe('menu');
+    expect(mounted.readA11y('autocomplete')).toBe('list');
+    expect(mounted.readA11y('multiSelectable')).toBe(true);
     expect(mounted.readA11y('rowCount')).toBe(2);
 
     // Ensure bindAuthoring export stays exercised without error.

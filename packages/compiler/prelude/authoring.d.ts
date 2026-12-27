@@ -673,6 +673,7 @@ export interface Focusable {
   roving(options: { selected?: BoolIn; active?: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;
+export type AccessibleAutocompleteValue = 'none' | 'inline' | 'list' | 'both';
 export type AccessibleCheckedValue = 'true' | 'false' | 'mixed';
 export type AccessibleHasPopupValue =
   | 'false'
@@ -784,6 +785,8 @@ export type AccessibleStateValues = Ro<{
   busy: boolean;
   live: AccessibleLiveValue;
   atomic: boolean;
+  autocomplete: AccessibleAutocompleteValue;
+  multiSelectable: boolean;
   orientation: AccessibleOrientationValue;
   valueMin: number;
   valueMax: number;
