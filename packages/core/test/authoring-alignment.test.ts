@@ -223,7 +223,7 @@ function createTestHarness(options?: {
     },
   } as unknown as RunHandle<any>;
 
-  function mount(proto: Prototype) {
+  function mount(proto: Prototype, confirm = true) {
     enterActiveAsHookContext({
       def,
       rt: {} as never,
@@ -237,7 +237,7 @@ function createTestHarness(options?: {
       exitActiveAsHookContext();
     }
     for (const cb of lifecycle.created) cb(run);
-    for (const cb of lifecycle.mounted) cb(run);
+    if (confirm) for (const cb of lifecycle.mounted) cb(run);
     const prims = createRendererPrimitives();
     return {
       render: () =>
@@ -457,6 +457,82 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
       mounted.dispose();
     }
   );
+
+  it('delivers mount once per confirmed view, never during creation or after disposal', () => {
+    const trace: string[] = [];
+    const harness = createTestHarness();
+    const view = harness.mount(
+      definePrototype({
+        name: 'mount-order',
+        setup(def) {
+          def.lifecycle.onCreated(
+            def.action('create', () => {
+              trace.push('created');
+            })
+          );
+          def.lifecycle.onMounted(
+            def.action('mount', () => {
+              trace.push('mounted');
+            })
+          );
+          def.lifecycle.onUnmounted(
+            def.action('end', () => {
+              trace.push('end');
+            })
+          );
+          return (r) => r.el('div');
+        },
+      }),
+      false
+    );
+    expect(trace).toEqual(['created']);
+    view.remount();
+    view.remount();
+    expect(trace).toEqual(['created', 'mounted']);
+    view.unmount();
+    view.remount();
+    view.dispose();
+    view.remount();
+    expect(trace).toEqual(['created', 'mounted', 'end', 'mounted', 'end']);
+  });
+
+  it('drops remaining mount actions if the first event replaces the view', () => {
+    const trace: string[] = [];
+    let replace = true;
+    const harness = createTestHarness({
+      emit(name) {
+        trace.push(name);
+        if (replace) {
+          replace = false;
+          view.unmount();
+          view.remount();
+        }
+      },
+    });
+    const view = harness.mount(
+      definePrototype({
+        name: 'mount-reentry',
+        setup(def) {
+          const start = def.expose.event<void>('start');
+          def.lifecycle.onMounted(
+            def.action('first', (run) => {
+              run.emit(start, undefined);
+            })
+          );
+          def.lifecycle.onMounted(
+            def.action('second', () => {
+              trace.push('second');
+            })
+          );
+          return (r) => r.el('div');
+        },
+      }),
+      false
+    );
+    view.remount();
+    expect(trace).toEqual(['start', 'start', 'second']);
+    view.dispose();
+  });
 
   it('requires a local activation connection with the same handle and adds no listener', () => {
     const routes: unknown[] = [];

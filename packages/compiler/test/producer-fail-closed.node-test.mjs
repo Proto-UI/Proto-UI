@@ -25,8 +25,14 @@ const produce = (body, declarations = '', checkInput = false) => {
   if (checkInput) {
     const file = program.getSourceFile(fileName);
     assert.ok(file);
-    assert.deepEqual(program.getSyntacticDiagnostics(file).map((d) => d.code), []);
-    assert.deepEqual(program.getSemanticDiagnostics(file).map((d) => d.code), []);
+    assert.deepEqual(
+      program.getSyntacticDiagnostics(file).map((d) => d.code),
+      []
+    );
+    assert.deepEqual(
+      program.getSemanticDiagnostics(file).map((d) => d.code),
+      []
+    );
   }
   return produceComponentIR(program, { fileName, publicName: 'Panel' });
 };
@@ -91,9 +97,14 @@ for (const [name, body, diagnostic] of [
     'options',
   ],
   [
-    'onMounted does not become onUnmounted',
+    'mounted rejects a callback instead of a declared action',
+    `(def.lifecycle as any).onMounted(() => {}); return r => r.el('div');`,
+    'lifecycle',
+  ],
+  [
+    'unknown lifecycle names do not become onUnmounted',
     `const action = def.action('mount', () => {});
-     (def.lifecycle as any).onMounted(action); return r => r.el('div');`,
+     (def.lifecycle as any).onMount(action); return r => r.el('div');`,
     'lifecycle',
   ],
   [
@@ -483,7 +494,7 @@ test('render helper factories retain their separate captured tag and text values
 test('lifecycle registrations retain their declared phase', () => {
   const result = produce(`
     const created = def.action('created', () => {}), disposed = def.action('disposed', () => {});
-    def.lifecycle.onCreated(created); def.lifecycle.onUnmounted(disposed);
+    def.lifecycle.onCreated(created); def.lifecycle.onMounted(def.action('mounted', () => {})); def.lifecycle.onUnmounted(disposed);
     return r => r.el('div');
   `);
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
@@ -493,6 +504,10 @@ test('lifecycle registrations retain their declared phase', () => {
   assert.deepEqual(
     result.component.created.map((id) => names.get(id)),
     ['created']
+  );
+  assert.deepEqual(
+    result.component.mounted.map((id) => names.get(id)),
+    ['mounted']
   );
   assert.deepEqual(
     result.component.unmounted.map((id) => names.get(id)),

@@ -165,6 +165,7 @@ export function collectReachedBehaviorFacts<TTask>(
     obsList.length > 0 ||
     body.provides.length > 0 ||
     body.tasks.length > 0 ||
+    (body.mounted?.length ?? 0) > 0 ||
     (body.unmounted?.length ?? 0) > 0;
   // Set iteration visits newly reached behaviors once, in discovery order.
   for (const id of reachedBehaviors) {

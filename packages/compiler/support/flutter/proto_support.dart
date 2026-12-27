@@ -43,17 +43,19 @@ final class ProtoViewEpoch extends SingleChildRenderObjectWidget {
   const ProtoViewEpoch({
     super.key,
     required this.onMounted,
+    this.onCommitted,
     required this.onUnmounted,
     this.onDetached,
     required super.child,
   });
   final VoidCallback onMounted;
+  final VoidCallback? onCommitted;
   final VoidCallback onUnmounted;
   final VoidCallback? onDetached;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _ProtoViewEpochRenderBox(onMounted, onUnmounted, onDetached);
+      _ProtoViewEpochRenderBox(onMounted, onUnmounted, onDetached, onCommitted);
 
   @override
   void updateRenderObject(
@@ -62,13 +64,21 @@ final class ProtoViewEpoch extends SingleChildRenderObjectWidget {
   ) {
     final epoch = renderObject as _ProtoViewEpochRenderBox;
     epoch.onMounted = onMounted;
+    epoch.onCommitted = onCommitted;
     epoch.onUnmounted = onUnmounted;
     epoch.onDetached = onDetached;
   }
 }
 
 final class _ProtoViewEpochRenderBox extends RenderProxyBox {
-  _ProtoViewEpochRenderBox(this.onMounted, this.onUnmounted, this.onDetached);
+  _ProtoViewEpochRenderBox(
+    this.onMounted,
+    this.onUnmounted,
+    this.onDetached,
+    this.onCommitted,
+  );
+  VoidCallback? onCommitted;
+  bool _committed = false;
   VoidCallback onMounted;
   VoidCallback onUnmounted;
   VoidCallback? onDetached;
@@ -77,8 +87,15 @@ final class _ProtoViewEpochRenderBox extends RenderProxyBox {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _revision++;
+    final revision = ++_revision;
     onMounted();
+    if (onCommitted == null || _committed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!attached || _committed || revision != _revision) return;
+      _committed = true;
+      onCommitted?.call();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
@@ -87,7 +104,10 @@ final class _ProtoViewEpochRenderBox extends RenderProxyBox {
     onDetached?.call();
     final revision = ++_revision;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!attached && revision == _revision) onUnmounted();
+      if (!attached && revision == _revision) {
+        _committed = false;
+        onUnmounted();
+      }
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }

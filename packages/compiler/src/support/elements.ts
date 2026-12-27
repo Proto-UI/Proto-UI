@@ -15,12 +15,33 @@ type Handlers = Partial<
 type Receive<T> = (read: () => T, unsub?: Fn) => void;
 type Ctx<T> = ElementContext<T>;
 
-export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
+export function bindViewEpoch(
+  attach?: Attach,
+  cleanup?: Fn,
+  mounted?: readonly Fn[],
+  waitForCreation = false
+) {
+  let ready = !waitForCreation;
+  let pending: { view: Element } | undefined;
+  const confirm = () => {
+    const ticket = pending;
+    if (!ready || !ticket || !mounted) return;
+    queueMicrotask(() => {
+      try {
+        for (const action of mounted) {
+          if (pending !== ticket || ticket.view.isConnected === false) return;
+          action();
+        }
+      } finally {
+        if (pending === ticket) pending = undefined;
+      }
+    });
+  };
   let current: Element | null = null,
     requested: Element | null = null;
   let controller: AbortController | undefined,
     changing = false;
-  return (root: Element | null) => {
+  const bind = (root: Element | null) => {
     // Abort listeners and cleanup can synchronously replace the requested root.
     // Finish retiring the live view before acquiring its successor.
     requested = root;
@@ -30,6 +51,7 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
       while (current !== requested) {
         if (current) {
           current = null;
+          pending = undefined;
           controller?.abort();
           controller = undefined;
           cleanup?.();
@@ -47,12 +69,22 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
           }
         }
         current = next;
+        if (mounted) {
+          pending = { view: next };
+          confirm();
+        }
       }
     } finally {
       requested = current;
       changing = false;
     }
   };
+  return Object.assign(bind, {
+    created() {
+      ready = true;
+      confirm();
+    },
+  });
 }
 /**
  * View epoch for a host ref that can detach and reattach within one instance (React).
@@ -62,7 +94,12 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
  * so a failing cleanup throws from that microtask. `view` is the ref; instance end calls
  * the binder, which ends a live or pending epoch synchronously.
  */
-export function bindReattachableViewEpoch(attach?: Attach, cleanup?: Fn) {
+export function bindReattachableViewEpoch(
+  attach?: Attach,
+  cleanup?: Fn,
+  mounted?: readonly Fn[],
+  waitForCreation = false
+) {
   let root: Element | null = null,
     epoch: AbortSignal | undefined;
   let live: AbortController | undefined,
@@ -84,7 +121,11 @@ export function bindReattachableViewEpoch(attach?: Attach, cleanup?: Fn) {
         epoch = signal;
         open(el);
       }),
-    cleanup
+    cleanup,
+    mounted?.map((action) => () => {
+      if (!armed && root) action();
+    }),
+    waitForCreation
   );
   const end = (next: Element | null) => {
     armed = false;
@@ -112,7 +153,7 @@ export function bindReattachableViewEpoch(attach?: Attach, cleanup?: Fn) {
     }
     end(el);
   };
-  return Object.assign(end, { view });
+  return Object.assign(end, { view, created: bind.created });
 }
 // A property set or installed before upgrade shadows the generated accessor. Replay it.
 export function upgradeProperties(host: object, names: readonly string[]) {

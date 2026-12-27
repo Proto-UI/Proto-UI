@@ -930,6 +930,7 @@ export interface EventDefinition {
   ): void;
 }
 export interface LifecycleDefinition {
+  onMounted(action: ActionHandle<[], void>): void;
   onUnmounted(action: ActionHandle<[], void>): void;
   onCreated<Args extends readonly unknown[], Out>(
     action: ActionHandle<Args, Out> & ([] extends Args ? unknown : never)

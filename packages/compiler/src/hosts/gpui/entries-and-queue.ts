@@ -59,6 +59,7 @@ export function buildQueueItemsAndMethods(
     [
       ...b.actions,
       ...b.created,
+      ...b.mounted,
       ...(body.observers ?? []).map((o) => b.entry(o.fn)),
       ...(body.connections ?? []).map((c) => b.entry(c.fn)),
       ...body.capabilities.flatMap((c) => (c.callback ? [b.entry(c.callback)] : [])),

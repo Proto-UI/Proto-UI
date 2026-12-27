@@ -294,7 +294,7 @@ export const AUTHORING_NAMESPACE_MEMBERS = /* @__PURE__ */ Object.freeze({
   state: ['define'] as const,
   expose: ['method', 'state', 'action', 'event', 'controlled'] as const,
   event: ['on', 'onGlobal'] as const,
-  lifecycle: ['onUnmounted', 'onCreated'] as const,
+  lifecycle: ['onCreated', 'onMounted', 'onUnmounted'] as const,
   context: ['provide', 'consume', 'consumeOptional'] as const,
   meta: ['preference'] as const,
 });

@@ -31,6 +31,7 @@ pub mod keyed_task_owner;
 pub mod literal_values;
 pub mod labelled_button;
 pub mod lifecycle_counter;
+pub mod confirmed_counter;
 pub mod lifecycle_probe;
 pub mod lifecycle_tree;
 pub mod native_control_target;

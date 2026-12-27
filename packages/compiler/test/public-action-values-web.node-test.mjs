@@ -1,3 +1,4 @@
+import { confirmedLifecycleCounter } from './fixtures/native-lifecycle.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
@@ -544,13 +545,17 @@ async function exerciseTask(browser, runtime, generated, name, expected, superse
   }
 }
 
-async function bundleGenerated(target, generated, { mount, client, namespace, keyedLoader }) {
+async function bundleGenerated(
+  target,
+  generated,
+  { mount, client, namespace, keyedLoader, development = false }
+) {
   return build({
     stdin: { contents: mount[target] + client, resolveDir: compiler },
     bundle: true,
     write: false,
     define: {
-      'process.env.NODE_ENV': '"production"',
+      'process.env.NODE_ENV': development ? '"development"' : '"production"',
       __VUE_OPTIONS_API__: 'true',
       __VUE_PROD_DEVTOOLS__: 'false',
     },
@@ -1517,6 +1522,77 @@ test('a React view lifetime requires an element even when a provider wraps a slo
   ir.keys = contextProvider().keys;
   ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
   assert.throws(() => emitReact(ir), /does not lower this component/);
+});
+
+test('React StrictMode confirms once and server rendering never confirms', async (t) => {
+  const generated = modernTargets.react(confirmedLifecycleCounter());
+  const bundle = await bundleGenerated('react', generated, {
+    namespace: 'confirmed-react-strict',
+    development: true,
+    mount: lifecycleMount,
+    client: `import { LifecycleCounter } from 'generated:LifecycleCounter';
+      import { StrictMode } from 'react';
+      import { renderToString } from 'react-dom/server';
+      window.exerciseStrict = async () => {
+        const events = [];
+        const view = createElement(StrictMode, null, createElement(LifecycleCounter, { onEnded: event => events.push(event) }));
+        const html = renderToString(view);
+        await Promise.resolve();
+        const ssr = events.slice();
+        const host = document.body.appendChild(document.createElement('div'));
+        const root = createRoot(host);
+        flushSync(() => root.render(view));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        flushSync(() => root.unmount());
+        await Promise.resolve();
+        return { html, ssr, events };
+      };`,
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const { html, ssr, events } = await page.evaluate(() => window.exerciseStrict());
+  assert.deepEqual(errors, []);
+  assert.match(html, /initial/);
+  assert.deepEqual(ssr, []);
+  assert.deepEqual(events, ['creation', 'confirmation', 'ended']);
+});
+
+test('only a confirmed view receives mounted actions after creation', async (t) => {
+  const ir = confirmedLifecycleCounter();
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [runtime, emit] of Object.entries(modernTargets))
+    await t.test(runtime, async () => {
+      const generated = emit(ir);
+      typecheckNativeModule(generated, runtime);
+      const bundle = await bundleGenerated(runtime, generated, {
+        mount: lifecycleMount,
+        namespace: `confirmed-${runtime}`,
+        client: `import { LifecycleCounter } from 'generated:LifecycleCounter';
+          window.confirmMount = async () => {
+            const withdrawn = [], live = [];
+            const first = mount(value => withdrawn.push(value));
+            await first.dispose();
+            const second = mount(value => live.push(value));
+            await new Promise(resolve => setTimeout(resolve, 0));
+            await second.dispose();
+            return { withdrawn, live };
+          };`,
+      });
+      const page = await browser.newPage();
+      t.after(() => page.close());
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      const { withdrawn, live } = await page.evaluate(() => window.confirmMount());
+      assert.deepEqual(errors, []);
+      assert.equal(withdrawn.includes('confirmation'), false);
+      assert.deepEqual(live, ['creation', 'confirmation', 'ended']);
+    });
 });
 
 test('native lifecycle actions run on mount and dispose', async (t) => {

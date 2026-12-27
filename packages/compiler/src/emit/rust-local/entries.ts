@@ -81,7 +81,8 @@ export function lowerBodyEntries(ctx: BodyLoweringContext) {
     if (node.kind === 'element' && node.activate) entry(node.activate);
   for (const o of body.observers ?? []) entry(o.fn);
   const created = body.created.map(entry);
+  const mounted = (body.mounted ?? []).map(entry);
   const unmounted = (body.unmounted ?? []).map(entry);
   const entries = [...lowered.values()];
-  return { entry, actions, created, unmounted, entries };
+  return { entry, actions, created, mounted, unmounted, entries };
 }
