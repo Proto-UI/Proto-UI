@@ -345,6 +345,7 @@ describe('public WC Shadow split profile', () => {
           expect(setups).toBe(1);
           expect(listeners.size).toBe(0);
           expect((host as any)._splitResources).toBeNull();
+          expect(host.shadowRoot!.querySelectorAll('style')).toHaveLength(0);
           document.body.append(host);
           await flush();
         }
@@ -354,7 +355,13 @@ describe('public WC Shadow split profile', () => {
         expect(second.surface).not.toBe(first.surface);
         expect(second.artifact).not.toBe(first.artifact);
         expect(second.environment).not.toBe(first.environment);
-        expect(host.shadowRoot!.querySelectorAll('style')).toHaveLength(1);
+        expect(host.shadowRoot!.querySelectorAll('style')).toHaveLength(2);
+        expect(host.shadowRoot!.querySelectorAll('style[data-pui-shadow-stylesheet]')).toHaveLength(
+          1
+        );
+        expect(host.shadowRoot!.querySelectorAll('style[data-pui-root-layout-rule]')).toHaveLength(
+          1
+        );
         expect(second.surface.element.isConnected).toBe(true);
         expect(second.surface.element.classList.contains('latest')).toBe(true);
         expect(second.artifact.stylesheet.element.parentNode).toBe(host.shadowRoot);
@@ -376,6 +383,7 @@ describe('public WC Shadow split profile', () => {
         await flush();
         host.remove();
         await flush();
+        expect(host.shadowRoot!.querySelectorAll('style')).toHaveLength(0);
         sessionSpy.mockRestore();
       }
     }
