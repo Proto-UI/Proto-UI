@@ -85,13 +85,12 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
       expect(tokens).toContain('border-destructive');
       expect(tokens).toContain('ring-destructive/20');
       expect(tokens).toContain('ring-3');
+    } else if (family === 'liquid-glass') {
+      expect(tokens).toContain('border-destructive');
+      expect(tokens).not.toContain('border-transparent');
     } else {
       expect(tokens).toContain(
-        family === 'liquid-glass'
-          ? 'data-[invalid]:not-[data-focus-visible]:border-destructive'
-          : family === 'duostrap'
-            ? 'data-[invalid]:border-[#953b39]'
-            : 'data-[invalid]:border-destructive'
+        family === 'duostrap' ? 'data-[invalid]:border-[#953b39]' : 'data-[invalid]:border-destructive'
       );
     }
     if (family === 'duostrap') {
@@ -103,9 +102,9 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
     setElementProps(root, { invalid: false });
     await flush();
     expect(editor.hasAttribute('data-invalid')).toBe(false);
-    if (family === 'shadcn') {
+    if (family === 'shadcn' || family === 'liquid-glass') {
       const cleared = (editor.getAttribute('data-pui-style') ?? '').split(/\s+/);
-      expect(cleared).toContain('border-input');
+      expect(cleared).toContain(family === 'shadcn' ? 'border-input' : 'border-transparent');
       expect(cleared).not.toContain('border-destructive');
     }
     expect(editor.value).toBe('Owned');
