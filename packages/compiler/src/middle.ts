@@ -43,7 +43,12 @@ import {
   collectUndrawnInputs,
   selectBodyCapabilities,
 } from './middle/body-selection.ts';
-import { affectedObservers, buttonCommit, type ObserverPlan } from './middle/body-facts.ts';
+import {
+  affectedObservers,
+  buttonCommit,
+  localButtonAccessibility,
+  type ObserverPlan,
+} from './middle/body-facts.ts';
 import {
   analyzeBodyStyleRules,
   collectInlinedPureBehaviors,
@@ -727,7 +732,9 @@ function selectBody(
     !body.unmounted?.length &&
     !obsList.length &&
     !body.tasks.length &&
-    !body.capabilities.length &&
+    (!body.capabilities.length ||
+      (['react', 'vue3', 'vue2', 'web-components'].includes(description.name) &&
+        localButtonAccessibility(body))) &&
     !hasChildren &&
     body.fields.every(
       (field) => field.binding.type === 'number' || field.binding.type === 'bool'

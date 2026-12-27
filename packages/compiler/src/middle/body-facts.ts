@@ -63,10 +63,36 @@ export const affectedObservers = (
     return matched.length > 0 ? [{ ...obs, watched: matched }] : [];
   });
 
+/** The local native-button slice only projects one boolean disabled state, not other semantics. */
+export function localButtonAccessibility(body: ComponentBody): boolean {
+  if (
+    body.rootSurface.resolution.kind !== 'declared' ||
+    body.rootSurface.resolution.tag !== 'button' ||
+    body.rootSurface.contentModel ||
+    body.capabilities.length !== 1
+  )
+    return false;
+  const cap = body.capabilities[0]!;
+  return (
+    cap.kind === 'accessible' &&
+    cap.inputs.length === 1 &&
+    cap.inputs[0]!.name === 'disabled' &&
+    body.behaviors.find((fn) => fn.binding.id === cap.inputs[0]!.fn)?.binding.type === 'bool' &&
+    !cap.callback &&
+    !cap.mode &&
+    !cap.meta &&
+    !cap.policies
+  );
+}
+
 /** A single nullary button commit needs no native sampling or press phases. */
 export function buttonCommit(body: ComponentBody) {
   const connections = body.connections;
-  if (connections?.length !== 1 || body.view.kind !== 'element' || body.view.tag !== 'button')
+  if (
+    connections?.length !== 1 ||
+    body.rootSurface.resolution.kind !== 'declared' ||
+    body.rootSurface.resolution.tag !== 'button'
+  )
     return;
   const connection = connections[0]!;
   if (

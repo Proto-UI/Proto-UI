@@ -86,6 +86,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     nativeControlTag,
     nativeInputType,
     overlayOpen,
+    rootDisabled,
   } = ctx;
 
   // Root attributes belong exclusively to the resolved carrier, never to a template node.
@@ -171,6 +172,8 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       ]);
     }
     attributes.push(...lowerRootA11yAttributes(ctx));
+    if (info.localOnly && resolvedTag === 'button' && rootDisabled.length)
+      attributes.push(['disabled', readBehavior(ctx, rootDisabled[0]!)]);
     if (click?.fn) {
       const steps: ts.Statement[] = [];
       if (host.inactive) steps.push(f.createIfStatement(host.inactive, f.createReturnStatement()));
@@ -183,6 +186,10 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
             ),
             f.createReturnStatement()
           )
+        );
+      if (info.localOnly && rootDisabled.length)
+        steps.push(
+          f.createIfStatement(readBehavior(ctx, rootDisabled[0]!, live), f.createReturnStatement())
         );
       const dispatch = invokeBehavior(ctx, click.fn, [], live);
       steps.push(

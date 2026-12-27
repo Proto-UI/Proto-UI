@@ -1,7 +1,7 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
 import { capabilityOf, hasSlot, type ValueType } from '../ir.ts';
-import { affectedObservers, buttonCommit } from '../middle/body-facts.ts';
+import { affectedObservers, buttonCommit, localButtonAccessibility } from '../middle/body-facts.ts';
 import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import type { SharedFunctions } from '../shared-functions.ts';
@@ -138,10 +138,12 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    // An accessible, labelling, anatomy, or preferences root keeps the shared press recognizer and its eligibility.
+    // Rich root semantics keep the shared press recognizer. The proved local button
+    // needs only its native click and a live disabled guard.
     const click =
       body.capabilities.some((cap) => cap.kind === 'anatomy' || cap.kind === 'trigger') ||
-      capabilityOf(body.capabilities, 'accessible') ||
+      (capabilityOf(body.capabilities, 'accessible') &&
+        !(info.localOnly && localButtonAccessibility(body))) ||
       capabilityOf(body.capabilities, 'control-label') ||
       capabilityOf(body.capabilities, 'focus') ||
       capabilityOf(body.capabilities, 'preferences') ||
