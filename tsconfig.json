@@ -348,6 +348,12 @@
       "@proto.ui/prototypes-base/tooltip/content/proto": [
         "packages/prototypes/base/src/tooltip/content.proto.ts"
       ],
+      "@proto.ui/prototypes-base/tooltip/group/proto": [
+        "packages/prototypes/base/src/tooltip/group.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/tooltip/root/proto": [
+        "packages/prototypes/base/src/tooltip/root.proto.ts"
+      ],
       "@proto.ui/prototypes-base/tooltip/trigger/proto": [
         "packages/prototypes/base/src/tooltip/trigger.proto.ts"
       ],

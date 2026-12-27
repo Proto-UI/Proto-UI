@@ -593,6 +593,16 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base TooltipContent and setupTooltipContent used by closed-world compiler consumers; the component family is documented at ./tooltip (P-BASE-TOOLTIP).',
         },
+        './tooltip/group/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TooltipGroup and asTooltipGroup used by closed-world compiler consumers; the component family is documented at ./tooltip (P-BASE-TOOLTIP-GROUP).',
+        },
+        './tooltip/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TooltipRoot and asTooltipRoot used by closed-world compiler consumers; the component family is documented at ./tooltip (P-BASE-TOOLTIP).',
+        },
         './tooltip/trigger/proto': {
           kind: 'non-component',
           reason:
