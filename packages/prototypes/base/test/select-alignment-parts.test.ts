@@ -24,6 +24,7 @@ async function fixture() {
   const claim = (role: string, profile?: string) =>
     definePrototype({
       name: `test-select-${role}`,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(SELECT_FAMILY, { role, ...(profile ? { profile } : {}) });
         def.lifecycle.onMounted((run) => readers.push(run.anatomy));
@@ -168,6 +169,7 @@ describe('Select alignment structural parts', () => {
       const wrapped = (name: string, hook: () => any) =>
         definePrototype({
           name,
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup() {
             hook();
             return (r) => [r.r.slot()];

@@ -70,6 +70,7 @@ describe('Typeahead, Dropdown, and ContextMenu lifecycle', () => {
 
     const proto = definePrototype({
       name: 'x-wave8-typeahead-probe',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         useTypeaheadNavigation({
           resetAfter: 400,
@@ -274,6 +275,7 @@ describe('Typeahead, Dropdown, and ContextMenu lifecycle', () => {
 
     const observer = definePrototype({
       name: 'x-wave8-dropdown-unmount-observer',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.context.subscribe(DROPDOWN_CONTEXT, (_run, next) => {
           if (next.open && !unmounted) {

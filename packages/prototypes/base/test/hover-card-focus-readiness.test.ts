@@ -28,6 +28,7 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const probeProto = definePrototype({
     name: `hovercard-readiness-probe-${++fixtureId}`,
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       let run: any;
       def.context.subscribe(HOVER_CARD_CONTEXT);

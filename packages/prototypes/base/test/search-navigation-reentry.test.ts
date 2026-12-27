@@ -98,6 +98,7 @@ async function appendMetadataReader(f: Awaited<ReturnType<typeof fixture>>, fami
   const id = `search-metadata-${++metadataSequence}`;
   const prototype = definePrototype({
     name: `test-search-metadata-${metadataSequence}`,
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup() {
       asCollectionItem().configure({
         family,

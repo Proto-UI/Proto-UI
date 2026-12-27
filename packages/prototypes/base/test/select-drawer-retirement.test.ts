@@ -149,6 +149,7 @@ for (const boundary of ['value', 'textValue', 'context', 'open', 'open-context']
     const observer = h.make(
       definePrototype({
         name: `select-retirement-${boundary}-${mode}`,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(SELECT_CONTEXT, () => {
             if (boundary.endsWith('context')) retire();
@@ -203,6 +204,7 @@ for (const boundary of ['snapPoint', 'dragProgress', 'offsetPercentage', 'contex
     const observer = h.make(
       definePrototype({
         name: `drawer-retirement-${boundary}-${mode}`,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(DRAWER_CONTENT_CONTEXT, () => {
             if (boundary === 'context') retire();
@@ -255,6 +257,7 @@ for (const boundary of ['start', 'progress', 'offset', 'context', 'end', 'snap-e
     const observer = h.make(
       definePrototype({
         name: `drawer-axis-retirement-${boundary}-${mode}`,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(DRAWER_CONTENT_CONTEXT, () => {
             if (boundary === 'context') retire();
@@ -393,6 +396,7 @@ it.each(['normal', 'source-error'])(
     const observer = h.make(
       definePrototype({
         name: `drawer-release-successor-${mode}`,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(DRAWER_CONTEXT, (_run, next) => {
             if (!armed || replaced || next.contentAdmitted) return;
@@ -508,6 +512,7 @@ for (const boundary of ['dragging', 'dragProgress', 'context'] as const) {
       const observer = h.make(
         definePrototype({
           name: `drawer-cancel-retirement-${boundary}-${mode}`,
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup(def) {
             def.context.subscribe(DRAWER_CONTENT_CONTEXT, () => {
               if (boundary === 'context') retire();
@@ -592,6 +597,7 @@ it.each(['select-value', 'select-open', 'drawer-snap'])(
     const observer = h.make(
       definePrototype({
         name: `retirement-source-error-${boundary}`,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           const fail = () => {
             if (armed) throw sentinel;

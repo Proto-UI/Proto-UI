@@ -14,6 +14,20 @@ import * as liquid from '../../liquid-glass/src/field';
 let captured: ReturnType<typeof asFieldTextControl>;
 const control = definePrototype<FieldControlProps, FieldControlExposes>({
   name: 'test-field-nested-consumer',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   modules: asFieldTextControl.modules,
   setup() {
     captured = asFieldTextControl();

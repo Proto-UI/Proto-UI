@@ -137,6 +137,20 @@ describe('prototypes/base: checkbox', () => {
       defaultIndeterminate?: boolean;
     }> = definePrototype({
       name: 'x-base-as-checkbox-root-authoring-entry',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         asCheckboxRoot();
         return (r) => r.el('button', 'checkbox');
@@ -356,6 +370,20 @@ describe('prototypes/base: checkbox', () => {
       defaultIndeterminate?: boolean;
     }> = definePrototype({
       name: 'x-base-as-checkbox-root-focus-keyboard',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const checkbox = asCheckboxRoot();
         const { stateHandles } = checkbox;

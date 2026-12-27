@@ -115,6 +115,7 @@ it('does not mistake a Root method claim failure for a detached Tree item', asyn
   });
   const brokenRoot = definePrototype({
     name: 'tree-method-failure-root',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       def.anatomy.claim(TREE_FAMILY, { role: 'root' });
       def.context.provide(TREE_CONTEXT, {
