@@ -2,6 +2,7 @@ import {
   createAnatomyFamily as createCoreAnatomyFamily,
   type AnatomyCardinality,
   type AnatomyFamilyDecl,
+  type AnatomyFamily as CoreFamily,
   type AnatomyOrderView,
   type AnatomyPartView,
 } from './anatomy.ts';
@@ -388,10 +389,13 @@ function deliverRequest(
   } else if (out?.status === 'disposed' || out?.status === 'effect-failed') complete(out);
   else finish(out);
 }
+// The public wrapper carries no host token. Only views created here resolve to a claim.
+const rawViews = new WeakMap<object, AnatomyPartView>();
 
 export function createAnatomyOrder({
   bindReply,
   getOrder,
+  descendants,
   isCleanup,
   claimedRoles,
   stage,
@@ -400,6 +404,11 @@ export function createAnatomyOrder({
 }: {
   bindReply: BindReply;
   getOrder: () => AnatomyOrderView | undefined;
+  descendants: (
+    family: CoreFamily,
+    ancestor: AnatomyPartView,
+    role: string
+  ) => readonly AnatomyPartView[];
   isCleanup: () => boolean;
   claimedRoles: ReadonlyMap<object, string>;
   stage: (effect: () => void) => void;
@@ -425,6 +434,19 @@ export function createAnatomyOrder({
         | undefined;
       const rawParts =
         order?.partsOf(family, role, isCleanup() ? { missing: 'empty' } : undefined) ?? [];
+      return roles[role]!.wrapOrderedParts<R[K]>(rawParts, stage, snapshot, check, bindReply);
+    },
+    descendantsOf<R extends PartRoles, A extends keyof R & string, K extends keyof R & string>(
+      family: AnatomyFamily<R>,
+      ancestor: PartView<R[A]>,
+      role: K
+    ) {
+      check();
+      const roles = getAnatomyRoles(family);
+      if (!roles || !Object.hasOwn(roles, role))
+        throw new TypeError(`[Authoring] unknown anatomy role ${String(role)}`);
+      const raw = rawViews.get(ancestor);
+      const rawParts = raw ? descendants(family, raw, role) : [];
       return roles[role]!.wrapOrderedParts<R[K]>(rawParts, stage, snapshot, check, bindReply);
     },
     indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
@@ -507,7 +529,7 @@ function wrapOrderedParts<R extends PartRole>(
   const role = this;
   function wrapView(part: AnatomyPartView): PartView<R> {
     const partId = partIdOf(part);
-    return Object.freeze({
+    const view = Object.freeze({
       id() {
         check();
         return partId;
@@ -546,6 +568,8 @@ function wrapOrderedParts<R extends PartRole>(
         });
       },
     }) as PartView<R>;
+    rawViews.set(view, part);
+    return view;
   }
 
   function makeList(entries: readonly AnatomyPartView[]): OrderedParts<R> {

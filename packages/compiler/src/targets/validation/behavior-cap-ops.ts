@@ -37,6 +37,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'list.retain': 2,
   'list.withoutAll': 2,
   'anatomy.partsOf': 2,
+  'anatomy.descendantsOf': 3,
   'anatomy.indexOfSelf': 1,
   'anatomy.idOfSelf': 1,
   'anatomy.tableCell': 7,
@@ -82,7 +83,9 @@ export function checkCapOpExpr(
   const arity = Object.hasOwn(CAP_OP_ARITY, op)
     ? CAP_OP_ARITY[op]!
     : state.fail('ir-shape', source, `Unknown capability operation ${op}.`);
-  const onFamily = ['partsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'].includes(e.op);
+  const onFamily = ['partsOf', 'descendantsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'].includes(
+    e.op
+  );
   // An operation on parts reports a wrong receiver before a wrong argument count.
   if (e.cap !== 'anatomy' || onFamily) checkArity(state, args.length, arity, source, op);
   const text = (index: number): string => literalText(state, e.args[index], source);
@@ -134,7 +137,16 @@ export function checkCapOpExpr(
     const roleAt = (index: number) =>
       roleOf(state, { family, role: text(index) }) ?? bad(`unknown anatomy role ${text(index)}.`);
     const role = roleAt(1).name;
-    if (e.op === 'partsOf')
+    if (e.op === 'descendantsOf') {
+      const ancestor = dataTypeOf(state, args[2]);
+      if (ancestor?.kind !== 'part' || ancestor.family !== family)
+        return state.fail(
+          'type-mismatch',
+          source,
+          'Expected an ancestor part of the queried family.'
+        );
+    }
+    if (e.op === 'partsOf' || e.op === 'descendantsOf')
       return typeOfData(
         state,
         'parts',

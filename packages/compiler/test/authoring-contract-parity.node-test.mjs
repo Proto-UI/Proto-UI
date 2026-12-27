@@ -309,6 +309,8 @@ export const ParitySurface = definePrototype({
       const idx = run.anatomy.order.indexOfSelf(family);
       const selfId = run.anatomy.order.idOfSelf(family);
       const active = run.anatomy.order.partsOf(family, 'item').where('selected', true);
+      const nested = run.anatomy.order.descendantsOf(family, active.at(0), 'item');
+      nested.at(0).get('label');
       const coords: TableCoordinates = run.anatomy.order.tableCell(
         family,
         { rowRole: 'row', cellRole: 'item', rowIdState: 'label', rowSpanState: 'span', columnSpanState: 'span' },

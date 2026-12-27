@@ -42,6 +42,7 @@ type ReachedBehaviorInput = {
 
 const ANATOMY_INPUT_OPS = new Set([
   'anatomy.partsOf',
+  'anatomy.descendantsOf',
   'anatomy.parts',
   'anatomy.indexOfSelf',
   'anatomy.idOfSelf',

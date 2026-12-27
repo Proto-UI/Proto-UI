@@ -158,7 +158,28 @@ async function exercise(page, portal, host) {
 }
 
 test('同族部件在五条宿主路径按 key 重排，公开调用与键盘焦点服从最近根', async (t) => {
-  const result = authoredSource(source, 'Selector', 'default', withRequests);
+  const result = authoredSource(source, 'Selector', 'default', (text) => {
+    const choices = "run.anatomy.order.partsOf(family, 'choice')";
+    const scoped =
+      "run.anatomy.order.descendantsOf(family, run.anatomy.order.partsOf(family, 'root').at(0), 'choice')";
+    // Keep reconciliation on partsOf. Navigation, requests and mark/focus use scoped views.
+    return withRequests(text)
+      .replace(`const first = ${choices}`, `const first = ${scoped}`)
+      .replace(`const target = ${choices}.at(0)`, `const target = ${scoped}.at(0)`)
+      .replace(
+        `const choices = ${choices}.where('disabled', false);
+      if (choices.length === 0) return;`,
+        `const choices = ${scoped}.where('disabled', false);
+      if (choices.length === 0) return;`
+      )
+      .replace(
+        "target.request('admit', reply, label);",
+        `
+        const sibling = run.anatomy.order.partsOf(family, 'indicator').at(0);
+        if (run.anatomy.order.descendantsOf(family, sibling, 'choice').length === 0)
+          target.request('admit', reply, label);`
+      );
+  });
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   const authored = structuredClone(result.component);
   // Force the segment to fail after it stages a state change, a part action and a focus request.

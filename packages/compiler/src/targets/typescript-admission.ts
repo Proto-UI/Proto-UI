@@ -406,6 +406,7 @@ function compositionBlocker(unit: LoweredUnit): string | undefined {
 const ANATOMY_OPS = new Set(
   [
     'partsOf',
+    'descendantsOf',
     'indexOfSelf',
     'idOfSelf',
     'length',

@@ -276,7 +276,7 @@ export function eventDeclarations(
 
 export const partDomain = (imports: LocalHostContext['imports'], table: string) =>
   f.createTypeReferenceNode(
-    id(imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)),
+    id(imports.add('@proto.ui/compiler/support/anatomy', 'PartScope', 'PartScope', true)),
     [typeRef(table)]
   );
 

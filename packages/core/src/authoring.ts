@@ -1335,6 +1335,8 @@ function createAuthoringOwner(
     const anatomyOrder = createAnatomyOrder({
       bindReply,
       getOrder: () => runtime?.anatomy?.order,
+      descendants: (family, ancestor, role) =>
+        runtime?.anatomy?.descendantsOf(family, ancestor, role) ?? [],
       isCleanup: () => lifecycleCleanupDepth > 0,
       claimedRoles,
       stage: stagePart,
