@@ -27,7 +27,7 @@ const preamble = `import { definePrototype } from '@proto.ui/core/authoring';`;
 
 const sharedControlledSource = `${preamble}
 export default definePrototype({
-  name: 'shared-controlled-local',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'shared-controlled-local',
   setup(def) {
     const props = def.props.define({
       primary: { type: 'string', optional: true, controlMode: 'dynamic' },
@@ -54,7 +54,7 @@ export default definePrototype({
 
 const numericSharedSource = `${preamble}
 export default definePrototype({
-  name: 'shared-numeric-local',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'shared-numeric-local',
   setup(def) {
     const props = def.props.define({
       first: { type: 'number', optional: true, controlMode: 'dynamic' },
@@ -72,7 +72,7 @@ export default definePrototype({
 
 const fixedAndSharedSource = `${preamble}
 export default definePrototype({
-  name: 'fixed-and-shared-local',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'fixed-and-shared-local',
   setup(def) {
     const props = def.props.define({
       locked: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },
@@ -93,7 +93,7 @@ export default definePrototype({
 
 const observedSharedSource = `${preamble}
 export default definePrototype({
-  name: 'observed-shared-local',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'observed-shared-local',
   setup(def) {
     const props = def.props.define({
       primary: { type: 'string', optional: true, controlMode: 'dynamic' },
@@ -241,6 +241,7 @@ test('shared dynamic controlled locals preserve precedence, withdrawal, action w
   t.after(() => rm(directory, { recursive: true, force: true }));
   for (const [name, source] of [
     ['@proto.ui/compiler', compiler],
+    ['@proto.ui/module-feedback', path.resolve(compiler, '../modules/feedback')],
     ...['react', 'react-dom', '@types/react', '@types/react-dom'].map((pkg) => [
       pkg,
       path.dirname(require.resolve(`${pkg}/package.json`)),

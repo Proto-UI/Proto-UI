@@ -14,7 +14,7 @@ const entry = fileURLToPath(new URL('main.ts', root));
 function produce(prelude, calls, files = {}) {
   const source = `import { defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';
     ${prelude}
-    export default definePrototype({ name: 'hook-identity', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'hook-identity', setup(def) {
       ${calls}
       return view => view.el('span', {}, []);
     } });`;

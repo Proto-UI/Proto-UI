@@ -27,7 +27,7 @@ function produce(source, files) {
 function author(body, prelude = '') {
   return `import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';
     ${prelude}
-    export default definePrototype({ name: 'evaluation-probe', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'evaluation-probe', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const exercise = def.action('exercise', ${body});
       def.expose.action('exercise', exercise);
@@ -588,7 +588,7 @@ function anatomySource(body, prelude) {
       root: {}, member: { states: { label: 'string' }, actions: { activate: [] } }
     } });
     ${prelude}
-    export default definePrototype({ name: 'anatomy-evaluation', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'anatomy-evaluation', setup(def) {
       def.anatomy.claim(family, { role: 'root' });
       def.expose.action('exercise', def.action('exercise', ${body}));
       return view => view.el('span', {}, []);
@@ -699,12 +699,12 @@ for (const [name, before, options, count] of [
       produce(`import { definePrototype, createAnatomyFamily, asFocusable } from '@proto.ui/core/authoring';
       const family = createAnatomyFamily('focus-evaluation', { roles: { root: { focusSelf: true } } });
       ${focusPrelude}
-      export default definePrototype({ name: 'focus-evaluation', setup(def) {
+      export default definePrototype({ rootSurface: {resolution: {kind:'declared', tag:'button'}, layout:{kind:'explicit',targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'focus-evaluation', setup(def) {
         def.anatomy.claim(family, { role: 'root' });
         const focus = asFocusable();
         def.expose.method('focusSelf', focus.focusSelf);
         def.expose.action('exercise', def.action('exercise', ${body}));
-        return view => view.el('button', {}, []);
+        return () => null;
       } });`);
     let reads = 0;
     const { ref, act } = await mount(t, result, { now: () => ++reads });
@@ -730,7 +730,7 @@ for (const name of [
       interface ${name} { get(handle: StateHandle<number>): number }
       const fake: ${name} = { get: _handle => 99 };
       function readCustom(ctx: ${name}, handle: StateHandle<number>): number { return ctx.get(handle); }
-      export default definePrototype({ name: 'fake-context', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'fake-context', setup(def) {
         const count = def.state.define<number>('count', { initialize: () => 0 });
         const exercise = def.action('exercise', run => { run.set(count, readCustom(fake, count)); });
         def.expose.action('exercise', exercise);
@@ -778,7 +778,7 @@ test('an ordinary data type named ReadContext remains an ordinary function argum
 test('genuine Context aliases and multiple forwarded Context parameters preserve function behavior', async (t) => {
   const source = `import { definePrototype } from './api.ts';
     import { readBoth, write } from './helpers.ts';
-    export default definePrototype({ name: 'aliased-context', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'aliased-context', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 3 });
       const exercise = def.action('exercise', (run, extra: number): number => {
         const alias = run;
@@ -823,7 +823,7 @@ function taskSource(prelude, body, overrides = {}) {
   return `import { definePrototype, declareExtern, type TaskContext } from '@proto.ui/core/authoring';
   const load = declareExtern<[], string>({ name: 'fixture.context-alias-load', ${contract} });
   ${prelude}
-    export default definePrototype({ name: 'task-context-provenance', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'task-context-provenance', setup(def) {
       const value = def.state.define<string>('value', { initialize: () => 'initial' });
       const work = def.task<[], void>('work', { policy: 'latest' }, async task => { ${body} });
       def.expose.action('begin', def.action('begin', run => { const actual = run; actual.start(work); }));

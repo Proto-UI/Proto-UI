@@ -231,7 +231,7 @@ const ARCHETYPES = {
   ProgressRange: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'a11y-progress-range',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'a11y-progress-range',
       setup(def) {
         const props = def.props.define({
           min: { type: 'number', default: 0 },
@@ -252,14 +252,14 @@ const ARCHETYPES = {
         a11y.state('valueMax', props.max);
         a11y.state('valueNow', valueNow);
         a11y.state('valueText', text);
-        return (r) => r.el('div', {}, [r.slot()]);
+        return (r) => [r.slot()];
       },
     });
   `,
   MeterRange: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'a11y-meter-range',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'a11y-meter-range',
       setup(def) {
         const props = def.props.define({
           min: { type: 'number', default: 0 },
@@ -273,14 +273,14 @@ const ARCHETYPES = {
         a11y.state('valueMax', props.max);
         a11y.state('valueNow', props.value);
         a11y.state('valueText', props.valueText);
-        return (r) => r.el('div', {}, [r.slot()]);
+        return (r) => [r.slot()];
       },
     });
   `,
   SliderRange: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'a11y-slider-range',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'a11y-slider-range',
       setup(def) {
         const props = def.props.define({
           min: { type: 'number', default: 0 },
@@ -307,14 +307,14 @@ const ARCHETYPES = {
         a11y.state('valueNow', valueNow);
         a11y.state('valueText', text);
         a11y.state('orientation', props.orientation);
-        return (r) => r.el('div', {}, [r.slot()]);
+        return (r) => [r.slot()];
       },
     });
   `,
   LiveRegionDynamicRole: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'a11y-live-region-role',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'a11y-live-region-role',
       setup(def) {
         const props = def.props.define({
           politeness: { type: 'enum', options: ['polite', 'assertive'], default: 'polite' },
@@ -327,14 +327,14 @@ const ARCHETYPES = {
         a11y.role(role);
         a11y.state('live', props.politeness);
         a11y.state('atomic', props.atomic);
-        return (r) => r.el('div', {}, [r.slot()]);
+        return (r) => [r.slot()];
       },
     });
   `,
   SeparatorDynamicRole: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'a11y-separator-role',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'a11y-separator-role',
       setup(def) {
         const props = def.props.define({
           decorative: { type: 'boolean', default: true },
@@ -350,14 +350,14 @@ const ARCHETYPES = {
         const a11y = asAccessible();
         a11y.role(role);
         a11y.state('orientation', props.orientation);
-        return (r) => r.el('div', {});
+        return () => null;
       },
     });
   `,
   DialogDynamicRole: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'a11y-dialog-role',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'a11y-dialog-role',
       setup(def) {
         const props = def.props.define({
           alert: { type: 'boolean', default: false },
@@ -369,28 +369,28 @@ const ARCHETYPES = {
         const a11y = asAccessible();
         a11y.role(role);
         a11y.state('modal', props.modal);
-        return (r) => r.el('div', {}, [r.slot()]);
+        return (r) => [r.slot()];
       },
     });
   `,
   DynamicControlLabel: `
     import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'a11y-dynamic-label',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'inline',vue3:'inline',vue2:'inline','web-components':'inline',gpui:'box',flutter:'box'}}}, name: 'a11y-dynamic-label',
       setup(def) {
         const props = def.props.define({
           naming: { type: 'boolean', default: true },
           activation: { type: 'boolean', default: true },
         });
         asControlLabel().label({ naming: props.naming, activation: props.activation });
-        return (r) => r.el('span', {}, [r.slot()]);
+        return (r) => [r.slot()];
       },
     });
   `,
   StateDrivenControlLabel: `
     import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'a11y-state-label',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'inline',vue3:'inline',vue2:'inline','web-components':'inline',gpui:'box',flutter:'box'}}}, name: 'a11y-state-label',
       setup(def) {
         const naming = def.state.define<boolean>('naming', { initialize: () => true });
         const activation = def.state.define<boolean>('activation', { initialize: () => true });
@@ -402,20 +402,20 @@ const ARCHETYPES = {
             run.set(activation, nextActivation);
           })
         );
-        return (r) => r.el('span', {}, [r.slot()]);
+        return (r) => [r.slot()];
       },
     });
   `,
   ControlLabelTarget: `
     import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'a11y-label-target',
+      rootSurface: {resolution:{kind:'declared',tag:'button'}, layout:{kind:'explicit', targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'a11y-label-target',
       setup(def) {
         const count = def.state.define<number>('count', { initialize: () => 0 });
         const activate = def.action('activate', (run) => run.set(count, run.get(count) + 1));
         asControlLabel().target(activate);
         def.expose.state('count', count);
-        return (r) => r.el('button', {}, [r.slot()]);
+        return (r) => [r.slot()];
       },
     });
   `,
@@ -583,6 +583,11 @@ test('Web Components removes withdrawable aria-orientation and range attributes 
   const src = { file: 'withdrawable-orientation.proto.ts', start: 0, end: 1 };
   const bind = (id, type) => ({ id, name: id, type, source: src });
   const withdrawableOrientationIR = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      source: src,
+    },
     version: 6,
     id: 'withdrawable-orientation',
     name: 'WithdrawableOrientation',
@@ -799,11 +804,11 @@ test('non-web targets: Flutter and GPUI map value ranges natively and fail close
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'flutter-valuetext',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'flutter-valuetext',
       setup(def) {
         const props = def.props.define({ text: { type: 'string', default: '50%' } });
         asAccessible().state('valueText', props.text);
-        return (r) => r.el('div', {}, ['Progress']);
+        return (r) => ['Progress'];
       },
     });
   `,
@@ -883,13 +888,13 @@ test('non-web targets: Flutter and GPUI map value ranges natively and fail close
       `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
       export default definePrototype({
-        name: 'gpui-role',
+        rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'gpui-role',
         setup(def) {
           const props = def.props.define({
             role: { type: 'enum', options: ['status', '${other}'], default: 'status' },
           });
           asAccessible().role(props.role);
-          return (r) => r.el('div', {}, ['Part']);
+          return (r) => ['Part'];
         },
       });
     `,
@@ -961,10 +966,10 @@ test('negative controls: producer and IR validation reject invalid roles, invali
     const source = `
       import { asAccessible, asControlLabel, definePrototype } from '@proto.ui/core/authoring';
       export default definePrototype({
-        name: 'a11y-neg-${index}',
+        rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'a11y-neg-${index}',
         setup(def) {
           ${body}
-          return (r) => r.el('div');
+          return () => null;
         },
       });
     `;

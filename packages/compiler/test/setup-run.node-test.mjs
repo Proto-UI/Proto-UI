@@ -30,7 +30,7 @@ test('setup member calls retain their receiver through parentheses and type wrap
   ]) {
     const program = programFor(`
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'member-call', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'member-call', setup(def) {
         const names = { value: 'accepted', get() { return this.value; } };
         def.expose.event<string>(${call});
         return view => view.el('div', {}, []);
@@ -102,7 +102,7 @@ test('setup timeout restores the active call site and callee', () => {
 test('a caught unresolved global still refuses setup', () => {
   const program = programFor(`
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'missing-global', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'missing-global', setup(def) {
       try { missingHostValue; } catch {}
       def.expose.event<string>('ready');
       return view => view.el('div');
@@ -125,7 +125,7 @@ test('setup refuses runtime machine reads instead of sampling branches', () => {
   ]) {
     const program = programFor(`
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'sampled', setup() {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'sampled', setup() {
         ${body}
         return view => view.el('div');
       } });`);
@@ -144,7 +144,7 @@ test('an erased external import still rejects authored accessors in its dependen
       [fileName]: `
         import { definePrototype } from '@proto.ui/core/authoring';
         import type Types = require('./erased-accessor');
-        export default definePrototype({ name: 'erased', setup(def) {
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'erased', setup(def) {
           def.expose.event<Types.Payload>('notify');
           return view => view.el('div');
         } });`,
@@ -163,7 +163,7 @@ test('each compilation gets fresh module state while imports within one run shar
     import { next } from './setup-counter';
     import { next as again } from './setup-counter';
     const first = next(), second = again();
-    export default definePrototype({ name: 'isolated', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'isolated', setup(def) {
       def.expose.event<string>(first);
       def.expose.event<string>(second);
       return view => view.el('div');
@@ -193,7 +193,7 @@ test('each compilation gets fresh module state while imports within one run shar
     import { definePrototype } from '@proto.ui/core/authoring';
     import { next } from './setup-counter';
     import { next as again } from './setup-counter';
-    export default definePrototype({ name: 'captured', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'captured', setup(def) {
       def.expose.event<string>(next());
       def.expose.event<string>(again());
       return view => view.el('div');
@@ -211,7 +211,7 @@ test('each compilation gets fresh module state while imports within one run shar
   ]) {
     const other = programFor(`
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'interleaved', setup() {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'interleaved', setup() {
         ${body}
         return view => view.el('span');
       } });`);
@@ -231,7 +231,7 @@ test('a shared setup module keeps its own capture sites after a different entry 
       [entry]: `export function extra() { return 'other'; } export { default } from './setup-call.proto.ts';`,
       [fileName]: `import { definePrototype } from '@proto.ui/core/authoring';
         const label = 'ready';
-        export default definePrototype({ name: 'shared-entry', setup(def) {
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'shared-entry', setup(def) {
           def.expose.event<string>(label);
           return view => view.el('span', {}, [label]);
         } });`,
@@ -334,7 +334,7 @@ test('setup preserves super and private method receivers', () => {
         #name() { return this.value; }
         get() { return ${call}; }
       }
-      export default definePrototype({ name: 'native-member-call', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'native-member-call', setup(def) {
         def.expose.event<string>(new Names().get());
         return view => view.el('div', {}, []);
       } });
@@ -368,7 +368,7 @@ test('restoring setup data cannot hide a different captured read', () => {
   ]) {
     const program = programFor(`
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'restored-capture', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'restored-capture', setup(def) {
         ${body}
         def.expose.state('value', value);
         return view => view.el('div', {}, []);

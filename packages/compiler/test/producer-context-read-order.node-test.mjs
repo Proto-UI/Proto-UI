@@ -37,7 +37,7 @@ test('inlineExpressionCalls and inlineExpression never duplicate, drop, or reord
     function drop(_a: number, b: number): number { return b; }
     function diff(a: number, b: number): number { return b - a; }
     export default definePrototype({
-      name: 'wave5-inline-ctx',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'wave5-inline-ctx',
       setup(def) {
         const a = def.context.consume(A);
         const b = def.context.consume(B);
@@ -147,7 +147,7 @@ test('empty conditionals, presence checks, and tagged matches read each Context 
     export const Maybe = createContextKey<Presence<number>>('maybe');
     export const Outcome = createContextKey<Result<number, string>>('outcome');
     export default definePrototype({
-      name: 'wave5-prune-ctx',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'wave5-prune-ctx',
       setup(def) {
         const flag = def.context.consume(Flag);
         const maybe = def.context.consume(Maybe);
@@ -221,7 +221,7 @@ test('native button with aria-disabled keeps press.commit on bindPress instead o
   const source = `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'wave5-aria-disabled-btn',
+      rootSurface: {resolution: {kind:'declared', tag:'button'}, layout:{kind:'explicit',targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'wave5-aria-disabled-btn',
       setup(def) {
         const props = def.props.define({ disabled: { type: 'boolean', default: false } });
         const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -231,7 +231,7 @@ test('native button with aria-disabled keeps press.commit on bindPress instead o
         const inc = def.action('inc', (run) => { run.set(count, run.get(count) + 1); });
         def.event.on('press.commit', inc);
         def.expose.state('count', count);
-        return (view) => view.el('button');
+        return () => null;
       },
     });
   `;
@@ -259,7 +259,7 @@ test('value-returning clock helper reports structured producer/effectful-result 
       return run.now();
     }
     export default definePrototype({
-      name: 'wave5-clock-helper',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'wave5-clock-helper',
       setup(def) {
         const last = def.state.define<number>('last', { initialize: () => 0 });
         const mark = def.action('mark', (run) => {
@@ -288,7 +288,7 @@ test('non-generic type alias of Presence<TaggedUnion> compiles cleanly while tru
     import { definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';
     type MaybeResult = Presence<Result<number, string>>;
     export default definePrototype({
-      name: 'wave5-presence-alias',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'wave5-presence-alias',
       setup(def) {
         def.expose.event<MaybeResult>('done');
         return (view) => view.el('div');
@@ -298,7 +298,7 @@ test('non-generic type alias of Presence<TaggedUnion> compiles cleanly while tru
   const directSource = `
     import { definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'wave5-presence-direct',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'wave5-presence-direct',
       setup(def) {
         def.expose.event<Presence<Result<number, string>>>('done');
         return (view) => view.el('div');
@@ -310,7 +310,7 @@ test('non-generic type alias of Presence<TaggedUnion> compiles cleanly while tru
     interface Node { readonly next: Presence<Node>; }
     type Loop = Presence<Node>;
     export default definePrototype({
-      name: 'wave5-presence-cycle',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'wave5-presence-cycle',
       setup(def) {
         def.expose.event<Loop>('done');
         return (view) => view.el('div');

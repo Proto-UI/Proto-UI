@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
+import { Window } from 'happy-dom';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
@@ -44,7 +45,7 @@ const ARCHETYPES = {
   ButtonToggle: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'fr1-button-toggle',
+      rootSurface: {resolution:{kind:'declared',tag:'button'}, layout:{kind:'explicit', targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'fr1-button-toggle',
       setup(def) {
         const props = def.props.define({
           pressed: { type: 'boolean', default: false },
@@ -54,14 +55,14 @@ const ARCHETYPES = {
         a11y.role('button');
         a11y.state('pressed', props.pressed);
         a11y.state('disabled', props.disabled);
-        return (r) => r.el('button', {}, ['Mute']);
+        return (r) => ['Mute'];
       },
     });
   `,
   CheckboxTriState: `
     import { asAccessible, definePrototype, type AccessibleCheckedValue } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'fr1-checkbox-tristate',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'fr1-checkbox-tristate',
       setup(def) {
         const props = def.props.define({
           checked: { type: 'enum', options: ['true', 'false', 'mixed'], default: 'false' },
@@ -76,14 +77,14 @@ const ARCHETYPES = {
         a11y.state('disabled', props.disabled);
         a11y.state('readOnly', props.readOnly);
         a11y.state('required', props.required);
-        return (r) => r.el('div', {}, ['Accept']);
+        return (r) => ['Accept'];
       },
     });
   `,
   SwitchBooleanChecked: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'fr1-switch-bool',
+      rootSurface: {resolution:{kind:'declared',tag:'button'}, layout:{kind:'explicit', targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'fr1-switch-bool',
       setup(def) {
         const props = def.props.define({
           checked: { type: 'boolean', default: false },
@@ -93,14 +94,14 @@ const ARCHETYPES = {
         a11y.role('switch');
         a11y.state('checked', props.checked);
         a11y.state('disabled', props.disabled);
-        return (r) => r.el('button', {}, ['Wi-Fi']);
+        return (r) => ['Wi-Fi'];
       },
     });
   `,
   TabItem: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'fr1-tab-item',
+      rootSurface: {resolution:{kind:'declared',tag:'button'}, layout:{kind:'explicit', targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'fr1-tab-item',
       setup(def) {
         const props = def.props.define({
           selected: { type: 'boolean', default: false },
@@ -110,14 +111,14 @@ const ARCHETYPES = {
         a11y.role('tab');
         a11y.state('selected', props.selected);
         a11y.state('disabled', props.disabled);
-        return (r) => r.el('button', {}, ['Overview']);
+        return (r) => ['Overview'];
       },
     });
   `,
   DialogTrigger: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'fr1-dialog-trigger',
+      rootSurface: {resolution:{kind:'declared',tag:'button'}, layout:{kind:'explicit', targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'fr1-dialog-trigger',
       setup(def) {
         const props = def.props.define({
           expanded: { type: 'boolean', default: false },
@@ -127,27 +128,27 @@ const ARCHETYPES = {
         a11y.role('button');
         a11y.state('expanded', props.expanded);
         a11y.state('hasPopup', props.popup);
-        return (r) => r.el('button', {}, ['Open']);
+        return (r) => ['Open'];
       },
     });
   `,
   DialogContent: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'fr1-dialog-content',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'fr1-dialog-content',
       setup(def) {
         const props = def.props.define({ modal: { type: 'boolean', default: true } });
         const a11y = asAccessible();
         a11y.role('dialog');
         a11y.state('modal', props.modal);
-        return (r) => r.el('div', {}, ['Dialog']);
+        return (r) => ['Dialog'];
       },
     });
   `,
   FormLiveStatus: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'fr1-form-live-status',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'fr1-form-live-status',
       setup(def) {
         const props = def.props.define({
           busy: { type: 'boolean', default: false },
@@ -159,14 +160,14 @@ const ARCHETYPES = {
         a11y.state('busy', props.busy);
         a11y.state('live', props.live);
         a11y.state('atomic', props.atomic);
-        return (r) => r.el('div', {}, ['Saving']);
+        return (r) => ['Saving'];
       },
     });
   `,
   DataTableRoot: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'fr1-table-root',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'fr1-table-root',
       setup(def) {
         const props = def.props.define({
           rowCount: { type: 'number', default: 5 },
@@ -176,14 +177,14 @@ const ARCHETYPES = {
         a11y.role('table');
         a11y.state('rowCount', props.rowCount);
         a11y.state('columnCount', props.columnCount);
-        return (r) => r.el('div', {}, ['Table']);
+        return (r) => ['Table'];
       },
     });
   `,
   DataTableCell: `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'fr1-table-cell',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'fr1-table-cell',
       setup(def) {
         const props = def.props.define({
           rowIndex: { type: 'number', default: 2 },
@@ -197,13 +198,13 @@ const ARCHETYPES = {
         a11y.state('columnIndex', props.columnIndex);
         a11y.state('rowSpan', props.rowSpan);
         a11y.state('columnSpan', props.columnSpan);
-        return (r) => r.el('div', {}, ['Cell']);
+        return (r) => ['Cell'];
       },
     });
   `,
 };
 
-test('FR-1 positive: all 6 archetypes emit and typecheck cleanly across React, Vue 3, Vue 2, and Web Components', () => {
+test('FR-1 positive: all 6 archetypes emit and typecheck cleanly across React, Vue 3, Vue 2, and Web Components', async () => {
   const irs = Object.fromEntries(
     Object.entries(ARCHETYPES).map(([name, source]) => [name, produce(source, name)])
   );
@@ -227,31 +228,31 @@ test('FR-1 positive: all 6 archetypes emit and typecheck cleanly across React, V
     renderToStaticMarkup(
       createElement(Checkbox, { checked: 'mixed', readOnly: true, required: false })
     ),
-    '<div role="checkbox" aria-disabled="false" aria-checked="mixed" aria-readonly="true" aria-required="false">Accept</div>'
+    '<div role="checkbox" aria-disabled="false" aria-checked="mixed" aria-readonly="true" aria-required="false" data-pui-root-layout="block">Accept</div>'
   );
 
   const Switch = loadReactComponent(emitReact(irs.SwitchBooleanChecked), 'SwitchBooleanChecked');
   assert.equal(
     renderToStaticMarkup(createElement(Switch, { checked: true })),
-    '<button type="button" role="switch" aria-disabled="false" aria-checked="true">Wi-Fi</button>'
+    '<button type="button" role="switch" aria-disabled="false" aria-checked="true" data-pui-root-layout="inline-block">Wi-Fi</button>'
   );
 
   const Tab = loadReactComponent(emitReact(irs.TabItem), 'TabItem');
   assert.equal(
     renderToStaticMarkup(createElement(Tab, { selected: true })),
-    '<button type="button" role="tab" aria-disabled="false" aria-selected="true">Overview</button>'
+    '<button type="button" role="tab" aria-disabled="false" aria-selected="true" data-pui-root-layout="inline-block">Overview</button>'
   );
 
   const Trigger = loadReactComponent(emitReact(irs.DialogTrigger), 'DialogTrigger');
   assert.equal(
     renderToStaticMarkup(createElement(Trigger, { expanded: true, popup: 'menu' })),
-    '<button type="button" role="button" aria-expanded="true" aria-haspopup="menu">Open</button>'
+    '<button type="button" role="button" aria-expanded="true" aria-haspopup="menu" data-pui-root-layout="inline-block">Open</button>'
   );
 
   const Dialog = loadReactComponent(emitReact(irs.DialogContent), 'DialogContent');
   assert.equal(
     renderToStaticMarkup(createElement(Dialog, { modal: false })),
-    '<div role="dialog" aria-modal="false">Dialog</div>'
+    '<div role="dialog" aria-modal="false" data-pui-root-layout="block">Dialog</div>'
   );
 
   const FormStatus = loadReactComponent(emitReact(irs.FormLiveStatus), 'FormLiveStatus');
@@ -259,13 +260,13 @@ test('FR-1 positive: all 6 archetypes emit and typecheck cleanly across React, V
     renderToStaticMarkup(
       createElement(FormStatus, { busy: true, live: 'assertive', atomic: false })
     ),
-    '<div role="status" aria-busy="true" aria-live="assertive" aria-atomic="false">Saving</div>'
+    '<div role="status" aria-busy="true" aria-live="assertive" aria-atomic="false" data-pui-root-layout="block">Saving</div>'
   );
 
   const TableRoot = loadReactComponent(emitReact(irs.DataTableRoot), 'DataTableRoot');
   assert.equal(
     renderToStaticMarkup(createElement(TableRoot, { rowCount: -1, columnCount: 0 })),
-    '<div role="table" aria-rowcount="-1">Table</div>'
+    '<div role="table" aria-rowcount="-1" data-pui-root-layout="block">Table</div>'
   );
 
   const TableCell = loadReactComponent(emitReact(irs.DataTableCell), 'DataTableCell');
@@ -273,14 +274,54 @@ test('FR-1 positive: all 6 archetypes emit and typecheck cleanly across React, V
     renderToStaticMarkup(
       createElement(TableCell, { rowIndex: 2, columnIndex: 0, rowSpan: 1, columnSpan: -1 })
     ),
-    '<div role="cell" aria-rowindex="2" aria-rowspan="1">Cell</div>'
+    '<div role="cell" aria-rowindex="2" aria-rowspan="1" data-pui-root-layout="block">Cell</div>'
   );
 
-  // Verify Web Components host emits removeAttribute/setAttribute for numeric table states.
-  const wcTable = emitWebComponents(irs.DataTableRoot);
-  assert.match(wcTable, /removeAttribute\("aria-rowcount"\)/);
-  assert.match(wcTable, /setAttribute\("aria-rowcount", String\(/);
-  assert.match(wcTable, /removeAttribute\("aria-colcount"\)/);
+  // Verify observable numeric withdrawal on the explicit WC host, regardless
+  // of whether its projection uses an owned-attribute helper or a direct write.
+  const window = new Window();
+  const names = [
+    'window',
+    'document',
+    'HTMLElement',
+    'Element',
+    'Node',
+    'MutationObserver',
+    'CustomEvent',
+  ];
+  const previous = new Map(
+    names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)])
+  );
+  for (const name of names)
+    Object.defineProperty(globalThis, name, {
+      configurable: true,
+      value: name === 'window' ? window : window[name],
+    });
+  try {
+    const Component = loadGenerated(emitWebComponents(irs.DataTableRoot)).DataTableRoot;
+    window.customElements.define('numeric-table-surface', Component);
+    const element = window.document.createElement('numeric-table-surface');
+    window.document.body.append(element);
+    assert.equal(element.getAttribute('aria-rowcount'), '5');
+    assert.equal(element.getAttribute('aria-colcount'), '3');
+    element.setProps({ rowCount: -1, columnCount: 0 });
+    await Promise.resolve();
+    assert.equal(element.getAttribute('aria-rowcount'), '-1');
+    assert.equal(element.hasAttribute('aria-colcount'), false);
+    element.setProps({ rowCount: 0, columnCount: 2 });
+    await Promise.resolve();
+    assert.equal(element.hasAttribute('aria-rowcount'), false);
+    assert.equal(element.getAttribute('aria-colcount'), '2');
+    assert.equal(element.getAttribute('role'), 'table');
+    element.remove();
+    await Promise.resolve();
+  } finally {
+    await window.happyDOM.close();
+    for (const [name, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete globalThis[name];
+    }
+  }
 });
 
 test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail closed on unsupported web-only ARIA states', () => {
@@ -288,13 +329,13 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'gpui-checked-tri',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'gpui-checked-tri',
       setup(def) {
         const props = def.props.define({
           checked: { type: 'enum', options: ['true', 'false', 'mixed'], default: 'false' },
         });
         asAccessible().state('checked', props.checked);
-        return (r) => r.el('div', {}, ['Check']);
+        return (r) => ['Check'];
       },
     });
   `,
@@ -308,11 +349,11 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'gpui-selected',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'gpui-selected',
       setup(def) {
         const props = def.props.define({ selected: { type: 'boolean', default: false } });
         asAccessible().state('selected', props.selected);
-        return (r) => r.el('div', {}, ['Tab']);
+        return (r) => ['Tab'];
       },
     });
   `,
@@ -325,7 +366,7 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'gpui-popup',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'gpui-popup',
       setup(def) {
         const props = def.props.define({
           hasPopup: {
@@ -335,7 +376,7 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
           },
         });
         asAccessible().state('hasPopup', props.hasPopup);
-        return (r) => r.el('div', {}, ['Trigger']);
+        return (r) => ['Trigger'];
       },
     });
   `,
@@ -349,7 +390,7 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'gpui-checkbox-flags',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'gpui-checkbox-flags',
       setup(def) {
         const props = def.props.define({
           readOnly: { type: 'boolean', default: false },
@@ -360,7 +401,7 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
         a11y.state('readOnly', props.readOnly);
         a11y.state('required', props.required);
         a11y.state('expanded', props.expanded);
-        return (r) => r.el('div', {}, ['Check']);
+        return (r) => ['Check'];
       },
     });
   `,
@@ -376,7 +417,7 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'gpui-conflict',
+      rootSurface: {resolution:{kind:'declared',tag:'button'}, layout:{kind:'explicit', targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'gpui-conflict',
       setup(def) {
         const props = def.props.define({
           pressed: { type: 'boolean', default: false },
@@ -385,7 +426,7 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
         const a11y = asAccessible();
         a11y.state('pressed', props.pressed);
         a11y.state('checked', props.checked);
-        return (r) => r.el('button', {}, ['Conflict']);
+        return (r) => ['Conflict'];
       },
     });
   `,
@@ -422,7 +463,7 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'flutter-a11y',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'flutter-a11y',
       setup(def) {
         const props = def.props.define({
           checked: { type: 'enum', options: ['true', 'false', 'mixed'], default: 'false' },
@@ -435,7 +476,7 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
         a11y.state('readOnly', props.readOnly);
         a11y.state('expanded', props.expanded);
         a11y.state('selected', props.selected);
-        return (r) => r.el('div', {}, ['Item']);
+        return (r) => ['Item'];
       },
     });
   `,
@@ -453,13 +494,13 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
-      name: 'flutter-polite-live',
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'flutter-polite-live',
       setup(def) {
         const props = def.props.define({
           live: { type: 'enum', options: ['off', 'polite'], default: 'polite' },
         });
         asAccessible().state('live', props.live);
-        return (r) => r.el('div', {}, ['Notice']);
+        return (r) => ['Notice'];
       },
     });
   `,
@@ -568,10 +609,10 @@ test('FR-1 negative: producer and IR validation reject unknown keys, invalid dom
       `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
       export default definePrototype({
-        name: 'fr1-negative',
+        rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'fr1-negative',
         setup(def) {
           ${body}
-          return (r) => r.el('div');
+          return () => null;
         },
       });
     `,

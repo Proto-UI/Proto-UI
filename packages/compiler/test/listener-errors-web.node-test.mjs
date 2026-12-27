@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 const entry = fileURLToPath(new URL('./fixtures/listener-errors.proto.ts', import.meta.url));
 const source = `import { definePrototype } from '@proto.ui/core/authoring';
-  export default definePrototype({ name: 'listener-errors', setup(def) {
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'listener-errors', setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });
     const first = def.expose.event<number>('first'), second = def.expose.event<number>('second');
     const increment = def.action('increment', (run, amount: number) => {
