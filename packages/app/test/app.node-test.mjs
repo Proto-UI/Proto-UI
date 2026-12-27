@@ -328,7 +328,7 @@ function levelSources() {
   const part = (name, body) =>
     `import { definePrototype } from '@proto.ui/core/authoring';
 import { LEVEL } from './level';
-export default definePrototype({ name: '${name}', setup(def) { ${body} } });
+export default definePrototype({ name: '${name}', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) { ${body} } });
 `;
   const reader = part(
     'level-reader',
@@ -353,7 +353,7 @@ test('a Context and an exported component with the same name keep distinct outpu
     withContext
   ) => `import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
 ${withContext ? "const LEVEL = createContextKey<{ label: string }>('level');" : ''}
-const Reader = definePrototype({ name: 'level-reader', setup(def) {
+const Reader = definePrototype({ name: 'level-reader', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
   ${withContext ? 'const level = def.context.consume(LEVEL);' : ''}
   return view => view.el('span', {}, [${withContext ? 'view.get(level).label' : "'Standalone'"}]);
 } });
@@ -1255,7 +1255,7 @@ test('check --audit skips TypeScript bundling for non-TS targets like Flutter', 
 });
 
 const orientationList = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-const list = (name: string) => definePrototype({ name, setup(def) {
+const list = (name: string) => definePrototype({ name, rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
   const orientation = def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' });
   const accessible = asAccessible();
   accessible.role('tablist');
