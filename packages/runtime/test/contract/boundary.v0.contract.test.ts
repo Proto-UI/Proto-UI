@@ -37,6 +37,7 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const P = definePrototype({
       name: 'x-boundary-0100',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         a = asBoundary<PropsBaseType>();
         a.configure({
@@ -48,7 +49,7 @@ describe('runtime contract: interaction boundary (v0)', () => {
           debugLabel: 'beta',
           meta: { step: 2 },
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -78,11 +79,12 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const P = definePrototype({
       name: 'x-boundary-0200',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         const boundary = asBoundary();
         boundary.registerRegion(trigger, { role: 'trigger' });
         boundary.registerRegion(content, { role: 'content' });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -104,10 +106,11 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const P = definePrototype({
       name: 'x-boundary-0300',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         const boundary = asBoundary();
         boundary.registerRegion(content, { role: 'content' });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -127,9 +130,10 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const P = definePrototype({
       name: 'x-boundary-0350',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asBoundary();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -170,6 +174,7 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const P = definePrototype({
       name: 'x-boundary-0400',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         const boundary = asBoundary();
         boundary.registerRegion(content, { role: 'content' });
@@ -181,7 +186,7 @@ describe('runtime contract: interaction boundary (v0)', () => {
           boundary.notify({ target: outsider });
           boundary.notify({ target: content });
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -219,6 +224,7 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const P = definePrototype({
       name: 'x-boundary-0450',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         const boundary = asBoundary();
         boundary.observe('pointer.press');
@@ -227,7 +233,7 @@ describe('runtime contract: interaction boundary (v0)', () => {
         boundary.subscribeOutside(() => {
           outsideCalls += 1;
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -261,6 +267,7 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const P = definePrototype({
       name: 'x-boundary-0470',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         const boundary = asBoundary();
         def.lifecycle.onCreated(() => {
@@ -270,7 +277,7 @@ describe('runtime contract: interaction boundary (v0)', () => {
             thrown = error;
           }
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -287,10 +294,11 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const P = definePrototype({
       name: 'x-boundary-0500',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         const boundary = asBoundary();
         boundary.registerRegion(content, { role: 'content' });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -327,10 +335,11 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const P = definePrototype({
       name: 'x-boundary-0600',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         const boundary = asBoundary();
         boundary.registerRegion(content, { role: 'content' });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -363,13 +372,14 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const P = definePrototype({
       name: 'x-boundary-0700',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         const boundary = asBoundary();
         boundary.registerRegion(content, { role: 'content' });
         boundary.subscribeOutside(() => {
           outsideCalls += 1;
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -417,23 +427,25 @@ describe('runtime contract: interaction boundary (v0)', () => {
 
     const First = definePrototype({
       name: 'x-boundary-0800-first',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         firstBoundary = asBoundary<PropsBaseType>();
         firstBoundary.subscribeOutside(() => {
           firstOutsideCalls += 1;
         });
-        return (r) => r.el('div', 'first');
+        return (r) => 'first';
       },
     });
 
     const Second = definePrototype({
       name: 'x-boundary-0800-second',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         secondBoundary = asBoundary<PropsBaseType>();
         secondBoundary.subscribeOutside(() => {
           secondOutsideCalls += 1;
         });
-        return (r) => r.el('div', 'second');
+        return (r) => 'second';
       },
     });
 

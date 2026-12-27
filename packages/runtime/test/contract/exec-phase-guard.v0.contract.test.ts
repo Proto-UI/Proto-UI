@@ -34,6 +34,7 @@ describe('runtime contract: exec phase guard (v0)', () => {
 
     const P: Prototype = {
       name: 'x-runtime-exec-phase-guard',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         s = def.state.bool('open', false);
 
@@ -97,6 +98,7 @@ describe('runtime contract: exec phase guard (v0)', () => {
 
     const P: Prototype = {
       name: 'x-runtime-exec-phase-dispose',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         s = def.state.numberDiscrete('count', 0);
 
@@ -107,7 +109,7 @@ describe('runtime contract: exec phase guard (v0)', () => {
           expect(() => s.setDefault(2)).toThrow(); // still runtime domain
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 

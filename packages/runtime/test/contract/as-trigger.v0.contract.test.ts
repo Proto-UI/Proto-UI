@@ -50,9 +50,23 @@ describe('runtime contract: asTrigger (v0)', () => {
 
     const P = definePrototype({
       name: 'x-as-trigger-0050',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asTrigger();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -95,11 +109,25 @@ describe('runtime contract: asTrigger (v0)', () => {
 
     const P = definePrototype({
       name: 'x-as-trigger-0100',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asTrigger();
         def.event.on('press.commit', () => {});
         def.event.on('host:click' as any, () => {});
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -158,11 +186,25 @@ describe('runtime contract: asTrigger (v0)', () => {
 
     const P = definePrototype({
       name: 'x-as-trigger-0150',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asTrigger();
         def.event.on('press.commit', () => {});
         def.event.on('host:click' as any, () => {});
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -227,10 +269,24 @@ describe('runtime contract: asTrigger (v0)', () => {
 
     const P = definePrototype({
       name: 'x-as-trigger-0200',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asTrigger();
         def.event.on('host:click' as any, () => {});
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 

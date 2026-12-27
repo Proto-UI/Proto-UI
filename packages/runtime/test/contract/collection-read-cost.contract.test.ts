@@ -46,6 +46,7 @@ async function fixture(count: number) {
   }
   const rootProto = definePrototype({
     name: 'collection-read-cost-root',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       provider = asCollection();
       provider.configure({ family, rootRole: 'root' });
@@ -57,6 +58,7 @@ async function fixture(count: number) {
   const itemProtos = tokens.map((_, index) =>
     definePrototype({
       name: `collection-read-cost-item-${index}`,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         const item = asCollectionItem();
         item.configure({

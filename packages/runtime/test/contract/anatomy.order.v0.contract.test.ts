@@ -94,6 +94,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
 
     const Root = definePrototype({
       name: 'x-rt-anatomy-order-root',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
         def.lifecycle.onUpdated((run) => {
@@ -102,12 +103,13 @@ describe('runtime contract: anatomy.order (v0)', () => {
             .map((part) => part.getExpose('id'));
           version = run.anatomy.order.version(family);
         });
-        return (r) => r.el('div', r.slot());
+        return (r) => r.slot();
       },
     });
 
     const Item = definePrototype({
       name: 'x-rt-anatomy-order-item',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'item' });
         def.expose.value('id' as any, '');
@@ -123,7 +125,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
             itemANextId = next?.getExpose('id');
           }
         });
-        return (r) => r.el('div', r.slot());
+        return (r) => r.slot();
       },
     });
 
@@ -153,6 +155,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
     const itemAExec = executeWithHost(
       definePrototype({
         name: 'x-rt-anatomy-order-item-a',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.anatomy.claim(family, { role: 'item' });
           def.expose.value('id' as any, 'a');
@@ -161,7 +164,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
             itemAPrevId = run.anatomy.order.prevOfSelf(family, 'item')?.getExpose('id');
             itemANextId = run.anatomy.order.nextOfSelf(family, 'item')?.getExpose('id');
           });
-          return (r) => r.el('div', r.slot());
+          return (r) => r.slot();
         },
       }) as any,
       itemACtx.host as any
@@ -169,10 +172,11 @@ describe('runtime contract: anatomy.order (v0)', () => {
     executeWithHost(
       definePrototype({
         name: 'x-rt-anatomy-order-item-b',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.anatomy.claim(family, { role: 'item' });
           def.expose.value('id' as any, 'b');
-          return (r) => r.el('div', r.slot());
+          return (r) => r.slot();
         },
       }) as any,
       itemBCtx.host as any
@@ -200,6 +204,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
 
     const Orphan = definePrototype({
       name: 'x-rt-anatomy-order-orphan',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'item' });
         def.lifecycle.onUpdated((run) => {
@@ -217,7 +222,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
             next: anatomyAny.order.nextOfSelf(family, 'item', { missing: 'null' }),
           };
         });
-        return (r) => r.el('div', r.slot());
+        return (r) => r.slot();
       },
     });
 
@@ -267,6 +272,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
 
     const Root = definePrototype({
       name: 'x-rt-anatomy-embedded-root',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
       },
@@ -274,6 +280,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
 
     const Item = definePrototype({
       name: 'x-rt-anatomy-embedded-item',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'item' });
         def.expose.value('id' as any, 'a');
@@ -341,6 +348,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
 
     const Root = definePrototype({
       name: 'x-rt-anatomy-order-runtime-read-root',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
         def.lifecycle.onCreated((run) => {
@@ -356,6 +364,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
     const createItem = (name: string, id: string) =>
       definePrototype({
         name,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.anatomy.claim(family, { role: 'item' });
           def.expose.value('id' as any, id);
@@ -432,6 +441,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
     let calls = 0;
     const Root = definePrototype({
       name: 'x-part-view-outcome-root',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
         def.lifecycle.onCreated((run) => {
@@ -445,6 +455,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
     });
     const Item = definePrototype({
       name: 'x-part-view-outcome-item',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'item' });
         const visited = def.state.bool('visited', false);
@@ -512,6 +523,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
     const seen: unknown[][] = [];
     const Root = definePrototype({
       name: 'x-rt-anatomy-parts-subscription-root',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
         def.anatomy.subscribeParts(family, 'item', (_run, parts) => {
@@ -521,6 +533,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
     });
     const Item = definePrototype({
       name: 'x-rt-anatomy-parts-subscription-item',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'item' });
         def.expose.value('id' as any, 'item');
@@ -528,6 +541,7 @@ describe('runtime contract: anatomy.order (v0)', () => {
     });
     const Other = definePrototype({
       name: 'x-rt-anatomy-parts-subscription-other',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'other' });
       },

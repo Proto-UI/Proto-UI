@@ -69,11 +69,12 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0100',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.lifecycle.onCreated(() => {
           expect(() => asOnce()).toThrow(/setup context|setup only/i);
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -106,10 +107,11 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0200',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         firstResult = asFirst();
         secondResult = asSecond();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -138,9 +140,10 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0300',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asProps();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -170,6 +173,7 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0350',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         res = asProps();
         expect(Array.isArray(res?.disposers?.all)).toBe(true);
@@ -179,7 +183,7 @@ describe('runtime contract: asHook (v0)', () => {
         def.lifecycle.onCreated(() => {
           expect(() => res.disposers.props[0]()).toThrow(/setup only/i);
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -237,12 +241,14 @@ describe('runtime contract: asHook (v0)', () => {
       });
       const outer = definePrototype({
         name: 'x-as-hook-0360-outer',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.provide(key, { value: 1 });
         },
       });
       const nearer = definePrototype({
         name: 'x-as-hook-0360-nearer',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.provide(key, { value: 10 });
         },
@@ -271,6 +277,7 @@ describe('runtime contract: asHook (v0)', () => {
         await nearerSession.mount();
         const self = definePrototype({
           name: 'x-as-hook-0360-self',
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup(def) {
             def.context.provide(key, { value: 100 });
             def.context.provide(requiredKey, { value: 100 });
@@ -343,6 +350,7 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0400',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         const res = asState();
         borrowed = (res as any).state;
@@ -355,7 +363,7 @@ describe('runtime contract: asHook (v0)', () => {
           (borrowed as any).set(true);
         });
 
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -381,6 +389,20 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0450',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const res = asState();
         named = res.stateHandles;
@@ -396,7 +418,7 @@ describe('runtime contract: asHook (v0)', () => {
           openHandle?.set(true);
         });
 
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -427,6 +449,20 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0455',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const res = asState();
         named = res.stateHandles;
@@ -441,7 +477,7 @@ describe('runtime contract: asHook (v0)', () => {
           internalHandle?.set(true);
         });
 
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -466,9 +502,10 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0456',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         expect(() => asDuplicateState()).toThrow(/duplicate state name/i);
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -492,6 +529,7 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0470',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         res = asEvent();
         def.lifecycle.onMounted(() => {
@@ -499,7 +537,7 @@ describe('runtime contract: asHook (v0)', () => {
           expect(() => res?.disposers?.event?.[0]?.()).toThrow(/setup only/i);
           rootTarget.dispatchEvent(new CustomEvent('pointer.enter'));
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -535,9 +573,10 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0480',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         artifacts = asExposeEvent().artifacts;
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -564,12 +603,13 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0475',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         const res = asExposeMethod();
         methods = res.methods;
         focusSelf = res.getMethod?.('focusSelf');
         artifacts = res.artifacts;
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -599,6 +639,7 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0480',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         res = asRule();
         expect(Array.isArray(res?.disposers?.rule)).toBe(true);
@@ -606,7 +647,7 @@ describe('runtime contract: asHook (v0)', () => {
         def.lifecycle.onCreated(() => {
           expect(() => res.disposers.rule[0]()).toThrow(/setup only/i);
         });
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -635,6 +676,7 @@ describe('runtime contract: asHook (v0)', () => {
       });
       const P = definePrototype({
         name: `x-as-hook-0485-${withdraw}`,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           target = def.feedback.style.declareDecoration();
           otherTarget = def.feedback.style.declareDecoration();
@@ -718,6 +760,7 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0500',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         const { render } = asFrag() as any;
         return () => [render?.(), 'host'];
@@ -755,9 +798,10 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0520',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         result = asOuter();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -800,9 +844,10 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0521',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         result = asOuter();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -828,9 +873,10 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0522',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         result = asOuter();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -859,6 +905,7 @@ describe('runtime contract: asHook (v0)', () => {
     });
     const P = definePrototype({
       name: 'x-as-hook-observed-focus',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         result = asObservedFocus();
       },
@@ -888,9 +935,10 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0550',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         expect(() => asBad()).toThrow(/render function or void/i);
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -906,9 +954,10 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0600',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asTrace();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -938,9 +987,10 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0700',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asNoArgs();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -969,10 +1019,11 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0800',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         first = asOnceState();
         second = asOnceState();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 
@@ -1024,9 +1075,10 @@ describe('runtime contract: asHook (v0)', () => {
 
     const P: Prototype = definePrototype({
       name: 'x-as-hook-0850',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         outerResult = asProjectedOwner();
-        return (r) => r.el('div', 'ok');
+        return (r) => 'ok';
       },
     });
 

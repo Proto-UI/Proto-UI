@@ -18,17 +18,19 @@ describe('Context instance lifetime', () => {
     let consumerSetups = 0;
     const provider = definePrototype({
       name: 'context-life-provider',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         providerSetups++;
         def.context.provide(key, { value: 0 });
         def.lifecycle.onMounted((run) =>
           run.context.update(key, (prev) => ({ value: prev.value + 1 }))
         );
-        return (r) => r.el('span', 'provider');
+        return (r) => 'provider';
       },
     });
     const consumer = definePrototype({
       name: 'context-life-consumer',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         consumerSetups++;
         const seen = def.state.numberDiscrete('seen', 0);
@@ -36,7 +38,7 @@ describe('Context instance lifetime', () => {
           seen.set(next.value, 'reason: context transition');
           transitions.push([prev.value, next.value]);
         });
-        return (r) => r.el('span', String(r.read.context.read(key).value));
+        return (r) => String(r.read.context.read(key).value);
       },
     });
     const host = (name: string, token: object): RuntimeHost<Record<string, unknown>> => ({

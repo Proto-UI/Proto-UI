@@ -20,6 +20,20 @@ describe('numeric accessibility requests remain authored proposals', () => {
     let value!: OwnedStateHandle<number>;
     const prototype = definePrototype({
       name: 'numeric-action-runtime',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         value = def.state.numberRange('value', 0.5, { min: 0, max: 1 });
         const accessible = asAccessible();

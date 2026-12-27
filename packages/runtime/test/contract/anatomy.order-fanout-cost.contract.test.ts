@@ -68,6 +68,7 @@ function createDomain(subscriberCount: number, itemCount = 12, shareBridge = fal
     metadata.set(owner, { label: owner.id });
     const proto = definePrototype({
       name: `test-anatomy-fanout-${owner.id}`,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role });
         def.expose.value('id' as any, owner.id);

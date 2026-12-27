@@ -12,6 +12,20 @@ it('shares one setup handle, composes declarations and rejects retained runtime 
   let oldEntry: unknown;
   const P = definePrototype({
     name: 'accessible-handle',
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     setup(def) {
       oldEntry = (def as unknown as Record<string, unknown>).a11y;
       // @ts-expect-error The removed def.a11y entry has no compatibility alias.
@@ -85,6 +99,20 @@ it.each(['authored-first', 'privileged-first'] as const)(
     });
     const P = definePrototype({
       name: `accessible-collision-${order}`,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         if (order === 'authored-first') {
           authored();

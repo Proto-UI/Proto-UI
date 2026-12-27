@@ -73,6 +73,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
       };
       const proto: Prototype = {
         name: host.prototypeName,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           state = def.state.bool('open', false);
           def.lifecycle.onCreated(() => {
@@ -170,6 +171,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
       };
       const proto: Prototype = {
         name: host.prototypeName,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           const current = ++generation;
           const state = def.state.bool('open', false);
@@ -185,7 +187,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
             cleanupValues.push(state.get());
             if (current === 1 && cleanupThrows) throw cleanupError;
           });
-          return (r) => r.el('div', 'ok');
+          return (r) => 'ok';
         },
       };
 
@@ -240,10 +242,11 @@ describe('runtime contract: core delay primitive (v0)', () => {
 
     const P: Prototype = {
       name: 'x-delay-runtime-only',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         expect(() => delay(0, () => undefined)).toThrow(/runtime-only/i);
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -257,6 +260,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
 
     const P: Prototype = {
       name: 'x-delay-duration-validation',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.lifecycle.onCreated(() => {
           expect(() => delay(-1, () => undefined)).toThrow(/durationMs/i);
@@ -265,7 +269,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
           expect(() => delay(0, () => undefined)).not.toThrow();
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -290,12 +294,13 @@ describe('runtime contract: core delay primitive (v0)', () => {
 
     const P: Prototype = {
       name: 'x-delay-missing-scheduler',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.lifecycle.onCreated(() => {
           delay(0, () => undefined);
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -308,6 +313,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
 
     const P: Prototype = {
       name: 'x-delay-zero-async',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.lifecycle.onCreated(() => {
           calls.push('created:start');
@@ -316,7 +322,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
           calls.push('created:end');
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -339,6 +345,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
 
     const P: Prototype = {
       name: 'x-delay-cancel',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.lifecycle.onCreated(() => {
           task = delay(10, () => calls.push('delay'));
@@ -346,7 +353,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
           task.cancel();
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -365,6 +372,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
 
     const P: Prototype = {
       name: 'x-delay-unmount',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.lifecycle.onCreated(() => {
           delay(10, () => calls.push('delay'));
@@ -373,7 +381,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
           calls.push('unmounted');
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -394,6 +402,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
 
     const P: Prototype = {
       name: 'x-delay-callback-context',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         open = def.state.bool('open', false);
         def.lifecycle.onCreated(() => {
@@ -403,7 +412,7 @@ describe('runtime contract: core delay primitive (v0)', () => {
           });
         });
 
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 

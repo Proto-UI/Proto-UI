@@ -78,6 +78,20 @@ describe('runtime contract: a11y (v0)', () => {
     // T-A11Y-0001-CASE-HEADING-LEVEL
     const P = definePrototype({
       name: `x-a11y-heading-level-${level}`,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asAccessible().role('heading');
         asAccessible().level(level);
@@ -94,6 +108,20 @@ describe('runtime contract: a11y (v0)', () => {
       // T-A11Y-0001-CASE-HEADING-LEVEL
       const P = definePrototype({
         name: 'x-a11y-invalid-static-heading-level',
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         setup(def) {
           asAccessible().role('heading');
           asAccessible().level(level);
@@ -112,6 +140,20 @@ describe('runtime contract: a11y (v0)', () => {
       // T-A11Y-0001-CASE-HEADING-LEVEL
       const P = definePrototype({
         name: 'x-a11y-invalid-initial-state-heading-level',
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         setup(def) {
           const level = def.state.numberDiscrete('heading.level', initialLevel);
           asAccessible().role('heading');
@@ -132,6 +174,20 @@ describe('runtime contract: a11y (v0)', () => {
       let level!: OwnedStateHandle<number>;
       const P = definePrototype({
         name: 'x-a11y-state-heading-level-update',
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         setup(def) {
           level = def.state.numberDiscrete('heading.level', 2);
           asAccessible().role('heading');
@@ -190,6 +246,20 @@ describe('runtime contract: a11y (v0)', () => {
     });
     const P = definePrototype({
       name: 'x-a11y-borrowed-heading-level',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const level = asHeadingLevel().getState?.('level');
         if (!level) throw new Error('missing borrowed heading level');
@@ -206,6 +276,20 @@ describe('runtime contract: a11y (v0)', () => {
   it('A11Y-0065A: accepts an observed heading level from another module', () => {
     const P = definePrototype({
       name: 'x-a11y-observed-heading-level',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const scroll = asScrollSurface();
         asAccessible().role('heading');
@@ -223,6 +307,20 @@ describe('runtime contract: a11y (v0)', () => {
     let getVisibleRatio: (() => number) | undefined;
     const P = definePrototype({
       name: 'x-a11y-observed-heading-level-update',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const scroll = asScrollSurface();
         getVisibleRatio = () => scroll.getSnapshot().horizontal.visibleRatio;
@@ -283,6 +381,20 @@ describe('runtime contract: a11y (v0)', () => {
     let level!: OwnedStateHandle<number>;
     const P = definePrototype({
       name: 'x-a11y-detached-heading-level',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         level = def.state.numberDiscrete('heading.level', 2);
         asAccessible().role('heading');
@@ -320,6 +432,20 @@ describe('runtime contract: a11y (v0)', () => {
     let reattach!: () => void;
     const P = definePrototype({
       name: 'x-a11y-detached-cap-reactivation',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         level = def.state.numberDiscrete('heading.level', 2);
         asAccessible().role('heading');
@@ -366,6 +492,20 @@ describe('runtime contract: a11y (v0)', () => {
     let level!: OwnedStateHandle<number>;
     const P = definePrototype({
       name: 'x-a11y-retained-cap-heading',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         level = def.state.numberDiscrete('heading.level', 2);
         asAccessible().role('heading');
@@ -416,6 +556,20 @@ describe('runtime contract: a11y (v0)', () => {
     let second!: OwnedStateHandle<number>;
     const P = definePrototype({
       name: 'x-a11y-replaced-heading-level',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         first = def.state.numberDiscrete('first.heading.level', 2);
         second = def.state.numberDiscrete('second.heading.level', 2);
@@ -452,6 +606,20 @@ describe('runtime contract: a11y (v0)', () => {
     });
     const P = definePrototype({
       name: 'x-a11y-reentrant-heading-level',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const level = asReentrantLevel().getState?.('level');
         if (!level) throw new Error('missing reentrant heading level');
@@ -478,6 +646,20 @@ describe('runtime contract: a11y (v0)', () => {
   it('rejects a final invalid level before exposing a detached session', () => {
     const P = definePrototype({
       name: 'x-a11y-final-invalid-heading-level',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const level = def.state.numberDiscrete('heading.level', 2);
         asAccessible().role('heading');
@@ -507,6 +689,20 @@ describe('runtime contract: a11y (v0)', () => {
     });
     const P = definePrototype({
       name: 'x-a11y-early-watcher-heading-level',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const level = asHeadingLevel().getState?.('level');
         if (!level) throw new Error('missing early-watcher heading level');
@@ -531,6 +727,20 @@ describe('runtime contract: a11y (v0)', () => {
     let level!: OwnedStateHandle<number>;
     const P = definePrototype({
       name: 'x-a11y-capless-heading-level',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         level = def.state.numberDiscrete('heading.level', 2);
         asAccessible().role('heading');
@@ -549,6 +759,20 @@ describe('runtime contract: a11y (v0)', () => {
   it('A11Y-0067: rejects a non-emitting invalid level before installing a cap-less watch', () => {
     const P = definePrototype({
       name: 'x-a11y-capless-invalid-heading-level-before-watch',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const level = def.state.numberDiscrete('heading.level', 2);
         asAccessible().role('heading');
@@ -569,10 +793,24 @@ describe('runtime contract: a11y (v0)', () => {
     let role!: { set(value: string, reason?: string): void };
     const P = definePrototype({
       name: 'x-a11y-dynamic-role',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         role = def.state.string('role', 'dialog', { options: ['dialog', 'alertdialog'] });
         asAccessible().role(role as any);
-        return (r) => r.el('div', 'dialog');
+        return (r) => 'dialog';
       },
     });
 
@@ -590,6 +828,20 @@ describe('runtime contract: a11y (v0)', () => {
     // T-A11Y-0001-CASE-IR
     const P: Prototype<{ disabled?: boolean }> = definePrototype({
       name: 'x-a11y-ir-contract',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         def.props.define({
           disabled: { type: 'boolean', empty: 'fallback' },
@@ -616,7 +868,7 @@ describe('runtime contract: a11y (v0)', () => {
           disabled.set(next.disabled);
         });
 
-        return (r) => r.el('button', 'Save');
+        return (r) => 'Save';
       },
     });
 
@@ -658,10 +910,24 @@ describe('runtime contract: a11y (v0)', () => {
 
     const P = definePrototype({
       name: 'x-a11y-opaque-relations',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asAccessible().role('cell');
         asAccessible().relation('headers', { target: authored });
-        return (r) => r.el('div', 'value');
+        return (r) => 'value';
       },
     });
     const ctx = createHost();
@@ -732,6 +998,20 @@ describe('runtime contract: a11y (v0)', () => {
       };
       const label = definePrototype({
         name: 'x-a11y-ref-reentry-label',
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         setup() {
           asAccessible().nameFromContent();
         },
@@ -752,6 +1032,20 @@ describe('runtime contract: a11y (v0)', () => {
         mount(
           definePrototype({
             name: 'x-a11y-ref-reentry-prototype',
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: {
+                kind: 'explicit',
+                targets: {
+                  react: 'block',
+                  vue3: 'block',
+                  vue2: 'block',
+                  'web-components': 'block',
+                  gpui: 'box',
+                  flutter: 'box',
+                },
+              },
+            },
             setup() {
               const accessible = asAccessible();
               accessible.role('button');
@@ -853,9 +1147,23 @@ describe('runtime contract: a11y (v0)', () => {
 
     const P = definePrototype({
       name: 'x-a11y-projector-retirement',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asAccessible().role('cell');
-        return (r) => r.el('div', 'value');
+        return (r) => 'value';
       },
     });
     let wiringRef: Parameters<NonNullable<RuntimeHost<any>['onRuntimeReady']>>[0] | null = null;
@@ -887,10 +1195,11 @@ describe('runtime contract: a11y (v0)', () => {
     let secondTarget!: { set(value: string, reason?: string): void };
     const P = definePrototype({
       name: 'x-a11y-dynamic-relations',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         firstTarget = def.state.string('first-target', 'first-a');
         secondTarget = def.state.string('second-target', 'second-a');
-        return (r) => r.el('div', 'source');
+        return (r) => 'source';
       },
     });
     const ctx = createHost();
@@ -928,10 +1237,24 @@ describe('runtime contract: a11y (v0)', () => {
     });
     const P = definePrototype({
       name: 'x-a11y-borrowed-relation',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         borrowedTarget = (asRelationState() as any).state;
         asAccessible().relation('controls', { target: borrowedTarget as any });
-        return (r) => r.el('div', 'source');
+        return (r) => 'source';
       },
     });
     const ctx = createHost();
@@ -959,9 +1282,23 @@ describe('runtime contract: a11y (v0)', () => {
 
     const P = definePrototype({
       name: 'x-a11y-projector-epochs',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asAccessible().role('group');
-        return (r) => r.el('div', 'group');
+        return (r) => 'group';
       },
     });
     const ctx = createHost();
@@ -999,13 +1336,27 @@ describe('runtime contract: a11y (v0)', () => {
     };
     const P = definePrototype({
       name: 'x-a11y-terminal-projection',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asAccessible().role('group');
         def.lifecycle.onBeforeDispose(() => {
           beforeDisposeCalled = true;
           port?.setRelation('controls', { target: 'late-target' });
         });
-        return (r) => r.el('div', 'group');
+        return (r) => 'group';
       },
     });
     const ctx = createHost();
@@ -1062,6 +1413,20 @@ function createPartRuntimeFixture(registry?: ReturnType<typeof createWebA11yProj
     );
     const proto = definePrototype({
       name: `runtime-part-${role}`,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         def.anatomy.claim(family, { role });
         if (role === 'root') return;
@@ -1366,6 +1731,20 @@ it('undeclared semantic modules preserve authored A11y relationships across L1 d
   const session = createRuntimeSession(
     definePrototype({
       name: 'non-table-a11y-label',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         asAccessible().relation('labelledBy', { target: 'authored-label' });
       },

@@ -57,10 +57,24 @@ describe('axis-input terminal disposal through RuntimeModuleOrchestrator', () =>
 
     const proto = definePrototype({
       name: 'rt-axis-dispose-proto',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
         declareAxis();
-        return (r) => r.el('div', {}, ['ok']);
+        return (r) => ['ok'];
       },
     });
 

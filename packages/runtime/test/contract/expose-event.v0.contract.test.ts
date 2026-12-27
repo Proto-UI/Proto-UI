@@ -43,12 +43,13 @@ describe('runtime contract: expose-event (v0)', () => {
   it('emit registered expose.event maps to host sink', () => {
     const P: Prototype<any> = {
       name: 'x-expose-event-emit',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.expose.event('ready', { payload: 'json' });
         def.lifecycle.onMounted((run) => {
           run.expose.emit('ready', { ok: true }, { note: 'x' });
         });
-        return (r: any) => [r.el('div', 'ok')];
+        return (r: any) => ['ok'];
       },
     };
 
@@ -64,11 +65,12 @@ describe('runtime contract: expose-event (v0)', () => {
   it('emit unregistered expose.event throws', () => {
     const P: Prototype<any> = {
       name: 'x-expose-event-throw',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.lifecycle.onMounted((run) => {
           run.expose.emit('missing', 1);
         });
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -79,13 +81,14 @@ describe('runtime contract: expose-event (v0)', () => {
   it('duplicate expose event keys do not leave stale event registrations', () => {
     const P: Prototype<any> = {
       name: 'x-expose-event-duplicate-key',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.expose.value('ready', 1);
         expect(() => def.expose.event('ready', { payload: 'json' })).toThrow();
         def.lifecycle.onMounted((run) => {
           expect(() => run.expose.emit('ready', { ok: true })).toThrow();
         });
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
 
@@ -97,8 +100,9 @@ describe('runtime contract: expose-event (v0)', () => {
   it('rejects legacy sink wiring on the Event module with a migration diagnostic', () => {
     const P: Prototype<any> = {
       name: 'x-expose-event-legacy-wiring',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
-        return (r) => [r.el('div', 'ok')];
+        return (r) => ['ok'];
       },
     };
     const { host } = createMockHost();

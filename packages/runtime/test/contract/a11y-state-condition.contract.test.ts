@@ -22,6 +22,20 @@ function fixture(web = false) {
   const projector = createWebA11yProjector(() => target);
   const prototype = definePrototype({
     name: 'a11y-conditional-state',
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     setup(def) {
       gate = def.state.bool('applicable', true);
       value = def.state.numberDiscrete('value', 25);
@@ -132,6 +146,20 @@ describe('A11y conditional State applicability', () => {
   it.each([false, true, null, 0, () => true])('rejects non-State conditions (%s)', (condition) => {
     const P = definePrototype({
       name: 'invalid-condition',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asAccessible().state('valueNow', def.state.numberDiscrete('value', 1), {
           when: condition as unknown as State<boolean>,
@@ -144,6 +172,20 @@ describe('A11y conditional State applicability', () => {
   it('rejects an initially non-Boolean real State condition', () => {
     const P = definePrototype({
       name: 'invalid-condition-value',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asAccessible().state('valueNow', def.state.numberDiscrete('value', 1), {
           when: def.state.numberDiscrete('condition', 1) as unknown as State<boolean>,
@@ -179,6 +221,20 @@ describe('A11y conditional State applicability', () => {
   it('validates the final setup condition before alive', () => {
     const P = definePrototype({
       name: 'invalid-final-condition',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const gate = def.state.bool('gate', true);
         asAccessible().state('valueNow', def.state.numberDiscrete('value', 1), { when: gate });
@@ -195,6 +251,20 @@ describe('A11y conditional State applicability', () => {
     let value!: OwnedStateHandle<number>;
     const P = definePrototype({
       name: 'winning-conditional-binding',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         old = def.state.bool('old', false);
         active = def.state.bool('active', true);

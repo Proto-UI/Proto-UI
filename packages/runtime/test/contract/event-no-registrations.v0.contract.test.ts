@@ -35,8 +35,9 @@ describe('runtime contract: event (v0)', () => {
 
     const P: Prototype = {
       name: protoName,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(_def: any) {
-        return (r: any) => [r.el('div', {}, ['ok'])];
+        return () => ['ok'];
       },
     };
 
