@@ -29,7 +29,7 @@ const source = (prefix = '', when = "w => w.state(style).eq('two')", suffix = ''
   import { select } from './selection';
   import { register } from './registration';
   const KEY = { id: 'private-style-probe' };
-  export default definePrototype({ name: 'native-style-proof', setup(def) {
+  export default definePrototype({ name: 'native-style-proof', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
     ${prefix}
     const style = select(def);
     def.rule({ when: ${when}, intent: i => i.feedback.style.use(tw('bg-primary')) });
@@ -175,7 +175,7 @@ describe('private returned State keeps exact native Def and WhenBuilder provenan
   const paintedSource = (body: string, imports = "import { paint } from './visual';") => `
     import { definePrototype } from '@proto.ui/core';
     ${imports}
-    export default definePrototype({ name: 'painted-state-use', setup(def) { ${body} } });
+    export default definePrototype({ name: 'painted-state-use', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) { ${body} } });
   `;
 
   it.each([
