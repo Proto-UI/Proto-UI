@@ -48,6 +48,7 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
       const records: Record<string, unknown>[] = [];
       let releases = 0;
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'wiring-reset-props-failure',
         setup(def) {
           def.props.define({ step: { type: 'number' } });
@@ -104,6 +105,7 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
     const records: Record<string, unknown>[] = [];
     let retained!: OwnedStateHandle<boolean>;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifecycle-ordinary-disposal-failfast',
       setup(def) {
         retained = def.state.bool('retained', false);
@@ -137,6 +139,7 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
     let released = 0;
     let retained!: OwnedStateHandle<boolean>;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifecycle-ordinary-falsy-disposal-failure',
       setup(def) {
         def.props.define({ step: { type: 'number' } });
@@ -187,6 +190,7 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
     let retainedRun: any;
     let disposed = 0;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifecycle-failed-created-resource-owner',
       setup(def) {
         const open = def.state.bool('open', false);
@@ -232,6 +236,7 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
       let rawSubscriptionReleased = false;
       let disposed = 0;
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'lifecycle-failed-created-and-cleanup-owner',
         setup(def) {
           def.props.define({ step: { type: 'number' } });
@@ -296,6 +301,7 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
       const createdFailure = new Error('created failure');
       let cleanupCalls = 0;
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'lifecycle-failed-created-falsy-cleanup-owner',
         setup(def) {
           def.lifecycle.onCreated(() => {
@@ -328,6 +334,7 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
       let retained!: OwnedStateHandle<boolean>;
       let cleanupCalls = 0;
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'lifecycle-falsy-created-failure',
         setup(def) {
           retained = def.state.bool('retained', false);
@@ -366,6 +373,7 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
       const failure = new Error('association transport failed');
       const records: Record<string, unknown>[] = [];
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'lifecycle-failed-association-owner',
         setup(def) {
           def.expose.state('open', def.state.bool('open', false));
@@ -400,6 +408,7 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
     const emitted: string[] = [];
     let retainedRun: any;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifecycle-expose-event-resource-owner',
       setup(def) {
         def.expose.event('ready');
@@ -407,7 +416,7 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
           retainedRun = run;
           run.expose.emit('ready');
         });
-        return (run) => run.el('div', 'ok');
+        return () => 'ok';
       },
     });
     const session = createRuntimeSession(
@@ -437,10 +446,24 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
       requestFlush: vi.fn(),
     };
     const proto: Prototype = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'lifecycle-feedback-resource-owner',
       setup(def) {
         def.feedback.style.use(tw('base-token'));
-        return (run) => run.el('div', 'ok');
+        return () => 'ok';
       },
     });
     const host = createImmediateHost((wiring) =>
@@ -502,12 +525,26 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
     const exposes: Record<string, unknown>[] = [];
     let disabled!: OwnedStateHandle<boolean>;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'lifecycle-projection-resource-owner',
       setup(def) {
         disabled = def.state.bool('disabled', false);
         def.expose.state('disabled', disabled);
         asAccessible().state('disabled', disabled);
-        return (run) => run.el('button', 'ok');
+        return () => 'ok';
       },
     });
     const session = createRuntimeSession(
@@ -547,9 +584,23 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
   it('keeps HitParticipation regions detached and re-syncs them on the next mount', async () => {
     const sync = vi.fn();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'lifecycle-hit-resource-owner',
       setup() {
-        return (run) => run.el('div', 'ok');
+        return () => 'ok';
       },
     });
     const session = createRuntimeSession(
@@ -582,11 +633,25 @@ describe('runtime contract: lifecycle module resource ownership (v1)', () => {
     const lock = vi.fn();
     const unlock = vi.fn();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'lifecycle-overlay-resource-owner',
       setup() {
         const overlay = asOverlay();
         overlay.configure({ defaultOpen: true, portal: true, modal: true });
-        return (run) => run.el('div', 'ok');
+        return () => 'ok';
       },
     });
     const session = createRuntimeSession(

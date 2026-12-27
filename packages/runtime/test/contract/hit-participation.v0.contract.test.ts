@@ -39,6 +39,20 @@ describe('runtime contract: hit participation (v0)', () => {
     let b!: HitParticipationHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-hit-0100',
       setup() {
         a = asHitParticipation<PropsBaseType>({
@@ -51,7 +65,7 @@ describe('runtime contract: hit participation (v0)', () => {
           debugLabel: 'beta',
           meta: { step: 2 },
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -83,11 +97,25 @@ describe('runtime contract: hit participation (v0)', () => {
     const mask = { id: 'mask' };
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-hit-0200',
       setup() {
         const hit = asHitParticipation({ mode: 'disabled' });
         hit.registerRegion(mask, { role: 'mask' as any });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -104,6 +132,20 @@ describe('runtime contract: hit participation (v0)', () => {
     const outsider = { id: 'outsider' };
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-hit-0300',
       setup() {
         const hit = asHitParticipation({ mode: 'passthrough' });
@@ -112,7 +154,7 @@ describe('runtime contract: hit participation (v0)', () => {
         const boundary = asBoundary();
         boundary.registerRegion(content, { role: 'content' });
 
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -134,6 +176,20 @@ describe('runtime contract: hit participation (v0)', () => {
     const syncCalls: Array<readonly HitParticipationRegion[]> = [];
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-hit-0400',
       setup(def) {
         def.feedback.style.use(tw('pointer-events-auto opacity-50'));
@@ -141,7 +197,7 @@ describe('runtime contract: hit participation (v0)', () => {
         const hit = asHitParticipation({ mode: 'disabled' });
         hit.registerRegion(content, { role: 'content' as any });
 
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -182,11 +238,25 @@ describe('runtime contract: hit participation (v0)', () => {
     const syncCalls: Array<readonly HitParticipationRegion[]> = [];
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-hit-0500',
       setup() {
         const hit = asHitParticipation({ mode: 'passthrough' });
         hit.registerRegion(mask, { role: 'mask' as any });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -224,6 +294,20 @@ describe('runtime contract: hit participation (v0)', () => {
     const syncCalls: Array<readonly HitParticipationRegion[]> = [];
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-hit-0600',
       setup() {
         const hit = asHitParticipation({ mode: 'passthrough' });
@@ -236,7 +320,7 @@ describe('runtime contract: hit participation (v0)', () => {
           modal: false,
         });
 
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -278,11 +362,25 @@ describe('runtime contract: hit participation (v0)', () => {
     const syncCalls: Array<readonly HitParticipationRegion[]> = [];
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-hit-0700',
       setup() {
         const hit = asHitParticipation();
         hit.registerRegion(content, { role: 'content' as any });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 

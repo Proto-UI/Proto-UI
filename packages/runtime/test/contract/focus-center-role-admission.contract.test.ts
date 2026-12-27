@@ -22,6 +22,20 @@ it.each(['none', 'target', 'entry', 'scope', 'roving'] as const)(
     };
     const entries = (FOCUS_CENTER as any).entries;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: `focus-center-role-admission-${role}`,
       setup() {
         ready();

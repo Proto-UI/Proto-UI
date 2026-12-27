@@ -148,6 +148,20 @@ describe('runtime contract: focus (v0)', () => {
     const groupFirst = createFocusRovingKey({ debugLabel: 'group-first' });
     const groupSecond = createFocusRovingKey({ debugLabel: 'group-second' });
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-config-diagnostics',
       setup() {
         const focusable = asFocusable();
@@ -176,7 +190,7 @@ describe('runtime contract: focus (v0)', () => {
           trap: true,
           key: second,
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
     const result = executeWithHost(P as any, createHost(P.name).host as any);
@@ -211,13 +225,27 @@ describe('runtime contract: focus (v0)', () => {
     let b!: FocusableHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0100',
       setup() {
         a = asFocusable<PropsBaseType>();
         a.configure({ scopeKey: first });
         b = asFocusable<PropsBaseType>();
         b.configure({ scopeKey: second });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -245,13 +273,27 @@ describe('runtime contract: focus (v0)', () => {
     let scopeB!: FocusScopeHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0200',
       setup() {
         scopeA = asFocusScope<PropsBaseType>();
         scopeA.configure({ navigation: 'tab' });
         scopeB = asFocusScope<PropsBaseType>();
         scopeB.configure({ key: scopeKey, navigation: 'arrow', loop: true });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -288,6 +330,20 @@ describe('runtime contract: focus (v0)', () => {
     let thrown: unknown;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0300',
       setup(def) {
         focusable = asFocusable<PropsBaseType>();
@@ -298,7 +354,7 @@ describe('runtime contract: focus (v0)', () => {
             thrown = error;
           }
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -314,13 +370,27 @@ describe('runtime contract: focus (v0)', () => {
     let entryB!: ReturnType<typeof asFocusEntry<PropsBaseType>>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0800',
       setup() {
         entryA = asFocusEntry<PropsBaseType>();
         entryA.configure({ strategy: 'self' });
         entryB = asFocusEntry<PropsBaseType>();
         entryB.configure({ strategy: 'descendant-first', fallback: 'self', disabled: true });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -347,6 +417,20 @@ describe('runtime contract: focus (v0)', () => {
     let thrown: unknown;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0810',
       setup(def) {
         entry = asFocusEntry<PropsBaseType>();
@@ -358,7 +442,7 @@ describe('runtime contract: focus (v0)', () => {
             thrown = error;
           }
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -375,6 +459,20 @@ describe('runtime contract: focus (v0)', () => {
     let focusable!: FocusableHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0400',
       setup(def) {
         focusable = asFocusable<PropsBaseType>();
@@ -382,7 +480,7 @@ describe('runtime contract: focus (v0)', () => {
         def.lifecycle.onCreated(() => {
           focusable.focus({ reason: 'keyboard' });
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -412,6 +510,20 @@ describe('runtime contract: focus (v0)', () => {
     let focusedBeforeCommit = true;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0410',
       setup(def) {
         focusable = asFocusable<PropsBaseType>();
@@ -419,7 +531,7 @@ describe('runtime contract: focus (v0)', () => {
           focusable.focus({ reason: 'keyboard' });
           focusable.focus({ reason: 'pointer' });
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -474,13 +586,27 @@ describe('runtime contract: focus (v0)', () => {
     const focused: Array<{ id: string; reason?: string }> = [];
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0415',
       setup(def) {
         focusable = asFocusable<PropsBaseType>();
         def.lifecycle.onCreated(() => {
           focusable.focusSelf({ reason: 'keyboard' });
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -532,13 +658,27 @@ describe('runtime contract: focus (v0)', () => {
     const focused: Array<{ id: string; reason?: string }> = [];
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0417',
       setup(def) {
         focusable = asFocusable<PropsBaseType>();
         def.lifecycle.onCreated(() => {
           focusable.focus({ reason: 'keyboard' });
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -618,10 +758,24 @@ describe('runtime contract: focus (v0)', () => {
     const instanceToken = {};
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0418',
       setup() {
         focusable = asFocusable<PropsBaseType>();
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -676,6 +830,20 @@ describe('runtime contract: focus (v0)', () => {
     const focused: string[] = [];
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0420',
       setup(def) {
         focusable = asFocusable<PropsBaseType>();
@@ -683,7 +851,7 @@ describe('runtime contract: focus (v0)', () => {
           focusable.focus({ reason: 'keyboard' });
           focusable.blur();
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -724,10 +892,24 @@ describe('runtime contract: focus (v0)', () => {
     const global = createMockTarget();
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0450',
       setup() {
         focusable = asFocusable<PropsBaseType>();
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -759,6 +941,20 @@ describe('runtime contract: focus (v0)', () => {
     const global = createMockTarget();
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0460',
       setup(def) {
         focusable = asFocusable<PropsBaseType>();
@@ -766,7 +962,7 @@ describe('runtime contract: focus (v0)', () => {
           when: (w) => w.state(focusable.focusVisible).eq(true),
           intent: (i) => i.feedback.style.use(tw('ring-2')),
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -785,17 +981,45 @@ describe('runtime contract: focus (v0)', () => {
     let second!: FocusableHandle<PropsBaseType>;
 
     const First = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0470-first',
       setup() {
         first = asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'first');
+        return () => 'first';
       },
     });
     const Second = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0470-second',
       setup() {
         second = asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'second');
+        return () => 'second';
       },
     });
 
@@ -836,6 +1060,20 @@ describe('runtime contract: focus (v0)', () => {
     let focusable!: FocusableHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0500',
       setup(def) {
         focusable = asFocusable<PropsBaseType>();
@@ -843,7 +1081,7 @@ describe('runtime contract: focus (v0)', () => {
         def.lifecycle.onCreated(() => {
           focusable.focus({ reason: 'keyboard' });
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -869,6 +1107,20 @@ describe('runtime contract: focus (v0)', () => {
     const focused: string[] = [];
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0520',
       setup(def) {
         focusable = asFocusable<PropsBaseType>();
@@ -876,7 +1128,7 @@ describe('runtime contract: focus (v0)', () => {
           focusable.setNavParticipation('none');
           focusable.focus({ reason: 'keyboard' });
         });
-        return (r) => r.el('button', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -927,11 +1179,25 @@ describe('runtime contract: focus (v0)', () => {
 
   it('FOCUS-0600: autoFocus requests focus after first render commit', () => {
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0600',
       setup() {
         const focusable = asFocusable<PropsBaseType>();
         focusable.configure({ autoFocus: true });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -954,6 +1220,20 @@ describe('runtime contract: focus (v0)', () => {
     let scope!: FocusScopeHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0700',
       setup(def) {
         scope = asFocusScope<PropsBaseType>();
@@ -961,7 +1241,7 @@ describe('runtime contract: focus (v0)', () => {
         def.lifecycle.onCreated(() => {
           scope.focusFirst();
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -984,17 +1264,45 @@ describe('runtime contract: focus (v0)', () => {
     let scope!: FocusScopeHandle<PropsBaseType>;
 
     const Scope = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0800-scope',
       setup() {
         scope = asFocusScope<PropsBaseType>();
-        return (r) => r.el('div', 'scope');
+        return () => 'scope';
       },
     });
     const Item = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0800-item',
       setup() {
         asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -1033,18 +1341,46 @@ describe('runtime contract: focus (v0)', () => {
     let scope!: FocusScopeHandle<PropsBaseType>;
 
     const Scope = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0805-scope',
       setup() {
         scope = asFocusScope<PropsBaseType>();
         scope.configure({ trap: true, loop: true });
-        return (r) => r.el('div', 'scope');
+        return () => 'scope';
       },
     });
     const Item = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0805-item',
       setup() {
         asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -1098,12 +1434,26 @@ describe('runtime contract: focus (v0)', () => {
     const globalTarget = new EventTarget();
     const kinds: unknown[] = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-sampled-entry-kind',
       setup() {
         requester = asFocusable<PropsBaseType>();
         scope = asFocusScope<PropsBaseType>();
         scope.configure({ trap: true, loop: true, entry: 'manual' });
-        return (r) => r.el('div');
+        return () => null;
       },
     });
     const session = createRuntimeSession(proto, {
@@ -1158,24 +1508,66 @@ describe('runtime contract: focus (v0)', () => {
     let scope!: FocusScopeHandle<PropsBaseType>;
 
     const Outside = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0810-outside',
       setup() {
         outside = asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'outside');
+        return () => 'outside';
       },
     });
     const Scope = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0810-scope',
       setup() {
         scope = asFocusScope<PropsBaseType>();
-        return (r) => r.el('div', 'scope');
+        return () => 'scope';
       },
     });
     const Item = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0810-item',
       setup() {
         asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -1218,25 +1610,67 @@ describe('runtime contract: focus (v0)', () => {
     let scope!: FocusScopeHandle<PropsBaseType>;
 
     const Outside = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0815-outside',
       setup() {
         outside = asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'outside');
+        return () => 'outside';
       },
     });
     const Scope = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0815-scope',
       setup() {
         scope = asFocusScope<PropsBaseType>();
         scope.configure({ restore: 'none' });
-        return (r) => r.el('div', 'scope');
+        return () => 'scope';
       },
     });
     const Item = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0815-item',
       setup() {
         asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -1287,24 +1721,66 @@ describe('runtime contract: focus (v0)', () => {
     let scope!: FocusScopeHandle<PropsBaseType>;
 
     const Outside = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0820-outside',
       setup() {
         outside = asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'outside');
+        return () => 'outside';
       },
     });
     const Scope = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0820-scope',
       setup() {
         scope = asFocusScope<PropsBaseType>();
-        return (r) => r.el('div', 'scope');
+        return () => 'scope';
       },
     });
     const Item = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0820-item',
       setup() {
         asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -1350,10 +1826,24 @@ describe('runtime contract: focus (v0)', () => {
     let scope!: FocusScopeHandle<PropsBaseType>;
 
     const Scope = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-0830-scope',
       setup() {
         scope = asFocusScope<PropsBaseType>();
-        return (r) => r.el('div', 'scope');
+        return () => 'scope';
       },
     });
 

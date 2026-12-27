@@ -4,7 +4,11 @@ import { createContextKey, definePrototype, delay, type OwnedStateHandle } from 
 import { createRuntimeSession, type RuntimeLifecycleEvent } from '../../src';
 import { executeRuntimeRequest, type RuntimeRequestScope } from '../../src/instance/request';
 
-const empty = definePrototype({ name: 'request-empty', setup() {} });
+const empty = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  name: 'request-empty',
+  setup() {},
+});
 const identity = <T>(value: T) => value;
 
 describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
@@ -17,6 +21,7 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
       let state!: OwnedStateHandle<number>;
       let staleWrite!: () => void;
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'request-partial-setup',
         setup(def) {
           state = def.state.numberDiscrete('value', 7);
@@ -60,6 +65,8 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
     let state!: OwnedStateHandle<number>;
     let requestScope!: RuntimeRequestScope;
     const proto = definePrototype({
+      // The output element is serialized content, not the request's Root Surface.
+      rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
       name: 'request-order',
       setup(def) {
         calls.push('setup');
@@ -101,12 +108,13 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
   it('preserves an initial detached ViewIntent without rendering or fabricating a view', async () => {
     const render = vi.fn();
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'request-detached',
       setup(def) {
         def.lifecycle.onCreated((run) => run.lifecycle.setPresent(false));
-        return (r) => {
+        return () => {
           render();
-          return r.el('div', 'must not render');
+          return 'must not render';
         };
       },
     });
@@ -120,6 +128,7 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
       const calls: string[] = [];
       let state!: OwnedStateHandle<boolean>;
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'request-created-failure',
         setup(def) {
           state = def.state.bool('active', true);
@@ -155,6 +164,7 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
         throw secondary;
       });
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `request-${stage}-failure`,
         setup(def) {
           def.lifecycle.onBeforeDispose(cleanup);
@@ -184,6 +194,7 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
   it('rejects normal completion on a falsy cleanup error and preserves authored fail-fast order', async () => {
     const calls: string[] = [];
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'request-cleanup-failure',
       setup(def) {
         def.lifecycle.onBeforeDispose(() => {
@@ -206,11 +217,18 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
       controller.abort(reason);
       const setup = vi.fn();
       await expect(
-        executeRuntimeRequest(definePrototype({ name: 'pre-aborted', setup }), {
-          props: {},
-          signal: controller.signal,
-          serialize: identity,
-        })
+        executeRuntimeRequest(
+          definePrototype({
+            rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+            name: 'pre-aborted',
+            setup,
+          }),
+          {
+            props: {},
+            signal: controller.signal,
+            serialize: identity,
+          }
+        )
       ).rejects.toBe(reason);
       expect(setup).not.toHaveBeenCalled();
     }
@@ -221,6 +239,7 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
     const cleanup = vi.fn();
     const render = vi.fn();
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'abort-from-created',
       setup(def) {
         def.lifecycle.onCreated(() => controller.abort(false));
@@ -251,6 +270,7 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
       let scope!: RuntimeRequestScope;
       let state!: OwnedStateHandle<boolean>;
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'abort-outstanding-serialization',
         setup(def) {
           state = def.state.bool('alive', true);
@@ -299,6 +319,7 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
       const controller = new AbortController();
       const calls: unknown[] = [];
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'request-cleanup-abort-order',
         setup(def) {
           def.lifecycle.onBeforeDispose(() => {
@@ -336,10 +357,17 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
       },
     });
     await expect(
-      executeRuntimeRequest(definePrototype({ name: 'unstarted-invalid-data', setup }), {
-        props,
-        serialize: identity,
-      })
+      executeRuntimeRequest(
+        definePrototype({
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+          name: 'unstarted-invalid-data',
+          setup,
+        }),
+        {
+          props,
+          serialize: identity,
+        }
+      )
     ).rejects.toThrow(/accessor/);
     expect(reads).toBe(0);
     expect(setup).not.toHaveBeenCalled();
@@ -349,6 +377,7 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
     const timers: { task(): void; cancel: ReturnType<typeof vi.fn> }[] = [];
     const callback = vi.fn();
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'request-owned-delay',
       setup(def) {
         def.lifecycle.onCreated(() => {
@@ -376,6 +405,7 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
     const cleanup = vi.fn();
     const work = Promise.withResolvers<string>();
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'request-delay-error',
       setup(def) {
         def.lifecycle.onCreated(() => {
@@ -407,6 +437,8 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
     const controller = new AbortController();
     const work = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
     const proto = definePrototype({
+      // The output element is serialized content, not the request's Root Surface.
+      rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
       name: 'request-isolation',
       setup(def) {
         def.props.define({ seed: { type: 'number', default: 0 } });
@@ -450,6 +482,7 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
 
   it('diagnoses view operations without a DOM or fallback host', async () => {
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'request-no-view',
       setup(def) {
         def.lifecycle.onCreated((run) => run.lifecycle.captureViewOperation());
@@ -466,6 +499,8 @@ describe('C-LIFECYCLE-REQUEST-0001: private request ownership', () => {
     let disposed = 0;
     const states: OwnedStateHandle<number>[] = [];
     const proto = definePrototype({
+      // The output element is serialized content, not the request's Root Surface.
+      rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
       name: 'request-new-browser-owner',
       setup(def) {
         setups++;

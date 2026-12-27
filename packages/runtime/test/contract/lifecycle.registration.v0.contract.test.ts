@@ -23,6 +23,7 @@ describe('runtime contract: lifecycle registration (v0)', () => {
     let capturedDef!: DefHandle<any>;
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-lifecycle-registration',
       setup(def) {
         capturedDef = def;
@@ -77,7 +78,7 @@ describe('runtime contract: lifecycle registration (v0)', () => {
           undefined,
         ]);
 
-        return (r) => [r.el('div', 'ok')];
+        return () => ['ok'];
       },
     };
 

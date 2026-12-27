@@ -82,18 +82,60 @@ for (const field of ['reason', 'preventScroll', 'defer'] as const) {
     let newer!: ReturnType<typeof asFocusable>;
     const parentToken = {};
     const parent = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: `roving-options-parent-${field}`,
       setup() {
         roving = asFocusRoving();
       },
     });
     const target = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: `roving-options-newer-${field}`,
       setup() {
         newer = asFocusable();
       },
     });
     const child = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: `roving-options-child-${field}`,
       setup() {
         asFocusable();

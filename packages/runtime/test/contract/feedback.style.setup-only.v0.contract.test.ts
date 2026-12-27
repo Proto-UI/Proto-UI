@@ -6,6 +6,20 @@ import { executeWithHost, RuntimeHost } from '../../src';
 describe('runtime: feedback.style.setup-only v0', () => {
   it('throws if calling def.feedback.style.use outside setup', () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'test-feedback-setup-only-use-v0',
       setup(def: any) {
         def.lifecycle.onMounted((run: any) => {
@@ -24,6 +38,20 @@ describe('runtime: feedback.style.setup-only v0', () => {
     let capturedUnUse: null | (() => void) = null;
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'test-feedback-setup-only-unuse-v0',
       setup(def: any) {
         capturedUnUse = def.feedback.style.use(tw('opacity-50'));

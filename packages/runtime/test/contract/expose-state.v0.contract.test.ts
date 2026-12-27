@@ -36,6 +36,7 @@ function makeHost() {
 describe('runtime contract: expose-state (v0)', () => {
   it('projects state handle to external handle with spec + subscribe', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-es-rt',
       setup(def) {
         const s = def.state.bool('ready', false);
@@ -43,7 +44,7 @@ describe('runtime contract: expose-state (v0)', () => {
         def.lifecycle.onMounted(() => {
           s.set(true);
         });
-        return (r) => [r.el('div', 'ok')];
+        return () => ['ok'];
       },
     };
 

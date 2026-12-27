@@ -7,6 +7,7 @@ import type { TestSysPort } from '@proto.ui/module-test-sys';
 describe('contract: runtime / domain switch at CP0 (v0)', () => {
   it('created callback runs in domain=runtime (setup already exited)', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-domain-cp0',
       setup(def) {
         def.lifecycle.onCreated((run: any) => {
@@ -15,7 +16,7 @@ describe('contract: runtime / domain switch at CP0 (v0)', () => {
           const snap = sys!.snapshot('created');
           expect(snap.domain).toBe('runtime');
         });
-        return () => [{ type: 'div', children: ['x'] } as any];
+        return () => ['x'];
       },
     };
 

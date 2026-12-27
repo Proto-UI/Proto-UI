@@ -41,10 +41,24 @@ async function fixture() {
   };
   installQuery();
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'inline-block',
+          vue3: 'inline-block',
+          vue2: 'inline-block',
+          'web-components': 'inline-block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: `focus-same-target-visibility-${++identity}`,
     setup() {
       focusable = asFocusable();
-      return (r) => r.el('button');
+      return () => null;
     },
   });
   const session = createRuntimeSession(proto, {

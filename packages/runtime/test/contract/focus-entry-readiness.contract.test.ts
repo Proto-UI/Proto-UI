@@ -66,6 +66,20 @@ async function fixture(
   const applied: Array<{ target: HTMLElement; options: FocusRequestOptions | undefined }> = [];
   const blurred: HTMLElement[] = [];
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: `entry-pending-${++identity}`,
     setup() {
       if (options.entryDeclared !== false) {
@@ -84,7 +98,7 @@ async function fixture(
           if (event.type === 'next') onActive?.(event.next);
         });
       }
-      return (r) => r.el('div');
+      return () => null;
     },
   });
   let session: ReturnType<typeof createRuntimeSession>;
@@ -632,10 +646,24 @@ async function pendingScopeChild(
     attempts: FocusRequestOptions[] = [];
   parent.initialRoot.append(root);
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'inline-block',
+          vue3: 'inline-block',
+          vue2: 'inline-block',
+          'web-components': 'inline-block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: `scope-pending-child-${++identity}`,
     setup() {
       asFocusable();
-      return (r) => r.el('button');
+      return () => null;
     },
   });
   const session = createRuntimeSession(proto, {

@@ -8,10 +8,11 @@ describe('runtime contract: expose instance lifecycle (v1)', () => {
   it('preserves registry entries across view epochs and invalidates the port on disposal', async () => {
     const api = { ping: () => 'pong' };
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'expose-instance-lifecycle',
       setup(def) {
         def.expose('api', api);
-        return (run) => run.el('div', 'ok');
+        return () => 'ok';
       },
     };
     const host: RuntimeHost<any> = {

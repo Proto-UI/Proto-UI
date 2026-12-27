@@ -83,6 +83,20 @@ for (const kind of ['programmatic', 'native', 'entry'] as const) {
       const options = mode === 'reused' ? Object.freeze({ preventScroll: true }) : undefined;
       let request!: () => void;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         name: `intent-identity-${kind}-${mode}`,
         setup() {
           const target = asFocusable();
@@ -139,6 +153,20 @@ it.each(['scope', 'roving', 'deferred-roving'] as const)(
     const reused = Object.freeze({ reason: 'keyboard' as const, preventScroll: true, defer: true });
     const parentToken = {};
     const parent = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: `intent-origin-${origin}`,
       setup() {
         if (origin === 'scope') {
@@ -151,6 +179,20 @@ it.each(['scope', 'roving', 'deferred-roving'] as const)(
       },
     });
     const child = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: `intent-child-${origin}`,
       setup() {
         asFocusable();
@@ -191,6 +233,20 @@ it('keeps a pending scope-restore snapshot stable and renews the next explicit a
   let deactivate!: () => void;
   const scopeToken = {};
   const outside = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'intent-scope-restore-outside',
     setup() {
       const target = asFocusable();
@@ -198,6 +254,20 @@ it('keeps a pending scope-restore snapshot stable and renews the next explicit a
     },
   });
   const scope = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'intent-scope-restore-provider',
     setup() {
       const handle = asFocusScope();
@@ -206,6 +276,20 @@ it('keeps a pending scope-restore snapshot stable and renews the next explicit a
     },
   });
   const child = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'intent-scope-restore-child',
     setup() {
       asFocusable();

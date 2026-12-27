@@ -19,11 +19,25 @@ describe('sampled scope requests keep descendant acquisition semantics', () => {
     (shiftKey) => {
       let scope!: FocusScopeHandle<PropsBaseType>;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         name: `sampled-focus-kind-${shiftKey}`,
         setup() {
           scope = asFocusScope();
           scope.configure({ trap: true, loop: true, entry: 'manual', restore: 'none' });
-          return (r) => r.el('div', 'scope');
+          return () => 'scope';
         },
       });
       const root = document.createElement('div');

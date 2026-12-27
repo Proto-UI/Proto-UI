@@ -59,11 +59,12 @@ describe('runtime contract: lifecycle-with-host (v0)', () => {
     const { host, calls, scheduled } = createMockHost();
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-life-1',
       setup(def) {
         def.lifecycle.onCreated(() => calls.push('created'));
         def.lifecycle.onMounted(() => calls.push('mounted'));
-        return (r) => [r.el('div', 'ok')];
+        return () => ['ok'];
       },
     };
 
@@ -95,10 +96,11 @@ describe('runtime contract: lifecycle-with-host (v0)', () => {
     const { host, calls, scheduled, run } = createMockHost();
     // ensure mounted doesn't interfere in this test unless we flush it
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-life-2',
       setup(def) {
         def.lifecycle.onUpdated(() => calls.push('updated'));
-        return (r) => [r.el('div', 'v')];
+        return () => ['v'];
       },
     };
 
@@ -137,10 +139,11 @@ describe('runtime contract: lifecycle-with-host (v0)', () => {
     };
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-life-async-commit',
       setup(def) {
         def.lifecycle.onUpdated(() => calls.push('updated'));
-        return (r) => [r.el('div', 'v')];
+        return () => ['v'];
       },
     };
 
@@ -166,10 +169,11 @@ describe('runtime contract: lifecycle-with-host (v0)', () => {
     const { host, calls } = createMockHost();
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-runtime-life-3',
       setup(def) {
         def.lifecycle.onUnmounted(() => calls.push('unmounted'));
-        return (r) => [r.el('div', 'ok')];
+        return () => ['ok'];
       },
     };
 

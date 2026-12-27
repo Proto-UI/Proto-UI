@@ -29,13 +29,14 @@ describe('contract: runtime / lifecycle canonical checkpoints (v0)', () => {
     const scheduled: Array<() => void> = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-lifecycle-checkpoints',
       setup(def) {
         def.lifecycle.onCreated(() => {});
         def.lifecycle.onMounted(() => {});
         def.lifecycle.onUpdated(() => {});
         def.lifecycle.onUnmounted(() => {});
-        return (r) => [r.el('div', 'v')];
+        return () => ['v'];
       },
     };
 
@@ -91,10 +92,11 @@ describe('contract: runtime / lifecycle canonical checkpoints (v0)', () => {
     const pendingDone: Array<() => void> = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-lifecycle-checkpoints-delayed',
       setup(def) {
         def.lifecycle.onUpdated(() => {});
-        return (r) => [r.el('div', 'v')];
+        return () => ['v'];
       },
     };
 
@@ -135,10 +137,11 @@ describe('contract: runtime / lifecycle canonical checkpoints (v0)', () => {
     const pendingDone: Array<() => void> = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-lifecycle-checkpoints-queued-update',
       setup(def) {
         def.lifecycle.onUpdated(() => {});
-        return (r) => [r.el('div', 'v')];
+        return () => ['v'];
       },
     };
 

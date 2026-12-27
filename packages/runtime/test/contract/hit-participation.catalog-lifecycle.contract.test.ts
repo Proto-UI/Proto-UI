@@ -14,11 +14,25 @@ it('T-HIT-PARTICIPATION-0001-CASE-LIFETIME: suspends view claims, restores on re
   region.style.pointerEvents = 'auto';
   let setups = 0;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'hit-catalog-lifetime',
     setup() {
       setups++;
       asHitParticipation({ mode: 'disabled' }).registerRegion(region);
-      return (r) => r.el('span', 'content');
+      return () => 'content';
     },
   });
   const session = createRuntimeSession(proto, {

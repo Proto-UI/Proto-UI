@@ -9,12 +9,13 @@ it('T-EXPOSE-STATE-WEB-0001-CASE-RUNTIME: preserves external handle and state wh
   let setups = 0;
   const session = createRuntimeSession(
     definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'esw-runtime',
       setup(def) {
         setups++;
         count = def.state.numberDiscrete('count', 1);
         def.expose.state('count', count);
-        return (r) => r.el('span', 'ok');
+        return () => 'ok';
       },
     }),
     {

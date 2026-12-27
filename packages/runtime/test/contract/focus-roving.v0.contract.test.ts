@@ -99,6 +99,20 @@ describe('runtime contract: focus-roving (v0)', () => {
     const second = createFocusRovingKey({ debugLabel: 'second' });
     const group = { key: first };
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-diagnostics',
       setup() {
         const scope = asFocusScope();
@@ -116,7 +130,7 @@ describe('runtime contract: focus-roving (v0)', () => {
         const roving = asFocusRoving();
         roving.configure({ key: second, loop: true, meta: { onlyMetadata: true } });
         roving.configure({ navigation: undefined });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
     const result = executeWithHost(P as any, createHost(P.name).host as any);
@@ -142,6 +156,20 @@ describe('runtime contract: focus-roving (v0)', () => {
     let b!: FocusRovingHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0100',
       setup() {
         a = asFocusRoving<PropsBaseType>();
@@ -152,7 +180,7 @@ describe('runtime contract: focus-roving (v0)', () => {
           orientation: 'horizontal',
           selectOnFocus: true,
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -176,6 +204,20 @@ describe('runtime contract: focus-roving (v0)', () => {
     let roving!: FocusRovingHandle<PropsBaseType>;
 
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0200',
       setup() {
         const scope = asFocusScope<PropsBaseType>();
@@ -184,7 +226,7 @@ describe('runtime contract: focus-roving (v0)', () => {
           group: { navigation: 'arrow', orientation: 'horizontal' },
         });
         roving = scope.getRoving()!;
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -201,18 +243,46 @@ describe('runtime contract: focus-roving (v0)', () => {
 
   it('FOCUS-ROVING-0300: logical parent roving owner owns child focusables without groupKey', () => {
     const Roving = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0300-owner',
       setup() {
         const roving = asFocusRoving<PropsBaseType>();
         roving.configure({ navigation: 'arrow' });
-        return (r) => r.el('div', 'roving');
+        return () => 'roving';
       },
     });
     const Item = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0300-item',
       setup() {
         asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -251,13 +321,41 @@ describe('runtime contract: focus-roving (v0)', () => {
     // T-FOCUS-ROVING-0001-CASE-MEMBER-STATUS
     let roving!: FocusRovingHandle<PropsBaseType>;
     const Roving = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0320-owner',
       setup() {
         roving = asFocusRoving<PropsBaseType>();
-        return (r) => r.el('div', 'roving');
+        return () => 'roving';
       },
     });
     const Item = definePrototype<{ selected?: boolean; active?: boolean }>({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0320-item',
       setup(def) {
         def.props.define({
@@ -271,7 +369,7 @@ describe('runtime contract: focus-roving (v0)', () => {
             active: !!run.props.get().active,
           });
         });
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -322,18 +420,46 @@ describe('runtime contract: focus-roving (v0)', () => {
 
   it('FOCUS-ROVING-0350: arrow navigation requests default-action cancellation through event host cap', () => {
     const Roving = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0350-owner',
       setup() {
         const roving = asFocusRoving<PropsBaseType>();
         roving.configure({ navigation: 'arrow', orientation: 'horizontal' });
-        return (r) => r.el('div', 'roving');
+        return () => 'roving';
       },
     });
     const Item = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0350-item',
       setup() {
         asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -407,27 +533,69 @@ describe('runtime contract: focus-roving (v0)', () => {
   it('FOCUS-ROVING-0360: roving movement can focus members outside natural Tab participation', () => {
     let roving!: FocusRovingHandle<PropsBaseType>;
     const Roving = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0360-owner',
       setup() {
         roving = asFocusRoving<PropsBaseType>();
         roving.configure({ navigation: 'arrow', orientation: 'horizontal' });
-        return (r) => r.el('div', 'roving');
+        return () => 'roving';
       },
     });
     const AutoItem = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0360-auto-item',
       setup() {
         const focusable = asFocusable<PropsBaseType>();
         focusable.configure({ navParticipation: 'auto' });
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
     const TabExcludedItem = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0360-tab-excluded-item',
       setup() {
         const focusable = asFocusable<PropsBaseType>();
         focusable.configure({ navParticipation: 'none' });
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -500,14 +668,42 @@ describe('runtime contract: focus-roving (v0)', () => {
   it('FOCUS-ROVING-0370: a shared global key event only moves the roving set that contains focus', () => {
     // T-FOCUS-ROVING-0001-CASE-MULTI-INSTANCE-ISOLATION
     const Roving = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0370-owner',
       setup() {
         const roving = asFocusRoving<PropsBaseType>();
         roving.configure({ navigation: 'arrow', orientation: 'horizontal' });
-        return (r) => r.el('div', 'roving');
+        return () => 'roving';
       },
     });
     const Item = definePrototype<{ active?: boolean }>({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0370-item',
       setup(def) {
         def.props.define({ active: { type: 'boolean', empty: 'fallback' } });
@@ -515,7 +711,7 @@ describe('runtime contract: focus-roving (v0)', () => {
         def.lifecycle.onCreated((run) => {
           focusable.setRovingStatus({ active: !!run.props.get().active });
         });
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -586,18 +782,46 @@ describe('runtime contract: focus-roving (v0)', () => {
     // T-FOCUS-ROVING-0001-CASE-DEFERRED-ENTRY
     let roving!: FocusRovingHandle<PropsBaseType>;
     const Roving = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0380-owner',
       setup() {
         roving = asFocusRoving<PropsBaseType>();
         roving.configure({ navigation: 'none' });
-        return (r) => r.el('div', 'roving');
+        return () => 'roving';
       },
     });
     const Item = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0380-item',
       setup() {
         asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -634,18 +858,46 @@ describe('runtime contract: focus-roving (v0)', () => {
 
   it('FOCUS-ROVING-0310: scope getRoving handle declares logical roving ownership', () => {
     const Scope = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0310-scope',
       setup() {
         const scope = asFocusScope<PropsBaseType>();
         scope.getRoving();
-        return (r) => r.el('div', 'scope');
+        return () => 'scope';
       },
     });
     const Item = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0310-item',
       setup() {
         asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 
@@ -678,6 +930,20 @@ describe('runtime contract: focus-roving (v0)', () => {
     let rovingHandle!: FocusRovingHandle;
     let triggerActive = true;
     const Trigger = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0311-trigger',
       setup(def) {
         def.event.onGlobal('key.down', (_run, ev) => {
@@ -688,10 +954,24 @@ describe('runtime contract: focus-roving (v0)', () => {
             (rovingHandle.focusLast as any)({ defer: true, reason: 'keyboard' });
           }
         });
-        return (r) => r.el('button', 'trigger');
+        return () => 'trigger';
       },
     });
     const Roving = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0311-roving',
       setup() {
         rovingHandle = asFocusRoving<PropsBaseType>();
@@ -700,14 +980,28 @@ describe('runtime contract: focus-roving (v0)', () => {
           orientation: 'vertical',
           loop: true,
         });
-        return (r) => r.el('div', 'roving');
+        return () => 'roving';
       },
     });
     const Item = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'x-focus-roving-0311-item',
       setup() {
         asFocusable<PropsBaseType>();
-        return (r) => r.el('button', 'item');
+        return () => 'item';
       },
     });
 

@@ -8,6 +8,20 @@ describe('runtime: feedback.style runtime patch v0', () => {
   it('exposes patch/suppress/clearPatch on the runtime feedback style handle', () => {
     const styles: StyleHandle[] = [];
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'feedback-style-runtime-patch-surface',
       setup(def: DefHandle<any>) {
         def.feedback.style.use(tw('opacity-50 bg-blue-500'));
@@ -20,7 +34,7 @@ describe('runtime: feedback.style runtime patch v0', () => {
           run.feedback.style.suppress(tw('bg-blue-500'));
           run.feedback.style.clearPatch();
         });
-        return (r: any) => [r.el('div', 'ok')];
+        return () => ['ok'];
       },
     } as any;
 
@@ -35,6 +49,20 @@ describe('runtime: feedback.style runtime patch v0', () => {
     let commitCount = 0;
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'feedback-style-runtime-patch-no-render',
       setup(def: DefHandle<any>) {
         def.feedback.style.use(tw('opacity-50 bg-blue-500 text-white'));
@@ -42,9 +70,9 @@ describe('runtime: feedback.style runtime patch v0', () => {
           run.feedback.style.patch(tw('opacity-100'));
           run.feedback.style.suppress(tw('bg-blue-500'));
         });
-        return (r: any) => {
+        return () => {
           renderCount += 1;
-          return [r.el('div', 'ok')];
+          return ['ok'];
         };
       },
     } as any;
@@ -67,6 +95,20 @@ describe('runtime: feedback.style runtime patch v0', () => {
     const styles: StyleHandle[] = [];
 
     const proto: Prototype<{ active?: boolean }> = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'feedback-style-runtime-patch-after-rule',
       setup(def: DefHandle<{ active?: boolean }>) {
         def.props.define({ active: { type: 'boolean', default: true } } as any);
@@ -78,7 +120,7 @@ describe('runtime: feedback.style runtime patch v0', () => {
           run.feedback.style.patch(tw('opacity-100'));
           run.feedback.style.suppress(tw('bg-blue-500'));
         });
-        return (r: any) => [r.el('div', 'ok')];
+        return () => ['ok'];
       },
     } as any;
 
@@ -98,6 +140,20 @@ describe('runtime: feedback.style runtime patch v0', () => {
     let mode: { set(v: string, reason?: unknown): void } | undefined;
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'feedback-style-runtime-rule-replace',
       setup(def: DefHandle<any>) {
         mode = def.state.string('mode', 'a');
@@ -109,7 +165,7 @@ describe('runtime: feedback.style runtime patch v0', () => {
           when: (w) => w.state(mode as any).eq('b'),
           intent: (i) => i.feedback.style.use(tw('bg-muted')),
         });
-        return (r: any) => [r.el('div', 'ok')];
+        return () => ['ok'];
       },
     } as any;
 
@@ -136,12 +192,26 @@ describe('runtime: feedback.style runtime patch v0', () => {
 
   it('rejects runtime patch inputs that are not author-side style tokens', () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       name: 'feedback-style-runtime-patch-token-purity',
       setup(def: any) {
         def.lifecycle.onMounted((run: any) => {
           run.feedback.style.patch(tw('hover:opacity-100'));
         });
-        return (r: any) => [r.el('div', 'ok')];
+        return () => ['ok'];
       },
     } as any;
 
