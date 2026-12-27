@@ -4,6 +4,20 @@ import { asFieldsetLegend } from '@proto.ui/prototypes-base/fieldset';
 import type { FieldsetPartProps } from '@proto.ui/prototypes-base/fieldset';
 export type LiquidGlassFieldsetLegendProps = FieldsetPartProps & { variant?: 'legend' | 'label' };
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-fieldset-legend',
   setup(def) {
     asFieldsetLegend();
@@ -21,6 +35,6 @@ export default definePrototype({
       when: (read) => read.get(props.variant) === 'label',
       style: tw(`${TYPE_SUBHEAD} font-semibold`),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

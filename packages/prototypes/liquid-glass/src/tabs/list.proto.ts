@@ -17,6 +17,20 @@ export type FamilyTabsListProps = TabsListProps & {
 const HELD_GROWTH = 14;
 
 const tabsList = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-tabs-list',
   setup(def) {
     const props = def.props.define({
@@ -199,7 +213,7 @@ const tabsList = definePrototype({
           : 0
       ),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

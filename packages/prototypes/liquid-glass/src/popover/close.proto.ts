@@ -13,6 +13,20 @@ import {
 } from '../overlay-surface';
 
 const popoverClose = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-popover-close',
   setup(def) {
     const { disabled, pressed, focusVisible } = asPopoverClose();
@@ -57,7 +71,7 @@ const popoverClose = definePrototype({
       when: (read) => read.get(disabled),
       style: tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderIndicator } from '@proto.ui/prototypes-base/slider/indicator/proto';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-slider-indicator',
   setup(def) {
     const { orientation, direction, disabled } = asSliderIndicator();
@@ -29,6 +43,6 @@ export default definePrototype({
       when: (read) => read.get(disabled),
       style: tw('opacity-50'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

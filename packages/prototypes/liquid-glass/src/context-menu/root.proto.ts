@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/context-menu';
 
 export default definePrototype<ContextMenuRootProps, ContextMenuRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-context-menu-root',
   modules: asContextMenuRoot.modules,
   setup(def) {

@@ -4,6 +4,20 @@ import { MENU_INSET_FINE, MENU_INSET_TICK, MENU_LABEL, MENU_LABEL_FINE } from '.
 
 // Group-local accessible name only; family typography mirrors the Dropdown Label.
 const selectLabel = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-select-label',
   setup(def) {
     asSelectLabel();
@@ -16,7 +30,7 @@ const selectLabel = definePrototype({
       when: (read) => read.get(profile) === 'fine',
       style: tw(MENU_LABEL_FINE, MENU_INSET_FINE),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

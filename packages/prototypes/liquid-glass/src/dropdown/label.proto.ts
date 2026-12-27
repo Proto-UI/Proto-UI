@@ -7,6 +7,20 @@ export interface DropdownLabelProps {
 }
 
 const dropdownLabel = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-dropdown-label',
   setup(def) {
     const props = def.props.define({
@@ -30,7 +44,7 @@ const dropdownLabel = definePrototype({
       when: (read) => read.get(profile) === 'fine',
       style: tw(MENU_LABEL_FINE),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

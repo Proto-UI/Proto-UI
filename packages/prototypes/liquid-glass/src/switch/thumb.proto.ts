@@ -13,6 +13,20 @@ const FADE = { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, dampi
 // Passive, context-derived knob. It owns no value, focus, event or input. Its place is the Root's
 // published percentage, settled or from a live drag, through the --pui-percentage projection.
 const switchThumb = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-switch-thumb',
   setup(def) {
     const { checked, direction, disabled, dragging, pressed } = asSwitchThumb();
@@ -102,7 +116,7 @@ const switchThumb = definePrototype({
       material: { intent: 'liquid-glass', variant: 'lens', fade: FADE },
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

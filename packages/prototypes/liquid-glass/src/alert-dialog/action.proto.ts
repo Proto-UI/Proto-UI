@@ -4,6 +4,20 @@ import { FILL_DESTRUCTIVE_STRONG, FILL_PROMINENT_STRONG } from '../overlay-surfa
 import { setupAlertCommand } from './command-paint';
 
 const alertDialogAction = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-alert-dialog-action',
   setup(def) {
     const command = asAlertDialogAction();
@@ -44,7 +58,7 @@ const alertDialogAction = definePrototype({
         read.get(destructive) && !read.get(command.disabled) && read.get(contrast) === 'more',
       style: tw(FILL_DESTRUCTIVE_STRONG),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

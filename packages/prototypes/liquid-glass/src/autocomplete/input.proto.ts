@@ -9,6 +9,20 @@ import { COMMAND_FOCUS } from '../interactive-surface';
 export type { AutocompleteInputProps };
 
 export default definePrototype<AutocompleteInputProps, AutocompleteInputExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-autocomplete-input',
   modules: asAutocompleteInput.modules,
   setup(def) {

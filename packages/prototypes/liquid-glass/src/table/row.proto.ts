@@ -17,6 +17,19 @@ export const liquidGlassTableRow = definePrototype<
   LiquidGlassTableRowProps,
   LiquidGlassTableRowExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'tr' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-row',
+        vue3: 'table-row',
+        vue2: 'table-row',
+        'web-components': 'table-row',
+      },
+    },
+    contentModel: 'table-row',
+  },
   name: 'liquid-glass-table-row',
   modules: asLiquidGlassTableRow.modules,
   setup(def) {

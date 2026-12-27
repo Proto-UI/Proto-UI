@@ -24,6 +24,20 @@ function arrowSvg(renderer: Renderer, fine: boolean) {
 }
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-collapsible-trigger',
   setup(def) {
     const { expanded, disabled, pressed, focusVisible } = asCollapsibleTrigger();
@@ -44,7 +58,7 @@ export default definePrototype({
       const open = r.get(expanded);
       // Static child order keeps the arrow lowerable for Web Components; on macOS flex order
       // places it visually before the label.
-      return r.el('div', {}, [
+      return [
         r.slot(),
         r.el(
           'span',
@@ -71,7 +85,7 @@ export default definePrototype({
           },
           [arrowSvg(r, fine)]
         ),
-      ]);
+      ];
     };
   },
 });

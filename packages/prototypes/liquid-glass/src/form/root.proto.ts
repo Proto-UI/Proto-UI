@@ -3,6 +3,20 @@ import { definePrototype, tw } from '@proto.ui/core';
 import { asFormRoot } from '@proto.ui/prototypes-base/form';
 
 export default definePrototype<FormRootProps, FormRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-form-root',
   modules: asFormRoot.modules,
   setup(def) {

@@ -15,6 +15,20 @@ const INDICATOR_PROMINENCE: Record<LiquidGlassProgressProminence, string> = {
 };
 
 const progressIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-progress-indicator',
   setup(def) {
     const { indeterminate } = asProgressIndicator();
@@ -55,7 +69,7 @@ const progressIndicator = definePrototype({
       when: (read) => read.get(indeterminate),
       style: tw('w-1/3 ms-auto me-auto opacity-80'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

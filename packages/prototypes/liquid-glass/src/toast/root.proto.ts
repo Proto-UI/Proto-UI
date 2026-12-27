@@ -98,6 +98,20 @@ function renderGlassToastIcon(
 }
 
 export default definePrototype<ToastRootProps, ToastRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-toast-root',
   setup(def) {
     const behavior = asToastRoot();

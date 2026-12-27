@@ -24,6 +24,20 @@ function arrowSvg(renderer: Renderer, fine: boolean, rtl: boolean) {
 }
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-accordion-trigger',
   setup(def) {
     const { expanded, disabled, collapseBlocked, pressed, focusVisible, rtl } =
@@ -49,42 +63,24 @@ export default definePrototype({
       const fine = r.get(profile) === 'fine';
       const open = r.get(expanded);
       const isRtl = r.get(rtl);
-      return r.el(
-        'div',
-        {},
-        fine
-          ? open
-            ? isRtl
-              ? [
-                  r.el(
-                    'span',
-                    {
-                      style: tw(
-                        ARROW,
-                        'motion-reduce:transition-none',
-                        'text-muted-foreground',
-                        '-rotate-90'
-                      ),
-                    },
-                    [arrowSvg(r, fine, isRtl)]
-                  ),
-                  r.slot(),
-                ]
-              : [
-                  r.el(
-                    'span',
-                    {
-                      style: tw(
-                        ARROW,
-                        'motion-reduce:transition-none',
-                        'text-muted-foreground',
-                        'rotate-90'
-                      ),
-                    },
-                    [arrowSvg(r, fine, isRtl)]
-                  ),
-                  r.slot(),
-                ]
+      return fine
+        ? open
+          ? isRtl
+            ? [
+                r.el(
+                  'span',
+                  {
+                    style: tw(
+                      ARROW,
+                      'motion-reduce:transition-none',
+                      'text-muted-foreground',
+                      '-rotate-90'
+                    ),
+                  },
+                  [arrowSvg(r, fine, isRtl)]
+                ),
+                r.slot(),
+              ]
             : [
                 r.el(
                   'span',
@@ -93,46 +89,60 @@ export default definePrototype({
                       ARROW,
                       'motion-reduce:transition-none',
                       'text-muted-foreground',
-                      'rotate-0'
+                      'rotate-90'
                     ),
                   },
                   [arrowSvg(r, fine, isRtl)]
                 ),
                 r.slot(),
               ]
-          : open
-            ? isRtl
-              ? [
-                  r.slot(),
-                  r.el(
-                    'span',
-                    {
-                      style: tw(ARROW, 'motion-reduce:transition-none', 'ms-auto', '-rotate-90'),
-                    },
-                    [arrowSvg(r, fine, isRtl)]
+          : [
+              r.el(
+                'span',
+                {
+                  style: tw(
+                    ARROW,
+                    'motion-reduce:transition-none',
+                    'text-muted-foreground',
+                    'rotate-0'
                   ),
-                ]
-              : [
-                  r.slot(),
-                  r.el(
-                    'span',
-                    {
-                      style: tw(ARROW, 'motion-reduce:transition-none', 'ms-auto', 'rotate-90'),
-                    },
-                    [arrowSvg(r, fine, isRtl)]
-                  ),
-                ]
+                },
+                [arrowSvg(r, fine, isRtl)]
+              ),
+              r.slot(),
+            ]
+        : open
+          ? isRtl
+            ? [
+                r.slot(),
+                r.el(
+                  'span',
+                  {
+                    style: tw(ARROW, 'motion-reduce:transition-none', 'ms-auto', '-rotate-90'),
+                  },
+                  [arrowSvg(r, fine, isRtl)]
+                ),
+              ]
             : [
                 r.slot(),
                 r.el(
                   'span',
                   {
-                    style: tw(ARROW, 'motion-reduce:transition-none', 'ms-auto', 'rotate-0'),
+                    style: tw(ARROW, 'motion-reduce:transition-none', 'ms-auto', 'rotate-90'),
                   },
                   [arrowSvg(r, fine, isRtl)]
                 ),
               ]
-      );
+          : [
+              r.slot(),
+              r.el(
+                'span',
+                {
+                  style: tw(ARROW, 'motion-reduce:transition-none', 'ms-auto', 'rotate-0'),
+                },
+                [arrowSvg(r, fine, isRtl)]
+              ),
+            ];
     };
   },
 });

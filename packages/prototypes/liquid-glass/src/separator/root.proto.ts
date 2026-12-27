@@ -5,6 +5,20 @@ import { asSeparatorRoot } from '@proto.ui/prototypes-base/separator/proto';
 // glass-on-glass stacking). Base owns orientation, decorative visibility and
 // semantic separator accessibility.
 export const separatorRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-separator-root',
   setup(def) {
     const props = def.props.define({

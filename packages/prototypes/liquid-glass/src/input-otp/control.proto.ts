@@ -7,6 +7,20 @@ import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp';
 import { fieldsetRow, setupFieldPaint } from '../field-paint';
 
 export default definePrototype<InputOtpInputProps, InputOtpControlExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-input-otp-control',
   modules: asInputOtpControl.modules,
   setup(def) {

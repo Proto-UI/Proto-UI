@@ -3,6 +3,20 @@ import { asInputRoot } from '@proto.ui/prototypes-base/input/root/proto';
 import { FIELD, EDITOR_DISABLED, FIELD_FOCUS, FIELD_STRONG } from '../content-surface';
 
 const inputRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-input-root',
   setup(def) {
     const { disabled, focusVisible } = asInputRoot();
@@ -30,7 +44,7 @@ const inputRoot = definePrototype({
     def.rule({ when: (r) => r.get(focusVisible), style: tw(FIELD_FOCUS) });
     def.rule({ when: (r) => r.get(disabled), style: tw(EDITOR_DISABLED) });
     // Preserve Base's single host-owned physical editor.
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

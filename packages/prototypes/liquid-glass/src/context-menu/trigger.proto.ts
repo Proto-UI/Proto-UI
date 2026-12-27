@@ -9,6 +9,20 @@ import { EDGE, FILL_DISABLED } from '../overlay-surface';
 import { TYPE_BODY } from '../type-scale';
 
 export default definePrototype<ContextMenuTriggerProps, ContextMenuTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-context-menu-trigger',
   modules: asContextMenuTrigger.modules,
   setup(def) {

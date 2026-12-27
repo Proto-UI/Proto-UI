@@ -4,6 +4,20 @@ import { FIELDSET_ROWS } from './rows-context';
 
 /** The card of a form. It cuts off the line that the first row draws above itself. */
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-fieldset-rows',
   setup(def) {
     const contrast = def.meta.preference('preference.contrast');
@@ -28,6 +42,6 @@ export default definePrototype({
       when: (read) => read.get(contrast) === 'more',
       style: tw('border-muted-foreground'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

@@ -8,9 +8,10 @@ import { asTabsIndicator } from '@proto.ui/prototypes-base/tabs';
  * paint — Base defers layout measurement/positioning to downstream styling.
  */
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'liquid-glass-tabs-indicator',
   setup() {
     asTabsIndicator();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

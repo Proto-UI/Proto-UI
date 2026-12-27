@@ -10,6 +10,20 @@ import { fieldsetRow, setupFieldPaint } from '../field-paint';
 export type LiquidGlassFieldControlProps = FieldControlProps & { material?: 'auto' | 'opaque' };
 
 export default definePrototype<LiquidGlassFieldControlProps, FieldControlExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-field-control',
   modules: asFieldTextControl.modules,
   setup(def) {

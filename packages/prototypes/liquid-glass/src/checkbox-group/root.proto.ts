@@ -10,6 +10,20 @@ type LiquidGlassCheckboxGroupRootProps = CheckboxGroupRootProps & {
 };
 
 export default definePrototype<LiquidGlassCheckboxGroupRootProps, CheckboxGroupRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-checkbox-group-root',
   setup(def) {
     const inherited = asCheckboxGroupRoot();

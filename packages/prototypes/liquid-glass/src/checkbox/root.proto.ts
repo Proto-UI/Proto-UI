@@ -11,6 +11,20 @@ import { COMMAND_FOCUS } from '../interactive-surface';
 
 // Base owns checked and mixed, activation, cancellation, focus and disabled.
 const checkboxRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-checkbox-root',
   setup(def) {
     const { checked, indeterminate, disabled, focusVisible } = asCheckboxRoot();
@@ -34,7 +48,7 @@ const checkboxRoot = definePrototype({
     def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
     def.rule({ when: (read) => read.get(disabled), style: tw(CHOICE_DISABLED) });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 export default checkboxRoot;

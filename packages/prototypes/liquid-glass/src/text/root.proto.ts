@@ -17,6 +17,20 @@ const SIZES = [
 ] as const;
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-text-root',
   setup(def) {
     // Base owns the eight finite presentation inputs, defaults and untouched slot.
@@ -74,6 +88,6 @@ export default definePrototype({
       when: (read) => read.get(text.decoration) === 'line-through',
       style: tw('line-through'),
     });
-    return (r) => r.el('span', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

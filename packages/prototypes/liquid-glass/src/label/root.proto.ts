@@ -7,6 +7,20 @@ export type LiquidGlassLabelTone = 'primary' | 'secondary';
 const LABEL_TONES = ['primary', 'secondary'] as const;
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-label-root',
   setup(def) {
     asLabelRoot();
@@ -29,6 +43,6 @@ export default definePrototype({
       when: (read) => read.get(props.tone) === 'secondary',
       style: tw('text-muted-foreground'),
     });
-    return (r) => r.el('span', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

@@ -6,6 +6,20 @@ import { sheetTiming } from './motion';
 import type { DrawerContentProps } from './types';
 
 export default definePrototype<DrawerContentProps, DrawerContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-drawer-content',
   setup(def) {
     const behavior = asDrawerContent();

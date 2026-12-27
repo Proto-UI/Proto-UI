@@ -33,6 +33,20 @@ const FINE_TOKENS: Record<LiquidGlassToggleGroupSize, string> = {
  * or with more than one selected item, each selected item paints itself.
  */
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-toggle-group-item',
   setup(def) {
     const props = def.props.define({
@@ -136,6 +150,6 @@ export default definePrototype({
       style: tw('bg-muted'),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

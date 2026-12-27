@@ -4,6 +4,20 @@ import { EDGE, FILL_DISABLED, FILL_FLAT, FILL_FLAT_PRESSED } from '../overlay-su
 import { asToastClose } from '@proto.ui/prototypes-base/toast/close/proto';
 
 const toastClose = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-toast-close',
   setup(def) {
     const { disabled, focused, focusVisible } = asToastClose();
@@ -62,7 +76,7 @@ const toastClose = definePrototype({
       when: (read) => read.get(focusVisible),
       style: tw(COMMAND_FOCUS),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

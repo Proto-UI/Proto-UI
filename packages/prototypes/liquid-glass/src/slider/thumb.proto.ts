@@ -20,6 +20,20 @@ export type LiquidGlassSliderThumbProps = SliderPartProps & {
 };
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-slider-thumb',
   setup(def) {
     const { disabled, pressed, orientation, direction, focusVisible } = asSliderThumb();
@@ -81,6 +95,6 @@ export default definePrototype({
       damping: def.derive('damping', (read) => (read.get(grows) ? HELD.damping : LET_GO.damping)),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

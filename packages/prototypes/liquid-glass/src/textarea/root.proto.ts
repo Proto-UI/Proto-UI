@@ -3,6 +3,20 @@ import { asTextareaRoot } from '@proto.ui/prototypes-base/textarea/root/proto';
 import { FIELD, FIELD_DISABLED, FIELD_FOCUS, FIELD_STRONG } from '../content-surface';
 
 const textareaRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-textarea-root',
   setup(def) {
     const { disabled, focusVisible } = asTextareaRoot();
@@ -15,7 +29,7 @@ const textareaRoot = definePrototype({
     def.rule({ when: (r) => r.get(focusVisible), style: tw(FIELD_FOCUS) });
     def.rule({ when: (r) => r.get(disabled), style: tw(FIELD_DISABLED) });
     // Preserve Base's one multiline host-owned editor.
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

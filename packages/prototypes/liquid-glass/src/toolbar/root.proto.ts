@@ -11,6 +11,20 @@ const HELD_GROWTH = 15.7;
 const MATERIAL_OPTIONS = ['auto', 'opaque'] as const;
 
 const toolbarRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-toolbar-root',
   setup(def) {
     const props = def.props.define({
@@ -77,7 +91,7 @@ const toolbarRoot = definePrototype({
           : 0
       ),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

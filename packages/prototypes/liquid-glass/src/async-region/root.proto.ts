@@ -3,6 +3,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asAsyncRegionRoot } from '@proto.ui/prototypes-base/async-region/root/proto';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-async-region-root',
   setup(def) {
     // Base owns the governed busy projection, the single exposes state handle,
@@ -11,6 +25,6 @@ export default definePrototype({
     asAsyncRegionRoot();
     // Restrained ordinary content treatment: block layout bounds and neutral ink only, no glass material.
     def.rule({ when: () => true, style: tw('block min-w-0 max-w-full text-foreground') });
-    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    return (renderer) => renderer.slot();
   },
 });

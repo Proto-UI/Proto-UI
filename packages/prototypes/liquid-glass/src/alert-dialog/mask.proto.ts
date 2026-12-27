@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/alert-dialog';
 
 export default definePrototype<AlertDialogMaskProps, AlertDialogMaskExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-alert-dialog-mask',
   modules: asAlertDialogMask.modules,
   setup(def) {

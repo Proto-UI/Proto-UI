@@ -19,6 +19,20 @@ const RADIUS_TOKENS: Record<(typeof RADIUS_KEYS)[number], string> = {
 };
 
 export const imageRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'img' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-image-root',
   setup(def) {
     const props = def.props.define({
@@ -48,7 +62,7 @@ export const imageRoot = definePrototype({
       });
     }
 
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

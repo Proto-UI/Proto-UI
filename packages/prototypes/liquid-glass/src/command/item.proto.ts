@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/command';
 import { COMMAND_DISABLED } from '../interactive-surface';
 export default definePrototype<CommandItemProps, CommandItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-command-item',
   modules: asCommandItem.modules,
   setup(def) {

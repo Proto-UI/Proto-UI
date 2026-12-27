@@ -9,6 +9,20 @@ import {
 } from '@proto.ui/prototypes-base/transition';
 
 export const transition = definePrototype<TransitionProps, TransitionExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-transition',
   modules: asTransition.modules,
   setup(def) {

@@ -8,6 +8,20 @@ export type TooltipContentProps = BaseTooltipContentProps;
 // iOS has no tooltip; Liquid Glass follows Apple's macOS tooltip directly:
 // 18px high, square corners, small 11/14 text, and an opaque surface (no glass).
 const tooltipContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-tooltip-content',
   setup(def) {
     const { open, transitionState } = setupTooltipContent(def, {
@@ -47,7 +61,7 @@ const tooltipContent = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('animate-none transition-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

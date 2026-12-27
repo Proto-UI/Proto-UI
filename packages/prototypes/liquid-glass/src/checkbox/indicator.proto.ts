@@ -13,6 +13,20 @@ const GLYPHS = {
 // Passive indicator: it renders the Root-published checked/mixed marks only.
 // No material owner, focus target, event target or accessibility control.
 const checkboxIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-checkbox-indicator',
   setup(def) {
     const { checked, indeterminate } = asCheckboxIndicator();
@@ -29,24 +43,23 @@ const checkboxIndicator = definePrototype({
       style: tw('flex size-[16px] shrink-0 items-center justify-center'),
     });
 
-    return (r) =>
-      r.el('div', {}, [
-        r.slot(),
-        r.svg.root(
-          {
-            viewBox: '0 0 16 16',
-            width: 16,
-            height: 16,
-            'aria-hidden': 'true',
-            fill: 'none',
-            stroke: 'currentColor',
-            strokeWidth: 2,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
-          },
-          GLYPHS[r.get(glyph)](r.svg)
-        ),
-      ]);
+    return (r) => [
+      r.slot(),
+      r.svg.root(
+        {
+          viewBox: '0 0 16 16',
+          width: 16,
+          height: 16,
+          'aria-hidden': 'true',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        },
+        GLYPHS[r.get(glyph)](r.svg)
+      ),
+    ];
   },
 });
 

@@ -17,6 +17,20 @@ const FILLS = {
 const SIDES = ['bottom', 'top', 'left', 'right'] as const;
 
 const hoverCardContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-hover-card-content',
   setup(def) {
     const behavior = setupHoverCardContent(def, { enterDuration: 150, leaveDuration: 150 });
@@ -125,7 +139,7 @@ const hoverCardContent = definePrototype({
         read.get(props.variant) === 'prominent',
       material: { intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' },
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -3,10 +3,24 @@ import { asSelectGroup } from '@proto.ui/prototypes-base/select/group/proto';
 
 // Semantic-only grouping: Base retains naming scope and collection ownership.
 const selectGroup = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-select-group',
   setup() {
     asSelectGroup();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

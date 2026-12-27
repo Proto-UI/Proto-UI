@@ -4,6 +4,20 @@ import { GROUP } from '../content-surface';
 
 /** A card of disclosure rows. On macOS the rows stand on the page itself. */
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-accordion-root',
   setup(def) {
     const { orientation, direction } = asAccordionRoot();
@@ -27,6 +41,6 @@ export default definePrototype({
       style: tw('flex-row flex-wrap'),
     });
     def.rule({ when: (read) => read.get(direction) === 'rtl', style: tw('direction-rtl') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

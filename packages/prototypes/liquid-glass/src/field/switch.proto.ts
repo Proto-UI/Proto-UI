@@ -14,6 +14,20 @@ export type LiquidGlassFieldSwitchExposes = FieldSwitchExposes;
 // would lose the optional Field control lease, policies, reporting and label
 // pairing; no second Switch or Field hook is installed for presentation.
 export default definePrototype<LiquidGlassFieldSwitchProps, LiquidGlassFieldSwitchExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-field-switch',
   modules: asFieldSwitch.modules,
   setup(def) {

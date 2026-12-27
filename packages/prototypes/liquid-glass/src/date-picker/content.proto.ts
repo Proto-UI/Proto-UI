@@ -3,6 +3,20 @@ import { setupPopoverContent } from '@proto.ui/prototypes-base/popover/content/p
 import { setupAnchoredPanelMotion } from '../panel-motion';
 
 const datePickerContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-date-picker-content',
   setup(def) {
     const panel = setupPopoverContent(def, {
@@ -31,7 +45,7 @@ const datePickerContent = definePrototype({
       when: (read) => read.get(panel.isPresent) && read.get(props.material) === 'auto',
       material: { intent: 'liquid-glass', variant: 'regular' },
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

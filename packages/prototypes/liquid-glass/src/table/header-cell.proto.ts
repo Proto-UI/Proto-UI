@@ -17,6 +17,19 @@ export const liquidGlassTableHeaderCell = definePrototype<
   TableHeaderCellProps,
   TableHeaderCellExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'th' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
   name: 'liquid-glass-table-header-cell',
   modules: asLiquidGlassTableHeaderCell.modules,
   setup(def) {

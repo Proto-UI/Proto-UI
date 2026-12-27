@@ -11,6 +11,20 @@ export type SurfaceRootProps = BaseSurfaceRootProps & {
   material?: 'auto' | 'opaque';
 };
 export const LiquidGlassSurfaceRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-surface-root',
   setup(def) {
     const inherited = asSurfaceRoot();
@@ -190,7 +204,7 @@ export const LiquidGlassSurfaceRoot = definePrototype({
         !(read.get(reducedMotion) === 'no-preference'),
       style: tw(COMMAND_PRESS),
     });
-    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    return (renderer) => renderer.slot();
   },
 });
 export default LiquidGlassSurfaceRoot;

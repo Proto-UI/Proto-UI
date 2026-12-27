@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSelectValue } from '@proto.ui/prototypes-base/select/value/proto';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-select-value',
   setup(def) {
     const { displayValue } = asSelectValue();
@@ -12,6 +26,6 @@ export default definePrototype({
     });
     const present = def.derive('present', (read) => read.get(displayValue) !== '');
     def.view.presence({ present, mode: 'immediate' });
-    return (r) => r.el('div', {}, [r.get(displayValue)]);
+    return (r) => r.get(displayValue);
   },
 });

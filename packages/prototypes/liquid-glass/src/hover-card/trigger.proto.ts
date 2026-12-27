@@ -3,6 +3,20 @@ import { asHoverCardTrigger } from '@proto.ui/prototypes-base/hover-card/trigger
 import { COMMAND_BLOCKED, COMMAND_FOCUS } from '../interactive-surface';
 
 const hoverCardTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-hover-card-trigger',
   setup(def) {
     const behavior = asHoverCardTrigger();
@@ -27,7 +41,7 @@ const hoverCardTrigger = definePrototype({
       when: (read) => read.get(disabled),
       style: tw(`${COMMAND_BLOCKED} text-muted-foreground no-underline`),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

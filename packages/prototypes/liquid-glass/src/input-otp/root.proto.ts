@@ -7,6 +7,20 @@ import { LIQUID_GLASS_INPUT_OTP_VISUAL, type LiquidGlassInputOtpRootProps } from
 // Content-layer OTP container: stays optically neutral so nested inputs/slots
 // never stack glass-on-glass inside surrounding Liquid Glass sheets or cards.
 export default definePrototype<LiquidGlassInputOtpRootProps, InputOtpRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-input-otp-root',
   modules: asInputOtpRoot.modules,
   setup(def) {

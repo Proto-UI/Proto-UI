@@ -5,6 +5,20 @@ import {
   type ComboboxItemExposes,
 } from '@proto.ui/prototypes-base/combobox';
 export default definePrototype<ComboboxItemProps, ComboboxItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-combobox-item',
   modules: asComboboxItem.modules,
   setup(def) {

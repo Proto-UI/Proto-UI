@@ -6,6 +6,20 @@ import { setupFieldPaint } from '../field-paint';
 import { LIQUID_GLASS_INPUT_OTP_VISUAL, type LiquidGlassInputOtpSlotProps } from './visual';
 
 export default definePrototype<LiquidGlassInputOtpSlotProps, InputOtpSlotExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-input-otp-slot',
   modules: asInputOtpSlot.modules,
   setup(def) {

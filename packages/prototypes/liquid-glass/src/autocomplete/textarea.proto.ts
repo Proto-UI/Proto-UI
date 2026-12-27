@@ -9,6 +9,20 @@ import { COMMAND_FOCUS } from '../interactive-surface';
 export type { AutocompleteTextareaProps, AutocompleteTextareaExposes };
 
 export default definePrototype<AutocompleteTextareaProps, AutocompleteTextareaExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-autocomplete-textarea',
   modules: asAutocompleteTextarea.modules,
   setup(def) {

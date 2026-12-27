@@ -3,6 +3,20 @@ import { asDropdownSeparator } from '@proto.ui/prototypes-base/dropdown/separato
 import { MENU_SEPARATOR, MENU_SEPARATOR_FINE } from '../overlay-surface';
 
 const dropdownSeparator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-dropdown-separator',
   setup(def) {
     asDropdownSeparator();

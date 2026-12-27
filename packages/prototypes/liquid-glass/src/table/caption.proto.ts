@@ -12,6 +12,18 @@ const asLiquidGlassTableCaption = defineAsHook<TableCaptionProps, TableCaptionEx
 });
 
 export const liquidGlassTableCaption = definePrototype<TableCaptionProps, TableCaptionExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'caption' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-caption',
+        vue3: 'table-caption',
+        vue2: 'table-caption',
+        'web-components': 'table-caption',
+      },
+    },
+  },
   name: 'liquid-glass-table-caption',
   modules: asLiquidGlassTableCaption.modules,
   setup(def) {

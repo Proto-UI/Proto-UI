@@ -4,6 +4,20 @@ import { setupAnchoredPanelMotion } from '../panel-motion';
 import { EDGE, POPOVER } from '../overlay-surface';
 
 const popoverContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-popover-content',
   setup(def) {
     const panel = setupPopoverContent(def, {
@@ -51,7 +65,7 @@ const popoverContent = definePrototype({
         read.get(forcedColors) !== 'active',
       material: { intent: 'liquid-glass' },
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

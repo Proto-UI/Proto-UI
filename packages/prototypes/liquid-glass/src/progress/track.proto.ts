@@ -6,6 +6,20 @@ const TRACK_PROMINENCE_CHOICES = ['regular', 'prominent', 'destructive', 'inheri
 const MATERIAL_MODES = ['auto', 'opaque'] as const;
 
 const progressTrack = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-progress-track',
   setup(def) {
     asProgressTrack();
@@ -58,7 +72,7 @@ const progressTrack = definePrototype({
       when: (read) => read.get(props.material) === 'auto',
       material: { intent: 'liquid-glass', variant: 'regular' },
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

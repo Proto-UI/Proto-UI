@@ -3,6 +3,20 @@ import { asDropdownShortcut } from '@proto.ui/prototypes-base/dropdown/shortcut/
 import { TYPE_SUBHEAD } from '../type-scale';
 
 const dropdownShortcut = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-dropdown-shortcut',
   setup(def) {
     const { active } = asDropdownShortcut();
@@ -16,7 +30,7 @@ const dropdownShortcut = definePrototype({
       // current foreground instead of assuming an enabled accent background.
       style: tw('text-inherit'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

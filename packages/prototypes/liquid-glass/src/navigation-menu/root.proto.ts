@@ -11,6 +11,20 @@ export type NavigationMenuRootProps = BaseNavigationMenuRootProps & {
 };
 
 export default definePrototype<NavigationMenuRootProps, NavigationMenuRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-navigation-menu-root',
   modules: asNavigationMenuRoot.modules,
   setup(def) {

@@ -13,6 +13,20 @@ const LINGER_MS = 170;
 
 /** The mark of the one selected segment. It lies under the labels and goes to a new choice. */
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-toggle-group-indicator',
   setup(def) {
     const { offset, placed, moved, orientation } = asToggleGroupIndicator();
@@ -115,6 +129,6 @@ export default definePrototype({
       material: { intent: 'liquid-glass', variant: 'lens', fade: FADE },
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

@@ -33,6 +33,20 @@ const FINE_SIZE_TOKENS: Record<LiquidGlassToolbarButtonSize, string> = {
 // surface (no glass-on-glass). Prominence uses one primary fill; destructive
 // actions stay red text on a quiet fill.
 const toolbarButton = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-toolbar-button',
   setup(def) {
     const props = def.props.define({
@@ -223,7 +237,7 @@ const toolbarButton = definePrototype({
       when: (read) => read.get(disabled) && read.get(props.variant) === 'prominent',
       style: tw(COMMAND_DISABLED, 'bg-disabled-fill text-disabled-fill-foreground'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

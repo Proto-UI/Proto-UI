@@ -3,6 +3,20 @@ import { asSelectViewport } from '@proto.ui/prototypes-base/select/viewport/prot
 
 // Semantic scrollport only; Surface above owns the one paint/material slot.
 const selectViewport = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-select-viewport',
   setup(def) {
     asSelectViewport();
@@ -17,7 +31,7 @@ const selectViewport = definePrototype({
       when: (read) => read.get(profile) === 'fine',
       style: tw('p-[5px]'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

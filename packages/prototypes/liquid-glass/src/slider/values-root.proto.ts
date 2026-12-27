@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/slider';
 
 export default definePrototype<SliderValuesRootProps, SliderValuesRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-slider-values-root',
   setup(def) {
     const inherited = asSliderValuesRoot();

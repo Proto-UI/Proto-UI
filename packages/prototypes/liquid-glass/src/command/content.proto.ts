@@ -8,6 +8,20 @@ import {
 export type { CommandContentProps };
 
 export default definePrototype<CommandContentProps, CommandContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-command-content',
   modules: asCommandContent.modules,
   setup(def) {

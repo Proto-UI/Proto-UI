@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asScrollAreaScrollbar } from '@proto.ui/prototypes-base/scroll-area/scrollbar/proto';
 
 const scrollAreaScrollbar = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-scroll-area-scrollbar',
   setup(def) {
     const { orientation } = asScrollAreaScrollbar();
@@ -28,7 +42,7 @@ const scrollAreaScrollbar = definePrototype({
     });
     // Host chrome owns pointer sessions, axis resolution and track-end insets;
     // it also hides these authored parts when system projection is selected.
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

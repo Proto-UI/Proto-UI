@@ -12,6 +12,20 @@ import {
 
 // Base owns the value, the drag preview, activation, cancellation and focus.
 const switchRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-switch-root',
   setup(def) {
     const { checked, disabled, focusVisible } = asSwitchRoot();
@@ -39,7 +53,7 @@ const switchRoot = definePrototype({
       style: tw(TRACK_ON_DISABLED),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

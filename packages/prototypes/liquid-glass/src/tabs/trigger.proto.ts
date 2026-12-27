@@ -9,6 +9,20 @@ import { LIQUID_GLASS_TABS_LIST_VARIANT } from './variant-context';
 export type FamilyTabsTriggerProps = TabsTriggerProps & { appearance?: 'default' | 'underline' };
 
 const tabsTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-tabs-trigger',
   setup(def) {
     const props = def.props.define({
@@ -311,7 +325,7 @@ const tabsTrigger = definePrototype({
       when: (read) => read.get(props.appearance) === 'underline' && read.get(disabled),
       style: tw(`${COMMAND_DISABLED} text-muted-foreground`),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

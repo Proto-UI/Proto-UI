@@ -23,6 +23,20 @@ export interface DropdownTriggerProps {
 }
 
 const dropdownTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-dropdown-trigger',
   setup(def) {
     const props = def.props.define({
@@ -128,32 +142,31 @@ const dropdownTrigger = definePrototype({
     const held = def.derive('held', (read) => read.get(pressed) && !read.get(disabled));
     moveAsButton(def, held);
 
-    return (r) =>
-      r.el('div', {}, [
-        r.slot(),
-        r.el(
-          'span',
-          {
-            style: r.get(props.indicator) ? tw('pointer-events-none flex shrink-0') : tw('hidden'),
-          },
-          [
-            r.svg.root(
-              {
-                viewBox: '0 0 24 24',
-                'aria-hidden': 'true',
-                width: 14,
-                height: 14,
-                fill: 'none',
-                stroke: 'currentColor',
-                strokeWidth: 2,
-                strokeLinecap: 'round',
-                strokeLinejoin: 'round',
-              },
-              [r.svg.path({ d: 'm6 9 6 6 6-6' })]
-            ),
-          ]
-        ),
-      ]);
+    return (r) => [
+      r.slot(),
+      r.el(
+        'span',
+        {
+          style: r.get(props.indicator) ? tw('pointer-events-none flex shrink-0') : tw('hidden'),
+        },
+        [
+          r.svg.root(
+            {
+              viewBox: '0 0 24 24',
+              'aria-hidden': 'true',
+              width: 14,
+              height: 14,
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 2,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            },
+            [r.svg.path({ d: 'm6 9 6 6 6-6' })]
+          ),
+        ]
+      ),
+    ];
   },
 });
 

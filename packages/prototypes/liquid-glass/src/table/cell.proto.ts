@@ -12,6 +12,19 @@ const asLiquidGlassTableCell = defineAsHook<TableCellProps, TableCellExposes, {}
 });
 
 export const liquidGlassTableCell = definePrototype<TableCellProps, TableCellExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'td' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
   name: 'liquid-glass-table-cell',
   modules: asLiquidGlassTableCell.modules,
   setup(def) {

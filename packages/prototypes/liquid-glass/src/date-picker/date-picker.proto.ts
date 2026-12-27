@@ -37,6 +37,20 @@ export interface LiquidGlassDatePickerContentProps extends Omit<
 }
 
 export const datePickerRoot = definePrototype<DatePickerRootProps, DatePickerRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-grid',
+        vue3: 'inline-grid',
+        vue2: 'inline-grid',
+        'web-components': 'inline-grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-date-picker-root',
   modules: asDatePickerRoot.modules,
   setup(def) {
@@ -62,6 +76,20 @@ export const datePickerTrigger = definePrototype<
   LiquidGlassDatePickerTriggerProps,
   DatePickerTriggerExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-date-picker-trigger',
   modules: asDatePickerTrigger.modules,
   setup(def) {
@@ -86,6 +114,20 @@ export const datePickerContent: Prototype<
 export { datePickerContent as liquidGlassDatePickerContent };
 
 export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-date-picker-day',
   modules: asDatePickerDay.modules,
   setup(def) {
@@ -172,6 +214,20 @@ export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayEx
 export { datePickerDay as liquidGlassDatePickerDay };
 
 export const datePickerValue = definePrototype<DatePickerValueProps, DatePickerValueExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-date-picker-value',
   modules: asDatePickerValue.modules,
   setup(def) {

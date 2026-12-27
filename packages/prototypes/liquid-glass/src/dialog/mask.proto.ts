@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/dialog';
 
 export default definePrototype<DialogMaskProps, DialogMaskExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-dialog-mask',
   setup(def) {
     const behavior = asDialogMask();

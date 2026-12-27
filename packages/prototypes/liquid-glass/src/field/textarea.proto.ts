@@ -14,6 +14,20 @@ export type LiquidGlassFieldTextareaExposes = FieldTextareaExposes;
 // bridge. Base retains optional Field policy, canonical reporting and exact
 // label/description/error relationships on the same physical editor.
 export default definePrototype<LiquidGlassFieldTextareaProps, LiquidGlassFieldTextareaExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-field-textarea',
   modules: asFieldTextarea.modules,
   setup(def) {

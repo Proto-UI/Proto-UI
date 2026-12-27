@@ -12,6 +12,20 @@ export type MenubarRootProps = BaseMenubarRootProps & {
 };
 
 export default definePrototype<MenubarRootProps, MenubarRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-menubar-root',
   modules: asMenubarRoot.modules,
   setup(def) {

@@ -10,6 +10,20 @@ export type ComboboxTriggerProps = BaseComboboxTriggerProps & {
 };
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-combobox-trigger',
   setup(def) {
     const props = def.props.define({
@@ -22,6 +36,6 @@ export default definePrototype({
     });
     const behavior = asComboboxTrigger();
     setupSearchGlass(def, behavior, props.prominence);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

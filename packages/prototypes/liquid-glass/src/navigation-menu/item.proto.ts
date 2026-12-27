@@ -8,6 +8,20 @@ import {
 import { LIQUID_GLASS_NAVIGATION_CONTENT_PAINT } from './content.proto';
 
 export default definePrototype<NavigationMenuItemProps, NavigationMenuItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-navigation-menu-item',
   modules: asNavigationMenuItem.modules,
   setup(def) {

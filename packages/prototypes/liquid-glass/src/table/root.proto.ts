@@ -14,6 +14,13 @@ const asLiquidGlassTableRoot = defineAsHook<TableRootProps, TableRootExposes, {}
 });
 
 export const liquidGlassTableRoot = definePrototype<TableRootProps, TableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'table' },
+    layout: {
+      kind: 'explicit',
+      targets: { react: 'table', vue3: 'table', vue2: 'table', 'web-components': 'table' },
+    },
+  },
   name: 'liquid-glass-table-root',
   modules: asLiquidGlassTableRoot.modules,
   setup(def) {

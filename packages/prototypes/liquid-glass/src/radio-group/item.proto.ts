@@ -12,6 +12,20 @@ import type { LiquidGlassRadioGroupItemExposes, LiquidGlassRadioGroupItemProps }
 
 // Base owns value requests, roving focus, activation, cancellation and disabled.
 export default definePrototype<LiquidGlassRadioGroupItemProps, LiquidGlassRadioGroupItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-radio-group-item',
   modules: asRadioGroupItem.modules,
   setup(def) {

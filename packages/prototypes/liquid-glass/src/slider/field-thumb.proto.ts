@@ -12,6 +12,20 @@ export type LiquidGlassSliderFieldThumbProps = SliderPartProps & {
 };
 
 export default definePrototype<LiquidGlassSliderFieldThumbProps, SliderFieldThumbExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-slider-field-thumb',
   modules: asSliderFieldThumb.modules,
   setup(def) {

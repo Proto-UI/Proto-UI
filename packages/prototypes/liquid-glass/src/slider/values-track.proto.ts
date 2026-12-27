@@ -7,6 +7,20 @@ import {
 import { RAIL, RAIL_VERTICAL, TRACK, TRACK_VERTICAL } from './knob';
 
 export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-slider-values-track',
   setup(def) {
     const inherited = asSliderValuesTrack();

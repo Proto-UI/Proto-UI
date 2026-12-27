@@ -14,6 +14,20 @@ export type MenubarContentProps = BaseMenubarContentProps & {
 };
 
 export default definePrototype<MenubarContentProps, MenubarContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-menubar-content',
   modules: asMenubarContent.modules,
   setup(def) {

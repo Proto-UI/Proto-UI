@@ -8,6 +8,20 @@ import {
 } from '@proto.ui/prototypes-base/toast';
 
 export default definePrototype<ToastActionProps, ToastActionExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-toast-action',
   setup(def) {
     const behavior = asToastAction();

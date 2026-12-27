@@ -24,6 +24,20 @@ const MATERIALS = ['auto', 'opaque'] as const;
  * on its way.
  */
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-toggle-group-root',
   setup(def) {
     const props = def.props.define({
@@ -83,6 +97,6 @@ export default definePrototype({
       style: tw('ring-1 ring-inset ring-foreground'),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

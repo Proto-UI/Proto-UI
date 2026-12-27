@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/scroll-area';
 
 export default definePrototype<ScrollAreaViewportProps, ScrollAreaViewportExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-scroll-area-viewport',
   modules: asScrollAreaViewport.modules,
   setup(def) {

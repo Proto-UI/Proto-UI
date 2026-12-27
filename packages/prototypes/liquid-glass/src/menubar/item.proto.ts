@@ -12,6 +12,20 @@ export type MenubarItemProps = BaseMenubarItemProps & {
 };
 
 export default definePrototype<MenubarItemProps, MenubarItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-menubar-item',
   modules: asMenubarItem.modules,
   setup(def) {

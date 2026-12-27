@@ -3,6 +3,20 @@ import { asAlertDialogTrigger } from '@proto.ui/prototypes-base/alert-dialog/aut
 import { setupGlassTrigger } from '../popover/command-paint';
 
 const alertDialogTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-alert-dialog-trigger',
   setup(def) {
     const props = def.props.define({
@@ -14,7 +28,7 @@ const alertDialogTrigger = definePrototype({
       },
     });
     setupGlassTrigger(def, asAlertDialogTrigger(), props.variant);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

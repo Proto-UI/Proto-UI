@@ -9,6 +9,20 @@ import {
 export type { ComboboxInputProps };
 
 export default definePrototype<ComboboxInputProps, ComboboxInputExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-combobox-input',
   modules: asComboboxInput.modules,
   setup(def) {

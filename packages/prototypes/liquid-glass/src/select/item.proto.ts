@@ -14,6 +14,20 @@ import {
 } from '../overlay-surface';
 
 export default definePrototype<LiquidGlassSelectItemProps, LiquidGlassSelectItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-select-item',
   setup(def) {
     const state = asSelectItem().stateHandles;

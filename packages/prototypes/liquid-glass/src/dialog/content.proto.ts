@@ -13,6 +13,20 @@ export type LiquidGlassDialogContentProps = DialogContentProps & {
 };
 
 export default definePrototype<LiquidGlassDialogContentProps, DialogContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-dialog-content',
   setup(def) {
     const behavior = asDialogContent();

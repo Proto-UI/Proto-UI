@@ -48,6 +48,20 @@ const STRONG_PRESSED_FILLS: Record<LiquidGlassButtonVariant, string> = {
 };
 
 const button = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-button',
   setup(def) {
     const { pressed, focusVisible, disabled } = asButton();
@@ -241,7 +255,7 @@ const button = definePrototype({
       style: tw(COMMAND_DISABLED),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

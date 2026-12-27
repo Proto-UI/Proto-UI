@@ -9,6 +9,20 @@ import { asHeldDialog } from '../held-panel.proto';
 import { EDGE, PANEL, PANEL_FINE } from '../overlay-surface';
 
 export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-alert-dialog-content',
   modules: asAlertDialogContent.modules,
   setup(def) {

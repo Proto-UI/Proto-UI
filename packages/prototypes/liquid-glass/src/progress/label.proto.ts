@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asProgressLabel } from '@proto.ui/prototypes-base/progress/label/proto';
 
 const progressLabel = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-progress-label',
   setup(def) {
     asProgressLabel();
@@ -9,7 +23,7 @@ const progressLabel = definePrototype({
       when: () => true,
       style: tw('font-sans text-sm font-medium text-foreground'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -43,6 +43,20 @@ export type * from '@proto.ui/prototypes-base/calendar';
 export type LiquidGlassCalendarRootProps = CalendarRootProps;
 
 export const calendarRoot = definePrototype<LiquidGlassCalendarRootProps, CalendarRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-grid',
+        vue3: 'inline-grid',
+        vue2: 'inline-grid',
+        'web-components': 'inline-grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-calendar-root',
   modules: asCalendarRoot.modules,
   setup(def) {
@@ -68,6 +82,20 @@ export const calendarRoot = definePrototype<LiquidGlassCalendarRootProps, Calend
 export { calendarRoot as liquidGlassCalendarRoot };
 
 export const calendarCaption = definePrototype<CalendarCaptionProps, CalendarCaptionExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-calendar-caption',
   modules: asCalendarCaption.modules,
   setup(def) {
@@ -79,6 +107,20 @@ export const calendarCaption = definePrototype<CalendarCaptionProps, CalendarCap
 export { calendarCaption as liquidGlassCalendarCaption };
 
 export const calendarGrid = definePrototype<CalendarGridProps, CalendarGridExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-calendar-grid',
   modules: asCalendarGrid.modules,
   setup(def) {
@@ -90,6 +132,20 @@ export const calendarGrid = definePrototype<CalendarGridProps, CalendarGridExpos
 export { calendarGrid as liquidGlassCalendarGrid };
 
 export const calendarWeekdays = definePrototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-calendar-weekdays',
   modules: asCalendarWeekdays.modules,
   setup(def) {
@@ -101,6 +157,20 @@ export const calendarWeekdays = definePrototype<CalendarWeekdaysProps, CalendarW
 export { calendarWeekdays as liquidGlassCalendarWeekdays };
 
 export const calendarWeekday = definePrototype<CalendarWeekdayProps, CalendarWeekdayExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-calendar-weekday',
   modules: asCalendarWeekday.modules,
   setup(def) {
@@ -114,6 +184,20 @@ export const calendarWeekday = definePrototype<CalendarWeekdayProps, CalendarWee
 export { calendarWeekday as liquidGlassCalendarWeekday };
 
 export const calendarRow = definePrototype<CalendarRowProps, CalendarRowExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-calendar-row',
   modules: asCalendarRow.modules,
   setup(def) {
@@ -125,6 +209,20 @@ export const calendarRow = definePrototype<CalendarRowProps, CalendarRowExposes>
 export { calendarRow as liquidGlassCalendarRow };
 
 export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-calendar-day',
   modules: asCalendarDay.modules,
   setup(def) {
@@ -259,6 +357,20 @@ export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>
 export { calendarDay as liquidGlassCalendarDay };
 
 export const calendarHeading = definePrototype<CalendarHeadingProps, CalendarHeadingExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-calendar-heading',
   modules: asCalendarHeading.modules,
   setup(def) {
@@ -270,6 +382,20 @@ export const calendarHeading = definePrototype<CalendarHeadingProps, CalendarHea
 export { calendarHeading as liquidGlassCalendarHeading };
 
 export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarPreviousExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-calendar-previous',
   modules: asCalendarPrevious.modules,
   setup(def) {
@@ -330,6 +456,20 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
 export { calendarPrevious as liquidGlassCalendarPrevious };
 
 export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-calendar-next',
   modules: asCalendarNext.modules,
   setup(def) {

@@ -13,6 +13,20 @@ export type LiquidGlassFieldRootProps = FieldRootProps & {
 };
 
 export default definePrototype<LiquidGlassFieldRootProps, FieldRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-field-root',
   modules: asFieldRoot.modules,
   setup(def) {

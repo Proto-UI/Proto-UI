@@ -3,6 +3,20 @@ import { asPopoverDescription } from '@proto.ui/prototypes-base/popover/descript
 import { TYPE_SUBHEAD } from '../type-scale';
 
 const popoverDescription = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-popover-description',
   setup(def) {
     asPopoverDescription();
@@ -10,7 +24,7 @@ const popoverDescription = definePrototype({
       when: () => true,
       style: tw(TYPE_SUBHEAD, 'font-sans text-secondary-foreground'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

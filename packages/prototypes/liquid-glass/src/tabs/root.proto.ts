@@ -3,6 +3,20 @@ import { asTabsRoot } from '@proto.ui/prototypes-base/tabs';
 import { LIQUID_GLASS_TABS_LIST_VARIANT } from './variant-context';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-tabs-root',
   setup(def) {
     const { orientation } = asTabsRoot();
@@ -23,6 +37,6 @@ export default definePrototype({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw('flex-row items-start'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

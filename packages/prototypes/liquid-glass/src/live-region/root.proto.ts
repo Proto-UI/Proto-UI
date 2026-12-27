@@ -3,6 +3,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asLiveRegionRoot } from '@proto.ui/prototypes-base/live-region/proto';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-live-region-root',
   setup(def) {
     // Base owns role/aria-live/aria-atomic projection and announcement payload
@@ -11,6 +25,6 @@ export default definePrototype({
     asLiveRegionRoot();
     // Restrained ordinary content treatment: bounded neutral ink and width only.
     def.rule({ when: () => true, style: tw('min-w-0 max-w-full text-foreground') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

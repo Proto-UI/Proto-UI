@@ -4,6 +4,20 @@ import { asScrollAreaThumb } from '@proto.ui/prototypes-base/scroll-area/thumb/p
 const MATERIAL_MODES = ['auto', 'opaque'] as const;
 
 const scrollAreaThumb = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-scroll-area-thumb',
   setup(def) {
     const props = def.props.define({
@@ -52,7 +66,7 @@ const scrollAreaThumb = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('transition-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

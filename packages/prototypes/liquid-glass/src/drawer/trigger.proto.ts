@@ -3,6 +3,20 @@ import { asDrawerTrigger } from '@proto.ui/prototypes-base/drawer/trigger/proto'
 import { setupGlassTrigger } from '../popover/command-paint';
 
 const drawerTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-drawer-trigger',
   setup(def) {
     const props = def.props.define({
@@ -14,7 +28,7 @@ const drawerTrigger = definePrototype({
       },
     });
     setupGlassTrigger(def, asDrawerTrigger(), props.variant);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

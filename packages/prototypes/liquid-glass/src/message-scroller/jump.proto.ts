@@ -20,6 +20,20 @@ const JUMP_FILLS = {
 } as const;
 
 const messageScrollerJump = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-message-scroller-jump',
   setup(def) {
     const behavior = asMessageScrollerJump();
@@ -105,10 +119,7 @@ const messageScrollerJump = definePrototype({
     });
     def.rule({
       when: (read) =>
-        read.get(hovered) &&
-        !read.get(pressed) &&
-        !read.get(disabled) &&
-        !read.get(focusVisible),
+        read.get(hovered) && !read.get(pressed) && !read.get(disabled) && !read.get(focusVisible),
       style: tw(COMMAND_HOVER),
     });
     def.rule({
@@ -123,7 +134,7 @@ const messageScrollerJump = definePrototype({
       when: (read) => read.get(disabled),
       style: tw(COMMAND_DISABLED),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

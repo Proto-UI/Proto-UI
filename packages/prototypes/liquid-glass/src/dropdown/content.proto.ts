@@ -14,6 +14,20 @@ export interface DropdownContentProps extends BaseDropdownContentProps {
 }
 
 export default definePrototype<DropdownContentProps, DropdownContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-dropdown-content',
   modules: asDropdownContent.modules,
   setup(def) {

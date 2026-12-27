@@ -47,6 +47,20 @@ function setupItemHover(def: DefHandle<TreeItemProps, TreeItemExposes>, disabled
 // without a glass coating (never stacking glass-on-glass inside list/outline rows),
 // while preserving concentric radii (outer rounded-2xl 16px - p-2 8px = inner rounded-lg 8px).
 export const treeRoot = definePrototype<TreeRootProps, TreeRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-tree-root',
   modules: asTreeRoot.modules,
   setup(def) {
@@ -62,6 +76,20 @@ export const treeRoot = definePrototype<TreeRootProps, TreeRootExposes>({
 export { treeRoot as liquidGlassTreeRoot };
 
 export const treeItem = definePrototype<TreeItemProps, TreeItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-tree-item',
   modules: asTreeItem.modules,
   setup(def) {
@@ -102,6 +130,20 @@ export const treeItem = definePrototype<TreeItemProps, TreeItemExposes>({
 export { treeItem as liquidGlassTreeItem };
 
 export const treeGroup = definePrototype<TreeGroupProps, TreeGroupExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-tree-group',
   modules: asTreeGroup.modules,
   setup(def) {
@@ -123,6 +165,20 @@ export const treeGroup = definePrototype<TreeGroupProps, TreeGroupExposes>({
 export { treeGroup as liquidGlassTreeGroup };
 
 export const treeToggle = definePrototype<LiquidGlassTreeToggleProps, TreeToggleExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-tree-toggle',
   modules: asTreeToggle.modules,
   setup(def) {

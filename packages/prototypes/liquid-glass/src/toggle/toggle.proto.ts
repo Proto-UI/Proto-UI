@@ -28,6 +28,20 @@ const MATERIAL_MODES = ['auto', 'opaque'] as const;
 
 // A Button that stays on. Its sizes and its answer to the finger are those of Button.
 const toggle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-toggle',
   setup(def) {
     const { active, pressed, focusVisible, disabled } = asToggle();
@@ -129,7 +143,7 @@ const toggle = definePrototype({
       style: tw(FILL_DISABLED_GLASS),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

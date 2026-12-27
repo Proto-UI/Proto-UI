@@ -4,6 +4,20 @@ import { MENU_SEPARATOR, MENU_SEPARATOR_FINE } from '../overlay-surface';
 
 // Decorative hidden part; the caller must commit an empty view per Base policy.
 const selectSeparator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'liquid-glass-select-separator',
   setup(def) {
     asSelectSeparator();

@@ -10,6 +10,20 @@ import { EDGE, MENU_SURFACE, MENU_SURFACE_FINE } from '../overlay-surface';
 // portal frame: this Surface is the single eligible owner of the popup paint
 // and material slot, so no overlapping nested owners exist.
 const selectSurface = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'liquid-glass-select-surface',
   setup(def) {
     asSelectSurface();
@@ -43,7 +57,7 @@ const selectSurface = definePrototype({
       when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
       style: tw(EDGE),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
