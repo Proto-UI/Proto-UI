@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
+import { flutterArchiveProgram } from './fixtures/flutter-archive-program.mjs';
 
 // Intercept only the target -> host lowering import edge so every declined program is proven to
 // fail in admitFlutter before lowerFlutterLibrary runs, while direct imports of
@@ -91,7 +92,9 @@ test('every recorded Flutter rejection is decided before the Dart printer', () =
     if (!rel.endsWith('/flutter.rejected.json.golden')) continue;
     checked++;
     const dir = rel.slice(0, -'flutter.rejected.json.golden'.length);
-    const { entered, error } = rejected(JSON.parse(baseline.get(`${dir}ir.json.golden`)));
+    const { entered, error } = rejected(
+      flutterArchiveProgram(baseline.get(`${dir}ir.json.golden`))
+    );
     assert.equal(entered, false, `${dir} entered the Dart printer`);
     const { code, category, message } = error;
     assert.equal(`${JSON.stringify({ code, category, message }, null, 2)}\n`, text, dir);
@@ -320,16 +323,19 @@ test('negative control: unadmitted shapes fail closed with zero legacy fallback'
     );
   }
 
-  // 3. Unadmitted svg view node must fail closed.
+  // 3. The printer consumes the planned native carrier, not the original template.
+  // An SVG inserted after admission has no drawing plan and must still fail closed.
   {
     const unit = analyzeComponent(flutterLocalCounter(), 'flutter');
-    unit.ir.view = {
-      kind: 'svg',
-      tag: 'svg',
-      attributes: [],
-      children: [],
-      source: unit.ir.source,
-    };
+    unit.bodies.get(unit.ir.id).nativeRootView.children = [
+      {
+        kind: 'svg',
+        tag: 'svg',
+        attributes: [],
+        children: [],
+        source: unit.ir.source,
+      },
+    ];
     assert.throws(
       () => lowerFlutterLibrary(unit, emptyAdmitted),
       /svg views are not admitted to Flutter/

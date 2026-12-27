@@ -19,12 +19,13 @@ import test from 'node:test';
 import { analyzeComponent } from '../src/middle.ts';
 import { readBaseline } from './golden/archive.mjs';
 import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
+import { flutterArchiveProgram } from './fixtures/flutter-archive-program.mjs';
 import { externBindings } from './golden/harness.mjs';
 
 const baseline = readBaseline();
 const programs = [...baseline]
   .filter(([name]) => name.endsWith('/ir.json.golden'))
-  .map(([name, text]) => [name.slice(0, -'/ir.json.golden'.length), JSON.parse(text)]);
+  .map(([name, text]) => [name.slice(0, -'/ir.json.golden'.length), flutterArchiveProgram(text)]);
 const program = (id) => programs.find(([name]) => name === id)[1];
 /** latchedVersion's verify made to write, fail, then write again: a fallible entry with no
  * effects, so its body is unserialized and its writes are staged. */
@@ -344,7 +345,10 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   prefixedKey.keys[0].exportName = 'Text';
   const prefixedDart = emitFlutter(prefixedKey);
   assert.match(prefixedDart, /import 'package:flutter\/widgets\.dart' as widgets;/);
-  assert.match(prefixedDart, /return widgets\.Text\(_ctx_level\.read\(\)\);/);
+  assert.match(
+    prefixedDart,
+    /return widgets\.SizedBox\(\n      key: widgets\.ValueKey\('ContextReader-root'\),\n      child: widgets\.Text\(_ctx_level\.read\(\)\),\n    \);/
+  );
 
   // Host-name collisions reject natively without reaching the legacy emitter.
   for (const bad of ['class', 'sameValue', 'ContextReader']) {

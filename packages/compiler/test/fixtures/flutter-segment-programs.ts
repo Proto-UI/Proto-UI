@@ -627,8 +627,11 @@ export function flutterRecordObserverProbe(): ComponentIR {
 }
 
 export function flutterLocalCounter(): ComponentIR {
+  const program = base('FlutterLocalCounter');
   return {
-    ...base('FlutterLocalCounter'),
+    ...program,
+    // press.commit belongs to the declared button surface, not the template button child.
+    rootSurface: { ...program.rootSurface, resolution: { kind: 'declared', tag: 'button' } },
     fields: [{ kind: 'state', binding: bind('count', 'number'), init: 'zero' }],
     connections: [{ event: 'press.commit', fn: 'increment', source }],
     behaviors: [

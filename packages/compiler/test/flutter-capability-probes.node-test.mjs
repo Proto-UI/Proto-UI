@@ -200,7 +200,7 @@ test('Flutter warns host-limit for unexpressed accessible facts and keeps native
         ['accessible orientation', 'Flutter Semantics has no orientation property.'],
         ['accessible separator role', 'Flutter Semantics has no separator role.'],
       ],
-      [/Semantics\(label: widget\.label/],
+      [/Semantics\(\n      label: widget\.label,\n      child:/],
       [/SemanticsRole/],
     ],
     [
@@ -427,6 +427,13 @@ test('Flutter lowers in-app Liquid Glass material with tint, press, variant and 
 });
 
 test('Flutter refuses non-in-app sources and unsupported material candidates at their source', (t) => {
+  // The slot is template content, not the material owner: the explicit surface draws glass.
+  const slotted = produce(t, glassProto());
+  slotted.view = { kind: 'slot', source: span };
+  const slottedDart = emitFlutter(slotted);
+  assert.match(slottedDart, /ProtoGlass\(/);
+  assert.match(slottedDart, /widget\.child/);
+
   for (const [label, ir, reason] of [
     [
       'behind-window source',
@@ -497,15 +504,6 @@ test('Flutter refuses non-in-app sources and unsupported material candidates at 
         })
       ),
       /glass does not shrink what it shows/,
-    ],
-    [
-      'non-element root',
-      (() => {
-        const ir = produce(t, glassProto());
-        ir.view = { kind: 'slot', source: span };
-        return ir;
-      })(),
-      /does not implement material on root kind slot|requires element root/,
     ],
     [
       'material callback',
@@ -717,14 +715,6 @@ test('Flutter refuses axis configurations it cannot express without losing behav
       },
       /parameter must be an AxisSample record/,
     ],
-    [
-      'directional root activation',
-      (ir) => {
-        const toggle = ir.behaviors.find((fn) => fn.binding.name === 'toggle');
-        ir.view.activate = toggle.binding.id;
-      },
-      /directional axis with its own element activation/,
-    ],
   ])
     assert.throws(
       () => emitFlutter(track(mutate)),
@@ -735,6 +725,23 @@ test('Flutter refuses axis configurations it cannot express without losing behav
         Boolean(error.source?.file),
       `emitFlutter should refuse ${label}`
     );
+  // An activated template child is not the directional Root Surface's own activation.
+  const childActivation = track((ir) => {
+    assert.equal(ir.view.kind, 'fragment');
+    ir.view = {
+      kind: 'element',
+      tag: 'button',
+      children: ir.view.children,
+      activate: ir.behaviors.find((fn) => fn.binding.name === 'toggle').binding.id,
+      source: ir.view.source,
+    };
+  });
+  const childDart = emitFlutter(childActivation);
+  assert.match(
+    childDart,
+    /onTap: \(\) \{\n                if \(!_axis\.pressSuppressed\) \{\n                  _toggle\(\);\n                \}\n              \},/
+  );
+  assert.match(childDart, /ProtoAxis\(/);
 });
 
 test('Flutter names a slot control label from its built child text', (t) => {
@@ -773,7 +780,10 @@ test('Flutter lowers text-control inputs, edit facts, and reset', () => {
   assert.match(dart, /identifier: _prop_name,/);
   assert.match(dart, /autofillHints: protoAutofillHints\(_prop_autoComplete\)/);
   assert.match(dart, /keyboardType: protoKeyboardType\(_prop_inputMode, false\)/);
-  assert.match(dart, /textInputAction: protoTextInputAction\(_prop_enterKeyHint, false\)/);
+  assert.match(
+    dart,
+    /textInputAction: protoTextInputAction\(\n                  _prop_enterKeyHint,\n                  false,\n                \)/
+  );
   assert.match(dart, /bool resetValue\(\[String\? value\]\)/);
   assert.match(dart, /_state\._textCtrl\.resetValue\(value\)/);
   assert.doesNotMatch(dart, /_textCtrl\.text != nextText/);

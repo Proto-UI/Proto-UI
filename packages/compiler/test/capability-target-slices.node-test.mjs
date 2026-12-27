@@ -162,12 +162,8 @@ test('target analysis rejects unsupported callbacks and payloads before emission
   missing(callback, 'flutter', /capability positioning/);
   selected(callback, 'vue3');
   const edit = component({ kind: 'text-control', callback: 'onSample' });
-  edit.view = { kind: 'element', tag: 'input', children: null, source };
-  edit.rootSurface = {
-    resolution: { kind: 'declared', tag: 'input' },
-    layout: { kind: 'explicit', targets: {} },
-    source,
-  };
+  edit.view = { kind: 'empty', source };
+  edit.rootSurface.resolution = { kind: 'declared', tag: 'input' };
   const control = component({ kind: 'text-control' });
   control.view = edit.view;
   control.rootSurface = edit.rootSurface;
@@ -297,8 +293,8 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
   }
   selected(component({ kind: 'accessible', meta: { role: 'checkbox' } }), 'flutter');
   const namedControl = component({ kind: 'text-control', inputs: [input('name', 'label')] });
-  namedControl.view.tag = 'native-control';
-  namedControl.rootSurface = undefined;
+  namedControl.view = { kind: 'empty', source };
+  namedControl.rootSurface.resolution = { kind: 'declared', tag: 'input' };
   selected(namedControl, 'flutter');
   assert.match(emitFlutter(namedControl), /identifier: 'label'/);
   selected(namedControl, 'react');
@@ -313,7 +309,7 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
   assert.doesNotMatch(emitFlutter(immediate), /ProtoPresenceTransition/);
 });
 
-test('style rules require a root that receives the selected host style binding', () => {
+test('style rules bind the explicit Root Surface independently of its template children', () => {
   const ir = component({
     kind: 'style-rule',
     inputs: [input('when', 'enabled'), input('style', 'tokens')],
@@ -345,13 +341,15 @@ test('style rules require a root that receives the selected host style binding',
   const web = ['react', 'vue2', 'vue3', 'web-components'];
   for (const target of [...web, 'gpui', 'flutter']) {
     styled(ir, target);
-    if (target === 'web-components') {
-      styled(slot, target);
-      styled(svg, target);
-    } else {
-      missing(slot, target, /style-rule on root kind slot/);
-      missing(svg, target, /style-rule on root kind svg/);
-    }
+    styled(slot, target);
+    styled(svg, target);
+    const missingSurface = { ...slot, rootSurface: undefined };
+    assert.throws(() => analyzeComponent(missingSurface, target), {
+      code: 'root-surface',
+      category: 'invalid-ir',
+      source,
+      message: `${source.file}:${source.start}-${source.end}: Standalone components require explicit rootSurface metadata.`,
+    });
   }
   for (const [control, flutterRole] of [
     [{ kind: 'text-control', inputs: [] }, 'native'],
@@ -359,8 +357,11 @@ test('style rules require a root that receives the selected host style binding',
   ]) {
     const native = {
       ...ir,
-      view: { ...ir.view, tag: 'native-control', source: viewSource },
-      rootSurface: undefined,
+      view: { kind: 'empty', source: viewSource },
+      rootSurface: {
+        ...ir.rootSurface,
+        resolution: { kind: 'declared', tag: control.kind === 'text-control' ? 'input' : 'img' },
+      },
       capabilities: [{ ...control, source: viewSource }, ...ir.capabilities],
     };
     for (const target of [...web, 'flutter', ...(control.kind === 'text-control' ? ['gpui'] : [])])
