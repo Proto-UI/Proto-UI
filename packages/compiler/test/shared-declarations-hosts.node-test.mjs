@@ -154,6 +154,33 @@ async function trace({ target }) {
     }
     return steps;
   }
+  if (consumer.SurfaceProbe) {
+    let motion = 'no-preference';
+    let notify;
+    const preferenceSource = {
+      get: () => motion,
+      subscribe(_keys, callback) {
+        notify = callback;
+        return () => {
+          notify = undefined;
+        };
+      },
+    };
+    const { host, dispose } = await mount(['SurfaceProbe', { preferenceSource }]);
+    const panel = document.querySelector('[role=dialog]');
+    steps.portal = !!panel && !host.contains(panel) && !panel.hidden;
+    steps.motion = [panel.classList.contains('motion-off')];
+    for (motion of ['reduce', 'no-preference']) {
+      notify();
+      await settle();
+      steps.motion.push(panel.classList.contains('motion-off'));
+    }
+    dispose();
+    host.remove();
+    await settle();
+    steps.disposed = !panel.isConnected && !notify;
+    return steps;
+  }
   if (consumer.TooltipRoot) {
     const { host, dispose } = await mount([
       'TooltipGroup',
@@ -174,9 +201,26 @@ async function trace({ target }) {
       height: '24px',
     });
     const panel = () => document.querySelector('[role=tooltip]');
+    const waitForPanel = async (visible) => {
+      const deadline = performance.now() + 2000;
+      while (performance.now() < deadline) {
+        const node = panel();
+        if (
+          node &&
+          host.contains(node) !== visible &&
+          node.hidden !== visible &&
+          node.classList.contains('hidden') !== visible &&
+          trigger.hasAttribute('aria-describedby') === visible &&
+          (!visible || node.style.position === 'fixed')
+        )
+          return;
+        await settle();
+      }
+      throw new Error(`Tooltip 未在限时内${visible ? '打开' : '关闭'}`);
+    };
     const enter = async () => {
       trigger.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
-      await settle();
+      await waitForPanel(true);
     };
     await enter();
     const content = panel();
@@ -189,7 +233,7 @@ async function trace({ target }) {
     document.body.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
     );
-    await settle();
+    await waitForPanel(false);
     steps.closed =
       host.contains(content) &&
       content.hidden &&
@@ -256,6 +300,39 @@ test('parts compiled into separate modules share their Context and anatomy famil
           ...expected,
           ...(dragged && { switch: 'false', 'thumb dragged': 'true', 'switch pressed': 'false' }),
         },
+      });
+    });
+});
+
+test('浮层在实际 portal 节点上响应偏好并随所有者释放订阅', async (t) => {
+  const fileName = `${repository}packages/compiler/test/surface-probe.proto.ts`;
+  const source = `import {asAccessible, createAnatomyFamily, definePrototype, tw} from "@proto.ui/core/authoring";
+    const family = createAnatomyFamily("probe", { roles: { root: {} } });
+    export default definePrototype({name:"surface-probe", setup(def) {
+      const props = def.props.define({open: {type:"boolean", default:true}});
+      def.anatomy.claim(family, {role:"root"});
+      asAccessible().role("dialog");
+      const motion = def.meta.preference('preference.reducedMotion');
+      def.rule({when: (read) => read.get(motion) === "reduce", style: tw("motion-off")});
+      def.view.overlay({open: props.open, portal: true});
+      def.view.presence({present: props.open, mode: "transition", duration: 0});
+      return (view) => view.el("section", {}, []);
+    }});`;
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    project: `${repository}tsconfig.json`,
+    sourceOverrides: { [fileName]: source },
+  });
+  const probe = produceComponentIR(program, { fileName, publicName: 'SurfaceProbe' });
+  assert.equal(probe.status, 'produced', JSON.stringify(probe.diagnostics));
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const names = ['SurfaceProbe'];
+      const { modules, imports } = compile(target, names, { SurfaceProbe: probe });
+      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
+        parts: { portal: true, motion: [false, true, false], disposed: true },
       });
     });
 });

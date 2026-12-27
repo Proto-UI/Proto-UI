@@ -38,15 +38,6 @@ async function trace(page) {
   await settle(page);
   assert.equal(await focus(page), 'edge content');
   assert.equal(await portals(page).locator('i').textContent(), 'edge opener');
-  assert.equal(await portals(page).getAttribute('role'), 'dialog');
-  for (const reducedMotion of ['reduce', 'no-preference']) {
-    await page.emulateMedia({ reducedMotion });
-    await settle(page);
-    assert.equal(
-      await portals(page).evaluate((node) => node.classList.contains('motion-off')),
-      reducedMotion === 'reduce'
-    );
-  }
   const sample = await page.evaluate(() => window.sampleLog.at(-1));
   assert.equal(sample.placement, 'top');
   assert.equal(sample.anchored, true);

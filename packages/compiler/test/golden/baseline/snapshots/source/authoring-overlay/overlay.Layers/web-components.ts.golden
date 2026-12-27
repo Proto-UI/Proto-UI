@@ -292,9 +292,10 @@ class Group extends HTMLElement {
     #open(): GroupView {
         const $host_3 = this;
         const $part_fam_0_2 = new PartParticipant<Floating_partsParts, "root">("root", true);
-        const $owner_3 = new LiveInputs(() => ({
+        const $publishedInputs = () => ({
             label: this.#in_label as unknown === undefined ? "outer" : readText(this.#in_label, "Group.label")
-        }));
+        });
+        const $owner_3 = new LiveInputs($publishedInputs);
         $owner_3.read();
         let open_2: boolean = false;
         let reason: string = "";
@@ -326,7 +327,7 @@ class Group extends HTMLElement {
             });
         }
         this.#provide1 = () => {
-            const $inputs_3 = $owner_3.read();
+            const $inputs_3 = $publishedInputs();
             return $inputs_3.label;
         };
         this.#provide0 = () => open_2;

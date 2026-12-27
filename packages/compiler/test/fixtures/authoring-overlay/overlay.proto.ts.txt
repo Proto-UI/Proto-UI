@@ -1,5 +1,4 @@
 import {
-  asAccessible,
   asFocusScope,
   asTrigger,
   createAnatomyFamily,
@@ -45,9 +44,6 @@ export const Panel = definePrototype({
       exitMs: { type: 'number', default: 0 },
     });
     def.anatomy.claim(family, { role: 'surface' });
-    asAccessible().role('dialog');
-    const motion = def.meta.preference('preference.reducedMotion');
-    def.rule({ when: (read) => read.get(motion) === 'reduce', style: tw('motion-off') });
     def.view.overlay({
       open,
       portal: true,

@@ -261,7 +261,7 @@ test('a composed React overlay surface lowers Panel natively with shared geometr
   assert.match(generated, /observeNativeAction\(dismiss\(\$sample\)\)/);
   assert.match(generated, /observeNativeAction\(measure\(\$sample\)\)/);
   assert.match(generated, /\$overlay\.project\(\);/);
-  assert.match(generated, /\$geometry\.commitRender\(\$rendered, \$publishView\);/);
+  assert.match(generated, /\$geometry\.commitRender\(\$rendered\);/);
   typecheckNativeModule(generated, 'react');
 
   const dialog = authoredSource(
