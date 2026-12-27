@@ -97,7 +97,11 @@ describe('compiled Web Components on the website', () => {
       .filter((name) => name.endsWith('.ts'))
       .sort();
     expect(onDisk).toEqual(
-      [PREVIEW_REGISTRY_FILE, ...COMPILED_WC_ENTRIES.map((entry) => `${entry.id}.ts`)].sort()
+      [
+        PREVIEW_REGISTRY_FILE,
+        'previewer-virtual.generated.d.ts',
+        ...COMPILED_WC_ENTRIES.map((entry) => `${entry.id}.ts`),
+      ].sort()
     );
 
     for (const entry of COMPILED_WC_ENTRIES) {
