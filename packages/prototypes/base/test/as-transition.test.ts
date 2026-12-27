@@ -133,10 +133,11 @@ function createTransitionProto(
 ): Prototype<TransitionProps> {
   return definePrototype<TransitionProps>({
     name,
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       asTransition();
       setupCallback?.(def);
-      return (r) => r.el('div', 'ok');
+      return () => 'ok';
     },
   });
 }
@@ -453,10 +454,11 @@ describe('prototypes/base: asTransition', () => {
     let second: ReturnType<typeof asTransition> | undefined;
     const P = definePrototype<TransitionProps>({
       name: 'x-as-transition-1400',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         first = asTransition();
         second = asTransition();
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -556,9 +558,10 @@ describe('prototypes/base: asTransition', () => {
     let transition!: ReturnType<typeof asTransition>;
     const P = definePrototype<TransitionProps>({
       name: 'x-as-transition-2000',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         transition = asTransition();
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -593,9 +596,10 @@ describe('prototypes/base: asTransition', () => {
     let transition!: ReturnType<typeof asTransition>;
     const P = definePrototype<TransitionProps>({
       name: 'x-as-transition-2100',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         transition = asTransition();
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -629,9 +633,10 @@ describe('prototypes/base: asTransition', () => {
     let transition!: ReturnType<typeof asTransition>;
     const P = definePrototype<TransitionProps>({
       name: 'x-as-transition-2300',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         transition = asTransition();
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -671,6 +676,20 @@ describe('prototypes/base: asTransition', () => {
     let transition!: ReturnType<typeof asTransition>;
     const P = definePrototype<TransitionProps>({
       name: 'x-as-transition-2400',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         overlay = asOverlay();
         overlay.configure({ portal: true, modal: true });
@@ -680,7 +699,7 @@ describe('prototypes/base: asTransition', () => {
           leave: transition.controls.leave,
           present: transition.isPresent,
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -718,6 +737,20 @@ describe('prototypes/base: asTransition', () => {
     let conflict: unknown;
     const P = definePrototype<TransitionProps>({
       name: 'x-as-transition-2500',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         const overlay = asOverlay();
         const transition = asTransition();
@@ -733,7 +766,7 @@ describe('prototypes/base: asTransition', () => {
         } catch (error) {
           conflict = error;
         }
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -746,11 +779,12 @@ describe('prototypes/base: asTransition', () => {
     let transition!: ReturnType<typeof asTransition>;
     const P = definePrototype<TransitionProps>({
       name: 'x-as-transition-2600',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         transition = asTransition();
         transition.configure({ enterDuration: 100, leaveDuration: 80 });
         transition.configure({ enterDuration: 120 });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -771,10 +805,11 @@ describe('prototypes/base: asTransition', () => {
     let transition!: ReturnType<typeof asTransition>;
     const P = definePrototype<TransitionProps>({
       name: 'x-as-transition-2700',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         transition = asTransition();
         transition.configure({ enterDuration: 120, leaveDuration: 80 });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -792,9 +827,10 @@ describe('prototypes/base: asTransition', () => {
     let transition!: ReturnType<typeof asTransition>;
     const P = definePrototype<TransitionProps>({
       name: 'x-as-transition-2800',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         transition = asTransition();
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -848,10 +884,11 @@ describe('prototypes/base: asTransition', () => {
       let transition!: ReturnType<typeof asTransition>;
       const P = definePrototype<TransitionProps>({
         name: `x-as-transition-invalid-duration-${String(enterDuration)}`,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup() {
           transition = asTransition();
           transition.configure({ enterDuration: 120, leaveDuration: 80 });
-          return (r) => r.el('div', 'ok');
+          return () => 'ok';
         },
       });
 
@@ -880,6 +917,7 @@ describe('asTransition presentation policy integration', () => {
     let transition: ReturnType<typeof asTransition>;
     const P = definePrototype<TransitionProps>({
       name: 'x-transition-presentation-policy',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         transition = asTransition();
         transition.configure({
@@ -887,7 +925,7 @@ describe('asTransition presentation policy integration', () => {
           enterDuration: 500,
           leaveDuration: 500,
         });
-        return (r) => r.el('div');
+        return () => null;
       },
     });
     const result = mountTransition(P, ctx);
@@ -905,6 +943,7 @@ describe('asTransition presentation policy integration', () => {
     let transition: ReturnType<typeof asTransition>;
     const P = definePrototype<TransitionProps>({
       name: 'x-transition-presentation-invalid',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         transition = asTransition();
         expect(() =>
@@ -914,7 +953,7 @@ describe('asTransition presentation policy integration', () => {
             leaveDuration: 100,
           })
         ).toThrow('shorter');
-        return (r) => r.el('div');
+        return () => null;
       },
     });
     const result = mountTransition(P, ctx);
@@ -929,6 +968,7 @@ describe('asTransition presentation policy integration', () => {
       let transition: ReturnType<typeof asTransition>;
       const P = definePrototype<TransitionProps>({
         name: `x-transition-presentation-runtime-${duration}`,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup() {
           transition = asTransition();
           transition.configure({
@@ -936,7 +976,7 @@ describe('asTransition presentation policy integration', () => {
             enterDuration: 500,
             leaveDuration: 500,
           });
-          return (r) => r.el('div');
+          return () => null;
         },
       });
       const result = mountTransition(P, ctx);
