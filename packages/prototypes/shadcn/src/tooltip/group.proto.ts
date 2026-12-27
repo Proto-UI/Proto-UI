@@ -1,9 +1,9 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asTooltipGroup } from '@proto.ui/prototypes-base/tooltip';
-import type { ShadcnTooltipGroupExposes, ShadcnTooltipGroupProps } from './types';
-import { setupShadcnStyleScope } from '../style-scope';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asTooltipGroup } from '@proto.ui/prototypes-base/tooltip/group/proto';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
-const tooltipGroup = definePrototype<ShadcnTooltipGroupProps, ShadcnTooltipGroupExposes>({
+const tooltipGroup = definePrototype({
+  name: 'shadcn-tooltip-group',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -18,11 +18,11 @@ const tooltipGroup = definePrototype<ShadcnTooltipGroupProps, ShadcnTooltipGroup
       },
     },
   },
-  name: 'shadcn-tooltip-group',
   setup(def) {
     asTooltipGroup();
-    setupShadcnStyleScope(def);
-    def.feedback.style.use(tw('inline-flex'));
+    setupShadcnStyleScope04(def);
+    def.rule({ when: () => true, style: tw('inline-flex') });
+    return (r) => r.slot();
   },
 });
 

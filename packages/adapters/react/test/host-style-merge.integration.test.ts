@@ -2,7 +2,7 @@ import * as React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype } from '@proto.ui/core/authoring';
 
 import { createReactAdapter } from '../src/adapt';
 import { createFakeReactRuntime } from './utils/fake-react';
@@ -18,7 +18,7 @@ function createHostProto(name: string) {
     },
     name,
     setup() {
-      return (r) => [r.el('div', 'ok')];
+      return (r) => r.el('div', {}, ['ok']);
     },
   });
 }

@@ -14,9 +14,7 @@ The protocol contracts own Component behavior. The [authoring contract](../../sp
 
 ## Official source inventory and admission probes
 
-The maintained inventory command imports every official package root and public subpath, expands Lucide's wildcard, and deduplicates aliases by exported Prototype value identity. It records package export keys, `.proto.ts` files, hooks, Prototype names and exported aliases; private source packages such as Duostrap and Liquid Glass remain included. A source-content digest binds each family's inventory to the measured files.
-
-The current source inventory contains 3,078 Prototype identities in six families, 1,033 `.proto.ts` files and 299 package export keys. The six unchanged source probes all stop before emission; both missing compiler capabilities and invalid 0.4 source occur in their imported 0.3 closures. Diagnostic counts are closure findings, not counts of distinct unsupported components.
+The inventory imports package roots and public subpaths, expands Lucide’s wildcard and groups aliases by Prototype identity. Each family includes a source digest. The table records the original migration baseline. Run the command below for current counts.
 
 | Family | Prototype identities | Package export keys | `.proto.ts` files | Unchanged probe |
 | --- | --: | --: | --: | --- |
@@ -29,13 +27,12 @@ The current source inventory contains 3,078 Prototype identities in six families
 | **Total** | **3,078** | **299** | **1,033** | **0 of 6 source probes emitted** |
 
 ```sh
-node packages/compiler/test/benchmarks/official-library-inventory.mjs \
-  --out /tmp/proto-official-library.json
+node packages/compiler/test/benchmarks/official-library-inventory.mjs
 ```
 
-The same command sends one unchanged source per family through the controlled frontend and producer: each Button plus Lucide Activity. If production succeeds, it runs all five required emitters. The report retains source closure and configuration digests, diagnostic categories, and every failed target. Missing lowering never removes an export from the inventory.
+The five Buttons and Lucide Activity each probe six targets. `generatedSourceEntrypoints` counts probes with any output, `generatedOnAllTargets` requires all six outputs and `generatedWithoutWarningsOnAllTargets` also requires empty warning lists. A `host-limit` warning names the omitted behavior and its source.
 
-These are six source admission probes, not all-export execution. Generated source, a native build, independent behavioral conformance and application acceptance are separate report fields. The command does not mark native builds or traces verified merely because emission succeeds.
+`--plan` lists all public bindings. `--measure --shard 1/8` measures the first partition in schema 3, including `targets.flutter`. Failed targets stay visible. Native builds, independent traces and application acceptance need separate verification.
 
 The full export denominator and remaining migration waves are listed in the [official gap map](prototype-03-gap-map.md). The independent handwritten host cost baseline is described in [application consumers](application-consumers.md).
 

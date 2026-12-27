@@ -4,6 +4,12 @@ import * as autocomplete from '@proto.ui/prototypes-brutalist/autocomplete';
 import * as combobox from '@proto.ui/prototypes-brutalist/combobox';
 import * as command from '@proto.ui/prototypes-brutalist/command';
 import * as publicRoot from '@proto.ui/prototypes-brutalist';
+import autocompleteLabelProto from '../src/autocomplete/label.proto';
+import autocompleteSeparatorProto from '../src/autocomplete/separator.proto';
+import comboboxLabelProto from '../src/combobox/label.proto';
+import comboboxSeparatorProto from '../src/combobox/separator.proto';
+import commandLabelProto from '../src/command/label.proto';
+import commandSeparatorProto from '../src/command/separator.proto';
 import { resolveRootSurface, rootSurfaceCarrierKind } from '../../../compiler/src/root-surface';
 import { normalizeRootSurfaceContract, ROOT_SURFACE_TARGETS } from '../../../core/src/root-surface';
 import manifest from '../../../../scripts/prototypes/root-surface-brutalist.json';
@@ -17,6 +23,7 @@ const families = [
     group: autocomplete.autocompleteGroup,
     label: autocomplete.autocompleteLabel,
     separator: autocomplete.autocompleteSeparator,
+    split: { label: autocompleteLabelProto, separator: autocompleteSeparatorProto },
   },
   {
     slug: 'combobox',
@@ -26,6 +33,7 @@ const families = [
     group: combobox.comboboxGroup,
     label: combobox.comboboxLabel,
     separator: combobox.comboboxSeparator,
+    split: { label: comboboxLabelProto, separator: comboboxSeparatorProto },
   },
   {
     slug: 'command',
@@ -35,6 +43,7 @@ const families = [
     group: command.commandGroup,
     label: command.commandLabel,
     separator: command.commandSeparator,
+    split: { label: commandLabelProto, separator: commandSeparatorProto },
   },
 ];
 const flush = async () => {
@@ -46,15 +55,33 @@ afterEach(async () => {
   await flush();
 });
 
-describe('Brutalist non-proto search factories through public exports', () => {
+describe('Brutalist search group factory and split leaves through public exports', () => {
   it.each(families)('$slug exports all reviewed compiler carrier contracts', (family) => {
     for (const part of ['group', 'label', 'separator'] as const) {
       const prototype = family[part];
-      const decision = manifest.manualFactories.find((entry) => entry.declaration === part)!;
-      const entry = decision.publicExports.find((entry) => entry.name === prototype.name)!;
-      expect(entry).toBeDefined();
-      expect(Reflect.get(publicRoot, entry.export)).toBe(prototype);
-      expect(prototype.rootSurface).toEqual(decision.rootSurface);
+      const exportName = `${family.slug}${part[0].toUpperCase()}${part.slice(1)}`;
+      expect(Reflect.get(publicRoot, exportName)).toBe(prototype);
+      if (part === 'group') {
+        const decision = manifest.manualFactories.find(
+          (entry) => entry.factory === 'createBrutalistSearchGroup'
+        )!;
+        expect(decision.publicExports).toContainEqual({
+          module: `@proto.ui/prototypes-brutalist/${family.slug}`,
+          export: exportName,
+          name: prototype.name,
+        });
+        expect(prototype.rootSurface).toEqual(decision.rootSurface);
+      } else {
+        const decision = manifest.entries.find((entry) => entry.name === prototype.name)!;
+        expect(decision.file).toBe(
+          `packages/prototypes/brutalist/src/${family.slug}/${part}.proto.ts`
+        );
+        expect(family.split[part]).toBe(prototype);
+        expect(prototype.rootSurface).toEqual(decision.rootSurface);
+        expect(manifest.manualFactories.flatMap((entry) => entry.publicExports)).not.toEqual(
+          expect.arrayContaining([expect.objectContaining({ name: prototype.name })])
+        );
+      }
       const contract = normalizeRootSurfaceContract(prototype.rootSurface);
       // Exercise compiler target resolution using the real exported metadata,
       // independently of the legacy setup API's authoring-producer admission.

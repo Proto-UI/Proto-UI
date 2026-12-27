@@ -32,11 +32,24 @@ const searchButtons = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'
 const searchChips = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/combobox/chips`
 );
+const virtualListContents = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+  (library) => `${library}/virtual-list/content`
+);
 const both = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/calendar/caption`,
+    `${library}/calendar/weekdays`,
+  ]),
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/autocomplete/empty`,
+    `${library}/autocomplete/label`,
+    `${library}/autocomplete/separator`,
     `${library}/combobox/empty`,
+    `${library}/combobox/label`,
+    `${library}/combobox/separator`,
     `${library}/command/empty`,
+    `${library}/command/label`,
+    `${library}/command/separator`,
   ]),
   'liquid-glass/fieldset/rows',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -110,6 +123,7 @@ const both = [
 const gpui = [
   ...both,
   ...searchChips,
+  ...virtualListContents,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/slider/label`,
     `${library}/slider/indicator`,
@@ -208,7 +222,7 @@ const drawerCommands = [
   ...drawerTriggers,
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/close`),
 ];
-const alertDialogTriggers = ['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+const alertDialogTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/alert-dialog/trigger`
 );
 const alertDialogCommands = [
@@ -218,7 +232,7 @@ const alertDialogCommands = [
     `${library}/alert-dialog/cancel`,
   ]),
 ];
-const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/tooltip/trigger`
 );
 const targets = {
@@ -282,6 +296,8 @@ const targets = {
           `${library}/hover-card/root`,
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
+          `${library}/tooltip/group`,
+          `${library}/tooltip/root`,
         ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/slider/root`
@@ -358,6 +374,8 @@ const targets = {
           `${library}/hover-card/root`,
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
+          `${library}/tooltip/group`,
+          `${library}/tooltip/root`,
         ]),
         ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
@@ -401,10 +419,12 @@ const targets = {
         ...checkboxGroupParts,
         ...searchButtons,
         ...searchChips,
+        ...virtualListContents,
         ...tooltipTriggers,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
+          `${library}/tooltip/root`,
         ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
           (library) => `${library}/slider/thumb`
@@ -536,6 +556,7 @@ const targets = {
         `${library}/meter/root`,
         `${library}/progress/root`,
         `${library}/hover-card/root`,
+        `${library}/tooltip/group`,
         `${library}/live-region/root`,
         `${library}/separator/root`,
         `${library}/toggle-group/root`,
@@ -730,7 +751,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 592;
+const partCount = 649;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

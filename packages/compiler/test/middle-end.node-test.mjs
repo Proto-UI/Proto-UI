@@ -59,6 +59,33 @@ test('a consumer cannot change the root inputs or nested policy of a subsequent 
   }, TypeError);
 });
 
+test('exclusive style branches may still contain co-active rules after factoring', async (t) => {
+  const ir = await produce(
+    t,
+    `
+    import { definePrototype, tw } from "@proto.ui/core/authoring";
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: "nested-styles", setup(def) {
+      const props = def.props.define({
+        strong: { type: "boolean", default: false },
+        active: { type: "boolean", default: false },
+      });
+      def.rule({ when: read => read.get(props.strong), style: tw("p-2 text-sm") });
+      def.rule({ when: read => read.get(props.strong) && read.get(props.active), style: tw("p-4 text-lg") });
+      def.rule({ when: read => !read.get(props.strong), style: tw("p-6 text-xs") });
+      return view => view.el("span", {}, []);
+    } });`
+  );
+  const plan = (body) => analyzeComponent(body).bodies.get(body.id).styleRulePlan;
+  const nested = plan(ir);
+  assert.equal(nested.nodes.length, 1);
+  assert.equal(nested.nodes[0].kind, 'exclusive');
+  assert.equal(nested.needsMerge, true);
+  const [strong, , weak] = ir.capabilities;
+  const flat = plan({ ...ir, capabilities: [strong, weak] });
+  assert.equal(flat.nodes[0].kind, 'exclusive');
+  assert.equal(flat.needsMerge, false);
+});
+
 test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and true when required', async (t) => {
   const simple = await produce(
     t,

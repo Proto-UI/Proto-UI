@@ -20,7 +20,53 @@ afterEach(async () => {
 });
 const tokensOf = (el: HTMLElement) => (el.getAttribute('data-pui-style') ?? '').split(/\s+/);
 const hasIntent = (el: HTMLElement, token: string) =>
-  tokensOf(el).some((value) => value === token || value.endsWith(`:${token}`));
+  tokensOf(el).some((value) => {
+    if (value === token) return true;
+    if (!value.endsWith(`:${token}`)) return false;
+    // A lowered candidate is paint only while every positive data guard holds.
+    // In particular, an inert pressed candidate must not hide a stale raw token
+    // or count as paint after the command has released its press.
+    return value
+      .slice(0, -token.length - 1)
+      .split(':')
+      .every((variant) => {
+        const guard = /^data-\[([a-zA-Z0-9-]+)\]$/.exec(variant);
+        return guard !== null && el.hasAttribute(`data-${guard[1]}`);
+      });
+  });
+
+it('distinguishes inactive selector candidates from live command paint without ignoring stale raw paint', () => {
+  const element = document.createElement('div');
+  element.setAttribute('data-pui-style', 'data-[pressed]:shadow-none');
+  expect(hasIntent(element, 'shadow-none')).toBe(false);
+  element.setAttribute('data-pressed', '');
+  expect(hasIntent(element, 'shadow-none')).toBe(true);
+  element.removeAttribute('data-pressed');
+  expect(hasIntent(element, 'shadow-none')).toBe(false);
+  element.setAttribute('data-pui-style', 'data-[pressed]:data-[hovered]:shadow-none');
+  element.setAttribute('data-pressed', '');
+  expect(hasIntent(element, 'shadow-none')).toBe(false);
+  element.setAttribute('data-hovered', '');
+  expect(hasIntent(element, 'shadow-none')).toBe(true);
+  element.removeAttribute('data-pressed');
+  element.setAttribute('data-pui-style', 'shadow-none data-[pressed]:shadow-none');
+  expect(hasIntent(element, 'shadow-none')).toBe(true);
+});
+const point = async (element: HTMLElement, type: string) => {
+  element.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      composed: true,
+      isPrimary: true,
+      pointerId: 1,
+      button: 0,
+      clientX: 8,
+      clientY: 10,
+    })
+  );
+  await flush();
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+};
 
 for (const [family, entries] of Object.entries(families)) {
   for (const proto of Object.values(entries))
@@ -69,7 +115,7 @@ for (const [family, entries] of Object.entries(families)) {
               // at rest; either neutral default fill satisfies distinction.
               'bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]'
             : family === 'liquid-glass'
-              ? 'bg-fill'
+              ? 'bg-border'
               : 'bg-background';
       expect(hasIntent(p.action, primary)).toBe(true);
       expect(hasIntent(p.cancel, neutral)).toBe(true);
@@ -102,43 +148,63 @@ for (const [family, entries] of Object.entries(families)) {
       p.action.addEventListener('action', (event: CustomEvent) => actions.push(event.detail));
       p.root.addEventListener('openChange', (event: CustomEvent) => requests.push(event.detail));
       for (const role of ['action', 'cancel']) {
-        p[role].dispatchEvent(new Event('pointerenter'));
-        await flush();
+        await point(p[role], 'pointerenter');
         expect(p[role].getExposes().hovered.get()).toBe(true);
         const hovered =
           family === 'brutalist'
-            ? 'translate-x-1'
+            ? 'shadow-[2px_2px_0_0_#000]'
             : family === 'duostrap'
               ? role === 'action'
                 ? 'bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]'
                 : 'bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]'
               : family === 'liquid-glass'
-                ? // A flat command inside glass has no hover recipe.
+                ? // Glass keeps its fill and lights only the hovered command.
                   role === 'action'
                   ? 'bg-primary'
-                  : 'bg-fill'
+                  : 'bg-border'
                 : role === 'action'
                   ? // Modern profiles pin /80; new-york-v4 default is /90.
                     'bg-primary/80'
                   : 'bg-muted';
         expect(hasIntent(p[role], hovered)).toBe(true);
-        p[role].dispatchEvent(new Event('pointerdown'));
-        await flush();
+        if (family === 'brutalist') {
+          expect(tokensOf(p[role])).toEqual(
+            expect.arrayContaining(['translate-x-0.5', 'translate-y-0.5'])
+          );
+        }
+        if (family === 'liquid-glass') {
+          expect(p[role].hasAttribute('data-touch-light')).toBe(true);
+          expect(p.content.hasAttribute('data-touch-light')).toBe(false);
+        }
+        await point(p[role], 'pointerdown');
         expect(p[role].getExposes().pressed.get()).toBe(true);
         const pressed =
           family === 'brutalist'
-            ? 'translate-x-1'
+            ? 'shadow-[0_0_0_0_#000]'
             : family === 'duostrap'
               ? 'shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]'
               : family === 'liquid-glass'
-                ? role === 'action'
-                  ? 'bg-primary/80'
-                  : 'bg-fill-pressed'
+                ? hovered
                 : 'translate-y-px';
         expect(hasIntent(p[role], pressed)).toBe(true);
-        p[role].dispatchEvent(new Event('pointercancel'));
-        await flush();
+        if (family === 'brutalist') {
+          expect(tokensOf(p[role])).toEqual(
+            expect.arrayContaining(['translate-x-1', 'translate-y-1'])
+          );
+        }
+        if (family === 'liquid-glass')
+          expect(p.content.hasAttribute('data-touch-light')).toBe(true);
+        await point(p[role], 'pointercancel');
         expect(p[role].getExposes().pressed.get()).toBe(false);
+        expect(actions).toHaveLength(0);
+        expect(requests).toHaveLength(0);
+        if (family === 'brutalist') expect(hasIntent(p[role], pressed)).toBe(false);
+        await point(p[role], 'pointerleave');
+        if (family === 'liquid-glass') {
+          expect(p[role].hasAttribute('data-touch-light')).toBe(false);
+          // Panel illumination fades after the command has released its press.
+          await expect.poll(() => p.content.hasAttribute('data-touch-light')).toBe(false);
+        }
       }
       expect(actions).toHaveLength(0);
       expect(requests).toHaveLength(0);

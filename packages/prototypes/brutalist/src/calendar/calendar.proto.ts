@@ -20,12 +20,10 @@ import type {
   CalendarNextProps,
   CalendarNextExposes,
 } from '@proto.ui/prototypes-base/calendar';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
 import {
   asCalendarRoot,
-  asCalendarCaption,
   asCalendarGrid,
-  asCalendarWeekdays,
   asCalendarWeekday,
   asCalendarRow,
   asCalendarDay,
@@ -33,6 +31,8 @@ import {
   asCalendarPrevious,
   asCalendarNext,
 } from '@proto.ui/prototypes-base/calendar';
+import calendarCaptionProto from './caption.proto';
+import calendarWeekdaysProto from './weekdays.proto';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
 import { setupBrutalistFlatMotion } from '../motion';
 export type * from '@proto.ui/prototypes-base/calendar';
@@ -80,29 +80,8 @@ export const calendarRoot = definePrototype<CalendarRootProps, CalendarRootExpos
 });
 export { calendarRoot as brutalistCalendarRoot };
 
-export const calendarCaption = definePrototype<CalendarCaptionProps, CalendarCaptionExposes>({
-  rootSurface: {
-    resolution: { kind: 'host' },
-    layout: {
-      kind: 'explicit',
-      targets: {
-        react: 'flex',
-        vue3: 'flex',
-        vue2: 'flex',
-        'web-components': 'flex',
-        gpui: 'row',
-        flutter: 'row',
-      },
-    },
-  },
-  name: 'brutalist-calendar-caption',
-  modules: asCalendarCaption.modules,
-  setup(def) {
-    const behavior = asCalendarCaption();
-    def.feedback.style.use(tw('flex min-h-7 w-full items-center justify-between gap-1'));
-    return behavior.render;
-  },
-});
+export const calendarCaption: Prototype<CalendarCaptionProps, CalendarCaptionExposes> =
+  calendarCaptionProto as Prototype<CalendarCaptionProps, CalendarCaptionExposes>;
 export { calendarCaption as brutalistCalendarCaption };
 
 export const calendarGrid = definePrototype<CalendarGridProps, CalendarGridExposes>({
@@ -130,29 +109,8 @@ export const calendarGrid = definePrototype<CalendarGridProps, CalendarGridExpos
 });
 export { calendarGrid as brutalistCalendarGrid };
 
-export const calendarWeekdays = definePrototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>({
-  rootSurface: {
-    resolution: { kind: 'host' },
-    layout: {
-      kind: 'explicit',
-      targets: {
-        react: 'grid',
-        vue3: 'grid',
-        vue2: 'grid',
-        'web-components': 'grid',
-        gpui: 'box',
-        flutter: 'box',
-      },
-    },
-  },
-  name: 'brutalist-calendar-weekdays',
-  modules: asCalendarWeekdays.modules,
-  setup(def) {
-    const behavior = asCalendarWeekdays();
-    def.feedback.style.use(tw('grid w-full grid-cols-7'));
-    return behavior.render;
-  },
-});
+export const calendarWeekdays: Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes> =
+  calendarWeekdaysProto as unknown as Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>;
 export { calendarWeekdays as brutalistCalendarWeekdays };
 
 export const calendarWeekday = definePrototype<CalendarWeekdayProps, CalendarWeekdayExposes>({

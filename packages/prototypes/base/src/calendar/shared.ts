@@ -1,28 +1,8 @@
-import { createAnatomyFamily, createContextKey } from '@proto.ui/core';
+import type { createContextKey } from '@proto.ui/core';
+import { CALENDAR_CONTEXT as authoringContext, CALENDAR_FAMILY } from './authoring';
 import type { CalendarRange, CalendarSelectionMode, CalendarSelectionReason } from './types';
 
-export const CALENDAR_FAMILY = createAnatomyFamily('base-calendar', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    grid: { cardinality: { min: 0, max: 1 } },
-    row: { cardinality: { min: 0, max: '*' } },
-    day: { cardinality: { min: 0, max: '*' } },
-    heading: { cardinality: { min: 0, max: 1 } },
-    caption: { cardinality: { min: 0, max: 1 } },
-    weekdays: { cardinality: { min: 0, max: 1 } },
-    weekday: { cardinality: { min: 0, max: 7 } },
-    previous: { cardinality: { min: 0, max: 1 } },
-    next: { cardinality: { min: 0, max: 1 } },
-  },
-  relations: [
-    { kind: 'contains', parent: 'root', child: 'grid' },
-    { kind: 'contains', parent: 'grid', child: 'row' },
-    { kind: 'contains', parent: 'root', child: 'caption' },
-    { kind: 'contains', parent: 'grid', child: 'weekdays' },
-    { kind: 'contains', parent: 'weekdays', child: 'weekday' },
-    { kind: 'contains', parent: 'row', child: 'day' },
-  ],
-});
+export { CALENDAR_FAMILY };
 
 export type CalendarContext = {
   mode: CalendarSelectionMode;
@@ -47,7 +27,9 @@ export type CalendarContext = {
   focusRequest: { id: number; date: string } | null;
 };
 
-export const CALENDAR_CONTEXT = createContextKey<CalendarContext>('base-calendar');
+export const CALENDAR_CONTEXT = authoringContext as unknown as ReturnType<
+  typeof createContextKey<CalendarContext>
+>;
 
 export const initial: CalendarContext = {
   mode: 'single',

@@ -72,6 +72,18 @@ test('root style rules merge by group in authored order and withdraw in every na
     "def.rule({ when: read => (read.get(props.strong) ? 1 : -1) / 0 > 0, style: tw('strong') });",
     "def.rule({ when: read => (read.get(props.strong) ? 1 : -1) / -0 > 0, style: tw('plain') });",
   ]);
+  const factored = styleRuleSource([
+    `def.rule({ when: () => true, style: tw("p-3 first") });`,
+    `def.rule({ when: () => false, style: tw("p-9 skipped") });`,
+    `def.rule({ when: () => true, style: tw("p-4 second") });`,
+    `def.rule({ when: read => read.get(active) && read.get(props.strong), style: tw("font-normal both") });`,
+    `def.rule({ when: read => read.get(props.strong) && read.get(active), style: tw("later") });`,
+    `def.rule({ when: read => read.get(props.strong), style: tw("strong") });`,
+    `def.rule({ when: read => !read.get(active), style: tw("font-medium") });`,
+    `def.rule({ when: read => read.get(active), style: tw("font-bold") });`,
+    `def.rule({ when: () => true, style: tw("text-sm end") });`,
+    `def.rule({ when: () => true, style: tw("text-lg") });`,
+  ]);
   for (const target of nativeInputTargets)
     await t.test(target, async () => {
       const authored = emitters[target](styleRuleSource());
@@ -79,6 +91,7 @@ test('root style rules merge by group in authored order and withdraw in every na
         authored,
         reversed: emitters[target](reversedStyleRuleSource()),
         signedZero: emitters[target](signedZero),
+        factored: emitters[target](factored),
         // Control: the same module with the group merge replaced by concatenation.
         concatenated: authored.replace(
           /\bmergeTwTokensV0\(/,
@@ -86,7 +99,10 @@ test('root style rules merge by group in authored order and withdraw in every na
         ),
       };
       assert.notEqual(modules.concatenated, authored);
-      typecheckNativeModule([authored, modules.reversed, modules.signedZero], target);
+      typecheckNativeModule(
+        [authored, modules.reversed, modules.signedZero, modules.factored],
+        target
+      );
       assert.deepEqual(await inputTraces(browser, target, 'StyleRules', modules, traceRules), {
         authored: {
           plain: ['p-2 base', 'p-4 base on', 'p-2 base'],
@@ -99,6 +115,18 @@ test('root style rules merge by group in authored order and withdraw in every na
         signedZero: {
           plain: ['p-2 base plain', 'p-8 base on plain', 'p-2 base plain'],
           strong: ['p-2 base strong', 'p-8 base on strong', 'p-2 base strong'],
+        },
+        factored: {
+          plain: [
+            'p-4 base first second font-medium text-lg end',
+            'p-4 base first second font-bold text-lg end',
+            'p-4 base first second font-medium text-lg end',
+          ],
+          strong: [
+            'p-4 base first second strong font-medium text-lg end',
+            'p-4 base first second font-bold both later strong text-lg end',
+            'p-4 base first second strong font-medium text-lg end',
+          ],
         },
         concatenated: {
           plain: ['p-2 base', 'p-2 base p-4 on', 'p-2 base'],

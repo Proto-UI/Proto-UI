@@ -178,6 +178,31 @@ test('unknown roles, wrong public members, duplicate claims, scope and cancellat
   }
 });
 
+test('part delivery generations distinguish unbound, cleanup, and every replacement view', () => {
+  const part = new PartParticipant('choice', false);
+  const initial = part.viewGeneration;
+  const old = new AbortController();
+  const next = new AbortController();
+  part.attach({}, old.signal, {});
+  const first = part.viewGeneration;
+  assert.notEqual(first, initial);
+  part.attach({}, next.signal, {});
+  const current = part.viewGeneration;
+  assert.notEqual(current, first);
+  old.abort();
+  assert.equal(part.viewGeneration, current);
+  next.abort();
+  const cleanup = part.viewGeneration;
+  assert.notEqual(cleanup, initial);
+  assert.notEqual(cleanup, current);
+  part.attach({}, AbortSignal.abort(), {});
+  assert.equal(part.viewGeneration, cleanup);
+  const last = new AbortController();
+  part.attach({}, last.signal, {});
+  assert.notEqual(part.viewGeneration, cleanup);
+  last.abort();
+});
+
 test('a retained part handle expires on reparent and removal', () => {
   const first = new PartParticipant('root', true);
   const second = new PartParticipant('root', true);

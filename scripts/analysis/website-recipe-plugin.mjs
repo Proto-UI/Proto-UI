@@ -17,8 +17,11 @@ const parts = new Map(
 async function planModules() {
   const { planWebsiteComponents } =
     await import('../../apps/www/scripts/generate-compiled-components.mjs');
-  const { parts, modules } = await planWebsiteComponents();
-  return { parts, shared: new Map(modules.map(({ specifier, text }) => [specifier, text])) };
+  const shared = new Map();
+  const parts = await planWebsiteComponents(undefined, undefined, ({ specifier, text }) =>
+    shared.set(specifier, text)
+  );
+  return { parts, shared };
 }
 
 /** Bundle the same linked WC parts as the site, including virtual Content and its owner. */
@@ -58,7 +61,7 @@ export function websiteRecipePlugin(onModule) {
       build.onResolve({ filter: /^\.\//, namespace }, ({ path }) => ({ path, namespace }));
       build.onLoad({ filter: /.*/, namespace }, async ({ path: id }) => {
         const graph = await (pending ??= planModules());
-        const contents = graph.parts.get(id)?.() ?? graph.shared.get(id);
+        const contents = (await graph.parts.get(id)?.()) ?? graph.shared.get(id);
         if (contents === undefined) throw new Error(`Missing compiled website module ${id}`);
         onModule?.(`${namespace}:${id}`, contents);
         return { contents, loader: 'ts', resolveDir: directory };

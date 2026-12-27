@@ -289,8 +289,9 @@ describe('Base Autocomplete grouping (P-BASE-AUTOCOMPLETE-GROUPING)', () => {
           name: `test-ac-hook-${name}`,
           rootSurface: prototype.rootSurface!,
           setup() {
-            hook();
-            if (name === 'separator') return () => null;
+            const { render } = hook();
+            expect(render).toBeTypeOf('function');
+            return render;
           },
         }) as Prototype<any>
       );
@@ -311,6 +312,7 @@ describe('Base Autocomplete grouping (P-BASE-AUTOCOMPLETE-GROUPING)', () => {
     await flush();
 
     expect(g.getAttribute('role')).toBe('group');
+    expect(l.textContent).toBe('Hook Group');
     expect(g.getAttribute('aria-labelledby')).toBe(l.id);
     expect(g.getExposes().visible.get()).toBe(true);
     expect(s.getAttribute('aria-hidden')).toBe('true');

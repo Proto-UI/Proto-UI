@@ -44,11 +44,13 @@ it('projects presentation without filtering the callback bridge, replans binding
     } as never,
   });
   const project = () => extension.transformRules!([rule], { props: {} });
-  const plan = (callback: boolean, pressed: boolean) =>
-    evaluateRulesToPlan(project(), {
+  const plan = (callback: boolean, pressed: boolean) => {
+    const ctx = {
       props: {},
-      readState: (id) => (id === 'callback' ? callback : pressed),
-    });
+      readState: (id: string) => (id === 'callback' ? callback : pressed),
+    };
+    return evaluateRulesToPlan(extension.transformRules!([rule], ctx), ctx);
+  };
   module.hooks?.onMountPhase?.('mounted', 1);
   module.hooks?.afterRenderCommit?.();
   expect(project()).toEqual([rule]);
@@ -60,6 +62,7 @@ it('projects presentation without filtering the callback bridge, replans binding
   expect(plan(false, false).tokens).toEqual(['data-[pressed]:shadow-sm', 'data-[pressed]:w-full']);
   expect(plan(false, true).tokens).toEqual([]);
   const active = plan(true, true);
+  expect(active.tokens).toEqual(['shadow-sm', 'w-full']);
   expect(readRootStyleEntries(active.rootStyle!, 'rule').map((entry) => entry.authorToken)).toEqual(
     ['shadow-sm', 'w-full']
   );

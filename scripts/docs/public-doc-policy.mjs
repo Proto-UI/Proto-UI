@@ -383,6 +383,16 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base AutocompleteEmpty and asAutocompleteEmpty. The family is documented at ./autocomplete (P-BASE-AUTOCOMPLETE).',
         },
+        './autocomplete/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base AutocompleteLabel and asAutocompleteLabel. The family is documented at ./autocomplete (P-BASE-AUTOCOMPLETE).',
+        },
+        './autocomplete/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base AutocompleteSeparator and asAutocompleteSeparator. The family is documented at ./autocomplete (P-BASE-AUTOCOMPLETE).',
+        },
         './autocomplete/trigger/proto': {
           kind: 'non-component',
           reason:
@@ -403,6 +413,16 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base ComboboxEmpty and asComboboxEmpty. The family is documented at ./combobox (P-BASE-COMBOBOX).',
         },
+        './combobox/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ComboboxLabel and asComboboxLabel. The family is documented at ./combobox (P-BASE-COMBOBOX).',
+        },
+        './combobox/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ComboboxSeparator and asComboboxSeparator. The family is documented at ./combobox (P-BASE-COMBOBOX).',
+        },
         './combobox/trigger/proto': {
           kind: 'non-component',
           reason:
@@ -412,6 +432,16 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Atomic 0.4 authoring subpath for Base CommandEmpty and asCommandEmpty. The family is documented at ./command (P-BASE-COMMAND).',
+        },
+        './command/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CommandLabel and asCommandLabel. The family is documented at ./command (P-BASE-COMMAND).',
+        },
+        './command/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CommandSeparator and asCommandSeparator. The family is documented at ./command (P-BASE-COMMAND).',
         },
         './checkbox-group/all/proto': {
           kind: 'non-component',
@@ -513,6 +543,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base DrawerClose and asDrawerClose used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
         },
+        './calendar/caption/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CalendarCaption and asCalendarCaption used by closed-world compiler consumers; the component family is documented at ./calendar (P-BASE-CALENDAR).',
+        },
+        './calendar/weekdays/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CalendarWeekdays and asCalendarWeekdays used by closed-world compiler consumers; the component family is documented at ./calendar (P-BASE-CALENDAR).',
+        },
+        './virtual-list/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base VirtualListContent and asVirtualListContent used by closed-world compiler consumers; the component family is documented at ./virtual-list (P-BASE-VIRTUAL-LIST).',
+        },
         './dialog/authoring': {
           kind: 'non-component',
           reason:
@@ -592,6 +637,16 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base TooltipContent and setupTooltipContent used by closed-world compiler consumers; the component family is documented at ./tooltip (P-BASE-TOOLTIP).',
+        },
+        './tooltip/group/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TooltipGroup and asTooltipGroup used by closed-world compiler consumers; the component family is documented at ./tooltip (P-BASE-TOOLTIP-GROUP).',
+        },
+        './tooltip/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TooltipRoot and asTooltipRoot used by closed-world compiler consumers; the component family is documented at ./tooltip (P-BASE-TOOLTIP).',
         },
         './tooltip/trigger/proto': {
           kind: 'non-component',

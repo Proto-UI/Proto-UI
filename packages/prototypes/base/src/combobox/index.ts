@@ -2,21 +2,24 @@ import type { Prototype } from '@proto.ui/core';
 import type * as Contracts from '../search-primitives/types';
 import comboboxEmptyProto from './empty.proto';
 import comboboxTriggerProto from './trigger.proto';
+import comboboxLabelProto from './label.proto';
+import comboboxSeparatorProto from './separator.proto';
 import comboboxChipsProto from './chips.proto';
 import comboboxChipRemoveProto from './chip-remove.proto';
 import { createSearchFamily } from '../search-primitives/family';
 import {
   COMBOBOX_FAMILY,
+  COMBOBOX_GROUP_FAMILY,
   COMBOBOX_CONTEXT,
   COMBOBOX_CHIP_CONTEXT,
 } from '../search-primitives/identities';
 const protocol = createSearchFamily('combobox', 'combobox', {
   family: COMBOBOX_FAMILY,
+  groupScopeFamily: COMBOBOX_GROUP_FAMILY,
   context: COMBOBOX_CONTEXT,
   chipContext: COMBOBOX_CHIP_CONTEXT,
 });
-export { COMBOBOX_FAMILY };
-export const COMBOBOX_GROUP_FAMILY = protocol.groupScopeFamily;
+export { COMBOBOX_FAMILY, COMBOBOX_GROUP_FAMILY };
 export const comboboxRoot = protocol.root;
 export const asComboboxRoot = protocol.rootHook;
 export const comboboxInput = protocol.input;
@@ -37,10 +40,16 @@ export const comboboxTrigger = comboboxTriggerProto as Prototype<
 export { asComboboxTrigger } from './trigger.proto';
 export const comboboxGroup = protocol.group;
 export const asComboboxGroup = protocol.groupHook;
-export const comboboxLabel = protocol.label;
-export const asComboboxLabel = protocol.labelHook;
-export const comboboxSeparator = protocol.separator;
-export const asComboboxSeparator = protocol.separatorHook;
+export const comboboxLabel = comboboxLabelProto as Prototype<
+  Contracts.SearchLabelProps,
+  Contracts.SearchLabelExposes
+>;
+export { asComboboxLabel } from './label.proto';
+export const comboboxSeparator = comboboxSeparatorProto as Prototype<
+  Contracts.SearchSeparatorProps,
+  Contracts.SearchSeparatorExposes
+>;
+export { asComboboxSeparator } from './separator.proto';
 export const comboboxChips = comboboxChipsProto as Prototype<
   Contracts.ComboboxChipsProps,
   Contracts.ComboboxChipsExposes

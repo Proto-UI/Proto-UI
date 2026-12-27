@@ -105,7 +105,9 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         lifecycle.bind.cleanup ? (host.reattachableRoot?.(epoch) ?? epoch) : epoch,
       ]);
     }
-    const rules = ir.capabilities.filter((cap) => cap.kind === 'style-rule');
+    const rules = ir.capabilities
+      .filter((cap) => cap.kind === 'style-rule')
+      .filter((rule) => !rule.meta?.target);
     const authored = rules.length ? lowerStyleRuleClassName(ctx, undefined, rules) : undefined;
     const className = ctx.materialClassName ? ctx.materialClassName(authored) : authored;
     if (host.rootClassName) attributes.push(['className', host.rootClassName(className)]);
@@ -358,7 +360,26 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       );
     } else {
       if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
-      if (node.style) attributes.push(['className', lowerStyleRuleClassName(ctx, node.style, [])]);
+      const decoration = node.decoration;
+      if (decoration) {
+        attributes.push(
+          ['aria-hidden', f.createStringLiteral('true')],
+          ['inert', f.createTrue()],
+          [
+            'style',
+            f.createObjectLiteralExpression([
+              property('pointerEvents', f.createStringLiteral('none')),
+            ]),
+          ]
+        );
+      }
+      const rules = decoration
+        ? ir.capabilities
+            .filter((cap) => cap.kind === 'style-rule')
+            .filter((rule) => rule.meta?.target === decoration)
+        : [];
+      if (node.style || rules.length)
+        attributes.push(['className', lowerStyleRuleClassName(ctx, node.style, rules)]);
       if (node.disabled) attributes.push(['disabled', readBehavior(ctx, node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', readBehavior(ctx, node.tabIndex)]);
       const action = node.activate;

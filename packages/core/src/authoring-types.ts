@@ -21,7 +21,7 @@ import type {
 } from './material';
 import type { Prototype, PrototypeModuleDeclaration, RenderFn } from './prototype';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
-import type { StyleHandle } from './spec/feedback/style';
+import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
 import type {
   SvgFactories,
   SvgTemplateNode,
@@ -736,6 +736,7 @@ export interface Focusable {
   }): void;
 }
 
+export type AccessibleAutocompleteValue = 'none' | 'inline' | 'list' | 'both';
 export type AccessibleCheckedValue = 'true' | 'false' | 'mixed';
 export type AccessibleHasPopupValue =
   | 'false'
@@ -764,6 +765,8 @@ export type AccessibleStateValues = Readonly<{
   busy: boolean;
   live: AccessibleLiveValue;
   atomic: boolean;
+  autocomplete: AccessibleAutocompleteValue;
+  multiSelectable: boolean;
   orientation: AccessibleOrientationValue;
   valueMin: number;
   valueMax: number;
@@ -939,6 +942,7 @@ export interface MetaDefinition {
 }
 
 export interface Definition {
+  declareDecoration(): OwnedDecorationTarget;
   view: ViewDefinition;
   native: NativeDefinition;
   anatomy: AnatomyDefinition;
@@ -954,9 +958,15 @@ export interface Definition {
     rule:
       | {
           when: (read: ReadContext) => boolean;
-          style: ReadValue<StyleTokens> | ReadHandle<ReadValue<StyleTokens>>;
+          style: ReadValue<StyleTokens>;
+          target?: OwnedDecorationTarget;
         }
-      | { when: (read: ReadContext) => boolean; material: MaterialCandidate }
+      | {
+          when: (read: ReadContext) => boolean;
+          style: ReadHandle<ReadValue<StyleTokens>>;
+          target?: never;
+        }
+      | { when: (read: ReadContext) => boolean; material: MaterialCandidate; target?: never }
   ): void;
   observe(
     handle: WatchedHandle | readonly [WatchedHandle, ...WatchedHandle[]],
@@ -984,6 +994,7 @@ export type AuthoringTemplateChildren =
   | readonly AuthoringTemplateChildren[];
 
 export interface Renderer extends ReadContext {
+  decoration(target: OwnedDecorationTarget): AuthoringTemplateNode;
   svg: SvgFactories;
   slot(): AuthoringTemplateNode;
   el(

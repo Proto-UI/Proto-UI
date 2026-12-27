@@ -4,12 +4,9 @@ import type {
   VirtualListViewportExposes,
   VirtualListContentExposes,
 } from '@proto.ui/prototypes-base/virtual-list';
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import {
-  asVirtualListRoot,
-  asVirtualListViewport,
-  asVirtualListContent,
-} from '@proto.ui/prototypes-base/virtual-list';
+import { definePrototype, tw, type Prototype, type RunHandle } from '@proto.ui/core';
+import { asVirtualListRoot, asVirtualListViewport } from '@proto.ui/prototypes-base/virtual-list';
+import virtualListContentProto from './content.proto';
 import {
   SHADCN_STYLE_IDS,
   SHADCN_STYLE_SCOPE,
@@ -44,6 +41,7 @@ const SOFT_FOCUS_STYLES = ['vega', 'nova', 'maia', 'luma', 'rhea', 'new-york-v4'
 // across all Shadcn style profiles without creating a second collection or
 // scroll owner.
 export const virtualListRoot = definePrototype<ShadcnVirtualListRootProps, VirtualListRootExposes>({
+  name: 'shadcn-virtual-list-root',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -58,7 +56,6 @@ export const virtualListRoot = definePrototype<ShadcnVirtualListRootProps, Virtu
       },
     },
   },
-  name: 'shadcn-virtual-list-root',
   modules: asVirtualListRoot.modules,
   setup(def) {
     const inherited = asVirtualListRoot();
@@ -103,6 +100,7 @@ export const virtualListViewport = definePrototype<
   ShadcnVirtualListViewportProps,
   VirtualListViewportExposes
 >({
+  name: 'shadcn-virtual-list-viewport',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -117,7 +115,6 @@ export const virtualListViewport = definePrototype<
       },
     },
   },
-  name: 'shadcn-virtual-list-viewport',
   modules: asVirtualListViewport.modules,
   setup(def) {
     const inherited = asVirtualListViewport();
@@ -159,33 +156,8 @@ export const virtualListViewport = definePrototype<
 });
 export { virtualListViewport as shadcnVirtualListViewport };
 
-export const virtualListContent = definePrototype<
+export const virtualListContent: Prototype<
   ShadcnVirtualListContentProps,
   VirtualListContentExposes
->({
-  rootSurface: {
-    resolution: { kind: 'host' },
-    layout: {
-      kind: 'explicit',
-      targets: {
-        react: 'block',
-        vue3: 'block',
-        vue2: 'block',
-        'web-components': 'block',
-        gpui: 'box',
-        flutter: 'box',
-      },
-    },
-  },
-  name: 'shadcn-virtual-list-content',
-  modules: asVirtualListContent.modules,
-  setup(def) {
-    const inherited = asVirtualListContent();
-    setupShadcnStyleSelection(def, 'new-york-v4', {
-      supportedStyles: SHADCN_STYLE_IDS,
-    });
-    def.feedback.style.use(tw('min-w-0 max-w-full text-foreground relative'));
-    return inherited.render;
-  },
-});
+> = virtualListContentProto as Prototype<ShadcnVirtualListContentProps, VirtualListContentExposes>;
 export { virtualListContent as shadcnVirtualListContent };

@@ -576,24 +576,22 @@ function createRenderer(canvas: HTMLCanvasElement) {
       const side = Math.min(width, height);
       const [clearGlass, lens] = [variant === 'clear', variant === 'lens'];
       const plain = clearGlass || lens;
-      const local = blur(
-        layer,
-        frame,
-        dpr *
-          (clearGlass
-            ? K.blurClear
-            : lens
-              ? K.blurLens
-              : mix(
-                  K.blurRegularSmall,
-                  K.blurRegularLarge,
-                  between(side, K.blurSideSmall, K.blurSideLarge)
-                ))
-      );
+      // 着色时填充和边缘都只用 tint，保留完整纹理绑定即可。大尺寸阴影仍需宽模糊。
+      const tinted = Boolean(frame.tint) && !plain;
+      const sigma = clearGlass
+        ? K.blurClear
+        : lens
+          ? K.blurLens
+          : mix(
+              K.blurRegularSmall,
+              K.blurRegularLarge,
+              between(side, K.blurSideSmall, K.blurSideLarge)
+            );
+      const local = tinted ? layer.picture! : blur(layer, frame, dpr * sigma);
       const small = side < K.turnSide;
       const wide = plain || small ? local : blur(layer, frame, dpr * K.wideBlur * side);
-      const shades = Boolean(frame.tint) && !plain && scheme === 'light';
-      const average = (small && !plain) || shades ? meanLuma(frame) : 0;
+      const shades = tinted && scheme === 'light';
+      const average = shades || (small && !plain && !tinted) ? meanLuma(frame) : 0;
       const fill = shades ? shadeTint(frame.tint!, small, average) : frame.tint;
       const sceneWidth = width / bounds[2];
       const sceneHeight = height / bounds[3];
@@ -691,8 +689,14 @@ function createRenderer(canvas: HTMLCanvasElement) {
       from.texture,
       0
     );
-    const x = Math.min(from.width - 1, Math.floor((bounds[0] + bounds[2] / 2) * from.width));
-    const y = Math.min(from.height - 1, Math.floor((bounds[1] + bounds[3] / 2) * from.height));
+    const x = Math.max(
+      0,
+      Math.min(from.width - 1, Math.floor((bounds[0] + bounds[2] / 2) * from.width))
+    );
+    const y = Math.max(
+      0,
+      Math.min(from.height - 1, Math.floor((bounds[1] + bounds[3] / 2) * from.height))
+    );
     gl!.readPixels(x, y, 1, 1, gl!.RGBA, fine ? gl!.FLOAT : gl!.UNSIGNED_BYTE, centre);
     const scale = fine ? 255 : 1;
     return [centre[0]! * scale, centre[1]! * scale, centre[2]! * scale];

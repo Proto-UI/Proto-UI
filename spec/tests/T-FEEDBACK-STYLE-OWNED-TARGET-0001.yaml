@@ -40,7 +40,26 @@ cases:
     covers:
       - C-FEEDBACK-STYLE-OWNED-TARGET-0001-SUPPORT
     expectation: Each adapter must explicitly implement or reject the capability. Accepted types, draft contracts, static inspection and planned tests do not establish runtime or cross-adapter support. PrototypeRef rejection remains unchanged.
+  - id: T-FEEDBACK-STYLE-OWNED-TARGET-0001-CASE-AUTHORING
+    title: Independent 0.4 decoration rules
+    covers:
+      - C-FEEDBACK-STYLE-OWNED-TARGET-0001-AUTHORING
+    expectation: Each fixed leaf retains identity, withdraws only its own rules and stays hidden from accessibility. Invalid target bindings are rejected.
 implementations:
+  - id: owned-decoration-authoring-web
+    kind: adapter-test
+    status: active
+    path: packages/compiler/test/authoring-web-live.node-test.mjs
+    required: true
+    consumesCases:
+      - T-FEEDBACK-STYLE-OWNED-TARGET-0001-CASE-AUTHORING
+  - id: owned-decoration-authoring-runtime
+    kind: adapter-test
+    status: active
+    path: packages/adapters/web-component/test/owned-decoration.integration.test.ts
+    required: true
+    consumesCases:
+      - T-FEEDBACK-STYLE-OWNED-TARGET-0001-CASE-AUTHORING
   - id: owned-blueprint-snapshot
     kind: adapter-test
     status: active
@@ -174,7 +193,7 @@ implementations:
     consumesCases:
       - T-FEEDBACK-STYLE-OWNED-TARGET-0001-CASE-SUPPORT
     notes:
-      - "Retired with the old compiler at the 0.4 foundation: packages/compiler/test/owned-decoration-rejection.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing."
+      - 'Retired with the old compiler at the 0.4 foundation: packages/compiler/test/owned-decoration-rejection.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing.'
       - 'Unsupported portable source/serialized addressing rejects; legal host control remains accepted.'
   - id: owned-decoration-native-browser-planned
     kind: adapter-test

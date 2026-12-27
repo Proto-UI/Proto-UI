@@ -66,7 +66,7 @@ function lowerInlineShape(
     if (
       pa &&
       isRendererExpression(ctx, pa.expression, rEnv) &&
-      /^(el|slot|child|nativeControl)$/.test(pa.name.text)
+      /^(el|slot|child|nativeControl|decoration)$/.test(pa.name.text)
     )
       return { viewNode: lowerView(ctx, u, rEnv) };
     const cal = ts.isIdentifier(u.expression)
@@ -377,6 +377,24 @@ function lowerView(ctx: ViewLoweringContext, raw: ts.Expression, rEnv: StaticEnv
           'Component allows at most one view.slot().'
         );
       return { kind: 'slot', source: host.spanOf(expr) };
+    }
+    if (method === 'decoration') {
+      const value = expr.arguments.length === 1 && host.evalStatic(expr.arguments[0]!, rEnv);
+      const target = value && value.kind === 'value' && ctx.comp.decorations?.get(value.value);
+      if (!target)
+        rejectSource(
+          DIAGNOSTIC_CODES.ruleTarget,
+          'rule',
+          expr,
+          'Expected an owned decoration target.'
+        );
+      return {
+        kind: 'element',
+        tag: 'span',
+        decoration: target,
+        children: [],
+        source: host.spanOf(expr),
+      };
     }
     if (method === 'nativeControl')
       rejectSource(

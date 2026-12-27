@@ -524,7 +524,7 @@
       "reason": "The existing compact calendar/date grouping uses inline-grid; inherited date semantics and child renderers remain unchanged. Legacy core renderers already describe children, including imported helper closures; preserve their output."
     },
     {
-      "file": "packages/prototypes/liquid-glass/src/calendar/calendar.proto.ts",
+      "file": "packages/prototypes/liquid-glass/src/calendar/caption.proto.ts",
       "name": "liquid-glass-calendar-caption",
       "rootSurface": {
         "resolution": {
@@ -542,8 +542,9 @@
           }
         }
       },
-      "template": "preserve-children",
-      "reason": "The reviewed flex layout and state-dependent orientation stay on the root carrier; preserve inherited roles, interaction, optical ownership and all child ordering. Legacy core renderers already describe children, including imported helper closures; preserve their output."
+      "template": "unwrap-authoring-root",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper.",
+      "oldTag": "div"
     },
     {
       "file": "packages/prototypes/liquid-glass/src/calendar/calendar.proto.ts",
@@ -568,7 +569,7 @@
       "reason": "The existing grid recipe requires an embodied grid carrier; preserve root state, material/placement and all authored grid children. Legacy core renderers already describe children, including imported helper closures; preserve their output."
     },
     {
-      "file": "packages/prototypes/liquid-glass/src/calendar/calendar.proto.ts",
+      "file": "packages/prototypes/liquid-glass/src/calendar/weekdays.proto.ts",
       "name": "liquid-glass-calendar-weekdays",
       "rootSurface": {
         "resolution": {
@@ -586,8 +587,9 @@
           }
         }
       },
-      "template": "preserve-children",
-      "reason": "The existing grid recipe requires an embodied grid carrier; preserve root state, material/placement and all authored grid children. Legacy core renderers already describe children, including imported helper closures; preserve their output."
+      "template": "unwrap-authoring-root",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper.",
+      "oldTag": "div"
     },
     {
       "file": "packages/prototypes/liquid-glass/src/calendar/calendar.proto.ts",
@@ -5333,7 +5335,7 @@
       "reason": "The reviewed surface carries paint, role, focus or authored geometry and needs an explicit block/box carrier, not neutral contents; retain setup rules and inherited behavior. Legacy core renderers already describe children, including imported helper closures; preserve their output."
     },
     {
-      "file": "packages/prototypes/liquid-glass/src/virtual-list/virtual-list.proto.ts",
+      "file": "packages/prototypes/liquid-glass/src/virtual-list/content.proto.ts",
       "name": "liquid-glass-virtual-list-content",
       "rootSurface": {
         "resolution": {
@@ -5351,14 +5353,150 @@
           }
         }
       },
+      "template": "unwrap-authoring-root",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/autocomplete/label.proto.ts",
+      "name": "liquid-glass-autocomplete-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "oldTag": "div",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper."
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/autocomplete/separator.proto.ts",
+      "name": "liquid-glass-autocomplete-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
       "template": "preserve-children",
-      "reason": "The reviewed surface carries paint, role, focus or authored geometry and needs an explicit block/box carrier, not neutral contents; retain setup rules and inherited behavior. Legacy core renderers already describe children, including imported helper closures; preserve their output."
+      "reason": "Standalone 0.4 authoring separator owns decorative paint and accessibility behavior on one explicit block/box Root Surface; preserve the imported Base hook and empty renderer."
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/combobox/label.proto.ts",
+      "name": "liquid-glass-combobox-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "oldTag": "div",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper."
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/combobox/separator.proto.ts",
+      "name": "liquid-glass-combobox-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Standalone 0.4 authoring separator owns decorative paint and accessibility behavior on one explicit block/box Root Surface; preserve the imported Base hook and empty renderer."
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/command/label.proto.ts",
+      "name": "liquid-glass-command-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "oldTag": "div",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper."
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/command/separator.proto.ts",
+      "name": "liquid-glass-command-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Standalone 0.4 authoring separator owns decorative paint and accessibility behavior on one explicit block/box Root Surface; preserve the imported Base hook and empty renderer."
     }
   ],
   "manualFactories": [
     {
       "file": "packages/prototypes/liquid-glass/src/search-extensions.ts",
-      "factory": "createLiquidGlassSearchGrouping",
+      "factory": "createLiquidGlassSearchGroup",
       "declaration": "group",
       "namePattern": "liquid-glass-${slug}-group",
       "instances": [
@@ -5383,67 +5521,7 @@
         }
       },
       "template": "preserve-children",
-      "reason": "The inherited grouping role, dynamic filtered visibility and overflow paint belong to an embodied block surface; preserve the legacy slot renderer and scoped label relationship.",
-      "validation": "packages/prototypes/liquid-glass/test/search-grouping-root-surface.test.ts"
-    },
-    {
-      "file": "packages/prototypes/liquid-glass/src/search-extensions.ts",
-      "factory": "createLiquidGlassSearchGrouping",
-      "declaration": "label",
-      "namePattern": "liquid-glass-${slug}-label",
-      "instances": [
-        "liquid-glass-autocomplete-label",
-        "liquid-glass-combobox-label",
-        "liquid-glass-command-label"
-      ],
-      "rootSurface": {
-        "resolution": {
-          "kind": "host"
-        },
-        "layout": {
-          "kind": "explicit",
-          "targets": {
-            "react": "block",
-            "vue3": "block",
-            "vue2": "block",
-            "web-components": "block",
-            "gpui": "box",
-            "flutter": "box"
-          }
-        }
-      },
-      "template": "preserve-children",
-      "reason": "The scoped label keeps its inherited stable accessibility identity and typography/padding on one block carrier; preserve the legacy slot renderer.",
-      "validation": "packages/prototypes/liquid-glass/test/search-grouping-root-surface.test.ts"
-    },
-    {
-      "file": "packages/prototypes/liquid-glass/src/search-extensions.ts",
-      "factory": "createLiquidGlassSearchGrouping",
-      "declaration": "separator",
-      "namePattern": "liquid-glass-${slug}-separator",
-      "instances": [
-        "liquid-glass-autocomplete-separator",
-        "liquid-glass-combobox-separator",
-        "liquid-glass-command-separator"
-      ],
-      "rootSurface": {
-        "resolution": {
-          "kind": "host"
-        },
-        "layout": {
-          "kind": "explicit",
-          "targets": {
-            "react": "block",
-            "vue3": "block",
-            "vue2": "block",
-            "web-components": "block",
-            "gpui": "box",
-            "flutter": "box"
-          }
-        }
-      },
-      "template": "preserve-children",
-      "reason": "The contentless decorative separator owns height, margins and border-color paint on one block carrier while retaining aria-hidden and its empty legacy renderer.",
+      "reason": "The group-only factory preserves the imported Base group hook, scoped label relationship, dynamic filtered visibility and caller-slot renderer on one explicit block/box Root Surface; labels and separators are standalone .proto.ts owners.",
       "validation": "packages/prototypes/liquid-glass/test/search-grouping-root-surface.test.ts"
     }
   ]

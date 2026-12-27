@@ -82,6 +82,68 @@ describe('React authored children', () => {
     }
   });
 
+  it('keeps child schema fields separate from React identity, refs, slots and styles', async () => {
+    const child = defineAuthored({
+      name: 'react-child-fields',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      setup(def) {
+        const fields = def.props.define({
+          key: { type: 'string' },
+          ref: { type: 'string' },
+          children: { type: 'string' },
+          className: { type: 'string' },
+          style: { type: 'string' },
+        });
+        return (r) =>
+          r.el('output', {}, [
+            r.get(fields.key),
+            r.get(fields.ref),
+            r.get(fields.children),
+            r.get(fields.className),
+            r.get(fields.style),
+            r.slot(),
+          ]);
+      },
+    });
+    const parent = defineAuthored({
+      name: 'react-child-invocation',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      setup(def) {
+        const { label } = def.props.define({ label: { type: 'string' } });
+        return (r) =>
+          r.child(child, {
+            key: 'stable',
+            props: {
+              key: r.get(label),
+              ref: 'B',
+              children: 'C',
+              className: 'portable',
+              style: 'color: red',
+            },
+          });
+      },
+    });
+    const Parent = createReactAdapter(React)(parent);
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    const render = (label: string) =>
+      settle(() => root.render(React.createElement(Parent, { label, className: 'external' })));
+    try {
+      await render('A');
+      const output = host.querySelector('output')!;
+      expect(output.textContent).toBe('ABCportablecolor: red');
+      expect(output.parentElement!.classList.contains('portable')).toBe(false);
+      expect(output.parentElement!.style.color).toBe('');
+      expect(host.firstElementChild!.classList.contains('external')).toBe(true);
+      await render('D');
+      expect(host.querySelector('output')).toBe(output);
+      expect(output.textContent).toBe('DBCportablecolor: red');
+    } finally {
+      await settle(() => root.unmount());
+      host.remove();
+    }
+  });
+
   it('isolates inherited host options across adaptations and keeps root props and tags local', async () => {
     const mounted = vi.fn();
     let scheduledBy: string | undefined;
@@ -164,6 +226,20 @@ describe('React authored children', () => {
       await settle(() => root.unmount());
       container.remove();
     }
+  });
+
+  it('passes flat props to a standalone template consumer', () => {
+    const type = {
+      ...asPrototypeRef(counter),
+      invocation: { key: 1, props: { label: 'standalone' } },
+    };
+    const element = renderTemplateToReact(
+      React,
+      { type },
+      { authoredChild: createReactAdapter(React) }
+    );
+    expect(element.key).toBe('number:1');
+    expect(element.props).toEqual({ label: 'standalone' });
   });
 
   it('rejects an object key before any user-defined coercion', () => {

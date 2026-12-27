@@ -9,10 +9,17 @@ const source = path.resolve('packages/prototypes/brutalist/src');
 const modules = await Promise.all(
   readdirSync(source, { recursive: true })
     .filter((file) => String(file).endsWith('.proto.ts'))
-    .map((file) => import(path.join(source, String(file))))
+    .map(
+      async (file) =>
+        [
+          `packages/prototypes/brutalist/src/${String(file)}`,
+          await import(path.join(source, String(file))),
+        ] as const
+    )
 );
+const modulesByFile = new Map<string, unknown>(modules);
 const prototypes = new Map<string, { name: string; rootSurface: unknown }>();
-for (const module of Object.values(modules)) {
+for (const module of modulesByFile.values()) {
   for (const value of Object.values(module as Record<string, unknown>)) {
     if (value && typeof value === 'object' && 'name' in value && 'rootSurface' in value) {
       const prototype = value as { name: string; rootSurface: unknown };
@@ -28,6 +35,8 @@ describe('Brutalist explicit Root Surface contracts', () => {
     );
     for (const entry of manifest.entries) {
       const prototype = prototypes.get(entry.name)!;
+      expect(prototype, entry.name).toBeDefined();
+      expect(Object.values(modulesByFile.get(entry.file)!), entry.file).toContain(prototype);
       expect(prototype.rootSurface, entry.name).toEqual(entry.rootSurface);
       const rootSurface = normalizeRootSurfaceContract(prototype.rootSurface);
       for (const target of ['react', 'vue3', 'vue2', 'web-components'] as const) {

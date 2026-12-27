@@ -28,7 +28,7 @@ function evalValue<Props extends PropsBaseType>(v: WhenValue<Props>, ctx: RuleEv
   }
 }
 
-function evalExpr<Props extends PropsBaseType>(
+export function evaluateWhenExpr<Props extends PropsBaseType>(
   e: WhenExpr<Props>,
   ctx: RuleEvalCtx<Props>
 ): boolean {
@@ -50,12 +50,12 @@ function evalExpr<Props extends PropsBaseType>(
       );
     }
     case 'not':
-      return !evalExpr(e.expr, ctx);
+      return !evaluateWhenExpr(e.expr, ctx);
     case 'all':
-      for (const it of e.exprs) if (!evalExpr(it, ctx)) return false;
+      for (const it of e.exprs) if (!evaluateWhenExpr(it, ctx)) return false;
       return true;
     case 'any':
-      for (const it of e.exprs) if (evalExpr(it, ctx)) return true;
+      for (const it of e.exprs) if (evaluateWhenExpr(it, ctx)) return true;
       return false;
   }
 }
@@ -70,7 +70,7 @@ export function evaluateRulesToPlan<Props extends PropsBaseType>(
   ctx: RuleEvalCtx<Props>
 ): RulePlanV0 {
   // 先固定本轮规则，再按声明顺序求值。读取状态时重入不会改动本轮成员。
-  const active = rules.slice().filter((rule) => evalExpr(rule.when, ctx));
+  const active = rules.slice().filter((rule) => evaluateWhenExpr(rule.when, ctx));
 
   const tokens: string[] = [];
   const rootEntries: RootStyleEntry[] = [];

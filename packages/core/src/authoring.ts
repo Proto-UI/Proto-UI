@@ -21,7 +21,7 @@ import type {
   FocusScopeHandle,
 } from './focus';
 import type { DefHandle, RendererHandle, RunHandle, RuleIntent } from './handles';
-import { assertTwTokenV0 } from './spec/feedback/tokens';
+import { assertTwTokenV0 } from './spec/feedback/tokens.ts';
 import {
   declareMotion,
   motionSettled,
@@ -38,8 +38,8 @@ import {
   type PrototypeModuleDeclaration,
 } from './prototype.ts';
 import type { ScrollSurfaceHandle } from './scroll';
-import type { StyleHandle } from './spec/feedback/style';
-import { normalizeChildren, type TemplateChildrenInput } from './spec/template';
+import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
+import { normalizeChildren, type TemplateChildrenInput } from './spec/template.ts';
 import type { TextControlEvent, TextControlHandle } from './text-control';
 import {
   hasNumberListOnlyConstraints,
@@ -72,6 +72,7 @@ import {
 } from './authoring-capabilities.ts';
 import type {
   Accessible,
+  AccessibleAutocompleteValue,
   AccessibleCheckedValue,
   AccessibleHasPopupValue,
   AccessibleLiveValue,
@@ -220,6 +221,7 @@ export function equals<Value>(left: Value, right: Value): boolean {
 export { createAnatomyFamily };
 export type {
   Accessible,
+  AccessibleAutocompleteValue,
   AccessibleCheckedValue,
   AccessibleHasPopupValue,
   AccessibleLiveValue,
@@ -318,7 +320,8 @@ export {
 } from './authoring-task.ts';
 export { InputRejection } from './authoring-input.ts';
 export { tw } from './spec/feedback/style.ts';
-export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
+export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template.ts';
+export type { OwnedDecorationTarget } from './spec/feedback/style';
 export type { Prototype } from './prototype';
 
 export const text: TextOperations = /* @__PURE__ */ Object.freeze({
@@ -934,10 +937,22 @@ function createAuthoringOwner(
   }
   function dispatch(next: () => Outcome) {
     if (bridged && isActive()) return next();
+    const queued = isActive();
+    const runNext =
+      queued && invokeInCallbackScope
+        ? () => {
+            let out!: Outcome;
+            invokeInCallbackScope(() => {
+              out = next();
+              if (out.status === 'committed' && dispatchDepth === 0) drainObservers();
+            });
+            return out;
+          }
+        : next;
     dispatchDepth++;
     let result: ReturnType<typeof rawDispatch>;
     try {
-      result = rawDispatch(next);
+      result = rawDispatch(runNext);
     } finally {
       dispatchDepth--;
     }
@@ -1099,8 +1114,10 @@ function createAuthoringOwner(
   let alive = false;
   let epoch: AbortController | undefined;
   let viewMounted = false;
+  let viewGeneration = 0;
   const deferredFocusObservers: Signal[] = [];
   function releaseView() {
+    if (viewMounted) viewGeneration++;
     viewMounted = false;
     deferredFocusObservers.length = 0;
     epoch?.abort();
@@ -1426,11 +1443,19 @@ function createAuthoringOwner(
       effects.push(effect);
     };
     const read = readView(writes, () => open && alive);
+    // Only part commands depend on the initiating view. An earlier public
+    // listener may synchronously detach and reattach the same instance.
+    const generation = viewGeneration;
+    const isCurrentView = () => alive && generation === viewGeneration;
+    const stagePart = (effect: Effect) =>
+      stage(() => {
+        if (isCurrentView()) effect();
+      });
     const anatomyOrder = createAnatomyOrder({
       getOrder: () => runtime?.anatomy?.order,
       isCleanup: () => lifecycleCleanupDepth > 0,
       claimedRoles,
-      stage,
+      stage: stagePart,
       snapshot,
       check,
     });
@@ -1478,7 +1503,7 @@ function createAuthoringOwner(
     };
     return {
       run,
-      stage,
+      stagePart,
       check,
       publish(result?: unknown, shouldEmit?: () => boolean) {
         check();
@@ -1493,7 +1518,12 @@ function createAuthoringOwner(
   function taskHost(): TaskHost {
     return {
       target: host?.target,
-      enqueue,
+      enqueue(enter) {
+        if (!isActive() && alive && invokeInCallbackScope) {
+          invokeInCallbackScope(() => {});
+        }
+        enqueue(enter);
+      },
       now: () => performance.now(),
       bind: host?.bind ?? (() => undefined),
       report:
@@ -1503,12 +1533,17 @@ function createAuthoringOwner(
         }),
       open() {
         const tx = segment();
+        const openedEpoch = epoch;
         return {
           get: tx.run.get,
           set: tx.run.set,
           commit() {
             let out: ReturnType<typeof tx.publish> | undefined;
             const commit = () => {
+              if (openedEpoch && (openedEpoch.signal.aborted || epoch !== openedEpoch)) {
+                tx.discard();
+                return;
+              }
               out = tx.publish();
               if (out.status === 'committed' && dispatchDepth === 0) drainObservers();
             };
@@ -2190,7 +2225,19 @@ function createAuthoringOwner(
       deliver: (action, value) => observeDelivery(submit(action, value)),
     }));
   };
+  let decorations: Set<OwnedDecorationTarget> | undefined;
+  const ownedDecoration = (target: OwnedDecorationTarget | undefined) => {
+    if (!target || !decorations?.has(target) || (!declaring && !alive))
+      throw new TypeError('[Authoring] expected a live decoration owned by this instance');
+    return target;
+  };
   const definition: Definition = {
+    declareDecoration() {
+      ensureSetup('declareDecoration');
+      const target = def.feedback.style.declareDecoration();
+      (decorations ??= new Set()).add(target);
+      return target;
+    },
     view: {
       overlay(options) {
         claimSingletonCap('overlay');
@@ -2600,7 +2647,7 @@ function createAuthoringOwner(
                     try {
                       callback(
                         tx.run,
-                        wrapOrderedParts<R[K]>(rawParts, tx.stage, snapshot, tx.check)
+                        wrapOrderedParts<R[K]>(rawParts, tx.stagePart, snapshot, tx.check)
                       );
                       return tx.publish();
                     } finally {
@@ -2658,8 +2705,12 @@ function createAuthoringOwner(
       const hasMaterial = 'material' in spec && spec.material !== undefined;
       if (hasStyle === hasMaterial)
         throw new TypeError('[Authoring] rule requires either style or material');
+      const target = 'target' in spec ? ownedDecoration(spec.target) : undefined;
+      if (target && !hasStyle) throw new TypeError('[Authoring] only style rules accept targets');
       if (hasStyle) {
         if (isOwnedReadHandle(spec.style)) {
+          if (target)
+            throw new TypeError('[Authoring] dynamic style rules do not accept decoration targets');
           if (
             !def.state?.bool ||
             !def.rule ||
@@ -2725,13 +2776,18 @@ function createAuthoringOwner(
         const copied: StyleHandle = { kind: style.kind, tokens: [...style.tokens] };
         if (spec.when.length === 0) {
           if (Boolean(spec.when(undefined as never))) {
-            def.rule({ when: (w) => w.t(), intent: (i) => i.feedback.style.use(copied) });
+            def.rule({
+              when: (w) => w.t(),
+              intent: (i) =>
+                target ? i.feedback.style.to(target).use(copied) : i.feedback.style.use(copied),
+            });
           }
         } else if (def.state?.bool && def.rule) {
           const active = def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
           const rule: Parameters<typeof def.rule>[0] = {
             when: (w) => w.state(active).eq(true),
-            intent: (i) => i.feedback.style.use(copied),
+            intent: (i) =>
+              target ? i.feedback.style.to(target).use(copied) : i.feedback.style.use(copied),
           };
           const coreState = (key: object) => coreFocusStates.get(key) ?? bridgedStates.get(key);
           const positive = hasClosedBooleanReadSyntax(spec.when)
@@ -3197,6 +3253,7 @@ function createAuthoringOwner(
             get: readView(undefined, () => rendering && alive, reads).get,
             svg: renderer.svg,
             slot: renderer.slot,
+            decoration: (target) => renderer.decoration(ownedDecoration(target)),
             el(tag, options, children) {
               const childInput = (children ?? null) as TemplateChildrenInput;
               if (options === undefined) return renderer.el(tag, childInput);

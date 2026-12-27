@@ -113,6 +113,13 @@ export const Choice = definePrototype({
     focus.configure({ disabled: props.disabled, navParticipation });
     asAccessible().state('disabled', props.disabled);
     def.expose.method('focusSelf', focus.focusSelf);
+    const pending = def.expose.event<void>('pending');
+    def.expose.action('visit', def.action('visit', (run) => {
+      const first = run.anatomy.order.partsOf(family, 'choice').at(0);
+      run.emit(pending, undefined);
+      first.call('mark');
+      first.focusSelf();
+    }));
     def.expose.action('mark', mark);
     def.expose.state('marks', marks);
     def.expose.state('index', index);

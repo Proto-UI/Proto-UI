@@ -545,7 +545,7 @@
       "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
     },
     {
-      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "file": "packages/prototypes/duostrap/src/calendar/caption.proto.ts",
       "name": "duostrap-calendar-caption",
       "rootSurface": {
         "resolution": {
@@ -563,8 +563,9 @@
           }
         }
       },
-      "template": "preserve-children",
-      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+      "template": "unwrap-authoring-root",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper.",
+      "oldTag": "div"
     },
     {
       "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
@@ -589,7 +590,7 @@
       "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
     },
     {
-      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
+      "file": "packages/prototypes/duostrap/src/calendar/weekdays.proto.ts",
       "name": "duostrap-calendar-weekdays",
       "rootSurface": {
         "resolution": {
@@ -607,8 +608,9 @@
           }
         }
       },
-      "template": "preserve-children",
-      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+      "template": "unwrap-authoring-root",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper.",
+      "oldTag": "div"
     },
     {
       "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
@@ -5350,7 +5352,7 @@
       "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
     },
     {
-      "file": "packages/prototypes/duostrap/src/virtual-list/virtual-list.proto.ts",
+      "file": "packages/prototypes/duostrap/src/virtual-list/content.proto.ts",
       "name": "duostrap-virtual-list-content",
       "rootSurface": {
         "resolution": {
@@ -5368,8 +5370,9 @@
           }
         }
       },
-      "template": "preserve-children",
-      "reason": "Reviewed Duostrap legacy prototype root: helper-or-non-render-return renderer evidence and local setup capabilities remain owned by this declaration; preserve existing TemplateChildren and helper/template topology."
+      "template": "unwrap-authoring-root",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper.",
+      "oldTag": "div"
     },
     {
       "file": "packages/prototypes/duostrap/src/table/root.proto.ts",
@@ -5412,12 +5415,147 @@
       },
       "template": "preserve-children",
       "reason": "The standalone caption has table-caption display styling and native structural semantics; declared(caption) maps faithfully on DOM targets and fails closed on GPUI/Flutter."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/autocomplete/label.proto.ts",
+      "name": "duostrap-autocomplete-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "oldTag": "div",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/autocomplete/separator.proto.ts",
+      "name": "duostrap-autocomplete-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Standalone 0.4 authoring separator owns decorative paint and accessibility behavior on one explicit block/box Root Surface; preserve the imported Base hook and empty renderer."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/label.proto.ts",
+      "name": "duostrap-combobox-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "oldTag": "div",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/combobox/separator.proto.ts",
+      "name": "duostrap-combobox-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Standalone 0.4 authoring separator owns decorative paint and accessibility behavior on one explicit block/box Root Surface; preserve the imported Base hook and empty renderer."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/command/label.proto.ts",
+      "name": "duostrap-command-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "oldTag": "div",
+      "reason": "Standalone 0.4 authoring owner: preserve the imported Base hook, style rules and caller-slot children on the reviewed explicit Root Surface; remove only the obsolete div wrapper."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/command/separator.proto.ts",
+      "name": "duostrap-command-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Standalone 0.4 authoring separator owns decorative paint and accessibility behavior on one explicit block/box Root Surface; preserve the imported Base hook and empty renderer."
     }
   ],
   "manualFactories": [
     {
       "file": "packages/prototypes/duostrap/src/search-extensions.ts",
-      "factory": "group",
+      "factory": "createDuostrapSearchGroup",
       "publicExports": ["autocompleteGroup", "comboboxGroup"],
       "rootSurface": {
         "resolution": {
@@ -5436,53 +5574,7 @@
         }
       },
       "template": "preserve-children",
-      "reason": "Manual factory declaration is instantiated for Autocomplete and Combobox; imported Base group hooks remain unchanged and return legacy caller-slot renderers, while Duostrap group paint is hosted on one explicit block/box Root Surface."
-    },
-    {
-      "file": "packages/prototypes/duostrap/src/search-extensions.ts",
-      "factory": "label",
-      "publicExports": ["autocompleteLabel", "comboboxLabel"],
-      "rootSurface": {
-        "resolution": {
-          "kind": "host"
-        },
-        "layout": {
-          "kind": "explicit",
-          "targets": {
-            "react": "block",
-            "vue3": "block",
-            "vue2": "block",
-            "web-components": "block",
-            "gpui": "box",
-            "flutter": "box"
-          }
-        }
-      },
-      "template": "preserve-children",
-      "reason": "Manual factory declaration is instantiated for Autocomplete and Combobox; preserve the imported Base label hook and caller-slot topology while declaring the styled label carrier as an explicit block/box Root Surface."
-    },
-    {
-      "file": "packages/prototypes/duostrap/src/search-extensions.ts",
-      "factory": "separator",
-      "publicExports": ["autocompleteSeparator", "comboboxSeparator"],
-      "rootSurface": {
-        "resolution": {
-          "kind": "host"
-        },
-        "layout": {
-          "kind": "explicit",
-          "targets": {
-            "react": "block",
-            "vue3": "block",
-            "vue2": "block",
-            "web-components": "block",
-            "gpui": "box",
-            "flutter": "box"
-          }
-        }
-      },
-      "template": "preserve-children",
-      "reason": "Manual factory declaration is instantiated for Autocomplete and Combobox; preserve the imported Base separator hook and caller-slot topology while declaring the styled separator carrier as an explicit block/box Root Surface."
+      "reason": "The group-only factory preserves the imported Base group hook, scoped label relationship, dynamic filtered visibility and caller-slot renderer on one explicit block/box Root Surface; labels and separators are standalone .proto.ts owners."
     }
   ]
 }

@@ -177,24 +177,25 @@ describe('Neo-Brutalist AlertDialog source-aligned passive projection', () => {
     ]) {
       expect(styleContains(p.trigger, token), token).toBe(true);
     }
+    expect(styleContains(p.trigger, 'shadow-[2px_2px_0_0_#000]')).toBe(false);
+    expect(styleContains(p.trigger, 'shadow-[0_0_0_0_#000]')).toBe(false);
     p.trigger.dispatchEvent(new Event('pointerenter'));
     await flush();
     expect(p.trigger.getExposes().hovered.get()).toBe(true);
-    expect(styleContains(p.trigger, 'data-[hovered]:not-[data-disabled]:translate-x-0.5')).toBe(
-      true
-    );
-    expect(
-      styleContains(p.trigger, 'data-[hovered]:not-[data-disabled]:shadow-[2px_2px_0_0_#000]')
-    ).toBe(true);
+    expect(styleContains(p.trigger, 'translate-x-0.5')).toBe(true);
+    expect(styleContains(p.trigger, 'shadow-[2px_2px_0_0_#000]')).toBe(true);
     p.trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(p.trigger.getExposes().pressed.get()).toBe(true);
-    expect(
-      styleContains(p.trigger, 'data-[pressed]:not-[data-disabled]:shadow-[0_0_0_0_#000]')
-    ).toBe(true);
+    expect(styleContains(p.trigger, 'shadow-[0_0_0_0_#000]')).toBe(true);
     p.trigger.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
     await flush();
     expect(p.trigger.getExposes().pressed.get()).toBe(false);
+    expect(styleContains(p.trigger, 'shadow-[0_0_0_0_#000]')).toBe(false);
+    p.trigger.dispatchEvent(new Event('pointerleave'));
+    await flush();
+    expect(styleContains(p.trigger, 'translate-x-0.5')).toBe(false);
+    expect(styleContains(p.trigger, 'shadow-[2px_2px_0_0_#000]')).toBe(false);
     expect(p.root.getExposes().open.get()).toBe(false);
     const requests: unknown[] = [];
     p.root.addEventListener('openChange', (event: CustomEvent) => requests.push(event.detail));
@@ -213,10 +214,16 @@ describe('Neo-Brutalist AlertDialog source-aligned passive projection', () => {
     expect(document.activeElement).toBe(p.trigger);
     setElementProps(p.trigger, { disabled: true });
     await flush();
+    expect(styleContains(p.trigger, 'pointer-events-none')).toBe(true);
+    expect(styleContains(p.trigger, 'opacity-50')).toBe(true);
     p.trigger.click();
     await flush();
     expect(requests).toHaveLength(2);
     expect(p.root.getExposes().open.get()).toBe(false);
+    setElementProps(p.trigger, { disabled: false });
+    await flush();
+    expect(styleContains(p.trigger, 'pointer-events-none')).toBe(false);
+    expect(styleContains(p.trigger, 'opacity-50')).toBe(false);
     const source = readFileSync(
       path.resolve('packages/prototypes/brutalist/src/alert-dialog/trigger.proto.ts'),
       'utf8'

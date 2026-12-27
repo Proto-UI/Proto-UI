@@ -240,7 +240,7 @@ export function lowerDomView(
     const attribute = f.createStringLiteral(key);
     const constant =
       key === 'role' || key === 'data-pui-a11y-actions' || key === 'data-pui-root-layout';
-    if (key === 'hidden')
+    if (key === 'hidden' || key === 'inert')
       patch.push(stmt(call(member(node, 'toggleAttribute'), [attribute, value])));
     else if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
       const next = names.take('$aria');

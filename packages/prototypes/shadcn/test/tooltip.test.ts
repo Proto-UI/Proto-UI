@@ -175,7 +175,7 @@ describe('prototypes/shadcn: tooltip', () => {
   });
 
   it('derives hover, focus-visible, and press paint without adding activation ownership', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger } = appendTooltip(document.body, { openDelay: 0, closeDelay: 0 });
     await flush();
 
@@ -188,38 +188,60 @@ describe('prototypes/shadcn: tooltip', () => {
       'hovered',
     ]);
 
+    expect(styleContains(trigger, 'opacity-70')).toBe(false);
     trigger.dispatchEvent(new Event('pointerenter'));
     await advance(0);
     expect(root.getExposes().open.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[hovered]:opacity-70')).toBe(true);
+    expect(styleContains(trigger, 'opacity-70')).toBe(true);
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(0);
+    expect(styleContains(trigger, 'opacity-70')).toBe(false);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     const matchesSpy = vi.spyOn(trigger, 'matches').mockReturnValue(true);
     trigger.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
     await advance(0);
     expect(trigger.getExposes().focusVisible.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-2')).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-ring')).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-offset-2')).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-offset-background')).toBe(true);
+    const focusTokens = ['ring-2', 'ring-ring', 'ring-offset-2', 'ring-offset-background'];
+    for (const token of focusTokens) {
+      expect(styleContains(trigger, token), token).toBe(true);
+    }
+    trigger.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
+    await advance(0);
+    for (const token of focusTokens) {
+      expect(styleContains(trigger, token), `withdrawn ${token}`).toBe(false);
+    }
     matchesSpy.mockRestore();
+
+    for (const event of ['pointerup', 'pointercancel', 'pointerleave']) {
+      trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      await advance(0);
+      expect(styleContains(trigger, 'scale-[0.98]')).toBe(true);
+      trigger.dispatchEvent(new PointerEvent(event, { bubbles: true }));
+      await advance(0);
+      expect(styleContains(trigger, 'scale-[0.98]')).toBe(false);
+    }
 
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await advance(0);
     expect(styleContains(trigger, 'scale-[0.98]')).toBe(true);
-    trigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
-    await advance(0);
-    expect(styleContains(trigger, 'scale-[0.98]')).toBe(false);
-
     setElementProps(root, { disabled: true, openDelay: 0, closeDelay: 0 } as any);
     await advance(0);
+    expect(styleContains(trigger, 'cursor-not-allowed')).toBe(true);
+    expect(styleContains(trigger, 'opacity-50')).toBe(true);
+    expect(styleContains(trigger, 'scale-[0.98]')).toBe(false);
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await advance(0);
+    expect(styleContains(trigger, 'scale-[0.98]')).toBe(false);
+    setElementProps(root, { disabled: false, openDelay: 0, closeDelay: 0 } as any);
+    await advance(0);
+    expect(styleContains(trigger, 'cursor-not-allowed')).toBe(false);
+    expect(styleContains(trigger, 'opacity-50')).toBe(false);
     expect(styleContains(trigger, 'scale-[0.98]')).toBe(false);
   });
 
   it('keeps Base 700/100/300ms defaults, warm sibling handoff, and disposal safety', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const group = new TooltipGroupElement();
     const first = appendTooltip(group);
     const second = appendTooltip(group);
@@ -269,7 +291,7 @@ describe('prototypes/shadcn: tooltip', () => {
   });
 
   it('publishes describedBy only while same-domain Content exists and keeps Content supplementary', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = new TooltipRootElement();
     const trigger = new TooltipTriggerElement();
     setElementProps(root, { openDelay: 0, closeDelay: 0 } as any);

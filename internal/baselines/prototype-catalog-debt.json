@@ -72,10 +72,6 @@
       "entries": [
         {
           "kind": "asHook",
-          "name": "as-calendar-caption"
-        },
-        {
-          "kind": "asHook",
           "name": "as-calendar-day"
         },
         {
@@ -105,14 +101,6 @@
         {
           "kind": "asHook",
           "name": "as-calendar-weekday"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-calendar-weekdays"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-calendar-caption"
         },
         {
           "kind": "prototype",
@@ -145,6 +133,28 @@
         {
           "kind": "prototype",
           "name": "base-calendar-weekday"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/base/src/calendar/caption.proto.ts",
+      "entries": [
+        {
+          "kind": "asHook",
+          "name": "as-calendar-caption"
+        },
+        {
+          "kind": "prototype",
+          "name": "base-calendar-caption"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/base/src/calendar/weekdays.proto.ts",
+      "entries": [
+        {
+          "kind": "asHook",
+          "name": "as-calendar-weekdays"
         },
         {
           "kind": "prototype",
@@ -1232,12 +1242,21 @@
       ]
     },
     {
-      "file": "packages/prototypes/base/src/virtual-list/virtual-list.proto.ts",
+      "file": "packages/prototypes/base/src/virtual-list/content.proto.ts",
       "entries": [
         {
           "kind": "asHook",
           "name": "as-virtual-list-content"
         },
+        {
+          "kind": "prototype",
+          "name": "base-virtual-list-content"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/base/src/virtual-list/virtual-list.proto.ts",
+      "entries": [
         {
           "kind": "asHook",
           "name": "as-virtual-list-root"
@@ -1245,10 +1264,6 @@
         {
           "kind": "asHook",
           "name": "as-virtual-list-viewport"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-virtual-list-content"
         },
         {
           "kind": "prototype",
@@ -1391,10 +1406,6 @@
       "entries": [
         {
           "kind": "prototype",
-          "name": "brutalist-calendar-caption"
-        },
-        {
-          "kind": "prototype",
           "name": "brutalist-calendar-day"
         },
         {
@@ -1424,7 +1435,21 @@
         {
           "kind": "prototype",
           "name": "brutalist-calendar-weekday"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/calendar/caption.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "brutalist-calendar-caption"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/calendar/weekdays.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "brutalist-calendar-weekdays"
@@ -2337,12 +2362,17 @@
       ]
     },
     {
-      "file": "packages/prototypes/brutalist/src/virtual-list/virtual-list.proto.ts",
+      "file": "packages/prototypes/brutalist/src/virtual-list/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
           "name": "brutalist-virtual-list-content"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/virtual-list/virtual-list.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "brutalist-virtual-list-root"
@@ -2484,10 +2514,6 @@
       "entries": [
         {
           "kind": "prototype",
-          "name": "duostrap-calendar-caption"
-        },
-        {
-          "kind": "prototype",
           "name": "duostrap-calendar-day"
         },
         {
@@ -2517,7 +2543,21 @@
         {
           "kind": "prototype",
           "name": "duostrap-calendar-weekday"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/caption.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "duostrap-calendar-caption"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/calendar/weekdays.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-calendar-weekdays"
@@ -3394,12 +3434,17 @@
       ]
     },
     {
-      "file": "packages/prototypes/duostrap/src/virtual-list/virtual-list.proto.ts",
+      "file": "packages/prototypes/duostrap/src/virtual-list/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-virtual-list-content"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/virtual-list/virtual-list.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-virtual-list-root"
@@ -3541,10 +3586,6 @@
       "entries": [
         {
           "kind": "prototype",
-          "name": "liquid-glass-calendar-caption"
-        },
-        {
-          "kind": "prototype",
           "name": "liquid-glass-calendar-day"
         },
         {
@@ -3574,7 +3615,21 @@
         {
           "kind": "prototype",
           "name": "liquid-glass-calendar-weekday"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/calendar/caption.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "liquid-glass-calendar-caption"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/calendar/weekdays.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "liquid-glass-calendar-weekdays"
@@ -4433,12 +4488,17 @@
       ]
     },
     {
-      "file": "packages/prototypes/liquid-glass/src/virtual-list/virtual-list.proto.ts",
+      "file": "packages/prototypes/liquid-glass/src/virtual-list/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
           "name": "liquid-glass-virtual-list-content"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/virtual-list/virtual-list.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "liquid-glass-virtual-list-root"
@@ -4580,10 +4640,6 @@
       "entries": [
         {
           "kind": "prototype",
-          "name": "shadcn-calendar-caption"
-        },
-        {
-          "kind": "prototype",
           "name": "shadcn-calendar-day"
         },
         {
@@ -4613,7 +4669,21 @@
         {
           "kind": "prototype",
           "name": "shadcn-calendar-weekday"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/calendar/caption.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "shadcn-calendar-caption"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/calendar/weekdays.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "shadcn-calendar-weekdays"
@@ -5472,12 +5542,17 @@
       ]
     },
     {
-      "file": "packages/prototypes/shadcn/src/virtual-list/virtual-list.proto.ts",
+      "file": "packages/prototypes/shadcn/src/virtual-list/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
           "name": "shadcn-virtual-list-content"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/virtual-list/virtual-list.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "shadcn-virtual-list-root"

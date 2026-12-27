@@ -55,6 +55,32 @@ export function validateBodyViewNodes(
   const duplicate = duplicateSlot(body.view, 0).duplicate;
   if (duplicate)
     fail('ir-shape', duplicate.source ?? body.view.source ?? bodySource, 'Duplicate slot node.');
+  const decorations = new Set<string>();
+  for (const node of nodes) {
+    if (!('decoration' in node)) continue;
+    const key = node.decoration;
+    if (
+      node.kind !== 'element' ||
+      node.tag !== 'span' ||
+      node.children.length ||
+      node.activate !== undefined ||
+      node.disabled !== undefined ||
+      node.tabIndex !== undefined ||
+      node.style !== undefined ||
+      body.view.kind !== 'element' ||
+      body.view.tag === 'native-control' ||
+      !body.view.children.includes(node) ||
+      typeof key !== 'string' ||
+      !key ||
+      decorations.has(key)
+    )
+      return fail('ir-shape', node.source ?? bodySource, 'Invalid or duplicate decoration leaf.');
+    decorations.add(key);
+  }
+  for (const cap of body.capabilities) {
+    if (cap.kind === 'style-rule' && cap.meta && !decorations.has(cap.meta.target))
+      fail('ir-shape', cap.source ?? bodySource, 'Unknown decoration target.');
+  }
   for (const node of nodes) {
     const nodeSource = node.source ?? bodySource;
     if ((node.kind === 'empty' || node.kind === 'fragment') && node !== body.view)

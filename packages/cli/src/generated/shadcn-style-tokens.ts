@@ -18,7 +18,6 @@ export const SHADCN_STYLE_TOKENS: string[] = [
   '-z-1',
   '-z-10',
   'absolute',
-  'active:not-[data-disabled]:scale-[0.98]',
   'align-middle',
   'animate-in',
   'animate-none',

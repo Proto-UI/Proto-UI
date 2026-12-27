@@ -45,6 +45,7 @@ function createTestHarness(options?: {
   facades?: Record<string, unknown>;
   anatomyParts?: Record<string, readonly AnatomyPartView[]>;
   anatomySelfIndex?: number;
+  emit?: (name: string) => void;
 }) {
   const lifecycle: LifecycleBag = {
     created: [],
@@ -200,7 +201,7 @@ function createTestHarness(options?: {
       tryUpdate: () => false,
     },
     expose: {
-      emit: () => undefined,
+      emit: options?.emit ?? (() => undefined),
     },
     feedback: {
       presence: {},
@@ -244,6 +245,8 @@ function createTestHarness(options?: {
           ...prims,
           read: { props: run.props, context: run.context, anatomy: run.anatomy },
         }),
+      unmount: () => lifecycle.unmounted.forEach((cb) => cb(run)),
+      remount: () => lifecycle.mounted.forEach((cb) => cb(run)),
       dispose: () => {
         for (const cb of lifecycle.unmounted) cb(run);
         for (const cb of lifecycle.beforeDispose) cb(run);
@@ -370,6 +373,92 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     expect(trace.at(-1)).toEqual(['sub', 2, 1]);
     mounted.dispose();
   });
+
+  it.each(['stay', 'unmount', 'remount', 'dispose'] as const)(
+    'checks the source view before each part delivery on %s',
+    (mode) => {
+      const family = createAnatomyFamily('delivery', {
+        roles: { root: { actions: { record: ['string'] }, focusSelf: true }, item: {} },
+      });
+      const trace: string[] = [];
+      let retire = () => {};
+      const root: AnatomyPartView = {
+        role: 'root',
+        hasExpose: () => true,
+        hasHook: () => false,
+        getExpose(key) {
+          if (key === 'record') return (v: string) => trace.push(v);
+          if (key === 'focusSelf') return () => trace.push('focus');
+          return null;
+        },
+      };
+      const harness = createTestHarness({
+        anatomyParts: { root: [root] },
+        emit(name) {
+          trace.push(name);
+          if (name === 'detach') retire();
+        },
+      });
+      const mounted = harness.mount(
+        definePrototype({
+          name: 'part-delivery',
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+          setup(def) {
+            def.anatomy.claim(family, { role: 'item' });
+            const detach = def.expose.event<void>('detach');
+            const done = def.expose.event<void>('done');
+            const count = def.state.define<number>('count', { initialize: () => 0 });
+            def.observe(
+              count,
+              def.action('observe', (run) => {
+                trace.push(`observed:${run.get(count)}`);
+              })
+            );
+            def.lifecycle.onUnmounted(
+              def.action('cleanup', (run) => {
+                run.anatomy.order.partsOf(family, 'root').at(0).call('record', 'cleanup');
+              })
+            );
+            def.expose.action(
+              'go',
+              def.action('go', (run) => {
+                const part = run.anatomy.order.partsOf(family, 'root').at(0);
+                run.set(count, run.get(count) + 1);
+                part.call('record', 'before');
+                run.emit(detach, undefined);
+                part.call('record', 'after');
+                part.focusSelf();
+                run.emit(done, undefined);
+              })
+            );
+            return (r) => r.el('div');
+          },
+        })
+      );
+      retire = () => {
+        if (mode === 'dispose') mounted.dispose();
+        if (mode === 'unmount' || mode === 'remount') mounted.unmount();
+        if (mode === 'remount') mounted.remount();
+      };
+      const go = harness.exposes.get('go') as () => void;
+      go();
+      if (mode === 'dispose') {
+        expect(trace).toEqual(['before', 'detach']);
+        return;
+      }
+      if (mode === 'stay')
+        expect(trace).toEqual(['before', 'detach', 'after', 'focus', 'done', 'observed:1']);
+      else {
+        expect(trace).toEqual(['before', 'detach', 'done', 'cleanup', 'observed:1']);
+        if (mode === 'unmount') mounted.remount();
+        retire = () => {};
+        trace.length = 0;
+        go();
+        expect(trace).toEqual(['before', 'detach', 'after', 'focus', 'done', 'observed:2']);
+      }
+      mounted.dispose();
+    }
+  );
 
   it('asFocusable and def.expose.method bridge focus facts, disabled sync, and focusSelf', () => {
     expect(() => asFocusable()).toThrow(/requires setup/);

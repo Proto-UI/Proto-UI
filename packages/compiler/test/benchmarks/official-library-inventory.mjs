@@ -5,25 +5,14 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { analyzeProtoProgram, createProtoProgram } from '../../src/frontend.ts';
+import { analyzeProtoProgram, createProtoProgram, PROTO_TARGETS } from '../../src/frontend.ts';
 import { produceComponentIR } from '../../src/producer.ts';
+import { emitTargetComponent } from '../../src/target-dispatch.ts';
 import { ComponentIRDiagnostic } from '../../src/targets/validate.ts';
-import { emitReact } from '../../src/targets/react.ts';
-import { emitGpui } from '../../src/targets/gpui.ts';
-import { emitVue2 } from '../../src/targets/vue2.ts';
-import { emitVue3 } from '../../src/targets/vue3.ts';
-import { emitWebComponents } from '../../src/targets/web-components.ts';
 
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const library = path.join(root, 'packages/prototypes');
-const emitters = {
-  react: emitReact,
-  gpui: emitGpui,
-  vue2: emitVue2,
-  vue3: emitVue3,
-  'web-components': emitWebComponents,
-};
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const relative = (value) => path.relative(root, value);
 const count = (values) =>
@@ -191,45 +180,49 @@ function inspectSource(fileName, exportName, publicName, project, sources) {
   return { analysis, result };
 }
 
-function emitTargets(result, selected, detailed) {
+async function emitTargets(result, detailed) {
   const targets = {};
-  for (const [target, emit] of Object.entries(selected)) {
+  for (const target of PROTO_TARGETS) {
+    const warnings = [];
+    const outcome = {
+      sourceGenerated: false,
+      warnings,
+      nativeBuildVerified: false,
+      independentTraceVerified: false,
+    };
     if (result.status !== 'produced') {
-      targets[target] = {
-        sourceGenerated: false,
-        reason: 'source-production-unavailable',
-        nativeBuildVerified: false,
-        independentTraceVerified: false,
-      };
+      targets[target] = { ...outcome, reason: 'source-production-unavailable' };
       continue;
     }
     try {
-      const output = emit(result.component);
+      const output = await emitTargetComponent(target, result.component, {
+        bindings: {},
+        trustedHostTypes: false,
+        onWarning: ({ code, category, message, source, bindings }) =>
+          warnings.push({ code, category, message, source, bindings }),
+      });
       targets[target] = {
+        ...outcome,
         sourceGenerated: true,
         bytes: Buffer.byteLength(output),
         ...(detailed ? { outputSha256: sha256(output) } : {}),
-        nativeBuildVerified: false,
-        independentTraceVerified: false,
       };
     } catch (error) {
       if (!(error instanceof ComponentIRDiagnostic)) throw error;
       targets[target] = {
-        sourceGenerated: false,
+        ...outcome,
         code: error.code,
         message: error.message,
         ...(detailed
           ? { category: error.category, source: error.source, bindings: error.bindings }
           : {}),
-        nativeBuildVerified: false,
-        independentTraceVerified: false,
       };
     }
   }
   return targets;
 }
 
-function representativeProbe({ family }, sources) {
+async function representativeProbe({ family }, sources) {
   const suffix = family === 'lucide' ? 'icons/activity.ts' : 'button/button.proto.ts';
   const fileName = path.join(library, family, 'src', suffix);
   if (!existsSync(fileName))
@@ -262,7 +255,7 @@ function representativeProbe({ family }, sources) {
         ? { location: { ...diagnostic.location, file: relative(diagnostic.location.file) } }
         : {}),
     })),
-    targets: emitTargets(result, emitters, false),
+    targets: await emitTargets(result, false),
   };
 }
 
@@ -284,7 +277,6 @@ function findings(diagnostics) {
 }
 
 export async function measureEntry(entry, inventory) {
-  const { emitFlutter } = await import('../../src/targets/flutter.ts');
   const fileName = path.resolve(root, entry.entry);
   if (fileName.startsWith(library + path.sep) || entry.sourceDigest !== undefined) {
     const family = inventory?.families.find((f) => f.family === entry.family);
@@ -326,8 +318,7 @@ export async function measureEntry(entry, inventory) {
       ...findings(analysis.diagnostics),
     },
     producer: { status: result.status, ...findings(result.diagnostics) },
-    targets: emitTargets(result, emitters, true),
-    experimentalTargets: emitTargets(result, { flutter: emitFlutter }, true),
+    targets: await emitTargets(result, true),
   };
   return { ...row, resultSha256: sha256(JSON.stringify(row)) };
 }
@@ -336,7 +327,7 @@ const representativeReport = (families, probes, revision) => ({
   schemaVersion: 1,
   revision,
   scope:
-    'Official root and public-subpath source exports, including wildcard expansion, deduplicated by value identity; one unchanged source-production probe per family on the five required targets.',
+    'Official exports deduplicated by value identity, including wildcard expansion. One unchanged source per family is probed on every registered target.',
   totals: {
     families: families.length,
     prototypes: families.reduce((total, family) => total + family.prototypeCount, 0),
@@ -345,6 +336,15 @@ const representativeReport = (families, probes, revision) => ({
     testedSourceEntrypoints: probes.length,
     generatedSourceEntrypoints: probes.filter((probe) =>
       Object.values(probe.targets ?? {}).some((target) => target.sourceGenerated)
+    ).length,
+    generatedOnAllTargets: probes.filter((probe) =>
+      PROTO_TARGETS.every((target) => probe.targets?.[target]?.sourceGenerated)
+    ).length,
+    generatedWithoutWarningsOnAllTargets: probes.filter((probe) =>
+      PROTO_TARGETS.every((target) => {
+        const outcome = probe.targets?.[target];
+        return outcome?.sourceGenerated && outcome.warnings.length === 0;
+      })
     ).length,
     nativeBuildsVerified: 0,
     independentTracesVerified: 0,
@@ -394,12 +394,16 @@ async function main() {
       for (const [index, entry] of plan.entries.entries())
         plan.entries[index] = await measureEntry(entry, inventory);
     }
-    report = { schemaVersion: 2, revision, mode: values.measure ? 'measure' : 'plan', ...plan };
+    report = values.measure
+      ? { schemaVersion: 3, revision, mode: 'measure', ...plan }
+      : { schemaVersion: 2, revision, mode: 'plan', ...plan };
     summary = values.out
       ? { ...report, entries: undefined, selected: report.entries.length }
       : report;
   } else {
-    const probes = families.map((family) => representativeProbe(family, inventory.sources));
+    const probes = [];
+    for (const family of families)
+      probes.push(await representativeProbe(family, inventory.sources));
     report = representativeReport(families, probes, revision);
     summary = {
       totals: report.totals,

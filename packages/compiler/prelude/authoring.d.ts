@@ -673,6 +673,7 @@ export interface Focusable {
   roving(options: { selected?: BoolIn; active?: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;
+export type AccessibleAutocompleteValue = 'none' | 'inline' | 'list' | 'both';
 export type AccessibleCheckedValue = 'true' | 'false' | 'mixed';
 export type AccessibleHasPopupValue =
   | 'false'
@@ -784,6 +785,8 @@ export type AccessibleStateValues = Ro<{
   busy: boolean;
   live: AccessibleLiveValue;
   atomic: boolean;
+  autocomplete: AccessibleAutocompleteValue;
+  multiSelectable: boolean;
   orientation: AccessibleOrientationValue;
   valueMin: number;
   valueMax: number;
@@ -937,7 +940,9 @@ export interface MetaDefinition {
   preference<K extends PreferenceKey>(key: K): PreferenceHandle<K>;
 }
 
+export interface OwnedDecorationTarget extends Identity<'decoration'> {}
 export interface Definition {
+  declareDecoration(): OwnedDecorationTarget;
   view: ViewDefinition;
   native: NativeDefinition;
   anatomy: AnatomyDefinition;
@@ -953,9 +958,15 @@ export interface Definition {
     rule:
       | {
           when: (read: ReadContext) => boolean;
-          style: ReadValue<StyleTokens> | ReadHandle<ReadValue<StyleTokens>>;
+          style: ReadValue<StyleTokens>;
+          target?: OwnedDecorationTarget;
         }
-      | { when: (read: ReadContext) => boolean; material: MaterialCandidate }
+      | {
+          when: (read: ReadContext) => boolean;
+          style: ReadHandle<ReadValue<StyleTokens>>;
+          target?: never;
+        }
+      | { when: (read: ReadContext) => boolean; material: MaterialCandidate; target?: never }
   ): void;
   observe(
     watched: WatchedHandle | readonly [WatchedHandle, ...WatchedHandle[]],
@@ -1065,6 +1076,7 @@ export interface SvgFactories {
 }
 export type TemplateChildren = TemplateNode | string | number | null | readonly TemplateChildren[];
 export interface Renderer extends ReadContext {
+  decoration(target: OwnedDecorationTarget): TemplateNode;
   svg: SvgFactories;
   slot(): TemplateNode;
   el(

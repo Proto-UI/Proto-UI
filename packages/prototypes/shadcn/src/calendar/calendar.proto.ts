@@ -1,10 +1,8 @@
 import { CALENDAR_ROOT_PROFILE } from './root-profile';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
 import {
   asCalendarRoot,
-  asCalendarCaption,
   asCalendarGrid,
-  asCalendarWeekdays,
   asCalendarWeekday,
   asCalendarRow,
   asCalendarDay,
@@ -29,6 +27,8 @@ import {
   type CalendarPreviousExposes,
   type CalendarNextExposes,
 } from '@proto.ui/prototypes-base/calendar';
+import calendarCaptionProto from './caption.proto';
+import calendarWeekdaysProto from './weekdays.proto';
 import {
   SHADCN_STYLE_IDS,
   setupShadcnStyleScope,
@@ -38,7 +38,6 @@ import {
 import {
   CALENDAR_WEEKDAY_WIDTH,
   CALENDAR_CELL_RADIUS,
-  CALENDAR_CAPTION_SIZE,
   setupCalendarDayVisual,
   setupCalendarNavVisual,
   type ShadcnCalendarButtonVariant,
@@ -58,6 +57,7 @@ export type ShadcnCalendarPreviousProps = ShadcnCalendarNavProps;
 export type ShadcnCalendarNextProps = ShadcnCalendarNavProps;
 
 export const calendarRoot = definePrototype<ShadcnCalendarRootProps, CalendarRootExposes>({
+  name: 'shadcn-calendar-root',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -72,7 +72,6 @@ export const calendarRoot = definePrototype<ShadcnCalendarRootProps, CalendarRoo
       },
     },
   },
-  name: 'shadcn-calendar-root',
   modules: asCalendarRoot.modules,
   setup(def) {
     const behavior = asCalendarRoot();
@@ -102,41 +101,12 @@ export const calendarRoot = definePrototype<ShadcnCalendarRootProps, CalendarRoo
 });
 export { calendarRoot as shadcnCalendarRoot };
 
-export const calendarCaption = definePrototype<ShadcnCalendarCaptionProps, CalendarCaptionExposes>({
-  rootSurface: {
-    resolution: { kind: 'host' },
-    layout: {
-      kind: 'explicit',
-      targets: {
-        react: 'flex',
-        vue3: 'flex',
-        vue2: 'flex',
-        'web-components': 'flex',
-        gpui: 'row',
-        flutter: 'row',
-      },
-    },
-  },
-  name: 'shadcn-calendar-caption',
-  modules: asCalendarCaption.modules,
-  setup(def) {
-    const behavior = asCalendarCaption();
-    const style = setupShadcnStyleSelection(def, 'nova');
-    // Base caption composes previous/heading/next instead of the source's
-    // absolutely positioned nav sibling. This is the public Proto anatomy.
-    def.feedback.style.use(tw('flex w-full items-center justify-between gap-1'));
-    for (const profile of SHADCN_STYLE_IDS) {
-      def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(CALENDAR_CAPTION_SIZE[profile])),
-      });
-    }
-    return behavior.render;
-  },
-});
+export const calendarCaption: Prototype<ShadcnCalendarCaptionProps, CalendarCaptionExposes> =
+  calendarCaptionProto as Prototype<ShadcnCalendarCaptionProps, CalendarCaptionExposes>;
 export { calendarCaption as shadcnCalendarCaption };
 
 export const calendarGrid = definePrototype<ShadcnCalendarGridProps, CalendarGridExposes>({
+  name: 'shadcn-calendar-grid',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -151,7 +121,6 @@ export const calendarGrid = definePrototype<ShadcnCalendarGridProps, CalendarGri
       },
     },
   },
-  name: 'shadcn-calendar-grid',
   modules: asCalendarGrid.modules,
   setup(def) {
     const behavior = asCalendarGrid();
@@ -161,35 +130,15 @@ export const calendarGrid = definePrototype<ShadcnCalendarGridProps, CalendarGri
 });
 export { calendarGrid as shadcnCalendarGrid };
 
-export const calendarWeekdays = definePrototype<
-  ShadcnCalendarWeekdaysProps,
-  CalendarWeekdaysExposes
->({
-  rootSurface: {
-    resolution: { kind: 'host' },
-    layout: {
-      kind: 'explicit',
-      targets: {
-        react: 'grid',
-        vue3: 'grid',
-        vue2: 'grid',
-        'web-components': 'grid',
-        gpui: 'box',
-        flutter: 'box',
-      },
-    },
-  },
-  name: 'shadcn-calendar-weekdays',
-  modules: asCalendarWeekdays.modules,
-  setup(def) {
-    const behavior = asCalendarWeekdays();
-    def.feedback.style.use(tw('grid w-full grid-cols-7'));
-    return behavior.render;
-  },
-});
+export const calendarWeekdays: Prototype<ShadcnCalendarWeekdaysProps, CalendarWeekdaysExposes> =
+  calendarWeekdaysProto as unknown as Prototype<
+    ShadcnCalendarWeekdaysProps,
+    CalendarWeekdaysExposes
+  >;
 export { calendarWeekdays as shadcnCalendarWeekdays };
 
 export const calendarWeekday = definePrototype<ShadcnCalendarWeekdayProps, CalendarWeekdayExposes>({
+  name: 'shadcn-calendar-weekday',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -204,7 +153,6 @@ export const calendarWeekday = definePrototype<ShadcnCalendarWeekdayProps, Calen
       },
     },
   },
-  name: 'shadcn-calendar-weekday',
   modules: asCalendarWeekday.modules,
   setup(def) {
     const behavior = asCalendarWeekday();
@@ -228,6 +176,7 @@ export const calendarWeekday = definePrototype<ShadcnCalendarWeekdayProps, Calen
 export { calendarWeekday as shadcnCalendarWeekday };
 
 export const calendarRow = definePrototype<ShadcnCalendarRowProps, CalendarRowExposes>({
+  name: 'shadcn-calendar-row',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -242,7 +191,6 @@ export const calendarRow = definePrototype<ShadcnCalendarRowProps, CalendarRowEx
       },
     },
   },
-  name: 'shadcn-calendar-row',
   modules: asCalendarRow.modules,
   setup(def) {
     const behavior = asCalendarRow();
@@ -253,6 +201,7 @@ export const calendarRow = definePrototype<ShadcnCalendarRowProps, CalendarRowEx
 export { calendarRow as shadcnCalendarRow };
 
 export const calendarDay = definePrototype<ShadcnCalendarDayProps, CalendarDayExposes>({
+  name: 'shadcn-calendar-day',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -267,7 +216,6 @@ export const calendarDay = definePrototype<ShadcnCalendarDayProps, CalendarDayEx
       },
     },
   },
-  name: 'shadcn-calendar-day',
   modules: asCalendarDay.modules,
   setup(def) {
     const behavior = asCalendarDay();
@@ -280,6 +228,7 @@ export const calendarDay = definePrototype<ShadcnCalendarDayProps, CalendarDayEx
 export { calendarDay as shadcnCalendarDay };
 
 export const calendarHeading = definePrototype<ShadcnCalendarHeadingProps, CalendarHeadingExposes>({
+  name: 'shadcn-calendar-heading',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -294,7 +243,6 @@ export const calendarHeading = definePrototype<ShadcnCalendarHeadingProps, Calen
       },
     },
   },
-  name: 'shadcn-calendar-heading',
   modules: asCalendarHeading.modules,
   setup(def) {
     const behavior = asCalendarHeading();
@@ -317,6 +265,7 @@ export const calendarPrevious = definePrototype<
   ShadcnCalendarPreviousProps,
   CalendarPreviousExposes
 >({
+  name: 'shadcn-calendar-previous',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -331,7 +280,6 @@ export const calendarPrevious = definePrototype<
       },
     },
   },
-  name: 'shadcn-calendar-previous',
   modules: asCalendarPrevious.modules,
   setup(def) {
     const behavior = asCalendarPrevious();
@@ -344,6 +292,7 @@ export const calendarPrevious = definePrototype<
 export { calendarPrevious as shadcnCalendarPrevious };
 
 export const calendarNext = definePrototype<ShadcnCalendarNextProps, CalendarNextExposes>({
+  name: 'shadcn-calendar-next',
   rootSurface: {
     resolution: { kind: 'host' },
     layout: {
@@ -358,7 +307,6 @@ export const calendarNext = definePrototype<ShadcnCalendarNextProps, CalendarNex
       },
     },
   },
-  name: 'shadcn-calendar-next',
   modules: asCalendarNext.modules,
   setup(def) {
     const behavior = asCalendarNext();

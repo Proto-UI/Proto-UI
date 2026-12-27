@@ -295,6 +295,7 @@ const CAPABILITY_ROWS = {
     category: 'rule',
     inputs: { when: 'bool', style: 'tokens' },
     required: ['when', 'style'],
+    metadata: { target: 'text' },
   },
   'material-rule': {
     category: 'rule',

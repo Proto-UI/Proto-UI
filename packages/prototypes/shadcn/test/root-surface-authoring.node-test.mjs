@@ -24,6 +24,19 @@ const program = createProtoProgram({
   project: path.join(repository, 'tsconfig.json'),
 });
 
+// These split/0.4 parts render caller content directly under the Root Surface.
+const slotChildren = new Set([
+  'shadcn-autocomplete-label',
+  'shadcn-calendar-caption',
+  'shadcn-calendar-weekdays',
+  'shadcn-combobox-label',
+  'shadcn-command-label',
+  'shadcn-tooltip-group',
+  'shadcn-tooltip-root',
+  'shadcn-tooltip-trigger',
+  'shadcn-virtual-list-content',
+]);
+
 for (const entry of entries) {
   test(`${entry.name} preserves closed-world admission and reviewed TemplateChildren`, () => {
     const result = produceComponentIR(program, {
@@ -45,7 +58,12 @@ for (const entry of entries) {
     assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
     assert.ok(result.component.rootSurface);
     assert.deepEqual(rootSurfaceContractOf(result.component.rootSurface), entry.rootSurface);
-    if (entry.template === 'native-empty') assert.equal(result.component.view.kind, 'empty');
+    if (
+      entry.template === 'native-empty' ||
+      /^shadcn-(autocomplete|combobox|command)-separator$/.test(entry.name)
+    )
+      assert.equal(result.component.view.kind, 'empty');
+    if (slotChildren.has(entry.name)) assert.equal(result.component.view.kind, 'slot');
     if (entry.template === 'unwrap-authoring-root')
       assert.notEqual(result.component.view.kind, 'element', 'obsolete authoring root survived');
   });

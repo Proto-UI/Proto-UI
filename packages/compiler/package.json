@@ -97,7 +97,6 @@
   },
   "dependencies": {
     "@proto.ui/core": "workspace:*",
-    "@proto.ui/module-a11y": "workspace:*",
     "@proto.ui/module-anatomy": "workspace:*",
     "@proto.ui/module-as-trigger": "workspace:*",
     "@proto.ui/module-axis-input": "workspace:*",

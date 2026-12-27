@@ -81,6 +81,8 @@ sources:
   - path: packages/prototypes/base/src/combobox/chip-remove.proto.ts
   - path: packages/prototypes/base/src/combobox/chips.proto.ts
   - path: packages/prototypes/base/src/combobox/empty.proto.ts
+  - path: packages/prototypes/base/src/combobox/label.proto.ts
+  - path: packages/prototypes/base/src/combobox/separator.proto.ts
   - path: packages/prototypes/base/src/combobox/trigger.proto.ts
   - path: packages/prototypes/base/src/search-primitives/family.ts
   - path: packages/prototypes/base/src/search-primitives/types.ts

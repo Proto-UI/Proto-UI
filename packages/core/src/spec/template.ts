@@ -1,8 +1,8 @@
 import type { Prototype } from '../prototype';
 import type { OwnedDecorationTarget } from './feedback/style';
-import { isTemplateStyleHandle, type TemplateStyleHandle } from './feedback/style';
-import { ElementFactory, ReservedFactories } from '../handles';
-import { assertSvgProps, isSvgNodeTag } from './svg-tags';
+import { isTemplateStyleHandle, type TemplateStyleHandle } from './feedback/style.ts';
+import type { ElementFactory, ReservedFactories } from '../handles';
+import { assertSvgProps, isSvgNodeTag } from './svg-tags.ts';
 
 /**
  * Template is the platform-agnostic render blueprint.

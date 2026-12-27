@@ -3,8 +3,7 @@ type: prototype
 title: Liquid Glass Combobox projection
 status: draft
 since: 0.3.0-alpha.1
-lifecycleRationale:
-    Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
+lifecycleRationale: Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
 summary: Liquid Glass Combobox family over P-BASE-COMBOBOX.
 statement:
   en: The family parts each invoke their matching public Base hook exactly once and preserve the complete Base protocol. Root/Input/Trigger/Content/Item/Empty preserve the strict-option Base search identity distinct from Autocomplete and Command; no protocol is aliased to another.
@@ -39,6 +38,8 @@ sources:
   - path: packages/prototypes/liquid-glass/src/combobox/chips.proto.ts
   - path: packages/prototypes/liquid-glass/src/combobox/chip.proto.ts
   - path: packages/prototypes/liquid-glass/src/combobox/chip-remove.proto.ts
+  - path: packages/prototypes/liquid-glass/src/combobox/label.proto.ts
+  - path: packages/prototypes/liquid-glass/src/combobox/separator.proto.ts
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:

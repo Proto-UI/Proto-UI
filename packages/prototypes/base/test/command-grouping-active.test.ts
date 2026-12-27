@@ -178,7 +178,9 @@ describe('Base Command accessible grouping (P-BASE-COMMAND-GROUPING)', () => {
           name: `test-cmd-hook-${name}`,
           rootSurface: prototype.rootSurface!,
           setup() {
-            return hook().render;
+            const { render } = hook();
+            expect(render).toBeTypeOf('function');
+            return render;
           },
         })
       );
@@ -191,6 +193,7 @@ describe('Base Command accessible grouping (P-BASE-COMMAND-GROUPING)', () => {
     const l = document.createElement('test-cmd-hook-label') as PublicElement;
     l.textContent = 'Hook Commands';
     const sep = document.createElement('test-cmd-hook-separator') as PublicElement;
+    sep.append(document.createElement('button'));
     g.append(l, makeItem('run', { textValue: 'Run' }));
     content.append(g, sep);
     root.append(input, content);
@@ -199,7 +202,9 @@ describe('Base Command accessible grouping (P-BASE-COMMAND-GROUPING)', () => {
     await flush();
 
     expect(g.getAttribute('role')).toBe('group');
+    expect(l.textContent).toBe('Hook Commands');
     expect(g.getAttribute('aria-labelledby')).toBe(l.id);
+    expect(sep.childNodes).toHaveLength(0);
     expect(sep.getAttribute('aria-hidden')).toBe('true');
   });
 });

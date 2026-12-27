@@ -497,7 +497,7 @@
       "reason": "base-calendar-next: Retain root capability and layout ownership on one explicit non-neutral carrier; do not transfer semantics, interaction or feedback to a template child. Reviewed setupCalendarNavigation(def, -1); setupCalendarNavigation(def, 1). Legacy template output is already children and is preserved."
     },
     {
-      "file": "packages/prototypes/base/src/calendar/calendar.proto.ts",
+      "file": "packages/prototypes/base/src/calendar/caption.proto.ts",
       "name": "base-calendar-caption",
       "rootSurface": {
         "resolution": {
@@ -519,7 +519,7 @@
       "reason": "base-calendar-caption: Retain root capability and layout ownership on one explicit non-neutral carrier; do not transfer semantics, interaction or feedback to a template child. Reviewed setupCalendarNavigation(def, -1); setupCalendarNavigation(def, 1). Legacy template output is already children and is preserved."
     },
     {
-      "file": "packages/prototypes/base/src/calendar/calendar.proto.ts",
+      "file": "packages/prototypes/base/src/calendar/weekdays.proto.ts",
       "name": "base-calendar-weekdays",
       "rootSurface": {
         "resolution": {
@@ -4449,7 +4449,7 @@
       "reason": "base-virtual-list-viewport: Retain root capability and layout ownership on one explicit non-neutral carrier; do not transfer semantics, interaction or feedback to a template child. Reviewed asScrollAreaRoot(); asAccessible(); asScrollAreaViewport(); asAccessible().role('list'). Legacy template output is already children and is preserved."
     },
     {
-      "file": "packages/prototypes/base/src/virtual-list/virtual-list.proto.ts",
+      "file": "packages/prototypes/base/src/virtual-list/content.proto.ts",
       "name": "base-virtual-list-content",
       "rootSurface": {
         "resolution": {
@@ -4469,6 +4469,141 @@
       },
       "template": "preserve-children",
       "reason": "base-virtual-list-content: Retain root capability and layout ownership on one explicit non-neutral carrier; do not transfer semantics, interaction or feedback to a template child. Reviewed asScrollAreaRoot(); asAccessible(); asScrollAreaViewport(); asAccessible().role('list'). Legacy template output is already children and is preserved."
+    },
+    {
+      "file": "packages/prototypes/base/src/autocomplete/label.proto.ts",
+      "name": "base-autocomplete-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "The label setup owns semantic relationships, activation or presence/layout policy; retain one explicit host with block/box baseline, preserving conditional rules and existing legacy children without inferring native HTML from ARIA roles.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/base/src/autocomplete/separator.proto.ts",
+      "name": "base-autocomplete-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The separator setup owns semantic relationships, activation or presence/layout policy; retain one explicit host with block/box baseline, preserving conditional rules and existing legacy children without inferring native HTML from ARIA roles."
+    },
+    {
+      "file": "packages/prototypes/base/src/combobox/label.proto.ts",
+      "name": "base-combobox-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "The label setup owns semantic relationships, activation or presence/layout policy; retain one explicit host with block/box baseline, preserving conditional rules and existing legacy children without inferring native HTML from ARIA roles.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/base/src/combobox/separator.proto.ts",
+      "name": "base-combobox-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The separator setup owns semantic relationships, activation or presence/layout policy; retain one explicit host with block/box baseline, preserving conditional rules and existing legacy children without inferring native HTML from ARIA roles."
+    },
+    {
+      "file": "packages/prototypes/base/src/command/label.proto.ts",
+      "name": "base-command-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "The label setup owns semantic relationships, activation or presence/layout policy; retain one explicit host with block/box baseline, preserving conditional rules and existing legacy children without inferring native HTML from ARIA roles.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/base/src/command/separator.proto.ts",
+      "name": "base-command-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The separator setup owns semantic relationships, activation or presence/layout policy; retain one explicit host with block/box baseline, preserving conditional rules and existing legacy children without inferring native HTML from ARIA roles."
     }
   ],
   "manualFactories": [

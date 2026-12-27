@@ -1,8 +1,20 @@
 import { createModule, defineModule, ModuleBase } from '@proto.ui/module-base';
 import type { ModuleFactoryArgs, ModuleDeps } from '@proto.ui/module-base';
 import { assertTwTokenV0, type MountPhase, type ProtoPhase } from '@proto.ui/core';
-import { lowerRootStyleTokens, positiveDataVariant, runAllSteps } from '@proto.ui/core/internal';
-import type { WhenExpr, RuleIR, RulePort } from '@proto.ui/module-rule';
+import {
+  createRootStyleEffect,
+  readRootStyleEntries,
+  lowerRootStyleTokens,
+  positiveDataVariant,
+  runAllSteps,
+} from '@proto.ui/core/internal';
+import {
+  evaluateWhenExpr,
+  type WhenExpr,
+  type RuleIR,
+  type RulePort,
+  type RuleEvalCtx,
+} from '@proto.ui/module-rule';
 import type { ExposeStateWebPort, ExposeStateWebBinding } from '@proto.ui/module-expose-state-web';
 import type { FeedbackPort } from '@proto.ui/module-feedback';
 import type { RuleExposeStateWebFacade, RuleExposeStateWebModule } from './types';
@@ -167,8 +179,10 @@ class RuleExposeStateWebImpl extends ModuleBase {
     this.feedbackPort = deps.requirePort<FeedbackPort>('feedback');
 
     this.rulePort.registerExtension({
-      transformRules: (rules) =>
-        rules.filter((r) => !this.optimizedIds.has(r.id)).map((r) => this.projectAuthoredRule(r)),
+      transformRules: (rules, ctx) =>
+        rules
+          .filter((r) => !this.optimizedIds.has(r.id))
+          .map((r) => this.projectAuthoredRule(r, ctx)),
     });
   }
 
@@ -250,9 +264,13 @@ class RuleExposeStateWebImpl extends ModuleBase {
     return canonicalizeLoweredVariants(variants).join(':');
   }
 
-  private projectAuthoredRule(rule: RuleIR<any>): RuleIR<any> {
+  private projectAuthoredRule(rule: RuleIR<any>, ctx: RuleEvalCtx<any>): RuleIR<any> {
     const prefix = this.authoringProjectionPrefix(rule);
     if (!prefix || !rule.styleProjection) return rule;
+    // Keep the callback evaluator's active contribution as authored tokens.
+    // Selector candidates only cover inactive positive facts; replacing live
+    // tokens would bypass declaration-order semantic merging with other rules.
+    const active = evaluateWhenExpr(rule.when, ctx);
     for (const op of rule.intent.ops)
       if (op.kind === 'feedback.style.use')
         for (const handle of op.handles)
@@ -262,14 +280,20 @@ class RuleExposeStateWebImpl extends ModuleBase {
     // selector matches, only the full callback predicate can publish the token.
     return {
       ...rule,
-      when: { type: 'any', exprs: [rule.when, { type: 'not', expr: rule.styleProjection }] },
+      when: active
+        ? rule.when
+        : { type: 'any', exprs: [rule.when, { type: 'not', expr: rule.styleProjection }] },
       intent: {
         kind: 'ops',
         ops: rule.intent.ops.map((op) =>
           op.kind === 'feedback.style.use'
             ? {
                 ...op,
-                handles: op.handles.map((handle) => lowerRootStyleTokens(handle.tokens, prefix)),
+                handles: op.handles.map((handle) =>
+                  active
+                    ? createRootStyleEffect(readRootStyleEntries(handle, 'rule'))
+                    : lowerRootStyleTokens(handle.tokens, prefix)
+                ),
               }
             : op
         ),

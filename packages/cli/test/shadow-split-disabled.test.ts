@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ParserOptions } from 'prettier';
 import { parsers } from 'prettier/plugins/postcss';
 import { definePrototype, tw } from '@proto.ui/core';
@@ -14,6 +14,7 @@ import {
   renderProtoStyleTokenCss,
 } from '../src/services/proto-style-css';
 import { toggle as bootstrapToggle } from '../../prototypes/duostrap/src/toggle';
+import { ShadcnTextareaRoot } from '../../prototypes/shadcn/src/textarea';
 import {
   drawerRoot as bootstrapDrawerRoot,
   drawerTrigger as bootstrapDrawerTrigger,
@@ -33,28 +34,42 @@ afterEach(async () => {
 });
 
 // C-HOST-SURFACE-PROJECTION-0001 G; D-WEB-COMPONENT-SHADOW-PROFILE-0001 J/L.
-// Disabled is attribute-lowered by the public Web Rule policy. A native
-// disabled: token created directly through the internal lowering seam does
-// not establish an admitted public Root authoring path.
+// Both live 0.4 paint and attribute-lowered Rules must reach the split surface.
 describe('public split disabled token boundary', () => {
-  it('collects official Textarea disabled rules only in the attribute form', async () => {
+  it('delivers official Textarea disabled paint to the same split editor', async () => {
     const usage = (await collectProtoShadowStyleTokenUsage(
       'packages/prototypes/shadcn/src/textarea'
     )) as { tokens: string[]; rootTokens: string[]; templateTokens: string[] };
-    // The helper parameter carries the real disabled State, so the collector
-    // must cover the attribute variant emitted by the public Web optimizer.
     expect(usage.rootTokens).toContain('opacity-50');
     expect(usage.rootTokens).toContain('cursor-not-allowed');
-    expect(usage.rootTokens).toContain('data-[disabled]:opacity-50');
-    expect(usage.rootTokens).toContain('data-[disabled]:cursor-not-allowed');
     expect(usage.rootTokens).not.toContain('disabled:opacity-50');
-    const css = renderProtoShadowSplitStyleArtifact(usage.tokens, usage).cssText;
-    expect(css).toContain(
-      ':host([data-pui-split-root-style~="opacity-50"]) > [data-pui-split-surface][data-pui-style~="opacity-50"]'
-    );
-    expect(css).toContain(
-      ':host([data-pui-split-root-style~="data-[disabled]:opacity-50"][data-disabled])'
-    );
+    const artifact = renderProtoShadowSplitStyleArtifact(usage.tokens, usage);
+    const disabledPaint = ['opacity-50', 'cursor-not-allowed'];
+    for (const token of disabledPaint)
+      expect(artifact.cssText).toContain(
+        `:host([data-pui-split-root-style~="${token}"]) > [data-pui-split-surface][data-pui-style~="${token}"]`
+      );
+    const Textarea = AdaptToWebComponent(ShadcnTextareaRoot, {
+      registerAs: name(),
+      shadow: { mode: 'open', presentation: 'split', styleArtifact: artifact },
+    });
+    const host = new Textarea();
+    document.body.append(host);
+    await flush();
+    const editor = host.shadowRoot!.querySelector('textarea')!;
+    for (const disabled of [false, true, false]) {
+      setElementProps(host, { disabled });
+      host.update();
+      await flush();
+      expect(host.shadowRoot!.querySelector('textarea')).toBe(editor);
+      expect(editor.disabled).toBe(disabled);
+      for (const token of disabledPaint) {
+        expect(host.getAttribute('data-pui-split-root-style')!.split(' ').includes(token)).toBe(
+          disabled
+        );
+        expect(editor.getAttribute('data-pui-style')!.split(' ').includes(token)).toBe(disabled);
+      }
+    }
   });
 
   it('rejects an authored native disabled variant before applying Root styles', () => {
@@ -161,6 +176,11 @@ describe('public split disabled token boundary', () => {
 });
 
 describe('helper-carried Rule stylesheet equivalence', () => {
+  let drawerTokens: string[];
+  beforeAll(async () => {
+    drawerTokens = await collectProtoStyleTokens('packages/prototypes/duostrap/src/drawer');
+  }, 30_000);
+
   it('provides distinct active background and shadow rules for the actual Toggle recipe', async () => {
     const tokens = (await collectProtoStyleTokens(
       'packages/prototypes/duostrap/src/toggle'
@@ -310,9 +330,6 @@ describe('helper-carried Rule stylesheet equivalence', () => {
   });
 
   it('provides distinct pressed background and shadow rules for helper-carried button lowering', async () => {
-    const tokens = (await collectProtoStyleTokens(
-      'packages/prototypes/duostrap/src/drawer'
-    )) as string[];
     const Root = AdaptToWebComponent(bootstrapDrawerRoot, { registerAs: name() });
     const Trigger = AdaptToWebComponent(bootstrapDrawerTrigger, { registerAs: name() });
     const root = new Root();
@@ -321,17 +338,30 @@ describe('helper-carried Rule stylesheet equivalence', () => {
     document.body.append(root);
     await flush();
 
-    const runtimeTokens = host.getAttribute('data-pui-style')!.split(' ');
-    const shadowToken = runtimeTokens.find((token) => token.startsWith('data-[pressed]:shadow-'));
-    const backgroundToken = runtimeTokens.find((token) => token.startsWith('data-[pressed]:bg-'));
-    const restShadowToken = runtimeTokens.find((token) => token.startsWith('shadow-'));
-    expect(shadowToken).toBeDefined();
-    expect(backgroundToken).toBeDefined();
-    expect(restShadowToken).toBeDefined();
-    expect(tokens).toContain(shadowToken);
-    expect(tokens).toContain(backgroundToken);
+    const paint = (prefix: string) => {
+      const selected = host
+        .getAttribute('data-pui-style')!
+        .split(' ')
+        .filter((t) => t.startsWith(prefix));
+      expect(selected).toHaveLength(1);
+      expect(drawerTokens).toContain(selected[0]);
+      return selected[0]!;
+    };
+    const pointer = async (type: 'pointerdown' | 'pointerup') => {
+      host.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, pointerId: 1, isPrimary: true, button: 0 })
+      );
+      await flush();
+    };
+    expect(host.hasAttribute('data-pressed')).toBe(false);
+    const restShadowToken = paint('shadow-');
+    const restBackgroundToken = paint('bg-');
+    await pointer('pointerdown');
+    expect(host.hasAttribute('data-pressed')).toBe(true);
+    const shadowToken = paint('shadow-');
+    const backgroundToken = paint('bg-');
 
-    const css = renderProtoStyleTokenCss(tokens);
+    const css = renderProtoStyleTokenCss(drawerTokens);
     const parser = parsers.css;
     type SelectorNode = {
       type: string;
@@ -428,28 +458,24 @@ describe('helper-carried Rule stylesheet equivalence', () => {
       ).toBeGreaterThan(0);
       return matching.at(-1)!;
     };
-    const shadow = forToken(shadowToken!, '--pui-shadow', true);
-    const background = forToken(backgroundToken!, 'background-color', true);
-    const resting = forToken(restShadowToken!, '--pui-shadow', false);
+    const shadow = forToken(shadowToken, '--pui-shadow', true);
+    const background = forToken(backgroundToken, 'background-color', true);
+    const resting = forToken(restShadowToken, '--pui-shadow', false);
+    const restBackground = forToken(restBackgroundToken, 'background-color', false);
     expect(shadow.style.getPropertyValue('--pui-shadow')).not.toBe(
       resting.style.getPropertyValue('--pui-shadow')
     );
-    // The actual host must match both independent declarations only while
-    // pressed. Native cascade and paint remain the eight Bootstrap journeys.
-    expect(host.hasAttribute('data-pressed')).toBe(false);
-    expect(matches(shadow.selector, host)).toBe(false);
-    expect(matches(background.selector, host)).toBe(false);
-
-    host.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    await flush();
-    expect(host.hasAttribute('data-pressed')).toBe(true);
+    expect(background.style.backgroundColor).not.toBe(restBackground.style.backgroundColor);
     expect(matches(shadow.selector, host)).toBe(true);
     expect(matches(background.selector, host)).toBe(true);
+    expect(matches(resting.selector, host)).toBe(false);
+    expect(matches(restBackground.selector, host)).toBe(false);
 
-    host.dispatchEvent(new Event('pointerup', { bubbles: true }));
-    await flush();
+    await pointer('pointerup');
     expect(host.hasAttribute('data-pressed')).toBe(false);
     expect(matches(shadow.selector, host)).toBe(false);
     expect(matches(background.selector, host)).toBe(false);
+    expect(matches(resting.selector, host)).toBe(true);
+    expect(matches(restBackground.selector, host)).toBe(true);
   });
 });

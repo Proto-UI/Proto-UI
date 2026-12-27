@@ -289,6 +289,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
                 return;
             });
         }
+        const readConnection = () => this.#epoch;
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let pressed_2: boolean = pressed;
@@ -340,12 +341,13 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
                 if (roots.length > 0) {
                     pendingEffect = [roots[0]!, nextOpen, reason];
                 }
+                const sourceView = readConnection();
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
                 if (!Object.is(lastSource, lastSource = lastSource_2))
                     $invalidate();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    pendingEffect![0]().requestOpen(pendingEffect![1], pendingEffect![2]);
+                    sourceView === readConnection() && pendingEffect![0]().requestOpen(pendingEffect![1], pendingEffect![2]);
                 });
             });
         }

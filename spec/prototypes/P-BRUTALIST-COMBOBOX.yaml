@@ -27,6 +27,8 @@ sources:
   - path: packages/prototypes/brutalist/src/combobox/chips.proto.ts
   - path: packages/prototypes/brutalist/src/combobox/chip.proto.ts
   - path: packages/prototypes/brutalist/src/combobox/chip-remove.proto.ts
+  - path: packages/prototypes/brutalist/src/combobox/label.proto.ts
+  - path: packages/prototypes/brutalist/src/combobox/separator.proto.ts
 openQuestions:
   - id: P-BRUTALIST-COMBOBOX-Q-ADMISSION
     question:

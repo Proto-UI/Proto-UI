@@ -125,6 +125,7 @@ class Panel extends HTMLElement {
         const $geometry = new ViewGeometry();
         const $overlay = new OverlaySurface();
         const $presence = new StructuralPresence();
+        const readConnection = () => this.#epoch;
         function dismiss(reason: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -132,8 +133,9 @@ class Panel extends HTMLElement {
             return dispatchAction($owner, () => {
                 const operand = $part_fam_0.partsOf("root")[0]!;
                 const operand_2 = reason;
+                const sourceView = readConnection();
                 return sendSignals($owner, () => {
-                    operand().close(operand_2);
+                    sourceView === readConnection() && operand().close(operand_2);
                 });
             });
         }

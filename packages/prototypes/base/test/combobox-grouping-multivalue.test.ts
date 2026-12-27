@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype, type RenderFn } from '@proto.ui/core';
 import { createSearchFamily } from '../src/search-primitives/family';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
@@ -229,7 +229,8 @@ describe('Base Combobox accessible grouping (P-BASE-COMBOBOX-GROUPING)', () => {
           name: `test-cb-hook-${name}`,
           rootSurface: prototype.rootSurface!,
           setup() {
-            return hook().render;
+            const handle = hook() as { render?: RenderFn } | void;
+            return handle?.render;
           },
         })
       );

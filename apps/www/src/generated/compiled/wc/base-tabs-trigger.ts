@@ -283,6 +283,7 @@ class BaseTabsTrigger extends HTMLElement {
                 return;
             });
         }
+        const readConnection = () => this.#epoch;
         function notifyValidation(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
                 let pendingEffect: [
@@ -292,8 +293,9 @@ class BaseTabsTrigger extends HTMLElement {
                 if (roots.length > 0) {
                     pendingEffect = [roots[0]!];
                 }
+                const sourceView = readConnection();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    pendingEffect![0]().validateSelection();
+                    sourceView === readConnection() && pendingEffect![0]().validateSelection();
                 });
             });
         }
@@ -318,10 +320,11 @@ class BaseTabsTrigger extends HTMLElement {
                 }
                 pendingEffect = [];
                 pendingEffect_2 = [roots[0]!, value_2];
+                const sourceView = readConnection();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("click", { detail: null, bubbles: true, cancelable: true }));
                 }, pendingEffect_2 === undefined ? undefined : () => {
-                    pendingEffect_2![0]().requestValue(pendingEffect_2![1]);
+                    sourceView === readConnection() && pendingEffect_2![0]().requestValue(pendingEffect_2![1]);
                 });
             });
         }
@@ -351,10 +354,11 @@ class BaseTabsTrigger extends HTMLElement {
                 if (nextContext.activationMode === "automatic" && next !== nextContext.value) {
                     pendingEffect_2 = [roots[0]!, next];
                 }
+                const sourceView = readConnection();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    pendingEffect![0]().setActiveValue(pendingEffect![1]);
+                    sourceView === readConnection() && pendingEffect![0]().setActiveValue(pendingEffect![1]);
                 }, pendingEffect_2 === undefined ? undefined : () => {
-                    pendingEffect_2![0]().requestValue(pendingEffect_2![1]);
+                    sourceView === readConnection() && pendingEffect_2![0]().requestValue(pendingEffect_2![1]);
                 });
             });
         }

@@ -222,6 +222,7 @@ describe('Tree, virtual list, calendar, data table, and resizable state', () => 
     let latestCtx: any = null;
     const probeProto = {
       name: 'wave5-data-table-ctx-probe',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def: any) {
         def.context.subscribe(DATA_TABLE_CONTEXT, (_run: any, next: any) => {
           latestCtx = next;

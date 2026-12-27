@@ -318,6 +318,7 @@ export interface CapabilityMetaByKind {
     regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };
   };
   material: { material?: MaterialSlot };
+  'style-rule': { target: string };
   'material-rule': { candidate: MaterialCandidate };
 }
 
@@ -458,6 +459,7 @@ export interface HtmlView extends WithSource {
   kind: 'element';
   tag: (typeof HTML_TAGS)[number];
   children: readonly ViewNode[];
+  decoration?: string;
   style?: string;
   disabled?: string;
   tabIndex?: string;

@@ -9,7 +9,12 @@ import {
   type RunHandle,
 } from '@proto.ui/core';
 import { createAnatomyFamily } from '@proto.ui/core/authoring';
-import { SEARCH_SPEC, type SearchContext, type SearchChipContext } from './authoring';
+import {
+  SEARCH_GROUP_SCOPE_SPEC,
+  SEARCH_SPEC,
+  type SearchContext,
+  type SearchChipContext,
+} from './authoring';
 import { declareTextControl } from '@proto.ui/module-text-control';
 import { setupSearchChip, setupSearchChipRemove, setupSearchChips } from './chips-setup';
 import { setupSearchContent } from './content-setup';
@@ -140,12 +145,17 @@ let sequence = 0;
 
 type SearchIdentity = {
   family: AnatomyFamily;
+  groupScopeFamily: AnatomyFamily;
   context: import('@proto.ui/core/authoring').ContextKey<SearchContext>;
   chipContext?: import('@proto.ui/core/authoring').ContextKey<SearchChipContext>;
 };
 
 type SearchParts<M extends SearchFamilyMode> = Omit<
   SearchFamilyProtocol<M>,
+  | 'label'
+  | 'labelHook'
+  | 'separator'
+  | 'separatorHook'
   | 'trigger'
   | 'triggerHook'
   | 'empty'
@@ -173,21 +183,9 @@ export function createSearchFamily<M extends SearchFamilyMode>(
 ): SearchFamilyProtocol<M> | SearchParts<M> {
   const family = identity?.family ?? createAnatomyFamily(`base-${slug}`, SEARCH_SPEC);
   /** Naming and local-item scopes: Group owns local Labels and immediate Items; Root is an isolation barrier. */
-  const groupScopeFamily = createAnatomyFamily(`base-${slug}-group-scope`, {
-    roles: {
-      root: {},
-      label: {},
-      item: {},
-    },
-    cardinality: {
-      root: { min: 1, max: 1 },
-      label: { min: 0, max: 1 },
-    },
-    relations: [
-      { kind: 'contains', parent: 'root', child: 'label' },
-      { kind: 'contains', parent: 'root', child: 'item' },
-    ],
-  });
+  const groupScopeFamily =
+    identity?.groupScopeFamily ??
+    createAnatomyFamily(`base-${slug}-group-scope`, SEARCH_GROUP_SCOPE_SPEC);
   const context = identity
     ? (identity.context as unknown as SearchFamilyEnv['context'])
     : createContextKey<SearchContext>(`base-${slug}`);
@@ -269,10 +267,6 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     setupSearchItem(def, env);
   const setupGroup = (def: DefHandle<T.SearchGroupProps, T.SearchGroupExposes>) =>
     setupSearchGroup(def, env);
-  const setupLabel = (def: DefHandle<T.SearchLabelProps, T.SearchLabelExposes>) =>
-    setupSearchLabel(def, env);
-  const setupSeparator = (def: DefHandle<T.SearchSeparatorProps, T.SearchSeparatorExposes>) =>
-    setupSearchSeparator(def, env);
   const setupChip = (def: DefHandle<T.ComboboxChipProps, T.ComboboxChipExposes>) =>
     setupSearchChip(def, env);
   const rootHook = defineAsHook<ModeRootProps<M>, ModeRootExposes<M>, ModeRootContract<M>>({
@@ -311,16 +305,6 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     T.SearchGroupExposes,
     T.SearchGroupAsHookContract
   >({ name: `as-${slug}-group`, setup: setupGroup });
-  const labelHook = defineAsHook<
-    T.SearchLabelProps,
-    T.SearchLabelExposes,
-    T.SearchLabelAsHookContract
-  >({ name: `as-${slug}-label`, setup: setupLabel });
-  const separatorHook = defineAsHook<
-    T.SearchSeparatorProps,
-    T.SearchSeparatorExposes,
-    T.SearchSeparatorAsHookContract
-  >({ name: `as-${slug}-separator`, setup: setupSeparator });
   const chipHook = defineAsHook<
     T.ComboboxChipProps,
     T.ComboboxChipExposes,
@@ -336,8 +320,6 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     contentHook,
     itemHook,
     groupHook,
-    labelHook,
-    separatorHook,
     chipHook,
     root: definePrototype<ModeRootProps<M>, ModeRootExposes<M>>({
       rootSurface: { 'resolution': { 'kind': 'host' }, 'layout': { 'kind': 'neutral' } },
@@ -436,6 +418,80 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       name: `base-${slug}-group`,
       setup: setupGroup,
     }),
+    chip: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-chip`,
+      setup: setupChip,
+    }),
+  };
+  if (identity) return parts;
+
+  const setupLabel = (def: DefHandle<T.SearchLabelProps, T.SearchLabelExposes>) =>
+    setupSearchLabel(def, env);
+  const setupSeparator = (def: DefHandle<T.SearchSeparatorProps, T.SearchSeparatorExposes>) =>
+    setupSearchSeparator(def, env);
+  const setupChips = (def: DefHandle<T.ComboboxChipsProps, T.ComboboxChipsExposes>) =>
+    setupSearchChips(def, env);
+  const setupChipRemove = (
+    def: DefHandle<T.ComboboxChipRemoveProps, T.ComboboxChipRemoveExposes>
+  ) => setupSearchChipRemove(def, env);
+  const setupEmpty = (def: DefHandle<T.SearchEmptyProps, T.SearchEmptyExposes>) =>
+    setupSearchEmpty(def, env);
+  const setupTrigger = (def: DefHandle<T.SearchTriggerProps, T.SearchTriggerExposes>) =>
+    setupSearchTrigger(def, env);
+
+  const labelHook = defineAsHook<
+    T.SearchLabelProps,
+    T.SearchLabelExposes,
+    T.SearchLabelAsHookContract
+  >({ name: `as-${slug}-label`, setup: setupLabel });
+  const separatorHook = defineAsHook<
+    T.SearchSeparatorProps,
+    T.SearchSeparatorExposes,
+    T.SearchSeparatorAsHookContract
+  >({ name: `as-${slug}-separator`, setup: setupSeparator });
+  const emptyHook = defineAsHook<
+    T.SearchEmptyProps,
+    T.SearchEmptyExposes,
+    T.SearchEmptyAsHookContract
+  >({ name: `as-${slug}-empty`, setup: setupEmpty });
+  const triggerHook = defineAsHook<
+    T.SearchTriggerProps,
+    T.SearchTriggerExposes,
+    T.SearchTriggerAsHookContract
+  >({ name: `as-${slug}-trigger`, setup: setupTrigger });
+  const chipsHook = defineAsHook<
+    T.ComboboxChipsProps,
+    T.ComboboxChipsExposes,
+    T.ComboboxChipsAsHookContract
+  >({ name: `as-${slug}-chips`, setup: setupChips });
+  const chipRemoveHook = defineAsHook<
+    T.ComboboxChipRemoveProps,
+    T.ComboboxChipRemoveExposes,
+    T.ComboboxChipRemoveAsHookContract
+  >({ name: `as-${slug}-chip-remove`, setup: setupChipRemove });
+
+  return {
+    ...parts,
+    labelHook,
+    separatorHook,
+    emptyHook,
+    triggerHook,
+    chipsHook,
+    chipRemoveHook,
     label: definePrototype({
       rootSurface: {
         'resolution': { 'kind': 'host' },
@@ -472,64 +528,6 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       name: `base-${slug}-separator`,
       setup: setupSeparator,
     }),
-    chip: definePrototype({
-      rootSurface: {
-        'resolution': { 'kind': 'host' },
-        'layout': {
-          'kind': 'explicit',
-          'targets': {
-            'react': 'block',
-            'vue3': 'block',
-            'vue2': 'block',
-            'web-components': 'block',
-            'gpui': 'box',
-            'flutter': 'box',
-          },
-        },
-      },
-      name: `base-${slug}-chip`,
-      setup: setupChip,
-    }),
-  };
-  if (identity) return parts;
-
-  const setupChips = (def: DefHandle<T.ComboboxChipsProps, T.ComboboxChipsExposes>) =>
-    setupSearchChips(def, env);
-  const setupChipRemove = (
-    def: DefHandle<T.ComboboxChipRemoveProps, T.ComboboxChipRemoveExposes>
-  ) => setupSearchChipRemove(def, env);
-  const setupEmpty = (def: DefHandle<T.SearchEmptyProps, T.SearchEmptyExposes>) =>
-    setupSearchEmpty(def, env);
-  const setupTrigger = (def: DefHandle<T.SearchTriggerProps, T.SearchTriggerExposes>) =>
-    setupSearchTrigger(def, env);
-
-  const emptyHook = defineAsHook<
-    T.SearchEmptyProps,
-    T.SearchEmptyExposes,
-    T.SearchEmptyAsHookContract
-  >({ name: `as-${slug}-empty`, setup: setupEmpty });
-  const triggerHook = defineAsHook<
-    T.SearchTriggerProps,
-    T.SearchTriggerExposes,
-    T.SearchTriggerAsHookContract
-  >({ name: `as-${slug}-trigger`, setup: setupTrigger });
-  const chipsHook = defineAsHook<
-    T.ComboboxChipsProps,
-    T.ComboboxChipsExposes,
-    T.ComboboxChipsAsHookContract
-  >({ name: `as-${slug}-chips`, setup: setupChips });
-  const chipRemoveHook = defineAsHook<
-    T.ComboboxChipRemoveProps,
-    T.ComboboxChipRemoveExposes,
-    T.ComboboxChipRemoveAsHookContract
-  >({ name: `as-${slug}-chip-remove`, setup: setupChipRemove });
-
-  return {
-    ...parts,
-    emptyHook,
-    triggerHook,
-    chipsHook,
-    chipRemoveHook,
     empty: definePrototype({
       rootSurface: {
         'resolution': { 'kind': 'host' },

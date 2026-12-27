@@ -202,6 +202,39 @@ const ARCHETYPES = {
       },
     });
   `,
+  ComboboxInput: `
+    import { asAccessible, definePrototype, type AccessibleAutocompleteValue } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'fr1-combobox-input',
+      setup(def) {
+        const props = def.props.define({
+          expanded: { type: 'boolean', default: false },
+          autocomplete: { type: 'enum', options: ['none', 'inline', 'list', 'both'], default: 'list' },
+        });
+        const mode = def.derive<AccessibleAutocompleteValue>('mode', (read) => read.get(props.autocomplete));
+        const a11y = asAccessible();
+        a11y.role('combobox');
+        a11y.state('expanded', props.expanded);
+        a11y.state('autocomplete', mode);
+        return (r) => ['Search'];
+      },
+    });
+  `,
+  MultiSelectListbox: `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'fr1-multiselect-listbox',
+      setup(def) {
+        const props = def.props.define({
+          multiSelectable: { type: 'boolean', default: false },
+        });
+        const a11y = asAccessible();
+        a11y.role('listbox');
+        a11y.state('multiSelectable', props.multiSelectable);
+        return (r) => ['Options'];
+      },
+    });
+  `,
 };
 
 test('FR-1 positive: all 6 archetypes emit and typecheck cleanly across React, Vue 3, Vue 2, and Web Components', async () => {
@@ -277,8 +310,19 @@ test('FR-1 positive: all 6 archetypes emit and typecheck cleanly across React, V
     '<div role="cell" aria-rowindex="2" aria-rowspan="1" data-pui-root-layout="block">Cell</div>'
   );
 
-  // Verify observable numeric withdrawal on the explicit WC host, regardless
-  // of whether its projection uses an owned-attribute helper or a direct write.
+  const Combobox = loadReactComponent(emitReact(irs.ComboboxInput), 'ComboboxInput');
+  assert.equal(
+    renderToStaticMarkup(createElement(Combobox, { expanded: true, autocomplete: 'both' })),
+    '<div role="combobox" aria-expanded="true" aria-autocomplete="both" data-pui-root-layout="block">Search</div>'
+  );
+
+  const Listbox = loadReactComponent(emitReact(irs.MultiSelectListbox), 'MultiSelectListbox');
+  assert.equal(
+    renderToStaticMarkup(createElement(Listbox, { multiSelectable: true })),
+    '<div role="listbox" aria-multiselectable="true" data-pui-root-layout="block">Options</div>'
+  );
+
+  // Check the live Root Surface projection rather than the host's attribute-write helper.
   const window = new Window();
   const names = [
     'window',
@@ -298,6 +342,33 @@ test('FR-1 positive: all 6 archetypes emit and typecheck cleanly across React, V
       value: name === 'window' ? window : window[name],
     });
   try {
+    const ComboboxElement = loadGenerated(emitWebComponents(irs.ComboboxInput)).ComboboxInput;
+    window.customElements.define('accessible-combobox-surface', ComboboxElement);
+    const combobox = window.document.createElement('accessible-combobox-surface');
+    window.document.body.append(combobox);
+    assert.equal(combobox.getAttribute('aria-autocomplete'), 'list');
+    combobox.setProps({ expanded: true, autocomplete: 'both' });
+    await Promise.resolve();
+    assert.equal(combobox.getAttribute('aria-autocomplete'), 'both');
+    assert.equal(combobox.getAttribute('aria-expanded'), 'true');
+    assert.equal(combobox.getAttribute('role'), 'combobox');
+    assert.equal(combobox.textContent, 'Search');
+    assert.equal(combobox.children.length, 0, 'text children share the single Root Surface');
+
+    const ListboxElement = loadGenerated(
+      emitWebComponents(irs.MultiSelectListbox)
+    ).MultiSelectListbox;
+    window.customElements.define('accessible-listbox-surface', ListboxElement);
+    const listbox = window.document.createElement('accessible-listbox-surface');
+    window.document.body.append(listbox);
+    assert.equal(listbox.getAttribute('aria-multiselectable'), 'false');
+    listbox.setProps({ multiSelectable: true });
+    await Promise.resolve();
+    assert.equal(listbox.getAttribute('aria-multiselectable'), 'true');
+    assert.equal(listbox.getAttribute('role'), 'listbox');
+    assert.equal(listbox.textContent, 'Options');
+    assert.equal(listbox.children.length, 0, 'text children share the single Root Surface');
+
     const Component = loadGenerated(emitWebComponents(irs.DataTableRoot)).DataTableRoot;
     window.customElements.define('numeric-table-surface', Component);
     const element = window.document.createElement('numeric-table-surface');
@@ -385,6 +456,32 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   const gpuiPopupRust = emitGpui(gpuiPopupIr);
   assert.match(gpuiPopupRust, /p::accessible_has_popup\(/);
   assert.match(gpuiPopupRust, /g::accesskit::HasPopup::Menu/);
+
+  const gpuiAutocompleteIr = produce(
+    `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'gpui-autocomplete-multi',
+      setup(def) {
+        const props = def.props.define({
+          autocomplete: { type: 'enum', options: ['none', 'inline', 'list', 'both'], default: 'list' },
+          multiSelectable: { type: 'boolean', default: false },
+        });
+        const a11y = asAccessible();
+        a11y.state('autocomplete', props.autocomplete);
+        a11y.state('multiSelectable', props.multiSelectable);
+        return (r) => null;
+      },
+    });
+  `,
+    'GpuiAutocompleteMulti'
+  );
+  const gpuiAutocompleteRust = emitGpui(gpuiAutocompleteIr);
+  assert.match(gpuiAutocompleteRust, /p::accessible_auto_complete\(/);
+  assert.match(gpuiAutocompleteRust, /g::accesskit::AutoComplete::Inline/);
+  assert.match(gpuiAutocompleteRust, /g::accesskit::AutoComplete::List/);
+  assert.match(gpuiAutocompleteRust, /g::accesskit::AutoComplete::Both/);
+  assert.match(gpuiAutocompleteRust, /p::accessible_multi_selectable\(/);
 
   const gpuiCheckboxFlagsIr = produce(
     `
@@ -523,6 +620,44 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   assert.match(hasPopupDart, /expanded:/);
   assert.doesNotMatch(hasPopupDart, /hasPopup/);
 
+  // Flutter warns on autocomplete and multiSelectable (no Semantics property) while keeping native states.
+  const flutterAutoMultiIr = produce(
+    `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      rootSurface: {resolution:{kind:'host'}, layout:{kind:'explicit', targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, name: 'flutter-auto-multi',
+      setup(def) {
+        const props = def.props.define({
+          expanded: { type: 'boolean', default: false },
+          mode: { type: 'enum', options: ['none', 'inline', 'list', 'both'], default: 'list' },
+          multiple: { type: 'boolean', default: false },
+        });
+        const a11y = asAccessible();
+        a11y.state('expanded', props.expanded);
+        a11y.state('autocomplete', props.mode);
+        a11y.state('multiSelectable', props.multiple);
+        return (r) => null;
+      },
+    });
+  `,
+    'FlutterAutoMulti'
+  );
+  const autoMultiWarnings = [];
+  const autoMultiDart = emitFlutter(flutterAutoMultiIr, {
+    onWarning: (warning) => autoMultiWarnings.push(warning),
+  });
+  assert.deepEqual(
+    autoMultiWarnings.map(({ code, category }) => [code, category]),
+    [
+      ['host-unexpressed', 'host-limit'],
+      ['host-unexpressed', 'host-limit'],
+    ]
+  );
+  assert.match(autoMultiWarnings[0].message, /without its accessible autocomplete\./);
+  assert.match(autoMultiWarnings[1].message, /without its accessible multiSelectable\./);
+  assert.match(autoMultiDart, /expanded:/);
+  assert.doesNotMatch(autoMultiDart, /autocomplete|multiSelectable/);
+
   // Flutter fails closed cleanly on unsupported web-only states.
   for (const [label, irSource] of [
     ['modal', ARCHETYPES.DialogContent],
@@ -582,6 +717,21 @@ test('FR-1 negative: producer and IR validation reject unknown keys, invalid dom
       'invalid hasPopup token foo',
       `const p = def.state.define<'foo'>('p', { initialize: () => 'foo' });
        asAccessible().state('hasPopup', p as any);`,
+    ],
+    [
+      'invalid autocomplete token all',
+      `const ac = def.state.define<'all'>('ac', { initialize: () => 'all' });
+       asAccessible().state('autocomplete', ac as any);`,
+    ],
+    [
+      'unconstrained string for autocomplete',
+      `const ac = def.state.define<string>('ac', { initialize: () => 'list' });
+       asAccessible().state('autocomplete', ac as any);`,
+    ],
+    [
+      'string handle for multiSelectable',
+      `const ms = def.state.define<string>('ms', { initialize: () => 'true' });
+       asAccessible().state('multiSelectable', ms as any);`,
     ],
     [
       'boolean handle for rowCount',

@@ -457,6 +457,29 @@
       "reason": "shadcn-autocomplete-item: retain asAutocompleteItem, setupSearchItemPaint as the existing behavior/paint owners. Root paint, semantics or geometry require explicit flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
     },
     {
+      "file": "packages/prototypes/shadcn/src/autocomplete/label.proto.ts",
+      "name": "shadcn-autocomplete-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "shadcn-autocomplete-label: preserve the standalone 0.4 hook, style selection and style rules on the reviewed explicit Root Surface. Caller slot content is TemplateChildren, with no obsolete div wrapper.",
+      "oldTag": "div"
+    },
+    {
       "file": "packages/prototypes/shadcn/src/autocomplete/root.proto.ts",
       "name": "shadcn-autocomplete-root",
       "rootSurface": {
@@ -477,6 +500,28 @@
       },
       "template": "preserve-children",
       "reason": "shadcn-autocomplete-root: retain asAutocompleteRoot, setupShadcnStyleScope as the existing behavior/paint owners. Root paint, semantics or geometry require explicit flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/autocomplete/separator.proto.ts",
+      "name": "shadcn-autocomplete-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "shadcn-autocomplete-separator: preserve the standalone 0.4 hook, style selection and style rules on the reviewed explicit Root Surface. The contentless separator has empty TemplateChildren."
     },
     {
       "file": "packages/prototypes/shadcn/src/autocomplete/textarea.proto.ts",
@@ -523,28 +568,6 @@
       "template": "preserve-children",
       "reason": "shadcn-autocomplete-trigger: retain asAutocompleteTrigger, setupShadcnStyleSelection04 as the existing behavior/paint owners. Root paint, semantics or geometry require explicit inline-flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Manual source review removes only the empty authoring wrapper and preserves the complete child list, glyphs and conditional renderer logic.",
       "manualMigration": "Remove the reviewed attribute-free authoring div wrapper; preserve all renderer locals, branches, slots and SVG child ownership. Manifest replay uses preserve-children after this source edit."
-    },
-    {
-      "file": "packages/prototypes/shadcn/src/calendar/calendar.proto.ts",
-      "name": "shadcn-calendar-caption",
-      "rootSurface": {
-        "resolution": {
-          "kind": "host"
-        },
-        "layout": {
-          "kind": "explicit",
-          "targets": {
-            "react": "flex",
-            "vue3": "flex",
-            "vue2": "flex",
-            "web-components": "flex",
-            "gpui": "row",
-            "flutter": "row"
-          }
-        }
-      },
-      "template": "preserve-children",
-      "reason": "shadcn-calendar-caption: retain asCalendarCaption, setupShadcnStyleSelection as the existing behavior/paint owners. Root paint, semantics or geometry require explicit flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
     },
     {
       "file": "packages/prototypes/shadcn/src/calendar/calendar.proto.ts",
@@ -723,7 +746,30 @@
       "reason": "shadcn-calendar-weekday: retain asCalendarWeekday, setupShadcnStyleSelection as the existing behavior/paint owners. Root paint, semantics or geometry require explicit flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
     },
     {
-      "file": "packages/prototypes/shadcn/src/calendar/calendar.proto.ts",
+      "file": "packages/prototypes/shadcn/src/calendar/caption.proto.ts",
+      "name": "shadcn-calendar-caption",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "flex",
+            "vue3": "flex",
+            "vue2": "flex",
+            "web-components": "flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "shadcn-calendar-caption: preserve the standalone 0.4 hook, style selection and style rules on the reviewed explicit Root Surface. Caller slot content is TemplateChildren, with no obsolete div wrapper.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/calendar/weekdays.proto.ts",
       "name": "shadcn-calendar-weekdays",
       "rootSurface": {
         "resolution": {
@@ -741,8 +787,9 @@
           }
         }
       },
-      "template": "preserve-children",
-      "reason": "shadcn-calendar-weekdays: retain asCalendarWeekdays as the existing behavior/paint owners. Root paint, semantics or geometry require explicit grid layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
+      "template": "unwrap-authoring-root",
+      "reason": "shadcn-calendar-weekdays: preserve the standalone 0.4 hook, style selection and style rules on the reviewed explicit Root Surface. Caller slot content is TemplateChildren, with no obsolete div wrapper.",
+      "oldTag": "div"
     },
     {
       "file": "packages/prototypes/shadcn/src/card/content.proto.ts",
@@ -1288,6 +1335,29 @@
       "reason": "shadcn-combobox-item: retain asComboboxItem, setupSearchItemPaint as the existing behavior/paint owners. Root paint, semantics or geometry require explicit flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
     },
     {
+      "file": "packages/prototypes/shadcn/src/combobox/label.proto.ts",
+      "name": "shadcn-combobox-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "shadcn-combobox-label: preserve the standalone 0.4 hook, style selection and style rules on the reviewed explicit Root Surface. Caller slot content is TemplateChildren, with no obsolete div wrapper.",
+      "oldTag": "div"
+    },
+    {
       "file": "packages/prototypes/shadcn/src/combobox/root.proto.ts",
       "name": "shadcn-combobox-root",
       "rootSurface": {
@@ -1308,6 +1378,28 @@
       },
       "template": "preserve-children",
       "reason": "shadcn-combobox-root: retain asComboboxRoot, setupShadcnStyleScope as the existing behavior/paint owners. Root paint, semantics or geometry require explicit flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/combobox/separator.proto.ts",
+      "name": "shadcn-combobox-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "shadcn-combobox-separator: preserve the standalone 0.4 hook, style selection and style rules on the reviewed explicit Root Surface. The contentless separator has empty TemplateChildren."
     },
     {
       "file": "packages/prototypes/shadcn/src/combobox/trigger.proto.ts",
@@ -1490,6 +1582,29 @@
       "reason": "shadcn-command-item: retain asCommandItem, setupCommandPartPaint as the existing behavior/paint owners. Root paint, semantics or geometry require explicit flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
     },
     {
+      "file": "packages/prototypes/shadcn/src/command/label.proto.ts",
+      "name": "shadcn-command-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "shadcn-command-label: preserve the standalone 0.4 hook, style selection and style rules on the reviewed explicit Root Surface. Caller slot content is TemplateChildren, with no obsolete div wrapper.",
+      "oldTag": "div"
+    },
+    {
       "file": "packages/prototypes/shadcn/src/command/root.proto.ts",
       "name": "shadcn-command-root",
       "rootSurface": {
@@ -1510,6 +1625,28 @@
       },
       "template": "preserve-children",
       "reason": "shadcn-command-root: retain asCommandRoot, setupCommandPartPaint as the existing behavior/paint owners. Root paint, semantics or geometry require explicit flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/command/separator.proto.ts",
+      "name": "shadcn-command-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "shadcn-command-separator: preserve the standalone 0.4 hook, style selection and style rules on the reviewed explicit Root Surface. The contentless separator has empty TemplateChildren."
     },
     {
       "file": "packages/prototypes/shadcn/src/context-menu/content.proto.ts",
@@ -5456,8 +5593,9 @@
           }
         }
       },
-      "template": "preserve-children",
-      "reason": "shadcn-tooltip-group: retain asTooltipGroup, setupShadcnStyleScope as the existing behavior/paint owners. Root paint, semantics or geometry require explicit inline-flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
+      "template": "unwrap-authoring-root",
+      "reason": "shadcn-tooltip-group: retain asTooltipGroup, setupShadcnStyleScope04 as the existing behavior/paint owners. Root paint, semantics or geometry require explicit inline-flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve caller slot TemplateChildren without the obsolete authoring div wrapper.",
+      "oldTag": "div"
     },
     {
       "file": "packages/prototypes/shadcn/src/tooltip/root.proto.ts",
@@ -5470,8 +5608,9 @@
           "kind": "neutral"
         }
       },
-      "template": "preserve-children",
-      "reason": "shadcn-tooltip-root: retain asTooltipRoot, setupShadcnStyleScope as the existing behavior/paint owners. Context/state-only carrier has no paint, role, focus, interaction or authored geometry; keep it embodied and boxless. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
+      "template": "unwrap-authoring-root",
+      "reason": "shadcn-tooltip-root: retain asTooltipRoot, setupShadcnStyleScope04 as the existing behavior/paint owners. Context/state-only carrier has no paint, role, focus, interaction or authored geometry; keep it embodied and boxless. Preserve caller slot TemplateChildren without the obsolete authoring div wrapper.",
+      "oldTag": "div"
     },
     {
       "file": "packages/prototypes/shadcn/src/tooltip/trigger.proto.ts",
@@ -5492,8 +5631,9 @@
           }
         }
       },
-      "template": "preserve-children",
-      "reason": "shadcn-tooltip-trigger: retain asTooltipTrigger, setupOverlayStyle as the existing behavior/paint owners. Root paint, semantics or geometry require explicit inline-flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
+      "template": "unwrap-authoring-root",
+      "reason": "shadcn-tooltip-trigger: retain asTooltipTrigger, setupOverlayStyle as the existing behavior/paint owners. Root paint, semantics or geometry require explicit inline-flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve caller slot TemplateChildren without the obsolete authoring div wrapper.",
+      "oldTag": "div"
     },
     {
       "file": "packages/prototypes/shadcn/src/transition/transition.proto.ts",
@@ -5606,7 +5746,7 @@
       "reason": "shadcn-tree-toggle: retain asTreeToggle, setupShadcnStyleSelection as the existing behavior/paint owners. Root paint, semantics or geometry require explicit inline-flex layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
     },
     {
-      "file": "packages/prototypes/shadcn/src/virtual-list/virtual-list.proto.ts",
+      "file": "packages/prototypes/shadcn/src/virtual-list/content.proto.ts",
       "name": "shadcn-virtual-list-content",
       "rootSurface": {
         "resolution": {
@@ -5624,8 +5764,9 @@
           }
         }
       },
-      "template": "preserve-children",
-      "reason": "shadcn-virtual-list-content: retain asVirtualListContent, setupShadcnStyleSelection as the existing behavior/paint owners. Root paint, semantics or geometry require explicit block layout; host resolution preserves the default WC owner; an explicitly selected governed split target profile refines the carrier without a second capability owner. Preserve the existing legacy/helper/slot/empty TemplateChildren unchanged."
+      "template": "unwrap-authoring-root",
+      "reason": "shadcn-virtual-list-content: preserve the standalone 0.4 hook, style selection and style rules on the reviewed explicit Root Surface. Caller slot content is TemplateChildren, with no obsolete div wrapper.",
+      "oldTag": "div"
     },
     {
       "file": "packages/prototypes/shadcn/src/virtual-list/virtual-list.proto.ts",
@@ -5933,60 +6074,6 @@
       },
       "template": "preserve-children",
       "reason": "The inherited search group semantics plus overflow and foreground paint need an explicit block carrier; preserve the logical scope and inherited child renderer.",
-      "manualMigration": "Metadata-only migration of a dynamic-name factory outside the shared executor .proto.ts corpus; verify every actual public export in the family Root Surface runtime suite."
-    },
-    {
-      "file": "packages/prototypes/shadcn/src/search-extensions.ts",
-      "declaration": "label",
-      "nameExpression": "`shadcn-${slug}-label`",
-      "instances": ["shadcn-autocomplete-label", "shadcn-combobox-label", "shadcn-command-label"],
-      "rootSurface": {
-        "resolution": {
-          "kind": "host"
-        },
-        "layout": {
-          "kind": "explicit",
-          "targets": {
-            "react": "block",
-            "vue3": "block",
-            "vue2": "block",
-            "web-components": "block",
-            "gpui": "box",
-            "flutter": "box"
-          }
-        }
-      },
-      "template": "preserve-children",
-      "reason": "The inherited search naming part and profile typography/insets need a block carrier; preserve all inherited label content and naming relationships.",
-      "manualMigration": "Metadata-only migration of a dynamic-name factory outside the shared executor .proto.ts corpus; verify every actual public export in the family Root Surface runtime suite."
-    },
-    {
-      "file": "packages/prototypes/shadcn/src/search-extensions.ts",
-      "declaration": "separator",
-      "nameExpression": "`shadcn-${slug}-separator`",
-      "instances": [
-        "shadcn-autocomplete-separator",
-        "shadcn-combobox-separator",
-        "shadcn-command-separator"
-      ],
-      "rootSurface": {
-        "resolution": {
-          "kind": "host"
-        },
-        "layout": {
-          "kind": "explicit",
-          "targets": {
-            "react": "block",
-            "vue3": "block",
-            "vue2": "block",
-            "web-components": "block",
-            "gpui": "box",
-            "flutter": "box"
-          }
-        }
-      },
-      "template": "preserve-children",
-      "reason": "The inherited search separator and authored h-px border paint need a block carrier; preserve the inherited contentless output.",
       "manualMigration": "Metadata-only migration of a dynamic-name factory outside the shared executor .proto.ts corpus; verify every actual public export in the family Root Surface runtime suite."
     }
   ],

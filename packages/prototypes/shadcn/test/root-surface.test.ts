@@ -11,6 +11,11 @@ import textareaRoot from '../src/textarea';
 import { imageRoot } from '../src/image';
 import { textRoot } from '../src/text';
 import { transition } from '../src/transition';
+import { autocompleteLabel, autocompleteSeparator } from '../src/autocomplete';
+import { comboboxLabel, comboboxSeparator } from '../src/combobox';
+import { commandLabel, commandSeparator } from '../src/command';
+import { calendarCaption, calendarWeekdays } from '../src/calendar';
+import { virtualListContent } from '../src/virtual-list';
 
 // Inspect real exported prototypes, including multi-declaration files, rather than a
 // source spelling or a checked-in count. Hooks/functions are not standalone nodes.
@@ -49,6 +54,25 @@ describe('Shadcn explicit Root Surface contracts', () => {
         target === 'web-components' && prototype.rootSurface!.resolution.kind === 'host'
       );
     }
+  });
+
+  it.each([
+    ['autocomplete/label', autocompleteLabel],
+    ['autocomplete/separator', autocompleteSeparator],
+    ['combobox/label', comboboxLabel],
+    ['combobox/separator', comboboxSeparator],
+    ['command/label', commandLabel],
+    ['command/separator', commandSeparator],
+    ['calendar/caption', calendarCaption],
+    ['calendar/weekdays', calendarWeekdays],
+    ['virtual-list/content', virtualListContent],
+  ] as const)('%s exports its standalone reviewed Root Surface', (part, prototype) => {
+    const file = `packages/prototypes/shadcn/src/${part}.proto.ts`;
+    const entry = manifest.entries.find((candidate) => candidate.file === file);
+    expect(entry, file).toBeDefined();
+    expect(prototype.name).toBe(entry!.name);
+    expect(prototype.rootSurface).toEqual(entry!.rootSurface);
+    expect(modules[`../src/${part}.proto.ts`].default).toBe(prototype);
   });
 
   it.each(manifest.manualFactories)(

@@ -102,7 +102,7 @@ import {
   createReactOwnerModules,
   type FocusIntentState,
 } from './runtime/modules';
-import { renderTemplateToReact, type ReactRuntime as ReactRenderRuntime } from './template';
+import { renderAdapterTemplate, type ReactRuntime as ReactRenderRuntime } from './template';
 
 export { __REACT_PROTO_INSTANCE } from './platform/instance-tree';
 
@@ -220,7 +220,11 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
     proto: TProto,
     opt: ReactAdapterOptions<ProtoAdapterProps<TProto>> = {}
   ): ProtoReactComponent<TProto> {
-    const { getProps: _getProps, rootTag: _rootTag, ...childOptions } = opt;
+    const { rootTag: _rootTag, ...inherited } = opt;
+    const childOptions: ReactAdapterOptions<PropsBaseType> = {
+      ...inherited,
+      getProps: (props) => props.childProps,
+    };
     const overlayLayerScheduler = resolveOverlayLayerScheduler(
       opt.overlayLayer,
       createZIndexOverlayLayerScheduler,
@@ -778,7 +782,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
             // Validate before publication. Cache only the blueprint and physical
             // stage: fresh VNodes must still project this render's caller children.
             validateRootSurfaceTemplate(rootSurface, children, hasNativeControl);
-            renderTemplateToReact({ createElement: () => null }, children, {
+            renderAdapterTemplate({ createElement: () => null }, children, {
               authoredChild,
               decoration,
               nativeControl: hasNativeControl,
@@ -1319,7 +1323,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       });
 
       validateRootSurfaceTemplate(rootSurface, renderCommit.children, hasNativeControl);
-      const rendered = renderTemplateToReact(runtime, renderCommit.children, {
+      const rendered = renderAdapterTemplate(runtime, renderCommit.children, {
         authoredChild,
         slot: props.children,
         decoration: renderCommit.decoration,

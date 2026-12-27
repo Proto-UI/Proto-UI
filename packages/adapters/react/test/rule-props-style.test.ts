@@ -1,29 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { tw, type DefHandle, type Prototype } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 
 import { createMountedReactAdapter } from './utils/fake-react';
 
 describe('adapter-react: rule props -> style', () => {
   it('applies rule style on prop change and removes it on deactivate', () => {
-    const proto: Prototype<{ active?: boolean }> = {
+    const proto = definePrototype({
       rootSurface: {
         resolution: { kind: 'host' },
         layout: { kind: 'explicit', targets: { react: 'block' } },
       },
       name: 'react-rule-props-style',
-      setup(def: DefHandle<{ active?: boolean }>) {
-        def.props.define({
+      setup(def) {
+        const { active } = def.props.define({
           active: { type: 'boolean', default: false },
         });
 
         def.rule({
-          when: (w) => w.prop('active').eq(true),
-          intent: (i) => i.feedback.style.use(tw('opacity-50')),
+          when: (read) => read.get(active),
+          style: tw('opacity-50'),
         });
 
-        return (r: any) => [r.el('div', {}, ['ok'])];
+        return (r) => r.el('div', {}, ['ok']);
       },
-    } as any;
+    });
 
     const mounted = createMountedReactAdapter(proto, { active: false });
 
