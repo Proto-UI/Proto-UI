@@ -2,7 +2,7 @@
 // Source: packages/prototypes/duostrap/src/collapsible/trigger.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
@@ -61,7 +61,7 @@ type Data7 = {
 function readData7($v: unknown, $o: string): Data7 {
     return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
 }
-type Data6 = () => Base_collapsibleParts["root"];
+type Data6 = Lease<Base_collapsibleParts["root"]>;
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data7): boolean {
     return !disabled_3 && focused_2 && event.key === " " && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
 }
