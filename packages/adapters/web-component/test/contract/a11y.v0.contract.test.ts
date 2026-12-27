@@ -511,6 +511,7 @@ describe('contract: adapter-web-component / same-domain part relationships', () 
       const surface = createHostSurfaceProjection<HTMLElement>(host, initial);
       const modules = createWebComponentModules({
         el: host,
+        rootSurface: initial,
         surfaceProjection: surface,
         instanceToken: token,
         router: { rootTarget: host, globalTarget: window },

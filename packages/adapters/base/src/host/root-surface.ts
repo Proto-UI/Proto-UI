@@ -52,8 +52,11 @@ export function resolveRuntimeRootSurface(
   proto: Pick<Prototype, 'rootSurface'>,
   target: RuntimeDomTarget,
   options: { rootTag?: string; nativeTag?: string } = {}
-): RuntimeRootSurface | undefined {
-  if (proto.rootSurface === undefined) return undefined;
+): RuntimeRootSurface {
+  if (proto.rootSurface === undefined)
+    throw new TypeError(
+      `[RootSurface] ${target}: standalone Prototype requires explicit rootSurface.`
+    );
   const contract = normalizeRootSurfaceContract(proto.rootSurface);
   const { resolution, layout, contentModel } = contract;
   const customElementIsSurface = target === 'web-components' && resolution.kind === 'host';
@@ -104,11 +107,10 @@ export function resolveRuntimeRootSurface(
 /** Explicit template output can neither supply a control sentinel nor populate a
  * replaced native-control carrier. Validate before committing renderer nodes. */
 export function validateRootSurfaceTemplate(
-  surface: RuntimeRootSurface | undefined,
+  surface: RuntimeRootSurface,
   children: TemplateChildren,
   nativeControl = false
 ): void {
-  if (!surface) return;
   if (
     (nativeControl || ['input', 'img', 'textarea'].includes(surface.tag)) &&
     children !== null &&

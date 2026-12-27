@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createOwnedTwTokenApplier } from '../src/feedback-style';
-import { installDefaultHostDisplay } from '../src/host-display';
+import { installHostVisibilityRules } from '../src/host-display';
 import { createWebEffectsPort } from '../src/runtime/effects-port';
 
 const cleanups: Array<() => void> = [];
@@ -184,66 +184,23 @@ describe('WC owned style avoids equal live DOM writes', () => {
   });
 });
 
-describe('WC fallback display uses live class ownership', () => {
-  it('leaves a retained fallback class untouched on repeated synchronization', () => {
+describe('WC visibility infrastructure does not infer Root display', () => {
+  it('never mutates consumer classes during repeated document rule installation', () => {
     const host = document.createElement('div');
     host.className = 'consumer';
     document.body.append(host);
-    const display = installDefaultHostDisplay(host);
     const mutations = observeAttributes(host);
-
-    display.sync();
-    display.sync();
-
+    installHostVisibilityRules(host.ownerDocument);
+    installHostVisibilityRules(host.ownerDocument);
     expect(mutations()).toEqual([]);
-    expect([...host.classList]).toEqual(['consumer', 'pui-host-root']);
-  });
-
-  it('keeps presentation ownership while removing only a newly introduced fallback class', () => {
-    const host = document.createElement('div');
-    host.className = 'consumer';
-    document.body.append(host);
-    const display = installDefaultHostDisplay(host, { displayOwner: 'presentation' });
-    const mutations = observeAttributes(host);
-
-    display.sync();
-    expect(mutations()).toEqual([]);
-    host.classList.add('pui-host-root');
-    mutations();
-    display.sync();
-    expect(mutations()).toEqual(['class']);
-    expect(host.className).toBe('consumer');
-    display.sync();
-    expect(mutations()).toEqual([]);
-  });
-
-  it('repairs external class removal and responds to explicit display changes', () => {
-    const host = document.createElement('div');
-    host.className = 'consumer';
-    document.body.append(host);
-    const display = installDefaultHostDisplay(host);
-    host.classList.remove('pui-host-root');
-    display.sync();
-    expect(host.classList.contains('pui-host-root')).toBe(true);
-    host.classList.add('inline-flex');
-    display.sync();
-    expect(host.classList.contains('pui-host-root')).toBe(false);
-    host.classList.remove('inline-flex');
-    display.sync();
-    expect([...host.classList]).toEqual(['consumer', 'pui-host-root']);
-    display.disconnect();
-    const mutations = observeAttributes(host);
-    display.disconnect();
-    expect(mutations()).toEqual([]);
-    expect(host.className).toBe('consumer');
+    expect([...host.classList]).toEqual(['consumer']);
   });
 
   it('preserves every effects flush and hook while equal paint causes no style or class mutation', () => {
     const host = document.createElement('div');
     host.className = 'consumer';
     document.body.append(host);
-    const display = installDefaultHostDisplay(host);
-    const onChange = vi.fn(display.sync);
+    const onChange = vi.fn();
     const effects = createWebEffectsPort(createOwnedTwTokenApplier(host, { onChange }));
     effects.queueStyle({ kind: 'tw', tokens: ['bg-primary'] });
     effects.requestFlush();
@@ -255,13 +212,13 @@ describe('WC fallback display uses live class ownership', () => {
     expect(onChange).toHaveBeenCalledTimes(3);
     effects.queueStyle({ kind: 'tw', tokens: ['inline-flex'] });
     effects.requestFlush();
-    expect(mutations()).toEqual(['data-pui-style', 'class']);
+    expect(mutations()).toEqual(['data-pui-style']);
     expect(host.className).toBe('consumer');
     effects.queueStyle({ kind: 'tw', tokens: ['bg-primary'] });
     effects.requestFlush();
-    expect(mutations()).toEqual(['data-pui-style', 'class']);
+    expect(mutations()).toEqual(['data-pui-style']);
     expect(host.getAttribute('data-pui-style')).toBe('bg-primary');
-    expect([...host.classList]).toEqual(['consumer', 'pui-host-root']);
+    expect([...host.classList]).toEqual(['consumer']);
     expect(onChange).toHaveBeenCalledTimes(5);
   });
 });

@@ -176,7 +176,7 @@ type Vue2InternalState<Props extends PropsBaseType> = {
     };
     authoredChild?: (prototype: Prototype) => unknown;
     nativeControl?: boolean;
-    rootSurface?: RuntimeRootSurface;
+    rootSurface: RuntimeRootSurface;
     onLifecycleCheckpoint?: (cp: RuntimeCheckpoint) => void;
     onLifecycleEvent?: (event: RuntimeLifecycleEvent) => void;
     exposeStateWebMode?: ExposeStateWebMode;

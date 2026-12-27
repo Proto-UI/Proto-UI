@@ -474,7 +474,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
   shadow: boolean;
   host: HTMLElement;
   root: Element | ShadowRoot;
-  rootSurface?: RuntimeRootSurface;
+  rootSurface: RuntimeRootSurface;
   shadowViewTarget?: ShadowInnerSurface;
   schedule: (task: () => void) => void;
   rawPropsSource: RawPropsSource<Props>;
@@ -798,7 +798,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
     }
 
     const nativeTarget = textControlTarget ?? imageViewTarget ?? filePickerTarget;
-    if (nativeTarget && args.rootSurface) {
+    if (nativeTarget) {
       // The explicit native carrier consumes no caller children. It can live in
       // light DOM or inside a retained Shadow/split shell; never relocate it just
       // to clear stale caller content from the custom-element boundary.
@@ -809,47 +809,6 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
     if (nativeTarget && root === nativeTarget) {
       return;
     } else if (nativeTarget) {
-      const isNativeControlLeaf = (node: unknown): boolean => {
-        if (!node || typeof node !== 'object' || !('type' in node)) return false;
-        const candidate = node as {
-          type?: unknown;
-          children?: unknown;
-          style?: unknown;
-          disabled?: unknown;
-          tabIndex?: unknown;
-        };
-        if (
-          !candidate.type ||
-          typeof candidate.type !== 'object' ||
-          (candidate.type as { kind?: unknown }).kind !== 'native-control'
-        ) {
-          return false;
-        }
-        if (
-          candidate.children != null ||
-          candidate.style != null ||
-          candidate.disabled !== undefined ||
-          candidate.tabIndex !== undefined
-        ) {
-          throw new Error(
-            '[WC Adapter] nativeControl node must not have children, style, disabled, or tabIndex.'
-          );
-        }
-        return true;
-      };
-      const isNativeControlRoot = Array.isArray(children)
-        ? children.length === 1 && isNativeControlLeaf(children[0])
-        : isNativeControlLeaf(children);
-      const hasChildren =
-        !isNativeControlRoot && (Array.isArray(children) ? children.length > 0 : children != null);
-      if (hasChildren) {
-        const role = textControlTarget
-          ? 'text-control'
-          : imageViewTarget
-            ? 'image-view'
-            : 'file-picker';
-        throw new Error(`[WC Adapter] ${role} prototypes must return empty Template children.`);
-      }
       if (textControlTarget && shadowViewTarget) {
         if (!shadowViewTarget.hasOnlyRenderedNode(nativeTarget))
           shadowViewTarget.replaceRenderedChildren([nativeTarget]);
@@ -881,7 +840,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
         throw error;
       }
       decorations?.recordCommit(staged);
-    } else if (isSlotOnly(children) && (!args.rootSurface || root === host)) {
+    } else if (isSlotOnly(children) && root === host) {
       // Host-owned slot content is already in its resolved carrier. Avoid
       // reconnecting caller controls during the parent's initial mount: a
       // failing child owns its own failure, not the parent's view transaction.

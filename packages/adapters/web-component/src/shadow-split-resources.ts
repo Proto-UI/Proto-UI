@@ -26,12 +26,13 @@ export type ShadowSplitResourceFactories = Readonly<{
     source?: ShadowColorSchemeSource
   ): ShadowColorSchemeEnvironmentOwner;
   createArtifact(shell: ShadowOwnerShell, artifact: unknown): ShadowStyleArtifactOwner;
-  createSurface(shell: ShadowOwnerShell): ShadowInnerSurface;
+  createSurface(shell: ShadowOwnerShell, tag: string): ShadowInnerSurface;
 }>;
 
 export type ShadowSplitResourceOptions = Readonly<{
   host: HTMLElement;
   shell: ShadowOwnerShell;
+  surfaceTag: string;
   artifact: unknown;
   colorSchemeSource?: ShadowColorSchemeSource;
   baseGetMeta: ShadowSplitMetaGetter;
@@ -55,6 +56,7 @@ export function createShadowSplitResources({
   host,
   shell,
   artifact: artifactInput,
+  surfaceTag,
   colorSchemeSource,
   baseGetMeta,
   factories,
@@ -75,7 +77,7 @@ export function createShadowSplitResources({
   try {
     environment = resolvedFactories.createEnvironment(host, colorSchemeSource);
     artifact = resolvedFactories.createArtifact(shell, artifactInput);
-    surface = resolvedFactories.createSurface(shell);
+    surface = resolvedFactories.createSurface(shell, surfaceTag);
   } catch (error) {
     try {
       runAllSteps([

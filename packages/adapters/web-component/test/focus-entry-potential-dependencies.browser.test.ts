@@ -84,6 +84,7 @@ describe('WC entry stylesheet graph restoration in native Chrome', () => {
           document.body.append(target);
           const modules = api.createModules({
             el: target,
+            rootSurface: target,
             surfaceProjection: api.createSurface(target),
             instanceToken: {} as never,
             router: { rootTarget: target, globalTarget: window },

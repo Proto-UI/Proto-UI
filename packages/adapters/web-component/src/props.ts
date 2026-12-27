@@ -101,9 +101,11 @@ export function bindElementSurfaceProjection(
   };
 }
 
-/** Resolve an already bound carrier without inspecting its template children. */
+/** Resolve a registered member through its binding, including temporary absence.
+ * An ordinary explicitly selected DOM member is already its own carrier. */
 export function getElementSurfaceTarget(el: HTMLElement): HTMLElement | null {
-  return surfaceBindingMap.get(el)?.projection.getSurfaceTarget() ?? null;
+  const binding = surfaceBindingMap.get(el);
+  return binding ? binding.projection.getSurfaceTarget() : el;
 }
 
 export function getElementProps(el: HTMLElement) {

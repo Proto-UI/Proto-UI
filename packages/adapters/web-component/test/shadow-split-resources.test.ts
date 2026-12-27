@@ -55,6 +55,7 @@ describe('Shadow split resource coordinator', () => {
     const source = trackedSource();
     const baseGetMeta = vi.fn((key: string) => `base:${key}`);
     const resources = createShadowSplitResources({
+      surfaceTag: 'div',
       host,
       shell,
       artifact: ARTIFACT,
@@ -75,6 +76,7 @@ describe('Shadow split resource coordinator', () => {
     expect(resources.getMeta('colorScheme')).toBe('dark');
 
     const sameResources = createShadowSplitResources({
+      surfaceTag: 'div',
       host,
       shell,
       artifact: { ...ARTIFACT, cssText: 'ignored while generation is active' },
@@ -93,6 +95,7 @@ describe('Shadow split resource coordinator', () => {
 
     expect(() =>
       createShadowSplitResources({
+        surfaceTag: 'div',
         host,
         shell,
         artifact: { ...ARTIFACT, version: 2 },
@@ -115,6 +118,7 @@ describe('Shadow split resource coordinator', () => {
 
     expect(() =>
       createShadowSplitResources({
+        surfaceTag: 'div',
         host,
         shell,
         artifact: ARTIFACT,
@@ -138,6 +142,7 @@ describe('Shadow split resource coordinator', () => {
 
     expect(() =>
       createShadowSplitResources({
+        surfaceTag: 'div',
         host,
         shell,
         artifact: ARTIFACT,
@@ -157,6 +162,7 @@ describe('Shadow split resource coordinator', () => {
     const order: string[] = [];
     const firstFactories = recordingFactories(order);
     const first = createShadowSplitResources({
+      surfaceTag: 'div',
       host,
       shell,
       artifact: ARTIFACT,
@@ -177,6 +183,7 @@ describe('Shadow split resource coordinator', () => {
     ]);
 
     const second = createShadowSplitResources({
+      surfaceTag: 'div',
       host,
       shell,
       artifact: ARTIFACT,
@@ -207,6 +214,7 @@ describe('Shadow split resource coordinator', () => {
       },
     };
     const resources = createShadowSplitResources({
+      surfaceTag: 'div',
       host,
       shell,
       artifact: ARTIFACT,
@@ -227,6 +235,7 @@ describe('Shadow split resource coordinator', () => {
 
     expect(() =>
       createShadowSplitResources({
+        surfaceTag: 'div',
         host: first.host,
         shell: second.shell,
         artifact: ARTIFACT,

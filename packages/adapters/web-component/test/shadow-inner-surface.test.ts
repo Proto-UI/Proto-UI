@@ -12,7 +12,7 @@ function createShell() {
 
 describe('adapter-web-component Shadow inner surface', () => {
   it('retains an equivalent slot-only view until detach, without retaining changed content', () => {
-    const surface = createShadowInnerSurface(createShell());
+    const surface = createShadowInnerSurface(createShell(), 'div');
     const first = document.createElement('slot');
     surface.replaceRenderedChildren([first]);
     surface.replaceRenderedChildren([document.createElement('slot')]);
@@ -30,7 +30,7 @@ describe('adapter-web-component Shadow inner surface', () => {
   });
   it('retains one stable surface while replacing view-epoch children', () => {
     const shell = createShell();
-    const surface = createShadowInnerSurface(shell);
+    const surface = createShadowInnerSurface(shell, 'div');
     const element = surface.element;
     const first = document.createElement('span');
     const second = document.createElement('button');
@@ -51,8 +51,8 @@ describe('adapter-web-component Shadow inner surface', () => {
   it('deduplicates by ShadowRoot and coexists with owner-lived stylesheet resources', () => {
     const shell = createShell();
     const stylesheet = createShadowStylesheetOwner(shell, 'div { box-sizing: border-box; }');
-    const surface = createShadowInnerSurface(shell);
-    const sameSurface = createShadowInnerSurface(shell);
+    const surface = createShadowInnerSurface(shell, 'div');
+    const sameSurface = createShadowInnerSurface(shell, 'div');
 
     expect(sameSurface).toBe(surface);
     expect(Array.from(shell.root.childNodes)).toEqual([stylesheet.element, surface.element]);
@@ -66,7 +66,7 @@ describe('adapter-web-component Shadow inner surface', () => {
 
   it('removes the surface and its view contents at terminal disposal', () => {
     const shell = createShell();
-    const surface = createShadowInnerSurface(shell);
+    const surface = createShadowInnerSurface(shell, 'div');
     const child = document.createElement('span');
     surface.replaceRenderedChildren([child]);
 
@@ -78,7 +78,7 @@ describe('adapter-web-component Shadow inner surface', () => {
     expect(child.parentNode).toBeNull();
     expect(() => surface.clearRenderedChildren()).toThrow(/shadow-inner:disposed/);
 
-    const nextSurface = createShadowInnerSurface(shell);
+    const nextSurface = createShadowInnerSurface(shell, 'div');
     expect(nextSurface).not.toBe(surface);
     expect(nextSurface.element).not.toBe(surface.element);
     expect(nextSurface.element.parentNode).toBe(shell.root);
@@ -88,7 +88,7 @@ describe('adapter-web-component Shadow inner surface', () => {
 describe('slot continuity beside adapter-owned optical nodes', () => {
   it('retains the exact rendered slot and optical siblings only within their view epoch', () => {
     const shell = createShell();
-    const surface = createShadowInnerSurface(shell);
+    const surface = createShadowInnerSurface(shell, 'div');
     const visual = createOwnedVisualSurface(shell.root.host as HTMLElement, surface.element);
     const slot = document.createElement('slot');
     const canvas = document.createElement('canvas');
@@ -117,7 +117,7 @@ describe('slot continuity beside adapter-owned optical nodes', () => {
     'does not admit a %s sibling into the retained slot-only view',
     (kind) => {
       const shell = createShell();
-      const surface = createShadowInnerSurface(shell);
+      const surface = createShadowInnerSurface(shell, 'div');
       const visual = createOwnedVisualSurface(shell.root.host as HTMLElement, surface.element);
       const slot = document.createElement('slot');
       const canvas = document.createElement('canvas');
@@ -142,7 +142,7 @@ describe('slot continuity beside adapter-owned optical nodes', () => {
 
   it('does not adopt an equivalent client replacement as the rendered slot identity', () => {
     const shell = createShell();
-    const surface = createShadowInnerSurface(shell);
+    const surface = createShadowInnerSurface(shell, 'div');
     const visual = createOwnedVisualSurface(shell.root.host as HTMLElement, surface.element);
     const slot = document.createElement('slot');
     surface.replaceRenderedChildren([slot]);
@@ -162,7 +162,7 @@ describe('slot continuity beside adapter-owned optical nodes', () => {
 
   it('does not retain a named slot when the authored slot changes', () => {
     const shell = createShell();
-    const surface = createShadowInnerSurface(shell);
+    const surface = createShadowInnerSurface(shell, 'div');
     const visual = createOwnedVisualSurface(shell.root.host as HTMLElement, surface.element);
     const slot = document.createElement('slot');
     slot.name = 'before';

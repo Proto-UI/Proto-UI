@@ -26,6 +26,10 @@ describe('Shadow split surface native boundaries', () => {
         const p = (window as any).Closeout;
         const C = p.adapt(
           p.define({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+            },
             name: 'closeout-split-transform',
             setup(def: any) {
               const leaf = def.feedback.style.declareDecoration();
@@ -103,6 +107,10 @@ describe('Shadow split surface native boundaries', () => {
         const p = (window as any).Closeout;
         const C = p.adapt(
           p.define({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+            },
             name: 'closeout-split-filter',
             setup(def: any) {
               const leaf = def.feedback.style.declareDecoration();
@@ -213,6 +221,10 @@ describe('Shadow split surface native boundaries', () => {
             });
             p.adapt(
               p.define({
+                rootSurface: {
+                  resolution: { kind: 'host' },
+                  layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+                },
                 name: 'closeout-split-focused-upgrade',
                 setup(def: any) {
                   const leaf = def.feedback.style.declareDecoration();
@@ -367,6 +379,10 @@ describe('Shadow split surface native boundaries', () => {
             });
             p.adapt(
               p.define({
+                rootSurface: {
+                  resolution: { kind: 'host' },
+                  layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+                },
                 name: 'closeout-split-selected-upgrade',
                 setup(def: any) {
                   const leaf = def.feedback.style.declareDecoration();
@@ -556,6 +572,10 @@ describe('Shadow split surface native boundaries', () => {
             });
             const C = p.adapt(
               p.define({
+                rootSurface: {
+                  resolution: { kind: 'host' },
+                  layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+                },
                 name: 'closeout-split-select-upgrade',
                 setup(def) {
                   const leaf = def.feedback.style.declareDecoration();
@@ -731,6 +751,10 @@ describe('Shadow split surface native boundaries', () => {
         );
         adapt(
           define({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+            },
             name: 'closeout-split-caller-retry',
             setup(def) {
               const target = def.feedback.style.declareDecoration();
@@ -861,6 +885,10 @@ describe('Shadow split surface native boundaries', () => {
             });
             p.adapt(
               p.define({
+                rootSurface: {
+                  resolution: { kind: 'host' },
+                  layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+                },
                 name: 'closeout-split-files-upgrade',
                 setup(def) {
                   const leaf = def.feedback.style.declareDecoration();
@@ -941,6 +969,10 @@ describe('Shadow split surface native boundaries', () => {
           const p = (window as any).Closeout;
           const C = p.adapt(
             p.define({
+              rootSurface: {
+                resolution: { kind: 'host' },
+                layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+              },
               name: 'closeout-owned-split-exit',
               setup(def: any) {
                 const leaf = def.feedback.style.declareDecoration();
@@ -1015,6 +1047,10 @@ describe('Shadow split surface native boundaries', () => {
           const p = (window as any).Closeout;
           const C = p.adapt(
             p.define({
+              rootSurface: {
+                resolution: { kind: 'host' },
+                layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+              },
               name: 'closeout-split-surface-paint',
               setup(def: any) {
                 const active = def.state.bool('active', false);
@@ -1035,7 +1071,7 @@ describe('Shadow split surface native boundaries', () => {
           document.body.append(host);
           const surface = host.shadowRoot.querySelector('[part="surface"]') as HTMLElement;
           const initial = surface.getAttribute('data-pui-style');
-          host.click();
+          surface.click();
           await Promise.resolve();
           const rule = surface.getAttribute('data-pui-style');
           function update() {
@@ -1074,6 +1110,10 @@ describe('Shadow split surface native boundaries', () => {
           const p = (window as any).Closeout;
           const C = p.adapt(
             p.define({
+              rootSurface: {
+                resolution: { kind: 'host' },
+                layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+              },
               name: 'closeout-split-owned-enter',
               setup(def: any) {
                 def.feedback.style.use(p.tw('animate-in fade-in-0 duration-150'));
@@ -1177,6 +1217,10 @@ describe('Shadow split surface native boundaries', () => {
             let setups = 0;
             const C = p.adapt(
               p.define({
+                rootSurface: {
+                  resolution: { kind: 'host' },
+                  layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+                },
                 name: 'closeout-selector-owned-opacity',
                 setup(def) {
                   setups++;
@@ -1440,6 +1484,10 @@ describe('Shadow split surface native boundaries', () => {
         async (artifact) => {
           const p = (window as any).Closeout;
           const Prototype = p.define({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+            },
             name: 'closeout-owned-split-opacity',
             setup(def: any) {
               const visible = def.state.bool('visible', false);
@@ -1465,7 +1513,7 @@ describe('Shadow split surface native boundaries', () => {
           // Hold the real transition's zero phase for the synchronous update.
           surface.style.transitionDelay = '1s';
           const initialOpacity = getComputedStyle(surface).opacity;
-          host.click();
+          surface.click();
           await Promise.resolve();
           const duringOpacity = getComputedStyle(surface).opacity;
           const transition = surface
@@ -1548,6 +1596,10 @@ describe('Shadow split surface native boundaries', () => {
             let setups = 0;
             const Component = p.adapt(
               p.define({
+                rootSurface: {
+                  resolution: { kind: 'host' },
+                  layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+                },
                 name: 'closeout-owned-split-opacity-withdrawal',
                 setup(def) {
                   setups++;
@@ -1606,7 +1658,7 @@ describe('Shadow split surface native boundaries', () => {
             const acquired = !!controller && !!resources && !!decoration;
             // Apply the Rule on a live surface, then settle its native entry transition.
             const beforeRuleOpacity = getComputedStyle(surface).opacity;
-            host.click();
+            surface.click();
             await Promise.resolve();
             const ruleTokens = surface.getAttribute('data-pui-style');
             const findOpacityTransition = () =>
@@ -1620,7 +1672,7 @@ describe('Shadow split surface native boundaries', () => {
             const initialOpacity = getComputedStyle(surface).opacity;
             // Native CSS delay holds the withdrawal's actual zero phase.
             surface.style.transitionDelay = '1s';
-            host.click();
+            surface.click();
             await Promise.resolve();
             const duringOpacity = getComputedStyle(surface).opacity;
             const transition = findOpacityTransition();
@@ -1771,6 +1823,13 @@ describe('Shadow split surface native boundaries', () => {
             let mounts = 0;
             const C = p.adapt(
               p.define({
+                rootSurface: {
+                  resolution: {
+                    kind: 'declared',
+                    tag: lineMode === 'single' ? 'input' : 'textarea',
+                  },
+                  layout: { kind: 'explicit', targets: {} },
+                },
                 name: 'closeout-absent-editor',
                 modules: [
                   p.declareTextControl({ content: 'plain-text', engine: 'host', lineMode }),

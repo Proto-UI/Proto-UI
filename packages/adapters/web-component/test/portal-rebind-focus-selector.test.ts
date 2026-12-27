@@ -92,6 +92,7 @@ describe('portal rebind, surface lifecycle, and focus selector behavior', () => 
     const el = document.createElement('div');
     const modules = createWebComponentModules({
       el,
+      rootSurface: el,
       surfaceProjection: createHostSurfaceProjection(el),
       instanceToken: {} as never,
       router: { rootTarget: el, globalTarget: window },
@@ -149,6 +150,7 @@ describe('portal rebind, surface lifecycle, and focus selector behavior', () => 
 
     const modules = createWebComponentModules({
       el,
+      rootSurface: el,
       surfaceProjection: createHostSurfaceProjection(el),
       feedbackSurfaceProjection: {
         boundaryTarget: el,
@@ -242,6 +244,7 @@ describe('portal rebind, surface lifecycle, and focus selector behavior', () => 
 
     const modules = createWebComponentModules({
       el,
+      rootSurface: el,
       surfaceProjection: createHostSurfaceProjection(el),
       feedbackSurfaceProjection: {
         boundaryTarget: el,
@@ -482,6 +485,7 @@ describe('portal rebind, surface lifecycle, and focus selector behavior', () => 
 
     const modules = createWebComponentModules({
       el: target,
+      rootSurface: target,
       surfaceProjection: createHostSurfaceProjection(target),
       instanceToken: {} as never,
       router: { rootTarget: target, globalTarget: window },

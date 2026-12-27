@@ -49,6 +49,7 @@ function entryFixture(styleText = '.entry-refresh-button { visibility: visible; 
   document.body.append(style, ancestor);
   const modules = createWebComponentModules({
     el: target,
+    rootSurface: target,
     surfaceProjection: createHostSurfaceProjection(target),
     instanceToken: {} as never,
     router: { rootTarget: target, globalTarget: window },

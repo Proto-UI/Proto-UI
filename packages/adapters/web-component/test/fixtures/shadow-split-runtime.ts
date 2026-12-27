@@ -1,5 +1,6 @@
 import {
   createViewEpochOwner,
+  resolveRuntimeRootSurface,
   createEventGate,
   createWebProtoEventRouter,
   createHostSurfaceProjection,
@@ -15,7 +16,7 @@ import { createShadowOwnerShell } from '../../src/shadow-owner-shell';
 import { createShadowSplitResources } from '../../src/shadow-split-resources';
 import { createShadowSplitEffectsPort } from '../../src/shadow-split-effects';
 import { createWebComponentHostSession } from '../../src/runtime/session';
-import { installDefaultHostDisplay } from '../../src/host-display';
+import { installHostVisibilityRules } from '../../src/host-display';
 import {
   createWebComponentModules,
   createWebComponentOwnerModules,
@@ -43,16 +44,18 @@ export function createSplitRuntimePilot(args: {
   getRawProps?: () => Record<string, unknown>;
 }) {
   const { host, proto, artifact } = args;
+  const rootSurface = resolveRuntimeRootSurface(proto, 'web-components');
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
   const shell = createShadowOwnerShell(root);
   const resources = createShadowSplitResources({
+    surfaceTag: rootSurface.tag,
     host,
     shell,
     artifact,
     colorSchemeSource: args.colorSchemeSource,
     baseGetMeta: () => undefined,
   });
-  const hostDisplay = installDefaultHostDisplay(host, { displayOwner: 'presentation' });
+  installHostVisibilityRules(host.ownerDocument);
   const owner = createViewEpochOwner<any>({ prototypeName: proto.name });
   const rawPropsSource = { get: args.getRawProps ?? (() => ({})), subscribe: () => () => {} };
   const instanceToken = createLogicalInstance(proto);
@@ -60,6 +63,8 @@ export function createSplitRuntimePilot(args: {
   if (args.webModules) markProtoInstance(host, proto, instanceToken);
   const moduleArgs = {
     el: host,
+    rootSurface: resources.surface.element,
+    splitSurface: true,
     instanceToken,
     rawPropsSource,
     getMeta: resources.getMeta,
@@ -82,6 +87,7 @@ export function createSplitRuntimePilot(args: {
       shadow: true,
       host,
       root,
+      rootSurface,
       shadowViewTarget: resources.surface,
       schedule: (task) => task(),
       rawPropsSource,
@@ -109,7 +115,6 @@ export function createSplitRuntimePilot(args: {
     session = owner.initialize({ modules, createSession }) as typeof session;
   } catch (error) {
     resources.dispose();
-    hostDisplay.disconnect();
     if (args.webModules) unbindProtoInstance(host);
     throw error;
   }
@@ -130,7 +135,8 @@ export function createSplitRuntimePilot(args: {
       currentEventGate = eventGate;
       const router = args.webModules
         ? createWebProtoEventRouter({
-            rootEl: host,
+            rootEl: resources.surface.element,
+            instanceRoot: host,
             instanceToken,
             resolveSemanticEventRoute: resolveLogicalTriggerEventRouteForTarget,
             globalEl: window,
@@ -189,9 +195,8 @@ export function createSplitRuntimePilot(args: {
         try {
           resources.dispose();
         } finally {
-          hostDisplay.disconnect();
+          if (args.webModules) unbindProtoInstance(host);
         }
-        if (args.webModules) unbindProtoInstance(host);
       }
     },
   };

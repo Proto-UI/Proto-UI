@@ -28,6 +28,7 @@ function entry(populate: (target: HTMLElement) => void = () => {}) {
   document.body.append(target);
   const modules = createWebComponentModules({
     el: target,
+    rootSurface: target,
     surfaceProjection: createHostSurfaceProjection(target),
     instanceToken: {} as never,
     router: { rootTarget: target, globalTarget: window },

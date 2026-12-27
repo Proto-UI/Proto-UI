@@ -367,6 +367,7 @@ describe('WC portal conceal rendering barrier', () => {
   it('cancels an in-flight conceal barrier when its owner is adopted', async () => {
     const Owner = AdaptToWebComponent(
       {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'conceal-adopted-owner',
         setup: () => undefined,
       },
@@ -403,6 +404,10 @@ describe('WC portal conceal rendering barrier', () => {
     let presses = 0;
     const Root = AdaptToWebComponent(dialogRoot, { registerAs: 'conceal-gate-dialog-root' });
     const Content = AdaptToWebComponent({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'conceal-gate-dialog-content',
       modules: asDialogContent.modules,
       setup(def) {
@@ -469,6 +474,10 @@ describe('WC portal conceal rendering barrier', () => {
     const root = new Root();
     const Content = AdaptToWebComponent(
       {
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: 'conceal-native-reentry-dialog-content',
         modules: asDialogContent.modules,
         setup(def) {
@@ -578,11 +587,19 @@ describe('WC portal conceal rendering barrier', () => {
 
   it('refreshes ordinary logical ancestry across owner and plain-container moves', () => {
     const Parent = AdaptToWebComponent(
-      { name: 'ordinary-reparent-owner', setup: () => undefined },
+      {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        name: 'ordinary-reparent-owner',
+        setup: () => undefined,
+      },
       { shadow: false }
     );
     const Child = AdaptToWebComponent(
-      { name: 'ordinary-reparent-child', setup: () => undefined },
+      {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        name: 'ordinary-reparent-child',
+        setup: () => undefined,
+      },
       { shadow: false }
     );
     const first = new Parent();
@@ -603,11 +620,19 @@ describe('WC portal conceal rendering barrier', () => {
 
   it('keeps the same logical parent visible during a same-owner reconnect', () => {
     const Parent = AdaptToWebComponent(
-      { name: 'same-owner-reconnect-parent', setup: () => undefined },
+      {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        name: 'same-owner-reconnect-parent',
+        setup: () => undefined,
+      },
       { shadow: false }
     );
     const Child = AdaptToWebComponent(
-      { name: 'same-owner-reconnect-child', setup: () => undefined },
+      {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        name: 'same-owner-reconnect-child',
+        setup: () => undefined,
+      },
       { shadow: false }
     );
     const owner = new Parent();
@@ -643,11 +668,19 @@ describe('WC portal conceal rendering barrier', () => {
 
   it('refreshes portaled ancestry when a plain origin wrapper moves between owners', async () => {
     const Parent = AdaptToWebComponent(
-      { name: 'portal-reparent-owner', setup: () => undefined },
+      {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        name: 'portal-reparent-owner',
+        setup: () => undefined,
+      },
       { shadow: false }
     );
     const Child = AdaptToWebComponent(
-      { name: 'portal-reparent-child', setup: () => undefined },
+      {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        name: 'portal-reparent-child',
+        setup: () => undefined,
+      },
       { shadow: false }
     );
     const first = new Parent();

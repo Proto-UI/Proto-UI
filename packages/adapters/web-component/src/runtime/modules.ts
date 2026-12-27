@@ -179,7 +179,6 @@ import {
   isNativeFocusTargetReady,
 } from '../platform/instance-tree';
 
-const TRIGGER_OWNER_MARK = Symbol.for('@proto.ui/as-trigger/confirm-owner');
 const WEB_COMPONENT_CONTROL_HOST_OPTIONS = Object.freeze({ stopPropagation: true });
 
 export function createRebindableWebOverlayModal(doc: Document) {
@@ -208,42 +207,19 @@ export function createRebindableWebOverlayModal(doc: Document) {
 function resolveWebComponentTriggerSurface(
   root: HTMLElement,
   logicalSurface: HTMLElement | null,
-  explicitRoot?: HTMLElement
+  explicitRoot: HTMLElement | null
 ): HTMLElement | null {
-  if (explicitRoot) {
-    // The group chooses a logical member. Its separately declared carrier,
-    // including a split inner surface, remains the sole physical owner.
-    return logicalSurface && logicalSurface !== root
-      ? (getElementSurfaceTarget(logicalSurface) ?? logicalSurface)
-      : explicitRoot;
-  }
-  if (!(root as unknown as Record<symbol, unknown>)[TRIGGER_OWNER_MARK]) {
-    return logicalSurface;
-  }
-
-  let surface = root;
-  while (true) {
-    let next: HTMLElement | null = null;
-    for (const candidate of surface.querySelectorAll<HTMLElement>('[data-pui-root]')) {
-      if (!(candidate as unknown as Record<symbol, unknown>)[TRIGGER_OWNER_MARK]) continue;
-      let parent = candidate.parentElement;
-      while (parent && parent !== surface && !parent.hasAttribute('data-pui-root')) {
-        parent = parent.parentElement;
-      }
-      if (parent === surface) {
-        next = candidate;
-        break;
-      }
-    }
-    if (!next) return surface;
-    surface = next;
-  }
+  // A logical group selects a member; its registered physical carrier may be
+  // temporarily absent. Never replace that absence with the member's shell.
+  return logicalSurface && logicalSurface !== root
+    ? getElementSurfaceTarget(logicalSurface)
+    : explicitRoot;
 }
 
 type WebComponentOwnerModulesArgs<Props extends PropsBaseType> = {
   el: HTMLElement;
   /** Explicit Root Surface; el remains the logical boundary and public event sink. */
-  rootSurface?: HTMLElement;
+  rootSurface: HTMLElement;
   splitSurface?: boolean;
   instanceToken: LogicalInstanceToken;
   rawPropsSource: RawPropsSource<Props>;
@@ -395,19 +371,12 @@ export function createWebComponentOwnerModules<Props extends PropsBaseType>(
   args: WebComponentOwnerModulesArgs<Props>
 ) {
   const { el, instanceToken, rawPropsSource } = args;
-  const getControlLabelSurface = () => {
-    if (args.rootSurface)
-      return resolveWebComponentTriggerSurface(
-        el,
-        getLogicalTriggerSurfaceRoot(instanceToken),
-        args.rootSurface
-      );
-    if (args.textControlTarget) return args.textControlTarget;
-    if (args.imageViewTarget) return args.imageViewTarget;
-    if (args.filePickerTarget) return args.filePickerTarget;
-    if (args.nativeLinkTarget) return args.nativeLinkTarget;
-    return resolveWebComponentTriggerSurface(el, getLogicalTriggerSurfaceRoot(instanceToken));
-  };
+  const getControlLabelSurface = () =>
+    resolveWebComponentTriggerSurface(
+      el,
+      getLogicalTriggerSurfaceRoot(instanceToken),
+      args.rootSurface
+    );
   const getTriggerSurface = () => {
     const surface = getControlLabelSurface();
     return surface?.isConnected ? surface : null;
@@ -444,9 +413,8 @@ export function createWebComponentOwnerModules<Props extends PropsBaseType>(
     .use('a11y', [
       [
         A11Y_PROJECT_CAP,
-        createWebA11yProjector(
-          () => (args.rootSurface ? getControlLabelSurface() : getTriggerSurface()),
-          (listener) => subscribeLogicalTriggerSurface(instanceToken, listener)
+        createWebA11yProjector(getControlLabelSurface, (listener) =>
+          subscribeLogicalTriggerSurface(instanceToken, listener)
         ),
       ],
     ])
@@ -476,7 +444,7 @@ export type FocusIntentState = {
 export function createWebComponentModules<Props extends PropsBaseType>(args: {
   el: HTMLElement;
   /** Explicit Root Surface; el remains the logical boundary and public event sink. */
-  rootSurface?: HTMLElement;
+  rootSurface: HTMLElement;
   splitSurface?: boolean;
   surfaceProjection: HostSurfaceProjection<HTMLElement>;
   /** Presentation surface may differ from the accessibility/event target in Shadow. */
@@ -527,14 +495,11 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   const { el, instanceToken, router, rawPropsSource, effectsPort, scrollProjection } = args;
 
   const getPhysicalTriggerSurface = () =>
-    args.rootSurface
-      ? resolveWebComponentTriggerSurface(
-          el,
-          getLogicalTriggerSurfaceRoot(instanceToken),
-          args.rootSurface
-        )
-      : (args.nativeLinkTarget ??
-        resolveWebComponentTriggerSurface(el, getLogicalTriggerSurfaceRoot(instanceToken)));
+    resolveWebComponentTriggerSurface(
+      el,
+      getLogicalTriggerSurfaceRoot(instanceToken),
+      args.surfaceProjection.getSurfaceTarget()
+    );
   const getConnectedTriggerSurface = () => {
     const surface = getPhysicalTriggerSurface();
     return surface?.isConnected ? surface : null;
@@ -567,20 +532,10 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   };
   const physicalControl = () => args.textControlTarget;
   const physicalImage = () => args.imageViewTarget;
-  const getAccessibilitySurface = () => {
-    // Slot transport can temporarily detach a declared carrier while its
-    // logical owner stays mounted. A11y projection follows the view lifetime,
-    // not native focus readiness; retain its target across that transport gap.
-    if (args.rootSurface) return getPhysicalTriggerSurface();
-    const surface = args.surfaceProjection.getSurfaceTarget();
-    return surface === el ? getConnectedTriggerSurface() : surface;
-  };
-  const getControlLabelSurface = () => {
-    if (!args.isViewReady()) return null;
-    if (args.rootSurface) return getPhysicalTriggerSurface();
-    const surface = args.surfaceProjection.getSurfaceTarget();
-    return surface === el ? getPhysicalTriggerSurface() : surface;
-  };
+  // A11y retains declared identity during caller transport; focus and control
+  // label acquisition remain gated by view readiness.
+  const getAccessibilitySurface = getPhysicalTriggerSurface;
+  const getControlLabelSurface = () => (args.isViewReady() ? getPhysicalTriggerSurface() : null);
   const subscribeControlLabelSurface = (listener: () => void) => {
     const offSurface = args.surfaceProjection.subscribeSurfaceTarget(listener);
     const offReady = args.subscribeTargetReady(() => listener());
@@ -593,13 +548,7 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   };
   // Canonical instance state belongs to the boundary. A distinct surface gets
   // equivalent selector values, not another state owner or instance identity.
-  const presentationSurface =
-    args.rootSurface ??
-    args.textControlTarget ??
-    args.imageViewTarget ??
-    args.filePickerTarget ??
-    args.nativeLinkTarget ??
-    el;
+  const presentationSurface = args.rootSurface;
   const portalMount = createWebComponentPortalMount();
   let releasePortalDirection: (() => void) | null = null;
 
@@ -777,10 +726,8 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
           // programmatic-only tabindex=-1; a previous entry observer must not
           // overwrite it after the target becomes enabled.
           if (options?.programmatic) focusEntryObserver.stop();
-          const surface = args.rootSurface
-            ? getPhysicalTriggerSurface()
-            : (physicalControl() ?? getLogicalTriggerSurfaceRoot(instanceToken));
-          projectFocusable(target, enabled && (!surface || surface === target), options);
+          const surface = getPhysicalTriggerSurface();
+          projectFocusable(target, enabled && surface === target, options);
         },
       ],
       [FOCUS_RESOLVE_ENTRY_TARGET_CAP, resolveFocusEntryTarget],
@@ -837,11 +784,11 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   // hit testing and portal placement on the boundary; other profiles do not.
   return addLogicalModules(wiring, args, createDomOrderObserver)
     .use('hit-participation', [
-      [HOST_ELEMENT_CAP, args.splitSurface ? el : (args.rootSurface ?? el)],
+      [HOST_ELEMENT_CAP, args.splitSurface ? el : args.rootSurface],
       [HIT_PARTICIPATION_HOST_BRIDGE_CAP, createWebHitParticipationHostBridge()],
     ])
     .use('boundary', [
-      [HOST_ELEMENT_CAP, args.rootSurface ?? el],
+      [HOST_ELEMENT_CAP, args.rootSurface],
       [BOUNDARY_HOST_BRIDGE_CAP, createWebBoundaryHostBridge()],
     ])
     .use('positioning', [
@@ -878,12 +825,12 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
       ],
     ])
     .use('overlay', () => [
-      [HOST_ELEMENT_CAP, args.splitSurface ? el : (args.rootSurface ?? el)],
+      [HOST_ELEMENT_CAP, args.splitSurface ? el : args.rootSurface],
       [
         OVERLAY_GLOBAL_MOUNT_CAP,
         {
           mount(target: HTMLElement) {
-            if (args.rootSurface && args.rootSurface !== el && !args.splitSurface)
+            if (args.rootSurface !== el && !args.splitSurface)
               throw new TypeError(
                 '[RootSurface] An inner WC portal requires the governed Shadow split profile to preserve caller projection.'
               );

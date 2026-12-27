@@ -11,7 +11,7 @@ describe('private split WC Runtime integration', () => {
     const listeners = new Set<() => void>();
     const proto = definePrototype({
       rootSurface: {
-        resolution: { kind: 'host' },
+        resolution: { kind: 'materialized' },
         layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
       },
       name: 'split-runtime-pilot',

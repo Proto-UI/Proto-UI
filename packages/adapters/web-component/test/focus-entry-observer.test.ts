@@ -263,6 +263,7 @@ describe('WC live focus-entry resolver inputs', () => {
     const owner = document.createElement('div');
     const modules = createWebComponentModules({
       el: owner,
+      rootSurface: owner,
       surfaceProjection: createHostSurfaceProjection(owner),
       instanceToken: {} as never,
       router: { rootTarget: owner, globalTarget: window },
@@ -1007,6 +1008,7 @@ describe('WC live focus-entry resolver inputs', () => {
 
     const modules = createWebComponentModules({
       el: outer,
+      rootSurface: outer,
       surfaceProjection: createHostSurfaceProjection(outer),
       instanceToken: outerToken,
       router: { rootTarget: outer, globalTarget: window },

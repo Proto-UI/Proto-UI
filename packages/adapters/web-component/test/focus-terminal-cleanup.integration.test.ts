@@ -66,9 +66,8 @@ for (const mode of [
     document.body.append(outer);
     await flush();
     const token = inner._instanceToken,
-      controller = inner._controller,
-      hostDisplay = inner._hostDisplay;
-    const releaseHostDisplay = vi.spyOn(hostDisplay, 'disconnect');
+      controller = inner._controller;
+
     const queue = globalThis.queueMicrotask.bind(globalThis),
       q = vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((cb) =>
         queue(() => {
@@ -106,8 +105,6 @@ for (const mode of [
         text: inner.textContent,
         errorCount: errors.length,
         originalError: errors[0] === failure,
-        hostDisplayCleared: inner._hostDisplay === null,
-        hostDisplayReleased: releaseHostDisplay.mock.calls.length,
         exposesCleared: Object.keys(inner._exposes ?? {}).length === 0,
       };
       shouldThrow = false;
@@ -123,8 +120,6 @@ for (const mode of [
         text: inner.textContent,
         exposed: typeof inner.getExposes().focusSelf === 'function',
       };
-      expect(terminal.hostDisplayReleased).toBe(1);
-      expect(terminal.hostDisplayCleared).toBe(true);
       expect(terminal.exposesCleared).toBe(true);
       expect(terminal.mountedOnce).toBe(false);
       expect(terminal.controllerRetained).toBe(false);
@@ -147,7 +142,6 @@ for (const mode of [
       outerFocus.mockRestore();
       outer.remove();
       await flush();
-      releaseHostDisplay.mockRestore();
       q.mockRestore();
     }
   });

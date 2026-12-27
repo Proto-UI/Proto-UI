@@ -158,10 +158,12 @@ it('keeps a panel in the portal while a part around it renders its box again', a
   const panel = `portal-panel-${id}`;
   const retired = vi.fn();
   AdaptToWebComponent({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: wrapper,
     setup: () => (r) => [r.el('div', [r.slot()])],
   });
   AdaptToWebComponent({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: panel,
     setup(def) {
       def.lifecycle.onBeforeDispose(retired);

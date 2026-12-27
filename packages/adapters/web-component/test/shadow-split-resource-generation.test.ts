@@ -161,6 +161,7 @@ function defineHarness(source: ShadowColorSchemeSource) {
       if (this.currentResources) return;
 
       const resources = createShadowSplitResources({
+        surfaceTag: 'div',
         host: this,
         shell: this.shell,
         artifact: ARTIFACT,

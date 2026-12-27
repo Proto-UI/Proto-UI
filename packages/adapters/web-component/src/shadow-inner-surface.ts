@@ -13,11 +13,11 @@ const innerSurfaces = new WeakMap<ShadowRoot, ShadowInnerSurface>();
 
 /**
  * Creates the stable inner carrier of a split profile. Explicit Root Surface
- * contracts supply its tag; legacy presentation profiles use a div. The carrier
- * is owner-lived while its children are view-epoch material. Style delivery and
+ * contracts supply its tag. The carrier is owner-lived while its children are
+ * view-epoch material. Style delivery and
  * publication remain owned by the profile transaction.
  */
-export function createShadowInnerSurface(shell: ShadowOwnerShell, tag = 'div'): ShadowInnerSurface {
+export function createShadowInnerSurface(shell: ShadowOwnerShell, tag: string): ShadowInnerSurface {
   const current = innerSurfaces.get(shell.root);
   if (current) {
     shell.attachOwnerNode(current.element);

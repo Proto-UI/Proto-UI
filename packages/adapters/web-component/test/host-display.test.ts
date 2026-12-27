@@ -1,33 +1,34 @@
-import { HOST_DISPLAY_RULE } from '@proto.ui/module-feedback/web/host-display';
 import { describe, expect, it } from 'vitest';
 import { tw } from '@proto.ui/core';
 
 import { AdaptToWebComponent } from '../src/adapt';
-import { installDefaultHostDisplay } from '../src/host-display';
+import { installHostVisibilityRules } from '../src/host-display';
 
 describe('adapter-web-component: host display', () => {
   it('lets a private presentation recipe own display without removing visibility infrastructure or consumer classes', () => {
     const host = document.createElement('x-private-split-display');
-    host.className = 'consumer pui-host-root';
-    const controller = installDefaultHostDisplay(host, { displayOwner: 'presentation' });
+    host.className = 'consumer';
+    installHostVisibilityRules(host.ownerDocument);
     expect(host.className).toBe('consumer');
     host.setAttribute('data-pui-split-root-style', 'size-4');
-    controller.sync();
+    installHostVisibilityRules(host.ownerDocument);
     expect(host.className).toBe('consumer');
     host.removeAttribute('data-pui-split-root-style');
-    controller.sync();
+    installHostVisibilityRules(host.ownerDocument);
     expect(host.className).toBe('consumer');
-    controller.disconnect();
-    controller.disconnect();
     expect(host.className).toBe('consumer');
     expect(document.head.textContent).toContain('data-pui-view-detached');
   });
 
-  it('injects a low-specificity block display rule and default host class', async () => {
+  it('installs explicit Root layout without a default host display class', async () => {
     const tag = 'x-host-display-default';
 
     AdaptToWebComponent({
       name: tag,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       setup() {
         return (r) => [r.el('div', 'ok')];
       },
@@ -39,8 +40,9 @@ describe('adapter-web-component: host display', () => {
 
     const styleEl = document.getElementById('proto-ui-wc-host-display') as HTMLStyleElement | null;
     expect(styleEl).not.toBeNull();
-    expect(styleEl?.textContent).toContain(HOST_DISPLAY_RULE);
-    expect(el.classList.contains('pui-host-root')).toBe(true);
+    expect(styleEl?.textContent).toContain('data-pui-portal-preparing');
+    expect(el.getAttribute('data-pui-root-layout')).toBe('block');
+    expect(el.classList.contains('pui-host-root')).toBe(false);
   });
 
   it('does not force block when author provides a class-based display utility', async () => {
@@ -48,6 +50,10 @@ describe('adapter-web-component: host display', () => {
 
     AdaptToWebComponent({
       name: tag,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       setup() {
         return (r) => [r.el('div', 'ok')];
       },
@@ -68,11 +74,15 @@ describe('adapter-web-component: host display', () => {
     authorStyle.remove();
   });
 
-  it('keeps the default host display class when feedback adds non-display utility classes', async () => {
+  it('keeps explicit Root display when feedback adds non-display utility classes', async () => {
     const tag = 'x-host-display-feedback-non-display';
 
     AdaptToWebComponent({
       name: tag,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       setup(def) {
         def.feedback.style.use(tw('rounded bg-red-500 text-white'));
         return (r) => [r.el('div', 'ok')];
@@ -87,14 +97,18 @@ describe('adapter-web-component: host display', () => {
     expect(el.getAttribute('data-pui-style')).toBe('rounded bg-red-500 text-white');
     expect(el.classList.contains('rounded')).toBe(false);
     expect(el.classList.contains('bg-red-500')).toBe(false);
-    expect(el.classList.contains('pui-host-root')).toBe(true);
+    expect(el.classList.contains('pui-host-root')).toBe(false);
   });
 
-  it('removes the default host display class when feedback adds a display utility class', async () => {
+  it('does not infer a host class from feedback display utilities', async () => {
     const tag = 'x-host-display-feedback-display';
 
     AdaptToWebComponent({
       name: tag,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       setup(def) {
         def.feedback.style.use(tw('inline-flex rounded'));
         return (r) => [r.el('div', 'ok')];
@@ -116,6 +130,10 @@ describe('adapter-web-component: host display', () => {
 
     AdaptToWebComponent({
       name: tag,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       setup(def) {
         def.feedback.style.use(tw('rounded bg-red-500'));
         return (r) => [r.el('div', 'ok')];

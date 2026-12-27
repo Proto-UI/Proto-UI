@@ -82,11 +82,7 @@ import { createShadowInnerSurface } from './shadow-inner-surface';
 import { createOwnedTwTokenApplier } from './feedback-style';
 import { createNativeTextLayoutApplier } from './native-text-layout';
 import { installDebugHooks, removeDebugHooks } from './debug/hooks';
-import {
-  installDefaultHostDisplay,
-  PUI_VIEW_DETACHED_ATTR,
-  type HostDisplayController,
-} from './host-display';
+import { installHostVisibilityRules, PUI_VIEW_DETACHED_ATTR } from './host-display';
 import { createDefaultWebMetaGetter as createDefaultMetaGetter } from '@proto.ui/adapter-base';
 import {
   createLogicalInstance,
@@ -241,7 +237,7 @@ function elementConfig<TProto extends Prototype<any, any>>(
   // An explicitly selected governed split profile refines host ownership to its
   // inner carrier. This is a target-profile decision, never template inference.
   const rootSurface =
-    authoredRootSurface?.customElementIsSurface && split
+    authoredRootSurface.customElementIsSurface && split
       ? resolveRuntimeRootSurface(
           {
             rootSurface: { ...authoredRootSurface.contract, resolution: { kind: 'materialized' } },
@@ -361,13 +357,11 @@ function createElementClass<TProto extends Prototype<any, any>>(
     private _callerProjectionRestoredFor: LogicalInstanceToken | null = null;
     private _portalConceal = createPortalConcealBarrier(this);
     private _slotProjector: SlotProjector | null = null;
-    private _hostDisplay: HostDisplayController | null = null;
     private _textControlTarget: WebTextControl | null = null;
     private _imageViewTarget: HTMLImageElement | null = null;
     private _filePickerTarget: HTMLInputElement | null = null;
     private _nativeLinkTarget: HTMLAnchorElement | null = null;
     private _surfaceProjection: HostSurfaceProjection<HTMLElement>;
-    private readonly _a11yProjection: HostSurfaceProjection<HTMLElement>;
 
     private _applier: ReturnType<typeof createOwnedTwTokenApplier> | null = null;
     private _exposes: Record<string, unknown> = {};
@@ -404,7 +398,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
             // Native/isolated-world focus on the shell cannot call our JS
             // forwarding override. Delegate to the selected inner Root without
             // adding a second focus stop or moving its event ownership.
-            delegatesFocus: Boolean(rootSurface && !rootSurface.customElementIsSurface),
+            delegatesFocus: !rootSurface.customElementIsSurface,
           })
         : this;
       if ([textControl, imageView, filePicker, nativeLink].filter(Boolean).length > 1) {
@@ -431,7 +425,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
         this._nativeLinkTarget = this.ownerDocument.createElement(resolveWebNativeLinkLocalName());
         this._nativeLinkTarget.setAttribute('part', 'link');
       }
-      if (rootSurface && !rootSurface.customElementIsSurface && !split) {
+      if (!rootSurface.customElementIsSurface && !split) {
         this._explicitSurface =
           this._textControlTarget ??
           this._imageViewTarget ??
@@ -442,41 +436,23 @@ function createElementClass<TProto extends Prototype<any, any>>(
       }
       this._surfaceProjection = createHostSurfaceProjection<HTMLElement>(
         this,
-        split
-          ? null
-          : (this._explicitSurface ??
-              this._textControlTarget ??
-              this._imageViewTarget ??
-              this._filePickerTarget ??
-              this._nativeLinkTarget ??
-              this)
+        split ? null : rootSurface.customElementIsSurface ? this : this._explicitSurface
       );
-      // C-HOST-SURFACE-PROJECTION-0001-D: an ordinary split surface only
-      // paints. Native controls retain Main's live physical a11y projection;
-      // other controls retain their logical trigger/boundary target.
-      this._a11yProjection =
-        !rootSurface && split && !textControl && !imageView && !filePicker && !nativeLink
-          ? createHostSurfaceProjection<HTMLElement>(this)
-          : this._surfaceProjection;
-      bindElementSurfaceProjection(this, this._surfaceProjection, rootSurface?.display);
+      bindElementSurfaceProjection(this, this._surfaceProjection, rootSurface.display);
       this._instanceToken = createLogicalInstance(proto as Prototype<any>);
       markProtoInstance(this, proto as Prototype<any>, this._instanceToken);
     }
 
     override focus(options?: FocusOptions): void {
-      const target = this._config.rootSurface
-        ? this._surfaceProjection.getSurfaceTarget()
-        : (this._nativeLinkTarget ?? this._textControlTarget ?? this._filePickerTarget);
+      const target = this._surfaceProjection.getSurfaceTarget();
       if (target && target !== this) target.focus(options);
-      else super.focus(options);
+      else if (target === this) super.focus(options);
     }
 
     override blur(): void {
-      const target = this._config.rootSurface
-        ? this._surfaceProjection.getSurfaceTarget()
-        : (this._nativeLinkTarget ?? this._textControlTarget ?? this._filePickerTarget);
+      const target = this._surfaceProjection.getSurfaceTarget();
       if (target && target !== this) target.blur();
-      else super.blur();
+      else if (target === this) super.blur();
     }
 
     static get observedAttributes() {
@@ -511,7 +487,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
         this._globalEventTarget.setTarget(newDocument.defaultView);
         this._overlayModal.adoptDocument(newDocument);
         this._splitResources?.environment.adoptDocument(newDocument);
-        this._hostDisplay?.sync();
+        installHostVisibilityRules(this.ownerDocument);
         this._controller?.update();
         this[NOTIFY_FOCUS_TARGET_READY]();
       } finally {
@@ -650,7 +626,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
         if (this._pendingOwnedTokens?.length) {
           this._applier?.apply(this._pendingOwnedTokens);
         }
-        this._hostDisplay?.sync();
+        installHostVisibilityRules(this.ownerDocument);
         this._pendingOwnedTokens = null;
         // A retained child can keep its immediate owner while that owner moves
         // between context providers. Owned projection is only a no-op when the
@@ -705,10 +681,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
       let currentRouter: ReturnType<typeof createWebProtoEventRouter> | null = null;
       const pendingFocus = observeWebComponentPendingFocus({
         host: thisEl,
-        getTarget: () =>
-          rootSurface
-            ? this._surfaceProjection.getSurfaceTarget()
-            : (this._textControlTarget ?? nativeLinkTarget ?? thisEl),
+        getTarget: () => this._surfaceProjection.getSurfaceTarget(),
         isObserving: () => !!currentRouter && currentEventGate?.isEnabled() === true,
         isReady: () =>
           isOwnerActive() &&
@@ -763,11 +736,6 @@ function createElementClass<TProto extends Prototype<any, any>>(
             this._applier = null;
             applier?.clear();
           },
-          () => {
-            const display = this._hostDisplay;
-            this._hostDisplay = null;
-            display?.disconnect();
-          },
           () => this._releaseSplitResources(splitResources),
           () => {
             const release = releaseRootLayout;
@@ -813,6 +781,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
         splitResources = this._splitResources = createShadowSplitResources({
           host: thisEl,
           shell: createShadowOwnerShell(thisRoot as ShadowRoot),
+          surfaceTag: rootSurface.tag,
           artifact: split.styleArtifact,
           colorSchemeSource: split.colorSchemeSource,
           baseGetMeta: this._getMeta,
@@ -821,27 +790,22 @@ function createElementClass<TProto extends Prototype<any, any>>(
                 createSurface: (shell) =>
                   createShadowTextControlSurface(shell, this._textControlTarget!),
               }
-            : rootSurface
-              ? { createSurface: (shell) => createShadowInnerSurface(shell, rootSurface.tag) }
-              : undefined,
+            : { createSurface: (shell) => createShadowInnerSurface(shell, rootSurface.tag) },
         });
-        this._splitResources.surface.element.setAttribute(
-          'part',
-          rootSurface ? 'surface' : textControl ? 'control surface' : 'surface'
-        );
+        this._splitResources.surface.element.setAttribute('part', 'surface');
         this._surfaceProjection.setSurfaceTarget(this._splitResources.surface.element);
       }
       splitResources = this._splitResources;
-      const explicitCarrier = rootSurface
-        ? (this._surfaceProjection.getSurfaceTarget() ?? thisEl)
-        : undefined;
-      if (rootSurface && explicitCarrier) {
-        explicitCarrier.setAttribute('data-pui-root-layout', rootSurface.display);
-        if (shadow && !rootSurface.customElementIsSurface) {
-          releaseRootLayout = retainRootSurfaceLayoutRule(thisRoot as ShadowRoot);
-        } else installRootSurfaceLayoutRule(thisEl.ownerDocument);
-        if (explicitCarrier !== thisEl && !split) thisEl.style.display = 'contents';
-      }
+      const explicitCarrier = this._surfaceProjection.getSurfaceTarget();
+      if (!explicitCarrier)
+        throw new TypeError(
+          '[RootSurface] web-components: resolved carrier unavailable during owner acquisition.'
+        );
+      explicitCarrier.setAttribute('data-pui-root-layout', rootSurface.display);
+      if (shadow && !rootSurface.customElementIsSurface) {
+        releaseRootLayout = retainRootSurfaceLayoutRule(thisRoot as ShadowRoot);
+      } else installRootSurfaceLayoutRule(thisEl.ownerDocument);
+      if (explicitCarrier !== thisEl && !split) thisEl.style.display = 'contents';
       const ownerGetMeta = splitResources?.getMeta ?? this._getMeta;
       defaultKeyedMetaSources = opt.getMeta
         ? undefined
@@ -870,9 +834,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
             this._defaultColorSchemeSource?.reconcileForView();
         });
       }
-      this._hostDisplay = installDefaultHostDisplay(thisEl, {
-        displayOwner: split || rootSurface ? 'presentation' : 'fallback',
-      });
+      installHostVisibilityRules(thisEl.ownerDocument);
 
       const rawPropsSource: RawPropsSource<Props> = {
         debugName: `${tagName}#raw-props`,
@@ -1005,7 +967,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
           tagName,
           shadow,
           host: thisEl,
-          root: this._explicitSurface ?? nativeLinkTarget ?? thisRoot,
+          root: !rootSurface.customElementIsSurface && !split ? explicitCarrier : thisRoot,
           rootSurface,
           shadowViewTarget: splitResources?.surface,
           schedule: (task) => {
@@ -1103,10 +1065,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
           getSlotProjector: () => this._slotProjector,
           ensureSlotProjector: () => {
             if (!this._slotProjector)
-              this._slotProjector = new SlotProjector(
-                rootSurface ? thisEl : (nativeLinkTarget ?? thisEl),
-                this._explicitSurface ?? undefined
-              );
+              this._slotProjector = new SlotProjector(thisEl, this._explicitSurface ?? undefined);
             return this._slotProjector;
           },
           clearSlotProjector,
@@ -1182,7 +1141,6 @@ function createElementClass<TProto extends Prototype<any, any>>(
               }
               if (currentRouter === resources.router) currentRouter = null;
               if (this._applier === resources.applier) this._applier = null;
-              this._hostDisplay?.sync();
             },
             // Invalidation can synchronously replay user focus. Release the
             // old view first, and retain that failure after all cleanup.
@@ -1235,7 +1193,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
             rootRegistrations: eventPort,
             globalKeyDown: eventPort?.hasGlobalRegistration?.('key.down') !== false,
             globalKeyUp: eventPort?.hasGlobalRegistration?.('key.up') !== false,
-            rootEl: explicitCarrier ?? thisEl,
+            rootEl: explicitCarrier,
             instanceRoot: thisEl,
             // The eager native bridge owns focus/blur before provider construction.
             // Router subscriptions stay on a private target, avoiding a second
@@ -1279,19 +1237,9 @@ function createElementClass<TProto extends Prototype<any, any>>(
               ? createNativeTextLayoutApplier(
                   thisEl,
                   this._textControlTarget,
-                  () => finalStyleEntries,
-                  { onChange: () => this._hostDisplay?.sync() }
+                  () => finalStyleEntries
                 )
-              : createOwnedTwTokenApplier(
-                  explicitCarrier ??
-                    this._imageViewTarget ??
-                    this._filePickerTarget ??
-                    this._nativeLinkTarget ??
-                    thisEl,
-                  {
-                    onChange: () => this._hostDisplay?.sync(),
-                  }
-                ));
+              : createOwnedTwTokenApplier(explicitCarrier));
           const applyTokens = applier.apply;
           applier.apply = (tokens) => {
             applyTokens(tokens);
@@ -1343,8 +1291,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
                 !thisEl.closest(`[${PUI_VIEW_DETACHED_ATTR}]`),
               // Text controls use a physical control target while logical ownership
               // stays on the custom element. Both are roots of this same view.
-              getNativeTarget: () =>
-                explicitCarrier ?? this._textControlTarget ?? nativeLinkTarget ?? thisEl,
+              getNativeTarget: () => explicitCarrier,
               subscribe: (listener) => {
                 this._focusTargetReadyListeners.add(listener);
                 return () => this._focusTargetReadyListeners.delete(listener);
@@ -1395,7 +1342,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
               : ordinaryEffects;
           const deferredVisualSink = opt.createVisualSink
             ? createDeferredViewVisualSink(
-                () => opt.createVisualSink!(explicitCarrier ?? thisEl, effectsPort),
+                () => opt.createVisualSink!(explicitCarrier, effectsPort),
                 (frame) => {
                   effectsPort.queueStyle({ ...frame.style, tokens: [...frame.style.tokens] });
                   effectsPort.requestFlush();
@@ -1418,13 +1365,13 @@ function createElementClass<TProto extends Prototype<any, any>>(
                 },
               }
             : undefined;
-          const visualTarget = explicitCarrier ?? thisEl;
+          const visualTarget = explicitCarrier;
           const rawFinalStyleSink = visualFeedbackSink
             ? undefined
             : (getExperimentalVisualConsumer(proto)?.(
                 visualTarget,
                 applier,
-                createOwnedVisualSurface(thisEl, explicitCarrier ?? thisRoot)
+                createOwnedVisualSurface(thisEl, explicitCarrier)
               ) ??
               (proto.modules?.some((declaration) => declaration.id === OWNED_MATERIAL_ID)
                 ? createOpaqueMaterialVisualSink(visualTarget, applier)
@@ -1467,7 +1414,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
               el: thisEl,
               rootSurface: explicitCarrier,
               splitSurface: Boolean(splitResources),
-              surfaceProjection: this._a11yProjection,
+              surfaceProjection: this._surfaceProjection,
               feedbackSurfaceProjection: this._surfaceProjection,
               instanceToken: instanceToken,
               router,
@@ -1743,7 +1690,6 @@ function createElementClass<TProto extends Prototype<any, any>>(
       if (this._pendingOwnedTokens === null)
         this._pendingOwnedTokens = this._applier ? Array.from(this._applier.getOwned()) : null;
       this._applier?.clear();
-      this._hostDisplay?.sync();
 
       const disconnectVersion = ++this._disconnectVersion;
       const instanceToken = this._instanceToken;
@@ -1828,10 +1774,6 @@ function createElementClass<TProto extends Prototype<any, any>>(
             () => {
               this._applier?.clear();
               this._applier = null;
-            },
-            () => {
-              this._hostDisplay?.disconnect();
-              this._hostDisplay = null;
             },
             () => {
               this._focusTargetReadyListeners.clear();

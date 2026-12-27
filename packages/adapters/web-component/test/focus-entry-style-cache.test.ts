@@ -34,6 +34,7 @@ function entryFixture(populate?: (target: HTMLElement) => HTMLElement) {
 
   const modules = createWebComponentModules({
     el: target,
+    rootSurface: target,
     surfaceProjection: createHostSurfaceProjection(target),
     instanceToken: {} as never,
     router: { rootTarget: target, globalTarget: window },
@@ -369,6 +370,7 @@ describe('WC focus entry stylesheet plan cache', () => {
 
     const modules = createWebComponentModules({
       el: host,
+      rootSurface: host,
       surfaceProjection: createHostSurfaceProjection(host),
       instanceToken: {} as never,
       router: { rootTarget: host, globalTarget: window },

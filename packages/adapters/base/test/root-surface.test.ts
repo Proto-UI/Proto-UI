@@ -3,9 +3,11 @@ import { resolveRuntimeRootSurface, validateRootSurfaceTemplate } from '../src/h
 import type { RootSurfaceContract } from '@proto.ui/core';
 const targets = ['react', 'vue3', 'vue2', 'web-components'] as const;
 describe('runtime Root Surface resolution', () => {
-  it('preserves the explicit taxonomy and isolates the legacy path', () => {
+  it('preserves the explicit taxonomy and rejects missing standalone contracts', () => {
     for (const target of targets) {
-      expect(resolveRuntimeRootSurface({}, target)).toBeUndefined();
+      expect(() => resolveRuntimeRootSurface({}, target)).toThrow(
+        `[RootSurface] ${target}: standalone Prototype requires explicit rootSurface.`
+      );
       for (const kind of ['host', 'materialized'] as const) {
         const resolved = resolveRuntimeRootSurface(
           { rootSurface: { resolution: { kind }, layout: { kind: 'neutral' } } },

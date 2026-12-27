@@ -101,7 +101,6 @@ it.each([false, true])('WC initial publication cleanup after focus throw=%s', as
       expect(inner.isConnected).toBe(true);
       expect(tree.getLogicalRoot(token)).toBeNull();
       expect(afterAppend.listeners).toBe(0);
-      expect(inner._hostDisplay).toBeNull();
       expect(inner._applier).toBeNull();
     }
     inner.remove();
@@ -113,7 +112,6 @@ it.each([false, true])('WC initial publication cleanup after focus throw=%s', as
       disposed,
       clicks,
       readyListeners: inner._focusTargetReadyListeners.size,
-      hostDisplayAlive: !!inner._hostDisplay,
       applierAlive: !!inner._applier,
     };
     fs.mockRestore();
@@ -136,7 +134,6 @@ it.each([false, true])('WC initial publication cleanup after focus throw=%s', as
     }
     expect(afterRemove.disposed).toBe(1);
     expect(afterRemove.clicks).toBe(0);
-    expect(afterRemove.hostDisplayAlive).toBe(false);
     expect(afterRemove.applierAlive).toBe(false);
     expect(afterReconnect.setups).toBe(2);
     expect(afterReconnect.disposed).toBe(1);
@@ -251,7 +248,6 @@ it.each([false, true])(
         expect(inner.isConnected).toBe(true);
         expect(tree.getLogicalRoot(token)).toBeNull();
         expect(afterAppend.listeners).toBe(0);
-        expect(inner._hostDisplay).toBeNull();
         expect(inner._applier).toBeNull();
       }
       inner.remove();
@@ -263,7 +259,6 @@ it.each([false, true])(
         disposed,
         clicks,
         readyListeners: inner._focusTargetReadyListeners.size,
-        hostDisplayAlive: !!inner._hostDisplay,
         applierAlive: !!inner._applier,
       };
       fs.mockRestore();
@@ -279,7 +274,6 @@ it.each([false, true])(
       };
       expect(afterRemove.disposed).toBe(1);
       expect(afterRemove.clicks).toBe(0);
-      expect(afterRemove.hostDisplayAlive).toBe(false);
       expect(afterRemove.applierAlive).toBe(false);
       expect(afterReconnect.setups).toBe(2);
       expect(afterReconnect.disposed).toBe(1);
@@ -384,7 +378,6 @@ for (const mode of ['remove', 'reappend'] as const)
         disposed,
         lateClicks: clicks - before,
         listeners: inner._focusTargetReadyListeners.size,
-        hostDisplayAlive: !!inner._hostDisplay,
       };
       fs.mockRestore();
       os.mockRestore();
@@ -402,7 +395,6 @@ for (const mode of ['remove', 'reappend'] as const)
       expect(terminal.disposed).toBe(terminal.setups);
       expect(terminal.lateClicks).toBe(0);
       expect(terminal.listeners).toBe(0);
-      expect(terminal.hostDisplayAlive).toBe(false);
       expect(fresh.setups).toBe(terminal.setups + 1);
       expect(fresh.disposed).toBe(terminal.disposed);
       expect(fresh.text).toBe('Initial content');
@@ -474,7 +466,6 @@ for (const point of ['get-props', 'mounted-diagnostics'] as const)
       const initial = {
         setups,
         disposed,
-        hostDisplay: !!root._hostDisplay,
         applier: !!root._applier,
         mounted: root._mountedOnce,
         bound: !!tree.getPrototypeByInstance(root),
@@ -486,7 +477,6 @@ for (const point of ['get-props', 'mounted-diagnostics'] as const)
       const terminal = {
         setups,
         disposed,
-        hostDisplay: !!root._hostDisplay,
         applier: !!root._applier,
         mounted: root._mountedOnce,
         bound: !!tree.getPrototypeByInstance(root),
@@ -494,7 +484,6 @@ for (const point of ['get-props', 'mounted-diagnostics'] as const)
       document.body.append(root);
       await flush();
       const recovered = { setups, disposed, mounted: root._mountedOnce, text: root.textContent };
-      expect(terminal.hostDisplay).toBe(false);
       expect(terminal.applier).toBe(false);
       expect(terminal.mounted).toBe(false);
       expect(terminal.bound).toBe(false);
@@ -502,7 +491,6 @@ for (const point of ['get-props', 'mounted-diagnostics'] as const)
       expect(recovered.text).toBe('Owned');
       if (throws) {
         expect(caught).toBe(failure);
-        expect(initial.hostDisplay).toBe(false);
         expect(initial.applier).toBe(false);
         expect(initial.bound).toBe(false);
         if (point === 'mounted-diagnostics') expect(initial.disposed).toBe(1);
