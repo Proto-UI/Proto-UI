@@ -545,6 +545,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   overlayWrap: ((view: ts.Expression) => ts.Expression) | undefined;
   accessible: CapabilityUse<'accessible'> | undefined;
   label: CapabilityUse<'control-label'> | undefined;
+  anatomyLabelName?: string;
   partRelationsName: string | undefined;
   rootDisabled: readonly string[];
 }

@@ -1,3 +1,4 @@
+import { withLabelPair } from './fixtures/authoring-anatomy/label-pair.mjs';
 import { withRequests } from './fixtures/authoring-anatomy/requests.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -43,6 +44,13 @@ async function exercise(page, portal, host) {
     ['C', 2, -1],
   ]);
   assert.deepEqual(await Promise.all(['outer', 'inner', 'sibling'].map(chosen)), ['A', 'X', 'P']);
+  const activate = async () => {
+    await page.locator('#outer-value span').click();
+    await settle();
+  };
+  const marks = (label) => button(label).evaluate((el) => Number(el.style.order));
+  await activate();
+  assert.deepEqual(await Promise.all(['A', 'B', 'C'].map(marks)), [0, 0, 0]);
   const initial = await changes();
   assert.ok(initial >= 0);
   await button('A').focus();
@@ -145,6 +153,20 @@ async function exercise(page, portal, host) {
     await settle();
     assert.equal(await chosen('outer'), 'C');
   }
+  await update({ nested: true });
+  await activate();
+  assert.equal(await marks('C'), 1);
+  assert.equal(await button('C').getAttribute('aria-labelledby'), null);
+  assert.equal(await button('C').evaluate((el) => document.activeElement === el), true);
+  await update({ rows: ['C', 'N'] });
+  await activate();
+  assert.deepEqual(await Promise.all(['C', 'N'].map(marks)), [1, 0]);
+  await update({ rows: ['N'] });
+  await activate();
+  assert.equal(await marks('N'), 1);
+  await update({ rows: ['C'] });
+  await activate();
+  assert.equal(await marks('C'), 1);
   for (const [label, expected] of [
     ['absent', 'declined'],
     ['C', 'accepted'],
@@ -158,7 +180,9 @@ async function exercise(page, portal, host) {
 }
 
 test('同族部件在五条宿主路径按 key 重排，公开调用与键盘焦点服从最近根', async (t) => {
-  const result = authoredSource(source, 'Selector', 'default', withRequests);
+  const result = authoredSource(source, 'Selector', 'default', (source) =>
+    withLabelPair(withRequests(source))
+  );
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   const authored = structuredClone(result.component);
   // Force the segment to fail after it stages a state change, a part action and a focus request.

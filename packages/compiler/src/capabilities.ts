@@ -282,7 +282,7 @@ const CAPABILITY_ROWS = {
     category: 'trait',
     inputs: { naming: 'bool', activation: 'bool' },
     callbackKey: 'activate',
-    metadata: { kind: ['label'], naming: 'bool', activation: 'bool' },
+    metadata: { kind: ['label'], naming: 'bool', activation: 'bool', pair: 'record' },
   },
   preferences: {
     category: 'trait',
