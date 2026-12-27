@@ -337,7 +337,7 @@ function lowerChildNode(
 ): IR.ViewNode {
   const { host } = ctx;
   const ke = unwrap(raw),
-    ex = ts.isCallExpression(ke) ? lowerInlineShape(ctx, ke, rEnv) : {};
+    ex = ts.isCallExpression(ke) || ts.isIdentifier(ke) ? lowerInlineShape(ctx, ke, rEnv) : {};
   return (
     ex.svgNodes?.[0] ??
     ex.viewNode ?? {

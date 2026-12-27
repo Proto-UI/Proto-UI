@@ -235,6 +235,37 @@ test('a renderer local can hold a shape and a module-built function can capture 
   assert.ok(pair.includes('M1 2L9 10') && pair.includes('M8 8L7 7'));
 });
 
+test('TemplateChildren aliases lower like inline SVG without reinterpreting scalar identifiers', async (t) => {
+  for (const [name, declaration, value] of [
+    [
+      'svg',
+      "const svg = view.svg; const value = svg.root({ viewBox: '0 0 24 24' }, options.shape(svg));",
+      "view.svg.root({ viewBox: '0 0 24 24' }, options.shape(view.svg))",
+    ],
+    ['text', "const value = 'ordinary text';", "'ordinary text'"],
+    ['number', 'const value = 7;', '7'],
+    ['reactive text', 'const value = view.get(props.stroke);', 'view.get(props.stroke)'],
+    ['reactive number', 'const value = view.get(props.size);', 'view.get(props.size)'],
+  ]) {
+    await t.test(name, () => {
+      const render = /return view => draw\(view, options\.shape,[^\n]+/;
+      const alias = checked(
+        'Fixed',
+        changed(original.replace(render, `return view => { ${declaration} return value; };`))
+      );
+      const inline = checked(
+        'Fixed',
+        changed(original.replace(render, `return view => ${value};`))
+      );
+      assert.equal(alias.view.kind, name === 'svg' ? 'svg' : 'fragment');
+      if (name !== 'svg') assert.equal(alias.view.children[0].kind, 'text');
+      for (const [target, emit] of Object.entries(emitters)) {
+        assert.equal(emit(alias), emit(inline), `${name}: ${target}`);
+      }
+    });
+  }
+});
+
 test('factory hooks retain their own callback captures and install once per allocation', () => {
   const source = changed(`import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
     function hook(name: string, initial: boolean) { return defineAsHook({ name, setup(def) {
