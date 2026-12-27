@@ -261,6 +261,7 @@ it('exposes no authored state or Button child while preserving the inherited slo
   let captured: ReturnType<typeof base.asDataTableHeaderRow> | undefined;
   const proto = definePrototype<base.DataTableHeaderRowProps, base.DataTableHeaderRowExposes>({
     name: 'header-row-capture',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup() {
       captured = base.asDataTableHeaderRow();
       return captured.render;

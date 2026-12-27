@@ -135,9 +135,23 @@ describe('prototypes/base: switch', () => {
       disabled?: boolean;
     }> = definePrototype({
       name: 'x-base-as-switch-root-authoring-entry',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         asSwitchRoot();
-        return (r) => r.el('button', 'switch');
+        return () => 'switch';
       },
     });
 
@@ -285,9 +299,23 @@ describe('prototypes/base: switch', () => {
       disabled?: boolean;
     }> = definePrototype({
       name: 'x-base-as-switch-root-focus-keyboard',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         asSwitchRoot();
-        return (r) => r.el('button', 'switch');
+        return () => 'switch';
       },
     });
 

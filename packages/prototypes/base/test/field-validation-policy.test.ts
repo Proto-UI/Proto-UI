@@ -119,6 +119,7 @@ async function genericFixture() {
   const root = part('root', { externalValidation: true });
   const proto = definePrototype({
     name: `field-review-generic-${++genericSequence}`,
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup() {
       asFieldControl();
     },

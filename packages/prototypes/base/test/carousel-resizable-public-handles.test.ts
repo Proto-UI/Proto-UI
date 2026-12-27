@@ -23,6 +23,7 @@ for (const [name, hook] of Object.entries(hooks))
   AdaptToWebComponent(
     definePrototype({
       name: `public-${name.toLowerCase()}`,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def: DefHandle<any, any>) {
         const handle = hook();
         def.expose.method('readCapture', () => handle);

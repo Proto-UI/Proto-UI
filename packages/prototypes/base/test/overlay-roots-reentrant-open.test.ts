@@ -94,6 +94,7 @@ describe('Overlay roots reentrant open state and Dialog presence order', () => {
     } = { ctx: null };
     const probe = definePrototype({
       name: 'x-wave9-tooltip-group-probe',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.context.subscribe(TOOLTIP_GROUP_CONTEXT, (_run, next) => {
           observed.ctx = {

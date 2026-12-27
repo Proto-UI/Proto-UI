@@ -222,6 +222,7 @@ it('exports equivalent direct and authored hooks, and separator is hidden and co
     AdaptToWebComponent(
       definePrototype({
         name: 'test-select-' + name,
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup() {
           hook();
           if (name === 'separator') return () => null;

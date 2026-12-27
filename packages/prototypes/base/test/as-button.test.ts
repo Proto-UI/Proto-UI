@@ -92,9 +92,23 @@ describe('prototypes/base: asButton', () => {
     // T-BASE-BUTTON-0001-CASE-DEFERRED-SURFACES
     const P: Prototype<{ disabled?: boolean }> = definePrototype({
       name: 'x-base-as-button',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         asButton();
-        return (r) => r.el('button', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -163,9 +177,23 @@ describe('prototypes/base: asButton', () => {
     // T-BASE-BUTTON-0001-CASE-KEYBOARD-SPACE
     const P: Prototype<{ disabled?: boolean }> = definePrototype({
       name: 'x-base-as-button-space-boundary',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         asButton();
-        return (r) => r.el('button', 'ok');
+        return () => 'ok';
       },
     });
 
@@ -205,9 +233,23 @@ describe('prototypes/base: asButton', () => {
     const directCtx = createHost({ disabled: false });
     const P: Prototype<{ disabled?: boolean }> = definePrototype({
       name: 'x-base-as-button-authoring-entry',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         asButton();
-        return (r) => r.el('button', 'ok');
+        return () => 'ok';
       },
     });
 

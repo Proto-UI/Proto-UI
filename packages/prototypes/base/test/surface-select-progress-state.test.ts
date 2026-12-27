@@ -133,6 +133,7 @@ describe('Base surface, select, progress, and model state sync', () => {
     let observed = '';
     const probe = definePrototype<{ transitionState?: string }>({
       name: 'test-wave10-surface-preparing',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         const inner = surfaceRoot.setup(def as any);
         def.lifecycle.onCreated((run) => {
@@ -152,6 +153,7 @@ describe('Base surface, select, progress, and model state sync', () => {
     const protos = new Map<unknown, Prototype<any>>();
     const providerProto = definePrototype<{ value?: string; textValue?: string }>({
       name: 'test-wave10-select-provider',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(SELECT_FAMILY, { role: 'root' });
         def.props.define({
@@ -243,6 +245,7 @@ describe('Base surface, select, progress, and model state sync', () => {
     // A subclass overriding render() without calling asSelectValue().render must mount without infinite recursion.
     const customRenderValue = definePrototype({
       name: 'test-wave10-custom-render-select-value',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         const handles = asSelectValue().stateHandles!;
         return () => (handles.displayValue.get() ? [handles.displayValue.get()] : null);

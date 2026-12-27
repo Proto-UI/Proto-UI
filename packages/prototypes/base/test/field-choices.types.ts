@@ -45,6 +45,7 @@ void switchReset;
 void [checked, value, reset];
 definePrototype({
   name: 'field-choice-authored-consumer',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup() {
     const c = asFieldCheckbox();
     const checked: boolean = c.stateHandles!.checked.get();
@@ -55,6 +56,7 @@ definePrototype({
 });
 definePrototype({
   name: 'field-radio-authored-consumer',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup() {
     const group = asFieldRadioGroup();
     const value: string = group.stateHandles!.value.get();
