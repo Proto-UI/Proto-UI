@@ -67,7 +67,11 @@ export function checkViewChildParents(
         const prev = seen.get(child.component);
         if (prev && prev[0] !== parent) rejectConflict(prev[1], child);
         seen.set(child.component, [parent, child]);
-      } else if (child.kind === 'element' || (webComponents && child.kind === 'svg')) {
+      } else if (
+        child.kind === 'element' ||
+        child.kind === 'fragment' ||
+        (webComponents && child.kind === 'svg')
+      ) {
         visit(child);
       } else if (child.kind === 'view-choice') {
         visitChildren(child.whenTrue, parent);
@@ -76,7 +80,12 @@ export function checkViewChildParents(
     }
   }
   function visit(node: ViewNode): void {
-    if (node.kind !== 'element' && !(webComponents && node.kind === 'svg')) return;
+    if (
+      node.kind !== 'element' &&
+      node.kind !== 'fragment' &&
+      !(webComponents && node.kind === 'svg')
+    )
+      return;
     // WC uses node identity; React treats each visit as a separate host.
     const parent = webComponents ? node : nextParent++;
     visitChildren(node.children, parent);

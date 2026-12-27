@@ -385,7 +385,13 @@ export function createFlutterViewRenderer(
           ? call(name(fw('Row')), [
               key,
               named('mainAxisSize', member(name(fw('MainAxisSize')), 'min')),
-              named('children', { kind: 'list', items: [w] }),
+              named('children', {
+                kind: 'list',
+                items:
+                  node.tag === 'native-control'
+                    ? [w]
+                    : node.children.flatMap((child) => collectItems(child, undefined)),
+              }),
             ])
           : call(
               name(

@@ -33,7 +33,7 @@ import {
 } from './prototype.ts';
 import type { ScrollSurfaceHandle } from './scroll';
 import type { StyleHandle } from './spec/feedback/style';
-import type { TemplateChildrenInput } from './spec/template';
+import { normalizeChildren, type TemplateChildrenInput } from './spec/template';
 import type { TextControlEvent, TextControlHandle } from './text-control';
 import {
   hasNumberListOnlyConstraints,
@@ -84,6 +84,7 @@ import type {
   AnatomyOrder,
   AsHook,
   AuthoringTemplateNode,
+  AuthoringTemplateChildren,
   AxisSample,
   ConsumedContext,
   ContextDefinition,
@@ -231,6 +232,7 @@ export type {
   AnatomyOrder,
   AsHook,
   AuthoringTemplateNode as TemplateNode,
+  AuthoringTemplateChildren as TemplateChildren,
   AxisSample,
   ConsumedContext,
   ContextDefinition,
@@ -714,7 +716,7 @@ interface Declaration {
   name: string;
   /** Explicit embodied Root Surface contract; staged migration currently keeps this optional. */
   rootSurface?: RootSurfaceContract;
-  setup(def: Definition): (renderer: Renderer) => AuthoringTemplateNode | null;
+  setup(def: Definition): (renderer: Renderer) => AuthoringTemplateChildren;
 }
 type Bridge = (spec: Prototype) => Prototype;
 export { bindAuthoring } from './internal/authoring-host.ts';
@@ -3072,59 +3074,61 @@ function createAuthoringOwner(
       let rendering = true;
       const reads = new Set<object>();
       try {
-        const result = render({
-          get: readView(undefined, () => rendering && alive, reads).get,
-          nativeControl() {
-            if (rootSurface)
-              throw new TypeError(
-                '[RootSurface] Declare the native control tag in rootSurface and return null TemplateChildren.'
-              );
-            if (arguments.length > 0) {
-              return renderer.nativeControl(...(Array.from(arguments) as []));
-            }
-            if (!nativeControlKind)
-              throw new Error(
-                '[Authoring] renderer.nativeControl() requires a def.native declaration'
-              );
-            if (nativeControlHosted) return renderer.nativeControl();
-            const tag =
-              nativeControlKind === 'image-view'
-                ? 'img'
-                : nativeControlKind === 'text-control' && textControlMultiline
-                  ? 'textarea'
-                  : 'input';
-            return renderer.el(tag);
-          },
-          svg: renderer.svg,
-          slot: renderer.slot,
-          el(tag, options, children) {
-            const childInput = (children ?? null) as TemplateChildrenInput;
-            if (options === undefined) return renderer.el(tag, childInput);
-            if (!options || typeof options !== 'object' || Array.isArray(options)) {
-              return renderer.el(tag, options as never, childInput);
-            }
-            const props: Record<string, unknown> = { ...options };
-            if (options.style !== undefined) {
-              const style = options.style;
-              // Legacy Template owns mutable tokens. Keep the author's read view immutable.
-              props.style =
-                style && typeof style === 'object' && Array.isArray(style.tokens)
-                  ? { kind: style.kind, tokens: [...style.tokens] }
-                  : style;
-            }
-            return renderer.el(tag, props, childInput);
-          },
-          child(proto, { key, props }) {
-            const child = bind(proto);
-            const type = {
-              kind: 'prototype' as const,
-              name: child.name,
-              ref: child,
-              invocation: { key, props: snapshot(props) },
-            };
-            return renderer.el(type);
-          },
-        });
+        const result = normalizeChildren(
+          render({
+            get: readView(undefined, () => rendering && alive, reads).get,
+            nativeControl() {
+              if (rootSurface)
+                throw new TypeError(
+                  '[RootSurface] Declare the native control tag in rootSurface and return null TemplateChildren.'
+                );
+              if (arguments.length > 0) {
+                return renderer.nativeControl(...(Array.from(arguments) as []));
+              }
+              if (!nativeControlKind)
+                throw new Error(
+                  '[Authoring] renderer.nativeControl() requires a def.native declaration'
+                );
+              if (nativeControlHosted) return renderer.nativeControl();
+              const tag =
+                nativeControlKind === 'image-view'
+                  ? 'img'
+                  : nativeControlKind === 'text-control' && textControlMultiline
+                    ? 'textarea'
+                    : 'input';
+              return renderer.el(tag);
+            },
+            svg: renderer.svg,
+            slot: renderer.slot,
+            el(tag, options, children) {
+              const childInput = (children ?? null) as TemplateChildrenInput;
+              if (options === undefined) return renderer.el(tag, childInput);
+              if (!options || typeof options !== 'object' || Array.isArray(options)) {
+                return renderer.el(tag, options as never, childInput);
+              }
+              const props: Record<string, unknown> = { ...options };
+              if (options.style !== undefined) {
+                const style = options.style;
+                // Legacy Template owns mutable tokens. Keep the author's read view immutable.
+                props.style =
+                  style && typeof style === 'object' && Array.isArray(style.tokens)
+                    ? { kind: style.kind, tokens: [...style.tokens] }
+                    : style;
+              }
+              return renderer.el(tag, props, childInput);
+            },
+            child(proto, { key, props }) {
+              const child = bind(proto);
+              const type = {
+                kind: 'prototype' as const,
+                name: child.name,
+                ref: child,
+                invocation: { key, props: snapshot(props) },
+              };
+              return renderer.el(type);
+            },
+          })
+        );
         if (rootSurface) {
           if (nativeControlKind) {
             const tag =

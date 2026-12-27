@@ -181,7 +181,9 @@ export function assembleWebComponentModule(
         ? ('slot' as const)
         : ('host' as const)
       : ('inner' as const),
-    hasTemplate: elements.has(view) || state.windowTracks.has(view),
+    hasTemplate:
+      elements.has(view) || state.windowTracks.has(view) || ts.isArrayLiteralExpression(view),
+    fragment: ts.isArrayLiteralExpression(view),
   };
   if (hostCarrier ? !slotNodes.has(view) && !rootView.hasTemplate : !rootView.hasTemplate)
     refuseWc('this module shell');

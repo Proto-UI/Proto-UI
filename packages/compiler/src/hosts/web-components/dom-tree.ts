@@ -51,6 +51,7 @@ function writeChildProps(child: ts.Identifier, props: readonly [string, ts.Expre
 export interface WcRootView {
   readonly kind: 'slot' | 'host' | 'inner';
   readonly hasTemplate: boolean;
+  readonly fragment?: boolean;
 }
 
 export interface LoweredDomView {
@@ -208,6 +209,7 @@ export function lowerDomView(
                           if (shape.svg && elements.has(child) && !elements.get(child)?.svg)
                             refuseWc('an HTML element inside SVG');
                           if (
+                            shape.svg &&
                             !elements.has(child) &&
                             !slotNodes.has(child) &&
                             !ts.isSpreadElement(child)
@@ -389,7 +391,10 @@ export function lowerDomView(
   };
 
   const create = (handle: ts.Expression, name: string) => {
-    const { tag, svg, attributes, children } = elements.get(handle)!,
+    const fragment = ts.isArrayLiteralExpression(handle);
+    const { tag, svg, attributes, children } = fragment
+        ? { tag: 'div', svg: false, attributes: [] as Attributes, children: handle.elements }
+        : elements.get(handle)!,
       node = id(name);
     const disabledNonButton =
       !svg && tag !== 'button' && attributes.some(([key]) => key === 'disabled');
@@ -407,7 +412,19 @@ export function lowerDomView(
         ])
       : undefined;
     const origin = getOrigin(handle);
-    build.push(withOrigin(variable(name, make(tag, svg), nodeType), origin?.source, origin?.name));
+    build.push(
+      withOrigin(
+        variable(
+          name,
+          fragment
+            ? f.createNewExpression(elementsSupport(state, 'TemplateRange'), undefined, [document])
+            : make(tag, svg),
+          nodeType
+        ),
+        origin?.source,
+        origin?.name
+      )
+    );
     emitElementAttributes(node, tag, svg, attributes);
 
     const visitChild = (
@@ -718,7 +735,11 @@ export function lowerDomView(
           block([
             f.createIfStatement(
               f.createStrictInequality(member(id(root), 'parentNode'), f.createThis()),
-              stmt(call(member(f.createThis(), 'append'), [id(root)]))
+              stmt(
+                rootView.fragment
+                  ? call(member(id(root), 'mount'), [f.createThis()])
+                  : call(member(f.createThis(), 'append'), [id(root)])
+              )
             ),
           ]),
           stmt(call(member(id(root), 'remove')))
@@ -743,7 +764,9 @@ export function lowerDomView(
       retireExtras.push(stmt(call(member(f.createThis(), 'append'), [id(parked)])));
     }
   }
-  const templateType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
+  const templateType = rootView.fragment
+    ? typeRef(imports.add('@proto.ui/compiler/support/elements', 'TemplateRange'))
+    : typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
   const rootType = rootView.kind === 'inner' ? templateType : typeRef('HTMLElement');
   patch.unshift(...renderSetup, ...geometryBeforePaint);
   if (syncAfterInputs || syncOnRender)

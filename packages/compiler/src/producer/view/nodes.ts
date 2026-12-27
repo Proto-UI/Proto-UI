@@ -262,21 +262,9 @@ function lowerViewChildren(
 ): IR.ViewNode[] {
   const expr = unwrap(raw);
   if (expr.kind === ts.SyntaxKind.NullKeyword) return [];
-  if (ts.isConditionalExpression(expr) && isViewChildrenExpression(expr))
-    return [lowerViewChoice(ctx, expr, rEnv)];
-  if (!ts.isArrayLiteralExpression(expr))
-    fail('producer/view', expr, 'The compiler cannot read these children.');
+  if (ts.isConditionalExpression(expr)) return [lowerViewChoice(ctx, expr, rEnv)];
+  if (!ts.isArrayLiteralExpression(expr)) return [lowerChildNode(ctx, expr, rEnv)];
   return expr.elements.flatMap((item) => lowerChildItems(ctx, item as ts.Expression, rEnv));
-}
-
-function isViewChildrenExpression(expr: ts.Expression): boolean {
-  const e = unwrap(expr);
-  if (e.kind === ts.SyntaxKind.NullKeyword || ts.isArrayLiteralExpression(e)) return true;
-  return (
-    ts.isConditionalExpression(e) &&
-    isViewChildrenExpression(e.whenTrue) &&
-    isViewChildrenExpression(e.whenFalse)
-  );
 }
 
 function lowerChildItems(
@@ -286,8 +274,7 @@ function lowerChildItems(
 ): IR.ViewNode[] {
   const expr = unwrap(raw);
   if (expr.kind === ts.SyntaxKind.NullKeyword) return [];
-  if (ts.isConditionalExpression(expr) && isViewChildrenExpression(expr))
-    return [lowerViewChoice(ctx, expr, rEnv)];
+  if (ts.isConditionalExpression(expr)) return [lowerViewChoice(ctx, expr, rEnv)];
   if (ts.isArrayLiteralExpression(expr)) return lowerViewChildren(ctx, expr, rEnv);
   return [lowerChildNode(ctx, expr, rEnv)];
 }
@@ -315,6 +302,34 @@ function lowerViewChoice(
   };
 }
 
+function readChildText(ctx: ViewLoweringContext, expr: ts.Expression, env: StaticEnv): string {
+  const { host, comp } = ctx;
+  if (host.exprType(expr) !== 'number') return readRenderValue(ctx, 'text', expr, 'text', env);
+  const number = readRenderValue(ctx, 'number', expr, 'number', env);
+  const id = comp.nextId('text');
+  const source = host.spanOf(expr);
+  comp.behaviors.push({
+    binding: { id, name: 'text', type: 'text', source },
+    phase: 'pure',
+    params: [],
+    dependencies: [number],
+    body: [
+      {
+        kind: 'return',
+        value: {
+          kind: 'capOp',
+          cap: 'text',
+          op: 'fromNumber',
+          args: [{ kind: 'call', fn: number, args: [] }],
+          source,
+        },
+        source,
+      },
+    ],
+  });
+  return id;
+}
+
 function lowerChildNode(
   ctx: ViewLoweringContext,
   raw: ts.Expression,
@@ -327,7 +342,7 @@ function lowerChildNode(
     ex.svgNodes?.[0] ??
     ex.viewNode ?? {
       kind: 'text',
-      value: readRenderValue(ctx, 'text', ke, 'text', rEnv),
+      value: readChildText(ctx, ke, rEnv),
       source: host.spanOf(ke),
     }
   );
@@ -408,16 +423,24 @@ export function lowerRenderRoot(
   } else {
     rootExpr = renderBody;
   }
+  if (explicitRootSurface) {
+    const children = lowerViewChildren(ctx, rootExpr, topRenderEnv);
+    const only = children.length === 1 ? children[0] : undefined;
+    const rootView: IR.RootView = !children.length
+      ? { kind: 'empty', source: host.spanOf(rootExpr) }
+      : only && (only.kind === 'element' || only.kind === 'svg' || only.kind === 'slot')
+        ? only
+        : { kind: 'fragment', children, source: host.spanOf(rootExpr) };
+    return { rootExpr, rootView };
+  }
   const rootView =
     unwrap(rootExpr).kind === ts.SyntaxKind.NullKeyword
-      ? explicitRootSurface
-        ? ({ kind: 'empty', source: host.spanOf(rootExpr) } satisfies IR.EmptyView)
-        : ({
-            kind: 'element',
-            tag: 'div',
-            children: [],
-            source: host.spanOf(rootExpr),
-          } satisfies IR.HtmlView)
+      ? ({
+          kind: 'element',
+          tag: 'div',
+          children: [],
+          source: host.spanOf(rootExpr),
+        } satisfies IR.HtmlView)
       : (lowerView(ctx, rootExpr, topRenderEnv) as IR.RootView);
   return { rootExpr, rootView };
 }

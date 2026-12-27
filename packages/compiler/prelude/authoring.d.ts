@@ -1059,7 +1059,7 @@ export interface SvgFactories {
   ellipse(props: SvgPaint & { cx: number; cy: number; rx: number; ry: number }): SvgNode;
   polygon(props: SvgPaint & { points: string }): SvgNode;
 }
-type TemplateChildInput = TemplateNode | string | null | readonly TemplateChildInput[];
+export type TemplateChildren = TemplateNode | string | number | null | readonly TemplateChildren[];
 export interface Renderer extends ReadContext {
   nativeControl(): TemplateNode;
   svg: SvgFactories;
@@ -1067,7 +1067,7 @@ export interface Renderer extends ReadContext {
   el(
     tag: string,
     options?: { tabIndex?: number; style?: StyleTokens; disabled?: boolean },
-    children?: readonly TemplateChildInput[]
+    children?: readonly TemplateChildren[]
   ): TemplateNode;
   child<const P extends object & { [K in keyof P]: PropValues[PartScalar] | readonly string[] }>(
     proto: Prototype,
@@ -1078,5 +1078,5 @@ export declare function definePrototype(decl: {
   name: string;
   /** Explicit embodied Root Surface contract; staged migration keeps this optional. */
   rootSurface?: RootSurfaceContract;
-  setup: (def: Definition) => (render: Renderer) => TemplateNode | null;
+  setup: (def: Definition) => (render: Renderer) => TemplateChildren;
 }): Prototype;

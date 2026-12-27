@@ -349,7 +349,7 @@ export function validateViewShape(
     const source = sourceSpanOf(node.source) ?? fallback;
     enterView(node, source, () => {
       const { kind } = node;
-      if (kind === 'element' || kind === 'svg')
+      if (kind === 'element' || kind === 'svg' || kind === 'fragment')
         for (const child of viewItems(node, 'children', source, `Invalid ${kind} children`))
           validateViewTraversal(child, source);
       if (kind === 'svg')

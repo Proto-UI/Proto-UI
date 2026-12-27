@@ -406,6 +406,11 @@ export interface TextRegion extends WithSource {
   kind: 'text';
   value: string;
 }
+/** Explicit Root Surface children, without introducing a physical wrapper. */
+export interface FragmentView extends WithSource {
+  kind: 'fragment';
+  children: readonly ViewNode[];
+}
 export interface EmptyView extends WithSource {
   kind: 'empty';
 }
@@ -459,8 +464,9 @@ export interface HtmlView extends WithSource {
   activate?: string;
 }
 export type ElementView = HtmlView | SvgView;
-export type RootView = ElementView | SlotView | EmptyView;
+export type RootView = ElementView | SlotView | EmptyView | FragmentView;
 export type ViewNode =
+  | FragmentView
   | EmptyView
   | TextRegion
   | ElementView
@@ -527,7 +533,7 @@ export interface ComponentIR extends ComponentBody {
 
 export function* viewNodes(node: ViewNode): Generator<ViewNode> {
   yield node;
-  if (node.kind === 'element' || node.kind === 'svg')
+  if (node.kind === 'element' || node.kind === 'svg' || node.kind === 'fragment')
     for (const child of node.children) yield* viewNodes(child);
   else if (node.kind === 'geometry-choice')
     for (const arm of node.cases) for (const child of arm.children) yield* viewNodes(child);

@@ -217,7 +217,13 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
     )
       return false;
     for (const node of viewNodes(body.view)) {
-      if (node.kind === 'text' || node.kind === 'slot' || node.kind === 'empty') continue;
+      if (
+        node.kind === 'text' ||
+        node.kind === 'slot' ||
+        node.kind === 'empty' ||
+        node.kind === 'fragment'
+      )
+        continue;
       if (node.kind === 'child') {
         if (bodies.length === 1) return false;
         const child = byId.get(node.component);

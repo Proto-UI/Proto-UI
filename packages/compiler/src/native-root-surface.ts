@@ -42,6 +42,25 @@ export function nativeRootView(
     fail(`layout ${JSON.stringify(root.layout)}`);
   if (tag && !['div', 'section', 'span', 'i', 'button', 'input', 'textarea', 'img'].includes(tag))
     fail(`declared tag ${JSON.stringify(tag)}`);
+  if (body.view.kind === 'fragment' && ['boxless', 'carrier-neutral'].includes(root.layout)) {
+    const count = (nodes: readonly import('./ir.ts').ViewNode[]): number =>
+      nodes.reduce(
+        (sum, node) =>
+          sum +
+          (node.kind === 'view-choice'
+            ? Math.max(count(node.whenTrue), count(node.whenFalse))
+            : node.kind === 'empty'
+              ? 0
+              : 1),
+        0
+      );
+    if (count(body.view.children) > 1) fail('multiple boxless children');
+    if (
+      target === 'gpui' &&
+      body.view.children.some((node) => node.kind === 'view-choice' || node.kind === 'child')
+    )
+      fail('boxless conditional or composed children');
+  }
   const control = body.capabilities.find(isNativeControl);
   const controlTag = control && capabilityTag(control);
   if (control && tag !== controlTag) fail(`native control tag ${JSON.stringify(tag)}`);
@@ -51,7 +70,12 @@ export function nativeRootView(
   return {
     kind: 'element',
     tag: carrierTag,
-    children: control || body.view.kind === 'empty' ? [] : [body.view],
+    children:
+      control || body.view.kind === 'empty'
+        ? []
+        : body.view.kind === 'fragment'
+          ? body.view.children
+          : [body.view],
     source: body.rootSurface!.source,
   };
 }

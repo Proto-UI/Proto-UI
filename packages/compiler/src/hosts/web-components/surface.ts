@@ -58,7 +58,7 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
       .flatMap((branch) => [...viewNodes(branch)])
       .find(
         (inner) =>
-          !['svg', 'geometry-choice', 'view-choice', 'slot'].includes(inner.kind) &&
+          !['svg', 'geometry-choice', 'view-choice', 'slot', 'text'].includes(inner.kind) &&
           !(
             inner.kind === 'element' &&
             ['span', 'div', 'i', 'section'].includes(inner.tag) &&

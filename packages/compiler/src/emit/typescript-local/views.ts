@@ -260,6 +260,8 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
 
   const lowerViewNode = (node: ViewNode): ts.Expression => {
     if (node.kind === 'text') return readBehavior(ctx, node.value);
+    if (node.kind === 'fragment')
+      return f.createArrayLiteralExpression(renderChildren(node.children));
     if (node.kind === 'slot') {
       if (isRootOwner(node)) {
         const slotAttrs: [string, ts.Expression][] = [];
@@ -535,6 +537,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
 
   function renderChildren(nodes: readonly ViewNode[]): ts.Expression[] {
     return nodes.map((child) =>
+      child.kind === 'fragment' ||
       child.kind === 'geometry-choice' ||
       child.kind === 'view-choice' ||
       (child.kind === 'slot' && host.flattenSlots)
@@ -557,7 +560,13 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
   const attributes = rootSurfaceAttributes();
   addRootLayout(attributes, resolved.layout);
   if (resolved.splitSurface) attributes.push(['part', f.createStringLiteral('surface')]);
-  const content = rootContent(ir.view.kind === 'empty' ? [] : [templateChildren]);
+  const content = rootContent(
+    ir.view.kind === 'empty'
+      ? []
+      : ir.view.kind === 'fragment'
+        ? renderChildren(ir.view.children)
+        : [templateChildren]
+  );
   const children = presenceGate
     ? [
         f.createSpreadElement(

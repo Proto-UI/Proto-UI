@@ -88,7 +88,7 @@ export function lowerPrototypeView(
             'Trigger cannot directly contain multiple trigger children.'
           );
         }
-      } else if (n.kind === 'element') {
+      } else if (n.kind === 'element' || n.kind === 'fragment') {
         n.children.forEach(walkView);
       }
     };

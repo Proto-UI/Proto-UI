@@ -197,6 +197,12 @@ export function buildElementLifecycle(
       ]
     : [];
 
+  const mountTemplate = (template: ts.Expression) =>
+    stmt(
+      rootView.fragment
+        ? call(member(template, 'mount'), [f.createThis()])
+        : call(member(f.createThis(), 'append'), [template])
+    );
   const disconnected = () => f.createLogicalNot(member(f.createThis(), 'isConnected'));
   const { subscribe, unsubscribe, unsubscribeAnatomy } = buildContextSubscription(state, schedules);
 
@@ -535,13 +541,7 @@ export function buildElementLifecycle(
       ...(inputObserver?.resetName ? [stmt(call(member(id(current), 'observe')))] : []),
       assign(mounted, hostCarrier ? f.createThis() : member(id(current), 'root')),
       ...(rootView.hasTemplate
-        ? [
-            stmt(
-              call(member(f.createThis(), 'append'), [
-                member(id(current), separateTemplate ? 'template' : 'root'),
-              ])
-            ),
-          ]
+        ? [mountTemplate(member(id(current), separateTemplate ? 'template' : 'root'))]
         : []),
       ...(slotMarkers ? [stmt(call(member(id(current), 'slot')))] : []),
       ...undress([
@@ -629,7 +629,7 @@ export function buildElementLifecycle(
       ...build,
       ...(separateTemplate ? [assign(template, id(root))] : []),
       assign(mounted, hostCarrier ? f.createThis() : id(root)),
-      ...(rootView.hasTemplate ? [stmt(call(member(f.createThis(), 'append'), [id(root)]))] : []),
+      ...(rootView.hasTemplate ? [mountTemplate(id(root))] : []),
       ...(slotMarkers && unslot ? [assign(unslot, bindSlot(slotMarkers))] : []),
       ...undress([
         ...(draws ? [stmt(call(id(render)))] : []),

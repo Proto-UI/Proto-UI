@@ -15,6 +15,7 @@ import {
 type Mounted = {
   root(): HTMLElement;
   exposes(): any;
+  update(props: Record<string, unknown>): Promise<void>;
   flush(fn?: () => void): Promise<void>;
   dispose(): Promise<void>;
 };
@@ -246,6 +247,48 @@ export function rootSurfaceConformance(
       expect(child.querySelector('span')?.getAttribute('role')).toBeNull();
       expect(root.querySelectorAll('caption')).toHaveLength(1);
       if (target === 'web-components') expect(view.root().hasAttribute('role')).toBe(false);
+    } finally {
+      await view.dispose();
+    }
+  });
+  it('normalizes explicit nested conditional children, numeric text and empty arrays', async () => {
+    const surface = { resolution: { kind: 'host' }, layout: explicitLayout } as const;
+    const proto = definePrototype({
+      name: 'flat-children',
+      rootSurface: surface,
+      setup(def) {
+        const props = def.props.define({
+          visibleIcon: { type: 'boolean', default: true },
+          amount: { type: 'number', default: 7 },
+        });
+        return (r) => [
+          'start',
+          [
+            r.get(props.amount),
+            r.get(props.visibleIcon)
+              ? [
+                  r.el('span', {}, ['shown']),
+                  [r.svg.root({ viewBox: '0 0 1 1' }, [r.svg.path({ d: 'M0 0L1 1' })])],
+                ]
+              : [],
+          ],
+          null,
+          'end',
+        ];
+      },
+    });
+    const view = await mount(proto, {}, {});
+    try {
+      const root = view.root();
+      expect(root.textContent).toBe('start7shownend');
+      expect(root.querySelectorAll('svg')).toHaveLength(1);
+      await view.update({ visibleIcon: false, amount: 9 });
+      expect(view.root()).toBe(root);
+      expect(root.textContent).toBe('start9end');
+      expect(root.querySelector('span,svg')).toBeNull();
+      await view.update({ visibleIcon: true, amount: 11 });
+      expect(root.textContent).toBe('start11shownend');
+      expect(root.querySelectorAll('svg')).toHaveLength(1);
     } finally {
       await view.dispose();
     }

@@ -301,7 +301,60 @@ export class KeyedChildren<T extends Element> {
     };
   }
 }
-export function placeChildren(p: Element, ref: Node | null, kids: readonly Element[]) {
+/** A template sibling range, not an element or a Root Surface. The text markers
+ * retain exact ownership through moves, conditional updates, slotting and retirement. */
+export class TemplateRange {
+  readonly start: Text;
+  readonly end: Text;
+  readonly #park: DocumentFragment;
+  constructor(readonly ownerDocument: Document) {
+    this.start = ownerDocument.createTextNode('');
+    this.end = ownerDocument.createTextNode('');
+    this.#park = ownerDocument.createDocumentFragment();
+    this.#park.append(this.start, this.end);
+  }
+  get parentNode(): ParentNode {
+    return this.start.parentNode!;
+  }
+  get childNodes(): ChildNode[] {
+    const nodes: ChildNode[] = [];
+    for (let node = this.start.nextSibling; node && node !== this.end; node = node.nextSibling)
+      nodes.push(node);
+    return nodes;
+  }
+  ownsTopLevel(node: Node): boolean {
+    return node === this.start || node === this.end || this.childNodes.includes(node as ChildNode);
+  }
+  insertBefore<T extends Node>(node: T, ref: Node | null): T {
+    const before = ref ?? this.end;
+    if (node.parentNode !== this.parentNode || node.nextSibling !== before)
+      this.parentNode.insertBefore(node, before);
+    return node;
+  }
+  appendChild<T extends Node>(node: T): T {
+    return this.insertBefore(node, null);
+  }
+  append(...nodes: (Node | string)[]): void {
+    for (const node of nodes)
+      this.appendChild(typeof node === 'string' ? this.ownerDocument.createTextNode(node) : node);
+  }
+  mount(parent: ParentNode): void {
+    if (this.parentNode === parent) return;
+    this.remove();
+    parent.append(this.#park);
+  }
+  remove(): void {
+    if (this.parentNode === this.#park) return;
+    const nodes = [this.start, ...this.childNodes, this.end];
+    this.#park.append(...nodes);
+  }
+}
+
+export function placeChildren(
+  p: Element | TemplateRange,
+  ref: Node | null,
+  kids: readonly Element[]
+) {
   for (let i = kids.length - 1, nx = ref; i >= 0; i--) {
     const el = kids[i]!;
     if (el.parentNode !== p || el.nextSibling !== nx) p.insertBefore(el, nx);
@@ -309,7 +362,12 @@ export function placeChildren(p: Element, ref: Node | null, kids: readonly Eleme
   }
 }
 
-export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Text) {
+export function bindContentSlot(
+  el: HTMLElement,
+  root: Element | TemplateRange,
+  s0: Text,
+  s1: Text
+) {
   const move = () => {
     const p = s1.parentNode,
       first = s0.nextSibling;
@@ -317,9 +375,14 @@ export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Te
     if (p)
       for (let n = el.firstChild, nx: ChildNode | null; n; n = nx) {
         nx = n.nextSibling;
-        n === root
-          ? (before = false)
-          : p.insertBefore(n, before && first?.parentNode === p ? first : s1);
+        if (root instanceof TemplateRange) {
+          if (n === root.start) before = false;
+          if (!root.ownsTopLevel(n))
+            p.insertBefore(n, before && first?.parentNode === p ? first : s1);
+        } else
+          n === root
+            ? (before = false)
+            : p.insertBefore(n, before && first?.parentNode === p ? first : s1);
       }
   };
   const Observer = el.ownerDocument?.defaultView?.MutationObserver ?? MutationObserver;
@@ -330,7 +393,10 @@ export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Te
     obs.disconnect();
     if (s0.parentNode === s1.parentNode)
       while (s0.nextSibling && s0.nextSibling !== s1)
-        el.insertBefore(s0.nextSibling, root.parentNode === el ? root : null);
+        el.insertBefore(
+          s0.nextSibling,
+          root.parentNode === el ? (root instanceof TemplateRange ? root.start : root) : null
+        );
   };
 }
 

@@ -21,7 +21,7 @@ export function validateBodyViewNodes(
   const { isText } = unit;
   const { body, bodySource, fail, pureRef, actionRef } = ctx;
   if (
-    !(body.rootSurface && body.view.kind === 'empty') &&
+    !(body.rootSurface && ['empty', 'fragment'].includes(body.view.kind)) &&
     !['element', 'svg', 'slot'].includes(body.view.kind)
   )
     fail('ir-shape', body.view.source ?? bodySource, 'Invalid root view kind.');
@@ -31,7 +31,7 @@ export function validateBodyViewNodes(
   ): { count: number; duplicate?: ViewNode } => {
     if (node.kind === 'slot')
       return active >= 1 ? { count: active + 1, duplicate: node } : { count: 1 };
-    if (node.kind === 'element' || node.kind === 'svg') {
+    if (node.kind === 'element' || node.kind === 'svg' || node.kind === 'fragment') {
       let count = active;
       for (const child of node.children) {
         const next = duplicateSlot(child, count);
@@ -60,11 +60,15 @@ export function validateBodyViewNodes(
     fail('ir-shape', duplicate.source ?? body.view.source ?? bodySource, 'Duplicate slot node.');
   for (const node of nodes) {
     const nodeSource = node.source ?? bodySource;
-    if (node.kind === 'empty' && (!body.rootSurface || node !== body.view))
+    if (
+      (node.kind === 'empty' || node.kind === 'fragment') &&
+      (!body.rootSurface || node !== body.view)
+    )
       fail('ir-shape', nodeSource, 'Empty TemplateChildren require an explicit Root Surface.');
     if (
       ![
         'empty',
+        'fragment',
         'element',
         'text',
         'slot',

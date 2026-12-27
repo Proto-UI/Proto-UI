@@ -796,7 +796,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ? slotRoot
       : body.view.kind === 'empty'
         ? { stmts: [], tail: rPath('g::Empty') }
-        : element(body.view, false, false)
+        : body.view.kind === 'fragment' && body.view.children[0]?.kind === 'text'
+          ? {
+              stmts: [],
+              tail: rCall('g::Text::new', [
+                elementId(x.text(`${body.name}/content`)),
+                rCall('Str::from', [b.value(body.view.children[0].value, 'self').e]),
+              ]),
+            }
+          : element(
+              body.view.kind === 'fragment' ? body.view.children[0]! : body.view,
+              false,
+              false
+            )
     : undefined;
   const root: Block = neutralContent
     ? {
