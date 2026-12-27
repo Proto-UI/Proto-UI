@@ -29,10 +29,10 @@ function sharedTypes() {
     const text = `
       import { definePrototype } from '@proto.ui/core/authoring';
       ${types.join('\n')}
-      export default definePrototype({ name: 'shared-types', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'shared-types', setup(def) {
         const accept = def.action<[T8], void>('accept', (run, value) => {});
         def.expose.action('accept', accept);
-        return view => view.el('span', {}, []);
+        return view => null;
       } });
     `;
     const program = createProtoProgram({

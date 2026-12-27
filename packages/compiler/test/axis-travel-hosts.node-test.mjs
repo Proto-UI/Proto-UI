@@ -21,11 +21,11 @@ function dragSwitch(axis, tag = 'div') {
       sourceOverrides: {
         [file]: `import { createAnatomyFamily, definePrototype, type AxisSample } from '@proto.ui/core/authoring';
           const family = createAnatomyFamily('DragSwitch', { roles: { root: {}, thumb: {} } });
-          export const Thumb = definePrototype({ name: 'drag-thumb', setup(def) {
+          export const Thumb = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'drag-thumb', setup(def) {
             ${claim('thumb')}
-            return view => view.el('span');
+            return view => null;
           } });
-          export const Track = definePrototype({ name: 'drag-track', setup(def) {
+          export const Track = definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: '${tag}' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'drag-track', setup(def) {
             const props = def.props.define({ off: { type: 'boolean', default: false } });
             const on = def.state.define<boolean>('on', { initialize: () => false });
             const log = def.state.define<string>('log', { initialize: () => '' });
@@ -40,13 +40,13 @@ function dragSwitch(axis, tag = 'div') {
                 if (sample.phase === 'end') run.set(on, sample.totalX > 0.5);
                 run.set(log, run.get(log) + ' ' + sample.phase + sample.reason + (sample.totalX === 0.75 ? ' 0.75' : ''));
               }) });
-            return view => view.el('${tag}', {}, [view.slot(), view.get(log)]);
+            return view => [view.slot(), view.get(log)];
           } });
-          export default definePrototype({ name: 'drag-switch', setup() {
-            return view => view.el('div', {}, [
+          export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'drag-switch', setup() {
+            return view => [
               view.child(Track, { key: 'track', props: {} }),
               view.child(Thumb, { key: 'thumb', props: {} }),
-            ]);
+            ];
           } });`,
       },
     }),
@@ -95,9 +95,12 @@ async function traceSwitch({ target }) {
   }
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   await settle();
-  // The thumb is an empty root, so its custom element is the thumb.
-  const thumb = host.querySelector(target === 'web-components' ? 'drag-thumb' : 'span');
-  const root = thumb.closest('div, button');
+  // Select the declared component carriers, not a tag formerly supplied by its template.
+  const thumb =
+    target === 'web-components'
+      ? host.querySelector('drag-thumb')
+      : host.firstElementChild.firstElementChild;
+  const root = target === 'web-components' ? thumb.closest('div, button') : host.firstElementChild;
   Object.assign(root.style, {
     padding: 0,
     border: 0,

@@ -52,15 +52,16 @@ const mountWc = async (tag, childText) => {
   return el;
 };
 
-test('the Web Component Adapter draws every root but a plain one', async () => {
+test('the Web Component Adapter keeps its explicit host independent of child shape', async () => {
   const plainMulti = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'x-w0a-plain-multi',
     setup() {
-      return (r) =>
-        r.el('div', {}, [r.el('span', {}, ['Lead']), r.slot(), r.el('span', {}, ['Trail'])]);
+      return (r) => [r.el('span', {}, ['Lead']), r.slot(), r.el('span', {}, ['Trail'])];
     },
   });
   const styledMulti = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'x-w0a-styled-multi',
     setup() {
       return (r) =>
@@ -71,6 +72,7 @@ test('the Web Component Adapter draws every root but a plain one', async () => {
     },
   });
   const tabIndexMulti = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'x-w0a-tabindex-multi',
     setup() {
       return (r) =>
@@ -78,15 +80,17 @@ test('the Web Component Adapter draws every root but a plain one', async () => {
     },
   });
   const sectionMulti = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'x-w0a-section-multi',
     setup() {
       return (r) => r.el('section', {}, [r.el('span', {}, ['A']), r.el('span', {}, ['B'])]);
     },
   });
   const singleSlot = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'x-w0a-single-slot',
     setup() {
-      return (r) => r.el('div', {}, [r.slot()]);
+      return (r) => r.slot();
     },
   });
 
@@ -109,7 +113,7 @@ test('the Web Component Adapter draws every root but a plain one', async () => {
     assert.equal(elTab.firstElementChild?.tagName, 'DIV');
     assert.equal(elTab.firstElementChild?.getAttribute('tabindex'), '0');
     assert.equal(elSection.firstElementChild?.tagName, 'SECTION');
-    // The host is the root of a plain view, so the slotted content sits directly in it.
+    // Explicit slot-only children stay on the declared host; no template wrapper is folded.
     assert.equal(elSingle.childElementCount, 0);
     assert.equal(elSingle.textContent, 'Solo');
   } finally {
@@ -119,6 +123,7 @@ test('the Web Component Adapter draws every root but a plain one', async () => {
 
 test('the Web Component Adapter shows exposed state of any type as data attributes', async () => {
   const multiTypeExpose = coreAuthoring.definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'x-w0a-nonbool-expose',
     setup(def) {
       const props = def.props.define({
@@ -149,7 +154,7 @@ test('the Web Component Adapter shows exposed state of any type as data attribut
       def.expose.state('orientation', orientation);
       def.expose.state('count', count);
       def.expose.state('active', active);
-      return (r) => r.el('div', {}, [r.slot()]);
+      return (r) => r.slot();
     },
   });
   AdaptToWebComponent(multiTypeExpose);
@@ -182,6 +187,20 @@ test('the Web Component Adapter shows exposed state of any type as data attribut
 
   let capturedHandle = null;
   const bridgedScrollbar = core.definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'x-w0a-bridged-scrollbar',
     modules: asScrollAreaScrollbar.modules,
     setup(def) {
@@ -225,6 +244,20 @@ test('0.3 prototypes compose the AsyncRegion and Surface asHooks', async () => {
 
   let capturedBusyHandle;
   const BridgedAsync = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'x-slice3-bridged-async',
     modules: asAsyncRegionRoot.modules,
     setup() {
@@ -234,6 +267,20 @@ test('0.3 prototypes compose the AsyncRegion and Surface asHooks', async () => {
     },
   });
   const BridgedSurface = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'x-slice3-bridged-surface',
     setup() {
       const inherited = asSurfaceRoot();
@@ -295,6 +342,7 @@ test('0.3 prototypes compose the Text, LiveRegion and Label asHooks', async () =
   }
 
   const BridgedText = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'x-wave4a-bridged-text',
     modules: asTextRoot.modules,
     setup() {
@@ -303,6 +351,20 @@ test('0.3 prototypes compose the Text, LiveRegion and Label asHooks', async () =
     },
   });
   const BridgedLiveRegion = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'x-wave4a-bridged-live-region',
     modules: asLiveRegionRoot.modules,
     setup() {
@@ -311,6 +373,20 @@ test('0.3 prototypes compose the Text, LiveRegion and Label asHooks', async () =
     },
   });
   const BridgedLabel = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'x-wave4a-bridged-label',
     modules: asLabelRoot.modules,
     setup() {

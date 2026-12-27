@@ -150,7 +150,7 @@ export const FLAG = createContextKey<boolean>('flag');
 export const COUNT = createContextKey<number>('count');
 export const NESTED = createContextKey<Option<string>>('nested');
 
-export const OptionalReader = definePrototype({
+export const OptionalReader = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'optional-reader',
   setup(def) {
     const label = def.context.consumeOptional(LABEL);
@@ -188,20 +188,20 @@ export const OptionalReader = definePrototype({
     def.expose.state('summary', summary);
     def.expose.state('isLabelAbsent', isLabelAbsent);
     def.expose.state('label', label);
-    return (r) => r.el('span', {}, [r.get(summary)]);
+    return (r) => r.get(summary);
   },
 });
 
-export const RequiredReader = definePrototype({
+export const RequiredReader = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'required-reader',
   setup(def) {
     const label = def.context.consume(LABEL);
     def.expose.state('label', label);
-    return (r) => r.el('span', {}, [r.get(label)]);
+    return (r) => r.get(label);
   },
 });
 
-export const MixedReader = definePrototype({
+export const MixedReader = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'mixed-reader',
   setup(def) {
     const req = def.context.consume(LABEL);
@@ -211,11 +211,11 @@ export const MixedReader = definePrototype({
       return read.get(req) + ':' + (f.kind === 'some' ? (f.value ? 'T' : 'F') : 'N');
     });
     def.expose.state('textOut', textOut);
-    return (r) => r.el('span', {}, [r.get(textOut)]);
+    return (r) => r.get(textOut);
   },
 });
 
-export const DynamicProvider = definePrototype({
+export const DynamicProvider = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'dynamic-provider',
   setup(def) {
     const props = def.props.define({
@@ -229,18 +229,18 @@ export const DynamicProvider = definePrototype({
       'setValue',
       def.action<[string], void>('setValue', (run, next) => run.set(value, next))
     );
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
-export const FalsyProvider = definePrototype({
+export const FalsyProvider = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'falsy-provider',
   setup(def) {
     def.context.provide(LABEL, () => '');
     def.context.provide(FLAG, () => false);
     def.context.provide(COUNT, () => 0);
     def.context.provide(NESTED, (): Option<string> => ({ kind: 'none' }));
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 `;
@@ -666,6 +666,7 @@ test('live React Adapter runs optional context (absent, falsy, shadowing, update
   const REQ = createContextKey('adapter-req');
 
   const Provider = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'adapter-provider',
     setup(def) {
       const props = def.props.define({ initial: { type: 'string', default: '' } });
@@ -675,11 +676,12 @@ test('live React Adapter runs optional context (absent, falsy, shadowing, update
         'setVal',
         def.action('setVal', (run, next) => run.set(val, next))
       );
-      return (r) => r.el('div', {}, [r.slot()]);
+      return (r) => r.slot();
     },
   });
 
   const Consumer = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'adapter-consumer',
     setup(def) {
       const opt = def.context.consumeOptional(KEY);
@@ -688,15 +690,16 @@ test('live React Adapter runs optional context (absent, falsy, shadowing, update
         return v.kind === 'some' ? `some:${v.value}` : 'none';
       });
       def.expose.state('opt', opt);
-      return (r) => r.el('span', {}, [r.get(text)]);
+      return (r) => r.get(text);
     },
   });
 
   const RequiredConsumer = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'adapter-req-consumer',
     setup(def) {
       const req = def.context.consume(REQ);
-      return (r) => r.el('span', {}, [r.get(req)]);
+      return (r) => r.get(req);
     },
   });
 

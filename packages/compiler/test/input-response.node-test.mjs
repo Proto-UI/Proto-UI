@@ -21,10 +21,10 @@ function fromSource(predicate, extra = '') {
   const file = fileURLToPath(fixture);
   const source = `import { definePrototype, type ActionContext, type KeyFacts } from '@proto.ui/core/authoring';
     ${extra}
-    export default definePrototype({ name: 'input-test', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } }, name: 'input-test', setup(def) {
       const enabled = def.state.define<boolean>('enabled', { initialize: () => true });
       def.event.onGlobal('key.down', def.action('run', () => {}), { preventDefault: ${predicate} });
-      return view => view.el('button', {}, ['Test']);
+      return view => 'Test';
     } });`;
   const program = createProtoProgram({
     rootNames: [file],

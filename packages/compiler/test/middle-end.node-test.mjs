@@ -64,12 +64,12 @@ test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and 
     t,
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'counter', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } }, name: 'counter', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const inc = def.action('inc', run => { run.set(count, run.get(count) + 1); });
       def.expose.action('inc', inc);
       def.expose.state('count', count);
-      return view => view.el('button', {}, [view.get(count) > 0 ? 'Positive' : 'Zero']);
+      return view => view.get(count) > 0 ? 'Positive' : 'Zero';
     } });`
   );
   for (const target of PROTO_TARGETS) {
@@ -84,7 +84,7 @@ test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and 
     t,
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'paired', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'paired', setup(def) {
       const a = def.state.define<number>('a', { initialize: () => 0 });
       const b = def.state.define<number>('b', { initialize: () => 0 });
       const bump = def.action('bump', run => {
@@ -94,7 +94,7 @@ test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and 
       def.expose.action('bump', bump);
       def.expose.state('a', a);
       def.expose.state('b', b);
-      return view => view.el('span', {}, ['ok']);
+      return view => 'ok';
     } });`
   );
   const reactBody = analyzeComponent(paired, 'react').bodies.get('Panel');
@@ -125,12 +125,12 @@ test('expandActionHelpers inlines asHook actions atomically without duplicating 
         return setBoth;
       },
     });
-    export default definePrototype({ name: 'hook-host', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'hook-host', setup(def) {
       const setBoth = usePair();
       const props = def.props.define({ base: { type: 'number', default: 1 } });
       const apply = def.action('apply', run => { setBoth(run.get(props.base) + 5); });
       def.expose.action('apply', apply);
-      return view => view.el('span', {}, ['ok']);
+      return view => 'ok';
     } });`
   );
 
@@ -149,13 +149,13 @@ test('expandActionHelpers reads a state argument before the inlined body writes 
     t,
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'swap', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'swap', setup(def) {
       const n = def.state.define<number>('n', { initialize: () => 1 });
       const m = def.state.define<number>('m', { initialize: () => 0 });
       const store = def.action('store', (run, old: number) => { run.set(n, 0); run.set(m, old); });
       const go = def.action('go', (run) => { store(run.get(n)); });
       def.expose.action('go', go);
-      return view => view.el('span', {}, ['ok']);
+      return view => 'ok';
     } });`
   );
 
@@ -340,7 +340,7 @@ test('lowerControlledInputs normalizes fixed-instance and generates presence-mat
     t,
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'ctrl', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'ctrl', setup(def) {
       const props = def.props.define({
         value: { type: 'string', optional: true, controlMode: 'dynamic' },
         fallback: { type: 'string', default: 'init' },
@@ -348,7 +348,7 @@ test('lowerControlledInputs normalizes fixed-instance and generates presence-mat
       const local = def.state.define<string>('local', { initialize: read => read.get(props.fallback) });
       const change = def.expose.event<string>('change');
       def.expose.controlled(props.value, change, local);
-      return view => view.el('span', {}, [view.get(local)]);
+      return view => view.get(local);
     } });`
   );
 
@@ -400,6 +400,7 @@ test('affectedObservers filters observers by published field dependencies and la
   const refBranchB = { kind: 'ref', id: 'v2' };
   const ir = {
     version: 6,
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     id: 'Move',
     name: 'Move',
     source: span,
@@ -502,7 +503,7 @@ test('affectedObservers filters observers by published field dependencies and la
         ],
       },
     ],
-    view: { kind: 'element', tag: 'span', children: [], source: span },
+    view: { kind: 'fragment', children: [], source: span },
     types: [],
     keys: [],
     externs: [],
@@ -544,7 +545,8 @@ test('emitted TypeScript from orthogonal AST executes analyzed behaviors and tag
     function describe(level: Level, fallback: string): string {
       switch (level.kind) { case 'idle': return fallback; case 'busy': return level.label; }
     }
-    export default definePrototype({ name: 'chip', setup(def) {
+    // This test emits TemplateChildren directly; keep its styled span separate from the surface.
+    export default definePrototype({ rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } }, name: 'chip', setup(def) {
       const props = def.props.define({ label: { type: 'string', default: '' }, fallback: { type: 'string', default: 'Idle' } });
       const text = def.derive('text', read => describe(levelOf(read.get(props.label)), read.get(props.fallback)));
       return view => view.el('span', { style: tw('chip') }, [view.get(text)]);

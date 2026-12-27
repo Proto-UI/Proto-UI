@@ -27,7 +27,7 @@ test('Web Components establish action-only fixed inputs on first connection', as
     path.join(cwd, 'toggle.proto.ts'),
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'request-toggle', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } }, name: 'request-toggle', setup(def) {
       const props = def.props.define({
         active: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },
       });
@@ -38,7 +38,7 @@ test('Web Components establish action-only fixed inputs on first connection', as
       });
       def.expose.action('activate', activate);
       def.event.on('press.commit', activate);
-      return view => view.el('button', {}, ['Toggle']);
+      return view => 'Toggle';
     } });
   `
   );

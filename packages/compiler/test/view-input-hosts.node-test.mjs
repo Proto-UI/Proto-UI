@@ -22,7 +22,7 @@ const targets = ['vue3', 'vue2', 'react', 'web-components'];
 
 const axisSource = `
 import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'axis-state-box',
   setup(def) {
     const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
@@ -34,7 +34,7 @@ export default definePrototype({
     });
     def.expose.action('disable', def.action('disable', (run) => run.set(disabled, true)));
     def.expose.action('enable', def.action('enable', (run) => run.set(disabled, false)));
-    return (view) => view.el('section');
+    return (view) => null;
   },
 });
 `;
@@ -42,7 +42,7 @@ export default definePrototype({
 // A gesture must turn with the state, so a mode read once at setup fails here.
 const axisModeSource = `
 import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'axis-mode-box',
   setup(def) {
     const mode = def.state.define<'horizontal' | 'vertical'>('mode', { initialize: () => 'horizontal' });
@@ -53,14 +53,14 @@ export default definePrototype({
       onSample: def.action<[AxisSample], void>('drag', (run, s) => run.emit(events, s)),
     });
     def.expose.action('turn', def.action('turn', (run) => run.set(mode, 'vertical')));
-    return (view) => view.el('section');
+    return (view) => null;
   },
 });
 `;
 
 const durationSource = `
 import { definePrototype, type PresenceSample } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'presence-duration-box',
   setup(def) {
     const shown = def.state.define<boolean>('shown', { initialize: () => true });
@@ -78,7 +78,7 @@ export default definePrototype({
       'setDuration',
       def.action<[next: number], void>('setDuration', (run, next) => run.set(ms, next))
     );
-    return (view) => view.el('section', {}, [view.el('i', {}, ['body'])]);
+    return (view) => view.el('i', {}, ['body']);
   },
 });
 `;

@@ -33,6 +33,10 @@ async function openReactCode(t, generated, name, client) {
     await symlink(target, destination, 'dir');
   };
   await link('@proto.ui/compiler', compiler);
+  await link(
+    '@proto.ui/module-feedback',
+    fileURLToPath(new URL('../../modules/feedback/', import.meta.url))
+  );
   for (const module of ['react', 'react-dom', '@types/react', '@types/react-dom'])
     await link(module, path.dirname(require.resolve(`${module}/package.json`)));
   await writeFile(path.join(directory, `${name}.tsx`), generated);
@@ -83,7 +87,7 @@ test('a derived observer follows the selected input and ignores changes to inact
     import { createContextKey, definePrototype, type ReadContext, type ReadHandle } from '@proto.ui/core/authoring';
     export const LEVEL = createContextKey<string>('level');
     function label(read: ReadContext, h: ReadHandle<string>): string { return read.get(h); }
-    export default definePrototype({ name: 'dependency-view', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'dependency-view', setup(def) {
       const props = def.props.define({ fallback: { type: 'string' }, extra: { type: 'string' } });
       const level = def.context.consume(LEVEL);
       const remote = def.state.define<boolean>('remote', { initialize: () => false });
@@ -92,7 +96,7 @@ test('a derived observer follows the selected input and ignores changes to inact
       const seen = def.expose.event<string>('seen');
       def.observe(display, def.action('report', run => { run.emit(seen, run.get(display)); }));
       def.expose.action('choose', def.action('choose', (run, on: boolean) => { run.set(remote, on); }));
-      return view => view.el('span', {}, [view.get(display)]);
+      return view => view.get(display);
     } });`;
   const program = createProtoProgram({
     rootNames: [fileName],

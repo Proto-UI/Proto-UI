@@ -20,10 +20,10 @@ export function totalOf(value: number): number {
 
 const entrySource = (imports, total) => `import { definePrototype } from '@proto.ui/core/authoring';
 ${imports}
-export default definePrototype({ name: 'panel', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'panel', setup(def) {
   const props = def.props.define({ n: { type: 'number', default: 1 } });
   const total = def.derive('total', r => ${total});
-  return r => r.el('span', {}, [r.get(total) === 11 ? 'y' : 'n']);
+  return r => r.get(total) === 11 ? 'y' : 'n';
 } });
 `;
 

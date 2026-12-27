@@ -25,9 +25,9 @@ function produce(body, declarations = '') {
   const source = `
     import { definePrototype, equals, createContextKey, createAnatomyFamily, tw } from '@proto.ui/core/authoring';
     ${declarations}
-    export default definePrototype({ name: 'setup-equals', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'setup-equals', setup(def) {
       ${body}
-      return view => view.el('div', {}, []);
+      return view => null;
     } });
   `;
   const program = createProtoProgram({

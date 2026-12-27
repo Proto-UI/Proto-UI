@@ -11,7 +11,7 @@ import { emitVue3 } from '../src/targets/vue3.ts';
 
 const source = `import { definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'legacy-fixed-shared',
   setup(def) {
     const props = def.props.define({
@@ -36,7 +36,7 @@ export default definePrototype({
     );
     def.expose.state('selected', selected);
     return (view) =>
-      view.el('span', {}, [view.get(props.tag), ':', view.get(selected)]);
+      [view.get(props.tag), ':', view.get(selected)];
   },
 });`;
 

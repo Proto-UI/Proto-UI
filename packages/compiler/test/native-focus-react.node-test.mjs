@@ -18,13 +18,13 @@ const project = fileURLToPath(
 
 function focusProgram({ setup = '', extra = '' } = {}) {
   const source = `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'focus-probe', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'focus-probe', setup(def) {
       const focus = asFocusable();
       ${setup}
       def.expose.state('focused', focus.focused);
       def.expose.state('focusVisible', focus.focusVisible);
       ${extra}
-      return (view) => view.el('section', {}, [view.get(focus.focused) ? 'Focused' : 'Idle']);
+      return (view) => view.get(focus.focused) ? 'Focused' : 'Idle';
     } });`;
   const program = createProtoProgram({
     rootNames: [entry],
@@ -60,7 +60,7 @@ test('a root focus publication without command or inputs lowers natively on the 
     /\$focusTarget\.attach\(_root, \$signal, \(([A-Za-z0-9_$]+), ([A-Za-z0-9_$]+)\) => observeNativeAction\(publishFocus\(\1, \2\)\), undefined\);/
   );
   assert.match(generated, /\btabIndex: 0\b/);
-  assert.match(generated, /\bref: \$bindView\b/);
+  assert.match(generated, /\bref: rootSurfaceLayoutRef\(\$bindView\)/);
   assert.doesNotMatch(generated, /\bbindInputView\b/);
 });
 

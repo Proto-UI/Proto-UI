@@ -309,7 +309,7 @@ function fallbackProbe() {
   const source = `
     import { definePrototype } from '@proto.ui/core/authoring';
 
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'fallback-probe',
       setup(def) {
         const props = def.props.define({
@@ -355,7 +355,7 @@ function fallbackProbe() {
         def.expose.state('count', props.count);
         def.expose.state('range', props.range);
         def.expose.state('changes', changes);
-        return (r) => r.el('div', {}, [r.get(props.size)]);
+        return (r) => r.get(props.size);
       },
     });
   `;
@@ -378,9 +378,9 @@ function performanceKeyProbe() {
   const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
   const entry = fileURLToPath(new URL('./__gpui_performance_key.proto.ts', import.meta.url));
   const source = `
-    import { asFocusable, definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
+    import { asAccessible, asFocusable, definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
 
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
       name: 'performance-key',
       setup(def) {
         const props = def.props.define({
@@ -447,7 +447,8 @@ function performanceKeyProbe() {
         def.expose.state('armed', armed);
         def.expose.state('activations', activations);
 
-        return (view) => view.el('div', { disabled: view.get(props.disabled) }, ['Key']);
+        asAccessible().state('disabled', props.disabled);
+    return (view) => 'Key';
       },
     });
   `;
@@ -472,7 +473,7 @@ function axisGestureSurfaceProbe() {
   const source = `
     import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
 
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
       name: 'gesture-surface',
       setup(def) {
         const props = def.props.define({
@@ -500,7 +501,7 @@ function axisGestureSurfaceProbe() {
           'bumpEpoch',
           def.action('bumpEpoch', (run) => run.set(epoch, run.get(epoch) + 1))
         );
-        return (view) => view.el('div');
+        return (view) => null;
       },
     });
   `;
@@ -525,7 +526,7 @@ function verticalAxisProbe() {
   const source = `
     import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
 
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
       name: 'vertical-axis',
       setup(def) {
         const props = def.props.define({
@@ -541,7 +542,7 @@ function verticalAxisProbe() {
             run.emit(dragged, sample);
           }),
         });
-        return (view) => view.el('section');
+        return (view) => null;
       },
     });
   `;

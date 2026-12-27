@@ -8,13 +8,13 @@ const { window } = openDom();
 test.after(() => window.happyDOM.close());
 
 const part = (name, role, facts) => `
-  export const ${name} = definePrototype({
+  export const ${name} = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
     name: 'relation-${role}',
     setup(def) {
       def.anatomy.claim(FAMILY, { role: '${role}' });
       const accessible = asAccessible();
       ${facts}
-      return (r) => r.el('div', {}, [r.slot()]);
+      return (r) => r.slot();
     },
   });`;
 const relation = (key, role, mode = 'append') => `accessible.relation('${key}', {
@@ -57,17 +57,17 @@ const component = createParts([], {
         target: { kind: 'part', family: FAMILY, role: 'panel', key: props.name },
       });`
   )}
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'relation-shell',
     setup() {
-      return (r) => r.el('div', {}, [
+      return (r) => [
         r.child(Root, { key: 'root', props: {} }),
         r.child(Trigger, { key: 'trigger', props: {} }),
         r.child(Panel, { key: 'panel', props: {} }),
         r.child(Watcher, { key: 'watcher', props: {} }),
         r.child(KeyedPanel, { key: 'keyed', props: {} }),
         r.child(KeyedTrigger, { key: 'keyed-trigger', props: {} }),
-      ]);
+      ];
     },
   });`,
 });

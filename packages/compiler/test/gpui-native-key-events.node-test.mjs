@@ -51,9 +51,9 @@ test('F1 performance-key lowers local key.down, key.up, KeyFacts, repeat, modifi
   const ir = produce(
     'PerformanceKey',
     `
-      import { asFocusable, definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
+      import { asAccessible, asFocusable, definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
 
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'performance-key',
         setup(def) {
           const props = def.props.define({
@@ -117,8 +117,9 @@ test('F1 performance-key lowers local key.down, key.up, KeyFacts, repeat, modifi
           def.expose.state('armed', armed);
           def.expose.state('activations', activations);
 
-          return (view) =>
-            view.el('div', { disabled: view.get(props.disabled) }, [view.get(props.note)]);
+          asAccessible().state('disabled', props.disabled);
+    return (view) =>
+            view.get(props.note);
         },
       });
     `
@@ -189,7 +190,7 @@ test('local key.down with preventDefault composes cleanly with boundary escape a
     `
       import { definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
 
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'key-boundary',
         setup(def) {
           const props = def.props.define({
@@ -212,7 +213,7 @@ test('local key.down with preventDefault composes cleanly with boundary escape a
           def.expose.state('count', count);
           def.expose.state('closeFlag', closeFlag);
           def.expose.action('dismiss', dismiss);
-          return (view) => view.el('div', {}, ['Boundary']);
+          return (view) => 'Boundary';
         },
       });
     `
@@ -247,9 +248,9 @@ test('local key.down with preventDefault composes cleanly with boundary escape a
   const scopedIr = produce(
     'ScopedKey',
     `
-      import { asFocusable, definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
+      import { asAccessible, asFocusable, definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
 
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'scoped-key',
         setup(def) {
           const props = def.props.define({ disabled: { type: 'boolean', default: false } });
@@ -275,7 +276,8 @@ test('local key.down with preventDefault composes cleanly with boundary escape a
           );
           def.expose.state('mounted', mounted);
           def.expose.state('held', held);
-          return (view) => view.el('div', { disabled: view.get(props.disabled) }, ['Scoped']);
+          asAccessible().state('disabled', props.disabled);
+    return (view) => 'Scoped';
         },
       });
     `
@@ -295,7 +297,7 @@ test('GPUI admission fails closed for unsupported key and press response options
       'LocalKeyDownCodeInAction',
       `
         import { definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
-        export default definePrototype({
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
           name: 'local-down-code-action',
           setup(def) {
             const last = def.state.define<string>('last', { initialize: () => '' });
@@ -303,7 +305,7 @@ test('GPUI admission fails closed for unsupported key and press response options
               run.set(last, facts.code);
             }));
             def.expose.state('last', last);
-            return (view) => view.el('div', {}, [view.get(last)]);
+            return (view) => view.get(last);
           },
         });
       `,
@@ -313,7 +315,7 @@ test('GPUI admission fails closed for unsupported key and press response options
       'LocalKeyDownCodeInPreventDefault',
       `
         import { definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
-        export default definePrototype({
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
           name: 'local-down-code-resp',
           setup(def) {
             const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -323,7 +325,7 @@ test('GPUI admission fails closed for unsupported key and press response options
               { preventDefault: (_read, facts) => facts.code === 'KeyA' }
             );
             def.expose.state('count', count);
-            return (view) => view.el('div', {}, ['A']);
+            return (view) => 'A';
           },
         });
       `,
@@ -333,7 +335,7 @@ test('GPUI admission fails closed for unsupported key and press response options
       'LocalKeyUpCodeInAction',
       `
         import { definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
-        export default definePrototype({
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
           name: 'local-up-code-action',
           setup(def) {
             const last = def.state.define<string>('last', { initialize: () => '' });
@@ -341,7 +343,7 @@ test('GPUI admission fails closed for unsupported key and press response options
               run.set(last, facts.code);
             }));
             def.expose.state('last', last);
-            return (view) => view.el('div', {}, [view.get(last)]);
+            return (view) => view.get(last);
           },
         });
       `,
@@ -351,7 +353,7 @@ test('GPUI admission fails closed for unsupported key and press response options
       'LocalKeyUpCodeInPreventDefault',
       `
         import { definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
-        export default definePrototype({
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
           name: 'local-up-code-resp',
           setup(def) {
             const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -361,7 +363,7 @@ test('GPUI admission fails closed for unsupported key and press response options
               { preventDefault: (_read, facts) => facts.code === 'Space' }
             );
             def.expose.state('count', count);
-            return (view) => view.el('div', {}, ['Space']);
+            return (view) => 'Space';
           },
         });
       `,
@@ -371,14 +373,14 @@ test('GPUI admission fails closed for unsupported key and press response options
       'LocalKeyDownWholeFactsEscape',
       `
         import { definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
-        export default definePrototype({
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
           name: 'local-down-whole-facts',
           setup(def) {
             const out = def.expose.event<KeyFacts>('out');
             def.event.on('key.down', def.action('down', (run, facts: KeyFacts) => {
               run.emit(out, facts);
             }));
-            return (view) => view.el('div', {}, ['Whole']);
+            return (view) => 'Whole';
           },
         });
       `,
@@ -388,13 +390,13 @@ test('GPUI admission fails closed for unsupported key and press response options
       'GlobalKeyUpRejected',
       `
         import { definePrototype } from '@proto.ui/core/authoring';
-        export default definePrototype({
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
           name: 'global-key-up',
           setup(def) {
             const count = def.state.define<number>('count', { initialize: () => 0 });
             def.event.onGlobal('key.up', def.action('up', (run) => run.set(count, run.get(count) + 1)));
             def.expose.state('count', count);
-            return (view) => view.el('div', {}, ['GlobalUp']);
+            return (view) => 'GlobalUp';
           },
         });
       `,
@@ -404,7 +406,7 @@ test('GPUI admission fails closed for unsupported key and press response options
       'GlobalKeyDownRepeatRejected',
       `
         import { definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
-        export default definePrototype({
+        export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
           name: 'global-key-down-repeat',
           setup(def) {
             const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -412,7 +414,7 @@ test('GPUI admission fails closed for unsupported key and press response options
               if (!facts.repeat) run.set(count, run.get(count) + 1);
             }));
             def.expose.state('count', count);
-            return (view) => view.el('div', {}, ['GlobalRepeat']);
+            return (view) => 'GlobalRepeat';
           },
         });
       `,
@@ -422,7 +424,7 @@ test('GPUI admission fails closed for unsupported key and press response options
       'PressCancelPreventDefaultRejected',
       `
         import { definePrototype } from '@proto.ui/core/authoring';
-        export default definePrototype({
+        export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
           name: 'press-cancel-prevent',
           setup(def) {
             const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -432,7 +434,7 @@ test('GPUI admission fails closed for unsupported key and press response options
               { preventDefault: () => true }
             );
             def.expose.state('count', count);
-            return (view) => view.el('button', {}, ['Press']);
+            return (view) => 'Press';
           },
         });
       `,
@@ -469,7 +471,7 @@ test('GPUI click commits pass ClickEvent key and modifier facts in plain and sco
       `PressCommitFacts_${label}`,
       `
         import { definePrototype, type PressCommitFacts } from '@proto.ui/core/authoring';
-        export default definePrototype({
+        export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
           name: 'press-commit-facts-${label}',
           setup(def) {
             const last = def.state.define<string>('last', { initialize: () => '' });
@@ -488,7 +490,7 @@ test('GPUI click commits pass ClickEvent key and modifier facts in plain and sco
               )
             );
             def.expose.state('last', last);
-            return (view) => view.el('button', {}, ['Press']);
+            return (view) => 'Press';
           },
         });
       `
@@ -513,7 +515,7 @@ test('GPUI click commits pass ClickEvent key and modifier facts in plain and sco
       'PressCommitNoFacts',
       `
         import { definePrototype } from '@proto.ui/core/authoring';
-        export default definePrototype({
+        export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
           name: 'press-commit-no-facts',
           setup(def) {
             const commits = def.state.define<number>('commits', { initialize: () => 0 });
@@ -522,7 +524,7 @@ test('GPUI click commits pass ClickEvent key and modifier facts in plain and sco
               def.action('commit', (run) => run.set(commits, run.get(commits) + 1))
             );
             def.expose.state('commits', commits);
-            return (view) => view.el('button', {}, ['Press']);
+            return (view) => 'Press';
           },
         });
       `

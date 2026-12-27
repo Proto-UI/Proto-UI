@@ -37,7 +37,7 @@ function label(value: number): string {
   if (saved === 7) return 'seven';
   return 'four';
 }
-export default definePrototype({ name: 'ast-counter', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } }, name: 'ast-counter', setup(def) {
   const seed = def.state.define<number>('seed', { initialize: () => 2 });
   const count = def.state.define<number>('_props', { initialize: read => add(read.get(seed), 2) });
   const reached = def.state.define<boolean>('reached', { initialize: () => false });
@@ -46,7 +46,7 @@ export default definePrototype({ name: 'ast-counter', setup(def) {
     run.set(count, add(run.get(count), 1));
   });
   def.event.on('press.commit', increment);
-  return view => view.el('button', {}, [label(view.get(count)), view.get(reached) ? ':yes' : ':no']);
+  return view => [label(view.get(count)), view.get(reached) ? ':yes' : ':no'];
 } });`;
 
 async function authored(t, contents, publicName) {
@@ -126,9 +126,9 @@ test('unreachable statements do not resurrect helpers excluded from reachability
       `${preamble}
       function unreachable(): string { return 'dead'; }
       function label(value: boolean): string { ${body} }
-      export default definePrototype({ name: 'ast-unreachable', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'ast-unreachable', setup(def) {
         const flag = def.state.define<boolean>('flag', { initialize: () => true });
-        return view => view.el('span', {}, [label(view.get(flag))]);
+        return view => label(view.get(flag));
       } });`,
       'Reachable'
     );
@@ -139,6 +139,13 @@ test('unreachable statements do not resurrect helpers excluded from reachability
     const output = emitReact(ir);
     const directory = await mkdtemp(path.join(tmpdir(), 'proto-react-ast-dead-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
+    const feedbackTarget = path.join(directory, 'node_modules', '@proto.ui/module-feedback');
+    await mkdir(path.dirname(feedbackTarget), { recursive: true });
+    await symlink(
+      fileURLToPath(new URL('../../modules/feedback/', import.meta.url)),
+      feedbackTarget,
+      'dir'
+    );
     for (const name of ['react', '@types/react']) {
       const target = path.join(directory, 'node_modules', name);
       await mkdir(path.dirname(target), { recursive: true });
@@ -184,12 +191,19 @@ test('native AST modules type-check and preserve state, captures, slots and butt
   const slot = await authored(
     t,
     `${preamble}
-    export default definePrototype({ name: 'ast-content', setup() { return view => view.slot(); } });`,
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'ast-content', setup() { return view => view.slot(); } });`,
     'Content'
   );
   assert.ok(lowerLocalReact(analyzeComponent(slot, 'react')));
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-react-ast-consumer-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
+  const feedbackTarget = path.join(directory, 'node_modules', '@proto.ui/module-feedback');
+  await mkdir(path.dirname(feedbackTarget), { recursive: true });
+  await symlink(
+    fileURLToPath(new URL('../../modules/feedback/', import.meta.url)),
+    feedbackTarget,
+    'dir'
+  );
   for (const name of ['react', 'react-dom', '@types/react', '@types/react-dom']) {
     const target = path.join(directory, 'node_modules', name);
     await mkdir(path.dirname(target), { recursive: true });
@@ -299,6 +313,10 @@ test('native React modules retain readonly input, Context and lifecycle behavior
   t.after(() => rm(directory, { recursive: true, force: true }));
   for (const [name, source] of [
     ['@proto.ui/compiler', compiler],
+    [
+      '@proto.ui/module-feedback',
+      fileURLToPath(new URL('../../modules/feedback/', import.meta.url)),
+    ],
     ...['react', 'react-dom', '@types/react', '@types/react-dom'].map((name) => [
       name,
       path.dirname(require.resolve(`${name}/package.json`)),
@@ -309,20 +327,20 @@ test('native React modules retain readonly input, Context and lifecycle behavior
     await symlink(source, target, 'dir');
   }
   const sources = {
-    Input: `${preamble} export default definePrototype({ name: 'ast-input-boundary', setup(def) {
+    Input: `${preamble} export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'ast-input-boundary', setup(def) {
       const props = def.props.define({ label: { type: 'string', default: 'input' } });
-      return view => view.el('span', {}, [view.get(props.label)]);
+      return view => view.get(props.label);
     } });`,
     Reader: `${preamble} export const LEVEL = createContextKey<number>('level');
-      export default definePrototype({ name: 'ast-context-boundary', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'ast-context-boundary', setup(def) {
         const level = def.context.consume(LEVEL);
-        return view => view.el('span', {}, [view.get(level) === 1 ? 'one' : 'many']);
+        return view => view.get(level) === 1 ? 'one' : 'many';
       } });`,
-    Lifecycle: `${preamble} export default definePrototype({ name: 'ast-lifetime-boundary', setup(def) {
+    Lifecycle: `${preamble} export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'ast-lifetime-boundary', setup(def) {
       const closed = def.state.define<boolean>('closed', { initialize: () => false });
       const close = def.action('close', run => { run.set(closed, true); });
       def.lifecycle.onUnmounted(close);
-      return view => view.el('span', {}, [view.get(closed) ? 'closed' : 'open']);
+      return view => view.get(closed) ? 'closed' : 'open';
     } });`,
   };
   const generated = {};

@@ -24,7 +24,7 @@ function preferenceSource({
   view = "view.el('section', {}, [view.get(contrast)])",
 } = {}) {
   return `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'preference-probe', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } }, name: 'preference-probe', setup(def) {
       const contrast = def.meta.preference('preference.contrast');
       const forced = def.meta.preference('preference.forcedColors');
       const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -47,21 +47,21 @@ function produceProgram(source, publicName = 'PreferenceProbe') {
 
 function focusPreferenceSource() {
   return `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'focus-preference-probe', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'focus-preference-probe', setup(def) {
       const focus = asFocusable();
       const contrast = def.meta.preference('preference.contrast');
       def.expose.state('focused', focus.focused);
       def.expose.state('focusVisible', focus.focusVisible);
       def.expose.state('contrast', contrast);
-      return (view) => view.el('div', {}, [view.get(contrast)]);
+      return (view) => view.get(contrast);
     } });`;
 }
 
 test('viewport lowering uses the Web lease, Flutter provider and fixed GPUI desktop tier', () => {
   const ir = produceProgram(`import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'viewport-probe', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'viewport-probe', setup(def) {
       const viewport = def.meta.preference('preference.viewport');
-      return (view) => view.el('div', {}, [view.get(viewport)]);
+      return (view) => view.get(viewport);
     } });`);
   for (const emit of [emitReact, emitVue2, emitVue3, emitWebComponents]) {
     assert.match(emit(ir), /new PreferenceObserver\(\["preference\.viewport"\]\)/);
@@ -108,7 +108,7 @@ test('a single root preference publisher lowers natively on the shared web hosts
     /observeNativeAction\((?:act_)?publishPreferences\(\$[A-Za-z0-9_]+\[0\],\s*\$[A-Za-z0-9_]+\[1\]\)\);/
   );
   assert.match(generated, /\}, \$owner\.read\(\)\.preferenceSource\);/);
-  assert.match(generated, /\bref: \$bindView\b/);
+  assert.match(generated, /\bref: rootSurfaceLayoutRef\(\$bindView\)/);
   assert.doesNotMatch(generated, /\bbindInputView\b/);
 });
 
@@ -155,7 +155,7 @@ test('a root focus and preference domain pair composes through one native module
     /\.attach\(_root, \$signal, \(([A-Za-z0-9_$]+), ([A-Za-z0-9_$]+)\) => observeNativeAction\(publishFocus/
   );
   assert.match(react, /observeNativeAction\((?:act_)?publishPreferences/);
-  assert.match(react, /\bref: \$bindView\b/);
+  assert.match(react, /\bref: rootSurfaceLayoutRef\(\$bindView\)/);
   assert.doesNotMatch(react, /\bbindInputView\b/);
 
   for (const [target, emit] of [
@@ -185,9 +185,9 @@ test('a root focus and preference domain pair composes through one native module
 test('a view-only preference domain publishes through a native owner on the Web hosts', () => {
   const ir = produceProgram(
     `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'preference-view', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'preference-view', setup(def) {
       const contrast = def.meta.preference('preference.contrast');
-      return (view) => view.el('section', {}, [view.get(contrast)]);
+      return (view) => view.get(contrast);
     } });`,
     'PreferenceView'
   );
@@ -200,7 +200,7 @@ test('a view-only preference domain publishes through a native owner on the Web 
   assert.match(react, /readonly className\?: string;/);
   assert.match(
     react,
-    /return createElement\("section", \{\s+ref: \$bindView,\s+className: props\.className\s+\}, preference_contrast\);/
+    /return createElement\("section", \{\s+ref: rootSurfaceLayoutRef\(\$bindView\),\s+className: props\.className,\s+"data-pui-root-layout": "block"\s+\}, preference_contrast\);/
   );
   assert.doesNotMatch(react, /\bbindInputView\b/);
   for (const [target, emit] of [
@@ -230,9 +230,8 @@ test('preference shapes outside the bounded native slice are not admitted', () =
   sibling.capabilities.push({ kind: 'accessible', inputs: [], source: ir.source });
   assert.equal(localModuleBlocker(withIR(sibling)), 'preferences without a publisher');
 
-  const slotRoot = analyzeComponent(
-    produceProgram(preferenceSource({ view: 'view.slot()' })),
-    'react'
-  );
-  assert.equal(localModuleBlocker(slotRoot), 'preferences on a root that is not an element');
+  const slotIR = produceProgram(preferenceSource({ view: 'view.slot()' }));
+  const slotRoot = analyzeComponent(slotIR, 'react');
+  assert.equal(localModuleBlocker(slotRoot), undefined);
+  assert.doesNotThrow(() => emitReact(slotIR));
 });

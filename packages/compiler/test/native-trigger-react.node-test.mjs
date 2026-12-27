@@ -19,7 +19,7 @@ const project = fileURLToPath(
 
 function pressTrigger() {
   const source = `import { asTrigger, definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'press-trigger', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } }, name: 'press-trigger', setup(def) {
       asTrigger();
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const bump = def.action('bump', (run) => {
@@ -27,7 +27,7 @@ function pressTrigger() {
       });
       def.expose.state('count', count);
       def.event.on('press.commit', bump);
-      return (view) => view.el('button', {}, [view.get(count) === 0 ? 'Zero' : 'Pressed']);
+      return (view) => view.get(count) === 0 ? 'Zero' : 'Pressed';
     } });`;
   const program = createProtoProgram({
     rootNames: [entry],
@@ -90,7 +90,7 @@ test('a trigger surface without press connections keeps its parent route nativel
     assert.match(generated, /\$triggerRoute\.attach\([^,]+, [^,]+, [^,]+, true, \{\}\)/, target);
   }
   const react = emitReact(ir);
-  assert.match(react, /\bref: \$bindView\b/);
+  assert.match(react, /\bref: rootSurfaceLayoutRef\(\$bindView\)/);
   assert.doesNotMatch(react, /\bbindInputView\b|\buseRetainedInputs\b/);
   assert.equal(react.match(/\busePublishedInputs\(/g)?.length, 1);
 });

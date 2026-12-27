@@ -25,7 +25,7 @@ const project = fileURLToPath(
 
 function overlayProgram({ portal = false, container = false, extra = '' } = {}) {
   const source = `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'overlay-probe', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'overlay-probe', setup(def) {
       const open = def.state.define<boolean>('open', { initialize: () => false });
       const props = def.props.define({ destination: { type: 'string', default: '' } });
       const toggle = def.action('toggle', (run) => { run.set(open, !run.get(open)); });
@@ -33,7 +33,7 @@ function overlayProgram({ portal = false, container = false, extra = '' } = {}) 
       def.expose.action('toggle', toggle);
       def.view.overlay({ open${portal ? ', portal: true' : ''}${container ? ', container: props.destination' : ''} });
       ${extra}
-      return (view) => view.el('section', {}, [view.el('span', {}, [view.get(open) ? 'Open' : 'Closed'])]);
+      return (view) => view.el('span', {}, [view.get(open) ? 'Open' : 'Closed']);
     } });`;
   const program = createProtoProgram({
     rootNames: [entry],
@@ -47,7 +47,8 @@ function overlayProgram({ portal = false, container = false, extra = '' } = {}) 
 
 function compositeProgram() {
   const source = `import { asFocusScope, definePrototype, tw, type DismissReason, type PositionSample } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'composite-overlay-probe', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'composite-overlay-probe', setup(def) {
+    def.rule({ when: () => true, style: tw('layer') });
       const props = def.props.define({
         open: { type: 'boolean', default: false },
         destination: { type: 'string', default: '' },
@@ -75,7 +76,7 @@ function compositeProgram() {
         strategy: 'fixed',
         onSample: def.action<[PositionSample], void>('measure', (run, sample) => run.emit(positioned, sample)),
       });
-      return (view) => view.el('section', { style: tw('layer') }, [view.el('button', {}, ['inside'])]);
+      return (view) => view.el('button', {}, ['inside']);
     } });`;
   const program = createProtoProgram({
     rootNames: [entry],

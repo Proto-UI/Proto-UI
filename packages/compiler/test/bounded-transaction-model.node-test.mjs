@@ -83,7 +83,7 @@ function boundedNumberText(value: number): string {
   return 'unreachable';
 }
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'bounded-ledger',
   setup(def) {
     const a = def.state.define<number>('a', { initialize: () => 0 });
@@ -142,7 +142,7 @@ export default definePrototype({
     def.expose.action('reset', reset);
     def.expose.action('step', step);
     def.expose.action('probe', probe);
-    return view => view.el('span', {}, [view.get(summary)]);
+    return view => view.get(summary);
   },
 });
 `;

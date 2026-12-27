@@ -20,15 +20,13 @@ test('a proven local React counter uses native state and handles batched clicks'
     path.join(directory, 'entry.ts'),
     `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'local-counter', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } }, name: 'local-counter', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const increment = def.action('increment', run => {
         run.set(count, run.get(count) + 1);
       });
       def.event.on('press.commit', increment);
-      return view => view.el('button', {}, [
-        view.get(count) === 2 ? 'two' : view.get(count) === 1 ? 'one' : 'zero',
-      ]);
+      return view => view.get(count) === 2 ? 'two' : view.get(count) === 1 ? 'one' : 'zero';
     } });
   `
   );

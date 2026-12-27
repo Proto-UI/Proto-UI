@@ -93,7 +93,7 @@ const load = declareExtern<[id: string], string>({
   targets: ['react', 'vue2', 'vue3', 'web-components'],
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'task-late-model',
   setup(def) {
     const log = def.state.define<string>('log', { initialize: () => '' });
@@ -166,7 +166,7 @@ export default definePrototype({
     def.expose.action('cancelLatest', cancelLatest);
     def.expose.action('cancelSerial', cancelSerial);
     def.expose.action('cancelParallel', cancelParallel);
-    return (view) => view.el('span', {}, [view.get(log)]);
+    return (view) => view.get(log);
   },
 });
 `;

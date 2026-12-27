@@ -81,7 +81,7 @@ test('GPUI lowers horizontal/vertical directional axis, contactBasis, rtl direct
     `
       import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
 
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'gesture-surface',
         setup(def) {
           const props = def.props.define({
@@ -109,7 +109,7 @@ test('GPUI lowers horizontal/vertical directional axis, contactBasis, rtl direct
             'bumpEpoch',
             def.action('bumpEpoch', (run) => run.set(epoch, run.get(epoch) + 1))
           );
-          return (view) => view.el('div');
+          return (view) => null;
         },
       });
     `
@@ -127,7 +127,7 @@ test('GPUI lowers horizontal/vertical directional axis, contactBasis, rtl direct
     `
       import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
 
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'vertical-axis',
         setup(def) {
           const hits = def.state.define<number>('hits', { initialize: () => 0 });
@@ -139,7 +139,7 @@ test('GPUI lowers horizontal/vertical directional axis, contactBasis, rtl direct
             ),
           });
           def.expose.state('hits', hits);
-          return (view) => view.el('section');
+          return (view) => null;
         },
       });
     `
@@ -163,6 +163,7 @@ test('GPUI lowers horizontal/vertical directional axis, contactBasis, rtl direct
   const src = child.source;
   const parent = {
     version: 6,
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     id: 'AxisHost',
     name: 'AxisHost',
     source: src,
@@ -189,12 +190,7 @@ test('GPUI lowers horizontal/vertical directional axis, contactBasis, rtl direct
         body: [{ kind: 'return', value: { kind: 'prop', id: 'p_key' }, source: src }],
       },
     ],
-    view: {
-      kind: 'element',
-      tag: 'div',
-      source: src,
-      children: [{ kind: 'child', component: child.id, key: 'key_fn', props: [], source: src }],
-    },
+    view: { kind: 'child', component: child.id, key: 'key_fn', props: [], source: src },
   };
   const scopedRust = emitGpui(parent);
   assert.match(scopedRust, /self\.view_axis\.dispose\(\);/);
@@ -206,7 +202,7 @@ test('GPUI lowers horizontal/vertical directional axis, contactBasis, rtl direct
 test('an axis mode may follow a handle of one axis, and no other handle', () => {
   const source = (options) => `
     import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
       name: 'turning-axis',
       setup(def) {
         const props = def.props.define({
@@ -217,7 +213,7 @@ test('an axis mode may follow a handle of one axis, and no other handle', () => 
           activation: 'directional',
           onSample: def.action<[AxisSample], void>('drag', () => {}),
         });
-        return (view) => view.el('div');
+        return (view) => null;
       },
     });
   `;
@@ -252,7 +248,7 @@ test('GPUI lowers travel-axis regions and rejects other-part regions, one-axis p
         relations: [{ kind: 'contains', parent: 'root', child: 'thumb' }],
       });
 
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'regional-axis',
         setup(def) {
           def.anatomy.claim(FAMILY, { role: 'root' });
@@ -264,7 +260,7 @@ test('GPUI lowers travel-axis regions and rejects other-part regions, one-axis p
             travelRole: 'thumb',
             onSample: def.action<[AxisSample], void>('drag', () => {}),
           });
-          return (view) => view.el('div');
+          return (view) => null;
         },
       });
     `

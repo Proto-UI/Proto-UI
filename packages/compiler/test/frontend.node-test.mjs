@@ -82,8 +82,8 @@ test('Core, hooks, a11y, anatomy, base, collection, and expose runtime implement
       const value = { count: 0 };
       value.count = 1;
       if (value === value) {}
-      export default definePrototype({ name: 'owner', setup() {
-        return view => view.el('div', {}, []);
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'owner', setup() {
+        return view => null;
       } });
     `,
   });
@@ -285,8 +285,8 @@ test('Anatomy runtime implementations are admitted while authored equivalents re
       value.count = 1;
       if (value === value) {}
       if (1) {}
-      export default definePrototype({ name: 'owner', setup() {
-        return view => view.el('div', {}, []);
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'owner', setup() {
+        return view => null;
       } });
     `,
   });
@@ -338,8 +338,8 @@ test('Base runtime implementations are admitted while authored equivalents remai
       value.count = 1;
       if (value === value) {}
       if (1) {}
-      export default definePrototype({ name: 'owner', setup() {
-        return view => view.el('div', {}, []);
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'owner', setup() {
+        return view => null;
       } });
     `,
   });
@@ -398,8 +398,8 @@ test('Collection runtime implementations are admitted while authored equivalents
       value.count = 1;
       if (value === value) {}
       if (1) {}
-      export default definePrototype({ name: 'owner', setup() {
-        return view => view.el('div', {}, []);
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'owner', setup() {
+        return view => null;
       } });
     `,
   });
@@ -466,8 +466,8 @@ test('Expose runtime implementations are admitted while authored equivalents rem
       value.count = 1;
       if (value === value) {}
       if (1) {}
-      export default definePrototype({ name: 'owner', setup() {
-        return view => view.el('div', {}, []);
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'owner', setup() {
+        return view => null;
       } });
     `,
   });
@@ -539,8 +539,8 @@ test('State runtime implementations are admitted while authored equivalents rema
       value.count = 1;
       if (value === value) {}
       if (1) {}
-      export default definePrototype({ name: 'owner', setup() {
-        return view => view.el('div', {}, []);
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'owner', setup() {
+        return view => null;
       } });
     `,
   });
@@ -613,8 +613,8 @@ test('Table-structure runtime implementations are admitted while authored equiva
       value.count = 1;
       if (value === value) {}
       if (1) {}
-      export default definePrototype({ name: 'owner', setup() {
-        return view => view.el('div', {}, []);
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'owner', setup() {
+        return view => null;
       } });
     `,
   });
@@ -709,7 +709,7 @@ test('Base Tabs uses the production selection helper for controlled and pending 
     `
     import { definePrototype } from '@proto.ui/core/authoring';
     import { matchesTab, resolveTabSelection } from ${JSON.stringify(module)};
-    export default definePrototype({ name: 'tab-selection', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'tab-selection', setup(def) {
       const p = def.props.define({
         selected: { type: 'string', default: 'b' },
         controlled: { type: 'boolean', default: true },
@@ -725,7 +725,7 @@ test('Base Tabs uses the production selection helper for controlled and pending 
         matchesTab(read.get(p.selected), read.get(selection).preferredActive));
       def.expose.state('selection', selection);
       def.expose.state('matches', matches);
-      return render => render.el('div', {}, [render.get(selection).value]);
+      return render => render.get(selection).value;
     }});
   `
   );
@@ -772,7 +772,7 @@ test('only the last bound setup owns persistent writes through reexports and sho
       }
       const clean = { setup: () => (view: Renderer) => view.el('div') };
       const dirty = { setup };
-      export default make({ name: 'owner', ...clean, ...dirty });`,
+      export default make({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'owner', ...clean, ...dirty });`,
   });
   const changed = f.analyze();
   assert.deepEqual(
@@ -796,9 +796,9 @@ test('a typed derivation and an overload use their concrete bodies across module
   const f = fixture(t, {
     'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
       import { compute } from './barrel';
-      export default definePrototype({ name: 'owner', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'owner', setup(def) {
         def.derive('value', compute);
-        return view => view.el('span');
+        return view => null;
       } });`,
     'barrel.ts': `export { selected as compute } from './helper';`,
     'helper.ts': `import type { ActionContext } from '@proto.ui/core/authoring';
@@ -951,10 +951,10 @@ test('setup uses the checked import and require branches of one package', (t) =>
       import required = require('chooser');
       const fromImport: Label = label;
       const fromRequire: Label = required.label;
-      export default definePrototype({ name: 'entry', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'entry', setup(def) {
         def.expose.event<string>(fromImport);
         def.expose.event<string>(fromRequire);
-        return view => view.el('div');
+        return view => null;
       } });`,
     'node_modules/chooser/package.json': JSON.stringify({
       name: 'chooser',
@@ -1211,7 +1211,7 @@ test('known user type violations are errors; absent authoring APIs and prelude m
   const author = fixture(t, {
     'entry.ts': `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export const sample = definePrototype({ setup(def) { return def.derive('label', read => read.get('name')); } });
+    export const sample = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) { return def.derive('label', read => read.get('name')); } });
     declare const text: string; text.someFutureScalarOperation();
   `,
   });
@@ -1296,10 +1296,10 @@ test('complete frontend analysis reports analysisComplete: true and all six targ
   assert.ok(Object.values(result.targets).every((target) => target.compilable === true));
   const impure = fixture(t, {
     'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad', setup(def) {
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'bad', setup(def) {
         const s = def.state.define<number>('s', { initialize: () => 0 });
         def.derive('d', (r: any) => { r.set(s, 1); return 1; });
-        return (v) => v.el('span', {}, ['x']);
+        return (v) => 'x';
       } });`,
   }).analyze();
   assert.ok(
@@ -1640,13 +1640,13 @@ test('lint reports module and setup bindings written by later invocations only',
     'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
       let total = 0;
       export function add(): void { total = total + 1; }
-      export const definition = definePrototype({ name: 'definition', setup(def) {
+      export const definition = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'definition', setup(def) {
         let hits = 0;
         const press = def.action('press', () => { hits += 1; });
         let label = 'ready';
         label = label + '!';
         def.expose.action('press', press);
-        return (view) => view.el('span', {}, [label]);
+        return (view) => label;
       } });
       export function local(): number { let next = 0; const step = () => { next = next + 1; }; step(); return next; }`,
   });
@@ -1663,7 +1663,7 @@ test('lint reports module and setup bindings written by later invocations only',
 test('lint allows synchronous same-segment setup helpers while rejecting escaping and async helpers', (t) => {
   const f = fixture(t, {
     'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-      export const allowed = definePrototype({
+      export const allowed = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'sync-setup-helper',
         setup(def) {
           let count = 0;
@@ -1671,10 +1671,10 @@ test('lint allows synchronous same-segment setup helpers while rejecting escapin
           const twice = () => { inc(); inc(); };
           twice();
           (() => { count += 1; })();
-          return (r) => r.el('span', {}, ['ok']);
+          return (r) => 'ok';
         },
       });
-      export const escapedViaAction = definePrototype({
+      export const escapedViaAction = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'escaped-helper',
         setup(def) {
           let hits = 0;
@@ -1682,19 +1682,19 @@ test('lint allows synchronous same-segment setup helpers while rejecting escapin
           bump();
           const action = def.action('bump', () => { bump(); });
           def.expose.action('bump', action);
-          return (r) => r.el('span', {}, ['ok']);
+          return (r) => 'ok';
         },
       });
-      export const asyncHelper = definePrototype({
+      export const asyncHelper = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'async-helper',
         setup(def) {
           let pending = 0;
           const later = async () => { pending = pending + 1; };
           void later();
-          return (r) => r.el('span', {}, ['ok']);
+          return (r) => 'ok';
         },
       });
-      export const nestedInCallback = definePrototype({
+      export const nestedInCallback = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'nested-in-callback',
         setup(def) {
           let ticks = 0;
@@ -1703,7 +1703,7 @@ test('lint allows synchronous same-segment setup helpers while rejecting escapin
             step();
           });
           def.expose.action('tick', action);
-          return (r) => r.el('span', {}, ['ok']);
+          return (r) => 'ok';
         },
       });`,
   });
@@ -1751,25 +1751,25 @@ test('lint catches parenthesized writes, destructured targets, and quoted or com
         const { inner } = pair;
         (inner.value)--;
       }
-      export const quotedMethod = definePrototype({
+      export const quotedMethod = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'quoted-method',
         'setup'(def) {
           let n = 0;
           const dec = def.action('dec', () => { (n)--; });
           def.expose.action('dec', dec);
-          return (r) => r.el('span', {}, ['ok']);
+          return (r) => 'ok';
         },
       });
-      export const quotedProp = definePrototype({
+      export const quotedProp = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'quoted-prop',
         'setup': (def) => {
           let { count } = { count: 0 };
           const set = def.action('set', () => { ({ count } = { count: 1 }); });
           def.expose.action('set', set);
-          return (r) => r.el('span', {}, ['ok']);
+          return (r) => 'ok';
         },
       });
-      export const computedProp = definePrototype({
+      export const computedProp = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'computed-prop',
         ['setup'](def) {
           let m = 0;
@@ -1805,7 +1805,7 @@ test('lint catches parenthesized writes, destructured targets, and quoted or com
 test('lint allows aliased and cast same-segment helpers and rejects escaping aliases', (t) => {
   const f = fixture(t, {
     'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-      export const allowedAliasAndCast = definePrototype({
+      export const allowedAliasAndCast = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'alias-cast-ok',
         setup(def) {
           let n = 0;
@@ -1816,10 +1816,10 @@ test('lint allows aliased and cast same-segment helpers and rejects escaping ali
           step2();
           (bump as () => void)();
           ((() => { n = n + 1; }) as () => void)();
-          return (r) => r.el('span', {}, ['ok']);
+          return (r) => 'ok';
         },
       });
-      export const escapedViaAliasCall = definePrototype({
+      export const escapedViaAliasCall = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'alias-escape-call',
         setup(def) {
           let n = 0;
@@ -1827,10 +1827,10 @@ test('lint allows aliased and cast same-segment helpers and rejects escaping ali
           const step = bump;
           const act = def.action('act', () => { (step as () => void)(); });
           def.expose.action('act', act);
-          return (r) => r.el('span', {}, ['ok']);
+          return (r) => 'ok';
         },
       });
-      export const escapedViaAliasValue = definePrototype({
+      export const escapedViaAliasValue = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'alias-escape-value',
         setup(def) {
           let n = 0;
@@ -1838,7 +1838,7 @@ test('lint allows aliased and cast same-segment helpers and rejects escaping ali
           const step = bump;
           const act = def.action('act', step);
           def.expose.action('act', act);
-          return (r) => r.el('span', {}, ['ok']);
+          return (r) => 'ok';
         },
       });`,
   });
@@ -1871,8 +1871,8 @@ test('lint catches non-null/as write wrappers, for-let captures, cross-file setu
           return { inc };
         },
       };
-      export const crossFile = definePrototype({ name: 'cross-file', setup: importedSetup });
-      export const wrappersAndForLet = definePrototype({
+      export const crossFile = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'cross-file', setup: importedSetup });
+      export const wrappersAndForLet = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'wrappers-for-let',
         setup(def) {
           let n: number | undefined = 0;
@@ -1890,7 +1890,7 @@ test('lint catches non-null/as write wrappers, for-let captures, cross-file setu
           def.expose.action('a2', a2);
           def.expose.action('a3', a3);
           def.expose.action('a4', a4);
-          return (r) => r.el('span', {}, ['ok']);
+          return (r) => 'ok';
         },
       });`,
   });

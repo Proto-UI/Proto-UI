@@ -21,9 +21,10 @@ const TRACK = ['relative', 'block', 'h-7', 'w-12'];
 const rootSource = `
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { SWITCH_CONTEXT } from './shared';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'div' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'live-track',
   setup(def) {
+    def.rule({ when: () => true, style: tw(${JSON.stringify(TRACK.join(' '))}) });
     const props = def.props.define({
       at: { type: 'number', default: 0 },
       direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr' },
@@ -37,20 +38,20 @@ export default definePrototype({
       draggable: false,
       direction: read.get(props.direction),
     }));
-    return (r) => r.el('div', { style: tw(${JSON.stringify(TRACK.join(' '))}) }, [r.slot()]);
+    return (r) => r.slot();
   },
 });`;
 const shellSource = (library) => `
 import { definePrototype } from '@proto.ui/core/authoring';
 import Track from './live-track.proto';
 import Thumb from '../../../${library}/src/switch/thumb.proto';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'live-switch',
   setup: () => (r) =>
-    r.el('div', {}, [
+    [
       r.child(Track, { key: 'track', props: {} }),
       r.child(Thumb, { key: 'thumb', props: {} }),
-    ]),
+    ],
 });`;
 const libraries = ['duostrap', 'liquid-glass'];
 const virtual = {

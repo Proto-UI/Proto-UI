@@ -23,7 +23,7 @@ const labelSource = `import { declareExtern, definePrototype } from '@proto.ui/c
 const readLabel = declareExtern<[key: string], string>({
   name: '${loader}', effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react', 'flutter'],
 });
-export const Label = definePrototype({ name: 'label', setup(def) {
+export const Label = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'label', setup(def) {
   const label = def.state.define<string>('label', { initialize: () => '' });
   const load = def.task('load', { policy: 'latest' }, async task => {
     const value = await task.await(readLabel, 'main');
@@ -31,8 +31,9 @@ export const Label = definePrototype({ name: 'label', setup(def) {
   });
   const refresh = def.action('refresh', run => { run.start(load); });
   def.lifecycle.onCreated(refresh);
-  return view => view.el('span', {}, [view.get(label)]);
-} });\n`;
+  return view => view.get(label);
+} });
+`;
 
 function fixture(t, source = labelSource) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'proto-cli-externs-'));
@@ -183,7 +184,11 @@ test('selectExternBindings rejects invalid flutter and ESM tables', () => {
     selectExternBindings({ flutter: { inherited: inheritedRequired } }, 'flutter', '--bindings')
   );
   assert.throws(() =>
-    selectExternBindings({ flutter: { extra: { import: 'package:a/b.dart', name: 'loader', unexpected: 'x' } } }, 'flutter', '--bindings')
+    selectExternBindings(
+      { flutter: { extra: { import: 'package:a/b.dart', name: 'loader', unexpected: 'x' } } },
+      'flutter',
+      '--bindings'
+    )
   );
   assert.throws(() =>
     selectExternBindings({ flutter: { a: { import: 'x' } } }, 'flutter', '--bindings')

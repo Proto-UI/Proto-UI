@@ -16,8 +16,7 @@ const authoring = fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta
 function authoredSource(arity, publicNames) {
   const params = Array.from({ length: arity }, (_, index) => `a${index}: string`);
   const values = params.map((_, index) => `a${index}`).join(', ');
-  const result =
-    arity === 0 ? "'called'" : params.map((_, index) => `a${index}`).join(" + '|' + ");
+  const result = arity === 0 ? "'called'" : params.map((_, index) => `a${index}`).join(" + '|' + ");
   const action =
     arity === 0
       ? `const act = def.action<[], void>('act', run => { run.set(phase, ${result}); });`
@@ -27,14 +26,14 @@ function authoredSource(arity, publicNames) {
     .join('\n');
   return `import { definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'action-alias-property',
   setup(def) {
     const phase = def.state.define<string>('phase', { initialize: () => 'idle' });
     ${action}
 ${exposures}
     def.expose.state('phase', phase);
-    return renderer => renderer.el('div', {}, [renderer.get(phase)]);
+    return renderer => renderer.get(phase);
   },
 });
 `;
@@ -56,13 +55,15 @@ function collect(file, predicate) {
 
 /** An action implementation guards its public owner before it runs. */
 function hasOwnerGuard(fn) {
-  return collect(
-    fn.body,
-    (node) =>
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === 'active'
-  ).length > 0;
+  return (
+    collect(
+      fn.body,
+      (node) =>
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === 'active'
+    ).length > 0
+  );
 }
 
 /** `name(...args) { return <view>.handle.name(...args); }` */
@@ -103,7 +104,17 @@ test('Web Component action aliases share one implementation and forward every ar
       );
       const emitted = spawnSync(
         process.execPath,
-        [cli, 'compile', 'created.proto.ts', '--target', 'web-components', '--name', 'Created', '--out', 'Created.ts'],
+        [
+          cli,
+          'compile',
+          'created.proto.ts',
+          '--target',
+          'web-components',
+          '--name',
+          'Created',
+          '--out',
+          'Created.ts',
+        ],
         { cwd, encoding: 'utf8' }
       );
       assert.equal(emitted.status, 0, emitted.stderr);
@@ -143,14 +154,15 @@ test('Web Component action aliases share one implementation and forward every ar
       });
       const window = new Window();
       const module = { exports: {} };
-      new Function('require', 'module', 'exports', 'HTMLElement', 'document', 'CustomEvent', outputText)(
-        require,
-        module,
-        module.exports,
-        window.HTMLElement,
-        window.document,
-        window.CustomEvent
-      );
+      new Function(
+        'require',
+        'module',
+        'exports',
+        'HTMLElement',
+        'document',
+        'CustomEvent',
+        outputText
+      )(require, module, module.exports, window.HTMLElement, window.document, window.CustomEvent);
       const tag = `proto-action-alias-${arity}-${publicCount}`;
       window.customElements.define(tag, module.exports.Created);
       const element = window.document.createElement(tag);

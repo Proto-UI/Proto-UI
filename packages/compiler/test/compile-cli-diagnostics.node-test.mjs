@@ -64,10 +64,10 @@ function fixture(t, relativeHelper) {
     path.join(cwd, entry),
     `import { definePrototype } from '@proto.ui/core/authoring';
 import { activate } from ${JSON.stringify(specifier)};
-export default definePrototype({ name: 'panel', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'panel', setup(def) {
   const act = def.action('constructor', activate);
   def.expose.action('constructor', act);
-  return view => view.el('div');
+  return view => null;
 }});
 `
   );
@@ -108,12 +108,12 @@ test('compile reports a fact that Flutter cannot express as a located warning', 
   writeFileSync(
     entry,
     `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'views', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'views', setup(def) {
   const orientation = def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' });
   const accessible = asAccessible();
   accessible.role('tablist');
   accessible.state('orientation', orientation);
-  return view => view.el('div', {}, [view.slot()]);
+  return view => view.slot();
 }});
 `
   );
@@ -156,7 +156,7 @@ function writeBadTsconfigProject(t) {
   const tsconfig = path.join(root, 'tsconfig.json');
   writeFileSync(
     entry,
-    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ name: 'cfg', setup() {\n  return v => v.el('div');\n} });\n"
+    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'cfg', setup() {\n  return v => null;\n} });\n"
   );
   writeFileSync(tsconfig, '{ "compilerOptions": { "target": ');
   return { root, entry, tsconfig };
@@ -223,7 +223,7 @@ function outputProject(t) {
   );
   writeFileSync(
     path.join(srcDir, 'entry.proto.ts'),
-    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ name: 'io-probe', setup() {\n  return v => v.el('div');\n} });\n"
+    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'io-probe', setup() {\n  return v => null;\n} });\n"
   );
   return { tempRoot, srcDir };
 }
@@ -351,10 +351,10 @@ test('F-04: backend-missing host-name CLI JSON carries capabilityKey, criterion 
   writeFileSync(
     entry,
     `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'panel', setup(def) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'panel', setup(def) {
   const act = def.action('constructor', () => undefined);
   def.expose.action('constructor', act);
-  return view => view.el('div');
+  return view => null;
 }});
 `
   );

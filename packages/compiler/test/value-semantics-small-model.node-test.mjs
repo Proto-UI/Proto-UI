@@ -77,7 +77,7 @@ const SOURCE = `import { definePrototype, equals, type Presence, type Result } f
 type Pair = { readonly count: number; readonly label: string };
 type Box = { readonly pair: Pair; readonly same: boolean };
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'value-semantics-model',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -302,11 +302,11 @@ export default definePrototype({
     def.expose.action('setSurrogateLiteral', setSurrogateLiteral);
 
     return view =>
-      view.el('span', {}, [
+      [
         view.get(branch),
         ':',
         view.get(textSummary),
-      ]);
+      ];
   },
 });
 `;
@@ -886,13 +886,13 @@ function forbiddenSource(body, prelude = '') {
   return `import { definePrototype } from '@proto.ui/core/authoring';
 type Pair = { count: number; label: string };
 ${prelude}
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'forbidden-value-probe',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 1 });
     const label = def.state.define<string>('label', { initialize: () => 'a' });
     ${body}
-    return view => view.el('span', {}, []);
+    return view => null;
   },
 });
 `;

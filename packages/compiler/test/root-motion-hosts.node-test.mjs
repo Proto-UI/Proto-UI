@@ -50,12 +50,12 @@ const UNTIL_MOTION = `
 
 function produce(motion, held = 'false', more = '') {
   const source = `import { definePrototype, type PresenceSample } from '@proto.ui/core/authoring';
-    export const Panel = definePrototype({ name: 'panel', setup(def) {
+    export const Panel = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'panel', setup(def) {
       const held = def.state.define<boolean>('held', { initialize: () => ${held} });${more}
       def.expose.action('press', def.action('press', run => run.set(held, true)));
       def.expose.action('release', def.action('release', run => run.set(held, false)));
       ${motion ? `def.view.motion(${motion});` : ''}
-      return view => view.el('div', {}, ['content']);
+      return view => 'content';
     } });`;
   return produceComponentIR(
     createProtoProgram({

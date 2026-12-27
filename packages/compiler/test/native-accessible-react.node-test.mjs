@@ -27,7 +27,7 @@ const nativeTraitsProject = fileURLToPath(
 );
 
 const accessibleActionSource = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'accessible-action-button',
   setup(def) {
     const props = def.props.define({
@@ -48,12 +48,12 @@ export default definePrototype({
     accessible.action('activate', flip);
     def.expose.state('on', on);
     def.expose.state('count', count);
-    return (view) => view.el('button', {}, ['Mute']);
+    return (view) => 'Mute';
   },
 });`;
 
 const deduplicatedPressSource = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'accessible-press-button',
   setup(def) {
     const props = def.props.define({ disabled: { type: 'boolean', default: false } });
@@ -67,12 +67,12 @@ export default definePrototype({
     accessible.action('activate', flip);
     def.event.on('press.commit', flip);
     def.expose.state('count', count);
-    return (view) => view.el('button', {}, ['Flip']);
+    return (view) => 'Flip';
   },
 });`;
 
 const distinctPressRouteSource = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'accessible-distinct-press-button',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -87,12 +87,12 @@ export default definePrototype({
     accessible.action('activate', activate);
     def.event.on('press.commit', press);
     def.expose.state('count', count);
-    return (view) => view.el('button', {}, ['Press']);
+    return (view) => 'Press';
   },
 });`;
 
 const pairedTargetSource = `import { asAccessible, asControlLabel, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'paired-accessible-target',
   setup(def) {
     const props = def.props.define({ disabled: { type: 'boolean', default: false } });
@@ -110,24 +110,24 @@ export default definePrototype({
     asControlLabel().target(toggle);
     def.expose.state('on', on);
     def.expose.state('count', count);
-    return (view) => view.el('div', {}, [view.get(on) ? 'On' : 'Off']);
+    return (view) => view.get(on) ? 'On' : 'Off';
   },
 });`;
 
 const callbackFreeAccessibleSource = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'callback-free-accessible',
   setup(def) {
     const props = def.props.define({ disabled: { type: 'boolean', default: false } });
     const accessible = asAccessible();
     accessible.role('button');
     accessible.state('disabled', props.disabled);
-    return (view) => view.el('button', {}, ['Plain']);
+    return (view) => 'Plain';
   },
 });`;
 
 const siblingFocusSource = `import { asAccessible, asControlLabel, asFocusable, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'focus-and-target',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -137,34 +137,34 @@ export default definePrototype({
     asControlLabel().target(activate);
     def.expose.state('count', count);
     def.expose.state('focused', focus.focused);
-    return (view) => view.el('div', {}, ['Focused']);
+    return (view) => 'Focused';
   },
 });`;
 
 const composedTargetSource = `import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
-const Leaf = definePrototype({
+const Leaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'target-leaf',
   setup() {
-    return (view) => view.el('span', {}, ['Leaf']);
+    return (view) => 'Leaf';
   },
 });
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'composed-target',
   setup(def) {
     const activate = def.action('activate', () => {});
     asControlLabel().target(activate);
-    return (view) => view.el('div', {}, [view.child(Leaf, { key: 'leaf', props: {} })]);
+    return (view) => view.child(Leaf, { key: 'leaf', props: {} });
   },
 });`;
 
 const reservedPropSource = `import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'reserved-target-prop',
   setup(def) {
     def.props.define({ instanceAssociations: { type: 'string', default: 'bad' } });
     const activate = def.action('activate', () => {});
     asControlLabel().target(activate);
-    return (view) => view.el('div', {}, ['Bad']);
+    return (view) => 'Bad';
   },
 });`;
 
@@ -421,11 +421,19 @@ test('native React accessible activation and control-label target lowering', asy
     );
     assert.match(emitReact(siblingIr), /createFocusTarget/);
 
-    // Composed modules, non-element roots and malformed callbacks fail closed without fallback.
+    // Changing TemplateChildren cannot remove or replace the explicit Root Surface.
+    for (const [label, ir] of [
+      ['SVG children', svgIr],
+      ['slot children', slotIr],
+    ]) {
+      assert.ok(ir.rootSurface, label);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, 'react')), undefined, label);
+      assert.doesNotThrow(() => emitReact(ir), label);
+    }
+
+    // Unsupported composition and malformed callbacks still fail closed without fallback.
     for (const [label, ir] of [
       ['composed module', composedIr],
-      ['svg root', svgIr],
-      ['slot root', slotIr],
       ['non-nullary target callback', nonNullaryIr],
     ]) {
       assert.ok(

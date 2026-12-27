@@ -35,7 +35,7 @@ const loadTab = declareExtern<[selected: string], string>({
   targets: ['react'],
 });
 
-export const TabPanel = definePrototype({
+export const TabPanel = definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'dynamic-tab-panel',
   setup(def) {
     const active = def.context.consume(ACTIVE_TAB);
@@ -53,11 +53,11 @@ export const TabPanel = definePrototype({
     def.lifecycle.onCreated(reload);
     def.expose.state('text', text);
     def.expose.action('reload', reload);
-    return (view) => view.el('section', {}, [view.get(text)]);
+    return (view) => view.get(text);
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'dynamic-tab-owner',
   setup(def) {
     const selected = def.state.define<string>('selected', { initialize: () => 'alpha' });
@@ -72,12 +72,12 @@ export default definePrototype({
     def.expose.state('selected', selected);
     def.expose.action('select', select);
     def.expose.action('bump', bump);
-    return (view) => view.el('div', {}, [
+    return (view) => [
       view.get(selected),
       ':',
       view.get(tick),
       view.child(TabPanel, { key: view.get(selected), props: {} }),
-    ]);
+    ];
   },
 });
 `;
@@ -87,23 +87,21 @@ import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
 
 export const ACTIVE_TAB = createContextKey<string>('active-tab');
 
-export const TabPanel = definePrototype({
+export const TabPanel = definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'dynamic-tab-props-panel',
   setup(def) {
     const props = def.props.define({ label: { type: 'string', default: '' } });
     const active = def.context.consume(ACTIVE_TAB);
-    return (view) => view.el('section', {}, [view.get(active), view.get(props.label)]);
+    return (view) => [view.get(active), view.get(props.label)];
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'dynamic-tab-props-owner',
   setup(def) {
     const selected = def.state.define<string>('selected', { initialize: () => 'alpha' });
     def.context.provide(ACTIVE_TAB, (read) => read.get(selected));
-    return (view) => view.el('div', {}, [
-      view.child(TabPanel, { key: view.get(selected), props: { label: view.get(selected) } }),
-    ]);
+    return (view) => view.child(TabPanel, { key: view.get(selected), props: { label: view.get(selected) } });
   },
 });
 `;
@@ -187,6 +185,10 @@ async function buildConsumer(t, moduleSource) {
     await symlink(source, destination, 'dir');
   };
   await link('@proto.ui/compiler', compiler);
+  await link(
+    '@proto.ui/module-feedback',
+    fileURLToPath(new URL('../../modules/feedback/', import.meta.url))
+  );
   for (const name of ['react', 'react-dom', '@types/react', '@types/react-dom']) {
     await link(name, path.dirname(require.resolve(`${name}/package.json`)));
   }

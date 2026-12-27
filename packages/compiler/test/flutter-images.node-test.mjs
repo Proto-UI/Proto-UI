@@ -163,7 +163,7 @@ test('a drawing of 100% by 100% fills the box of its parent in the SDK', async (
       sources: {
         [glyph]: `
 import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
   name: 'glyph',
   setup() {
     return (r) => r.svg.root(

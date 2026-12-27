@@ -35,7 +35,7 @@ const loadTab = declareExtern<[requested: string], string>({
   targets: ['react'],
 });
 
-export const StaticTabPanel = definePrototype({
+export const StaticTabPanel = definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'static-tab-panel',
   setup(def) {
     const props = def.props.define({ requested: { type: 'string', default: 'alpha' } });
@@ -54,15 +54,15 @@ export const StaticTabPanel = definePrototype({
     def.lifecycle.onCreated(reload);
     def.expose.state('text', text);
     def.expose.action('reload', reload);
-    return (view) => view.el('section', {}, [
+    return (view) => [
       view.get(props.requested),
       ':',
       view.get(text),
-    ]);
+    ];
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'static-tabs-owner',
   setup(def) {
     const selected = def.state.define<string>('selected', { initialize: () => 'alpha' });
@@ -77,12 +77,12 @@ export default definePrototype({
     def.expose.state('selected', selected);
     def.expose.action('select', select);
     def.expose.action('bump', bump);
-    return (view) => view.el('div', {}, [
+    return (view) => [
       view.get(selected),
       ':',
       view.get(tick),
       view.child(StaticTabPanel, { key: 'panel', props: { requested: view.get(selected) } }),
-    ]);
+    ];
   },
 });
 `;
@@ -173,6 +173,10 @@ async function buildConsumer(t, moduleSource) {
     await symlink(source, destination, 'dir');
   };
   await link('@proto.ui/compiler', compiler);
+  await link(
+    '@proto.ui/module-feedback',
+    fileURLToPath(new URL('../../modules/feedback/', import.meta.url))
+  );
   for (const name of ['react', 'react-dom', '@types/react', '@types/react-dom']) {
     await link(name, path.dirname(require.resolve(`${name}/package.json`)));
   }
@@ -279,25 +283,23 @@ test('static keyed React children forward declared props through the native AST 
   const enumSource = `
 import { definePrototype } from '@proto.ui/core/authoring';
 
-const Choice = definePrototype({
+const Choice = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'enum-choice',
   setup(def) {
     const props = def.props.define({
       mode: { type: 'enum', options: ['alpha', 'beta'], default: 'alpha' },
     });
-    return (view) => view.el('span', {}, [view.get(props.mode)]);
+    return (view) => view.get(props.mode);
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'enum-owner',
   setup(def) {
     const props = def.props.define({
       mode: { type: 'enum', options: ['alpha', 'beta'], default: 'alpha' },
     });
-    return (view) => view.el('div', {}, [
-      view.child(Choice, { key: 'choice', props: { mode: view.get(props.mode) } }),
-    ]);
+    return (view) => view.child(Choice, { key: 'choice', props: { mode: view.get(props.mode) } });
   },
 });
 `;

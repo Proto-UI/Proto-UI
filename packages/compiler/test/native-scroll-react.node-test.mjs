@@ -59,16 +59,17 @@ function scrollSource({
     tw,
     type ScrollSample,
   } from '@proto.ui/core/authoring';
-  export default definePrototype({
+  export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
     name: 'native-scroll',
     setup(def) {
+    def.rule({ when: () => true, style: tw('scroll-root') });
       const props = def.props.define({
         position: { type: 'number', default: 0 },
       });
       const sampled = def.expose.event<ScrollSample>('sampled');
       def.view.scroll({ ${options} });
       ${extra}
-      return (view) => view.el('section', { style: tw('scroll-root') }, [view.slot()]);
+      return (view) => view.slot();
     },
   });`;
 }
@@ -144,17 +145,17 @@ test('scroll shapes the printer lacks are rejected with a diagnostic', () => {
 
   const composed = produce(
     `import { definePrototype } from '@proto.ui/core/authoring';
-    const Leaf = definePrototype({
+    const Leaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'scroll-leaf',
       setup() {
-        return (view) => view.el('span', {}, ['Leaf']);
+        return (view) => 'Leaf';
       },
     });
-    export default definePrototype({
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
       name: 'composed-scroll',
       setup(def) {
         def.view.scroll({ mode: 'vertical', preserveAnchor: true });
-        return (view) => view.el('section', {}, [view.child(Leaf, { key: 'leaf', props: {} })]);
+        return (view) => view.child(Leaf, { key: 'leaf', props: {} });
       },
     });`,
     'ComposedScroll'

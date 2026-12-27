@@ -134,7 +134,7 @@ const MIGRATED_PROJECT_SOURCE = `import {
   tw,
 } from '@proto.ui/core/authoring';
 
-export const MigrationToggle = definePrototype({
+export const MigrationToggle = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'migration-toggle',
   setup(def) {
     const props = def.props.define({
@@ -181,11 +181,11 @@ export const MigrationToggle = definePrototype({
     });
     def.event.on('press.commit', toggle);
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
-export const MigrationCounter = definePrototype({
+export const MigrationCounter = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'migration-counter',
   setup(def) {
     const props = def.props.define({
@@ -218,31 +218,31 @@ export const MigrationCounter = definePrototype({
     });
     def.event.on('press.commit', increment);
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
 export const THEME_TONE_KEY = createContextKey<string>('migration-theme-tone');
 
-export const MigrationThemeBadge = definePrototype({
+export const MigrationThemeBadge = definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'span' }, layout: { kind: 'explicit', targets: { react: 'inline', vue3: 'inline', vue2: 'inline', 'web-components': 'inline', gpui: 'box', flutter: 'box' } } },
   name: 'migration-theme-badge',
   setup(def) {
     const tone = def.context.consume(THEME_TONE_KEY);
     def.expose.state('tone', tone);
     def.rule({ when: (read) => read.get(tone) === 'accent', style: tw('bg-primary') });
     def.rule({ when: (read) => read.get(tone) === 'neutral', style: tw('bg-muted') });
-    return (r) => r.el('span', {}, [r.get(tone)]);
+    return (r) => r.get(tone);
   },
 });
 
-export const MigrationThemePanel = definePrototype({
+export const MigrationThemePanel = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'migration-theme-panel',
   setup(def) {
     const props = def.props.define({
       tone: { type: 'enum', options: ['neutral', 'accent'], default: 'neutral' },
     });
     def.context.provide(THEME_TONE_KEY, (read) => read.get(props.tone));
-    return (r) => r.el('div', {}, [r.child(MigrationThemeBadge, { key: 'badge', props: {} })]);
+    return (r) => r.child(MigrationThemeBadge, { key: 'badge', props: {} });
   },
 });
 `;
@@ -250,7 +250,7 @@ export const MigrationThemePanel = definePrototype({
 // Real 0.3 prototype project using @proto.ui/core runtime APIs.
 const LEGACY_03_PROJECT_SOURCE = `import { createContextKey, definePrototype, tw } from '@proto.ui/core';
 
-export const LegacyToggle = definePrototype({
+export const LegacyToggle = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'migration-toggle',
   setup(def) {
     def.props.define({
@@ -301,7 +301,7 @@ export const LegacyToggle = definePrototype({
   },
 });
 
-export const LegacyCounter = definePrototype({
+export const LegacyCounter = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'migration-counter',
   setup(def) {
     def.props.define({
@@ -346,7 +346,7 @@ export const LegacyCounter = definePrototype({
 
 const LEGACY_THEME_CTX = createContextKey<{ tone: string }>('migration-theme-tone');
 
-export const LegacyThemeProvider = definePrototype({
+export const LegacyThemeProvider = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'migration-theme-panel',
   setup(def) {
     def.props.define({
@@ -364,7 +364,7 @@ export const LegacyThemeProvider = definePrototype({
   },
 });
 
-export const LegacyThemeBadge = definePrototype({
+export const LegacyThemeBadge = definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'span' }, layout: { kind: 'explicit', targets: { react: 'inline', vue3: 'inline', vue2: 'inline', 'web-components': 'inline', gpui: 'box', flutter: 'box' } } },
   name: 'migration-theme-badge',
   setup(def) {
     const tone = def.state.string('tone', 'neutral');
@@ -1089,10 +1089,10 @@ test('C59: real multi-component 0.3 -> 0.4 migration preserves exact observable 
 test('C59: IR validator rejects unknown/unsupported version envelopes and malformed shapes fail-closed', (t) => {
   const { dir, tsconfigPath } = createTempProject(t, {
     'valid.proto.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'version-check',
   setup() {
-    return (r) => r.el('span', {}, ['ok']);
+    return (r) => 'ok';
   },
 });
 `,
@@ -1157,7 +1157,7 @@ test('C59: legacy 0.3 authoring patterns, ambient globals, and non-authoring hoo
     {
       name: 'importing @proto.ui/core 0.3 runtime APIs directly in closed-world .proto.ts',
       source: `import { definePrototype } from '@proto.ui/core';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'legacy-import',
   setup(def) {
     const on = def.state.bool('on', false);
@@ -1170,12 +1170,12 @@ export default definePrototype({
     {
       name: 'ambient DOM global access (window/document)',
       source: `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'dom-global',
   setup(def) {
     const label = def.state.define<string>('label', { initialize: () => window.document.title });
     def.expose.state('label', label);
-    return (r) => r.el('span', {}, [r.get(label)]);
+    return (r) => r.get(label);
   },
 });
 `,
@@ -1183,12 +1183,12 @@ export default definePrototype({
     {
       name: 'legacy def.lifecycle.onMounted asserted via any',
       source: `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'legacy-lifecycle',
   setup(def) {
     const act = def.action('mount', () => {});
     (def.lifecycle as any).onMounted(act);
-    return (r) => r.el('div');
+    return (r) => null;
   },
 });
 `,
@@ -1197,7 +1197,7 @@ export default definePrototype({
     {
       name: 'dynamic runtime HTML tag',
       source: `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
   name: 'dynamic-tag',
   setup(def) {
     const flag = def.state.define<boolean>('flag', { initialize: () => true });
@@ -1210,11 +1210,11 @@ export default definePrototype({
     {
       name: 'unknown prop schema type asserted via any',
       source: `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'bad-prop',
   setup(def) {
     def.props.define({ count: { type: 'integer', default: 1 } } as any);
-    return (r) => r.el('div');
+    return (r) => null;
   },
 });
 `,
@@ -1266,19 +1266,19 @@ test('C59: React minimumReact floor checks and compile-cli fail-closed rules pre
 
   const sentinel = '// EXISTING ARTIFACT SENTINEL — MUST NOT BE OVERWRITTEN\n';
   const validSource = `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'cli-valid',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });
     const bump = def.action('bump', (run) => { run.set(count, run.get(count) + 1); });
     def.expose.state('count', count);
     def.expose.action('bump', bump);
-    return (r) => r.el('button', {}, ['ok']);
+    return (r) => 'ok';
   },
 });
 `;
   const invalidSource = `import { definePrototype } from '@proto.ui/core';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'cli-legacy',
   setup(def) {
     def.state.bool('on', false);
@@ -1392,7 +1392,7 @@ export default definePrototype({
 test('C59: 5 official targets preserve public host ABI signatures and fail closed without legacy fallbacks', (t) => {
   const abiSource = `import { definePrototype } from '@proto.ui/core/authoring';
 
-export const AbiContractWidget = definePrototype({
+export const AbiContractWidget = definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'abi-contract-widget',
   setup(def) {
     const props = def.props.define({
@@ -1422,7 +1422,7 @@ export const AbiContractWidget = definePrototype({
     def.expose.state('summary', summary);
     def.expose.action('bump', bump);
     def.event.on('press.commit', pressBump);
-    return (r) => r.el('button', {}, [r.get(summary)]);
+    return (r) => r.get(summary);
   },
 });
 `;
@@ -1502,12 +1502,12 @@ export const AbiContractWidget = definePrototype({
 
   // Web Components must reject HTMLElement member collisions fail-closed.
   const collisionSource = `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'wc-collision',
   setup(def) {
     const act = def.action('connectedCallback', () => {});
     def.expose.action('connectedCallback', act);
-    return (r) => r.el('div');
+    return (r) => null;
   },
 });
 `;
@@ -1550,11 +1550,11 @@ export default definePrototype({
 
   // GPUI must fail closed (never silently fall back) on an event it never reports.
   const startSource = `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'gpui-start-reject',
   setup(def) {
     def.event.on('press.start', def.action('start', () => undefined));
-    return (r) => r.el('div');
+    return (r) => null;
   },
 });
 `;
@@ -1616,7 +1616,7 @@ test('C59: compatibility-and-migration.md stays aligned with package manifests, 
   const vue2Locked = String(compilerPkg.devDependencies.vue2).replace(/^npm:vue@/, '');
   const { dir, tsconfigPath } = createTempProject(t, {
     'doc-check.proto.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'doc-check', setup: () => (r) => r.el('div') });
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'doc-check', setup: () => (r) => null });
 `,
   });
   const analysis = analyzeProtoProgram(
@@ -3095,6 +3095,7 @@ function c59ExtExtractLegacyModel(sourceText, fileName) {
   return {
     exportName: meta.exportName,
     protoName: meta.protoName,
+    rootSurfaceText: meta.rootSurfaceText,
     propNames: meta.propNames,
     props,
     states,
@@ -3177,7 +3178,9 @@ function c59ExtRenderPropsDefineLines(model, indent = '      ') {
 
 function c59ExtBuildMigratedComponentText(model, extraImports, childIdent) {
   const lines = [...extraImports, ''];
-  lines.push(`export const ${model.exportName} = definePrototype({`);
+  lines.push(
+    `export const ${model.exportName} = definePrototype({ rootSurface: ${model.rootSurfaceText},`
+  );
   lines.push(`  name: ${JSON.stringify(model.protoName)},`);
   lines.push('  setup(def) {');
 
@@ -3188,9 +3191,7 @@ function c59ExtBuildMigratedComponentText(model, extraImports, childIdent) {
     lines.push(
       `    def.context.provide(${model.provide.keyText}, (read) => read.get(props.${model.provide.fieldName}));`
     );
-    lines.push(
-      `    return (r) => r.el('div', {}, [r.child(${childIdent}, { key: 'badge', props: {} })]);`
-    );
+    lines.push(`    return (r) => r.child(${childIdent}, { key: 'badge', props: {} });`);
   } else if (model.subscribe) {
     const consumedStateVar = model.consumeStateVar;
     lines.push(`    const ${consumedStateVar} = def.context.consume(${model.subscribe.keyText});`);
@@ -3198,7 +3199,7 @@ function c59ExtBuildMigratedComponentText(model, extraImports, childIdent) {
     for (const r of model.rules) {
       lines.push(`    def.rule({ when: (read) => ${r.whenText}, style: tw(${r.styleText}) });`);
     }
-    lines.push(`    return (r) => r.el('span', {}, [r.get(${consumedStateVar})]);`);
+    lines.push(`    return (r) => r.get(${consumedStateVar});`);
   } else {
     lines.push('    const props = def.props.define({');
     lines.push(...c59ExtRenderPropsDefineLines(model, '      '));
@@ -3219,7 +3220,7 @@ function c59ExtBuildMigratedComponentText(model, extraImports, childIdent) {
     lines.push(...model.press.statements);
     lines.push('    });');
     lines.push(`    def.event.on(${model.press.evTypeLit}, ${model.press.actionVar});`);
-    lines.push(`    return (r) => r.el('div', {}, [r.slot()]);`);
+    lines.push('    return (r) => r.slot();');
   }
 
   lines.push('  },');
@@ -3250,6 +3251,13 @@ function c59ExtInspectPrototypeModule(sourceText, fileName) {
       const protoProp = obj.properties.find(
         (p) => ts.isPropertyAssignment(p) && p.name.getText(sf) === 'name'
       );
+      const rootSurfaceProp = obj.properties.find(
+        (p) => ts.isPropertyAssignment(p) && p.name.getText(sf) === 'rootSurface'
+      );
+      assert.ok(
+        rootSurfaceProp && ts.isObjectLiteralExpression(rootSurfaceProp.initializer),
+        `${fileName} must declare a literal Root Surface for bounded migration`
+      );
       const setupProp = obj.properties.find(
         (p) =>
           (ts.isPropertyAssignment(p) || ts.isMethodDeclaration(p)) &&
@@ -3278,6 +3286,7 @@ function c59ExtInspectPrototypeModule(sourceText, fileName) {
       out.push({
         exportName: d.name.text,
         protoName: protoProp.initializer.text,
+        rootSurfaceText: rootSurfaceProp.initializer.getText(sf),
         propNames: propNames.sort(),
       });
     }
@@ -4977,7 +4986,7 @@ test('C59 external invalid disk modules report located diagnostics on real exter
   const hookFile = path.join(dir, 'src/bad-hook.proto.ts');
   const ambientSource = [
     "import { definePrototype } from '@proto.ui/core/authoring';",
-    'export default definePrototype({',
+    "export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },",
     "  name: 'bad-ambient',",
     '  setup(def) {',
     "    const label = def.state.define<string>('label', { initialize: () => window.document.title });",
@@ -4989,7 +4998,7 @@ test('C59 external invalid disk modules report located diagnostics on real exter
   ].join('\n');
   const timerSource = [
     "import { definePrototype } from '@proto.ui/core/authoring';",
-    'export default definePrototype({',
+    "export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },",
     "  name: 'bad-timeout',",
     '  setup(def) {',
     "    const label = def.state.define<string>('label', { initialize: () => { setTimeout(() => {}, 10); return 'x'; } });",
@@ -5001,7 +5010,7 @@ test('C59 external invalid disk modules report located diagnostics on real exter
   ].join('\n');
   const hookSource = [
     "import { definePrototype } from '@proto.ui/core/authoring';",
-    'export default definePrototype({',
+    "export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },",
     "  name: 'bad-hook',",
     '  setup(def) {',
     "    const act = def.action('mount', () => {});",
@@ -5264,7 +5273,7 @@ test('C59 concise props.watch bodies migrate with identical ABI lock and runtime
 
   const numericSource = [
     "import { definePrototype } from '@proto.ui/core';",
-    'export const NumericWatch = definePrototype({',
+    "export const NumericWatch = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },",
     "  name: 'numeric-watch',",
     '  setup(def) {',
     "    def.props.define({ level: { type: 'number', empty: 'fallback' } });",
@@ -5449,7 +5458,7 @@ test('C59 bounded migration explicitly rejects unsupported constructs before wri
 
   const pureWatchEmitSrc = [
     "import { definePrototype } from '@proto.ui/core';",
-    'export const PureWatchEmit = definePrototype({',
+    "export const PureWatchEmit = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },",
     "  name: 'pure-watch-emit',",
     '  setup(def) {',
     "    def.props.define({ level: { type: 'number', empty: 'fallback' } });",
@@ -5471,7 +5480,7 @@ test('C59 bounded migration explicitly rejects unsupported constructs before wri
 
   const purePressNoExposeSrc = [
     "import { definePrototype } from '@proto.ui/core';",
-    'export const PureNoExpose = definePrototype({',
+    "export const PureNoExpose = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },",
     "  name: 'pure-no-expose',",
     '  setup(def) {',
     "    def.props.define({ level: { type: 'number', empty: 'fallback' } });",

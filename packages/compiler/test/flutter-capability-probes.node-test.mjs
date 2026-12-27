@@ -43,29 +43,29 @@ function produce(t, code, publicName) {
 
 const SIMPLE_PROTO = `import { definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'simple',
   setup(def) {
     const props = def.props.define({ label: { type: 'string', default: 'hi' } });
-    return (view) => view.el('div', {}, [view.get(props.label)]);
+    return (view) => view.get(props.label);
   },
 });
 `;
 
 const HIT_PROTO = `import { definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'hit-box',
   setup(def) {
     def.view.hitParticipation({ mode: 'passthrough' });
-    return (view) => view.el('div', {}, ['ok']);
+    return (view) => 'ok';
   },
 });
 `;
 
 const TABINDEX_PROTO = `import { definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } },
   name: 'tabindex-box',
   setup() {
     return (view) => view.el('div', { tabIndex: 0 }, ['ok']);
@@ -146,11 +146,11 @@ const accessibleProto = (
   body
 ) => `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'a11y-host-limit',
   setup(def) {
     ${body}
-    return (view) => view.el('div', {}, ['ok']);
+    return (view) => 'ok';
   },
 });
 `;
@@ -300,7 +300,7 @@ test('Flutter lowers polite live, value range, and switch toggled natively and f
     produce(
       t,
       `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'switch-root-probe',
   setup(def) {
     const props = def.props.define({ checked: { type: 'boolean', default: false }, disabled: { type: 'boolean', default: false } });
@@ -310,7 +310,7 @@ export default definePrototype({
     a.state('checked', props.checked);
     a.state('disabled', props.disabled);
     a.action('activate', toggle);
-    return (view) => view.el('div', {}, ['On']);
+    return (view) => 'On';
   },
 });
 `
@@ -363,25 +363,25 @@ const glassProto = ({
     });`,
 } = {}) => `import { definePrototype, tw } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'glass-probe',
   setup(def) {
     const props = def.props.define({ tinted: { type: 'boolean', default: false } });
     def.view.material({ source: ${source}${content} });
     def.rule({ when: () => true, style: tw('rounded-lg bg-primary') });
     ${rules}
-    return (view) => view.el('div', {}, ['glass']);
+    return (view) => 'glass';
   },
 });
 `;
 
 const SLOT_LABEL_PROTO = `import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'slot-label-probe',
   setup() {
     asControlLabel().label({ naming: true, activation: true });
-    return (view) => view.el('span', {}, [view.slot()]);
+    return (view) => view.slot();
   },
 });
 `;
@@ -546,7 +546,7 @@ const axisSource = ({
     })`,
 } = {}) => `import { asAccessible, createAnatomyFamily, definePrototype, type AxisSample } from '@proto.ui/core/authoring';
 const family = createAnatomyFamily('axis-probe', { roles: { root: {}, thumb: {} } });
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'axis-probe',
   setup(def) {
     const props = def.props.define({
@@ -561,7 +561,7 @@ export default definePrototype({
     const epoch = def.state.define<number>('epoch', { initialize: () => 0 });
     ${setup}
     def.view.axis({ ${axis}, onSample: ${callback} });
-    return (view) => view.el('div', {}, [view.get(log)]);
+    return (view) => view.get(log);
   },
 });
 `;
@@ -782,7 +782,7 @@ test('Flutter lowers text-control inputs, edit facts, and reset', () => {
 
 const EDIT_PROBE_PROTO = `import { definePrototype, type TextEditFacts } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'input' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'edit-probe',
   setup(def) {
     const props = def.props.define({
@@ -806,7 +806,7 @@ export default definePrototype({
     def.expose.state('last', last);
     def.expose.state('lastType', lastType);
     def.expose.method('resetValue', control.resetValue);
-    return (r) => r.nativeControl();
+    return (r) => null;
   },
 });
 `;
@@ -1223,7 +1223,7 @@ const motionSource = (
   size,
   { mode = 'transition', style = '', touch = true } = {}
 ) => `import { definePrototype, tw } from "@proto.ui/core/authoring";
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: "motion-probe",
   setup(def) {
     const p = def.props.define({
@@ -1237,7 +1237,7 @@ export default definePrototype({
     ${style ? `def.rule({ when: () => true, style: tw("${style}") });` : ''}
     def.view.presence({ mode: "${mode}", present: p.shown, until: "motion" });
     def.view.motion({ ${size}, response: p.period, damping: p.ratio, opacity: p.alpha${touch ? ', pull: 1, light: p.level' : ''} });
-    return view => view.el("div", {}, [view.slot()]);
+    return view => view.slot();
   },
 });`;
 

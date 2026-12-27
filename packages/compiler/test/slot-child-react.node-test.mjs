@@ -30,42 +30,36 @@ async function readComponent(t, source) {
 
 const nestedSlot = `
   import { definePrototype } from '@proto.ui/core/authoring';
-  const Frame = definePrototype({ name: 'frame', setup() {
-    return view => view.el('section', {}, ['frame:', view.el('div', {}, [view.slot()]), 'end']);
+  const Frame = definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'frame', setup() {
+    return view => ['frame:', view.el('div', {}, [view.slot()]), 'end'];
   } });
-  export default definePrototype({ name: 'slot-owner', setup() {
-    return view => view.el('button', {}, [
-      view.child(Frame, { key: 'frame', props: {} }),
-    ]);
+  export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } }, name: 'slot-owner', setup() {
+    return view => view.child(Frame, { key: 'frame', props: {} });
   } });
 `;
 
 const rootSlot = `
   import { definePrototype } from '@proto.ui/core/authoring';
-  const Only = definePrototype({ name: 'only', setup() {
+  const Only = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'only', setup() {
     return view => view.slot();
   } });
-  export default definePrototype({ name: 'slot-owner', setup() {
-    return view => view.el('div', {}, [view.child(Only, { key: 'only', props: {} })]);
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'slot-owner', setup() {
+    return view => view.child(Only, { key: 'only', props: {} });
   } });
 `;
 
 const nestedProps = `
   import { definePrototype } from '@proto.ui/core/authoring';
-  const Leaf = definePrototype({ name: 'leaf', setup(def) {
+  const Leaf = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'leaf', setup(def) {
     const props = def.props.define({ label: { type: 'string', default: 'leaf' } });
-    return view => view.el('span', {}, [view.get(props.label)]);
+    return view => view.get(props.label);
   } });
-  const Mid = definePrototype({ name: 'mid', setup(def) {
+  const Mid = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'mid', setup(def) {
     const props = def.props.define({ label: { type: 'string', default: 'mid' } });
-    return view => view.el('div', {}, [
-      view.child(Leaf, { key: 'leaf', props: { label: view.get(props.label) } }),
-    ]);
+    return view => view.child(Leaf, { key: 'leaf', props: { label: view.get(props.label) } });
   } });
-  export default definePrototype({ name: 'slot-owner', setup() {
-    return view => view.el('section', {}, [
-      view.child(Mid, { key: 'mid', props: {} }),
-    ]);
+  export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'slot-owner', setup() {
+    return view => view.child(Mid, { key: 'mid', props: {} });
   } });
 `;
 

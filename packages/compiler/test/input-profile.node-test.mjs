@@ -19,6 +19,7 @@ import { analyzeProtoProgram, createProtoProgram, PRELUDE_PATH } from '@proto.ui
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { createElement } from 'react';
+import { Window } from 'happy-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
@@ -35,9 +36,9 @@ const candidates = ['./preferred.ts', './caption.ts'];
 
 const componentSource = `import { definePrototype } from '${authoring}';
 import { caption } from '${helper}';
-export default definePrototype({ name: 'profile-label', setup(owner) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'profile-label', setup(owner) {
   const props = owner.props.define({ label: { type: 'string', default: 'default' } });
-  return view => view.el('span', {}, [caption(view.get(props.label))]);
+  return view => caption(view.get(props.label));
 } });
 `;
 
@@ -242,14 +243,24 @@ async function compileAndRender(cwd, project, produced, expectedPrefix) {
   const module = path.join(cwd, `generated-${expectedPrefix}.mts`);
   writeFileSync(module, result.stdout);
   const { ProfileLabel } = await import(pathToFileURL(module).href);
-  assert.equal(
-    renderToStaticMarkup(createElement(ProfileLabel)),
-    `<span>${expectedPrefix} default</span>`
-  );
-  assert.equal(
-    renderToStaticMarkup(createElement(ProfileLabel, { label: 'A&B' })),
-    `<span>${expectedPrefix} A&amp;B</span>`
-  );
+  const window = new Window();
+  try {
+    for (const [props, text] of [
+      [{}, `${expectedPrefix} default`],
+      [{ label: 'A&B' }, `${expectedPrefix} A&B`],
+    ]) {
+      const markup = renderToStaticMarkup(createElement(ProfileLabel, props));
+      window.document.body.innerHTML = markup;
+      const root = window.document.body.firstElementChild;
+      assert.equal(root.tagName, 'DIV');
+      assert.equal(root.getAttribute('data-pui-root-layout'), 'contents');
+      assert.equal(root.childElementCount, 0);
+      assert.equal(root.textContent, text);
+      if (props.label) assert.ok(markup.includes('A&amp;B'));
+    }
+  } finally {
+    window.happyDOM.abort();
+  }
 }
 
 test('lint, in-memory analysis, producer and emitted React select the entry project and the cwd-relative explicit project', async (t) => {
@@ -311,10 +322,10 @@ test('authoring declarations serve type checking via module resolution without f
   writeFileSync(
     path.join(cwd, typedEntry),
     `import { definePrototype, StateHandle } from '${authoring}';
-export default definePrototype({ name: 'typed-label', setup(owner) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'typed-label', setup(owner) {
   const props = owner.props.define({ label: { type: 'string', default: '' } });
   const on: StateHandle<boolean> = owner.state.define<boolean>('on', { initialize: (read) => false });
-  return view => view.el('span', {}, [view.get(props.label), view.get(on) ? 'On' : 'Off']);
+  return view => [view.get(props.label), view.get(on) ? 'On' : 'Off'];
 } });
 `
   );
@@ -435,10 +446,10 @@ test("a host project's own settings do not reach a Proto source", (t) => {
   writeFileSync(
     source,
     `import { definePrototype, StateHandle } from '${authoring}';
-export default definePrototype({ name: 'host-label', setup(owner) {
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'host-label', setup(owner) {
   const props = owner.props.define({ label: { type: 'string', default: '' } });
   const on: StateHandle<boolean> = owner.state.define<boolean>('on', { initialize: (read) => false });
-  return view => view.el('span', {}, [view.get(props.label), view.get(on) ? 'On' : 'Off']);
+  return view => [view.get(props.label), view.get(on) ? 'On' : 'Off'];
 } });
 `
   );

@@ -98,7 +98,7 @@ const menuFamily = createAnatomyFamily('MenuFR4', {
   },
 });
 
-export const MenuRoot = definePrototype({
+export const MenuRoot = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'menu-root-fr4',
   setup(def) {
     def.anatomy.claim(menuFamily, { role: 'root' });
@@ -158,7 +158,7 @@ export const MenuRoot = definePrototype({
     def.expose.action('reconcile', reconcile);
     def.expose.action('move', move);
     def.expose.action('typeahead', typeahead);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
@@ -195,14 +195,14 @@ export const MenuItem = definePrototype({
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'menu-shell-fr4',
   setup() {
     return (r) =>
-      r.el('div', {}, [
+      [
         r.child(MenuRoot, { key: 'root', props: {} }),
         r.child(MenuItem, { key: 'item', props: { label: '', disabled: false } }),
-      ]);
+      ];
   },
 });
 `;
@@ -220,7 +220,7 @@ const treeFamily = createAnatomyFamily('TreeFR4', {
   },
 });
 
-export const TreeRoot = definePrototype({
+export const TreeRoot = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'tree-root-fr4',
   setup(def) {
     def.anatomy.claim(treeFamily, { role: 'root' });
@@ -261,7 +261,7 @@ export const TreeRoot = definePrototype({
     def.expose.state('focusedLabel', focusedLabel);
     def.expose.action('focusNext', focusNext);
     def.expose.action('reconcile', reconcile);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
@@ -285,14 +285,14 @@ export const TreeNode = definePrototype({
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'tree-shell-fr4',
   setup() {
     return (r) =>
-      r.el('div', {}, [
+      [
         r.child(TreeRoot, { key: 'root', props: {} }),
         r.child(TreeNode, { key: 'node', props: { label: '', disabled: false } }),
-      ]);
+      ];
   },
 });
 `;
@@ -318,7 +318,7 @@ const tableFamily = createAnatomyFamily('TableFR4', {
 
 const rowIdKey = createContextKey<string>('table-row-id');
 
-export const DataTable = definePrototype({
+export const DataTable = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'data-table-fr4',
   setup(def) {
     def.anatomy.claim(tableFamily, { role: 'root' });
@@ -356,11 +356,11 @@ export const DataTable = definePrototype({
     def.expose.state('rowCount', rowCount);
     def.expose.state('colCount', colCount);
     def.expose.action('syncTable', syncTable);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
-export const DataRow = definePrototype({
+export const DataRow = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'data-row-fr4',
   setup(def) {
     def.anatomy.claim(tableFamily, { role: 'row' });
@@ -379,11 +379,11 @@ export const DataRow = definePrototype({
     def.context.provide(rowIdKey, (read) => read.get(selfId));
     def.expose.state('selfId', selfId);
     def.expose.action('syncRow', syncRow);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
-export const DataCell = definePrototype({
+export const DataCell = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'data-cell-fr4',
   setup(def) {
     def.anatomy.claim(tableFamily, { role: 'cell' });
@@ -433,19 +433,19 @@ export const DataCell = definePrototype({
     def.expose.state('colSpan', props.colSpan);
     def.expose.state('valid', valid);
     def.expose.action('syncCell', syncCell);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'table-shell-fr4',
   setup() {
     return (r) =>
-      r.el('div', {}, [
+      [
         r.child(DataTable, { key: 'table', props: {} }),
         r.child(DataRow, { key: 'row', props: {} }),
         r.child(DataCell, { key: 'cell', props: { rowSpan: 1, colSpan: 1 } }),
-      ]);
+      ];
   },
 });
 `;
@@ -453,7 +453,7 @@ export default definePrototype({
 const OVERLAY_HIT_SOURCE = `
 import { definePrototype, type HitParticipationMode } from '@proto.ui/core/authoring';
 
-export default definePrototype({
+export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'overlay-hit-surface',
   setup(def) {
     const props = def.props.define({
@@ -465,7 +465,7 @@ export default definePrototype({
     );
     def.view.overlay({ open: props.open, portal: false });
     def.view.hitParticipation({ mode });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 `;
@@ -909,11 +909,11 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
   const badStatic = produce(
     `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'bad-hit-static',
         setup(def) {
           def.view.hitParticipation({ mode: 'blocked' as any });
-          return (r) => r.el('div');
+          return (r) => null;
         },
       });
     `,
@@ -928,12 +928,12 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
   const badDynamic = produce(
     `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'bad-hit-dynamic',
         setup(def) {
           const mode = def.state.define<'participating' | 'blocked'>('mode', { initialize: () => 'participating' });
           def.view.hitParticipation({ mode: mode as any });
-          return (r) => r.el('div');
+          return (r) => null;
         },
       });
     `,
@@ -949,14 +949,14 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
     `
       import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
       const fam = createAnatomyFamily('bad-prefix', { roles: { root: {}, item: { states: { disabled: 'boolean' } } } });
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'bad-prefix-state',
         setup(def) {
           def.anatomy.claim(fam, { role: 'root' });
           def.action('go', (run) => {
             run.anatomy.order.partsOf(fam, 'item').matchPrefix('disabled', 'a');
           });
-          return (r) => r.el('div');
+          return (r) => null;
         },
       });
     `,
@@ -978,7 +978,7 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
       const fam = createAnatomyFamily('bad-table', {
         roles: { root: {}, row: {}, cell: { states: { rowId: 'string', badSpan: 'string' } } },
       });
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'bad-table-span',
         setup(def) {
           def.anatomy.claim(fam, { role: 'root' });
@@ -989,7 +989,7 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
               0
             );
           });
-          return (r) => r.el('div');
+          return (r) => null;
         },
       });
     `,
@@ -1008,11 +1008,11 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
   const hitOnlyIr = produce(
     `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({
+      export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
         name: 'hit-only-nonweb',
         setup(def) {
           def.view.hitParticipation({ mode: 'passthrough' });
-          return (r) => r.el('div');
+          return (r) => null;
         },
       });
     `,
