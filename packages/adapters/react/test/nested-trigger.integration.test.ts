@@ -133,60 +133,76 @@ describe('adapter-react: nested trigger routing', () => {
     expect((innerRef.current!.getExposes() as ButtonConsumerExposes).focused.get()).toBe(true);
   });
 
-  it('merges nested adapted triggers while accepting activation only from the inner surface', async () => {
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const root = createRoot(host);
-    mountedRoots.push(root);
+  it.each(['direct', 'div', 'section'] as const)(
+    'merges nested adapted triggers through a native %s wrapper while accepting only the inner surface',
+    async (tag) => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const root = createRoot(host);
+      mountedRoots.push(root);
 
-    const adapt = createReactAdapter(React);
-    const Button = adapt(button, {
-      rootTag: 'div',
-      schedule: (task) => task(),
-    });
-    const outerClick = vi.fn();
-    const innerClick = vi.fn();
+      const adapt = createReactAdapter(React);
+      const Button = adapt(button, {
+        rootTag: 'div',
+        schedule: (task) => task(),
+      });
+      const outerClick = vi.fn();
+      const innerClick = vi.fn();
 
-    await act(async () => {
-      root.render(
-        React.createElement(
-          Button,
-          { onClick: outerClick },
-          React.createElement(Button, { onClick: innerClick }, 'Inner')
-        )
-      );
-      await Promise.resolve();
-    });
+      await act(async () => {
+        root.render(
+          React.createElement(
+            Button,
+            { onClick: outerClick },
+            tag === 'direct'
+              ? React.createElement(Button, { onClick: innerClick }, 'Inner')
+              : React.createElement(
+                  tag,
+                  { 'data-native-template': '' },
+                  React.createElement(Button, { onClick: innerClick }, 'Inner')
+                )
+          )
+        );
+        await Promise.resolve();
+      });
 
-    const roots = host.querySelectorAll<HTMLElement>('[data-pui-root]');
-    expect(roots).toHaveLength(2);
-    expect(roots[0]!.tabIndex).toBe(-1);
-    expect(roots[0]!.hasAttribute('tabindex')).toBe(false);
-    expect(roots[0]!.hasAttribute('role')).toBe(false);
-    expect(roots[1]!.tabIndex).toBe(0);
-    expect(roots[1]!.getAttribute('role')).toBe('button');
+      const roots = host.querySelectorAll<HTMLElement>('[data-pui-root]');
+      expect(roots).toHaveLength(2);
+      if (tag !== 'direct') {
+        const template = roots[0]!.querySelector('[data-native-template]')!;
+        expect(template.contains(roots[1]!)).toBe(true);
+        expect(template.hasAttribute('data-pui-root')).toBe(false);
+        expect(template.hasAttribute('role')).toBe(false);
+        expect(template.hasAttribute('tabindex')).toBe(false);
+      }
+      expect(roots[0]!.tabIndex).toBe(-1);
+      expect(roots[0]!.hasAttribute('tabindex')).toBe(false);
+      expect(roots[0]!.hasAttribute('role')).toBe(false);
+      expect(roots[1]!.tabIndex).toBe(0);
+      expect(roots[1]!.getAttribute('role')).toBe('button');
 
-    await act(async () => {
-      roots[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-      await Promise.resolve();
-    });
+      await act(async () => {
+        roots[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        await Promise.resolve();
+      });
 
-    expect(innerClick).not.toHaveBeenCalled();
-    expect(outerClick).not.toHaveBeenCalled();
+      expect(innerClick).not.toHaveBeenCalled();
+      expect(outerClick).not.toHaveBeenCalled();
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
-    roots[1]!.focus();
-    expect(roots[1]!.hasAttribute('data-focus-visible')).toBe(true);
-    expect(roots[0]!.hasAttribute('data-focus-visible')).toBe(false);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      roots[1]!.focus();
+      expect(roots[1]!.hasAttribute('data-focus-visible')).toBe(true);
+      expect(roots[0]!.hasAttribute('data-focus-visible')).toBe(false);
 
-    await act(async () => {
-      roots[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      await Promise.resolve();
-    });
+      await act(async () => {
+        roots[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await Promise.resolve();
+      });
 
-    expect(innerClick).toHaveBeenCalledOnce();
-    expect(outerClick).toHaveBeenCalledOnce();
-  });
+      expect(innerClick).toHaveBeenCalledOnce();
+      expect(outerClick).toHaveBeenCalledOnce();
+    }
+  );
 });
 
 describe('adapter-react: controlled readiness source dispatch', () => {

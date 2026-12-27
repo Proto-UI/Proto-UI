@@ -221,6 +221,8 @@ export interface BodyAnalysis {
   /** One implementation per reached kind. The IR retains every individual rule and claim. */
   realizations: ReadonlyMap<CapabilityKind, CapabilityImplementation>;
   reservedProps: readonly ReservedHostProp[];
+  /** Direct logical trigger child; template elements never participate in the chain. */
+  triggerChild?: string;
   /** Direct window or forwarding through a composed child, including slot-based hosts. */
   rendersWindow: boolean;
   behaviors: ReadonlyMap<string, BehaviorFacts>;
@@ -825,14 +827,15 @@ function checkComposedRootInput(
         );
       continue;
     }
-    const childTrigger = routing === 'verified-trigger' ? nextTrigger(body) : undefined;
+    const childTrigger = nextTrigger(body);
     if (childTrigger) {
       let leaf = childTrigger;
       for (let child = nextTrigger(leaf); child; child = nextTrigger(leaf)) leaf = child;
       const acc = capabilityOf(body.capabilities, 'accessible');
       const projection = capabilityOf(leaf.capabilities, 'accessible');
       const incomplete =
-        (body.view.kind === 'element' && body.view.tag === 'button') ||
+        (body.rootSurface.resolution.kind === 'declared' &&
+          body.rootSurface.resolution.tag === 'button') ||
         (capabilityOf(body.capabilities, 'focus') && !capabilityOf(leaf.capabilities, 'focus')) ||
         (acc &&
           ((acc.meta?.role !== undefined && acc.meta.role !== projection?.meta?.role) ||
@@ -1141,6 +1144,9 @@ const lowerForTarget = planComponentPasses<LoweringContext>([
     run: ({ ir, expressionTypes }, { description, bodies }) => {
       const all = componentBodies(ir);
       const children = new Map<string, string[]>();
+      const triggers = new Set(
+        all.filter((body) => capabilityOf(body.capabilities, 'trigger')).map((body) => body.id)
+      );
       const windows = new Set<string>();
       for (const body of all) {
         children.set(body.id, childIds(body));
@@ -1166,7 +1172,12 @@ const lowerForTarget = planComponentPasses<LoweringContext>([
           windows.has(body.id),
           expressionTypes
         );
-        bodies.set(body.id, analysis);
+        bodies.set(body.id, {
+          ...analysis,
+          ...(triggers.has(body.id)
+            ? { triggerChild: children.get(body.id)!.find((id) => triggers.has(id)) }
+            : {}),
+        });
         if (!body.tasks.length) return body;
         const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
         return tasks.length === body.tasks.length ? body : { ...body, tasks };

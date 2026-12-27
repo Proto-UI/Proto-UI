@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
+import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
 
@@ -126,7 +127,7 @@ async function exercise(page) {
   assert.deepEqual(
     await page.evaluate(async () => {
       const target = document.querySelector('#nested button');
-      const label = document.querySelector('#app span');
+      const label = document.getElementById(target.getAttribute('aria-labelledby'));
       const { button, dispose } = window.controls;
       dispose();
       await Promise.resolve();
@@ -230,6 +231,145 @@ test('native React Label focus detachment retires Button and Toggle activation',
       assert.deepEqual(errors, []);
     } finally {
       await page.close();
+    }
+  }
+});
+
+test('a non-surface trigger cannot retain a declared native button focus stop', () => {
+  const result = authoredSource(source, 'TraitControls');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const button = result.component.components.find((body) => body.name === 'Button');
+  button.rootSurface.resolution = { kind: 'declared', tag: 'button' };
+  for (const emit of Object.values(emitters)) {
+    assert.throws(
+      () => emit(result.component),
+      (error) => {
+        assert.equal(error.code, 'host-lowering');
+        assert.match(error.message, /shared focus and accessibility projection/);
+        assert.equal(error.bindings[0], button.id);
+        return true;
+      }
+    );
+  }
+});
+
+test('logical trigger grouping ignores native template wrappers and Root Surface tags', async (t) => {
+  const result = authoredSource(source, 'TraitControls');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const dir = await mkdtemp(path.join(tmpdir(), 'proto-traits-shape-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const shape of ['wrapped-trigger', 'native-template-only']) {
+    const ir = structuredClone(result.component);
+    const button = ir.components.find((body) => body.name === 'Button');
+    button.rootSurface.resolution = { kind: 'declared', tag: 'section' };
+    const toggle = ir.components.find((body) => body.name === 'Toggle');
+    for (const body of [button, toggle]) {
+      body.connections.push({
+        event: 'host:dblclick',
+        fn: body.capabilities.find((cap) => cap.kind === 'accessible').callback,
+        source: body.source,
+      });
+    }
+    // Native template structure is not a logical Prototype boundary. In particular,
+    // a native button cannot make the outer Prototype a non-leaf trigger member.
+    const children = button.view.kind === 'fragment' ? button.view.children : [button.view];
+    if (shape === 'native-template-only') {
+      // Keep the independently mounted Toggle in the module's logical catalog,
+      // but no longer as Button's direct child.
+      const child = children[0];
+      ir.behaviors.push(button.behaviors.find((fn) => fn.binding.id === child.key));
+      ir.view.children.push({ ...child, props: [] });
+    }
+    button.view = {
+      kind: 'element',
+      tag: shape === 'wrapped-trigger' ? 'div' : 'button',
+      source: button.view.source,
+      children: shape === 'wrapped-trigger' ? children : [],
+    };
+    for (const host of Object.keys(emitters)) {
+      await t.test(`${shape}: ${host}`, async () => {
+        const unit = analyzeComponent(ir, host);
+        assert.equal(unit.bodies.get(ir.id).triggerChild, undefined);
+        assert.equal(
+          unit.bodies.get(button.id).triggerChild,
+          shape === 'wrapped-trigger'
+            ? ir.components.find((body) => body.name === 'Toggle').id
+            : undefined
+        );
+        const content = await bundleInputConsumer(
+          path.join(dir, shape, host),
+          host,
+          ir,
+          host === 'react' ? 'traits-client.tsx' : 'traits-client.ts',
+          'shared/traits.ts'
+        );
+        const page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        try {
+          await page.setContent(
+            '<style>.anchor { padding: 12px }</style><main id="app"></main><button id="after">After</button>'
+          );
+          await page.addScriptTag({ content });
+          const root = page.locator('#nested > section[data-pui-root-layout]');
+          assert.equal(await root.count(), 1);
+          if (shape === 'wrapped-trigger') {
+            const template = root.locator(':scope > div');
+            assert.equal(await template.count(), 1);
+            // A declared WC child keeps its unavoidable custom-element shell.
+            const leaf = template.locator(
+              host === 'web-components'
+                ? ':scope > * > button[data-pui-root-layout]'
+                : ':scope > button[data-pui-root-layout]'
+            );
+            assert.equal(await leaf.count(), 1);
+            assert.equal(await root.getAttribute('role'), null);
+            assert.equal(await root.evaluate((node) => node.tabIndex), -1);
+            const label = page.getByText('Enable alerts', { exact: true });
+            assert.equal(
+              await leaf.getAttribute('aria-labelledby'),
+              await label.getAttribute('id')
+            );
+            await root.click({ position: { x: 1, y: 1 } });
+            assert.equal(await page.evaluate(() => window.controls.button.activationCount), 0);
+            assert.equal(await leaf.innerText(), 'Off');
+            await leaf.click();
+            assert.equal(await page.evaluate(() => window.controls.button.activationCount), 1);
+            assert.equal(await leaf.innerText(), 'On');
+            // Host events stay on each member's own resolved Root Surface, even
+            // when semantic press, Focus and control-label consume group roles.
+            await root.dispatchEvent('dblclick', { bubbles: false });
+            assert.equal(await page.evaluate(() => window.controls.button.activationCount), 2);
+            assert.equal(await leaf.innerText(), 'On');
+            await leaf.dispatchEvent('dblclick', { bubbles: false });
+            assert.equal(await page.evaluate(() => window.controls.button.activationCount), 2);
+            assert.equal(await leaf.innerText(), 'Off');
+            await page.evaluate(() => window.controls.button.focusSelf());
+            assert.ok(await leaf.evaluate((node) => document.activeElement === node));
+            assert.equal(await page.evaluate(() => window.controls.button.focused), false);
+            await page.evaluate(() => window.controls.dispose());
+          } else {
+            assert.equal(await root.getAttribute('role'), 'button');
+            assert.equal(await root.evaluate((node) => node.tabIndex), 0);
+            const template = root.locator(':scope > button');
+            assert.equal(await template.getAttribute('data-pui-root-layout'), null);
+            assert.equal(await template.getAttribute('role'), null);
+            assert.equal(await template.getAttribute('aria-labelledby'), null);
+            await root.click({ position: { x: 1, y: 1 } });
+            assert.equal(await page.evaluate(() => window.controls.button.activationCount), 1);
+            await page.getByText('Enable alerts', { exact: true }).click();
+            assert.equal(await page.evaluate(() => window.controls.button.activationCount), 2);
+            assert.ok(await root.evaluate((node) => document.activeElement === node));
+            assert.equal(await page.evaluate(() => window.controls.button.focused), true);
+            await page.evaluate(() => window.controls.dispose());
+          }
+          assert.deepEqual(errors, []);
+        } finally {
+          await page.close();
+        }
+      });
     }
   }
 });

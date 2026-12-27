@@ -52,7 +52,7 @@ export function emitPressAttachBindings(ctx: LowerBodyContext): void {
               id(root),
               id(signal),
               member(readOwner(), 'puiTriggerParent'),
-              f.createTrue(),
+              info.triggerChild ? f.createFalse() : f.createTrue(),
               f.createObjectLiteralExpression(presses),
               ...enabled,
             ])

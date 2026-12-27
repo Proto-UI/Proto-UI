@@ -82,6 +82,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     lifecycle,
     accepted,
     publicAppearance,
+    triggerRoute,
     presenceGate,
     nativeCap,
     nativeControlTag,
@@ -148,7 +149,11 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         ? info.resolvedRootSurface.resolution.tag
         : undefined;
     const navParticipation = capInputFn(focus, 'navParticipation');
-    if (focus && (resolvedTag !== 'button' || capInputFn(focus, 'disabled') || navParticipation)) {
+    if (
+      focus &&
+      !info.triggerChild &&
+      (resolvedTag !== 'button' || capInputFn(focus, 'disabled') || navParticipation)
+    ) {
       const disabled = capInputFn(focus, 'disabled');
       const navigation = navParticipation ? readBehavior(ctx, navParticipation) : undefined;
       const noNavigation = navigation
@@ -176,7 +181,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
           : f.createNumericLiteral(0),
       ]);
     }
-    attributes.push(...lowerRootA11yAttributes(ctx));
+    if (!info.triggerChild) attributes.push(...lowerRootA11yAttributes(ctx));
     if (info.localOnly && resolvedTag === 'button' && rootDisabled.length)
       attributes.push(['disabled', readBehavior(ctx, rootDisabled[0]!)]);
     if (click?.fn) {
@@ -305,8 +310,10 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         if (!windowRenderItem) throw new TypeError('Expected an admitted window renderer prop.');
         props.push(['renderItem', windowRenderItem]);
       }
+      if (triggerRoute && info.triggerChild === node.component)
+        props.push(['puiTriggerParent', triggerRoute]);
       if (key !== undefined && host.keyedChild) return host.keyedChild(id(name), key, props);
-      if (!node.props.length && host.keyedChild)
+      if (!props.length && host.keyedChild)
         return host.keyedChild(id(name), key ?? readBehavior(ctx, node.key));
       if (!host.child) throw new TypeError('Expected an admitted native keyed child.');
       return host.child(id(name), readBehavior(ctx, node.key), props);
