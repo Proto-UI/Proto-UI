@@ -142,7 +142,7 @@ const dropdownTrigger = definePrototype({
       );
       return [
         renderer.slot(),
-        ...(indicatorEnabled
+        indicatorEnabled
           ? [
               renderIndicatorIcon(renderer, {
                 icon: indicatorIcon,
@@ -150,7 +150,7 @@ const dropdownTrigger = definePrototype({
                 strokeWidth: indicatorStrokeWidth,
               }),
             ]
-          : []),
+          : [],
       ];
     };
   },

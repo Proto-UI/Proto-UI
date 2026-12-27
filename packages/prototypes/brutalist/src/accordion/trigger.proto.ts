@@ -68,7 +68,7 @@ export default definePrototype({
     });
     return (r) => [
       r.slot(),
-      ...(r.get(expanded)
+      r.get(expanded)
         ? [
             r.el(
               'span',
@@ -92,7 +92,7 @@ export default definePrototype({
               },
               [arrow(r)]
             ),
-          ]),
+          ],
     ];
   },
 });
