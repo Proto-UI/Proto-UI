@@ -16,12 +16,7 @@ import {
   sourceFile,
 } from '../../../src/emit/typescript-ast.ts';
 import { numberBits } from '../../../src/ir.ts';
-import {
-  createReplayRecord,
-  createRng,
-  deepSame,
-  protoStructuralEquals,
-} from './prng.mjs';
+import { createReplayRecord, createRng, deepSame, protoStructuralEquals } from './prng.mjs';
 
 const AUTH_SPECIFIER = '@proto.ui/core/authoring';
 
@@ -77,6 +72,36 @@ const NUM_T = () => kwType(ts.SyntaxKind.NumberKeyword);
 const STR_T = () => kwType(ts.SyntaxKind.StringKeyword);
 const BOOL_T = () => kwType(ts.SyntaxKind.BooleanKeyword);
 const VOID_T = () => kwType(ts.SyntaxKind.VoidKeyword);
+
+const rootSurfaceProperty = (interactive = false) =>
+  property(
+    'rootSurface',
+    f.createObjectLiteralExpression([
+      property(
+        'resolution',
+        f.createObjectLiteralExpression([property('kind', strLit('materialized'))])
+      ),
+      property(
+        'layout',
+        interactive
+          ? f.createObjectLiteralExpression([
+              property('kind', strLit('explicit')),
+              property(
+                'targets',
+                f.createObjectLiteralExpression([
+                  property('react', strLit('block')),
+                  property('vue3', strLit('block')),
+                  property('vue2', strLit('block')),
+                  property('web-components', strLit('block')),
+                  property('gpui', strLit('box')),
+                  property('flutter', strLit('box')),
+                ])
+              ),
+            ])
+          : f.createObjectLiteralExpression([property('kind', strLit('neutral'))])
+      ),
+    ])
+  );
 
 const importAuthoring = (values, types = []) => {
   const specifiers = [
@@ -1051,6 +1076,7 @@ export function emitValuesBranchesSource(spec) {
       false,
       call(id('definePrototype'), [
         f.createObjectLiteralExpression([
+          rootSurfaceProperty(),
           property('name', strLit(spec.protoName)),
           property('setup', arrow([param('def')], block(setupBody))),
         ]),
@@ -1601,6 +1627,7 @@ export function emitAsyncTasksSource(spec) {
       false,
       call(id('definePrototype'), [
         f.createObjectLiteralExpression([
+          rootSurfaceProperty(),
           property('name', strLit(spec.protoName)),
           property('setup', arrow([param('def')], block(setupBody))),
         ]),
@@ -1894,6 +1921,7 @@ export function emitCompositionContextSource(spec) {
       'ChildPanel',
       call(id('definePrototype'), [
         f.createObjectLiteralExpression([
+          rootSurfaceProperty(),
           property('name', strLit(`${spec.protoName}-child`)),
           property('setup', arrow([param('def')], block(childSetup))),
         ]),
@@ -2033,6 +2061,7 @@ export function emitCompositionContextSource(spec) {
       false,
       call(id('definePrototype'), [
         f.createObjectLiteralExpression([
+          rootSurfaceProperty(),
           property('name', strLit(spec.protoName)),
           property('setup', arrow([param('def')], block(parentSetup))),
         ]),
@@ -2239,6 +2268,7 @@ export function emitViewInputSource(spec) {
       false,
       call(id('definePrototype'), [
         f.createObjectLiteralExpression([
+          rootSurfaceProperty(true),
           property('name', strLit(spec.protoName)),
           property('setup', arrow([param('def')], block(setupBody))),
         ]),
@@ -2467,6 +2497,7 @@ export function emitCaptureConstraintSource(spec) {
       false,
       call(id('definePrototype'), [
         f.createObjectLiteralExpression([
+          rootSurfaceProperty(),
           property('name', strLit(spec.protoName)),
           property('setup', arrow([param('def')], block(setupBody))),
         ]),
@@ -2597,6 +2628,7 @@ export function generateNegativeCorpus(config) {
         false,
         call(id('definePrototype'), [
           f.createObjectLiteralExpression([
+            rootSurfaceProperty(),
             property('name', strLit(name)),
             property('setup', arrow([param('def')], block(setupStmts))),
           ]),
