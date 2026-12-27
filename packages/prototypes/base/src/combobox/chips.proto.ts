@@ -1,24 +1,11 @@
-import { asAccessible, defineAsHook, definePrototype, list } from '@proto.ui/core/authoring';
-import { COMBOBOX_CONTEXT, COMBOBOX_FAMILY } from '../search-primitives/identities';
+import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
+import { setupChips } from '../search-primitives/authoring';
+import { COMBOBOX_FAMILY, COMBOBOX_CONTEXT } from '../search-primitives/identities';
 
 export const asComboboxChips = defineAsHook({
   name: 'as-combobox-chips',
   setup(def) {
-    def.anatomy.claim(COMBOBOX_FAMILY, { role: 'chips' });
-    const props = def.props.define({
-      a11yLabel: { type: 'string', default: '', empty: 'fallback' },
-    });
-    const context = def.context.consume(COMBOBOX_CONTEXT);
-    const count = def.derive('count', (read) => list.length(read.get(context).values));
-    const label = def.derive('label', (read) => {
-      const own = read.get(props.a11yLabel);
-      return own === '' ? read.get(context).label : own;
-    });
-    const accessible = asAccessible();
-    accessible.role('list');
-    accessible.name(label);
-    def.expose.state('count', count);
-    return { count };
+    return setupChips(def, COMBOBOX_FAMILY, COMBOBOX_CONTEXT);
   },
 });
 
