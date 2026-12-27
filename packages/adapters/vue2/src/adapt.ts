@@ -363,10 +363,17 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
     }
     const hasNativeControl = Boolean(textControlRootTag || imageViewRootTag || filePickerRootTag);
     const rootSurface = resolveRuntimeRootSurface(runtimeProto, 'vue2', {
-      rootTag: opt.rootTag,
       nativeTag: declaredRootTag,
     });
-    const rootTag = rootSurface?.tag ?? declaredRootTag ?? opt.rootTag ?? 'div';
+    if (!rootSurface)
+      throw new TypeError(
+        '[RootSurface] vue2: standalone Prototype requires explicit rootSurface.'
+      );
+    const rootTag = rootSurface.tag;
+    if (opt.rootTag !== undefined && opt.rootTag !== rootTag)
+      throw new TypeError(
+        `[RootSurface] vue2: rootTag conflicts with ${rootSurface.contract.resolution.kind}(${rootTag}).`
+      );
     const ownedDecoration =
       !declaredRootTag &&
       ![
@@ -797,7 +804,7 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
               // An absent VNode attr must not claim consumer-owned native direction.
               ...(hostDirection === undefined ? {} : { dir: hostDirection }),
               'data-pui-root': '',
-              'data-pui-root-layout': rootSurface?.display,
+              'data-pui-root-layout': rootSurface.display,
               [PUI_VIEW_DETACHED_ATTR]: detached ? '' : undefined,
               [PUI_VIEW_PENDING_ATTR]: state.viewReady ? undefined : '',
               ...(createVisualSink

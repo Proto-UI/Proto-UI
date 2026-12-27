@@ -303,10 +303,17 @@ export function createVueAdapter(runtime: VueRuntime) {
     }
     const hasNativeControl = Boolean(textControlRootTag || imageViewRootTag || filePickerRootTag);
     const rootSurface = resolveRuntimeRootSurface(runtimeProto, 'vue3', {
-      rootTag: opt.rootTag,
       nativeTag: declaredRootTag,
     });
-    const rootTag = rootSurface?.tag ?? declaredRootTag ?? opt.rootTag ?? 'div';
+    if (!rootSurface)
+      throw new TypeError(
+        '[RootSurface] vue3: standalone Prototype requires explicit rootSurface.'
+      );
+    const rootTag = rootSurface.tag;
+    if (opt.rootTag !== undefined && opt.rootTag !== rootTag)
+      throw new TypeError(
+        `[RootSurface] vue3: rootTag conflicts with ${rootSurface.contract.resolution.kind}(${rootTag}).`
+      );
     const ownedDecoration =
       !declaredRootTag &&
       ![
@@ -1270,7 +1277,7 @@ export function createVueAdapter(runtime: VueRuntime) {
               style: mergeHostStyle([props.surfaceStyle, props.hostStyle, ctx.attrs.style]),
               dir: ctx.attrs.dir ?? props.dir,
               'data-pui-root': '',
-              'data-pui-root-layout': rootSurface?.display,
+              'data-pui-root-layout': rootSurface.display,
               [PUI_VIEW_DETACHED_ATTR]: detached ? '' : undefined,
               [PUI_VIEW_PENDING_ATTR]:
                 viewReady && revealedGate !== null && revealedGate === eventGateRef.value
