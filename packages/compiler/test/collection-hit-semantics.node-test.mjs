@@ -163,6 +163,7 @@ export const MenuRoot = definePrototype({ rootSurface: { resolution: { kind: 'ho
 });
 
 export const MenuItem = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'menu-item-fr4',
   setup(def) {
     def.anatomy.claim(menuFamily, { role: 'item' });
@@ -173,7 +174,7 @@ export const MenuItem = definePrototype({
     const pings = def.state.define<number>('pings', { initialize: () => 0 });
     const selfId = def.state.define<string>('selfId', { initialize: () => '' });
     const focus = asFocusable();
-    focus.configure({ disabled: props.disabled });
+    focus.configure({ disabled: props.disabled, navParticipation: 'none' });
     const a11y = asAccessible();
     a11y.role('menuitem');
     a11y.state('disabled', props.disabled);
@@ -191,7 +192,7 @@ export const MenuItem = definePrototype({
     def.expose.state('selfId', selfId);
     def.expose.action('ping', ping);
     def.expose.method('focusSelf', focus.focusSelf);
-    return (r) => r.el('button', { tabIndex: -1 }, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
@@ -266,6 +267,7 @@ export const TreeRoot = definePrototype({ rootSurface: { resolution: { kind: 'ho
 });
 
 export const TreeNode = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'tree-node-fr4',
   setup(def) {
     def.anatomy.claim(treeFamily, { role: 'node' });
@@ -274,14 +276,14 @@ export const TreeNode = definePrototype({
       disabled: { type: 'boolean', default: false },
     });
     const focus = asFocusable();
-    focus.configure({ disabled: props.disabled });
+    focus.configure({ disabled: props.disabled, navParticipation: 'auto' });
     const a11y = asAccessible();
     a11y.role('treeitem');
     a11y.state('disabled', props.disabled);
     def.expose.state('label', props.label);
     def.expose.state('disabled', props.disabled);
     def.expose.method('focusSelf', focus.focusSelf);
-    return (r) => r.el('div', { tabIndex: 0 }, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
