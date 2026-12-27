@@ -6,6 +6,7 @@ import {
   runtimeSelectTrigger,
   startServer,
   stopServer,
+  waitForPreviewRuntime,
   type RuntimeId,
 } from '../helpers/browser-harness';
 
@@ -243,8 +244,9 @@ it.each(['wc', 'react', 'vue', 'vue2'] as const)(
 
 it('moves through a Dropdown Menu by arrow keys and closes on a choice', async () => {
   await example('duostrap/dropdown-menu', 'react', async (page, host) => {
-    const trigger = host.locator('[aria-haspopup="menu"]').first();
-    await trigger.waitFor();
+    const selector = '[aria-haspopup="menu"]';
+    await waitForPreviewRuntime(page, 'react', selector, 1);
+    const trigger = host.locator(selector);
     await trigger.press('Enter');
     const menu = page.getByRole('menu').first();
     await menu.waitFor();

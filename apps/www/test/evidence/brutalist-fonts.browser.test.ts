@@ -13,6 +13,7 @@ import {
 } from '../helpers/browser-harness';
 const BUTTON = '/en/ui-libraries/brutalist/components/button/';
 const DIALOG = '/en/ui-libraries/brutalist/components/dialog/';
+const SOLID_MAIN = '.pui-runtime-preview-surface [data-demo-ref="solidMain"]';
 let browser: Browser;
 let launch: Promise<Browser> | undefined;
 let baseUrl: string;
@@ -58,13 +59,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
       for (const runtime of RUNTIMES) {
         await page.goto(baseUrl + BUTTON, { waitUntil: 'networkidle' });
         const previewer = page.locator('[data-previewer-id]').first();
-        await selectRuntime(
-          page,
-          previewer,
-          runtime,
-          '[data-projection-content] [data-pui-root]',
-          10
-        );
+        await selectRuntime(page, previewer, runtime, '[role="button"]', 10);
         const loaded = await page.evaluate(async () => {
           const faces = await document.fonts.load('500 14px "DM Sans"');
           return faces.map((face) => ({ family: face.family, status: face.status }));
@@ -75,7 +70,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
               face.family.replace(/^["']|["']$/g, '') === 'DM Sans' && face.status === 'loaded'
           )
         ).toBe(true);
-        const button = page.locator('[data-projection-content] [data-demo-ref="solidMain"]');
+        const button = page.locator(SOLID_MAIN);
         const control = await button.evaluate((el) => {
           const css = getComputedStyle(el);
           return {
@@ -91,11 +86,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
         expect(control.size).toBe('14px');
         expect(control.casing).toBe('none');
         expect(control.text).toBe('Solid main');
-        const actualFonts = await platformFonts(
-          context,
-          page,
-          '[data-projection-content] [data-demo-ref="solidMain"]'
-        );
+        const actualFonts = await platformFonts(context, page, SOLID_MAIN);
         expect(
           actualFonts.some(
             (font) =>
@@ -112,10 +103,12 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
         const dialogPreview = page.locator('[data-previewer-id]').first();
         await selectRuntime(page, dialogPreview, runtime, '[aria-haspopup="dialog"]', 1);
         await dialogPreview.locator('[aria-haspopup="dialog"]').click();
-        const title = page
-          .getByRole('dialog', { name: 'Edit profile', exact: true })
-          .locator('[data-projection-prototype="brutalist-dialog-title"]');
+        const dialog = page.getByRole('dialog', { name: 'Edit profile', exact: true });
+        const title = dialog.getByText('Edit profile', { exact: true });
         await title.waitFor({ state: 'visible' });
+        const titleId = await title.getAttribute('id');
+        expect(titleId).toBeTruthy();
+        expect(await dialog.getAttribute('aria-labelledby')).toBe(titleId);
         const heading = await title.evaluate((el) => {
           const css = getComputedStyle(el);
           return {
@@ -146,7 +139,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
     try {
       await page.goto(baseUrl + BUTTON, { waitUntil: 'networkidle' });
       const previewer = page.locator('[data-previewer-id]').first();
-      await selectRuntime(page, previewer, 'wc', '[data-projection-content] [data-pui-root]', 10);
+      await selectRuntime(page, previewer, 'wc', '[role="button"]', 10);
       const faces = await page.evaluate(async () => {
         await document.fonts.ready;
         return Array.from(document.fonts).map((face) => ({
@@ -161,18 +154,14 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
             face.family.replace(/^["']|["']$/g, '') === 'DM Sans' && face.status === 'loaded'
         )
       ).toBe(false);
-      const actualFonts = await platformFonts(
-        context,
-        page,
-        '[data-projection-content] [data-demo-ref="solidMain"]'
-      );
+      const actualFonts = await platformFonts(context, page, SOLID_MAIN);
       expect(
         actualFonts.some(
           (font) => /^DM Sans(?: \d+(?:\.\d+)?pt)?$/.test(font.familyName) && font.glyphCount > 0
         )
       ).toBe(false);
       expect(actualFonts.some((font) => font.glyphCount > 0)).toBe(true);
-      const button = page.locator('[data-projection-content] [data-demo-ref="solidMain"]');
+      const button = page.locator(SOLID_MAIN);
       expect(await button.isVisible()).toBe(true);
       await button.focus();
       await page.keyboard.press('Space');
