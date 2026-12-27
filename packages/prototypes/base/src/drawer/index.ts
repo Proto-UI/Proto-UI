@@ -142,3 +142,5 @@ export type { DrawerFooterProps, DrawerFooterExposes, DrawerFooterAsHookContract
 
 export { asDrawerAcceptedSide } from './accepted-side.proto';
 export type { DrawerSide, DrawerAcceptedSideObservation } from './types';
+
+export { setupDrawerTriggerCommand, setupDrawerCloseCommand } from './command';
