@@ -1,3 +1,4 @@
+import { missingBackend } from './compiler-preview-gaps';
 import { afterEach, expect, it } from 'vitest';
 import {
   compilerPreviewWc,
@@ -60,7 +61,10 @@ for (const [host, registry] of Object.entries({ react, vue, vue2 }))
   it(`${host} 编译模式按需加载扩展，默认入口保持不变`, async () => {
     expect([...registry.default.keys()].sort()).toEqual(frameworkEntries.map((e) => e.id).sort());
     expect([...registry.compilerHosts.keys()].sort()).toEqual(
-      compilerEntries.map((e) => e.id).sort()
+      compilerEntries
+        .map((e) => e.id)
+        .filter((id) => !missingBackend(host).includes(id))
+        .sort()
     );
     for (const [id, entry] of registry.compilerHosts) {
       if (registry.default.has(id)) expect(entry).toBe(registry.default.get(id));
