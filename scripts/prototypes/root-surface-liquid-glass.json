@@ -5354,5 +5354,97 @@
       "template": "preserve-children",
       "reason": "The reviewed surface carries paint, role, focus or authored geometry and needs an explicit block/box carrier, not neutral contents; retain setup rules and inherited behavior. Legacy core renderers already describe children, including imported helper closures; preserve their output."
     }
+  ],
+  "manualFactories": [
+    {
+      "file": "packages/prototypes/liquid-glass/src/search-extensions.ts",
+      "factory": "createLiquidGlassSearchGrouping",
+      "declaration": "group",
+      "namePattern": "liquid-glass-${slug}-group",
+      "instances": [
+        "liquid-glass-autocomplete-group",
+        "liquid-glass-combobox-group",
+        "liquid-glass-command-group"
+      ],
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The inherited grouping role, dynamic filtered visibility and overflow paint belong to an embodied block surface; preserve the legacy slot renderer and scoped label relationship.",
+      "validation": "packages/prototypes/liquid-glass/test/search-grouping-root-surface.test.ts"
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/search-extensions.ts",
+      "factory": "createLiquidGlassSearchGrouping",
+      "declaration": "label",
+      "namePattern": "liquid-glass-${slug}-label",
+      "instances": [
+        "liquid-glass-autocomplete-label",
+        "liquid-glass-combobox-label",
+        "liquid-glass-command-label"
+      ],
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The scoped label keeps its inherited stable accessibility identity and typography/padding on one block carrier; preserve the legacy slot renderer.",
+      "validation": "packages/prototypes/liquid-glass/test/search-grouping-root-surface.test.ts"
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/search-extensions.ts",
+      "factory": "createLiquidGlassSearchGrouping",
+      "declaration": "separator",
+      "namePattern": "liquid-glass-${slug}-separator",
+      "instances": [
+        "liquid-glass-autocomplete-separator",
+        "liquid-glass-combobox-separator",
+        "liquid-glass-command-separator"
+      ],
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The contentless decorative separator owns height, margins and border-color paint on one block carrier while retaining aria-hidden and its empty legacy renderer.",
+      "validation": "packages/prototypes/liquid-glass/test/search-grouping-root-surface.test.ts"
+    }
   ]
 }
