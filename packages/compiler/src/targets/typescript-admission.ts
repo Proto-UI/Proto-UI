@@ -421,6 +421,7 @@ const ANATOMY_OPS = new Set(
     'matchPrefix',
     'tableCell',
     'call',
+    'request',
     'focusSelf',
   ].map((name) => `anatomy.${name}`)
 );

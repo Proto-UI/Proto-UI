@@ -210,6 +210,7 @@ export function validateBodyCapabilities(
           b = a && fns.get(a.fn);
         if (
           !b ||
+          (act.result !== undefined && (b.phase !== 'action' || b.binding.type !== act.result)) ||
           b.params.length !== act.params.length ||
           someParameter(b, (type, i) => type !== act.params[i])
         )
@@ -324,7 +325,11 @@ export function validatePrivatePublisherCalls(
   if (!privatePublishers.size) return;
   for (const behavior of body.behaviors) {
     walkStmts(behavior.body, (stmt) => {
-      if (stmt.kind !== 'call' || stmt.effect === 'cap') return;
+      if (
+        stmt.kind !== 'call' ||
+        (stmt.effect === 'cap' && !(stmt.cap === 'anatomy' && stmt.op === 'request'))
+      )
+        return;
       const publisher = privatePublishers.get(stmt.fn);
       if (publisher) {
         fail(

@@ -124,7 +124,17 @@ export function partsInterface(
               f.createFunctionTypeNode(
                 undefined,
                 action.params.map((type, index) => param(`a${index}`, typeOf(type))),
-                f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+                action.result
+                  ? f.createTypeReferenceNode(
+                      imports.add(
+                        '@proto.ui/compiler/support/actions',
+                        'ActionDispatch',
+                        'ActionDispatch',
+                        true
+                      ),
+                      [typeOf(action.result)]
+                    )
+                  : f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
               )
             )
           ),

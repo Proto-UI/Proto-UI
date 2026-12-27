@@ -9,13 +9,14 @@ import { produceComponentIR } from '@proto.ui/compiler/producer';
 const examples = new URL('../../../../internal/compiler/examples/', import.meta.url);
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 
-function compileSource(entry, publicName, exportName) {
+function compileSource(entry, publicName, exportName, transform) {
   const file = fileURLToPath(entry);
   const config = fileURLToPath(new URL('tsconfig.json', entry));
   const program = createProtoProgram({
     rootNames: [file],
     currentDirectory: root,
     project: config,
+    ...(transform && { sourceOverrides: { [file]: transform(readFileSync(file, 'utf8')) } }),
   });
   return {
     ...produceComponentIR(program, { fileName: file, publicName, exportName }),
@@ -26,8 +27,8 @@ function compileSource(entry, publicName, exportName) {
   };
 }
 
-export function authoredSource(fileName, publicName, exportName = 'default') {
-  return compileSource(new URL(fileName, examples), publicName, exportName);
+export function authoredSource(fileName, publicName, exportName = 'default', transform) {
+  return compileSource(new URL(fileName, examples), publicName, exportName, transform);
 }
 
 export function authoredContextSource(publicName = 'LevelOwner', exportName = 'default') {

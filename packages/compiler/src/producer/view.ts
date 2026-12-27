@@ -49,6 +49,7 @@ export function validateAnatomyClaims(
       const beh = expAct && comp.behaviors.find((b) => b.binding.id === expAct.fn);
       if (
         !beh ||
+        (act.result !== undefined && (beh.binding.type !== act.result || beh.phase !== 'action')) ||
         beh.params.length !== act.params.length ||
         beh.params.some((p, i) => p.type !== act.params[i])
       )

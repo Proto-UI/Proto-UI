@@ -40,9 +40,11 @@ export function emitActions(
   handleMembers: ts.TypeElement[],
   properties: ts.ObjectLiteralElementLike[]
 ): void {
+  const replies = new Set<string>();
+  for (const facts of ctx.info.behaviors.values()) facts.replies.forEach((id) => replies.add(id));
   for (const fn of ctx.functions.values()) {
     if (fn.phase !== 'action' || ctx.inlinePublisher === fn.binding.id) continue;
-    emitActionFunction(ctx, options, fn, handleMembers, properties);
+    emitActionFunction(ctx, options, fn, handleMembers, properties, replies.has(fn.binding.id));
   }
 }
 
@@ -172,7 +174,8 @@ function emitActionFunction(
   options: ProjectionsActionsOptions,
   fn: Behavior,
   handleMembers: ts.TypeElement[],
-  properties: ts.ObjectLiteralElementLike[]
+  properties: ts.ObjectLiteralElementLike[],
+  reply: boolean
 ): void {
   const { ir, info, names, typeOf, actions, fnNames, current, accepted, body } = ctx;
   const owner = ctx.publicOwner!.expression;
@@ -200,6 +203,21 @@ function emitActionFunction(
       )
     );
   const params = bindActionParameters(ctx, fn, scope, locals, prefix);
+  const receiver = ctx.claims.some((claim) =>
+    claim.roleSpec.actions.some(
+      (action) => action.result && ir.actions.some((a) => a.fn === key && a.name === action.name)
+    )
+  );
+  const view = reply || receiver ? scope.take('$requestView') : undefined;
+  if (view) {
+    if (!reply) prefix.push(variable(view, options.delivery.partView()));
+    actionBody.push(
+      f.createIfStatement(
+        f.createStrictInequality(id(view), options.delivery.partView()),
+        f.createReturnStatement(actions('disposed'))
+      )
+    );
+  }
   const cleanup = ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
   for (const action of ir.actions)
     if (action.fn === key) {
@@ -228,7 +246,19 @@ function emitActionFunction(
           actions('dispatchAction')
         ),
       ]
-    : params;
+    : reply
+      ? [
+          ...params,
+          f.createParameterDeclaration(
+            undefined,
+            undefined,
+            view!,
+            undefined,
+            undefined,
+            options.delivery.partView()
+          ),
+        ]
+      : params;
   emitActionBodyStatements(ctx, options, {
     fn,
     facts,
