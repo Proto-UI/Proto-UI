@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "packages/prototypes/lucide/src/icon/icon.proto.ts",
+      "name": "lucide-icon",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The icon renderer returns a complete SVG template node with dynamic shape, size and paint; preserve that child tree unchanged while explicitly declaring the host carrier's inline icon layout. The asLucideIcon definition remains a zero-node hook."
+    }
+  ]
+}

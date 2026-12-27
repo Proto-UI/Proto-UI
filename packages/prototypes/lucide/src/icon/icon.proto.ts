@@ -35,6 +35,20 @@ export const asLucideIcon: LucideIconAsHook = defineAsHook({
 });
 
 const lucideIcon: Prototype = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'lucide-icon',
   setup(def) {
     // P-LUCIDE-ICON-AUTHORING-ENTRIES
