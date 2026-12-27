@@ -267,4 +267,21 @@ export const asCheckboxGroupRoot = defineAsHook<
   CheckboxGroupRootExposes,
   CheckboxGroupRootAsHookContract
 >({ name: 'as-checkbox-group-root', setup });
-export default definePrototype({ name: 'base-checkbox-group-root', setup });
+export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-checkbox-group-root',
+  setup,
+});

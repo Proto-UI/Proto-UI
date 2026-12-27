@@ -9,10 +9,11 @@ export const asSelectItemText: AsHook<void> = defineAsHook({
 });
 
 const selectItemText = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-select-item-text',
   setup() {
     asSelectItemText();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

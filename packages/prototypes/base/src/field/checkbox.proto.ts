@@ -23,6 +23,20 @@ export const asFieldCheckbox = defineAsHook<
   setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
 });
 export default definePrototype<FieldCheckboxProps, FieldCheckboxExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-field-checkbox',
   setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
 });

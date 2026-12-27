@@ -363,6 +363,20 @@ export const asDialogContent = defineAsHook<
 });
 
 const dialogContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-dialog-content',
   setup(def) {
     setupDialogContent(def);

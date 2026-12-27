@@ -48,10 +48,11 @@ export const asScrollAreaScrollbar: AsHook<ScrollAreaScrollbarHookResult> =
   });
 
 export const scrollAreaScrollbar = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-scroll-area-scrollbar',
   setup() {
     asScrollAreaScrollbar();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

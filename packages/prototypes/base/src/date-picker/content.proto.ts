@@ -7,10 +7,24 @@ export const asDatePickerContent: AsHook<PopoverContent> = defineAsHook<PopoverC
 });
 
 const datePickerContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-date-picker-content',
   setup() {
     asDatePickerContent();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

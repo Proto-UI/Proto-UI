@@ -41,11 +41,25 @@ export const asAsyncRegionRoot: AsHook<AsyncRegionRootHookResult> =
   });
 
 const asyncRegionRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-async-region-root',
   setup() {
     asAsyncRegionRoot();
     // P-BASE-ASYNC-REGION-CONTENT: authored descendants and focus are preserved on prop-only transitions.
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

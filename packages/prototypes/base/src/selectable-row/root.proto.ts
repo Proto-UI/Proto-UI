@@ -137,6 +137,20 @@ export const asSelectableRow: AsHook<SelectableRowHookResult> =
   });
 
 const selectableRow = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-selectable-row',
   setup() {
     asSelectableRow();

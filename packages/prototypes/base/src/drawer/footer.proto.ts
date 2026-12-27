@@ -9,10 +9,11 @@ export const asDrawerFooter: AsHook<void> = defineAsHook({
 });
 
 const drawerFooter = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-drawer-footer',
   setup() {
     asDrawerFooter();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

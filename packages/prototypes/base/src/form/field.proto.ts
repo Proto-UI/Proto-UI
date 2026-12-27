@@ -60,4 +60,8 @@ export const asFormField = defineAsHook<FormFieldProps, FormFieldExposes, FormFi
   name: 'as-form-field',
   setup,
 });
-export default definePrototype({ name: 'base-form-field', setup });
+export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  name: 'base-form-field',
+  setup,
+});

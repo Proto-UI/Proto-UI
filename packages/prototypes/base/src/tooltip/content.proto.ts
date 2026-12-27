@@ -196,6 +196,20 @@ export const asTooltipContent: AsHook<TooltipContent> = defineAsHook<TooltipCont
 });
 
 const tooltipContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-tooltip-content',
   setup(def) {
     setupTooltipContent(def, {
@@ -205,7 +219,7 @@ const tooltipContent = definePrototype({
       leaveDuration: 200,
     });
     def.rule({ when: () => true, style: tw('absolute z-50') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

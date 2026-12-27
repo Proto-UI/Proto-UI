@@ -299,7 +299,17 @@ export const asDataTableRoot = defineAsHook<
   DataTableRootExposes,
   DataTableRootAsHookContract
 >({ name: 'as-data-table-root', setup: setupRoot });
-export const dataTableRoot = definePrototype({ name: 'base-data-table-root', setup: setupRoot });
+export const dataTableRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'table' },
+    layout: {
+      kind: 'explicit',
+      targets: { react: 'table', vue3: 'table', vue2: 'table', 'web-components': 'table' },
+    },
+  },
+  name: 'base-data-table-root',
+  setup: setupRoot,
+});
 function setupRow(def: DefHandle<DataTableRowProps, DataTableRowExposes>) {
   tableRowBehavior();
   asCollectionItem().configure({
@@ -370,7 +380,23 @@ export const asDataTableRow = defineAsHook<
   DataTableRowExposes,
   DataTableRowAsHookContract
 >({ name: 'as-data-table-row', setup: setupRow });
-export const dataTableRow = definePrototype({ name: 'base-data-table-row', setup: setupRow });
+export const dataTableRow = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'tr' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-row',
+        vue3: 'table-row',
+        vue2: 'table-row',
+        'web-components': 'table-row',
+      },
+    },
+    contentModel: 'table-row',
+  },
+  name: 'base-data-table-row',
+  setup: setupRow,
+});
 function setupCell(def: DefHandle<DataTableCellProps, DataTableCellExposes>) {
   tableCellBehavior();
   def.props.define({ columnKey: { type: 'string' }, renderValue: { type: 'boolean' } });
@@ -420,7 +446,23 @@ export const asDataTableCell = defineAsHook<
   DataTableCellExposes,
   DataTableCellAsHookContract
 >({ name: 'as-data-table-cell', setup: setupCell });
-export const dataTableCell = definePrototype({ name: 'base-data-table-cell', setup: setupCell });
+export const dataTableCell = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'td' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
+  name: 'base-data-table-cell',
+  setup: setupCell,
+});
 function setupHeader(def: DefHandle<DataTableHeaderProps, DataTableHeaderExposes>) {
   tableHeaderBehavior();
   def.props.define({ sortable: { type: 'boolean' } });
@@ -476,6 +518,19 @@ export const asDataTableHeader = defineAsHook<
   DataTableHeaderAsHookContract
 >({ name: 'as-data-table-header', setup: setupHeader });
 export const dataTableHeader = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'th' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
   name: 'base-data-table-header',
   setup: setupHeader,
 });
@@ -491,6 +546,18 @@ export const asDataTableCaption = defineAsHook<
   setup: setupCaption,
 });
 export const dataTableCaption = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'caption' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-caption',
+        vue3: 'table-caption',
+        vue2: 'table-caption',
+        'web-components': 'table-caption',
+      },
+    },
+  },
   name: 'base-data-table-caption',
   setup: setupCaption,
 });
@@ -531,6 +598,20 @@ export const asDataTablePrevious = defineAsHook<
   setup: pageControl(-1),
 });
 export const dataTablePrevious = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-data-table-previous',
   setup: pageControl(-1),
 });
@@ -540,6 +621,20 @@ export const asDataTableNext = defineAsHook<
   DataTableNextAsHookContract
 >({ name: 'as-data-table-next', setup: pageControl(1) });
 export const dataTableNext = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-data-table-next',
   setup: pageControl(1),
 });

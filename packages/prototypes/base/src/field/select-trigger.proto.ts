@@ -24,6 +24,20 @@ export const asFieldSelectTrigger = defineAsHook<
   setup: (def) => setupSelectTrigger(def, { fieldBinding: true }),
 });
 export default definePrototype<FieldSelectTriggerProps, FieldSelectTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-field-select-trigger',
   modules: asFieldSelectTrigger.modules,
   setup: (def) => setupSelectTrigger(def, { fieldBinding: true }),

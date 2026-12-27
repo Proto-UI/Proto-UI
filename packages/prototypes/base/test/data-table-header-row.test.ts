@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { afterEach, describe, expect, it } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
@@ -129,13 +130,15 @@ for (const [name, family] of Object.entries(families))
       await flush();
       const structure = f.root.getExposes().getStructure();
       expect(structure).toMatchObject({ valid: true, rowCount: 3, columnCount: 2 });
-      expect(f.root.getAttribute('role')).toBe('table');
-      expect(f.head.getAttribute('role')).toBe('row');
+      expect(rootSurface(f.root).getAttribute('role')).toBe('table');
+      expect(rootSurface(f.head).getAttribute('role')).toBe('row');
+      if (rootSurface(f.root) !== f.root) expect(f.root.hasAttribute('role')).toBe(false);
+      if (rootSurface(f.head) !== f.head) expect(f.head.hasAttribute('role')).toBe(false);
       expect(f.root.getExposes().count.get()).toBe(2);
       expect(Object.keys(f.head.getExposes())).toEqual([]);
-      expect(f.head.tabIndex).toBe(-1);
-      expect(f.head.getAttribute('aria-selected')).toBeNull();
-      const staticRecipe = f.head.getAttribute('data-pui-style');
+      expect(rootSurface(f.head).tabIndex).toBe(-1);
+      expect(rootSurface(f.head).getAttribute('aria-selected')).toBeNull();
+      const staticRecipe = rootSurface(f.head).getAttribute('data-pui-style');
       expect((staticRecipe ?? '').split(/\s+/).filter(Boolean).sort()).toEqual(
         headerRecipes[name as keyof typeof families].split(/\s+/).filter(Boolean).sort()
       );
@@ -143,16 +146,20 @@ for (const [name, family] of Object.entries(families))
       expect(staticRecipe ?? '').not.toMatch(/data-\[(focus-visible|selected)\]:/);
       expect(structure.rows[1].cells[0].columnHeaders).toEqual([structure.rows[0].cells[0].ref]);
       expect(structure.rows[1].cells[1].columnHeaders).toEqual([structure.rows[0].cells[1].ref]);
-      f.head.click();
-      f.head.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      f.head.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+      rootSurface(f.head).click();
+      rootSurface(f.head).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+      );
+      rootSurface(f.head).dispatchEvent(
+        new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })
+      );
       await flush();
       expect(f.requests).toEqual([]);
       expect(f.selections).toEqual([]);
-      f.headers[0]!.click();
+      rootSurface(f.headers[0]!).click();
       await flush();
       expect(f.requests).toEqual([{ sortKey: 'name', sortDirection: 'ascending' }]);
-      expect(f.headers[0]!.getAttribute('aria-sort')).toBe('ascending');
+      expect(rootSurface(f.headers[0]!).getAttribute('aria-sort')).toBe('ascending');
       expect(
         f.root
           .getExposes()
@@ -161,29 +168,33 @@ for (const [name, family] of Object.entries(families))
       ).toEqual(['b', 'a']);
       for (const key of ['Enter', ' ']) {
         const before = f.requests.length;
-        f.headers[1]!.focus();
-        f.headers[1]!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-        f.headers[1]!.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+        rootSurface(f.headers[1]!).focus();
+        rootSurface(f.headers[1]!).dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true })
+        );
+        rootSurface(f.headers[1]!).dispatchEvent(
+          new KeyboardEvent('keyup', { key, bubbles: true })
+        );
         await flush();
         expect(f.requests).toHaveLength(before + 1);
         expect(f.requests.at(-1)?.sortKey).toBe('requests');
       }
       expect(f.selections).toEqual([]);
-      f.body[0]!.click();
+      rootSurface(f.body[0]!).click();
       await flush();
       expect(f.selections).toHaveLength(1);
       expect(f.body[0]!.getExposes().selected.get()).toBe(true);
-      expect(f.head.getAttribute('data-pui-style')).toBe(staticRecipe);
+      expect(rootSurface(f.head).getAttribute('data-pui-style')).toBe(staticRecipe);
       expect(Object.keys(f.head.getExposes())).toEqual([]);
     });
   });
 it('preserves controlled sort refusal then accepts owner-provided canonical values', async () => {
   const f = fixture(base, { sortKey: '', sortDirection: 'none' });
   await flush();
-  f.headers[0]!.click();
+  rootSurface(f.headers[0]!).click();
   await flush();
   expect(f.requests).toEqual([{ sortKey: 'name', sortDirection: 'ascending' }]);
-  expect(f.headers[0]!.getAttribute('aria-sort')).toBe('none');
+  expect(rootSurface(f.headers[0]!).getAttribute('aria-sort')).toBe('none');
   expect(
     f.root
       .getExposes()
@@ -193,13 +204,13 @@ it('preserves controlled sort refusal then accepts owner-provided canonical valu
   f.root.addEventListener('sortChange', (event) =>
     setElementProps(f.root, { rows, pageSize: 2, ...(event as CustomEvent).detail })
   );
-  f.headers[1]!.click();
+  rootSurface(f.headers[1]!).click();
   await flush();
   expect(f.requests).toHaveLength(2);
-  expect(f.headers[1]!.getAttribute('aria-sort')).toBe('ascending');
+  expect(rootSurface(f.headers[1]!).getAttribute('aria-sort')).toBe('ascending');
   setElementProps(f.root, { rows, pageSize: 2, sortKey: 'name', sortDirection: 'ascending' });
   await flush();
-  expect(f.headers[0]!.getAttribute('aria-sort')).toBe('ascending');
+  expect(rootSurface(f.headers[0]!).getAttribute('aria-sort')).toBe('ascending');
   expect(
     f.root
       .getExposes()
@@ -210,14 +221,14 @@ it('preserves controlled sort refusal then accepts owner-provided canonical valu
 it('keeps disabled sorting blocked and existing readOnly row-selection policy unchanged', async () => {
   const f = fixture(base, { disabled: true });
   await flush();
-  f.headers[0]!.click();
+  rootSurface(f.headers[0]!).click();
   await flush();
   expect(f.requests).toEqual([]);
-  expect(f.headers[0]!.tabIndex).toBe(-1);
+  expect(rootSurface(f.headers[0]!).tabIndex).toBe(-1);
   setElementProps(f.root, { rows, pageSize: 2, readOnly: true });
   await flush();
-  f.headers[0]!.click();
-  f.body[0]!.click();
+  rootSurface(f.headers[0]!).click();
+  rootSurface(f.body[0]!).click();
   await flush();
   expect(f.requests).toHaveLength(1);
   expect(f.selections).toEqual([]);
@@ -233,9 +244,9 @@ it('releases and rebinds the passive structure without changing data slots or ac
   f.root.prepend(f.head);
   await flush();
   expect(f.root.getExposes().getStructure()).toMatchObject({ valid: true, rowCount: 3 });
-  expect(f.head.getAttribute('role')).toBe('row');
-  expect(f.head.tabIndex).toBe(-1);
-  f.headers[1]!.click();
+  expect(rootSurface(f.head).getAttribute('role')).toBe('row');
+  expect(rootSurface(f.head).tabIndex).toBe(-1);
+  rootSurface(f.headers[1]!).click();
   await flush();
   expect(f.requests).toHaveLength(1);
   f.headers[0]!.remove();
@@ -284,7 +295,7 @@ it('retains legacy dynamic header policy and its diagnostic for two direct Trigg
   await flush();
   expect(legacy.getExposes().rowKey.get()).toBe('');
   expect(legacy.getExposes().selected.get()).toBe(false);
-  expect(legacy.tabIndex).toBe(-1);
+  expect(rootSurface(legacy).tabIndex).toBe(-1);
   expect(() => legacy.append(second)).toThrow(/continuous chain.*sibling Trigger/);
 });
 const demos = [baseDemo, shadcnDemo, brutalistDemo, bootstrapDemo, liquidDemo];
@@ -339,12 +350,12 @@ for (const [index, family] of Object.values(families).entries())
     });
     expect(root.getExposes().count.get()).toBe(isBaseDemo ? 3 : 4);
     const headerRow = root.querySelector(tags.get(family.dataTableHeaderRow)!)!;
-    expect(headerRow.getAttribute('role')).toBe('row');
+    expect(rootSurface(headerRow).getAttribute('role')).toBe('row');
     expect(headerRow.querySelectorAll(tags.get(family.dataTableHeader)!)).toHaveLength(
       isBaseDemo ? 2 : 3
     );
     expect(Object.keys((headerRow as HTMLElement & { getExposes(): object }).getExposes())).toEqual(
       []
     );
-    expect(headerRow.getAttribute('aria-selected')).toBeNull();
+    expect(rootSurface(headerRow).getAttribute('aria-selected')).toBeNull();
   });

@@ -81,10 +81,11 @@ export const asAccordionItem: AsHook<AccordionItemHookResult> =
   });
 
 const accordionItem = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-accordion-item',
   setup() {
     asAccordionItem();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

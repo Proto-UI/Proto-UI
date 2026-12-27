@@ -203,6 +203,7 @@ export const asContextMenuRoot = defineAsHook<
 });
 
 const contextMenuRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-context-menu-root',
   setup: setupContextMenuRoot,
 });

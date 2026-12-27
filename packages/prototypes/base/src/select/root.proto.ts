@@ -504,6 +504,23 @@ export const asSelectRoot = defineAsHook<
   setup: setupSelectRoot,
 });
 
-const selectRoot = definePrototype({ name: 'base-select-root', setup: setupSelectRoot });
+const selectRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-select-root',
+  setup: setupSelectRoot,
+});
 
 export default selectRoot;

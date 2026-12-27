@@ -141,10 +141,24 @@ export const asHoverCardTrigger: AsHook<HoverCardTriggerHookResult> =
  */
 
 const hoverCardTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-hover-card-trigger',
   setup() {
     asHoverCardTrigger();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

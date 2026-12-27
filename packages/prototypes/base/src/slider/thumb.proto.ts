@@ -170,10 +170,24 @@ export const asSliderThumb: AsHook<SliderThumbHookResult> = defineAsHook<SliderT
 });
 
 const sliderThumb = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-slider-thumb',
   setup() {
     asSliderThumb();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

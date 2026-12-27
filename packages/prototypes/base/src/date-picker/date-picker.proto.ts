@@ -72,7 +72,11 @@ export const asDatePickerRoot = defineAsHook<
   DatePickerRootExposes,
   DatePickerRootAsHookContract
 >({ name: 'as-date-picker-root', setup: setupRoot });
-export const datePickerRoot = definePrototype({ name: 'base-date-picker-root', setup: setupRoot });
+export const datePickerRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  name: 'base-date-picker-root',
+  setup: setupRoot,
+});
 function setupTrigger(_def: DefHandle<DatePickerTriggerProps, DatePickerTriggerExposes>) {
   asPopoverTrigger();
 }
@@ -85,6 +89,20 @@ export const asDatePickerTrigger = defineAsHook<
   setup: setupTrigger,
 });
 export const datePickerTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-date-picker-trigger',
   setup: setupTrigger,
 });
@@ -97,7 +115,24 @@ export const asDatePickerDay = defineAsHook<
   DatePickerDayExposes,
   DatePickerDayAsHookContract
 >({ name: 'as-date-picker-day', setup: setupDay });
-export const datePickerDay = definePrototype({ name: 'base-date-picker-day', setup: setupDay });
+export const datePickerDay = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-date-picker-day',
+  setup: setupDay,
+});
 function setupValue(def: DefHandle<DatePickerValueProps, DatePickerValueExposes>) {
   def.props.define({ placeholder: { type: 'string' } });
   def.props.setDefaults({ placeholder: 'Pick a date' });
@@ -149,6 +184,7 @@ export const asDatePickerValue = defineAsHook<
   DatePickerValueAsHookContract
 >({ name: 'as-date-picker-value', setup: setupValue });
 export const datePickerValue = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-date-picker-value',
   setup: setupValue,
 });

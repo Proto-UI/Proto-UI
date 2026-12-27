@@ -4,6 +4,13 @@ import { TABLE_STRUCTURE_FAMILY } from '@proto.ui/module-table-structure';
 import type { TableRootExposes, TableRootProps } from './types';
 
 export const tableRoot = definePrototype<TableRootProps, TableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'table' },
+    layout: {
+      kind: 'explicit',
+      targets: { react: 'table', vue3: 'table', vue2: 'table', 'web-components': 'table' },
+    },
+  },
   name: 'base-table-root',
   setup(def) {
     def.anatomy.claim(TABLE_STRUCTURE_FAMILY, { role: 'root' });

@@ -22,10 +22,24 @@ export const asFieldsetDescription: AsHook<FieldsetHookResult> = defineAsHook<Fi
 });
 
 const fieldsetDescription = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-fieldset-description',
   setup() {
     asFieldsetDescription();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

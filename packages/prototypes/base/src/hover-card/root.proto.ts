@@ -519,11 +519,25 @@ export const asHoverCardRoot: AsHook<HoverCardRootHookResult> =
   });
 
 const hoverCardRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-hover-card-root',
   setup(def) {
     asHoverCardRoot();
     def.rule({ when: () => true, style: tw('relative inline-flex items-start') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

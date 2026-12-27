@@ -9,6 +9,7 @@ export const asSelectViewport: AsHook<void> = defineAsHook({
 });
 
 const selectViewport = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-select-viewport',
   setup() {
     asSelectViewport();

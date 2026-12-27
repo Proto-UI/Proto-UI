@@ -273,6 +273,20 @@ export const asAlertDialogContent = defineAsHook<
 });
 
 const alertDialogContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-alert-dialog-content',
   setup(def) {
     setupAlertDialogContent(def);

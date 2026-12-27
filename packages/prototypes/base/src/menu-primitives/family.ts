@@ -836,16 +836,95 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     subHook: extensions.subHook,
     subTriggerHook: extensions.subTriggerHook,
     subContentHook: extensions.subContentHook,
-    root: definePrototype({ name: `base-${slug}-root`, setup: rootSetup }),
-    trigger: definePrototype({ name: `base-${slug}-trigger`, setup: triggerSetup }),
-    content: definePrototype({ name: `base-${slug}-content`, setup: contentSetup }),
+    root: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-root`,
+      setup: rootSetup,
+    }),
+    trigger: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-trigger`,
+      setup: triggerSetup,
+    }),
+    content: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-content`,
+      setup: contentSetup,
+    }),
     item: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
       name: `base-${slug}-item`,
       setup: (def: DefHandle<T.MenuItemProps, T.MenuItemExposes>) => {
         itemSetup(def);
       },
     }),
     link: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'declared', 'tag': 'a' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'inline',
+            'vue3': 'inline',
+            'vue2': 'inline',
+            'web-components': 'inline',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
       name: `base-${slug}-link`,
       modules: linkHook.modules,
       setup: linkSetup,

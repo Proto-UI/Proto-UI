@@ -333,6 +333,20 @@ export const asFieldTextControl = defineAsHook<
 });
 
 const fieldControl = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-field-control',
   modules: asFieldTextControl.modules,
   setup: setupFieldControl,

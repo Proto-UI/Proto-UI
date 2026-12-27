@@ -62,10 +62,24 @@ export const asFieldError: AsHook<FieldErrorHookResult> = defineAsHook<FieldErro
   },
 });
 const fieldError = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-field-error',
   setup() {
     const { message } = asFieldError();
-    return (r) => r.el('div', {}, [r.get(message)]);
+    return (r) => r.get(message);
   },
 });
 export default fieldError;

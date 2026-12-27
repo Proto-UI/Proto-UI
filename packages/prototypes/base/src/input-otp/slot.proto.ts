@@ -92,6 +92,20 @@ export const asInputOtpSlot = defineAsHook<
   { state: { character: State<string>; active: State<boolean>; filled: State<boolean> } }
 >({ name: 'as-input-otp-slot', setup });
 export default definePrototype<InputOtpSlotProps, InputOtpSlotExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-input-otp-slot',
   setup,
 });

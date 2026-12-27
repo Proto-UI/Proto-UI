@@ -430,6 +430,20 @@ export const asFieldSwitch = defineAsHook<
 });
 
 export default definePrototype<FieldSwitchProps, FieldSwitchExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-field-switch',
   setup: setupFieldSwitch,
 });

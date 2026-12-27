@@ -27,10 +27,11 @@ export function drawerHeaderSide(def: Definition) {
 }
 
 const drawerHeader = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-drawer-header',
   setup() {
     asDrawerHeader();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

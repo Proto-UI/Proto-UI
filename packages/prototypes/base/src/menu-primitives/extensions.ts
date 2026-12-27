@@ -261,18 +261,152 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
     subHook,
     subTriggerHook,
     subContentHook,
-    group: definePrototype({ name: `base-${slug}-group`, setup: setupGroup }),
-    label: definePrototype({ name: `base-${slug}-label`, setup: setupLabel }),
-    separator: definePrototype({ name: `base-${slug}-separator`, setup: setupSeparator }),
+    group: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-group`,
+      setup: setupGroup,
+    }),
+    label: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-label`,
+      setup: setupLabel,
+    }),
+    separator: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-separator`,
+      setup: setupSeparator,
+    }),
     checkboxItem: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
       name: `base-${slug}-checkbox-item`,
       setup: setupCheckboxItem,
     }),
-    radioGroup: definePrototype({ name: `base-${slug}-radio-group`, setup: setupRadioGroup }),
-    radioItem: definePrototype({ name: `base-${slug}-radio-item`, setup: setupRadioItem }),
-    sub: definePrototype({ name: `base-${slug}-sub`, setup: setupSub }),
-    subTrigger: definePrototype({ name: `base-${slug}-sub-trigger`, setup: setupSubTrigger }),
+    radioGroup: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-radio-group`,
+      setup: setupRadioGroup,
+    }),
+    radioItem: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-radio-item`,
+      setup: setupRadioItem,
+    }),
+    sub: definePrototype({
+      rootSurface: { 'resolution': { 'kind': 'host' }, 'layout': { 'kind': 'neutral' } },
+      name: `base-${slug}-sub`,
+      setup: setupSub,
+    }),
+    subTrigger: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-sub-trigger`,
+      setup: setupSubTrigger,
+    }),
     subContent: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
       name: `base-${slug}-sub-content`,
       setup(def) {
         setupSubContent(def);

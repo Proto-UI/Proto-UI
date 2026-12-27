@@ -31,10 +31,11 @@ export const asDropdownShortcut: AsHook<DropdownShortcutHookResult> =
   });
 
 const dropdownShortcut = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-dropdown-shortcut',
   setup() {
     asDropdownShortcut();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -11,10 +11,24 @@ export const asDrawerTrigger: AsHook<DrawerCommand> = defineAsHook<DrawerCommand
 });
 
 const drawerTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-drawer-trigger',
   setup() {
     asDrawerTrigger();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

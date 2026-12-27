@@ -24,6 +24,20 @@ export const asSliderFieldThumb = defineAsHook<
   }
 >({ name: 'as-slider-field-thumb', setup });
 export default definePrototype<SliderPartProps, SliderFieldThumbExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-slider-field-thumb',
   setup,
 });

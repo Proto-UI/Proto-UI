@@ -16,10 +16,11 @@ export const asScrollAreaThumb: AsHook<ScrollAreaThumbHookResult> =
   });
 
 export const scrollAreaThumb = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-scroll-area-thumb',
   setup() {
     asScrollAreaThumb();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

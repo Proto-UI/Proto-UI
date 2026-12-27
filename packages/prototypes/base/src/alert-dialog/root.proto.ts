@@ -162,6 +162,7 @@ export const asAlertDialogRoot = defineAsHook<
 });
 
 const alertDialogRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-alert-dialog-root',
   setup(def) {
     setupAlertDialogRoot(def);

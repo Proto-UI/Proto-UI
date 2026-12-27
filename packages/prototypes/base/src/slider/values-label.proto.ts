@@ -12,6 +12,20 @@ export const asSliderValuesLabel = defineAsHook<
   { state: SliderValuesPartStates }
 >({ name: 'as-slider-values-label', setup });
 export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-slider-values-label',
   setup,
 });

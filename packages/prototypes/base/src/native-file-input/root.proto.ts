@@ -89,10 +89,25 @@ export const asNativeFileInput: AsHook<NativeFileInputHookResult> =
   });
 
 const nativeFileInput = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-native-file-input',
-  setup() {
-    asNativeFileInput();
-    return (render) => render.el('div', {}, [render.slot()]);
+  setup(def) {
+    const policy = asNativeFileInput();
+    def.native.filePicker({ disabled: policy.disabled });
+    return () => null;
   },
 });
 

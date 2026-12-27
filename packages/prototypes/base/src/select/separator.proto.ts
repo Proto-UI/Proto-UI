@@ -13,6 +13,20 @@ export const asSelectSeparator: AsHook<void> = defineAsHook({
 });
 
 const selectSeparator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-select-separator',
   setup() {
     asSelectSeparator();

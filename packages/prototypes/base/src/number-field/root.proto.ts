@@ -513,4 +513,8 @@ export const asNumberFieldRoot = defineAsHook<
   NumberFieldRootExposes,
   NumberFieldRootAsHookContract
 >({ name: 'as-number-field-root', setup });
-export default definePrototype({ name: 'base-number-field-root', setup });
+export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  name: 'base-number-field-root',
+  setup,
+});

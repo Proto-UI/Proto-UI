@@ -40,10 +40,11 @@ export const asSwitchThumb: AsHook<SwitchThumbHookResult> = defineAsHook<SwitchT
 });
 
 const switchThumb = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-switch-thumb',
   setup() {
     asSwitchThumb();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -243,6 +243,20 @@ export const asNumberFieldInput = defineAsHook<
   setup: setupNumberFieldInput,
 });
 export default definePrototype<NumberFieldPartProps, NumberFieldInputExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-number-field-input',
   modules: asNumberFieldInput.modules,
   setup: setupNumberFieldInput,

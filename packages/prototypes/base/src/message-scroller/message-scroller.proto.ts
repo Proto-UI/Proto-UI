@@ -68,6 +68,20 @@ export const asMessageScrollerRoot = defineAsHook<
   setup: setupRoot,
 });
 export const messageScrollerRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-message-scroller-root',
   setup: setupRoot,
 });
@@ -131,6 +145,20 @@ export const asMessageScrollerViewport = defineAsHook<
   setup: setupViewport,
 });
 export const messageScrollerViewport = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-message-scroller-viewport',
   setup: setupViewport,
 });

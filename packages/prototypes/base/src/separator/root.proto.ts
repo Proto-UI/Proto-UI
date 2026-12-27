@@ -57,6 +57,20 @@ export const asSeparatorRoot: AsHook<SeparatorRootHookResult> =
   });
 
 export const separatorRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-separator-root',
   setup() {
     asSeparatorRoot();

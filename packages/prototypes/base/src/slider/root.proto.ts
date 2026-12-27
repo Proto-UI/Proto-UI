@@ -347,10 +347,24 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
 });
 
 const sliderRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-slider-root',
   setup() {
     asSliderRoot();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

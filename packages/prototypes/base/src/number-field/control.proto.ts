@@ -25,6 +25,20 @@ export const asNumberFieldControl = defineAsHook<
   setup: (def) => setupNumberFieldInput(def, true),
 });
 export default definePrototype<NumberFieldPartProps, NumberFieldControlExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-number-field-control',
   modules: asNumberFieldControl.modules,
   setup: (def) => setupNumberFieldInput(def, true),

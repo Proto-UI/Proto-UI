@@ -90,6 +90,20 @@ export const asVirtualListRoot = defineAsHook<
   VirtualListRootAsHookContract
 >({ name: 'as-virtual-list-root', setup: setupRoot });
 export const virtualListRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-virtual-list-root',
   setup: setupRoot,
 });
@@ -106,6 +120,20 @@ export const asVirtualListViewport = defineAsHook<
   setup: setupViewport,
 });
 export const virtualListViewport = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-virtual-list-viewport',
   setup: setupViewport,
 });
@@ -122,6 +150,20 @@ export const asVirtualListContent = defineAsHook<
   setup: setupContent,
 });
 export const virtualListContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-virtual-list-content',
   setup: setupContent,
 });

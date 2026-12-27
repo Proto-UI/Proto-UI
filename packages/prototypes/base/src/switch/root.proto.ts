@@ -286,10 +286,24 @@ export const asSwitchRoot: AsHook<SwitchRootHookResult> = defineAsHook<SwitchRoo
 });
 
 const switchRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-switch-root',
   setup() {
     asSwitchRoot();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

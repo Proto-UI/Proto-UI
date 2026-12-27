@@ -28,6 +28,20 @@ export const asFieldTextarea = defineAsHook<
   setup: (def) => setupTextareaRoot(def, { fieldBinding: true }),
 });
 export default definePrototype<FieldTextareaProps, FieldTextareaExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-field-textarea',
   modules: asFieldTextarea.modules,
   setup: (def) => setupTextareaRoot(def, { fieldBinding: true }),

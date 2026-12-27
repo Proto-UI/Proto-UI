@@ -39,10 +39,11 @@ export const asRadioGroupIndicator: AsHook<RadioGroupIndicatorHookResult> =
   });
 
 const radioGroupIndicator = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-radio-group-indicator',
   setup() {
     asRadioGroupIndicator();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

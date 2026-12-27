@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { it, expect } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { resizableRoot, resizablePanel, resizableHandle } from '../src/resizable';
@@ -152,12 +153,12 @@ it('updates actual passive Table cells when a sort control is activated', async 
   document.body.append(root);
   await flush();
   expect(cell0.getExposes().displayValue.get()).toBe('Zeta');
-  header.click();
+  rootSurface(header).click();
   await flush();
   expect(cell0.getExposes().displayValue.get()).toBe('Alpha');
-  expect(header.getAttribute('aria-sort')).toBe('ascending');
+  expect(rootSurface(header).getAttribute('aria-sort')).toBe('ascending');
   expect(row0.getExposes().rowKey.get()).toBe('b');
-  row0.click();
+  rootSurface(row0).click();
   await flush();
   expect(row0.getExposes().selected.get()).toBe(true);
   expect(root.getExposes().getStructure()?.valid).toBe(true);

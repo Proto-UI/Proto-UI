@@ -176,10 +176,24 @@ export const asDropdownTrigger: AsHook<DropdownTriggerHookResult> =
   });
 
 const dropdownTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-dropdown-trigger',
   setup() {
     asDropdownTrigger();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

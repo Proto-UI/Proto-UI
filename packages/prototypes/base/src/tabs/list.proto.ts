@@ -56,10 +56,24 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
 });
 
 const tabsList = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-tabs-list',
   setup() {
     asTabsList();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

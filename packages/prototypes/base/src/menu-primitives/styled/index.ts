@@ -170,6 +170,20 @@ export function createStyledMenuExtensions<
 
   const group: Prototype<MenuGroupProps, MenuGroupExposes> | undefined = hooks.group
     ? definePrototype<MenuGroupProps, MenuGroupExposes>({
+        rootSurface: {
+          'resolution': { 'kind': 'host' },
+          'layout': {
+            'kind': 'explicit',
+            'targets': {
+              'react': 'block',
+              'vue3': 'block',
+              'vue2': 'block',
+              'web-components': 'block',
+              'gpui': 'box',
+              'flutter': 'box',
+            },
+          },
+        },
         name: `${prefix}-group`,
         modules: hooks.group.modules,
         setup(def) {
@@ -182,6 +196,20 @@ export function createStyledMenuExtensions<
 
   const label: Prototype<StyledMenuLabelProps, MenuLabelExposes> | undefined = hooks.label
     ? definePrototype<StyledMenuLabelProps, MenuLabelExposes>({
+        rootSurface: {
+          'resolution': { 'kind': 'host' },
+          'layout': {
+            'kind': 'explicit',
+            'targets': {
+              'react': 'block',
+              'vue3': 'block',
+              'vue2': 'block',
+              'web-components': 'block',
+              'gpui': 'box',
+              'flutter': 'box',
+            },
+          },
+        },
         name: `${prefix}-label`,
         modules: hooks.label.modules,
         setup(def) {
@@ -196,6 +224,20 @@ export function createStyledMenuExtensions<
 
   const separator: Prototype<MenuSeparatorProps, MenuSeparatorExposes> | undefined = hooks.separator
     ? definePrototype<MenuSeparatorProps, MenuSeparatorExposes>({
+        rootSurface: {
+          'resolution': { 'kind': 'host' },
+          'layout': {
+            'kind': 'explicit',
+            'targets': {
+              'react': 'block',
+              'vue3': 'block',
+              'vue2': 'block',
+              'web-components': 'block',
+              'gpui': 'box',
+              'flutter': 'box',
+            },
+          },
+        },
         name: `${prefix}-separator`,
         modules: hooks.separator.modules,
         setup(def) {
@@ -210,6 +252,20 @@ export function createStyledMenuExtensions<
     MenuCheckboxItemProps & StyledMenuItemProps,
     MenuCheckboxItemExposes
   >({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: `${prefix}-checkbox-item`,
     modules: hooks.checkboxItem.modules,
     setup(def) {
@@ -232,6 +288,20 @@ export function createStyledMenuExtensions<
   });
 
   const radioGroup = definePrototype<MenuRadioGroupProps, MenuRadioGroupExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: `${prefix}-radio-group`,
     modules: hooks.radioGroup.modules,
     setup(def) {
@@ -243,6 +313,20 @@ export function createStyledMenuExtensions<
 
   const radioItem = definePrototype<MenuRadioItemProps & StyledMenuItemProps, MenuRadioItemExposes>(
     {
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
       name: `${prefix}-radio-item`,
       modules: hooks.radioItem.modules,
       setup(def) {
@@ -265,6 +349,20 @@ export function createStyledMenuExtensions<
   );
 
   const sub = definePrototype<MenuSubProps, MenuSubExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: `${prefix}-sub`,
     modules: hooks.sub.modules,
     setup(def) {
@@ -278,6 +376,20 @@ export function createStyledMenuExtensions<
     MenuSubTriggerProps & StyledMenuItemProps,
     MenuSubTriggerExposes
   >({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: `${prefix}-sub-trigger`,
     modules: hooks.subTrigger.modules,
     setup(def) {
@@ -299,6 +411,20 @@ export function createStyledMenuExtensions<
   });
 
   const subContent = definePrototype<SubContentProps, MenuSubContentExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: `${prefix}-sub-content`,
     modules: hooks.subContent.modules,
     setup(def) {

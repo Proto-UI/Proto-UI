@@ -244,6 +244,20 @@ export const asRadioGroupItem = defineAsHook<
 >({ name: 'as-radio-group-item', setup: setupRadioGroupItem });
 
 const radioGroupItem = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-radio-group-item',
   setup: setupRadioGroupItem,
 });

@@ -340,28 +340,156 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     separatorHook,
     chipHook,
     root: definePrototype<ModeRootProps<M>, ModeRootExposes<M>>({
+      rootSurface: { 'resolution': { 'kind': 'host' }, 'layout': { 'kind': 'neutral' } },
       name: `base-${slug}-root`,
       setup: setupRoot as any,
     }),
     input: definePrototype<T.SearchInputProps, T.SearchInputExposes>({
+      rootSurface: {
+        'resolution': { 'kind': 'declared', 'tag': 'input' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'inline-block',
+            'vue3': 'inline-block',
+            'vue2': 'inline-block',
+            'web-components': 'inline-block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
       name: `base-${slug}-input`,
       modules: inputHook.modules,
       setup: setupInput,
     }),
     textarea: definePrototype<T.AutocompleteTextareaProps, T.AutocompleteTextareaExposes>({
+      rootSurface: {
+        'resolution': { 'kind': 'declared', 'tag': 'textarea' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'inline-block',
+            'vue3': 'inline-block',
+            'vue2': 'inline-block',
+            'web-components': 'inline-block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
       name: `base-${slug}-textarea`,
       modules: textareaHook.modules,
       setup: setupTextarea,
     }),
-    content: definePrototype({ name: `base-${slug}-content`, setup: setupContent }),
+    content: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-content`,
+      setup: setupContent,
+    }),
     item: definePrototype<ModeItemProps<M>, T.SearchItemExposes>({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
       name: `base-${slug}-item`,
       setup: setupItem as any,
     }),
-    group: definePrototype({ name: `base-${slug}-group`, setup: setupGroup }),
-    label: definePrototype({ name: `base-${slug}-label`, setup: setupLabel }),
-    separator: definePrototype({ name: `base-${slug}-separator`, setup: setupSeparator }),
-    chip: definePrototype({ name: `base-${slug}-chip`, setup: setupChip }),
+    group: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-group`,
+      setup: setupGroup,
+    }),
+    label: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-label`,
+      setup: setupLabel,
+    }),
+    separator: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-separator`,
+      setup: setupSeparator,
+    }),
+    chip: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-chip`,
+      setup: setupChip,
+    }),
   };
   if (identity) return parts;
 
@@ -402,9 +530,77 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     triggerHook,
     chipsHook,
     chipRemoveHook,
-    empty: definePrototype({ name: `base-${slug}-empty`, setup: setupEmpty }),
-    trigger: definePrototype({ name: `base-${slug}-trigger`, setup: setupTrigger }),
-    chips: definePrototype({ name: `base-${slug}-chips`, setup: setupChips }),
-    chipRemove: definePrototype({ name: `base-${slug}-chip-remove`, setup: setupChipRemove }),
+    empty: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-empty`,
+      setup: setupEmpty,
+    }),
+    trigger: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-trigger`,
+      setup: setupTrigger,
+    }),
+    chips: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-chips`,
+      setup: setupChips,
+    }),
+    chipRemove: definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
+      name: `base-${slug}-chip-remove`,
+      setup: setupChipRemove,
+    }),
   };
 }

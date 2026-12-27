@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
@@ -100,29 +101,30 @@ it('keeps page selection controlled, readOnly and empty-page requests bounded', 
 it('hides columns while retaining logical coordinates, authored children and instance identity', async () => {
   const { root, headers, body } = await fixture();
   expect(root.getExposes().getStructure()).toMatchObject({ valid: true, columnCount: 2 });
-  const relation = body[0].children[1].getAttribute('aria-labelledby');
+  const relation = rootSurface(rootSurface(body[0]).children[1]).getAttribute('aria-labelledby');
   setElementProps(root, { rows, pageSize: 2, columnVisibility: { state: false } });
   await flush();
-  expect(headers[1].getAttribute('aria-hidden')).toBe('true');
-  expect(headers[1].getAttribute('data-pui-style')).toContain('hidden');
-  expect(headers[1].tabIndex).toBe(-1);
-  const cell = body[0].children[1];
-  expect(cell.getAttribute('aria-hidden')).toBe('true');
-  expect(cell.getAttribute('data-pui-style')).toContain('hidden');
-  expect(cell.getAttribute('aria-labelledby')).toBe(relation);
-  expect(relation.split(' ')).toContain(headers[1].id);
+  expect(rootSurface(headers[1]).getAttribute('aria-hidden')).toBe('true');
+  expect(rootSurface(headers[1]).getAttribute('data-pui-style')).toContain('hidden');
+  expect(rootSurface(headers[1]).tabIndex).toBe(-1);
+  const cell = rootSurface(body[0]).children[1];
+  expect(rootSurface(cell).getAttribute('aria-hidden')).toBe('true');
+  expect(rootSurface(cell).getAttribute('data-pui-style')).toContain('hidden');
+  expect(rootSurface(cell).getAttribute('aria-labelledby')).toBe(relation);
+  expect(relation).not.toBeNull();
+  expect(relation!.split(' ')).toContain(rootSurface(headers[1]).id);
   expect(root.getExposes().getStructure()).toMatchObject({ valid: true, columnCount: 2 });
   expect(cell.textContent).toBe('ready');
   setElementProps(root, { rows, pageSize: 2, columnVisibility: { state: true } });
   await flush();
   expect(root.getExposes().getStructure()).toMatchObject({ valid: true, columnCount: 2 });
-  expect(body[0].children[1]).toBe(cell);
-  expect(headers[1].getAttribute('aria-hidden')).toBe('false');
+  expect(rootSurface(body[0]).children[1]).toBe(cell);
+  expect(rootSurface(headers[1]).getAttribute('aria-hidden')).toBe('false');
   expect(body[0].textContent).toBe('Alphaready');
 });
 it('updates same-key record replacements and retains authored custom-cell children', async () => {
   const { root, body } = await fixture();
-  const cell = body[0].children[0];
+  const cell = rootSurface(body[0]).children[0] as HTMLElement & { getExposes(): any };
   const custom = document.createElement('strong');
   custom.textContent = 'Application label';
   setElementProps(cell, { columnKey: 'name', headers: ['name'], renderValue: false });
@@ -133,46 +135,46 @@ it('updates same-key record replacements and retains authored custom-cell childr
   await flush();
   expect(cell.getExposes().displayValue.get()).toBe('Changed');
   expect(cell.contains(custom)).toBe(true);
-  expect(body[0].children[1].textContent).toBe('ready');
+  expect(rootSurface(body[0]).children[1].textContent).toBe('ready');
 });
 it('prevents focused header Space scrolling and delivers exactly one portable activation', async () => {
   const { root, headers } = await fixture();
   const changes: unknown[] = [];
   root.addEventListener('sortChange', (e: CustomEvent) => changes.push(e.detail));
-  headers[0].focus();
+  rootSurface(headers[0]).focus();
   await flush();
   const down = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
-  headers[0].dispatchEvent(down);
-  headers[0].dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+  rootSurface(headers[0]).dispatchEvent(down);
+  rootSurface(headers[0]).dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
   await flush();
   expect(down.defaultPrevented).toBe(true);
   expect(changes).toEqual([{ sortKey: 'name', sortDirection: 'ascending' }]);
-  expect(headers[0].getAttribute('data-pui-a11y-actions')).toBe('activate');
+  expect(rootSurface(headers[0]).getAttribute('data-pui-a11y-actions')).toBe('activate');
 });
 it('keeps row activation exact-once, refuses controlled selection and leaves readOnly Space unclaimed', async () => {
   const { root, body } = await fixture({ selectedKeys: [] });
   const changes: unknown[] = [];
   root.addEventListener('selectionChange', (event: CustomEvent) => changes.push(event.detail));
   const row = body[0];
-  row.focus();
+  rootSurface(row).focus();
   await flush();
   for (const key of ['Enter', ' ']) {
     const before = changes.length;
     const down = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-    row.dispatchEvent(down);
-    row.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+    rootSurface(row).dispatchEvent(down);
+    rootSurface(row).dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
     await flush();
     expect(changes).toHaveLength(before + 1);
     expect(changes.at(-1)).toEqual({ selectedKeys: ['a'] });
     if (key === ' ') expect(down.defaultPrevented).toBe(true);
     expect(root.getExposes().getSelectedKeys()).toEqual([]);
   }
-  expect(row.getAttribute('data-pui-a11y-actions')).toBe('activate');
+  expect(rootSurface(row).getAttribute('data-pui-a11y-actions')).toBe('activate');
   setElementProps(root, { rows, selectedKeys: [], readOnly: true });
   await flush();
   const down = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
-  row.dispatchEvent(down);
-  row.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+  rootSurface(row).dispatchEvent(down);
+  rootSurface(row).dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
   await flush();
   expect(down.defaultPrevented).toBe(false);
   expect(changes).toHaveLength(2);

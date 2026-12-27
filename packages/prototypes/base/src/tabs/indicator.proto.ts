@@ -29,10 +29,11 @@ export const asTabsIndicator: AsHook<TabsIndicatorHookResult> =
   });
 
 const tabsIndicator = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-tabs-indicator',
   setup() {
     asTabsIndicator();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

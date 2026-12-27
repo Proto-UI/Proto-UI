@@ -476,6 +476,7 @@ export const asTooltipRoot = defineAsHook<
 >({ name: 'as-tooltip-root', setup: setupTooltipRoot });
 
 const tooltipRoot = definePrototype<TooltipRootProps, TooltipRootExposes>({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-tooltip-root',
   setup: setupTooltipRoot,
 });

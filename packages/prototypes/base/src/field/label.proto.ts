@@ -33,4 +33,21 @@ export const asFieldLabel = defineAsHook<
   FieldLabelExposes,
   FieldLabelAsHookContract
 >({ name: 'as-field-label', setup });
-export default definePrototype({ name: 'base-field-label', setup });
+export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-field-label',
+  setup,
+});

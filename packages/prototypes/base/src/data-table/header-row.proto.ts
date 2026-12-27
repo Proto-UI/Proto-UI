@@ -18,6 +18,19 @@ export const dataTableHeaderRow = definePrototype<
   DataTableHeaderRowProps,
   DataTableHeaderRowExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'tr' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-row',
+        vue3: 'table-row',
+        vue2: 'table-row',
+        'web-components': 'table-row',
+      },
+    },
+    contentModel: 'table-row',
+  },
   name: 'base-data-table-header-row',
   setup() {
     return asDataTableHeaderRow().render;

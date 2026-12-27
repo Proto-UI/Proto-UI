@@ -342,4 +342,21 @@ export const asRadioGroupRoot = defineAsHook<
   RadioGroupRootExposes,
   RadioGroupRootAsHookContract
 >({ name: 'as-radio-group-root', setup: setupRadioGroupRoot });
-export default definePrototype({ name: 'base-radio-group-root', setup: setupRadioGroupRoot });
+export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-radio-group-root',
+  setup: setupRadioGroupRoot,
+});

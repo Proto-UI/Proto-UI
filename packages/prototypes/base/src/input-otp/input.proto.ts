@@ -201,6 +201,20 @@ export const asInputOtpInput = defineAsHook<
   setup: setupInputOtpInput,
 });
 export default definePrototype<InputOtpInputProps, InputOtpInputExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-input-otp-input',
   modules: asInputOtpInput.modules,
   setup: setupInputOtpInput,

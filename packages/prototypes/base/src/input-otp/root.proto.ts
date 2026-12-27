@@ -250,4 +250,8 @@ export const asInputOtpRoot = defineAsHook<
   InputOtpRootExposes,
   InputOtpRootAsHookContract
 >({ name: 'as-input-otp-root', setup });
-export default definePrototype({ name: 'base-input-otp-root', setup });
+export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  name: 'base-input-otp-root',
+  setup,
+});

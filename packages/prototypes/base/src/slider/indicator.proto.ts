@@ -13,10 +13,24 @@ export const asSliderIndicator: AsHook<SliderPartHookResult> = defineAsHook<Slid
 });
 
 const sliderIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-slider-indicator',
   setup() {
     asSliderIndicator();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

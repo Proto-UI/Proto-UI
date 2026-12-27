@@ -30,10 +30,24 @@ export const asSliderValue: AsHook<SliderValueHookResult> = defineAsHook<SliderV
 });
 
 const sliderValue = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-slider-value',
   setup() {
     const part = asSliderValue();
-    return (r) => r.el('div', {}, [r.get(part.valueText)]);
+    return (r) => r.get(part.valueText);
   },
 });
 

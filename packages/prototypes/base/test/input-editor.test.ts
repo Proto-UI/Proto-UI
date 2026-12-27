@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createControlLabelRef, definePrototype, type AsHookResult } from '@proto.ui/core';
 import {
@@ -139,11 +140,11 @@ describe('standalone asInputEditor consumer', () => {
     document.body.append(paired, source, unpairedSource);
     await flush();
     const pairedInput = physical(paired);
-    expect(pairedInput.getAttribute('aria-labelledby')).toBe(source.id);
-    expect(source.id).not.toBe('');
-    click(source);
+    expect(pairedInput.getAttribute('aria-labelledby')).toBe(rootSurface(source).id);
+    expect(rootSurface(source).id).not.toBe('');
+    click(rootSurface(source));
     expect(document.activeElement).toBe(pairedInput);
-    click(unpairedSource);
+    click(rootSurface(unpairedSource));
     expect(document.activeElement).not.toBe(physical(standalone));
     expect(physical(standalone).hasAttribute('aria-labelledby')).toBe(false);
     expect(physical(standalone).getAttribute('aria-label')).toBe('Direct name');

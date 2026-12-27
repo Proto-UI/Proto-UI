@@ -88,6 +88,20 @@ export const asScrollAreaViewport = defineAsHook<
 });
 
 const scrollAreaViewport = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-scroll-area-viewport',
   setup: setupScrollAreaViewport,
 });

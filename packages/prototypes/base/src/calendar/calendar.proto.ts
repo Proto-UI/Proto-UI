@@ -56,14 +56,48 @@ export const asCalendarRoot = defineAsHook<
     };
   },
 });
-export const calendarRoot = definePrototype({ name: 'base-calendar-root', setup: setupRoot });
+export const calendarRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-calendar-root',
+  setup: setupRoot,
+});
 
 export const asCalendarDay = defineAsHook<
   CalendarDayProps,
   CalendarDayExposes,
   CalendarDayContract
 >({ name: 'as-calendar-day', setup: setupDay });
-export const calendarDay = definePrototype({ name: 'base-calendar-day', setup: setupDay });
+export const calendarDay = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-calendar-day',
+  setup: setupDay,
+});
 
 export const asCalendarGrid = defineAsHook({ name: 'as-calendar-grid', setup: setupGrid });
 export const asCalendarRow = defineAsHook<
@@ -76,9 +110,57 @@ export const asCalendarHeading = defineAsHook<
   CalendarHeadingExposes,
   CalendarHeadingAsHookContract
 >({ name: 'as-calendar-heading', setup: setupHeading });
-export const calendarGrid = definePrototype({ name: 'base-calendar-grid', setup: setupGrid });
-export const calendarRow = definePrototype({ name: 'base-calendar-row', setup: setupRow });
+export const calendarGrid = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-calendar-grid',
+  setup: setupGrid,
+});
+export const calendarRow = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-calendar-row',
+  setup: setupRow,
+});
 export const calendarHeading = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-calendar-heading',
   setup: setupHeading,
 });
@@ -94,10 +176,38 @@ export const asCalendarNext = defineAsHook<
   CalendarNavigationAsHookContract
 >({ name: 'as-calendar-next', setup: (def) => setupCalendarNavigation(def, 1) });
 export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarPreviousExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-calendar-previous',
   setup: (def) => setupCalendarNavigation(def, -1),
 });
 export const calendarNext = definePrototype<CalendarPreviousProps, CalendarPreviousExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-calendar-next',
   setup: (def) => setupCalendarNavigation(def, 1),
 });
@@ -108,6 +218,20 @@ export const asCalendarCaption = defineAsHook<
   { state: { a11yLabel: State<string> } }
 >({ name: 'as-calendar-caption', setup: setupCaption });
 export const calendarCaption = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-calendar-caption',
   setup: setupCaption,
 });
@@ -117,6 +241,20 @@ export const asCalendarWeekdays = defineAsHook({
   setup: setupWeekdays,
 });
 export const calendarWeekdays = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-calendar-weekdays',
   setup: setupWeekdays,
 });
@@ -127,6 +265,20 @@ export const asCalendarWeekday = defineAsHook<
   CalendarWeekdayAsHookContract
 >({ name: 'as-calendar-weekday', setup: setupWeekday });
 export const calendarWeekday = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-calendar-weekday',
   setup: setupWeekday,
 });

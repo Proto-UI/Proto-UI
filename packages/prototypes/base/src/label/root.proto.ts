@@ -56,10 +56,24 @@ export const asLabelRoot: AsHook<LabelRootHookResult> = defineAsHook<LabelRootHo
 });
 
 export const labelRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-label-root',
   setup() {
     asLabelRoot();
-    return (r) => r.el('span', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

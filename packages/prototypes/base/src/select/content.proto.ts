@@ -675,6 +675,20 @@ export const asSelectContent = defineAsHook<
 });
 
 const selectContent = definePrototype<SelectContentProps, SelectContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-select-content',
   setup(def) {
     setupSelectContent(def);

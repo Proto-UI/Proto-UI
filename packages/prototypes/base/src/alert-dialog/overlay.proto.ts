@@ -157,6 +157,20 @@ export const asAlertDialogMask = defineAsHook<
 });
 
 const alertDialogMask = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-alert-dialog-mask',
   setup(def) {
     setupAlertDialogMask(def);

@@ -90,10 +90,24 @@ export const asImageRoot: AsHook<ImageRootHookResult> = defineAsHook<ImageRootHo
 });
 
 export const imageRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'img' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-image-root',
   setup() {
     asImageRoot();
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

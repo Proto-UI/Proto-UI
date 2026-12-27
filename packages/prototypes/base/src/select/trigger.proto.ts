@@ -197,6 +197,23 @@ export const asSelectTrigger = defineAsHook<
   setup: setupSelectTrigger,
 });
 
-const selectTrigger = definePrototype({ name: 'base-select-trigger', setup: setupSelectTrigger });
+const selectTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-select-trigger',
+  setup: setupSelectTrigger,
+});
 
 export default selectTrigger;

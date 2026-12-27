@@ -359,7 +359,24 @@ export const asResizableRoot = defineAsHook<
   ResizableRootExposes,
   ResizableRootAsHookContract
 >({ name: 'as-resizable-root', setup: setupRoot });
-export const resizableRoot = definePrototype({ name: 'base-resizable-root', setup: setupRoot });
+export const resizableRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-resizable-root',
+  setup: setupRoot,
+});
 function setupPanel(def: DefHandle<ResizablePanelProps, ResizablePanelExposes>) {
   def.anatomy.claim(RESIZABLE_FAMILY, { role: 'panel' });
   def.props.define({ index: { type: 'number' } });
@@ -382,7 +399,24 @@ export const asResizablePanel = defineAsHook<
   ResizablePanelExposes,
   ResizablePanelAsHookContract
 >({ name: 'as-resizable-panel', setup: setupPanel });
-export const resizablePanel = definePrototype({ name: 'base-resizable-panel', setup: setupPanel });
+export const resizablePanel = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-resizable-panel',
+  setup: setupPanel,
+});
 function setupHandle(def: DefHandle<ResizableHandleProps, ResizableHandleExposes>) {
   def.anatomy.claim(RESIZABLE_FAMILY, { role: 'handle' });
   def.props.define({ index: { type: 'number' } });
@@ -543,6 +577,20 @@ export const asResizableHandle = defineAsHook<
   ResizableHandleAsHookContract
 >({ name: 'as-resizable-handle', setup: setupHandle });
 export const resizableHandle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-resizable-handle',
   setup: setupHandle,
 });

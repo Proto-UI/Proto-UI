@@ -7,10 +7,7 @@ import {
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { asButton } from '../button/button.proto';
-import {
-  MESSAGE_SCROLLER_CONTEXT,
-  MESSAGE_SCROLLER_FAMILY,
-} from './authoring';
+import { MESSAGE_SCROLLER_CONTEXT, MESSAGE_SCROLLER_FAMILY } from './authoring';
 
 export type { MessageScrollerContext } from './authoring';
 export { MESSAGE_SCROLLER_CONTEXT } from './authoring';
@@ -77,10 +74,24 @@ export const asMessageScrollerJump: AsHook<MessageScrollerJumpHookResult> = defi
 });
 
 const messageScrollerJump = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-message-scroller-jump',
   setup() {
     asMessageScrollerJump();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

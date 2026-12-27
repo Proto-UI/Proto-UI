@@ -347,6 +347,20 @@ export const asDropdownContent = defineAsHook<
 });
 
 const dropdownContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-dropdown-content',
   setup(def) {
     setupDropdownContent(def);

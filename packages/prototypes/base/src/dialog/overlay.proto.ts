@@ -163,6 +163,20 @@ export const asDialogMask = defineAsHook<
 });
 
 const dialogMask = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-dialog-mask',
   setup(def) {
     setupDialogMask(def);

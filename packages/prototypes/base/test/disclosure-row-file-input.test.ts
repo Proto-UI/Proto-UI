@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
@@ -104,7 +105,7 @@ describe('Accordion, collapsible, selectable row, and file input state', () => {
       document.body.appendChild(el);
       await flush();
 
-      el.focus();
+      rootSurface(el).focus();
       await flush();
       expect(el.getExposes().focused.get()).toBe(true);
 
@@ -121,7 +122,7 @@ describe('Accordion, collapsible, selectable row, and file input state', () => {
       unsubReject?.();
       expect(el.getExposes().disabled.get()).toBe(false);
       expect(el.getExposes().focused.get()).toBe(true);
-      expect(document.activeElement).toBe(el);
+      expect(document.activeElement).toBe(rootSurface(el));
 
       // Subcase 2: accepted disable -> focused blur observer sees disabled === true.
       let disabledAtBlur: boolean | null = null;

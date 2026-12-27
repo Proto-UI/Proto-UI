@@ -127,6 +127,7 @@ export const asTooltipGroup = defineAsHook<
 >({ name: 'as-tooltip-group', setup: setupTooltipGroup });
 
 const tooltipGroup = definePrototype<TooltipGroupProps, TooltipGroupExposes>({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-tooltip-group',
   setup: setupTooltipGroup,
 });

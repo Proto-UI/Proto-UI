@@ -355,6 +355,20 @@ export const asDrawerContent = defineAsHook<
 });
 
 const drawerContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-drawer-content',
   setup(def) {
     setupDrawerContent(def);

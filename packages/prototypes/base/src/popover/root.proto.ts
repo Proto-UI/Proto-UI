@@ -136,6 +136,7 @@ export const asPopoverRoot: AsHook<PopoverRoot> = defineAsHook<PopoverRoot>({
 });
 
 const popoverRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-popover-root',
   setup() {
     asPopoverRoot();

@@ -80,4 +80,21 @@ export const asToastAction = defineAsHook<
   ToastActionExposes,
   ToastActionAsHookContract
 >({ name: 'as-toast-action', setup });
-export default definePrototype({ name: 'base-toast-action', setup });
+export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-toast-action',
+  setup,
+});

@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createControlLabelRef } from '@proto.ui/core';
 import {
@@ -46,27 +47,29 @@ describe('Base Label and four real family projections', () => {
       setElementAssociations(target, { controlLabel: ref });
       document.body.append(target, label);
       await flush();
-      expect(target.getAttribute('aria-labelledby')).toBe(label.id);
-      expect(label.id).not.toBe('');
+      expect(target.getAttribute('aria-labelledby')).toBe(rootSurface(label).id);
+      expect(rootSurface(label).id).not.toBe('');
       expect(label.textContent).toBe('Visible independent label');
       expect(label.hasAttribute('role')).toBe(false);
       expect(label.hasAttribute('tabindex')).toBe(false);
-      expect(label.getAttribute('data-pui-style')).toContain('select-none');
-      click(label);
+      expect(rootSurface(label).hasAttribute('role')).toBe(false);
+      expect(rootSurface(label).hasAttribute('tabindex')).toBe(false);
+      expect(rootSurface(label).getAttribute('data-pui-style')).toContain('select-none');
+      click(rootSurface(label));
       await Promise.resolve();
       expect(target.getExposes().checked.get()).toBe(true);
       setElementProps(label, { naming: true, activation: false });
       (label as HTMLElement & { update(): void }).update();
       await flush();
-      expect(label.getAttribute('data-pui-style') ?? '').not.toContain('select-none');
-      click(label);
+      expect(rootSurface(label).getAttribute('data-pui-style') ?? '').not.toContain('select-none');
+      click(rootSurface(label));
       await Promise.resolve();
       expect(target.getExposes().checked.get()).toBe(true);
-      expect(target.getAttribute('aria-labelledby')).toBe(label.id);
+      expect(target.getAttribute('aria-labelledby')).toBe(rootSurface(label).id);
       setElementProps(label, { activation: true });
       (label as HTMLElement & { update(): void }).update();
       await flush();
-      click(label);
+      click(rootSurface(label));
       expect(target.getExposes().checked.get()).toBe(false);
       setElementProps(label, { activation: false });
       (label as HTMLElement & { update(): void }).update();
@@ -74,7 +77,7 @@ describe('Base Label and four real family projections', () => {
       setElementProps(label, {});
       (label as HTMLElement & { update(): void }).update();
       await flush();
-      click(label);
+      click(rootSurface(label));
       expect(target.getExposes().checked.get()).toBe(true);
     }
   );
@@ -86,7 +89,7 @@ describe('Base Label and four real family projections', () => {
       label.textContent = 'Default actionable label';
       document.body.append(label);
       await flush();
-      const style = () => label.getAttribute('data-pui-style') ?? '';
+      const style = () => rootSurface(label).getAttribute('data-pui-style') ?? '';
       expect(style()).toContain('select-none');
       expect(style()).not.toContain('select-text');
       expect(style()).not.toContain('select-auto');
@@ -106,7 +109,7 @@ describe('Base Label and four real family projections', () => {
     label.textContent = 'Policy-declared label';
     document.body.append(label);
     await flush();
-    const style = () => label.getAttribute('data-pui-style') ?? '';
+    const style = () => rootSurface(label).getAttribute('data-pui-style') ?? '';
     // An explicitly actionable label can still declare selectable text.
     setElementProps(label, { activation: true, selection: 'text' });
     (label as HTMLElement & { update(): void }).update();

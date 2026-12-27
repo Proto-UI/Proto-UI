@@ -54,10 +54,24 @@ export const asMeterValue: AsHook<MeterValueHookResult> = defineAsHook<MeterValu
 });
 
 const meterValue = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-meter-value',
   setup() {
     const part = asMeterValue();
-    return (r) => r.el('div', {}, [r.get(part.valueText)]);
+    return (r) => r.get(part.valueText);
   },
 });
 

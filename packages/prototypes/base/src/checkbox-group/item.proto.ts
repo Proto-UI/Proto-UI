@@ -15,10 +15,24 @@ export const asCheckboxGroupItem: AsHook<CheckboxGroupItemHookResult> =
     },
   });
 const checkboxGroupItem = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-checkbox-group-item',
   setup() {
     asCheckboxGroupItem();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 export default checkboxGroupItem;

@@ -234,7 +234,24 @@ export const asCarouselRoot = defineAsHook<
   CarouselRootExposes,
   CarouselRootAsHookContract
 >({ name: 'as-carousel-root', setup: setupRoot });
-export const carouselRoot = definePrototype({ name: 'base-carousel-root', setup: setupRoot });
+export const carouselRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-carousel-root',
+  setup: setupRoot,
+});
 function setupViewport(def: DefHandle<CarouselViewportProps, CarouselViewportExposes>) {
   def.anatomy.claim(CAROUSEL_FAMILY, { role: 'viewport' });
   const focus = asFocusable();
@@ -474,6 +491,20 @@ export const asCarouselViewport = defineAsHook<
   setup: setupViewport,
 });
 export const carouselViewport = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-carousel-viewport',
   setup: setupViewport,
 });
@@ -534,4 +565,21 @@ export const asCarouselSlide = defineAsHook<
   CarouselSlideExposes,
   CarouselSlideAsHookContract
 >({ name: 'as-carousel-slide', setup: setupSlide });
-export const carouselSlide = definePrototype({ name: 'base-carousel-slide', setup: setupSlide });
+export const carouselSlide = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-carousel-slide',
+  setup: setupSlide,
+});

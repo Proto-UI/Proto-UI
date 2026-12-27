@@ -36,7 +36,12 @@ export const asSurfaceRoot: AsHook<SurfaceRootHookResult> = defineAsHook<Surface
         options: ['default', 'none', 'sm', 'md', 'lg', 'xl', 'full'],
         default: 'default',
       },
-      border: { type: 'enum', empty: 'fallback', options: ['all', 'bottom', 'none'], default: 'all' },
+      border: {
+        type: 'enum',
+        empty: 'fallback',
+        options: ['all', 'bottom', 'none'],
+        default: 'all',
+      },
       elevation: { type: 'enum', empty: 'fallback', options: ['none', 'raised'], default: 'none' },
       transitionState: {
         type: 'enum',
@@ -55,6 +60,7 @@ export const asSurfaceRoot: AsHook<SurfaceRootHookResult> = defineAsHook<Surface
 });
 
 export const surfaceRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-surface-root',
   setup() {
     asSurfaceRoot();

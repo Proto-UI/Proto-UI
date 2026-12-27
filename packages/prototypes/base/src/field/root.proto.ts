@@ -428,4 +428,8 @@ export const asFieldRoot = defineAsHook<FieldRootProps, FieldRootExposes, FieldR
   name: 'as-field-root',
   setup,
 });
-export default definePrototype({ name: 'base-field-root', setup });
+export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  name: 'base-field-root',
+  setup,
+});

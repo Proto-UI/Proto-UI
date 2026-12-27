@@ -316,11 +316,25 @@ export const asHoverCardContent: AsHook<HoverCardContentBehavior> =
 
 // P-BASE-HOVER-CARD-CONTENT-AUTHORING-ENTRIES
 const hoverCardContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-hover-card-content',
   setup(def) {
     setupHoverCardContent(def);
     def.rule({ when: () => true, style: tw('absolute z-40') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

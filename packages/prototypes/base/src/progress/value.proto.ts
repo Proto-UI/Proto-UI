@@ -55,10 +55,24 @@ export const asProgressValue: AsHook<ProgressValueHookResult> =
   });
 
 const progressValue = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-progress-value',
   setup() {
     const part = asProgressValue();
-    return (r) => r.el('div', {}, [r.get(part.valueText)]);
+    return (r) => r.get(part.valueText);
   },
 });
 

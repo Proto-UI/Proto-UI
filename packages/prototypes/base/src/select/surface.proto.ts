@@ -11,6 +11,7 @@ export const asSelectSurface: AsHook<void> = defineAsHook({
 });
 
 const selectSurface = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-select-surface',
   setup() {
     asSelectSurface();

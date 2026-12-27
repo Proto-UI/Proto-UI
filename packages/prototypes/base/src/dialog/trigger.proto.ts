@@ -10,10 +10,24 @@ export const asDialogTrigger: AsHook<DialogCommand> = defineAsHook<DialogCommand
 });
 
 const dialogTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-dialog-trigger',
   setup() {
     asDialogTrigger();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

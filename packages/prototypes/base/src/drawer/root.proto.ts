@@ -193,6 +193,7 @@ export const asDrawerRoot = defineAsHook<
 });
 
 const drawerRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-drawer-root',
   setup(def) {
     setupDrawerRoot(def);

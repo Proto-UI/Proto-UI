@@ -19,6 +19,20 @@ export const asDropdownSeparator: AsHook<void> = defineAsHook({
 });
 
 const dropdownSeparator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-dropdown-separator',
   setup() {
     asDropdownSeparator();

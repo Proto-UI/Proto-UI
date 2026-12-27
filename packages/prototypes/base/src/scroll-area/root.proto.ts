@@ -17,10 +17,11 @@ export const asScrollAreaRoot: AsHook<ScrollAreaRootHookResult> =
   });
 
 export const scrollAreaRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-scroll-area-root',
   setup() {
     asScrollAreaRoot();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

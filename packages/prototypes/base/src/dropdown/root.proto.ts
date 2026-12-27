@@ -227,6 +227,7 @@ export const asDropdownRoot = defineAsHook<
 });
 
 const dropdownRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-dropdown-root',
   setup: setupDropdownRoot,
 });

@@ -67,10 +67,11 @@ export const asFieldValidity: AsHook<FieldValidityHookResult> =
     },
   });
 const fieldValidity = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-field-validity',
   setup() {
     asFieldValidity();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 export default fieldValidity;

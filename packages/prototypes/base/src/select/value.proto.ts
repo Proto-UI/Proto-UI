@@ -43,12 +43,26 @@ export const asSelectValue: AsHook<SelectValueHookResult> = defineAsHook<SelectV
 });
 
 const selectValue = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-select-value',
   setup(def) {
     const { displayValue } = asSelectValue();
     const present = def.derive('present', (read) => read.get(displayValue) !== '');
     def.view.presence({ present, mode: 'immediate' });
-    return (r) => r.el('div', {}, [r.get(displayValue)]);
+    return (r) => r.get(displayValue);
   },
 });
 

@@ -37,10 +37,24 @@ export const asProgressTrack: AsHook<ProgressPartHookResult> = defineAsHook<Prog
 );
 
 const progressTrack = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-progress-track',
   setup() {
     asProgressTrack();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

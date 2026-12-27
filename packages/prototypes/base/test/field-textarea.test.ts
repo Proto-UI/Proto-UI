@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { afterEach, expect, it } from 'vitest';
 import { createControlLabelRef, definePrototype } from '@proto.ui/core';
 import {
@@ -308,13 +309,15 @@ it('ordinary Textarea keeps explicit independent labels and ignores a surroundin
   const e = c.querySelector('textarea')!;
   expect(e.disabled).toBe(false);
   expect(e.hasAttribute('aria-invalid')).toBe(false);
-  expect(e.getAttribute('aria-labelledby')).toBe(l.id);
+  expect(e.getAttribute('aria-labelledby')).toBe(rootSurface(l).id);
   expect(e.getAttribute('aria-describedby')).toBe('external-description');
   for (const type of ['pointerdown', 'pointerup'])
-    l.dispatchEvent(
+    rootSurface(l).dispatchEvent(
       new PointerEvent(type, { bubbles: true, composed: true, pointerId: 1, button: 0 })
     );
-  l.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, button: 0, detail: 1 }));
+  rootSurface(l).dispatchEvent(
+    new MouseEvent('click', { bubbles: true, composed: true, button: 0, detail: 1 })
+  );
   await flush();
   expect(document.activeElement).toBe(e);
 });

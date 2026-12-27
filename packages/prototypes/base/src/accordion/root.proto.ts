@@ -142,10 +142,11 @@ export const asAccordionRoot: AsHook<AccordionRootHookResult> =
   });
 
 const accordionRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-accordion-root',
   setup() {
     asAccordionRoot();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

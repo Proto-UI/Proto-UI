@@ -96,6 +96,20 @@ export const asNumberFieldLabel = defineAsHook<NumberFieldPartProps, NumberField
   setup,
 });
 export default definePrototype<NumberFieldPartProps, NumberFieldLabelExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-number-field-label',
   setup,
 });

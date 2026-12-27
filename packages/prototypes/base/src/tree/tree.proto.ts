@@ -273,7 +273,24 @@ export const asTreeRoot = defineAsHook<TreeRootProps, TreeRootExposes, TreeRootA
   name: 'as-tree-root',
   setup: setupRoot,
 });
-export const treeRoot = definePrototype({ name: 'base-tree-root', setup: setupRoot });
+export const treeRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-tree-root',
+  setup: setupRoot,
+});
 function setupItem(def: DefHandle<TreeItemProps, TreeItemExposes>) {
   def.props.define({
     nodeKey: { type: 'string' },
@@ -451,7 +468,24 @@ export const asTreeItem = defineAsHook<TreeItemProps, TreeItemExposes, TreeItemC
   name: 'as-tree-item',
   setup: setupItem,
 });
-export const treeItem = definePrototype({ name: 'base-tree-item', setup: setupItem });
+export const treeItem = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-tree-item',
+  setup: setupItem,
+});
 function setupGroup(def: DefHandle<TreeGroupProps, TreeGroupExposes>) {
   def.anatomy.claim(TREE_FAMILY, { role: 'group' });
   def.props.define({ nodeKey: { type: 'string' } });
@@ -493,7 +527,24 @@ export const asTreeGroup = defineAsHook<TreeGroupProps, TreeGroupExposes, TreeGr
   name: 'as-tree-group',
   setup: setupGroup,
 });
-export const treeGroup = definePrototype({ name: 'base-tree-group', setup: setupGroup });
+export const treeGroup = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-tree-group',
+  setup: setupGroup,
+});
 function setupToggle(def: DefHandle<TreeToggleProps, TreeToggleExposes>) {
   const button = asButton();
   const focus = asFocusable();
@@ -538,4 +589,21 @@ export const asTreeToggle = defineAsHook<
   TreeToggleExposes,
   TreeToggleAsHookContract
 >({ name: 'as-tree-toggle', setup: setupToggle });
-export const treeToggle = definePrototype({ name: 'base-tree-toggle', setup: setupToggle });
+export const treeToggle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-tree-toggle',
+  setup: setupToggle,
+});

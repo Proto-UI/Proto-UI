@@ -46,10 +46,11 @@ export const asCheckboxIndicator: AsHook<CheckboxIndicatorHookResult> =
   });
 
 const checkboxIndicator = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-checkbox-indicator',
   setup() {
     asCheckboxIndicator();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

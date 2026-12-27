@@ -373,6 +373,20 @@ export const asContextMenuContent = defineAsHook<
 });
 
 const contextMenuContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-context-menu-content',
   setup(def) {
     setupContextMenuContent(def);

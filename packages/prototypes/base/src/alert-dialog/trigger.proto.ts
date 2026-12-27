@@ -9,10 +9,24 @@ export const asAlertDialogTrigger: AsHook<AlertDialogCommand> = defineAsHook<Ale
 });
 
 const alertDialogTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-alert-dialog-trigger',
   setup() {
     asAlertDialogTrigger();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

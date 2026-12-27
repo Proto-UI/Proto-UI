@@ -43,10 +43,24 @@ export const asPopoverClose: AsHook<OverlayCommand> = defineAsHook<OverlayComman
 });
 
 const popoverClose = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-popover-close',
   setup() {
     asPopoverClose();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

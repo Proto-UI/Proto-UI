@@ -770,6 +770,20 @@ export const asSliderValuesRoot = defineAsHook<
   SliderValuesRootAsHookContract
 >({ name: 'as-slider-values-root', setup });
 export default definePrototype<SliderValuesRootProps, SliderValuesRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-slider-values-root',
   setup,
 });

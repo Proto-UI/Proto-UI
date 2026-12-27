@@ -762,4 +762,21 @@ export const asToastRoot = defineAsHook<ToastRootProps, ToastRootExposes, ToastR
   name: 'as-toast-root',
   setup,
 });
-export default definePrototype({ name: 'base-toast-root', setup });
+export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
+  name: 'base-toast-root',
+  setup,
+});
