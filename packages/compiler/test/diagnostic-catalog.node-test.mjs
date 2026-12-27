@@ -411,7 +411,7 @@ test('producer emits catalog-owned rejectSource, completeness and trigger-branch
     const { program, fileName } = analyzeSource(
       t,
       componentSource(
-        "const impostor = { el: (tag: string) => 'not a node' as any }; return r => impostor.el('div');"
+        "const impostor = { el: (tag: string) => 'not a node' }; return impostor as never;"
       ),
       'impostor.proto.ts'
     );

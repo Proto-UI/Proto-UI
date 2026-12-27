@@ -228,7 +228,7 @@ test('a directional axis drags the thumb and leaves the press alone', async (t) 
       });
 });
 
-test('an axis whose options the printer cannot combine is rejected', () => {
+test('unsupported axis policies are rejected while template activation stays independent', () => {
   for (const [axis, reason] of [
     [
       `mode: 'horizontal', family, inputRole: 'thumb'`,
@@ -242,13 +242,13 @@ test('an axis whose options the printer cannot combine is rejected', () => {
   ])
     for (const target of Object.keys(emitters))
       assert.throws(() => emitters[target](dragSwitch(axis)), reason);
-  // Only the IR can put an activation on a view element.
+  // A template child activation is not a second Root Surface activation owner.
   const clicked = dragSwitch(DIRECTIONAL);
   const track = clicked.components.find((body) => body.connections?.length);
   track.view.activate = track.connections[0].fn;
-  for (const target of Object.keys(emitters))
-    assert.throws(
-      () => emitters[target](clicked),
-      /a directional axis with its own element activation/
-    );
+  for (const [target, emit] of Object.entries(emitters)) {
+    const module = emit(clicked);
+    assert.ok(module, `${target} lowers the independent template activation`);
+    typecheckNativeModule(module, target);
+  }
 });

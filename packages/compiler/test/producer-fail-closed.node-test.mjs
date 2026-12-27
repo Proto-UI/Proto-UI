@@ -139,8 +139,8 @@ for (const [name, body, diagnostic] of [
   ],
   [
     'same-named methods do not manufacture a renderer capability',
-    `const impostor = { el: (tag: string) => 'not a node' as any };
-     return r => impostor.el('div');`,
+    `const impostor = { el: (tag: string) => 'not a node' };
+     return impostor as never;`,
     'producer/view',
   ],
 ]) {
