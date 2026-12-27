@@ -691,8 +691,14 @@ function createRenderer(canvas: HTMLCanvasElement) {
       from.texture,
       0
     );
-    const x = Math.min(from.width - 1, Math.floor((bounds[0] + bounds[2] / 2) * from.width));
-    const y = Math.min(from.height - 1, Math.floor((bounds[1] + bounds[3] / 2) * from.height));
+    const x = Math.max(
+      0,
+      Math.min(from.width - 1, Math.floor((bounds[0] + bounds[2] / 2) * from.width))
+    );
+    const y = Math.max(
+      0,
+      Math.min(from.height - 1, Math.floor((bounds[1] + bounds[3] / 2) * from.height))
+    );
     gl!.readPixels(x, y, 1, 1, gl!.RGBA, fine ? gl!.FLOAT : gl!.UNSIGNED_BYTE, centre);
     const scale = fine ? 255 : 1;
     return [centre[0]! * scale, centre[1]! * scale, centre[2]! * scale];

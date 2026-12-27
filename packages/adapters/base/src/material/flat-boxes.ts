@@ -408,36 +408,47 @@ export function createFlatBoxes(
     return found;
   }
 
-  // 同层玻璃被手指拉伸时，边缘可以暂时相交。两者仍各自采样原来的背景，
-  // 不把相邻控件画进另一块玻璃。以布局盒判定静置时是否分离，保留真实遮挡检查。
-  function pulledBeside(peer: Element): boolean {
-    if (
-      overGlass === true ||
-      peer.parentElement !== host.parentElement ||
-      !(peer instanceof win.HTMLElement) ||
-      (!RootMotion.isPulled(host) && !RootMotion.isPulled(peer)) ||
-      !readPaintedGlass(host) ||
-      !readPaintedGlass(peer) ||
-      !host.offsetParent ||
-      host.offsetParent !== peer.offsetParent ||
-      style(host).zIndex !== style(peer).zIndex ||
-      unclear([host, peer])
-    )
-      return false;
-    for (const part of [host, peer]) {
-      const css = style(part);
-      if (
-        set(css.transform) ||
-        (!RootMotion.isPulled(part) && (set(css.scale) || set(css.translate)))
-      )
-        return false;
-    }
-    return (
-      host.offsetLeft + host.offsetWidth <= peer.offsetLeft ||
-      peer.offsetLeft + peer.offsetWidth <= host.offsetLeft ||
-      host.offsetTop + host.offsetHeight <= peer.offsetTop ||
-      peer.offsetTop + peer.offsetHeight <= host.offsetTop
-    );
+  // 只撤销触点造成的位移和拉伸，保留布局变化。图标等子元素也按所属控件的原点还原，
+  // 逐个判断，避免跳过本来就溢出控件、遮住另一块玻璃的内容。
+  function atRest(part: Element, raw: Area, owner: Element): Area | null {
+    const css = style(owner);
+    if (set(css.transform)) return null;
+    const own = scaleOf(css);
+    const outer = owner.parentElement ? scale(owner.parentElement) : ([1, 1] as const);
+    if (!own || !outer) return null;
+    const shifts = set(css.translate) ? css.translate.split(/\s+/) : [];
+    if (shifts.length > 2 || shifts.some((value) => !value.endsWith('px'))) return null;
+    const [dx = 0, dy = 0] = shifts.map(parseFloat);
+    const [ox, oy] = css.transformOrigin.split(/\s+/).map(parseFloat);
+    if (ox === undefined || oy === undefined || ![dx, dy, ox, oy].every(Number.isFinite))
+      return null;
+    const box = owner === part ? raw : owner.getBoundingClientRect();
+    const x = (value: number) =>
+      box.left + (value - box.left) / own[0] - (dx + ox * (1 - own[0])) * outer[0];
+    const y = (value: number) =>
+      box.top + (value - box.top) / own[1] - (dy + oy * (1 - own[1])) * outer[1];
+    return { left: x(raw.left), top: y(raw.top), right: x(raw.right), bottom: y(raw.bottom) };
+  }
+  let hostRest: Area | null | undefined;
+  function pulledBeside(
+    peer: Element,
+    raw: DOMRect,
+    cuts: readonly Shape[],
+    target: Area
+  ): boolean {
+    if (overGlass === true) return false;
+    let owner: Element | null = peer;
+    while (owner && owner !== root && !RootMotion.isPulled(owner)) owner = owner.parentElement;
+    if (owner === root || owner?.contains(host)) owner = null;
+    if (!owner && !RootMotion.isPulled(host)) return false;
+    if (hostRest === undefined)
+      hostRest = RootMotion.isPulled(host) ? atRest(host, target, host) : target;
+    const peerRest = owner ? atRest(peer, raw, owner) : raw;
+    if (!hostRest || !peerRest) return false;
+    const visible = clipped(peerRest, cuts);
+    if (!visible) return true;
+    // 只容忍还原时的亚像素舍入误差。
+    return !overlaps(hostRest, grown(visible, -1 / 64));
   }
 
   const allowAncestorGlass =
@@ -523,7 +534,7 @@ export function createFlatBoxes(
       }
       // What is painted over the glass, such as a label on it, is not behind it.
       if (isOver(element)) return true;
-      if (under && pulledBeside(element)) return !hasTextIn(element, target, cuts);
+      if (under && pulledBeside(element, raw, cuts, target)) return true;
       const paint = paintOf(element, raw, false);
       if (
         !paint ||
