@@ -1163,6 +1163,10 @@ function createElementClass<TProto extends Prototype<any, any>>(
         };
         releaseCurrentView = this._pendingViewCleanup = disposeView;
         try {
+          // Native view teardown may detach its carrier without retiring the
+          // instance. Remount the declared carrier before reacquiring modules.
+          if (this._explicitSurface && this._explicitSurface.parentNode !== thisRoot)
+            thisRoot.appendChild(this._explicitSurface);
           if (splitResources && this._textControlTarget)
             splitResources.surface.replaceRenderedChildren([this._textControlTarget]);
           const splitEffects = (resources.splitEffects = splitResources
