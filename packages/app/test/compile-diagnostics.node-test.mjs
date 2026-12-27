@@ -49,8 +49,8 @@ test('one source keeps sibling exports, failed selections and target outputs sep
   ] }`,
     {
       'src/parts.proto.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-      export const First = definePrototype({ name: 'first-part', setup: () => v => v.el('span', {}, ['alpha text']) });
-      export const Second = definePrototype({ name: 'second-part', setup: () => v => v.el('span', {}, ['beta text']) });`,
+      export const First = definePrototype({ name: 'first-part', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup: () => v => v.el('span', {}, ['alpha text']) });
+      export const Second = definePrototype({ name: 'second-part', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup: () => v => v.el('span', {}, ['beta text']) });`,
     }
   );
   const project = await loadProject(root);
@@ -83,7 +83,7 @@ test('compile locates a target diagnostic in a uniquely named helper outside the
     {
       'src/entry.proto.ts': `import { definePrototype } from '@proto.ui/core/authoring';
 import { activate } from '../../shared/helper';
-export default definePrototype({ name: 'panel', setup(def) {
+export default definePrototype({ name: 'panel', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
   const act = def.action('constructor', activate);
   def.expose.action('constructor', act);
   return view => view.el('div');
@@ -116,7 +116,7 @@ test('compile does not attribute an ambiguous external target span to an in-root
       'src/entry.proto.ts': `import { definePrototype } from '@proto.ui/core/authoring';
 import { activate as localActivate } from '../helper';
 import { activate as outsideActivate } from '../../shared/helper';
-export default definePrototype({ name: 'panel', setup(def) {
+export default definePrototype({ name: 'panel', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
   const local = def.action('local', localActivate);
   def.expose.action('local', local);
   const act = def.action('constructor', outsideActivate);
@@ -161,7 +161,7 @@ test('F-03/F-04: categoryToFailureKind maps every category to one consistent fai
 test('F-04: compileUnit host-name backend-missing carries severity, capabilityKey, criterion and trackingRef', async (t) => {
   const { root } = createProject(t, `{ target: 'web-components' }`, {
     'src/entry.proto.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'panel', setup(def) {
+export default definePrototype({ name: 'panel', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
   const act = def.action('constructor', () => undefined);
   def.expose.action('constructor', act);
   return view => view.el('div');
@@ -187,7 +187,7 @@ export default definePrototype({ name: 'panel', setup(def) {
 test('F-04: fromFrontend preserves severity, ruleId, criterion, trackingRef, capabilityKey and location.length', async (t) => {
   const invalidProject = createProject(t, `{ target: 'react' }`, {
     'src/entry.proto.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'bad-bool', setup(def) {
+export default definePrototype({ name: 'bad-bool', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
   const count = def.state.define<number>('count', { initialize: () => 0 });
   const label = def.derive('label', read => read.get(count) ? 'on' : 'off');
   return view => view.el('span', {}, [view.get(label)]);
@@ -212,7 +212,7 @@ export default definePrototype({ name: 'bad-bool', setup(def) {
   const missingProject = createProject(t, `{ target: 'react' }`, {
     'src/entry.proto.ts': `import { definePrototype } from '@proto.ui/core/authoring';
 type Domain = 1 | 2;
-export default definePrototype({ name: 'missing-cap', setup(def) {
+export default definePrototype({ name: 'missing-cap', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
   const value = def.state.define<Domain>('value', { initialize: () => 1 });
   def.expose.state('value', value);
   return view => view.el('span', {}, ['visible']);
