@@ -44,7 +44,10 @@ export function portalDestinationContract(name: string, mount: Mount) {
     const owner = definePrototype({
       rootSurface: {
         resolution: { kind: 'host' },
-        layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
       },
       name: `portal-destination-owner-${id}-${++serial}`,
       setup() {
@@ -55,7 +58,10 @@ export function portalDestinationContract(name: string, mount: Mount) {
     const content = definePrototype({
       rootSurface: {
         resolution: { kind: 'host' },
-        layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
       },
       name: `portal-destination-content-${id}-${serial}`,
       setup(def) {
