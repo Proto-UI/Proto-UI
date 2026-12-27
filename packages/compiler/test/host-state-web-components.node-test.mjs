@@ -55,7 +55,7 @@ function controlledSelection() {
           flutter: 'box',
         },
       },
-      source,
+      source: fixtureSource,
     },
     version: 6,
     id: 'selection-control',
@@ -155,7 +155,7 @@ function orderedSignalLedger() {
           flutter: 'box',
         },
       },
-      source,
+      source: fixtureSource,
     },
     version: 6,
     id: 'settled-ledger',
@@ -168,6 +168,9 @@ function orderedSignalLedger() {
     consumes: [],
     provides: [],
     capabilities: [],
+    // The settled action belongs to the Root Surface; the native child keeps its
+    // own disabled/style projection rather than standing in for that surface.
+    connections: [{ event: 'press.commit', fn: 'guarded', source: fixtureSource }],
     tasks: [],
     created: [],
     props: [
@@ -301,7 +304,6 @@ function orderedSignalLedger() {
       source: fixtureSource,
       style: 'currentTone',
       disabled: 'isLocked',
-      activate: 'guarded',
       children: [{ kind: 'text', value: 'currentValue', source: fixtureSource }],
     },
   };

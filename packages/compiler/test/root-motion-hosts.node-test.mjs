@@ -96,9 +96,9 @@ async function trace({ target, name }) {
   const frame = () => new Promise(requestAnimationFrame);
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   await wait(60);
-  const root = [...document.querySelectorAll('div')]
-    .filter((node) => node.textContent === 'content')
-    .at(-1);
+  const root = host.querySelector(':scope > [data-pui-root-layout]');
+  if (!root || root.textContent !== 'content')
+    throw new Error('Expected the mounted Panel Root Surface with its content.');
   if (name === 'hover') {
     root.style.cssText = 'width: 80px; height: 50px';
     const box = root.getBoundingClientRect();

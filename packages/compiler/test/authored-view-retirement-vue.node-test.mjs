@@ -51,11 +51,15 @@ test('Vue generated buttons stop activating when their owner ends during leave',
   const cwd = mkdtempSync(path.join(tmpdir(), 'proto-vue-retired-view-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const source = readFileSync(toggle, 'utf8');
-  const withDisabled = source.replace(
-    "{ style: tw('authoring-toggle') }",
-    "{ style: tw('authoring-toggle'), disabled: renderer.get(props.disabled) }"
-  );
+  const withDisabled = source
+    .replace('{ definePrototype, tw }', '{ asAccessible, definePrototype, tw }')
+    .replace(
+      "    const localActive = def.state.define<boolean>('localActive', {",
+      "    asAccessible().state('disabled', props.disabled);\n" +
+        "    const localActive = def.state.define<boolean>('localActive', {"
+    );
   assert.notEqual(withDisabled, source);
+  assert.ok(withDisabled.includes("asAccessible().state('disabled', props.disabled);"));
   writeFileSync(path.join(cwd, 'toggle.proto.ts'), withDisabled);
   writeFileSync(
     path.join(cwd, 'tsconfig.json'),

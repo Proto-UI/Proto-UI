@@ -578,8 +578,13 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively', async (t) =
         const vm = new HostileStaticOwner();
         try {
           const vnode = vm.$options.render.call(vm, vm.$createElement);
-          assert.ok(Array.isArray(vnode.children));
-          return vnode.children.map((child) => child.key);
+          assert.equal(vnode.tag, 'div');
+          assert.equal(vnode.data.attrs['data-pui-root-layout'], 'block');
+          assert.equal(vnode.children.length, 1);
+          const template = vnode.children[0];
+          assert.equal(template.tag, 'div');
+          assert.ok(Array.isArray(template.children));
+          return template.children.map((child) => child.key);
         } finally {
           vm.$destroy();
         }

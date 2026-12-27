@@ -39,10 +39,15 @@ test('ordinary React consumer observes committed selection, real click, props an
   selection.view.children.push({ kind: 'slot', source: selection.view.source });
   const connected = structuredClone(selection);
   connected.name = 'ConnectedSelection';
+  connected.rootSurface.resolution = { kind: 'declared', tag: 'button' };
   connected.connections = [
     { event: 'press.commit', fn: connected.view.activate, source: connected.view.source },
   ];
-  delete connected.view.activate;
+  connected.view = {
+    kind: 'fragment',
+    source: connected.view.source,
+    children: connected.view.children,
+  };
   for (const program of [readonlyBadge(), selection, connected, authoredInput.component, counter]) {
     await writeFile(path.join(directory, `${program.name}.tsx`), emitReact(program));
   }
@@ -145,7 +150,12 @@ test('ordinary React consumer observes committed selection, real click, props an
   await page.evaluate(() => window.selectionTrace.publish('C', true));
   assert.equal(await primary.innerText(), 'Old: C');
   assert.equal(await primary.isDisabled(), true);
-  assert.equal(await primary.evaluate((node) => getComputedStyle(node).borderTopWidth), '7px');
+  assert.equal(
+    await page
+      .locator('#primary > [data-pui-root-layout]')
+      .evaluate((node) => getComputedStyle(node).borderTopWidth),
+    '7px'
+  );
   await secondary.click();
   assert.equal(await secondary.innerText(), 'Local: U2');
   const before = await snapshot();
@@ -177,7 +187,11 @@ test('ordinary React consumer observes committed selection, real click, props an
     const slot = primary.getByText('Choose', { exact: true });
     await slot.click();
     assert.equal(await page.evaluate(() => window.selectionTrace.retiredStatus()), 'disposed');
-    assert.deepEqual(await snapshot(), { ...beforeReplacement, primary: ['C', 0] });
+    assert.deepEqual(
+      await snapshot(),
+      { ...beforeReplacement, primary: ['C', 0] },
+      `retired ${connection ? 'Root press connection' : 'template activation'} cannot commit`
+    );
     assert.deepEqual(pageErrors, []);
     assert.match(await primary.innerText(), /^New: C/);
     await slot.click();

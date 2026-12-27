@@ -145,9 +145,14 @@ function renderChildren(Component, authoredKeys) {
   const vm = new Component({ propsData });
   try {
     const vnode = vm.$options.render.call(vm, vm.$createElement);
-    assert.ok(Array.isArray(vnode.children));
-    assert.equal(vnode.children.length, authoredKeys.length);
-    return vnode.children;
+    assert.equal(vnode.tag, 'div');
+    assert.equal(vnode.data.attrs['data-pui-root-layout'], 'block');
+    assert.equal(vnode.children.length, 1);
+    const template = vnode.children[0];
+    assert.equal(template.tag, 'div');
+    assert.ok(Array.isArray(template.children));
+    assert.equal(template.children.length, authoredKeys.length);
+    return template.children;
   } finally {
     vm.$destroy();
   }
