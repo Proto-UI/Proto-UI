@@ -288,3 +288,37 @@ it.each([true, split])(
     }
   }
 );
+
+it('retains the original caller Text as the first payload through explicit view updates', async () => {
+  const proto = definePrototype({
+    name: 'first-text-payload',
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
+    setup(def) {
+      const p = def.props.define({ label: { type: 'string', default: 'initial' } });
+      const a11y = asAccessible();
+      a11y.name(p.label);
+      return (r) => r.el('span', {}, [r.slot()]);
+    },
+  });
+  const Element = AdaptToWebComponent(proto, { registerAs: `first-text-${++seq}` });
+  const host = new Element(),
+    payload = document.createTextNode('Original caller');
+  host.append(payload);
+  document.body.append(host);
+  try {
+    await flush();
+    for (const label of ['next', 'final']) {
+      setElementProps(host, { label });
+      await flush();
+      expect(host.querySelector('span')!.firstChild).toBe(payload);
+      expect(payload.data).toBe('Original caller');
+      expect(host.getAttribute('aria-label')).toBe(label);
+    }
+  } finally {
+    host.remove();
+    await flush();
+  }
+});

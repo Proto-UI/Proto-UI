@@ -16,7 +16,6 @@ export class SlotProjector {
   projected: Node[] = [];
 
   // Light-DOM slot anchors (empty text nodes).
-  slotStart: Text | null = null;
   slotEnd: Text | null = null;
 
   private mo: MutationObserver | null = null;
@@ -33,7 +32,6 @@ export class SlotProjector {
   disconnect() {
     this.mo?.disconnect();
     this.mo = null;
-    this.slotStart = null;
     this.slotEnd = null;
   }
 
@@ -71,14 +69,12 @@ export class SlotProjector {
   /** Updates anchors/owned/projected tracking and starts observation after commit. */
   afterCommit(args: {
     owned: WeakSet<Node>;
-    slotStart?: Text;
     slotEnd?: Text;
     projected: Node[];
     enableMO: boolean;
   }) {
     this.owned = args.owned;
     if (this.carrier) this.owned.add(this.carrier);
-    this.slotStart = args.slotStart ?? null;
     this.slotEnd = args.slotEnd ?? null;
     this.projected = args.projected.map(
       (node) => getWebComponentPortalProjectionForOrigin(node) ?? node

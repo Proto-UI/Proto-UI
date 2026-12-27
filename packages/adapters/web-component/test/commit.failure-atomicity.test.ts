@@ -64,8 +64,8 @@ describe('commit failure atomicity before caller slot movement', () => {
       slotPool: [caller],
     });
     expect(result.hasSlot).toBe(true);
-    expect(host.querySelector('section')?.childNodes[1]).toBe(caller);
-    expect(caller.previousSibling).toBe(result.slotStart);
+    expect(host.querySelector('section')?.firstChild).toBe(caller);
+    expect(caller.previousSibling).toBeNull();
     expect(caller.nextSibling).toBe(result.slotEnd);
   });
 });

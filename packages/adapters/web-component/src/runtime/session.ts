@@ -911,7 +911,6 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
 
       projector.afterCommit({
         owned: decorations.owned,
-        slotStart: result.slotStart,
         slotEnd: result.slotEnd,
         projected: slotPool,
         enableMO: result.hasSlot,

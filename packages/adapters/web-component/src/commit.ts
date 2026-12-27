@@ -34,7 +34,6 @@ type CommitConfig = Required<Omit<CommitOptions, 'recordStagedNode' | 'authoredC
 
 export type CommitResult = {
   hasSlot: boolean;
-  slotStart?: Text; // light mode only
   slotEnd?: Text; // light mode only
 };
 
@@ -85,7 +84,6 @@ function appendCommittedChild(
   opt: CommitConfig,
   ctx: {
     slotUsed: boolean;
-    slotStart?: Text;
     slotEnd?: Text;
     decorations: OwnedDecorationBinding[];
   }
@@ -160,16 +158,13 @@ function appendCommittedChild(
       return;
     }
 
-    // Light mode uses empty text anchors instead of a native <slot> element.
-    const start = doc.createTextNode('');
+    // A trailing light-DOM anchor is sufficient: the projector tracks caller
+    // identity directly and must not prefix payloads with an observable text node.
     const end = doc.createTextNode('');
-    opt.owned?.add(start);
     opt.owned?.add(end);
 
-    ctx.slotStart = start;
     ctx.slotEnd = end;
 
-    parent.appendChild(start);
     parent.appendChild(end);
     return;
   }
@@ -226,7 +221,6 @@ function appendSvgChild(
   opt: CommitConfig,
   ctx: {
     slotUsed: boolean;
-    slotStart?: Text;
     slotEnd?: Text;
     decorations: OwnedDecorationBinding[];
   }
@@ -278,7 +272,6 @@ export function commitChildren(
 
   const ctx: {
     slotUsed: boolean;
-    slotStart?: Text;
     slotEnd?: Text;
     decorations: OwnedDecorationBinding[];
   } = {
@@ -327,7 +320,6 @@ export function commitChildren(
 
   return {
     hasSlot: ctx.slotUsed,
-    slotStart: ctx.slotStart,
     slotEnd: ctx.slotEnd,
   };
 }
