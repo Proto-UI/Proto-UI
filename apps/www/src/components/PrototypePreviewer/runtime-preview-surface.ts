@@ -1,4 +1,5 @@
 import { planMaterialStages } from './demo-material-stages';
+import type { PreviewHostMode } from './host-mode';
 import {
   createPassiveShellComposition,
   type PassiveShellAppearance,
@@ -142,7 +143,8 @@ export function createRuntimePreviewSurface(
   child: DemoSpec,
   family: ProjectionFamilyId,
   theme: ProjectionThemeSurfaceStyle = {},
-  runtime: RuntimeId = 'wc'
+  runtime: RuntimeId = 'wc',
+  hostMode?: PreviewHostMode
 ) {
   assertCanvasFamily(family);
   assertAvailableRef(child.root);
@@ -306,6 +308,7 @@ export function createRuntimePreviewSurface(
       try {
         active = createPassiveShellComposition({
           runtime,
+          ...(hostMode !== undefined ? { hostMode } : {}),
           // The shell is a separate renderer. Its tree cannot see borrowed stages.
           // Re-read this composition's current declaration for each shell generation.
           automaticMaterialScene: () => planMaterialStages(demo.root).length === 0,

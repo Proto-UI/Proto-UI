@@ -1,3 +1,4 @@
+import { resolveHostMode } from './PrototypePreviewer/host-mode';
 import {
   siteTextRecipe,
   siteTextSurfaceStyle,
@@ -429,10 +430,12 @@ export function siteTypographyParticipant(
       try {
         theme = resolveProjectionThemeSurfaceStyle(family, root);
         if (selected.length) {
-          const compiled = await isCompiledLeaf(runtime, prototypeId);
+          const hostMode = resolveHostMode(undefined, root);
+          const compiled =
+            hostMode === 'compiler' ? true : await isCompiledLeaf(runtime, prototypeId);
           if (!alive) throw new Error('[SiteTypography] Scope was disposed during preparation.');
           const ready = prepareDemoRuntime(runtime, compiled);
-          if (compiled) await ready;
+          if (compiled || hostMode === 'compiler') await ready;
           else
             await Promise.all([
               ready,
@@ -523,7 +526,13 @@ export function siteTypographyParticipant(
             });
           },
         };
-        renderer = await renderDemo({ runtime, host, demo, isCurrent: () => alive && !disposed });
+        renderer = await renderDemo({
+          runtime,
+          hostMode: resolveHostMode(undefined, root),
+          host,
+          demo,
+          isCurrent: () => alive && !disposed,
+        });
         if (!batch || views.length !== selected.length)
           throw new Error('[SiteTypography] Renderer did not prepare the whole batch.');
         applyTheme();

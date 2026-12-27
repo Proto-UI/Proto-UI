@@ -1,3 +1,4 @@
+import { resolveHostMode, type PreviewHostMode } from './host-mode';
 import {
   applyProjectionThemeSurfaceStyle,
   watchProjectionThemeSurfaceStyle,
@@ -16,6 +17,7 @@ const names = { wc: 'Web Components', react: 'React', vue: 'Vue', vue2: 'Vue 2' 
  * depend on, lock, or remount the framework that the reader is switching to. */
 export function createRuntimeLoadingMask(options: {
   root: HTMLElement;
+  hostMode?: PreviewHostMode;
   content: HTMLElement;
   status?: HTMLElement | null;
   family(): SiteLibraryFamily;
@@ -120,7 +122,8 @@ export function createRuntimeLoadingMask(options: {
       const sources = ids.filter(
         (prototypeId) => !usesCompiledWc({ kind: 'proto', prototypeId }, { material: true })
       );
-      if (sources.length) await loadPrototypes(sources);
+      const hostMode = resolveHostMode(options.hostMode, root);
+      if (hostMode === 'adapter' && sources.length) await loadPrototypes(sources);
       if (!alive || currentRevision !== revision) return;
       mount.hidden = true;
       activeFamily = null;
@@ -247,6 +250,7 @@ export function createRuntimeLoadingMask(options: {
       };
       rendered = await renderDemo({
         runtime: 'wc',
+        hostMode,
         host: mount,
         demo,
         isCurrent: () => alive && currentRevision === revision,

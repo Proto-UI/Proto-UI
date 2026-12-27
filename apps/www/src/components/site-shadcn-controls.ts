@@ -9,68 +9,70 @@ import {
   type SiteLibraryFamily,
 } from './site-library-family';
 import { mapSiteButtonProps } from './site-button-props';
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
 import { BrutalistButton } from '../generated/compiled/wc/brutalist-button';
 import { DuostrapButton } from '../generated/compiled/wc/duostrap-button';
 import { LiquidGlassButton } from '../generated/compiled/wc/liquid-glass-button';
-import {
-  selectContent as bootstrapSelectContent,
-  selectGroup as bootstrapSelectGroup,
-  selectSurface as bootstrapSelectSurface,
-  selectViewport as bootstrapSelectViewport,
-  selectItemText as bootstrapSelectItemText,
-  selectItem as bootstrapSelectItem,
-  selectRoot as bootstrapSelectRoot,
-  selectTrigger as bootstrapSelectTrigger,
-  selectValue as bootstrapSelectValue,
-} from '@proto.ui/prototypes-duostrap/select';
-import {
-  selectContent as brutalistSelectContent,
-  selectItem as brutalistSelectItem,
-  selectRoot as brutalistSelectRoot,
-  selectTrigger as brutalistSelectTrigger,
-  selectValue as brutalistSelectValue,
-} from '@proto.ui/prototypes-brutalist/select';
-import {
-  selectContent as shadcnSelectContent,
-  selectGroup as shadcnSelectGroup,
-  selectSurface as shadcnSelectSurface,
-  selectViewport as shadcnSelectViewport,
-  selectItemText as shadcnSelectItemText,
-  selectItem as shadcnSelectItem,
-  selectRoot as shadcnSelectRoot,
-  selectTrigger as shadcnSelectTrigger,
-  selectValue as shadcnSelectValue,
-} from '@proto.ui/prototypes-shadcn/select';
 
-// Select's structural parts require the same anatomy and visual context as
-// their Root and Content. Register each complete family in one adapter domain.
-const siteSelectProjections = [
-  ['wc-duostrap-select-root', bootstrapSelectRoot],
-  ['wc-duostrap-select-trigger', bootstrapSelectTrigger],
-  ['wc-duostrap-select-value', bootstrapSelectValue],
-  ['wc-duostrap-select-content', bootstrapSelectContent],
-  ['wc-duostrap-select-item', bootstrapSelectItem],
-  ['wc-duostrap-select-surface', bootstrapSelectSurface],
-  ['wc-duostrap-select-viewport', bootstrapSelectViewport],
-  ['wc-duostrap-select-group', bootstrapSelectGroup],
-  ['wc-duostrap-select-item-text', bootstrapSelectItemText],
-  ['wc-brutalist-select-root', brutalistSelectRoot],
-  ['wc-brutalist-select-trigger', brutalistSelectTrigger],
-  ['wc-brutalist-select-value', brutalistSelectValue],
-  ['wc-brutalist-select-content', brutalistSelectContent],
-  ['wc-brutalist-select-item', brutalistSelectItem],
-  ['wc-shadcn-select-root', shadcnSelectRoot],
-  ['wc-shadcn-select-trigger', shadcnSelectTrigger],
-  ['wc-shadcn-select-value', shadcnSelectValue],
-  ['wc-shadcn-select-content', shadcnSelectContent],
-  ['wc-shadcn-select-item', shadcnSelectItem],
-  ['wc-shadcn-select-surface', shadcnSelectSurface],
-  ['wc-shadcn-select-viewport', shadcnSelectViewport],
-  ['wc-shadcn-select-group', shadcnSelectGroup],
-  ['wc-shadcn-select-item-text', shadcnSelectItemText],
-] as const;
+type AdapterModule = typeof import('@proto.ui/adapter-web-component');
+type SelectPrototype = Parameters<AdapterModule['AdaptToWebComponent']>[0];
+
+type SiteSelectBridge = {
+  AdaptToWebComponent: AdapterModule['AdaptToWebComponent'];
+  projections: ReadonlyArray<readonly [string, SelectPrototype]>;
+};
+
+let selectBridgePromise: Promise<SiteSelectBridge> | undefined;
+
+// Select's structural parts share cross-portal Base_selectDomain, which compiled
+// Select hosts do not yet supply. Load the Adapter Select bridge on demand only;
+// never statically import it into site or Previewer default closures.
+function loadSiteSelectBridge(): Promise<SiteSelectBridge> {
+  if (selectBridgePromise) return selectBridgePromise;
+  selectBridgePromise = Promise.all([
+    import('@proto.ui/adapter-web-component'),
+    import('@proto.ui/prototypes-duostrap/select'),
+    import('@proto.ui/prototypes-brutalist/select'),
+    import('@proto.ui/prototypes-shadcn/select'),
+  ])
+    .then(([adapter, bootstrap, brutalist, shadcn]) => ({
+      AdaptToWebComponent: adapter.AdaptToWebComponent,
+      projections: [
+        ['wc-duostrap-select-root', bootstrap.selectRoot],
+        ['wc-duostrap-select-trigger', bootstrap.selectTrigger],
+        ['wc-duostrap-select-value', bootstrap.selectValue],
+        ['wc-duostrap-select-content', bootstrap.selectContent],
+        ['wc-duostrap-select-item', bootstrap.selectItem],
+        ['wc-duostrap-select-surface', bootstrap.selectSurface],
+        ['wc-duostrap-select-viewport', bootstrap.selectViewport],
+        ['wc-duostrap-select-group', bootstrap.selectGroup],
+        ['wc-duostrap-select-item-text', bootstrap.selectItemText],
+        ['wc-brutalist-select-root', brutalist.selectRoot],
+        ['wc-brutalist-select-trigger', brutalist.selectTrigger],
+        ['wc-brutalist-select-value', brutalist.selectValue],
+        ['wc-brutalist-select-content', brutalist.selectContent],
+        ['wc-brutalist-select-item', brutalist.selectItem],
+        ['wc-shadcn-select-root', shadcn.selectRoot],
+        ['wc-shadcn-select-trigger', shadcn.selectTrigger],
+        ['wc-shadcn-select-value', shadcn.selectValue],
+        ['wc-shadcn-select-content', shadcn.selectContent],
+        ['wc-shadcn-select-item', shadcn.selectItem],
+        ['wc-shadcn-select-surface', shadcn.selectSurface],
+        ['wc-shadcn-select-viewport', shadcn.selectViewport],
+        ['wc-shadcn-select-group', shadcn.selectGroup],
+        ['wc-shadcn-select-item-text', shadcn.selectItemText],
+      ] as ReadonlyArray<readonly [string, SelectPrototype]>,
+    }))
+    .catch((error) => {
+      selectBridgePromise = undefined;
+      throw error;
+    });
+  return selectBridgePromise;
+}
+
+function setHostProps(element: HTMLElement, props: Record<string, unknown>): void {
+  (element as SiteSelectRoot).setProps?.(props);
+}
 
 export type SiteSelectExposes = {
   [key: string]: unknown;
@@ -195,13 +197,14 @@ function closeSelectAfterValueChange(root: SiteSelectRoot): void {
   });
 }
 
-function registerSiteSelects(family?: SiteLibraryFamily): void {
-  for (const [tagName, prototype] of siteSelectProjections) {
+async function registerSiteSelects(family?: SiteLibraryFamily): Promise<void> {
+  const bridge = await loadSiteSelectBridge();
+  for (const [tagName, prototype] of bridge.projections) {
     if (family && !tagName.startsWith(`wc-${family}-`)) continue;
     if (customElements.get(tagName)) continue;
     // Staged Group, ItemText, Viewport and Duostrap Surface request the compiled
     // Base_selectDomain. Adapter Root/Content/Item cannot supply it across a portal.
-    const constructor = AdaptToWebComponent(prototype, {
+    const constructor = bridge.AdaptToWebComponent(prototype, {
       register: false,
       registerAs: tagName,
     });
@@ -216,9 +219,9 @@ function registerSiteButtons(): void {
 }
 
 /** Explicit pre-registration for consumers that construct their own trees. */
-export function registerSiteControls(): void {
+export function registerSiteControls(): Promise<void> {
   registerSiteButtons();
-  registerSiteSelects();
+  return registerSiteSelects();
 }
 
 export function selectValue(root: SiteSelectRoot): string {
@@ -230,7 +233,7 @@ export function selectValue(root: SiteSelectRoot): string {
 function updateSelectProps(root: SiteSelectRoot, props: Record<string, unknown>): void {
   const nextProps = { ...siteSelectProps.get(root), ...props };
   siteSelectProps.set(root, nextProps);
-  setElementProps(root, nextProps);
+  setHostProps(root, nextProps);
   if (pendingSelectReplays.has(root)) return;
   pendingSelectReplays.add(root);
   // Resolve the latest merged bag when the replay runs. Value and disabled
@@ -252,7 +255,7 @@ export function setSiteSelectDisabled(root: SiteSelectRoot, disabled: boolean): 
 }
 
 function applyProps(element: HTMLElement, props: Record<string, unknown>): void {
-  setElementProps(element, props);
+  setHostProps(element, props);
   // Astro can execute a page script in the same turn as custom-element
   // upgrade. Replay through the live controller once connected so style and
   // state props are never lost during that upgrade boundary.
@@ -516,7 +519,7 @@ function initializeSelect(root: SiteSelectRoot): void {
 }
 
 /** Initialize only site-owned, actual family projections in a document. */
-export function initSiteControls(root: ParentNode = document): void {
+export function initSiteControls(root: ParentNode = document): Promise<void> {
   registerSiteButtons();
   // Also cover detached controls and markers applied after connection.
   const seed = (button: HTMLElement) => {
@@ -528,27 +531,38 @@ export function initSiteControls(root: ParentNode = document): void {
   if (root instanceof HTMLElement && root.matches(siteButtonSelector)) seed(root);
   root.querySelectorAll<HTMLElement>(siteButtonSelector).forEach(seed);
 
-  // 页头的多个入口共享一次整族升级。预览器自己创建的局部 Select 仍同步初始化。
-  if (root instanceof Document && deferUntilFirstPreviewPaint(root, initSiteSelects)) return;
+  // 页头的多个入口共享一次整族升级。预览器自己创建的局部 Select 仍按需升级。
+  if (root instanceof Document && deferUntilFirstPreviewPaint(root, () => void initSiteSelects(root))) {
+    return Promise.resolve();
+  }
   if (
     root instanceof HTMLElement &&
     root.isConnected &&
     root.matches('[data-docs-site-header]') &&
-    deferUntilFirstPreviewPaint(root.ownerDocument, initSiteSelects)
+    deferUntilFirstPreviewPaint(root.ownerDocument, () => void initSiteSelects(root))
   )
-    return;
-  initSiteSelects(root);
+    return Promise.resolve();
+  return initSiteSelects(root);
 }
 
-function initSiteSelects(root: ParentNode): void {
+async function initSiteSelects(root: ParentNode): Promise<void> {
+  const pending: Promise<void>[] = [];
   for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
     const selector = `wc-${family}-select-root[data-site-select-root]`;
     const self = root instanceof HTMLElement && root.matches(selector);
     if (!self && !root.querySelector(selector)) continue;
-    registerSiteSelects(family);
-    if (self) initializeSelect(root);
-    root.querySelectorAll<SiteSelectRoot>(selector).forEach(initializeSelect);
+    pending.push(
+      registerSiteSelects(family)
+        .then(() => {
+          if (self) initializeSelect(root);
+          root.querySelectorAll<SiteSelectRoot>(selector).forEach(initializeSelect);
+        })
+        .catch(() => {
+          // Native selects stay usable when the lazy bridge cannot be loaded.
+        })
+    );
   }
+  await Promise.all(pending);
 }
 
 // Compatibility names for existing website consumers.

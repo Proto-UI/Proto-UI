@@ -228,7 +228,7 @@ describe('previewer progress stage alignment integration', () => {
     return root;
   }
 
-  it('keeps prototype and adapter downloads in load and adapter preparation in adapt, then reports render only at mount', async () => {
+  it('keeps prototype downloads in load, adapter module preparation in adapt, and render only at mount', async () => {
     // First adapter-module import in this file: pause the real dynamic import edge.
     const adapterGate = deferred();
     gates.adapterModuleGate = adapterGate.promise;

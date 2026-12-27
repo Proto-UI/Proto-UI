@@ -31,7 +31,9 @@ export function createRuntimeTabs(options: {
   onValueChange: (value: RuntimeId) => void;
 }) {
   const { mount, panel, family, runtimes, onValueChange } = options;
-  const { element, update } = tabElements(mount.ownerDocument, family, 'runtime');
+  const { element, update, ready } = tabElements(mount.ownerDocument, family, 'runtime');
+  let initialized = false;
+  let stopTheme: () => void = () => {};
   let value = options.value;
   let disabled = false;
   let disposed = false;
@@ -82,16 +84,13 @@ export function createRuntimeTabs(options: {
   function showPanel(next: RuntimeId) {
     // Compiled Content hides its inner panel. Its host is also a flex item,
     // so only the accepted runtime may contribute a gap below the tab list.
-    if (family !== 'shadcn') {
-      for (const [runtime, host] of panels) host.toggleAttribute('hidden', runtime !== next);
-    }
+    for (const [runtime, host] of panels) host.toggleAttribute('hidden', runtime !== next);
     const target = panels.get(next)!;
     // A retained compiled Content has already created its inner ARIA panel.
     // Subsequent moves must project into that panel, just like the initial slot.
     const slot = target.querySelector('[role="tabpanel"]') ?? target;
     if (!slot.contains(panel)) slot.append(panel);
   }
-  showPanel(value);
   const change = (event: Event) => {
     if (event.target !== root || disabled || disposed) return;
     const next = (event as CustomEvent<{ value?: unknown }>).detail?.value;
@@ -100,13 +99,25 @@ export function createRuntimeTabs(options: {
     }
   };
   root.addEventListener('valueChange', change);
-  mount.replaceChildren(root);
-  const stopTheme =
-    family === 'shadcn'
-      ? () => {}
-      : watchProjectionThemeSurfaceStyle(family, mount, (theme) => {
-          applyProjectionThemeSurfaceStyle(root, theme);
-        });
+  const doc = mount.ownerDocument;
+  void ready.then(({ missing }) => {
+    if (disposed) return;
+    if (missing.length) {
+      // Leave the server-rendered native runtime selector untouched.
+      mount.dataset.missingCompiledTabs = missing.join(',');
+      root.removeEventListener('valueChange', change);
+      return;
+    }
+    showPanel(value);
+    mount.replaceChildren(root);
+    doc.defaultView?.customElements.upgrade?.(root);
+    initialized = true;
+    if (family !== 'shadcn') {
+      stopTheme = watchProjectionThemeSurfaceStyle(family, mount, (theme) => {
+        applyProjectionThemeSurfaceStyle(root, theme);
+      });
+    }
+  });
   return {
     root,
     /** Only the local valueChange caller may carry this lease into its switch. */
@@ -120,7 +131,7 @@ export function createRuntimeTabs(options: {
         while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
         return active === trigger || (active !== null && trigger?.contains(active) === true);
       };
-      if (disposed || disabled || root.inert || !trigger || !ownsFocus()) return null;
+      if (disposed || !initialized || disabled || root.inert || !trigger || !ownsFocus()) return null;
       const legacy = 'getExposes' in trigger;
       const entry = legacy ? trigger.getExposes : trigger.focusSelf;
       if (typeof entry !== 'function') return null;
@@ -225,7 +236,7 @@ export function createRuntimeTabs(options: {
     select(next: RuntimeId) {
       if (disposed || !panels.has(next)) return;
       value = next;
-      showPanel(next);
+      if (initialized) showPanel(next);
       update(root, rootProps(value));
     },
     setDisabled(next: boolean) {
@@ -243,10 +254,12 @@ export function createRuntimeTabs(options: {
       pendingFocus?.lease.cancel();
       disposed = true;
       stopTheme();
-      clearProjectionThemeSurfaceStyle(root);
+      if (initialized) {
+        clearProjectionThemeSurfaceStyle(root);
+        // Return the now-empty preview shell before disconnecting all Tabs atoms.
+        mount.after(panel);
+      }
       root.removeEventListener('valueChange', change);
-      // Return the now-empty preview shell before disconnecting all Tabs atoms.
-      mount.after(panel);
       root.remove();
     },
   };

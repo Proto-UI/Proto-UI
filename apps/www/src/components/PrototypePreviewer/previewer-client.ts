@@ -3,7 +3,16 @@ import { createRuntimeTabs, type RuntimeTabsFocusLease } from './runtime-tabs';
 // src/next-www/src/components/PrototypePreviewer/previewer-client.ts
 import { loadPrototype, loadPrototypes } from './preview-prototype-loader';
 import { loadDemo } from './demo-modules';
-import { renderDemo } from './demo-renderer';
+import { clearCompiledHostRetryCaches, renderDemo } from './demo-renderer';
+import {
+  PREVIEW_HOST_MODE_ATTRIBUTE,
+  resolveHostMode,
+  type PreviewHostMode,
+} from './host-mode';
+import {
+  MissingCompiledHostsError,
+  renderMissingCompiledHostsSurface,
+} from './missing-compiled-hosts-error';
 import type { DemoSpec } from './demo-types';
 import { previewSources } from './preview-sources';
 import { createRuntimePreviewSurface } from './runtime-preview-surface';
@@ -47,6 +56,7 @@ interface PreviewerOptions {
   initialRuntime: RuntimeId;
   demoProps: Record<string, unknown>;
   runtimeList: RuntimeId[];
+  hostMode?: PreviewHostMode;
 }
 
 export function initPreviewer(options: PreviewerOptions) {
@@ -58,6 +68,8 @@ export function initPreviewer(options: PreviewerOptions) {
     return;
   }
   root.dataset.inited = '1';
+  const hostMode = resolveHostMode(options.hostMode, root);
+  root.setAttribute(PREVIEW_HOST_MODE_ATTRIBUTE, hostMode);
 
   const host = root.querySelector('.host') as HTMLElement;
   const progressContainer = host.parentElement instanceof HTMLElement ? host.parentElement : host;
@@ -392,9 +404,10 @@ export function initPreviewer(options: PreviewerOptions) {
         demo,
         family,
         resolveProjectionThemeSurfaceStyle(family, root),
-        runtime
+        runtime,
+        hostMode
       );
-      const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime);
+      const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime, hostMode);
       if (destroyed || myVersion !== version) return;
       // Prototype module downloads stay in the load stage. Adaptation and render
       // are reported from renderDemo's real adapter and mount boundaries.
@@ -402,17 +415,20 @@ export function initPreviewer(options: PreviewerOptions) {
         ? (['load', 'render'] as const)
         : (['load', 'adapt', 'render'] as const);
       progress.update(myVersion, { plan: stagePlan, stage: 'load' });
-      if (!demoId && prototypeId && ids.has(prototypeId)) {
-        await ensurePrototypeLoaded();
-        if (destroyed || myVersion !== version) return;
-        ids.delete(prototypeId);
+      if (hostMode === 'adapter') {
+        if (!demoId && prototypeId && ids.has(prototypeId)) {
+          await ensurePrototypeLoaded();
+          if (destroyed || myVersion !== version) return;
+          ids.delete(prototypeId);
+        }
+        if (ids.size) await loadPrototypes(Array.from(ids));
       }
-      if (ids.size) await loadPrototypes(Array.from(ids));
       if (destroyed || myVersion !== version) return;
       const stageRank = { load: 0, adapt: 1, render: 2 } as const;
       let maxStageRank = 0;
       const result = await renderDemo({
         runtime,
+        hostMode,
         demo: surface.demo,
         host,
         isCurrent: () => !destroyed && myVersion === version,
@@ -513,7 +529,24 @@ export function initPreviewer(options: PreviewerOptions) {
 
       // 显示错误信息
       progress.done(myVersion);
-      reportSwitchError(err);
+      if (err instanceof MissingCompiledHostsError) {
+        renderMissingCompiledHostsSurface({
+          host,
+          error: err,
+          language: progressLanguage,
+          onRetry: () => {
+            clearCompiledHostRetryCaches();
+            void switchTo(id, { force: true });
+          },
+        });
+        host.style.removeProperty('min-height');
+        finishStartup();
+        console.error(err);
+        dispatch('error', { error: err });
+      } else {
+        // Network/lazy chunk failures keep the existing recovery path (isLazyChunkFailure).
+        reportSwitchError(err);
+      }
     } finally {
       progress.done(myVersion);
       if (myVersion === version && !destroyed) {

@@ -19,8 +19,35 @@ const registries = {
   vue2: () => import('../../../generated/compiled/vue2/index.mjs'),
 };
 
+const registryPromises: Partial<Record<Framework, Promise<ReadonlyMap<string, HostEntry>>>> = {};
+
+function loadCompilerRegistry(host: Framework): Promise<ReadonlyMap<string, HostEntry>> {
+  const cached = registryPromises[host];
+  if (cached) return cached;
+  const promise = registries[host]()
+    .then((mod) => {
+      // Compiler-only default consumes compilerHosts exclusively. Never fall
+      // back to `default` (the adapter-compatible subset). A build without the
+      // named export is treated as having no compiled registry.
+      const hosts = (mod as { compilerHosts?: unknown }).compilerHosts;
+      return hosts instanceof Map ? (hosts as Map<string, HostEntry>) : new Map<string, HostEntry>();
+    })
+    .catch((error) => {
+      if (registryPromises[host] === promise) delete registryPromises[host];
+      throw error;
+    });
+  registryPromises[host] = promise;
+  return promise;
+}
+
+/** Clear failed/cached compiled host lookups before an explicit user retry. */
+export function clearCompiledHostCaches(): void {
+  for (const key of Object.keys(registryPromises) as Framework[]) delete registryPromises[key];
+  caches = new WeakMap<object, Map<HostEntry, CompiledHost>>();
+}
+
 // Never share constructors (or React hook bindings) across runtime instances.
-const caches = new WeakMap<object, Map<HostEntry, CompiledHost>>();
+let caches = new WeakMap<object, Map<HostEntry, CompiledHost>>();
 
 // Only a known non-trigger separates logical trigger groups. Adapter-only
 // prototypes have no compiler metadata, so keep an adjacent trigger on that
@@ -68,7 +95,7 @@ export async function planCompiledHosts(
   root?: DemoChild,
   material = false
 ) {
-  const registry = ids.length ? (await registries[host]()).default : new Map<string, HostEntry>();
+  const registry = ids.length ? await loadCompilerRegistry(host) : new Map<string, HostEntry>();
   const grouped = root ? groupedTriggerIds(root, registry) : new Set<string>();
   // 预览场景通过 Adapter 的 VisualFeedbackSink 为输入框提供背景。
   const isCompiled = (id: string) =>
@@ -164,10 +191,11 @@ export function compiledInstances(refs: Map<string, DemoInstance>, changed: () =
         },
       };
     });
-    if (host.facts.length)
-      for (const key of Object.keys(handle))
-        if (!Object.hasOwn(exposes, key) && typeof handle[key] === 'function')
-          exposes[key] = handle[key];
+    // Public commands exist independently of readable facts (for example a
+    // Tooltip Group handle exposing only commands). Never gate on facts.length.
+    for (const key of Object.keys(handle))
+      if (!Object.hasOwn(exposes, key) && typeof handle[key] === 'function')
+        exposes[key] = handle[key];
     const instance = { getExposes: () => exposes };
     current.set(ref, {
       handle,

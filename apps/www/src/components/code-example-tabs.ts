@@ -1,95 +1,104 @@
-import {
-  AdaptToWebComponent,
-  setElementProps,
-  type WebComponentAdapterElement,
-} from '@proto.ui/adapter-web-component';
-import * as shadcn from '@proto.ui/prototypes-shadcn/tabs';
-import { BrutalistTabsRoot } from '../generated/compiled/wc/brutalist-tabs-root';
-import { BrutalistTabsList } from '../generated/compiled/wc/brutalist-tabs-list';
-import { BrutalistTabsTrigger } from '../generated/compiled/wc/brutalist-tabs-trigger';
-import { BrutalistTabsContent } from 'virtual:proto-ui/wc/brutalist-tabs-content';
-import { DuostrapTabsRoot } from '../generated/compiled/wc/duostrap-tabs-root';
-import { DuostrapTabsList } from '../generated/compiled/wc/duostrap-tabs-list';
-import { DuostrapTabsTrigger } from '../generated/compiled/wc/duostrap-tabs-trigger';
-import { DuostrapTabsContent } from 'virtual:proto-ui/wc/duostrap-tabs-content';
-import { LiquidGlassTabsRoot } from '../generated/compiled/wc/liquid-glass-tabs-root';
-import { LiquidGlassTabsList } from '../generated/compiled/wc/liquid-glass-tabs-list';
-import { LiquidGlassTabsTrigger } from '../generated/compiled/wc/liquid-glass-tabs-trigger';
-import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
 import { runtimePreviewFamily, type PreviewControlFamily } from './site-library-family';
+import {
+  getCompiledPreviewWcCtor,
+  getCompiledPreviewWcRegistration,
+  prepareCompiledPreviewWc,
+} from './PrototypePreviewer/wc-registry';
 import {
   UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
   underlineTabsListSurfaceStyle,
 } from './underline-tabs-style';
 
-// Shadcn's decorated trigger is still adapter-only. Keep its complete anatomy
-// together. Each other family shares Context and parts in the compiled graph.
-const shadcnTabs = {
-  root: shadcn.tabsRoot,
-  list: shadcn.tabsList,
-  trigger: shadcn.tabsTrigger,
-  content: shadcn.tabsContent,
-} as const;
-const compiledTabs = {
-  brutalist: {
-    root: BrutalistTabsRoot,
-    list: BrutalistTabsList,
-    trigger: BrutalistTabsTrigger,
-    content: BrutalistTabsContent,
-  },
-  duostrap: {
-    root: DuostrapTabsRoot,
-    list: DuostrapTabsList,
-    trigger: DuostrapTabsTrigger,
-    content: DuostrapTabsContent,
-  },
-  'liquid-glass': {
-    root: LiquidGlassTabsRoot,
-    list: LiquidGlassTabsList,
-    trigger: LiquidGlassTabsTrigger,
-    content: LiquidGlassTabsContent,
-  },
-} as const;
+const PARTS = ['root', 'list', 'trigger', 'content'] as const;
+type TabPart = (typeof PARTS)[number];
 
 type TabProps = Record<string, unknown> & { surfaceStyle: Record<string, string> };
 
-export type SiteTabTrigger =
-  | WebComponentAdapterElement<typeof shadcn.tabsTrigger>
-  | BrutalistTabsTrigger
-  | DuostrapTabsTrigger
-  | LiquidGlassTabsTrigger;
+type TabTriggerFocusExposes = {
+  focusVisible: { get(): boolean };
+  disabled: { get(): boolean };
+  focusSelf(options: { reason: string; preventScroll?: boolean }): void;
+};
 
+export type SiteTabTrigger = HTMLElement & {
+  focusSelf(options: { reason: string; preventScroll?: boolean }): void;
+  focusVisible: boolean;
+  disabled: boolean;
+  getExposes(): TabTriggerFocusExposes;
+};
+
+function writeProps(node: HTMLElement, props: TabProps) {
+  const host = node as HTMLElement & {
+    setProps?: (inputs: Record<string, unknown>) => void;
+  };
+  if (typeof host.setProps !== 'function') return;
+  const { surfaceStyle, ...inputs } = props;
+  host.setProps({ ...inputs, styleProjection: () => surfaceStyle });
+}
+
+/**
+ * Build family Tabs elements exclusively from compiled WC registrations.
+ * Native fallback controls stay in place until every part's load() resolves;
+ * missing compiled parts never import or fall back to an Adapter.
+ */
 export function tabElements(
   doc: Document,
   family: PreviewControlFamily,
   scope: 'code-example' | 'install-command' | 'runtime'
 ) {
   const registry = doc.defaultView!.customElements;
-  const update = (node: HTMLElement, props: TabProps) => {
-    if (family === 'shadcn') {
-      setElementProps(node, props);
-      return;
-    }
-    const { surfaceStyle, ...inputs } = props;
-    const host = node as HTMLElement & { setProps(inputs: Record<string, unknown>): void };
-    host.setProps({ ...inputs, styleProjection: () => surfaceStyle });
+  const tags: Record<TabPart, string> = {
+    root: `pui-${scope}-${family}-tabs-root`,
+    list: `pui-${scope}-${family}-tabs-list`,
+    trigger: `pui-${scope}-${family}-tabs-trigger`,
+    content: `pui-${scope}-${family}-tabs-content`,
   };
-  const element = (part: keyof typeof shadcnTabs, props: TabProps) => {
-    const tag = `pui-${scope}-${family}-tabs-${part}`;
-    if (!registry.get(tag)) {
-      if (family === 'shadcn') {
-        registry.define(tag, AdaptToWebComponent(shadcnTabs[part], { register: false }));
-      } else {
-        // The same emitted constructor also serves the other strip and previewer.
-        const Part: CustomElementConstructor = compiledTabs[family][part];
-        registry.define(tag, class extends Part {});
-      }
+  const tracked = new Set<HTMLElement>();
+  const latest = new WeakMap<HTMLElement, TabProps>();
+
+  const tasks = PARTS.map(async (part) => {
+    const id = `${family}-tabs-${part}`;
+    const registration = getCompiledPreviewWcRegistration(id);
+    if (!registration) return id;
+    try {
+      await prepareCompiledPreviewWc(id);
+    } catch {
+      return id;
     }
-    const node = doc.createElement(tag);
+    const ctor = getCompiledPreviewWcCtor(id);
+    if (!ctor) return id;
+    const tag = tags[part];
+    if (!registry.get(tag)) {
+      // Subclass per surface tag so multiple strips never share a registry entry.
+      registry.define(tag, class extends ctor {});
+    }
+    return null;
+  });
+
+  const ready = Promise.all(tasks).then((results) => ({
+    missing: results.filter((id): id is string => id !== null),
+  }));
+
+  const replayProps = () => {
+    for (const node of tracked) {
+      const props = latest.get(node);
+      if (props) writeProps(node, props);
+    }
+  };
+
+  const update = (node: HTMLElement, props: TabProps) => {
+    latest.set(node, props);
+    writeProps(node, props);
+  };
+
+  const element = (part: TabPart, props: TabProps): HTMLElement => {
+    const node = doc.createElement(tags[part]);
+    tracked.add(node);
     update(node, props);
     return node;
   };
-  return { element, update };
+
+  return { element, update, ready, replayProps };
 }
 
 /** Reveal only along the tab strip; never scroll the document vertically. */
@@ -121,12 +130,13 @@ export function enhanceCodeExampleTabs(options: {
   // Host strips stay on a single row with native prototype Tabs styling and
   // reveal clipped tabs horizontally on narrow viewports. File strips wrap.
   const isHostStrip = list.hasAttribute('data-code-host-tabs');
-  const { element, update } = tabElements(doc, family, 'code-example');
+  const { element, update, ready, replayProps } = tabElements(doc, family, 'code-example');
   let value = Math.max(
     0,
     tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true')
   );
   let destroyed = false;
+  let placed = false;
   const rootProps = () => ({
     value: String(value),
     orientation: 'horizontal',
@@ -179,8 +189,6 @@ export function enhanceCodeExampleTabs(options: {
             overflowWrap: 'anywhere',
           },
     });
-    // Astro preserves formatting whitespace around authored labels. Keep the
-    // projected label exact without touching source-code whitespace.
     trigger.textContent = tab.dataset.codeHostName ?? tab.textContent?.trim() ?? '';
     if (tab.dataset.codeHostName) trigger.dataset.codeHostName = tab.dataset.codeHostName;
     if (tab.dataset.cliFilePath) trigger.dataset.cliFilePath = tab.dataset.cliFilePath;
@@ -260,6 +268,15 @@ export function enhanceCodeExampleTabs(options: {
     onSelect(next);
     publishValue();
   };
+  const restorePanels = () => {
+    for (const { panel, marker, role, labelledBy } of originals) {
+      if (marker.parentNode) marker.replaceWith(panel);
+      if (role !== null) panel.setAttribute('role', role);
+      else panel.removeAttribute('role');
+      if (labelledBy !== null) panel.setAttribute('aria-labelledby', labelledBy);
+      else panel.removeAttribute('aria-labelledby');
+    }
+  };
   const destroy = () => {
     if (destroyed) return;
     destroyed = true;
@@ -268,51 +285,56 @@ export function enhanceCodeExampleTabs(options: {
     root.removeEventListener('valueChange', change);
     projectedList.removeEventListener('focusin', onFocus);
     resize?.disconnect();
-    for (const { panel, marker, role, labelledBy } of originals) {
-      if (marker.parentNode) marker.replaceWith(panel);
-      if (role !== null) panel.setAttribute('role', role);
-      if (labelledBy !== null) panel.setAttribute('aria-labelledby', labelledBy);
-    }
+    if (placed) restorePanels();
     root.remove();
     strip.hidden = previousHidden;
   };
-  try {
-    for (const [index, { panel, marker }] of originals.entries()) {
-      panel.before(marker);
-      panel.removeAttribute('role');
-      panel.removeAttribute('aria-labelledby');
-      contents[index].append(panel);
-    }
-    root.addEventListener('valueChange', change);
-    strip.after(root);
-    // Keep the working native controls if a real Tabs owner fails to initialize.
-    if (
-      projectedList.getAttribute('role') !== 'tablist' ||
-      !triggers.every((trigger) => trigger.getAttribute('role') === 'tab') ||
-      !contents.every((content) => {
-        // Compiled presence keeps the slot inside a physical panel root.
-        const panel = family === 'shadcn' ? content : content.firstElementChild;
-        return panel?.getAttribute('role') === 'tabpanel';
-      })
-    ) {
+  void ready.then(({ missing }) => {
+    if (destroyed) return;
+    if (missing.length) {
+      // No compiled adapter fallback: native tabs stay visible and interactive.
+      list.dataset.missingCompiledTabs = missing.join(',');
       destroy();
-      throw new Error(
-        '[CodeExample] Tabs projection did not initialize; native controls retained.'
-      );
+      return;
     }
-    // Do not steal a keyboard interaction already in progress during hydration.
-    if (strip.contains(doc.activeElement)) {
+    try {
+      for (const [index, { panel, marker }] of originals.entries()) {
+        panel.before(marker);
+        panel.removeAttribute('role');
+        panel.removeAttribute('aria-labelledby');
+        contents[index].append(panel);
+      }
+      root.addEventListener('valueChange', change);
+      strip.after(root);
+      placed = true;
+      doc.defaultView?.customElements.upgrade?.(root);
+      replayProps();
+      // Keep the working native controls if a real Tabs owner fails to initialize.
+      if (
+        projectedList.getAttribute('role') !== 'tablist' ||
+        !triggers.every((trigger) => trigger.getAttribute('role') === 'tab') ||
+        !contents.every((content) => {
+          // Compiled presence keeps the slot inside a physical panel root.
+          const panel = content.querySelector('[role="tabpanel"]') ?? content.firstElementChild ?? content;
+          return panel?.getAttribute('role') === 'tabpanel';
+        })
+      ) {
+        destroy();
+        return;
+      }
+      // Do not steal a keyboard interaction already in progress during hydration.
+      if (strip.contains(doc.activeElement)) {
+        destroy();
+        return;
+      }
+      strip.hidden = true;
+      projectedList.addEventListener('focusin', onFocus);
+      resize?.observe(projectedList);
+      updateOverflow();
+    } catch {
       destroy();
-      return { select() {}, destroy() {} };
     }
-    strip.hidden = true;
-    projectedList.addEventListener('focusin', onFocus);
-    resize?.observe(projectedList);
-    updateOverflow();
-  } catch (error) {
-    destroy();
-    throw error;
-  }
+  });
   return {
     select(index) {
       if (destroyed || index < 0 || index >= tabs.length) return;
@@ -343,7 +365,7 @@ export function enhanceInstallCommandTabs(options: {
     return { select() {}, destroy() {} };
   }
   const family = runtimePreviewFamily(container);
-  const { element, update } = tabElements(doc, family, 'install-command');
+  const { element, update, ready, replayProps } = tabElements(doc, family, 'install-command');
   let value = managers.includes(options.activeManager) ? options.activeManager : managers[0]!;
   let destroyed = false;
   const rootProps = () => ({
@@ -444,25 +466,30 @@ export function enhanceInstallCommandTabs(options: {
     root.remove();
     container.hidden = previousHidden;
   };
-  try {
+  void ready.then(({ missing }) => {
+    if (destroyed) return;
+    if (missing.length) {
+      container.dataset.missingCompiledTabs = missing.join(',');
+      destroy();
+      return;
+    }
     root.addEventListener('valueChange', change);
     container.after(root);
+    doc.defaultView?.customElements.upgrade?.(root);
+    replayProps();
     if (
       projectedList.getAttribute('role') !== 'tablist' ||
       !triggers.every((trigger) => trigger.getAttribute('role') === 'tab')
     ) {
       destroy();
-      throw new Error('[InstallCommandCard] Tabs projection did not initialize.');
+      return;
     }
     if (container.contains(doc.activeElement)) {
       destroy();
-      return { select() {}, destroy() {} };
+      return;
     }
     container.hidden = true;
-  } catch (error) {
-    destroy();
-    throw error;
-  }
+  });
   return {
     select(manager) {
       if (destroyed || !managers.includes(manager) || manager === value) return;
