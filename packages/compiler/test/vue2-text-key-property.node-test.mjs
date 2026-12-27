@@ -32,6 +32,21 @@ const readTextProp = (id, prop) => ({
 
 function keyedComponent(name, size) {
   const child = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     id: 'keyed-child',
     name: 'KeyedChild',
     source,
@@ -51,6 +66,21 @@ function keyedComponent(name, size) {
   const props = Array.from({ length: size }, (_, index) => textBinding(`key${index}`));
   const behaviors = props.map((prop, index) => readTextProp(`readKey${index}`, prop.id));
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: name,
     name,

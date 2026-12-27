@@ -63,6 +63,21 @@ const emptyBase = {
 
 function propSignalActivate() {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'prop-signal-activate',
     name: 'PropSignalActivate',
@@ -111,6 +126,21 @@ function propSignalActivate() {
 
 function signalOnlyActivate() {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'signal-only-activate',
     name: 'SignalOnlyActivate',
@@ -131,6 +161,21 @@ function signalOnlyActivate() {
 
 function transactionalFailActivate() {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'transactional-fail-activate',
     name: 'TransactionalFailActivate',
@@ -184,6 +229,21 @@ function transactionalFailActivate() {
 
 function contextRelayActivate() {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'context-relay-activate',
     name: 'ContextRelayActivate',
@@ -237,6 +297,21 @@ function contextRelayActivate() {
 
 function accessibleActivate() {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'accessible-activate',
     name: 'AccessibleActivate',
@@ -282,6 +357,21 @@ function accessibleActivate() {
 
 function composedActivate() {
   const leaf = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     id: 'activate-leaf',
     name: 'ActivateLeaf',
     source,
@@ -309,6 +399,21 @@ function composedActivate() {
     },
   };
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'composed-activate',
     name: 'ComposedActivate',
@@ -340,6 +445,21 @@ function composedActivate() {
 
 function valueReturnActivate() {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'value-return-activate',
     name: 'ValueReturnActivate',

@@ -32,6 +32,21 @@ const err = (error) => ({ kind: 'err', error });
 
 function policyProgram(policy) {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: `policy-probe-${policy}`,
     name: 'PolicyProbe',
@@ -78,9 +93,13 @@ function policyProgram(policy) {
     behaviors: [
       behavior('empty', 'text', 'init', [stmt('return', { value: text('') })]),
       behavior('readLog', 'text', 'pure', [stmt('return', { value: state('log') })], [], ['log']),
-      behavior('beginWork', 'unit', 'action', [call('work', 'start', [ref('beginLabel')]), ret()], [
-        bind('beginLabel', 'text'),
-      ]),
+      behavior(
+        'beginWork',
+        'unit',
+        'action',
+        [call('work', 'start', [ref('beginLabel')]), ret()],
+        [bind('beginLabel', 'text')]
+      ),
       behavior('cancelWork', 'unit', 'action', [call('work', 'cancel'), ret()]),
       behavior(
         'work',
@@ -239,10 +258,7 @@ function assertLatest(trace) {
   const afterE = step(trace, 'begin E');
   assert.deepEqual(request(afterE, 'D:1'), ['D:1', true, 'pending']);
   assert.deepEqual(request(afterE, 'E:1'), ['E:1', false, 'pending']);
-  assert.equal(
-    step(trace, 'resolve E:2 err').log,
-    'B:err1:badB1;C:ok1:c1;E:ok1:e1;E:err2:badE2;'
-  );
+  assert.equal(step(trace, 'resolve E:2 err').log, 'B:err1:badB1;C:ok1:c1;E:ok1:e1;E:err2:badE2;');
 }
 
 function assertSerial(trace) {

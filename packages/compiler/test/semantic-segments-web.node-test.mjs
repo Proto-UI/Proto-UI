@@ -59,6 +59,21 @@ function program(depth = 20) {
     );
   });
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'segment-probe',
     name: 'SegmentProbe',

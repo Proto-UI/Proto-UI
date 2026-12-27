@@ -54,6 +54,21 @@ function consumerProgram() {
   const key = bind('ctxKey', 'text', 'CTX');
   const ctx = bind('ctx', 'text');
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'context-teardown-consumer',
     name: 'ContextTeardownConsumer',
@@ -78,6 +93,21 @@ function consumerProgram() {
 function fixedProviderProgram() {
   const key = bind('ctxKey', 'text', 'CTX');
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'fixed-context-provider',
     name: 'FixedProvider',
@@ -159,6 +189,21 @@ function fixedProviderProgram() {
 function dynamicProviderProgram() {
   const key = bind('ctxKey', 'text', 'CTX');
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'dynamic-context-provider',
     name: 'DynamicProvider',
@@ -203,6 +248,21 @@ function relayProgram() {
   const innerKey = bind('innerKey', 'text', 'INNER');
   const outer = bind('outer', 'text');
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     ...emptyBase,
     id: 'context-relay',
     name: 'ContextRelay',

@@ -29,6 +29,21 @@ function program(capturedName) {
   const stateNames = { a: '$publication', b: '$deliver', c: '$owner', d: '$in' };
   const fields = Object.keys(stateNames);
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'task-fields',
     name: 'TaskFields',

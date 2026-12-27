@@ -35,6 +35,21 @@ const HOSTILE_KEYS = Object.freeze([
 
 function hostileStaticKeyedIR() {
   const leaf = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     id: 'HostileLeaf',
     name: 'HostileLeaf',
     source,
@@ -55,6 +70,21 @@ function hostileStaticKeyedIR() {
     behavior(`key_${index}`, 'text', 'pure', [], [ret(text(key))])
   );
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'HostileStaticOwner',
     name: 'HostileStaticOwner',
@@ -91,6 +121,21 @@ function hostileStaticKeyedIR() {
 
 function controlledContextOwnerIR() {
   const leaf = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     id: 'KeyedContextLeaf',
     name: 'KeyedContextLeaf',
     source,
@@ -159,6 +204,21 @@ function controlledContextOwnerIR() {
     },
   };
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'ControlledContextOwner',
     name: 'ControlledContextOwner',
@@ -284,6 +344,21 @@ function controlledContextOwnerIR() {
 
 function dynamicContextOwnerIR() {
   const leaf = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     id: 'KeyedDynamicLeaf',
     name: 'KeyedDynamicLeaf',
     source,
@@ -308,6 +383,21 @@ function dynamicContextOwnerIR() {
     },
   };
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'DynamicContextOwner',
     name: 'DynamicContextOwner',

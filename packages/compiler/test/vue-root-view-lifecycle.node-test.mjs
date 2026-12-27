@@ -21,6 +21,21 @@ const behavior = (id, type, phase, body) => ({
 
 function rootProbe(view) {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'root-view-probe',
     name: 'RootViewProbe',
@@ -53,6 +68,21 @@ function rootProbe(view) {
 
 function rootTaskProbe() {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'root-view-task-probe',
     name: 'RootViewTaskProbe',

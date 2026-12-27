@@ -21,6 +21,21 @@ const behavior = (id, body, params = [], phase = 'pure', type = 'text') => ({
   dependencies: [],
 });
 const component = (behaviors, types = [], children = []) => ({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+    source,
+  },
   version: 6,
   id: 'TailProbe',
   name: 'TailProbe',

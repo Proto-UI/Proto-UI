@@ -36,6 +36,21 @@ function numericEqualityProbeIR() {
   const nextLocal = { kind: 'ref', id: 'next' };
 
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'numeric-equality-probe',
     name: 'NumericEqualityProbe',
@@ -122,6 +137,21 @@ function numericEqualityProbeIR() {
 function textProbeIR() {
   const inputProp = { kind: 'prop', id: 'label' };
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'text-probe',
     name: 'TextProbe',

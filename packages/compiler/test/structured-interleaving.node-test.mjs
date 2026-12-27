@@ -31,6 +31,21 @@ const behavior = (id, type, phase, body, params = [], dependencies = []) => ({
 });
 const params = ['outer', 'inner', 'last', 'stop', 'bad'].map((id) => bind(id, 'bool'));
 const ir = {
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+    source,
+  },
   version: 6,
   id: 'interleaving-probe',
   name: 'InterleavingProbe',

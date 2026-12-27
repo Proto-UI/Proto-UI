@@ -27,6 +27,21 @@ const behavior = (id, type, phase, body, dependencies = []) => ({
 
 function fixedLastProbe() {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'fixed-last-probe',
     name: 'FixedLastProbe',
@@ -107,6 +122,21 @@ function fixedLastProbe() {
 
 function themeProvider() {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'theme-provider',
     name: 'ThemeProvider',
