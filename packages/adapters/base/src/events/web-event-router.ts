@@ -67,6 +67,8 @@ const activeRouterByRoot = new WeakMap<HTMLElement, object>();
 
 export function createWebProtoEventRouter(opt: {
   rootEl: HTMLElement;
+  /** Logical boundary when the resolved physical carrier is inside an unavoidable shell. */
+  instanceRoot?: HTMLElement;
   /** Physical native editor ingress for focus/blur only; no event redispatch. */
   focusEventTarget?: EventTarget;
   instanceToken?: object;
@@ -95,6 +97,7 @@ export function createWebProtoEventRouter(opt: {
   const physicalRootKeyDownDeliveries = new WeakSet<Event>();
 
   const rootEl = opt.rootEl;
+  const instanceRoot = opt.instanceRoot ?? rootEl;
   const globalEl = opt.globalEl ?? window;
   // Trigger surfaces can also serve a different owner's registrations.
   const rootRegistrations =
@@ -298,7 +301,7 @@ export function createWebProtoEventRouter(opt: {
     if (triggerOwner === REJECTED_TRIGGER_ROUTE) return false;
     if (triggerOwner && triggerOwner !== (opt.instanceToken ?? rootEl)) return false;
     const protoOwner = resolveOwningProtoInstance(native, { includeActiveFallback: false });
-    return !protoOwner || protoOwner === rootEl;
+    return !protoOwner || protoOwner === instanceRoot;
   }
 
   function isPressReleaseHit(native: PointerEvent, down: PointerEvent) {
@@ -587,7 +590,7 @@ export function createWebProtoEventRouter(opt: {
     if (triggerOwner) return triggerOwner === (opt.instanceToken ?? rootEl);
 
     const owner = resolveOwningProtoInstance(native, options);
-    if (owner) return owner === rootEl;
+    if (owner) return owner === instanceRoot;
     return isWithinRoot(native.target);
   }
 

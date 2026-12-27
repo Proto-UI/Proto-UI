@@ -1039,7 +1039,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
           ensureSlotProjector: () => {
             if (!this._slotProjector)
               this._slotProjector = new SlotProjector(
-                nativeLinkTarget ?? thisEl,
+                rootSurface ? thisEl : (nativeLinkTarget ?? thisEl),
                 this._explicitSurface ?? undefined
               );
             return this._slotProjector;
@@ -1162,6 +1162,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
             globalKeyDown: eventPort?.hasGlobalRegistration?.('key.down') !== false,
             globalKeyUp: eventPort?.hasGlobalRegistration?.('key.up') !== false,
             rootEl: explicitCarrier ?? thisEl,
+            instanceRoot: thisEl,
             // The eager native bridge owns focus/blur before provider construction.
             // Router subscriptions stay on a private target, avoiding a second
             // Shadow-retargeted host observation of the same physical event.
