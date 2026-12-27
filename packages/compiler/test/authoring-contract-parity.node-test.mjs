@@ -141,6 +141,7 @@ import {
   equals,
   text,
   tw,
+  type AccessibleAutocompleteValue,
   type AccessibleCheckedValue,
   type AccessibleHasPopupValue,
   type AccessibleLiveValue,
@@ -239,6 +240,9 @@ export const ParitySurface = definePrototype({
       initialize: () => 'dialog',
     });
     const live = def.state.define<AccessibleLiveValue>('live', { initialize: () => 'polite' });
+    const autocomplete = def.state.define<AccessibleAutocompleteValue>('autocomplete', {
+      initialize: () => 'list',
+    });
     const orientation = def.state.define<AccessibleOrientationValue>('orientation', {
       initialize: () => 'horizontal',
     });
@@ -270,6 +274,8 @@ export const ParitySurface = definePrototype({
     a11y.state('checked', checked);
     a11y.state('hasPopup', hasPopup);
     a11y.state('live', live);
+    a11y.state('autocomplete', autocomplete);
+    a11y.state('multiSelectable', selected);
     a11y.state('orientation', orientation);
     a11y.state('valueMin', count);
     a11y.state('valueMax', bounded);

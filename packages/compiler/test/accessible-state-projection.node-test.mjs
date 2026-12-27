@@ -201,6 +201,39 @@ const ARCHETYPES = {
       },
     });
   `,
+  ComboboxInput: `
+    import { asAccessible, definePrototype, type AccessibleAutocompleteValue } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'fr1-combobox-input',
+      setup(def) {
+        const props = def.props.define({
+          expanded: { type: 'boolean', default: false },
+          autocomplete: { type: 'enum', options: ['none', 'inline', 'list', 'both'], default: 'list' },
+        });
+        const mode = def.derive<AccessibleAutocompleteValue>('mode', (read) => read.get(props.autocomplete));
+        const a11y = asAccessible();
+        a11y.role('combobox');
+        a11y.state('expanded', props.expanded);
+        a11y.state('autocomplete', mode);
+        return (r) => r.el('div', {}, ['Search']);
+      },
+    });
+  `,
+  MultiSelectListbox: `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'fr1-multiselect-listbox',
+      setup(def) {
+        const props = def.props.define({
+          multiSelectable: { type: 'boolean', default: false },
+        });
+        const a11y = asAccessible();
+        a11y.role('listbox');
+        a11y.state('multiSelectable', props.multiSelectable);
+        return (r) => r.el('div', {}, ['Options']);
+      },
+    });
+  `,
 };
 
 test('FR-1 positive: all 6 archetypes emit and typecheck cleanly across React, Vue 3, Vue 2, and Web Components', () => {
@@ -276,7 +309,23 @@ test('FR-1 positive: all 6 archetypes emit and typecheck cleanly across React, V
     '<div role="cell" aria-rowindex="2" aria-rowspan="1">Cell</div>'
   );
 
-  // Verify Web Components host emits removeAttribute/setAttribute for numeric table states.
+  const Combobox = loadReactComponent(emitReact(irs.ComboboxInput), 'ComboboxInput');
+  assert.equal(
+    renderToStaticMarkup(createElement(Combobox, { expanded: true, autocomplete: 'both' })),
+    '<div role="combobox" aria-expanded="true" aria-autocomplete="both">Search</div>'
+  );
+
+  const Listbox = loadReactComponent(emitReact(irs.MultiSelectListbox), 'MultiSelectListbox');
+  assert.equal(
+    renderToStaticMarkup(createElement(Listbox, { multiSelectable: true })),
+    '<div role="listbox" aria-multiselectable="true">Options</div>'
+  );
+
+  // Verify Web Components host emits aria-autocomplete, aria-multiselectable, and numeric table states.
+  const wcCombobox = emitWebComponents(irs.ComboboxInput);
+  assert.match(wcCombobox, /setAttribute\("aria-autocomplete",/);
+  const wcListbox = emitWebComponents(irs.MultiSelectListbox);
+  assert.match(wcListbox, /setAttribute\("aria-multiselectable",/);
   const wcTable = emitWebComponents(irs.DataTableRoot);
   assert.match(wcTable, /removeAttribute\("aria-rowcount"\)/);
   assert.match(wcTable, /setAttribute\("aria-rowcount", String\(/);
@@ -344,6 +393,32 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   const gpuiPopupRust = emitGpui(gpuiPopupIr);
   assert.match(gpuiPopupRust, /p::accessible_has_popup\(/);
   assert.match(gpuiPopupRust, /g::accesskit::HasPopup::Menu/);
+
+  const gpuiAutocompleteIr = produce(
+    `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'gpui-autocomplete-multi',
+      setup(def) {
+        const props = def.props.define({
+          autocomplete: { type: 'enum', options: ['none', 'inline', 'list', 'both'], default: 'list' },
+          multiSelectable: { type: 'boolean', default: false },
+        });
+        const a11y = asAccessible();
+        a11y.state('autocomplete', props.autocomplete);
+        a11y.state('multiSelectable', props.multiSelectable);
+        return (r) => r.el('div', {}, ['Combo']);
+      },
+    });
+  `,
+    'GpuiAutocompleteMulti'
+  );
+  const gpuiAutocompleteRust = emitGpui(gpuiAutocompleteIr);
+  assert.match(gpuiAutocompleteRust, /p::accessible_auto_complete\(/);
+  assert.match(gpuiAutocompleteRust, /g::accesskit::AutoComplete::Inline/);
+  assert.match(gpuiAutocompleteRust, /g::accesskit::AutoComplete::List/);
+  assert.match(gpuiAutocompleteRust, /g::accesskit::AutoComplete::Both/);
+  assert.match(gpuiAutocompleteRust, /p::accessible_multi_selectable\(/);
 
   const gpuiCheckboxFlagsIr = produce(
     `
@@ -482,6 +557,44 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   assert.match(hasPopupDart, /expanded:/);
   assert.doesNotMatch(hasPopupDart, /hasPopup/);
 
+  // Flutter warns on autocomplete and multiSelectable (no Semantics property) while keeping native states.
+  const flutterAutoMultiIr = produce(
+    `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'flutter-auto-multi',
+      setup(def) {
+        const props = def.props.define({
+          expanded: { type: 'boolean', default: false },
+          mode: { type: 'enum', options: ['none', 'inline', 'list', 'both'], default: 'list' },
+          multiple: { type: 'boolean', default: false },
+        });
+        const a11y = asAccessible();
+        a11y.state('expanded', props.expanded);
+        a11y.state('autocomplete', props.mode);
+        a11y.state('multiSelectable', props.multiple);
+        return (r) => r.el('div', {}, ['Search']);
+      },
+    });
+  `,
+    'FlutterAutoMulti'
+  );
+  const autoMultiWarnings = [];
+  const autoMultiDart = emitFlutter(flutterAutoMultiIr, {
+    onWarning: (warning) => autoMultiWarnings.push(warning),
+  });
+  assert.deepEqual(
+    autoMultiWarnings.map(({ code, category }) => [code, category]),
+    [
+      ['host-unexpressed', 'host-limit'],
+      ['host-unexpressed', 'host-limit'],
+    ]
+  );
+  assert.match(autoMultiWarnings[0].message, /without its accessible autocomplete\./);
+  assert.match(autoMultiWarnings[1].message, /without its accessible multiSelectable\./);
+  assert.match(autoMultiDart, /expanded:/);
+  assert.doesNotMatch(autoMultiDart, /autocomplete|multiSelectable/);
+
   // Flutter fails closed cleanly on unsupported web-only states.
   for (const [label, irSource] of [
     ['modal', ARCHETYPES.DialogContent],
@@ -541,6 +654,21 @@ test('FR-1 negative: producer and IR validation reject unknown keys, invalid dom
       'invalid hasPopup token foo',
       `const p = def.state.define<'foo'>('p', { initialize: () => 'foo' });
        asAccessible().state('hasPopup', p as any);`,
+    ],
+    [
+      'invalid autocomplete token all',
+      `const ac = def.state.define<'all'>('ac', { initialize: () => 'all' });
+       asAccessible().state('autocomplete', ac as any);`,
+    ],
+    [
+      'unconstrained string for autocomplete',
+      `const ac = def.state.define<string>('ac', { initialize: () => 'list' });
+       asAccessible().state('autocomplete', ac as any);`,
+    ],
+    [
+      'string handle for multiSelectable',
+      `const ms = def.state.define<string>('ms', { initialize: () => 'true' });
+       asAccessible().state('multiSelectable', ms as any);`,
     ],
     [
       'boolean handle for rowCount',

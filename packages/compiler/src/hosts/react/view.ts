@@ -181,7 +181,8 @@ export function createReactElementBinding(
     element(tag, _svg, attributes, children) {
       const narrowAriaEnum = (name: string, value: ts.Expression): ts.Expression => {
         if (
-          (name === 'aria-checked' ||
+          (name === 'aria-autocomplete' ||
+            name === 'aria-checked' ||
             name === 'aria-haspopup' ||
             name === 'aria-live' ||
             name === 'aria-orientation') &&
