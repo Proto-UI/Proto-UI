@@ -5,6 +5,22 @@ import {
   type ViewGeometry,
 } from '@proto.ui/module-positioning/web';
 
+import { createWebBoundaryHostBridge } from '@proto.ui/module-boundary';
+
+export function observeFocusOutside(root: HTMLElement, signal: AbortSignal, report: () => void) {
+  const bridge = createWebBoundaryHostBridge();
+  const regions = [{ target: root }];
+  root.ownerDocument.addEventListener(
+    'focusin',
+    (event) => {
+      if (signal.aborted || !root.isConnected) return;
+      const sample = bridge.sampleFocus?.(event);
+      if (sample && bridge.classify({ regions, sample }) === 'outside') report();
+    },
+    { capture: true, signal }
+  );
+}
+
 export type DismissReason = 'escape' | 'outside.press' | 'focus.outside';
 
 export interface OverlayScope {

@@ -25,7 +25,8 @@ function coreOwnsInstance(body: ComponentBody): boolean {
         ? Boolean(cap.callback || cap.meta?.parts?.length || cap.meta?.relations?.length)
         : cap.kind === 'control-label'
           ? Boolean(cap.callback)
-          : CAPABILITY_REGISTRY[cap.kind].category !== 'rule' && cap.kind !== 'boundary'
+          : CAPABILITY_REGISTRY[cap.kind].category !== 'rule' &&
+            (cap.kind !== 'boundary' || !!cap.meta?.observation)
     ) ||
     body.connections?.length ||
     body.observers?.length ||
@@ -256,7 +257,9 @@ function capabilityBlocker(
   composedChild: boolean
 ): string | undefined {
   const { capabilities, view } = body;
-  const kinds = new Set(capabilities.map((use) => use.kind));
+  const observing = (use: CapabilityUse) =>
+    use.kind === 'boundary' && use.meta?.observation === 'focus.move';
+  const kinds = new Set(capabilities.filter((use) => !observing(use)).map((use) => use.kind));
   const surface = kinds.has('overlay') && SURFACE.some((kind) => kinds.has(kind));
   const activates = capabilities.some(
     (use) => (use.kind === 'accessible' || use.kind === 'control-label') && use.callback
@@ -274,6 +277,7 @@ function capabilityBlocker(
       element?.tag === 'native-control'
     )
       return `${kind} on a native control`;
+    if (observing(use)) continue;
     const beside = surface
       ? unit.description.hostRoot
         ? ELEMENT_SURFACE_ROOT

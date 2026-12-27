@@ -132,6 +132,12 @@ export function validateBodyCapabilities(
     if ((cap.kind === 'boundary' || cap.kind === 'axis') && !cap.callback)
       shapeFail(`${cap.kind === 'axis' ? 'Axis' : 'Boundary'} capability requires callback.`);
     if (cap.callback) actionRef(cap.callback, cap.source);
+    if (cap.kind === 'boundary' && cap.meta?.observation === 'focus.move') {
+      if (cap.inputs.length) shapeFail('Focus observation excludes dismissal inputs.');
+      const action = fns.get(cap.callback!)!;
+      if (action.params.length || action.binding.type !== 'unit')
+        fail('type-mismatch', cap.source, 'Focus observation requires a nullary void action.');
+    }
     const seenIn = new Set<string>();
     for (const inp of cap.inputs) {
       if (!Object.hasOwn(spec.inputs, inp.name))

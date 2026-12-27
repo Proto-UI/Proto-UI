@@ -15,7 +15,10 @@ import type { FocusEntryHandle, FocusScopeHandle } from './focus';
 import type { DefHandle, RunHandle } from './handles';
 
 type ViewInput = 'overlay' | 'positioning' | 'boundary' | 'presence';
-export type AuthoringLayerOptions<K extends ViewInput> = Parameters<ViewDefinition[K]>[0];
+export type AuthoringLayerOptions<K extends ViewInput> = Exclude<
+  Parameters<ViewDefinition[K]>[0],
+  { onFocusOutside: unknown }
+>;
 export type AuthoringLayerInput<T> = T | ReadHandle<T>;
 
 /** What a definition gives the overlay module, which carries out the layer that it declares. */

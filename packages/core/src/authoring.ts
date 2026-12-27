@@ -7,6 +7,7 @@ import type {
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
+import type { BoundaryHandle } from './boundary';
 import type { ControlLabelFacade } from './control-label';
 import type {
   FocusableHandle,
@@ -2129,6 +2130,25 @@ function createAuthoringOwner(
       },
       boundary(options) {
         claimSingletonCap('boundary');
+        if (options?.onFocusOutside !== undefined) {
+          if (Object.keys(options).some((key) => key !== 'onFocusOutside'))
+            throw new TypeError('[Authoring] onFocusOutside excludes dismissal options');
+          const action = options.onFocusOutside;
+          actions.get(action);
+          const boundary = (
+            facades.boundary as { getBoundary(): BoundaryHandle } | undefined
+          )?.getBoundary();
+          if (!boundary)
+            throw new TypeError('[Authoring] onFocusOutside needs the boundary module');
+          boundary.observe('focus.move');
+          disposers.push(
+            boundary.subscribeOutside((event) => {
+              if (alive && viewMounted && event.observation === 'focus.move')
+                observeDelivery(submit(action));
+            })
+          );
+          return;
+        }
         if (!options || options.onDismiss === undefined)
           throw new TypeError('[Authoring] view.boundary requires onDismiss');
         actions.get(options.onDismiss);

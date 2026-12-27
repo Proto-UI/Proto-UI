@@ -400,6 +400,14 @@ export const ParitySurface = definePrototype({
   },
 });
 
+export const FocusObservation = definePrototype({
+  name: 'focus-observation',
+  setup(def) {
+    def.view.boundary({onFocusOutside: def.action<[], void>('movedOutside', () => {})});
+    return (r) => r.el('div');
+  },
+});
+
 export const NativeControlsSurface = definePrototype({
   name: 'native-controls-surface',
   setup(def) {
@@ -416,6 +424,28 @@ export const NativeControlsSurface = definePrototype({
 `;
 
 const NEGATIVE_TYPE_CASES = [
+  {
+    name: 'rejects dismissal policy on a focus observer',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'mixed-boundary', setup(def) {
+        const moved = def.action<[], void>('moved', () => {});
+        def.view.boundary({onFocusOutside: moved, closeOnEscape: true});
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects a payload on a focus observer',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-focus-observer', setup(def) {
+        const moved = def.action<[string], void>('moved', () => {});
+        def.view.boundary({onFocusOutside: moved});
+        return (r) => r.el('div');
+      } });
+    `,
+  },
   {
     name: 'rejects unsupported accessible state key',
     source: `

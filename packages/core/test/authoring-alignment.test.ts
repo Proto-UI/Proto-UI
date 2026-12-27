@@ -565,6 +565,46 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     mounted.dispose();
   });
 
+  it('焦点观察独立于关闭与层叠，忽略指针并在释放后停止交付', () => {
+    const report = vi.fn();
+    const observe = vi.fn(),
+      off = vi.fn();
+    let notify!: (event: { observation?: string }) => void;
+    const boundary = {
+      observe,
+      subscribeOutside(callback: typeof notify) {
+        notify = callback;
+        return off;
+      },
+    };
+    const proto = definePrototype({
+      name: 'focus-observer',
+      setup(def) {
+        def.view.boundary({
+          onFocusOutside: def.action('moved', () => {
+            report();
+          }),
+        });
+        return (r) => r.el('div', {}, []);
+      },
+    });
+    expect(() => createTestHarness().mount(proto)).toThrow(/needs the boundary module/);
+    const mounted = createTestHarness({
+      facades: { boundary: { getBoundary: () => boundary } },
+    }).mount(proto);
+    expect(observe).toHaveBeenCalledTimes(1);
+    expect(observe).toHaveBeenCalledWith('focus.move');
+    notify({});
+    notify({ observation: 'pointer.press' });
+    expect(report).not.toHaveBeenCalled();
+    notify({ observation: 'focus.move' });
+    expect(report).toHaveBeenCalledTimes(1);
+    mounted.dispose();
+    expect(off).toHaveBeenCalledTimes(1);
+    notify({ observation: 'focus.move' });
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses a layer where the host has no overlay module', () => {
     const layers: Record<string, (def: Definition) => void> = {
       overlay: (def) => def.view.overlay({ open: true }),
