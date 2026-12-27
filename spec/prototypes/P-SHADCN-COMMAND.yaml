@@ -79,6 +79,7 @@ sources:
   - path: https://github.com/shadcn-ui/ui/blob/24a16429815cc4d691f38b49d0f4ffc11a9daef4/apps/v4/components/command-menu.tsx
     label: Immutable MIT website layout reference, distinct from registry defaults.
   - path: packages/prototypes/shadcn/src/command/
+  - path: packages/prototypes/shadcn/src/command/group.proto.ts
   - path: packages/prototypes/shadcn/src/command/label.proto.ts
   - path: packages/prototypes/shadcn/src/command/separator.proto.ts
   - path: packages/prototypes/shadcn/src/command/dialog-content.proto.ts

@@ -32,6 +32,7 @@ verifies:
     - T-LIQUID-GLASS-OVERLAYS-SOURCE-0001
 sources:
   - path: packages/prototypes/liquid-glass/src/command/
+  - path: packages/prototypes/liquid-glass/src/command/group.proto.ts
   - path: packages/prototypes/liquid-glass/src/command/label.proto.ts
   - path: packages/prototypes/liquid-glass/src/command/separator.proto.ts
   - path: packages/prototypes/liquid-glass/src/command/index.ts

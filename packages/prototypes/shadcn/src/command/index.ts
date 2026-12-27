@@ -1,11 +1,11 @@
 import type { Prototype } from '@proto.ui/core';
 import type * as Contracts from './types';
 import commandEmptyProto from './empty.proto';
+import commandGroupProto from './group.proto';
 import commandLabelProto from './label.proto';
 import commandSeparatorProto from './separator.proto';
-import { asCommandGroup } from '@proto.ui/prototypes-base/command';
 import {
-  createShadcnSearchGroup,
+  type ShadcnSearchGroupProps,
   type ShadcnSearchLabelProps,
   type ShadcnSearchSeparatorProps,
 } from '../search-extensions';
@@ -19,7 +19,10 @@ export const commandEmpty = commandEmptyProto as Prototype<
   Contracts.CommandEmptyExposes
 >;
 
-export const commandGroup = createShadcnSearchGroup('command', asCommandGroup);
+export const commandGroup = commandGroupProto as Prototype<
+  ShadcnSearchGroupProps,
+  import('@proto.ui/prototypes-base/command').CommandGroupExposes
+>;
 export const commandLabel = commandLabelProto as Prototype<
   ShadcnSearchLabelProps,
   import('@proto.ui/prototypes-base/command').CommandLabelExposes

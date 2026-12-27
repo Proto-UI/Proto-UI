@@ -1,6 +1,7 @@
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import type * as Contracts from '../search-primitives/types';
 import commandEmptyProto from './empty.proto';
+import commandGroupProto, { asCommandGroup as asCommandGroupProto } from './group.proto';
 import commandLabelProto, { asCommandLabel as asCommandLabelProto } from './label.proto';
 import commandSeparatorProto, {
   asCommandSeparator as asCommandSeparatorProto,
@@ -30,8 +31,15 @@ export const commandEmpty = commandEmptyProto as Prototype<
   Contracts.SearchEmptyExposes
 >;
 export { asCommandEmpty } from './empty.proto';
-export const commandGroup = protocol.group;
-export const asCommandGroup = protocol.groupHook;
+export const commandGroup = commandGroupProto as Prototype<
+  Contracts.SearchGroupProps,
+  Contracts.SearchGroupExposes
+>;
+export const asCommandGroup = asCommandGroupProto as unknown as AsHookCaller<
+  Contracts.SearchGroupProps,
+  Contracts.SearchGroupExposes,
+  Contracts.SearchGroupAsHookContract
+>;
 export const commandLabel = commandLabelProto as Prototype<
   Contracts.SearchLabelProps,
   Contracts.SearchLabelExposes

@@ -383,6 +383,11 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base AutocompleteEmpty and asAutocompleteEmpty. The family is documented at ./autocomplete (P-BASE-AUTOCOMPLETE).',
         },
+        './autocomplete/group/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base AutocompleteGroup and asAutocompleteGroup. The family is documented at ./autocomplete (P-BASE-AUTOCOMPLETE).',
+        },
         './autocomplete/label/proto': {
           kind: 'non-component',
           reason:
@@ -413,6 +418,11 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base ComboboxEmpty and asComboboxEmpty. The family is documented at ./combobox (P-BASE-COMBOBOX).',
         },
+        './combobox/group/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ComboboxGroup and asComboboxGroup. The family is documented at ./combobox (P-BASE-COMBOBOX).',
+        },
         './combobox/label/proto': {
           kind: 'non-component',
           reason:
@@ -432,6 +442,11 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Atomic 0.4 authoring subpath for Base CommandEmpty and asCommandEmpty. The family is documented at ./command (P-BASE-COMMAND).',
+        },
+        './command/group/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CommandGroup and asCommandGroup. The family is documented at ./command (P-BASE-COMMAND).',
         },
         './command/label/proto': {
           kind: 'non-component',

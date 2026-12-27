@@ -1026,6 +1026,12 @@
       "import": "./dist/autocomplete/empty.proto.js",
       "default": "./dist/autocomplete/empty.proto.js"
     },
+    "./autocomplete/group/proto": {
+      "proto": "./src/autocomplete/group.proto.ts",
+      "types": "./dist/autocomplete/group.proto.d.ts",
+      "import": "./dist/autocomplete/group.proto.js",
+      "default": "./dist/autocomplete/group.proto.js"
+    },
     "./autocomplete/label/proto": {
       "proto": "./src/autocomplete/label.proto.ts",
       "types": "./dist/autocomplete/label.proto.d.ts",
@@ -1062,6 +1068,12 @@
       "import": "./dist/combobox/empty.proto.js",
       "default": "./dist/combobox/empty.proto.js"
     },
+    "./combobox/group/proto": {
+      "proto": "./src/combobox/group.proto.ts",
+      "types": "./dist/combobox/group.proto.d.ts",
+      "import": "./dist/combobox/group.proto.js",
+      "default": "./dist/combobox/group.proto.js"
+    },
     "./combobox/label/proto": {
       "proto": "./src/combobox/label.proto.ts",
       "types": "./dist/combobox/label.proto.d.ts",
@@ -1085,6 +1097,12 @@
       "types": "./dist/command/empty.proto.d.ts",
       "import": "./dist/command/empty.proto.js",
       "default": "./dist/command/empty.proto.js"
+    },
+    "./command/group/proto": {
+      "proto": "./src/command/group.proto.ts",
+      "types": "./dist/command/group.proto.d.ts",
+      "import": "./dist/command/group.proto.js",
+      "default": "./dist/command/group.proto.js"
     },
     "./command/label/proto": {
       "proto": "./src/command/label.proto.ts",
@@ -1161,6 +1179,7 @@
     "src/async-region/root.proto.ts",
     "src/async-region/types.ts",
     "src/autocomplete/empty.proto.ts",
+    "src/autocomplete/group.proto.ts",
     "src/autocomplete/index.ts",
     "src/autocomplete/label.proto.ts",
     "src/autocomplete/separator.proto.ts",
@@ -1219,11 +1238,13 @@
     "src/combobox/chip-remove.proto.ts",
     "src/combobox/chips.proto.ts",
     "src/combobox/empty.proto.ts",
+    "src/combobox/group.proto.ts",
     "src/combobox/index.ts",
     "src/combobox/label.proto.ts",
     "src/combobox/separator.proto.ts",
     "src/combobox/trigger.proto.ts",
     "src/command/empty.proto.ts",
+    "src/command/group.proto.ts",
     "src/command/index.ts",
     "src/command/label.proto.ts",
     "src/command/separator.proto.ts",
