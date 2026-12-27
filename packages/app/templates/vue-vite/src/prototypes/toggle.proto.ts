@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 
 export default definePrototype({
   name: 'toggle',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'button' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const props = def.props.define({
       // Passing `active` makes the instance controlled for its whole life.
@@ -32,12 +46,9 @@ export default definePrototype({
     def.expose.action('activate', activate);
     def.event.on('press.commit', activate);
 
+    def.rule({ when: () => true, style: tw('toggle') });
+
     // The button's text carries its name and its state, so both reach assistive technology.
-    return (renderer) =>
-      renderer.el('button', { style: tw('toggle') }, [
-        renderer.get(props.label),
-        ' ',
-        renderer.get(active) ? 'On' : 'Off',
-      ]);
+    return (renderer) => [renderer.get(props.label), ' ', renderer.get(active) ? 'On' : 'Off'];
   },
 });

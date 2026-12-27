@@ -307,7 +307,9 @@ export class TemplateRange {
   readonly start: Text;
   readonly end: Text;
   readonly #park: DocumentFragment;
-  constructor(readonly ownerDocument: Document) {
+  readonly ownerDocument: Document;
+  constructor(ownerDocument: Document) {
+    this.ownerDocument = ownerDocument;
     this.start = ownerDocument.createTextNode('');
     this.end = ownerDocument.createTextNode('');
     this.#park = ownerDocument.createDocumentFragment();

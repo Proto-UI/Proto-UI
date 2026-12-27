@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@proto.ui/compiler": "__COMPILER__",
+    "@proto.ui/module-feedback": "__FEEDBACK__",
     "vue": "3.5.31"
   },
   "devDependencies": {

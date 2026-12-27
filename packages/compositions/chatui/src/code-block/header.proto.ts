@@ -5,6 +5,20 @@ import type { CodeBlockHeaderExposes, CodeBlockHeaderProps } from './types';
 
 export const CodeBlockHeader = definePrototype<CodeBlockHeaderProps, CodeBlockHeaderExposes>({
   name: 'chatui-code-block-header',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     def.anatomy.claim(CODE_BLOCK_FAMILY, { role: 'header' });
     def.feedback.style.use(tw(CODE_BLOCK_HEADER_STYLE_TOKENS));

@@ -16,6 +16,20 @@ import type {
 
 export const MessageRoot = definePrototype<MessageRootProps, MessageRootExposes>({
   name: 'chatui-message-root',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     def.anatomy.claim(MESSAGE_FAMILY, { role: 'root' });
     def.props.define({

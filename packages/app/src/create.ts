@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { mkdir, open, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { ConfigError } from './config.ts';
 
@@ -28,8 +29,8 @@ const storedNames: Record<string, string> = {
 const packageDirectory = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 
 /** The directory of the package that owns a resolved module. */
-function owningPackage(specifier: string, name: string): string {
-  let directory = path.dirname(fileURLToPath(import.meta.resolve(specifier)));
+function owningPackage(specifier: string, name: string, from = import.meta.url): string {
+  let directory = path.dirname(createRequire(from).resolve(specifier));
   for (;;) {
     try {
       const manifest = JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8'));
@@ -81,17 +82,24 @@ export async function create(
     );
   }
   const root = path.resolve(directory);
-  // Neither package is published, so a new project links the ones that created it.
+  // Link this checkout and the layout support imported by generated components.
   const linked = {
     '@proto.ui/app': packageDirectory,
     '@proto.ui/compiler': owningPackage('@proto.ui/compiler/frontend', '@proto.ui/compiler'),
+    '@proto.ui/module-feedback': owningPackage(
+      '@proto.ui/module-feedback/web/host-display',
+      '@proto.ui/module-feedback',
+      import.meta.resolve('@proto.ui/compiler/frontend')
+    ),
   };
   const values: Record<string, string> = {
     __NAME__: packageName(root),
     __APP__: `link:${linked['@proto.ui/app']}`,
     __COMPILER__: `link:${linked['@proto.ui/compiler']}`,
+    __FEEDBACK__: `link:${linked['@proto.ui/module-feedback']}`,
   };
-  const fill = (text: string) => text.replace(/__(?:NAME|APP|COMPILER)__/g, (key) => values[key]!);
+  const fill = (text: string) =>
+    text.replace(/__(?:NAME|APP|COMPILER|FEEDBACK)__/g, (key) => values[key]!);
   const filled = (_key: string, value: unknown) =>
     typeof value === 'string' ? fill(value) : value;
   const source = path.join(packageDirectory, 'templates', template);
