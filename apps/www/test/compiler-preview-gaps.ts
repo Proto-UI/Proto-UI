@@ -141,6 +141,28 @@ export const missingSources = [
     ['command-dialog-mask', 'select-surface', 'slider-thumb', 'tabs-trigger', 'tooltip-trigger']
   ),
 ];
+// 只由目录加载器公开的缺口独立维护。它们一旦被配方消费，必须重新归类。
+const menuChoices = [
+  'checkbox-item',
+  'radio-group',
+  'radio-item',
+  'sub',
+  'sub-content',
+  'sub-trigger',
+];
+export const missingCatalogOnly = [
+  'lucide-icon',
+  ...parts(families, [
+    'autocomplete-group',
+    'autocomplete-textarea',
+    'combobox-chip',
+    'combobox-group',
+    'command-group',
+    ...parts(['context-menu', 'dropdown', 'menubar'], menuChoices),
+    ...parts(['context-menu', 'menubar'], ['group', 'label', 'separator']),
+  ]),
+];
+
 // 官方覆盖测试逐目标验证 backend-missing 诊断，站点核对这些目标确实没有发布宿主。
 export function missingBackend(host: string) {
   if (host === 'wc') return [];

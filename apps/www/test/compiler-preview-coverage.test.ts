@@ -1,4 +1,4 @@
-import { missingSources, missingBackend } from './compiler-preview-gaps';
+import { missingSources, missingBackend, missingCatalogOnly } from './compiler-preview-gaps';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createHomepageShowcase } from '../src/components/Homepage/homepage-showcase';
@@ -203,7 +203,7 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
   );
   const regressions: Record<
     string,
-    { added: string[]; resolved: string[]; unexpectedRefusals: string[] }
+    { added: string[]; resolved: string[]; unexpectedRefusals: string[]; catalogChanges: string[] }
   > = {};
   for (const host of ['wc', 'react', 'vue', 'vue2'] as const) {
     const has = (id: string) =>
@@ -288,8 +288,13 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
     const added = missing.filter((id) => !expected.has(id));
     const resolved = ordered([...expected].filter((id) => !missing.includes(id)));
     const unexpectedRefusals = ordered([...refused].filter((id) => !knownRefusals.has(id)));
-    if (added.length || resolved.length || unexpectedRefusals.length)
-      regressions[host] = { added, resolved, unexpectedRefusals };
+    const catalogOnlyMissing = catalogOnly.filter((id) => !has(id));
+    const catalogChanges = ordered([
+      ...catalogOnlyMissing.filter((id) => !missingCatalogOnly.includes(id)),
+      ...missingCatalogOnly.filter((id) => !catalogOnlyMissing.includes(id)),
+    ]);
+    if (added.length || resolved.length || unexpectedRefusals.length || catalogChanges.length)
+      regressions[host] = { added, resolved, unexpectedRefusals, catalogChanges };
     const counts = Object.fromEntries([...reasons].map(([key, set]) => [key, set.size]));
     counts['no-compiled-host'] = missing.length;
     report[host] = {
@@ -297,7 +302,7 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
       missing,
       refused: ordered(refused),
       catalogOnly,
-      catalogOnlyMissing: catalogOnly.filter((id) => !has(id)),
+      catalogOnlyMissing,
       counts,
       rows,
     };
