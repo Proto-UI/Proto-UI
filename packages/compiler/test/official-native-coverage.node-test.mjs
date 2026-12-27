@@ -499,8 +499,9 @@ const targets = {
       'base/switch/thumb',
       'base/native-file-input/root',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
-      'base/popover/root',
-      'duostrap/popover/root',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/popover/root`
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,
         `${library}/image/root`,
