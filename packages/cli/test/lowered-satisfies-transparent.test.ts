@@ -26,7 +26,7 @@ export const asChecked = defineAsHook({ name: 'as-checked',
 import { asChecked } from './state';
 ${options.helper ? "import { paint } from './paint';" : ''}
 ${options.declarations ?? ''}
-export default definePrototype({ name: 'satisfies-consumer', setup(def) {
+export default definePrototype({ name: 'satisfies-consumer', rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, setup(def) {
   const state = asChecked().stateHandles;
   ${options.setup ?? ''}
   ${

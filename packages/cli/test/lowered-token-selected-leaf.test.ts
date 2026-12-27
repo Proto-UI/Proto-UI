@@ -12,7 +12,7 @@ async function observe(declaration: string, token: string, later = '') {
 declare const key: string;
 declare const external: string;
 declare function mutate(value: unknown): void;
-export default definePrototype({ name: 'selected-leaf-consumer', setup(def) {
+export default definePrototype({ name: 'selected-leaf-consumer', rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, setup(def) {
   const flag = def.state.bool('internalFlag', false);
   def.expose.state('visible', flag);
   ${declaration}

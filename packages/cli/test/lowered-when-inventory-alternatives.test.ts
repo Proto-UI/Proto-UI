@@ -99,7 +99,7 @@ async function observe(when: string, extra = '') {
     const source = `import { definePrototype, tw } from '@proto.ui/core';
       import { asFlags } from './state';
       declare const external: any;
-      export default definePrototype({ name: 'when-inventory', setup(def) {
+      export default definePrototype({ name: 'when-inventory', rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, setup(def) {
         const state = asFlags(); const binding = state;
         const invalid = state.invalid; const focused = state.focused;
         ${extra}

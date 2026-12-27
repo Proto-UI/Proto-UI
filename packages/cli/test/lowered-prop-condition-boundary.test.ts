@@ -25,7 +25,7 @@ const paint = `import {tw} from '@proto.ui/core';
  }`;
 const source = (calls = "paint(def,state,'trigger');") => `
  import{definePrototype}from'@proto.ui/core';import{asFacts}from'./producer';import{paint}from'./paint';
- export default definePrototype({name:'prop-conditional',setup(def){
+ export default definePrototype({name:'prop-conditional',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(def){
    const state=asFacts();${calls}
  }});`;
 const staticToken = 'data-[ready]:bg-primary';

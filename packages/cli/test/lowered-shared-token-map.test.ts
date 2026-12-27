@@ -54,7 +54,7 @@ async function observe({
     const source = `import {definePrototype,tw} from '@proto.ui/core';
       import {asProfile} from './producer';
       ${imports} ${table} ${extras}
-      export default definePrototype({name:'shared-map-consumer',setup(def){
+      export default definePrototype({name:'shared-map-consumer',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(def){
         const {profile:active}=asProfile(); ${before}
         for(const profile of ['nova','mira'] as const) {
           def.rule({when:w=>w.state(active).eq(profile),intent:i=>i.feedback.style.use(tw(${argument}))});

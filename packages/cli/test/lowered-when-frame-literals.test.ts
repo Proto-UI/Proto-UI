@@ -29,7 +29,7 @@ const entry = (calls = 'paint(def, state, state.ready);') => `
   import { definePrototype } from '@proto.ui/core';
   import { asFacts } from './producer';
   import { paint } from './paint';
-  export default definePrototype({ name: 'literal-parameter-frame', setup(def) {
+  export default definePrototype({ name: 'literal-parameter-frame', rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, setup(def) {
     const state = asFacts();
     ${calls}
   } });
