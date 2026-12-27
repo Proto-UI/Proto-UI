@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { rootSurfaceIssue } from '@proto.ui/core/internal';
 
 import { unwrap } from './ast-utils.js';
 import { createHookSourceModuleContext, isCoreSpecifier } from './hook-source-module.js';
@@ -138,9 +139,30 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
         ts.isFunctionExpression(unwrap(declaration.initializer)))
     );
   };
+  // Root metadata is admitted only as freshly allocated, closed literal data.
+  // Never invoke a getter, evaluate a call, spread caller rows, or freeze an alias.
+  const rootSurfaceLiteral = (node: ts.Node): unknown => {
+    const value = unwrap(node);
+    if (ts.isStringLiteralLike(value)) return value.text;
+    if (!ts.isObjectLiteralExpression(value)) return undefined;
+    const result: Record<string, unknown> = Object.create(null);
+    for (const property of value.properties) {
+      if (
+        !ts.isPropertyAssignment(property) ||
+        (!ts.isIdentifier(property.name) && !ts.isStringLiteralLike(property.name)) ||
+        property.name.text === '__proto__' ||
+        Object.hasOwn(result, property.name.text)
+      )
+        return undefined;
+      const child = rootSurfaceLiteral(property.initializer);
+      if (child === undefined) return undefined;
+      result[property.name.text] = child;
+    }
+    return result;
+  };
   const freshPrototype = (node: ts.Node): boolean => {
     const value = unwrap(node);
-    if (!ts.isObjectLiteralExpression(value) || value.properties.length !== 2) return false;
+    if (!ts.isObjectLiteralExpression(value)) return false;
     const names = new Set<string>();
     for (const property of value.properties) {
       if (
@@ -155,6 +177,12 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
         if (!ts.isPropertyAssignment(property)) return false;
         const value = stringValue(property.initializer, property.getStart());
         if (value === null || value.length === 0) return false;
+      } else if (name === 'rootSurface') {
+        if (
+          !ts.isPropertyAssignment(property) ||
+          rootSurfaceIssue(rootSurfaceLiteral(property.initializer))
+        )
+          return false;
       } else if (name === 'setup') {
         if (ts.isMethodDeclaration(property)) {
           if (!property.body) return false;
@@ -166,7 +194,9 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
       } else return false;
     }
     // Core reads name/setup, never invokes setup, and writes only this fresh
-    // object's modules to a new frozen empty array. No modules/extra property,
+    // object's modules to a new frozen empty array. Valid Root Surface literal
+    // metadata can also be normalized without reading or mutating caller data.
+    // No modules/extra property,
     // getter, spread, __proto__ or computed key can expose shared row objects.
     return names.has('name') && names.has('setup');
   };
