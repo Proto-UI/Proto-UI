@@ -11,6 +11,7 @@ import {
   type EventHandle,
   type Focusable,
   type Renderer,
+  type ReadHandle,
   type StateHandle,
 } from '@proto.ui/core/authoring';
 export type { ButtonProps, ButtonExposes, ButtonStateHandles, ButtonAsHookContract } from './types';
@@ -29,6 +30,9 @@ function setupButton(def: Definition) {
     disabled: { type: 'boolean', default: false },
   });
 
+  // A composed command constrains this owner, not a second control or prop schema.
+  const inheritedDisabled = def.state.define('inheritedDisabled', { initialize: () => false });
+
   // P-BASE-BUTTON-DISABLED-EXPOSE
   const disabled = def.state.define('disabled', {
     initialize: (read) => read.get(props.disabled),
@@ -42,7 +46,7 @@ function setupButton(def: Definition) {
 
   // P-BASE-BUTTON-FOCUSABLE, P-BASE-BUTTON-DISABLED-REJECT-FOCUS
   const focusable = asFocusable();
-  focusable.configure({ disabled: props.disabled });
+  focusable.configure({ disabled });
 
   const focused = focusable.focused;
   const focusVisible = focusable.focusVisible;
@@ -68,7 +72,7 @@ function setupButton(def: Definition) {
 
   // P-BASE-BUTTON-PROP-DISABLED-CONTROLLED, P-BASE-BUTTON-DISABLED-CLEAR-TRANSIENT
   const syncDisabled = def.action('syncDisabled', (run) => {
-    const nextDisabled = run.get(props.disabled);
+    const nextDisabled = run.get(props.disabled) || run.get(inheritedDisabled);
     run.set(disabled, nextDisabled);
     if (nextDisabled) {
       run.set(hovered, false);
@@ -76,7 +80,15 @@ function setupButton(def: Definition) {
     }
   });
   def.lifecycle.onCreated(syncDisabled);
-  def.observe(props.disabled, syncDisabled);
+  def.observe([props.disabled, inheritedDisabled], syncDisabled);
+
+  const configureDisabled = (source: ReadHandle<boolean>): void => {
+    const syncInheritedDisabled = def.action('syncInheritedDisabled', (run) => {
+      run.set(inheritedDisabled, run.get(source));
+    });
+    def.lifecycle.onCreated(syncInheritedDisabled);
+    def.observe(source, syncInheritedDisabled);
+  };
 
   // P-BASE-BUTTON-CLICK-SIGNAL, P-BASE-BUTTON-CLICK-PROTOCOL-NAME
   const click = def.expose.event<void>('click');
@@ -149,6 +161,7 @@ function setupButton(def: Definition) {
    * TODO(P-BASE-BUTTON-A11Y-ENHANCEMENT): practice optional a11y enhancements through the future a11y syntax.
    */
   return {
+    configureDisabled,
     disabled,
     hovered,
     focused,
@@ -159,8 +172,13 @@ function setupButton(def: Definition) {
   };
 }
 
-type ButtonHookResult = {
+/** Setup-only composition boundary for commands that constrain one Button owner. */
+export type ButtonDisabledOwner = {
   readonly disabled: StateHandle<boolean>;
+  configureDisabled(source: ReadHandle<boolean>): void;
+};
+
+type ButtonHookResult = ButtonDisabledOwner & {
   readonly hovered: StateHandle<boolean>;
   readonly focused: Focusable['focused'];
   readonly focusVisible: Focusable['focusVisible'];

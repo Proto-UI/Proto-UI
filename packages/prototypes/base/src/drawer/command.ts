@@ -3,9 +3,9 @@ import {
   type ActionContext,
   type Definition,
   type PressCommitFacts,
-  type ReadHandle,
 } from '@proto.ui/core/authoring';
 import { setupOverlayCommand, type OverlayCommand } from '../behaviors/overlay-command';
+import type { ButtonDisabledOwner } from '../button/button.proto';
 import { DRAWER_CONTEXT, DRAWER_FAMILY } from './authoring';
 
 export type DrawerCommand = OverlayCommand;
@@ -75,9 +75,14 @@ export function setupDrawerCommand(def: Definition, role: 'trigger' | 'close'): 
 
 /** Add Drawer command relationships to an existing control without creating a
  * second role, focus stop, input schema or physical carrier. */
-export function setupDrawerTriggerCommand(def: Definition, disabled: ReadHandle<boolean>): void {
+export function setupDrawerTriggerCommand(def: Definition, button: ButtonDisabledOwner): void {
   def.anatomy.claim(DRAWER_FAMILY, { role: 'trigger' });
   const drawer = def.context.consumeOptional(DRAWER_CONTEXT);
+  const inheritedDisabled = def.derive<boolean>('drawerCommandDisabled', (read) => {
+    const facts = read.get(drawer);
+    return facts.kind === 'some' && facts.value.disabled;
+  });
+  button.configureDisabled(inheritedDisabled);
   const expanded = def.derive<boolean>('drawerCommandExpanded', (read) => {
     const facts = read.get(drawer);
     return facts.kind === 'some' && facts.value.open && facts.value.contentAdmitted;
@@ -95,9 +100,9 @@ export function setupDrawerTriggerCommand(def: Definition, disabled: ReadHandle<
     'press.commit',
     def.action<[PressCommitFacts], void>('requestDrawer', (run, event) => {
       const facts = run.get(drawer);
-      if (run.get(disabled) || facts.kind === 'none' || facts.value.disabled) return;
+      if (run.get(button.disabled) || facts.kind === 'none' || facts.value.disabled) return;
       const roots = run.anatomy.order.partsOf(DRAWER_FAMILY, 'root');
-      if (roots.length)
+      if (roots.length > 0)
         roots
           .at(0)
           .call(
@@ -111,16 +116,21 @@ export function setupDrawerTriggerCommand(def: Definition, disabled: ReadHandle<
 }
 
 /** Close-only companion for a Button carrier; Button keeps its click expose. */
-export function setupDrawerCloseCommand(def: Definition, disabled: ReadHandle<boolean>): void {
+export function setupDrawerCloseCommand(def: Definition, button: ButtonDisabledOwner): void {
   def.anatomy.claim(DRAWER_FAMILY, { role: 'close' });
   const drawer = def.context.consumeOptional(DRAWER_CONTEXT);
+  const inheritedDisabled = def.derive<boolean>('drawerCommandDisabled', (read) => {
+    const facts = read.get(drawer);
+    return facts.kind === 'some' && facts.value.disabled;
+  });
+  button.configureDisabled(inheritedDisabled);
   def.event.on(
     'press.commit',
     def.action<[PressCommitFacts], void>('closeDrawer', (run, event) => {
       const facts = run.get(drawer);
-      if (run.get(disabled) || facts.kind === 'none' || facts.value.disabled) return;
+      if (run.get(button.disabled) || facts.kind === 'none' || facts.value.disabled) return;
       const roots = run.anatomy.order.partsOf(DRAWER_FAMILY, 'root');
-      if (roots.length)
+      if (roots.length > 0)
         roots
           .at(0)
           .call(

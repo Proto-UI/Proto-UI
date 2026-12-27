@@ -12,3 +12,5 @@ export default button;
 export { asFocusRetainedVisibility } from './focus-retained-visibility.proto';
 export type { FocusRetainedVisibilityProps } from './focus-retained-visibility.proto';
 export type { ButtonProps, ButtonExposes, ButtonStateHandles, ButtonAsHookContract } from './types';
+
+export type { ButtonDisabledOwner } from './button.proto';

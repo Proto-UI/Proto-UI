@@ -23,7 +23,7 @@ it.each([false, true])(
         layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
       },
       setup(def) {
-        if (composed) setupDrawerTriggerCommand(def, asButton().disabled);
+        if (composed) setupDrawerTriggerCommand(def, asButton());
         else asDrawerTrigger();
         return (r) => r.slot();
       },
@@ -40,6 +40,10 @@ it.each([false, true])(
     button.textContent = 'Open Drawer';
     shell.append(button);
     root.append(shell, content);
+    let clicks = 0;
+    button.addEventListener('click', (event) => {
+      if (event instanceof CustomEvent) clicks++;
+    });
     let requests = 0;
     root.addEventListener('openChange', () => requests++);
     document.body.append(root);
@@ -54,20 +58,44 @@ it.each([false, true])(
       expect(button.getAttribute('aria-controls')).toMatch(/^pui-drawer-.*-content$/);
       setElementProps(button, { disabled: true });
       await flush();
+      expect((button.getExposes() as any).disabled.get()).toBe(true);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.tabIndex).toBe(-1);
+      (button.getExposes() as any).focusSelf();
+      expect(document.activeElement).not.toBe(button);
       button.click();
       await flush();
+      expect(clicks).toBe(0);
       expect(requests).toBe(0);
       setElementProps(button, { disabled: false });
       setElementProps(root, { disabled: true });
       await flush();
+      expect((button.getExposes() as any).disabled.get()).toBe(true);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.tabIndex).toBe(-1);
+      (button.getExposes() as any).focusSelf();
+      expect(document.activeElement).not.toBe(button);
       button.click();
       await flush();
+      expect(clicks).toBe(0);
       expect(requests).toBe(0);
+      setElementProps(button, { disabled: true });
       setElementProps(root, { disabled: false });
+      await flush();
+      expect((button.getExposes() as any).disabled.get()).toBe(true);
+      expect(button.tabIndex).toBe(-1);
+      button.click();
+      await flush();
+      expect(clicks).toBe(0);
+      expect(requests).toBe(0);
+      setElementProps(button, { disabled: false });
       await flush();
       button.click();
       await flush();
       expect(requests).toBe(1);
+      expect(clicks).toBe(composed ? 1 : 0);
+      expect(button.tabIndex).toBe(0);
+      expect((button.getExposes() as any).disabled.get()).toBe(false);
       expect((root.getExposes() as any).open.get()).toBe(true);
       expect(button.getAttribute('aria-expanded')).toBe('true');
       expect(button.getAttribute('aria-controls')).toBe(content.id);
@@ -87,7 +115,7 @@ it('composed Drawer Close retains Button click once and close-only requests afte
       layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
     },
     setup(def) {
-      setupDrawerCloseCommand(def, asButton().disabled);
+      setupDrawerCloseCommand(def, asButton());
       return (r) => r.slot();
     },
   });
@@ -115,7 +143,19 @@ it('composed Drawer Close retains Button click once and close-only requests afte
       expect(requests).toBe(turn * 2);
       expect((root.getExposes() as any).open.get()).toBe(true);
       setElementProps(button, { disabled: false });
+      setElementProps(root, { disabled: true });
       await flush();
+      expect((button.getExposes() as any).disabled.get()).toBe(true);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.tabIndex).toBe(-1);
+      button.click();
+      await flush();
+      expect(clicks).toBe(turn);
+      expect(requests).toBe(turn * 2);
+      setElementProps(root, { disabled: false });
+      await flush();
+      expect((button.getExposes() as any).disabled.get()).toBe(false);
+      expect(button.tabIndex).toBe(0);
       button.click();
       await flush();
       expect(clicks).toBe(turn + 1);
