@@ -166,6 +166,7 @@ function fixture(
   if (options.provider !== false) {
     const provider = definePrototype({
       name: 'initial-open-provider',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.context.provide(
           key,
@@ -180,6 +181,7 @@ function fixture(
   }
   const consumer = definePrototype<TransitionProps>({
     name: 'initial-open-consumer',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       handle = asTransition();
       if (options.subscribe !== false) def.context.subscribe(key);

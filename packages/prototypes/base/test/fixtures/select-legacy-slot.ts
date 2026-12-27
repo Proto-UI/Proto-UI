@@ -31,6 +31,20 @@ export function mountSelectLegacySlotProbe(
   AdaptToWebComponent(
     definePrototype({
       name: tag,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         const render = useItem().render;
         const legacy = def.state.fromAccessibility('selected');

@@ -34,6 +34,20 @@ for (const [role, prototype] of [
 
 const InspectionRoot = definePrototype({
   name: 'x-collapsible-inspection-root',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     asCollapsibleRoot();
     def.context.subscribe(COLLAPSIBLE_CONTEXT);
@@ -848,6 +862,20 @@ describe('Base Collapsible consumer contract', () => {
   it('preserves controlled and disabled requests while the same Root view is detached', async () => {
     const Root = definePrototype({
       name: 'x-collapsible-detached-request-root',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asCollapsibleRoot();
         let owner: any;
@@ -897,6 +925,20 @@ describe('Base Collapsible consumer contract', () => {
   it('clears held pointer facts before the same Trigger view rematerializes', async () => {
     const Trigger = definePrototype({
       name: 'x-collapsible-detached-transient-trigger',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asCollapsibleTrigger();
         let owner: any;
@@ -964,6 +1006,20 @@ describe('Base Collapsible consumer contract', () => {
     // T-BASE-COLLAPSIBLE-0001-CASE-L1-LIFECYCLE
     const Trigger = definePrototype({
       name: 'x-collapsible-cold-adopted-trigger',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asCollapsibleTrigger();
         let owner: any;
@@ -1021,6 +1077,20 @@ describe('Base Collapsible consumer contract', () => {
     // T-BASE-COLLAPSIBLE-0001-CASE-ANATOMY-CARDINALITY
     const Root = definePrototype({
       name: 'x-collapsible-detached-max-root',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asCollapsibleRoot();
         let owner: any;
@@ -1114,6 +1184,20 @@ describe('Base Collapsible consumer contract', () => {
     // T-BASE-COLLAPSIBLE-0001-CASE-ANATOMY-CARDINALITY: minimum after readiness.
     const Root = definePrototype({
       name: 'x-collapsible-authored-root',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asCollapsibleRoot();
         let run: any;
@@ -1130,12 +1214,40 @@ describe('Base Collapsible consumer contract', () => {
     });
     const Trigger = definePrototype({
       name: 'x-collapsible-authored-trigger',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         asCollapsibleTrigger();
       },
     });
     const Content = definePrototype({
       name: 'x-collapsible-authored-content',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         asCollapsibleContent();
       },

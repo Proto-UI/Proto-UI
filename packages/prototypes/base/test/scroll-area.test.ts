@@ -140,6 +140,20 @@ describe('prototypes/base: scroll-area', () => {
     let handles: Record<string, unknown> = {};
     const styled = definePrototype({
       name: 'test-styled-scroll-area-viewport',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         handles = (asScrollAreaViewport() as any).stateHandles ?? {};
       },

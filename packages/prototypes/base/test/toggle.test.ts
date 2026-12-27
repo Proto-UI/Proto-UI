@@ -128,6 +128,20 @@ describe('prototypes/base: toggle', () => {
     // T-BASE-TOGGLE-0001-CASE-CONTROLLED-ACTIVE
     const P: Prototype<{ active?: boolean }> = definePrototype({
       name: 'x-base-as-toggle',
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         asToggle();
         return (r) => r.el('button', 'ok');

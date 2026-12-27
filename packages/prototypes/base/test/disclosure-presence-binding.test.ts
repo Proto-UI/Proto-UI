@@ -19,6 +19,20 @@ it.each(['transition-first', 'content-first'])(
   async (order) => {
     const contentProto = definePrototype({
       name: `presence-content-${order}`,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup() {
         const early = order === 'transition-first' ? asTransition() : null;
         const content = asCollapsibleContent();

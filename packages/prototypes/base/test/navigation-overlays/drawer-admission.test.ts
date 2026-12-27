@@ -204,6 +204,7 @@ it('makes a retained real Root Anatomy release inert after Root-first disposal',
   let generation = 0;
   const probe = definePrototype({
     name: 'test-drawer-admission-real-root-probe',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       def.anatomy.claim(DRAWER_FAMILY, { role: 'content' });
       def.lifecycle.onCreated((run) => {
@@ -230,6 +231,7 @@ it('rolls back a still-owned registration when admission publication throws', as
   let thrown = false;
   const observer = definePrototype({
     name: 'test-drawer-admission-throwing-observer',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       def.context.subscribe(DRAWER_CONTEXT, (_run, next) => {
         if (next.contentAdmitted && !thrown) {
