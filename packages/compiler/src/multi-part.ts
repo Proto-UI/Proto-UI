@@ -53,7 +53,6 @@ export interface MultiPartSharingPlan {
 }
 
 export interface MultiPartSharingOptions {
-  /** Minimum number of distinct parts that must use a declaration or pure function. Default 2. */
   readonly minUsers?: number;
   /** Share Context keys / module declarations across parts. Default true. */
   readonly contextKeys?: boolean;
@@ -71,7 +70,7 @@ export async function planMultiPartSharing(
   target: ProtoTarget,
   options: MultiPartSharingOptions = {}
 ): Promise<MultiPartSharingPlan> {
-  const minUsers = Math.max(2, options.minUsers ?? 2);
+  const minUsers = options.minUsers === 1 ? 1 : Math.max(2, options.minUsers ?? 2);
   const shareContext = options.contextKeys ?? true;
   const sharePure = (options.pureFunctions ?? true) && hasTargetSharedFunctions(target);
   const extension = TARGET_DESCRIPTIONS[target].fileExtension;
@@ -81,7 +80,7 @@ export async function planMultiPartSharing(
   const modules: MultiPartSharedModule[] = [];
   const seenModules = new Set<string>();
 
-  if (partCount >= 2 && shareContext) {
+  if (partCount >= minUsers && shareContext) {
     interface DeclarationGroup {
       readonly fileName: string;
       readonly exportName: string;

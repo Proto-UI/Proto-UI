@@ -81,3 +81,16 @@ export const frameworkEntries = [
     source: `packages/prototypes/lucide/src/icons/${icon}.ts`,
   })),
 ];
+
+// 编译模式按完整依赖图加载，原有混合模式只使用上面的独立宿主。
+export const compilerEntries = [
+  ...frameworkEntries,
+  ...['rotate-ccw', 'send-horizontal', 'sparkles'].map((icon) => ({
+    id: `lucide-${icon}-icon`,
+    source: `packages/prototypes/lucide/src/icons/${icon}.ts`,
+  })),
+  ...['button', 'toggle', 'surface'].map((part) => ({
+    id: `liquid-glass-${part}${part === 'surface' ? '-root' : ''}`,
+    source: `packages/prototypes/liquid-glass/src/${part}/${part === 'surface' ? 'root' : part}.proto.ts`,
+  })),
+];
