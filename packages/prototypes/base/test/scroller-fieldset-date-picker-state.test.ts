@@ -39,6 +39,7 @@ describe('Message scroller, scroll area, fieldset, and date picker state', () =>
     let api: any;
     const proto = definePrototype({
       name: 'wave6-reading-epoch-test',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asMessageScrollerReading();
       },

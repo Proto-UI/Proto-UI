@@ -4,6 +4,7 @@ import { asDrawerContent, asDrawerAcceptedSide, type DrawerSide } from '../src/d
 // Compile-only negative capability checks. This prototype is never instantiated.
 definePrototype({
   name: 'drawer-direction-type-boundary',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     const content = asDrawerContent();
     const observer = asDrawerAcceptedSide();

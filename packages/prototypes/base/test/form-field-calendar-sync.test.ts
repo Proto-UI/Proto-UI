@@ -16,6 +16,7 @@ import { addDays, addMonths, monthDays, parseDate } from '../src/calendar/model'
 
 const probeFieldControl = definePrototype({
   name: 'x-wave8-field-control-probe',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     const binding = field.asFieldControl();
     def.expose.method('reportValue', (value: string, initialValue?: string, reason?: any) =>

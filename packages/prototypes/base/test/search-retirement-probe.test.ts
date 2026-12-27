@@ -122,6 +122,20 @@ for (const [slug, module] of Object.entries({ autocomplete, combobox, command })
     let focused = 0;
     const inputProto = definePrototype({
       name: 'probe-input-' + slug,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def: any) {
         def.anatomy.claim(family, { role: 'input' });
         def.expose.method('focusSelf', () => {
@@ -131,12 +145,14 @@ for (const [slug, module] of Object.entries({ autocomplete, combobox, command })
     });
     const contentProto = definePrototype({
       name: 'probe-content-' + slug,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def: any) {
         def.anatomy.claim(family, { role: 'content' });
       },
     });
     const itemProto = definePrototype({
       name: 'probe-item-' + slug,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def: any) {
         def.anatomy.claim(family, { role: 'item' });
         def.expose.method('__collectionItem', () => ({
@@ -251,6 +267,20 @@ for (const [slug, module] of Object.entries({ autocomplete, combobox, command })
     let focused = 0;
     const inputProto = definePrototype({
       name: 'probe-input-' + slug,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def: any) {
         def.anatomy.claim(family, { role: 'input' });
         def.expose.method('focusSelf', () => {
@@ -261,12 +291,14 @@ for (const [slug, module] of Object.entries({ autocomplete, combobox, command })
     });
     const contentProto = definePrototype({
       name: 'probe-content-' + slug,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def: any) {
         def.anatomy.claim(family, { role: 'content' });
       },
     });
     const itemProto = definePrototype({
       name: 'probe-item-' + slug,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def: any) {
         def.anatomy.claim(family, { role: 'item' });
         def.expose.method('__collectionItem', () => ({

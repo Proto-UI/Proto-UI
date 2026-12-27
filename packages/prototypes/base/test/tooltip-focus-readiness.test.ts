@@ -28,6 +28,7 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
   let contextObserver: ((next: any) => void) | null = null;
   const probeProto = definePrototype({
     name: `tooltip-readiness-probe-${++fixtureId}`,
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup(def) {
       let run: any;
       def.context.subscribe(TOOLTIP_CONTEXT, (_run, next) => {

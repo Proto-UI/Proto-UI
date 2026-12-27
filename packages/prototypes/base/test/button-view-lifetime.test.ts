@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { definePrototype, type OwnedStateHandle, type Prototype } from '@proto.ui/core';
 import { createRuntimeSession, type RuntimeHost } from '@proto.ui/runtime';
 import { EVENT_GLOBAL_TARGET_CAP, EVENT_ROOT_TARGET_CAP } from '@proto.ui/module-event';
-import {
-  CONTEXT_INSTANCE_TOKEN_CAP,
-  CONTEXT_PARENT_CAP,
-} from '@proto.ui/module-context';
+import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
 import {
   AS_TRIGGER_GET_PROTO_CAP,
   AS_TRIGGER_INSTANCE_CAP,
@@ -19,6 +16,20 @@ import brutalistButton from '../../brutalist/src/button';
 
 const composedButton = definePrototype({
   name: 'button-view-lifetime-as-hook',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup() {
     asButton();
   },
@@ -50,6 +61,7 @@ function createHost(source: Prototype<any, any>) {
   const proto = definePrototype({
     ...source,
     name: `${source.name}-view-lifetime`,
+    rootSurface: source.rootSurface,
     setup(def) {
       setupCount += 1;
       retained = def.state.string('fixtureValue', 'initial');

@@ -184,6 +184,7 @@ describe('Base radio, checkbox, and group state transitions', () => {
     let unmountOnContext: (() => void) | null = null;
     const cgObserver = definePrototype({
       name: 'test-cg-observer',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.context.subscribe(CHECKBOX_GROUP_CONTEXT, () => {
           unmountOnContext?.();
@@ -222,6 +223,7 @@ describe('Base radio, checkbox, and group state transitions', () => {
     let onContextUpdate: (() => void) | null = null;
     const observerProto = definePrototype({
       name: 'test-field-observer',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.context.subscribe(FIELD_CONTEXT, () => {
           onContextUpdate?.();

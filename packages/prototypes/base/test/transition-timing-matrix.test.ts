@@ -35,9 +35,7 @@ function createHost(initialRaw: Partial<TransitionProps> = {}) {
       };
     },
     onRuntimeReady(wiring) {
-      wiring.attach('presence', [
-        [PRESENCE_HOST_BRIDGE_CAP, { mount() {}, unmount() {} }],
-      ]);
+      wiring.attach('presence', [[PRESENCE_HOST_BRIDGE_CAP, { mount() {}, unmount() {} }]]);
       wiring.attach('expose-state', [
         [EXPOSE_STATE_SET_EXPOSES_CAP, (next: Record<string, unknown>) => (exposes = next)],
       ]);
@@ -51,7 +49,10 @@ function createHost(initialRaw: Partial<TransitionProps> = {}) {
         ],
       ]);
       wiring.attach('rule-meta', [
-        [RULE_META_GET_CAP, (key: string) => (key === 'reducedMotion' ? 'no-preference' : undefined)],
+        [
+          RULE_META_GET_CAP,
+          (key: string) => (key === 'reducedMotion' ? 'no-preference' : undefined),
+        ],
       ]);
     },
   };
@@ -68,14 +69,18 @@ function createHost(initialRaw: Partial<TransitionProps> = {}) {
   };
 }
 
-function mount(raw: Partial<TransitionProps>, setup?: (transition: ReturnType<typeof asTransition>) => void) {
+function mount(
+  raw: Partial<TransitionProps>,
+  setup?: (transition: ReturnType<typeof asTransition>) => void
+) {
   const ctx = createHost(raw);
   const proto = definePrototype<TransitionProps>({
     name: 'transition-timing-matrix',
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     setup() {
       const transition = asTransition();
       setup?.(transition);
-      return (r) => r.el('div', 'ok');
+      return () => 'ok';
     },
   });
   const result = executeWithHost<PropsBaseType>(
@@ -99,6 +104,7 @@ describe('runtime transition timing matrix', () => {
     const ctx = createHost({ defaultOpen: true });
     const proto = definePrototype<TransitionProps>({
       name: 'transition-timing-prepare',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup() {
         asTransition().configure({
           coldEntryPreparation: true,
@@ -106,7 +112,7 @@ describe('runtime transition timing matrix', () => {
           enterDuration: 40,
           leaveDuration: 25,
         });
-        return (r) => r.el('div', 'ok');
+        return () => 'ok';
       },
     });
     const result = executeWithHost<PropsBaseType>(
