@@ -265,7 +265,7 @@ test('partial match fallthrough retains its helper and executes, while exhaustiv
     new Function('require', 'module', 'exports', commonjs)(require, module, module.exports);
     assert.equal(
       renderToStaticMarkup(createElement(module.exports.TailProbe)),
-      exhaustive ? '<span>firstsecond</span>' : '<span>firsttail</span>'
+      `<div data-pui-root-layout="block"><span>${exhaustive ? 'firstsecond' : 'firsttail'}</span></div>`
     );
   }
 });

@@ -435,10 +435,17 @@ test('a Vue render reads the view inputs that wait for it and that nothing draws
         );
       assert.deepEqual(reads(panel(body)), expected, `${target} ${name}`);
       // An overlay draws nothing while it is closed, so what its view draws does not count.
-      assert.deepEqual(
-        reads(panel(body, drawn)),
-        name === 'overlay' ? expected : expected.filter((read) => read !== 'flag'),
-        `${target} drawn ${name}`
-      );
+      // Only flag is always read: count is confined to the true branch of the choice.
+      // Neither fragment nor element children change that dependency boundary.
+      for (const [shape, content] of [
+        ['choice', drawn],
+        ['fragment', `[${drawn}]`],
+        ['element', `view.el('span', {}, [${drawn}])`],
+      ])
+        assert.deepEqual(
+          reads(panel(body, content)),
+          name === 'overlay' ? expected : expected.filter((read) => read !== 'flag'),
+          `${target} drawn ${name} (${shape})`
+        );
     }
 });

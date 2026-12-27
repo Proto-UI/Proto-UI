@@ -382,18 +382,28 @@ function lowerBody(ir, types, keys, component, root) {
   // Host wrappers contribute text order but never introduce a logical owner.
   const children = [],
     content = [];
-  function visit(node) {
+  function visit(node, parts = content) {
     if (node.kind === 'empty') return;
     if (node.kind === 'fragment') {
-      node.children.forEach(visit);
+      node.children.forEach((child) => visit(child, parts));
     } else if (node.kind === 'element') {
       if (node.activate || node.disabled || node.tag === 'native-control')
         unsupported('element-specific input behavior');
-      node.children.forEach(visit);
+      node.children.forEach((child) => visit(child, parts));
     } else if (node.kind === 'text') {
       const value = pure(node.value);
-      content.push((read) => read(value));
+      parts.push((read) => read(value));
+    } else if (node.kind === 'view-choice') {
+      const selector = pure(node.selector);
+      const yes = [],
+        no = [];
+      node.whenTrue.forEach((child) => visit(child, yes));
+      node.whenFalse.forEach((child) => visit(child, no));
+      parts.push((read, child) =>
+        (read(selector) ? yes : no).map((part) => part(read, child)).join('')
+      );
     } else if (node.kind === 'child') {
+      if (parts !== content) unsupported('conditional logical children');
       const model = component(node.component),
         key = pure(node.key),
         inputs = new Map();
@@ -409,7 +419,7 @@ function lowerBody(ir, types, keys, component, root) {
         inputs.set(prop.id, () => prop.default);
       }
       children.push({ model, key, inputs });
-      content.push((read, child) => child(read(key)).text);
+      parts.push((read, child) => child(read(key)).text);
     } else unsupported(`view ${node.kind}`);
   }
   visit(ir.view);

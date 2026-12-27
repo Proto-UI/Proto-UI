@@ -8,6 +8,7 @@ import type {
   Expr,
   Stmt,
   ResolvedRootSurfaceIR,
+  ViewNode,
 } from '../ir.ts';
 import type {
   CapabilityImplementation,
@@ -248,11 +249,15 @@ export function collectUndrawnInputs(
   const gate =
     capabilityOf(body.capabilities, 'overlay')?.inputs.find((input) => input.name === 'open') ??
     capabilityOf(body.capabilities, 'presence')?.inputs.find((input) => input.name === 'present');
+  // Template wrappers do not affect reads; only a choice selector is unconditional.
+  const drawView = (node: ViewNode): void => {
+    if (node.kind === 'text') drawBehavior(node.value);
+    else if (node.kind === 'view-choice') drawBehavior(node.selector);
+    else if (node.kind === 'element' || node.kind === 'fragment') node.children.forEach(drawView);
+  };
   // A closed gate draws no child, so only the gate itself is always read.
-  for (const node of body.view.kind === 'element' ? body.view.children : []) {
-    if (gate) drawBehavior(gate.fn);
-    else if (node.kind === 'text') drawBehavior(node.value);
-  }
+  if (gate) drawBehavior(gate.fn);
+  else drawView(body.view);
   const contexts = new Set(body.consumes.map((read) => read.binding.id));
   const undrawnInputs = body.capabilities.flatMap((use) => {
     if (CAPABILITY_REGISTRY[use.kind].category !== 'presentation' && use.kind !== 'material-rule')

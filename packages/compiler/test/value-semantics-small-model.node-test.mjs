@@ -77,7 +77,7 @@ const SOURCE = `import { definePrototype, equals, type Presence, type Result } f
 type Pair = { readonly count: number; readonly label: string };
 type Box = { readonly pair: Pair; readonly same: boolean };
 
-export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+export default definePrototype({ rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'value-semantics-model',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });

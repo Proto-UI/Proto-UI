@@ -149,11 +149,9 @@ test('native text.contains searches folded inputs and renders the original match
       }
       for (const [item, query, expected] of cases) {
         await render({ item, query });
-        assert.equal(
-          host.querySelector('span').textContent,
-          expected,
-          JSON.stringify({ item, query })
-        );
+        const surface = host.firstElementChild;
+        assert.equal(surface?.getAttribute('data-pui-root-layout'), 'block');
+        assert.equal(surface.textContent, expected, JSON.stringify({ item, query }));
       }
     });
 });

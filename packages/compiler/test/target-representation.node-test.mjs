@@ -150,7 +150,7 @@ for (const route of ['native']) {
         })
       );
       assert.deepEqual(projection, { available: connected, combined: 'leftRight' });
-      assert.equal(html, `<span>${label}</span>`);
+      assert.equal(html, `<div data-pui-root-layout="block"><span>${label}</span></div>`);
     }
   });
 
@@ -178,7 +178,7 @@ for (const route of ['native']) {
     const Provider = compileReact(ir);
     assert.equal(
       renderToStaticMarkup(createElement(Provider, { children: 'A&B' })),
-      '<span>A&amp;B</span>'
+      '<div data-pui-root-layout="block"><span>A&amp;B</span></div>'
     );
   });
 }

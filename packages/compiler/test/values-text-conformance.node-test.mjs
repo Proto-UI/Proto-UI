@@ -347,8 +347,9 @@ window.probe = {
   },
   numeric() {
     const h = numRef.current!;
-    const span = host.querySelector('span')!;
-    const reciprocal = span.style.getPropertyValue('--reciprocal');
+    const surface = host.querySelector<HTMLElement>(':scope > div > [data-pui-root-layout="block"]:first-child')!;
+    const span = surface.querySelector(':scope > span')!;
+    const reciprocal = surface.style.getPropertyValue('--reciprocal');
     return {
       isPosZero: Object.is(h.value, 0),
       isNegZero: Object.is(h.value, -0),
@@ -362,7 +363,7 @@ window.probe = {
   },
   text() {
     const projection = textRef.current!.label;
-    const dom = host.querySelectorAll('span')[1]?.textContent ?? '';
+    const dom = host.querySelector(':scope > div > [data-pui-root-layout="block"]:nth-child(2) > span')?.textContent ?? '';
     const scalars = [...dom];
     return {
       projection,
