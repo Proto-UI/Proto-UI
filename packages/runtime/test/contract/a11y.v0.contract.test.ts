@@ -218,6 +218,7 @@ describe('runtime contract: a11y (v0)', () => {
       },
     });
     const P = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-a11y-tree-as-hook-capture',
       setup() {
         result = asSemanticTree();
