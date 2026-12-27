@@ -2,6 +2,20 @@ import { definePrototype, delay as waitFor } from '@proto.ui/core/authoring';
 
 export default definePrototype({
   name: 'task-branches',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const status = def.state.define<string>('status', { initialize: () => 'idle' });
     const fired = def.state.define<number>('fired', { initialize: () => 0 });
@@ -40,6 +54,6 @@ export default definePrototype({
       })
     );
     def.expose.state('status', status);
-    return (view) => view.el('span', {}, [view.get(status)]);
+    return (view) => [view.get(status)];
   },
 });

@@ -8,6 +8,7 @@ export const TONE = createContextKey<Tone>('tone');
 /** Every place that can hold a type with one text as its only value. */
 export default definePrototype({
   name: 'tone-picker',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     const tone = def.state.define<Tone>('tone', { initialize: () => 'warm' });
     const paint = def.state.define<Paint>('paint', { initialize: () => ({ kind: 'none' }) });
@@ -29,6 +30,6 @@ export default definePrototype({
     def.expose.state('label', label);
     def.expose.state('warm', warm);
     def.expose.state('fixed', fixed);
-    return (view) => view.el('div', {}, [view.get(tone), view.slot()]);
+    return (view) => [view.get(tone), view.slot()];
   },
 });

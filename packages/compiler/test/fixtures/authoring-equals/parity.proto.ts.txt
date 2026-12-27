@@ -8,6 +8,20 @@ type Holder = { readonly tag: Tag; readonly count: number };
 // can compare the compiled result with the runtime equals on the same inputs.
 export default definePrototype({
   name: 'equals-parity',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const props = def.props.define({
       leftNum: { type: 'number', default: 0 },
@@ -45,6 +59,6 @@ export default definePrototype({
     def.expose.state('outcome', outcome);
     def.expose.state('branded', branded);
     return (view) =>
-      view.el('span', {}, [view.get(records), view.get(presence), view.get(outcome), view.get(branded)]);
+      [view.get(records), view.get(presence), view.get(outcome), view.get(branded)];
   },
 });

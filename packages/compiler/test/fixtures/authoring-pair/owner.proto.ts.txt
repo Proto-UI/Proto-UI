@@ -12,6 +12,20 @@ const loadItem = declareExtern<[id: string], string>({
 
 export default definePrototype({
   name: 'pair-reader',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const zone = def.context.consume(PAIR_ZONE);
     const stage = def.state.define<string>('stage', { initialize: () => 'idle' });
@@ -33,6 +47,6 @@ export default definePrototype({
     });
     def.expose.action('begin', begin);
     def.expose.state('stage', stage);
-    return view => view.el('span', {}, [view.get(stage)]);
+    return view => [view.get(stage)];
   },
 });

@@ -9,6 +9,20 @@ function writeChoice(task: TaskContext, state: StateHandle<string>, first: strin
 
 export default definePrototype({
   name: 'task-helper-transaction',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const message = def.state.define<string>('message', { initialize: () => 'waiting' });
     const observed = def.state.define<string>('observed', { initialize: () => 'unread' });
@@ -28,6 +42,6 @@ export default definePrototype({
     def.expose.action('submit', submit);
     def.expose.state('message', message);
     def.expose.state('observed', observed);
-    return view => view.el('span', {}, [view.get(message), ' / ', view.get(observed)]);
+    return view => [view.get(message), ' / ', view.get(observed)];
   },
 });

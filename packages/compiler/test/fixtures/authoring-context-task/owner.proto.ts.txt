@@ -12,6 +12,20 @@ const waitTurn = declareExtern<[seen: string], string>({
 
 export const LevelTask = definePrototype({
   name: 'level-task',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'button' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const level = def.context.consume(LEVEL);
     const log = def.state.define<string>('log', { initialize: () => '' });
@@ -26,12 +40,13 @@ export const LevelTask = definePrototype({
     def.expose.action('start', start);
     def.expose.state('log', log);
     def.event.on('press.commit', start);
-    return (view) => view.el('button', {}, [view.get(log)]);
+    return (view) => [view.get(log)];
   },
 });
 
 export default definePrototype({
   name: 'level-task-owner',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     const value = def.state.define<string>('value', { initialize: () => 'first' });
     const select = def.action('select', (run, next: string) => {
@@ -39,6 +54,6 @@ export default definePrototype({
     });
     def.context.provide(LEVEL, (read) => read.get(value));
     def.expose.action('select', select);
-    return (view) => view.el('div', {}, [view.child(LevelTask, { key: 'stable', props: {} })]);
+    return (view) => [view.child(LevelTask, { key: 'stable', props: {} })];
   },
 });

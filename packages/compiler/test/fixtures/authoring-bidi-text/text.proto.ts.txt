@@ -4,11 +4,25 @@ import { definePrototype } from '@proto.ui/core/authoring';
 // control, U+202A-U+202E and U+2066-U+2069, rendered and exposed as state.
 export default definePrototype({
   name: 'bidi-text',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const label = def.derive<string>('label', () => {
       return 'a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c';
     });
     def.expose.state('label', label);
-    return (view) => view.el('span', {}, [view.get(label)]);
+    return (view) => [view.get(label)];
   },
 });

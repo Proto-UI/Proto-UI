@@ -270,7 +270,7 @@ test('native Web Components lower explicit hosts with direct and nested light-DO
   );
 
   await t.test(
-    'transparent root slots keep light-DOM children intact across lifecycle transitions',
+    'explicit neutral hosts keep slot children intact across lifecycle transitions',
     async () => {
       const OnlyContent = loadElement(emitted.OnlyContent, 'OnlyContent', window);
       const SlotInput = loadElement(emitted.SlotInput, 'SlotInput', window);

@@ -22,6 +22,11 @@ test('custom elements hand Context down through context-request events and read 
   const linked = path.join(directory, 'node_modules/@proto.ui/compiler');
   await mkdir(path.dirname(linked), { recursive: true });
   await symlink(compiler, linked, 'dir');
+  await symlink(
+    path.resolve(compiler, '../modules/feedback'),
+    path.join(directory, 'node_modules/@proto.ui/module-feedback'),
+    'dir'
+  );
   const level = emitWebComponents(authoredContextSource().component);
   assert.match(level, /new ElementProvider\(this, LEVEL, /);
   await writeFile(path.join(directory, 'LevelOwner.ts'), level);

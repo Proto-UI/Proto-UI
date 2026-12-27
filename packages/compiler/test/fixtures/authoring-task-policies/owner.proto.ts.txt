@@ -16,6 +16,20 @@ function append(log: string, id: string, start: string, end: string, text: strin
 
 export default definePrototype({
   name: 'policy-reader',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const zone = def.context.consume(POLICY_ZONE);
     const orderedLog = def.state.define<string>('orderedLog', { initialize: () => '' });
@@ -44,6 +58,6 @@ export default definePrototype({
     def.expose.state('orderedLog', orderedLog);
     def.expose.state('parallelLog', parallelLog);
     const label = def.derive('label', read => read.get(orderedLog) + ' | ' + read.get(parallelLog));
-    return view => view.el('span', {}, [view.get(label)]);
+    return view => [view.get(label)];
   },
 });

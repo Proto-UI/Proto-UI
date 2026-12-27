@@ -36,6 +36,11 @@ async function openConsumer(t, loadInput, client, record) {
   await mkdir(path.join(modules, '@proto.ui'), { recursive: true });
   await mkdir(path.join(modules, '@types'), { recursive: true });
   await symlink(compiler, path.join(modules, '@proto.ui/compiler'), 'dir');
+  await symlink(
+    path.resolve(compiler, '../modules/feedback'),
+    path.join(modules, '@proto.ui/module-feedback'),
+    'dir'
+  );
   for (const name of ['react', 'react-dom', '@types/react', '@types/react-dom']) {
     await symlink(
       path.dirname(require.resolve(`${name}/package.json`)),

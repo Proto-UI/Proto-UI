@@ -9,18 +9,33 @@ function readText(read: ReadContext, handle: ReadHandle<string>): string {
 
 export const LevelReader = definePrototype({
   name: 'level-reader',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const level = def.context.consume(LEVEL);
     const initial = def.state.define<string>('initial', { initialize: read => readText(read, level) });
     const visibleLevel = def.derive('visibleLevel', read => readText(read, level));
     def.expose.state('initial', initial);
     def.expose.state('current', level);
-    return view => view.el('span', {}, [view.get(initial), ' / ', view.get(visibleLevel)]);
+    return view => [view.get(initial), ' / ', view.get(visibleLevel)];
   },
 });
 
 export default definePrototype({
   name: 'level-owner',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     const props = def.props.define({ seed: { type: 'string', default: 'first' } });
     const value = def.state.define<string>('value', { initialize: read => read.get(props.seed) });
@@ -29,6 +44,6 @@ export default definePrototype({
     def.context.provide(LEVEL, read => readText(read, value));
     def.expose.state('value', value);
     def.expose.action('select', select);
-    return view => view.el('div', {}, [view.child(LevelReader, { key: 'stable', props: {} })]);
+    return view => [view.child(LevelReader, { key: 'stable', props: {} })];
   },
 });

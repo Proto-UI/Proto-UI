@@ -4,6 +4,20 @@ import { definePrototype } from '@proto.ui/core/authoring';
 // relation holds, so a host can compare the compiled result with JavaScript.
 export default definePrototype({
   name: 'utf16-order',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const props = def.props.define({
       left: { type: 'string', default: 'a' },
@@ -19,6 +33,6 @@ export default definePrototype({
     });
     def.expose.state('order', order);
     def.expose.state('fixed', fixed);
-    return (view) => view.el('span', {}, [view.get(order), view.get(fixed)]);
+    return (view) => [view.get(order), view.get(fixed)];
   },
 });

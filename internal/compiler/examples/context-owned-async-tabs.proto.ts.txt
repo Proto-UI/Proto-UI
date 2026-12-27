@@ -1,4 +1,4 @@
-// 0.4 AUTHORING DESIGN INPUT (text fixture). The import is not implemented.
+// Shared context/task authoring fixture with explicit painted carriers.
 // This scoped selection/loading scenario is not the full Base Tabs protocol.
 import { createContextKey, declareExtern, definePrototype, tw } from '@proto.ui/core/authoring';
 import type { Result } from '@proto.ui/core/authoring';
@@ -44,6 +44,20 @@ function panelLabel(state: PanelState): string {
 
 export const AsyncTabPanel = definePrototype({
   name: 'authoring-async-tab-panel',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'section' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const selection = def.context.consume(TAB_SELECTION);
     const panel = def.state.define<PanelState>('panel', {
@@ -87,13 +101,27 @@ export const AsyncTabPanel = definePrototype({
 
     // Context invalidation only recomputes pure readers. Reload is an action.
     // Owner disposal retires task eligibility; there is no late cleanup write.
-    return (renderer) =>
-      renderer.el('section', { style: tw('authoring-tab-panel') }, [renderer.get(label)]);
+    def.rule({ when: () => true, style: tw('authoring-tab-panel') });
+    return (renderer) => renderer.get(label);
   },
 });
 
 export default definePrototype({
   name: 'authoring-tabs-owner',
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const props = def.props.define({
       defaultValue: { type: 'string', default: 'alpha' },
@@ -108,10 +136,10 @@ export default definePrototype({
     def.expose.state('value', value);
     def.expose.action('select', select);
 
-    return (renderer) =>
-      renderer.el('div', { style: tw('authoring-tabs') }, [
-        renderer.get(value),
-        renderer.child(AsyncTabPanel, { key: 'panel', props: {} }),
-      ]);
+    def.rule({ when: () => true, style: tw('authoring-tabs') });
+    return (renderer) => [
+      renderer.get(value),
+      renderer.child(AsyncTabPanel, { key: 'panel', props: {} }),
+    ];
   },
 });

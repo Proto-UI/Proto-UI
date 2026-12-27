@@ -4,16 +4,31 @@ export const SPAN = createContextKey<string>('span');
 
 export const SpanReader = definePrototype({
   name: 'span-reader',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const span = def.context.consume(SPAN);
     def.expose.state('current', span);
-    return view => view.el('span', {}, [view.get(span)]);
+    return view => [view.get(span)];
   },
 });
 
 // One action moves both ends. No handle exposes them: only the provided value reads them.
 export default definePrototype({
   name: 'span-owner',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     const from = def.state.define<string>('from', { initialize: () => 'a' });
     const to = def.state.define<string>('to', { initialize: () => 'a' });
@@ -23,6 +38,6 @@ export default definePrototype({
     });
     def.context.provide(SPAN, read => read.get(from) + '..' + read.get(to));
     def.expose.action('move', move);
-    return view => view.el('div', {}, [view.child(SpanReader, { key: 'reader', props: {} })]);
+    return view => [view.child(SpanReader, { key: 'reader', props: {} })];
   },
 });

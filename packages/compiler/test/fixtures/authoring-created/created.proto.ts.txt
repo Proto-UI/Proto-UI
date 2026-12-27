@@ -2,6 +2,7 @@ import { definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
   name: 'synchronous-created',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     const props = def.props.define({ seed: { type: 'string', default: 'unconfigured' } });
     const phase = def.state.define<string>('phase', { initialize: read => read.get(props.seed) });
@@ -19,6 +20,6 @@ export default definePrototype({
     def.lifecycle.onCreated(boot);
     def.lifecycle.onCreated(settle);
     def.expose.state('phase', phase);
-    return renderer => renderer.el('div', {}, [renderer.get(phase)]);
+    return renderer => [renderer.get(phase)];
   },
 });

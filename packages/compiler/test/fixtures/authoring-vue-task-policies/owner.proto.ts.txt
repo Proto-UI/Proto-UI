@@ -10,6 +10,7 @@ const loadItem = declareExtern<[id: string], string>({
 
 export default definePrototype({
   name: 'prop-task-policies',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     const props = def.props.define({ stamp: { type: 'string', default: 'one' } });
     const serialLog = def.state.define<string>('serialLog', { initialize: () => '' });
@@ -68,6 +69,6 @@ export default definePrototype({
     def.expose.action('submit', submit);
     def.expose.state('serialLog', serialLog);
     def.expose.state('parallelLog', parallelLog);
-    return (view) => view.el('div', {}, [view.get(serialLog), ' | ', view.get(parallelLog)]);
+    return (view) => [view.get(serialLog), ' | ', view.get(parallelLog)];
   },
 });

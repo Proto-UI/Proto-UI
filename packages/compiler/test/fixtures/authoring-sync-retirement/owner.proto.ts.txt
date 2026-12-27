@@ -5,6 +5,20 @@ export const BRANCH_CHOICE = createContextKey<string>('branch-choice');
 
 export const SyncLeaf = definePrototype({
   name: 'sync-leaf',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const props = def.props.define({ id: { type: 'string', default: '' } });
     const tone = def.context.consume(SYNC_TONE);
@@ -12,14 +26,16 @@ export const SyncLeaf = definePrototype({
     def.expose.state('id', props.id);
     def.expose.state('tone', tone);
     def.expose.state('choice', choice);
-    return view => view.el('span', { style: tw('sync-leaf') }, [
+    def.rule({when: () => true, style: tw('sync-leaf')});
+    return view => [
       view.get(props.id), ':', view.get(tone), '/', view.get(choice),
-    ]);
+    ];
   },
 });
 
 export const SyncBranch = definePrototype({
   name: 'sync-branch',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     const props = def.props.define({ id: { type: 'string', default: '' } });
     const tone = def.context.consume(SYNC_TONE);
@@ -30,22 +46,23 @@ export const SyncBranch = definePrototype({
     def.expose.state('tone', tone);
     def.expose.state('choice', choice);
     def.expose.action('select', select);
-    return view => view.el('div', {}, [
+    return view => [
       view.child(SyncLeaf, { key: 'detail', props: { id: view.get(props.id) } }),
-    ]);
+    ];
   },
 });
 
 export default definePrototype({
   name: 'sync-tree',
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   setup(def) {
     const props = def.props.define({
       first: { type: 'string', default: 'A' },
       second: { type: 'string', default: 'B' },
     });
-    return view => view.el('div', {}, [
+    return view => [
       view.child(SyncBranch, { key: view.get(props.first), props: { id: view.get(props.first) } }),
       view.child(SyncBranch, { key: view.get(props.second), props: { id: view.get(props.second) } }),
-    ]);
+    ];
   },
 });

@@ -31,6 +31,7 @@ export async function bundleInputConsumer(directory, host, ir, client, shared) {
   const root = path.join(directory, host);
   const links = [
     ['@proto.ui/compiler', compiler],
+    ['@proto.ui/module-feedback', path.resolve(compiler, '../modules/feedback')],
     ...dependencies[host].map((name) => [
       name === 'vue2' ? 'vue' : name,
       path.dirname(require.resolve(`${name}/package.json`)),

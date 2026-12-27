@@ -32,6 +32,7 @@ async function openPage(t, generated, files, client, react) {
     await symlink(target, destination, 'dir');
   };
   await link('@proto.ui/compiler', compiler);
+  await link('@proto.ui/module-feedback', path.resolve(compiler, '../modules/feedback'));
   if (react)
     for (const module of ['react', 'react-dom', '@types/react', '@types/react-dom'])
       await link(module, path.dirname(require.resolve(`${module}/package.json`)));

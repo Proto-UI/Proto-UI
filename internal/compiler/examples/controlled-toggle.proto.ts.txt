@@ -1,9 +1,23 @@
-// 0.4 AUTHORING DESIGN INPUT (text fixture). The import is not implemented.
+// Shared controlled-toggle authoring fixture with one explicit action carrier.
 // This complete controlled-value scenario does not replace full Base Toggle.
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 
 export default definePrototype({
   name: 'authoring-controlled-toggle',
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'button' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const props = def.props.define({
       // Presence selects the declared mode once. Switching mode needs a new key.
@@ -34,9 +48,7 @@ export default definePrototype({
     // Each target still needs its real press semantic-event implementation.
     def.event.on('press.commit', activate);
 
-    return (renderer) =>
-      renderer.el('button', { style: tw('authoring-toggle') }, [
-        renderer.get(active) ? 'On' : 'Off',
-      ]);
+    def.rule({ when: () => true, style: tw('authoring-toggle') });
+    return (renderer) => renderer.get(active) ? 'On' : 'Off';
   },
 });

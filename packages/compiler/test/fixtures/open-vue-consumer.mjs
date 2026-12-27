@@ -47,6 +47,11 @@ export async function openVueConsumer(
     await mkdir(path.join(modules, '@proto.ui'), { recursive: true });
     await symlink(compiler, path.join(modules, '@proto.ui/compiler'), 'dir');
     await symlink(
+      path.resolve(compiler, '../modules/feedback'),
+      path.join(modules, '@proto.ui/module-feedback'),
+      'dir'
+    );
+    await symlink(
       path.dirname(require.resolve(`${dependency}/package.json`)),
       path.join(modules, 'vue'),
       'dir'

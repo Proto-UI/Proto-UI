@@ -80,6 +80,11 @@ test('authored Context owner and named reader compile into an external React DOM
   const directory = await mkdtemp(path.join(retained || tmpdir(), 'proto-context-source-react-'));
   if (!retained) t.after(() => rm(directory, { force: true, recursive: true }));
   await linkPackage(directory, '@proto.ui/compiler', compiler);
+  await linkPackage(
+    directory,
+    '@proto.ui/module-feedback',
+    path.resolve(compiler, '../modules/feedback')
+  );
   for (const name of ['react', 'react-dom', '@types/react', '@types/react-dom']) {
     await linkPackage(directory, name, path.dirname(require.resolve(`${name}/package.json`)));
   }
