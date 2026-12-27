@@ -274,6 +274,7 @@ it.each(['dispose', 'unmount', 'remount'] as const)(
     const root = make(resizableRoot);
     const observer = make(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'resizable-context-retirement-' + operation,
         setup(def) {
           def.context.subscribe(RESIZABLE_CONTEXT, () => {

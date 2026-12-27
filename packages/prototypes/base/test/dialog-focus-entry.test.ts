@@ -27,6 +27,20 @@ async function fixture(
   let readContentOwner: (() => string) | undefined;
   const contentPrototype = options.observeOwner
     ? definePrototype<DialogContentProps>({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         name: `${prefix}-observed-content`,
         setup(def) {
           dialogContent.setup(def);

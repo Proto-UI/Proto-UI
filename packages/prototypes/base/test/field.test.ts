@@ -239,6 +239,20 @@ let customSequence = 0;
 function genericFixture(value: unknown, rootProps: Record<string, unknown> = {}) {
   const root = part('root', { required: true, ...rootProps });
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: `field-generic-${++customSequence}`,
     setup(def) {
       const field = asFieldControl();

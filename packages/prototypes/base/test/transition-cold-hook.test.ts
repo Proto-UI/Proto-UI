@@ -9,6 +9,7 @@ it.each([false, true])(
     let transition: TransitionHandles | null = null;
     const tasks: Array<{ duration: number; task(): void; cancelled: boolean }> = [];
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'cold-preparation-consumer',
       setup(def) {
         const handle = asTransition();
@@ -53,6 +54,7 @@ it.each([false, true])(
 it('keeps presence closed when a real preparing State watcher closes reentrantly', async () => {
   let transition: TransitionHandles | null = null;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'cold-preparation-reentrant-close',
     setup() {
       const handle = asTransition();
@@ -86,6 +88,7 @@ it('does not read or write State after a preparing watcher synchronously dispose
   let transition: TransitionHandles | null = null;
   let disposal: Promise<void> | null = null;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'cold-preparation-reentrant-dispose',
     setup() {
       const handle = asTransition();

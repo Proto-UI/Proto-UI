@@ -13,6 +13,7 @@ AdaptToWebComponent(selectContent as any);
 AdaptToWebComponent(selectItem as any);
 const SelectContextProbe = AdaptToWebComponent(
   definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'test-select-controlled-active-probe',
     setup(def) {
       let run: any;

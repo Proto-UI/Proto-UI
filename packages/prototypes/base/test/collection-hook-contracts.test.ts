@@ -1,6 +1,6 @@
 import type { ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import { afterEach, expect, it } from 'vitest';
-import { definePrototype, type AsHookResult } from '@proto.ui/core';
+import { definePrototype, type AsHookResult, type RootSurfaceContract } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as tree from '../src/tree';
 import * as message from '../src/message-scroller';
@@ -15,14 +15,31 @@ afterEach(async () => {
   await flush();
 });
 let serial = 0;
+// These hook consumers own focus, roles, scrolling or paint, not passive provider shells.
+const collectionSurface: RootSurfaceContract = {
+  resolution: { kind: 'host' },
+  layout: {
+    kind: 'explicit',
+    targets: {
+      react: 'block',
+      vue3: 'block',
+      vue2: 'block',
+      'web-components': 'block',
+      gpui: 'box',
+      flutter: 'box',
+    },
+  },
+};
 function consumer(
   name: string,
   use: () => AsHookResult<any, any>,
+  rootSurface: RootSurfaceContract,
   props: Record<string, unknown> = {}
 ) {
   let handle: AsHookResult<any, any> | undefined;
   const tag = `contract-${name}-${serial++}`;
   const proto = definePrototype({
+    rootSurface,
     name: tag,
     setup() {
       handle = use();
@@ -41,27 +58,95 @@ function consumer(
   };
 }
 it('inspects real authored hook frames and nested child handles', async () => {
-  const tr = consumer('tree-root', tree.asTreeRoot),
-    ti = consumer('tree-item', tree.asTreeItem, { nodeKey: 'a' }),
-    tg = consumer('tree-group', tree.asTreeGroup),
-    tt = consumer('tree-toggle', tree.asTreeToggle, { nodeKey: 'a' });
+  const tr = consumer('tree-root', tree.asTreeRoot, collectionSurface),
+    ti = consumer('tree-item', tree.asTreeItem, collectionSurface, { nodeKey: 'a' }),
+    tg = consumer('tree-group', tree.asTreeGroup, collectionSurface),
+    tt = consumer('tree-toggle', tree.asTreeToggle, collectionSurface, { nodeKey: 'a' });
   tr.element.append(ti.element, tg.element, tt.element);
-  const mr = consumer('message-root', message.asMessageScrollerRoot),
-    mv = consumer('message-viewport', message.asMessageScrollerViewport),
-    mj = consumer('message-jump', message.asMessageScrollerJump);
+  const mr = consumer('message-root', message.asMessageScrollerRoot, collectionSurface),
+    mv = consumer('message-viewport', message.asMessageScrollerViewport, collectionSurface),
+    mj = consumer('message-jump', message.asMessageScrollerJump, collectionSurface);
   mr.element.append(mv.element, mj.element);
-  const vr = consumer('virtual-root', virtual.asVirtualListRoot),
-    vv = consumer('virtual-viewport', virtual.asVirtualListViewport),
-    vc = consumer('virtual-content', virtual.asVirtualListContent);
+  const vr = consumer('virtual-root', virtual.asVirtualListRoot, collectionSurface),
+    vv = consumer('virtual-viewport', virtual.asVirtualListViewport, collectionSurface),
+    vc = consumer('virtual-content', virtual.asVirtualListContent, collectionSurface);
   vv.element.append(vc.element);
   vr.element.append(vv.element);
-  const dr = consumer('table-root', table.asDataTableRoot, { rows: [{ id: 'a', name: 'A' }] }),
-    dw = consumer('table-row', table.asDataTableRow),
-    dc = consumer('table-cell', table.asDataTableCell, { columnKey: 'name' }),
-    dh = consumer('table-header', table.asDataTableHeader, { headerKey: 'name' }),
-    dcap = consumer('table-caption', table.asDataTableCaption),
-    dp = consumer('table-previous', table.asDataTablePrevious),
-    dn = consumer('table-next', table.asDataTableNext);
+  const dr = consumer(
+      'table-root',
+      table.asDataTableRoot,
+      {
+        resolution: { kind: 'declared', tag: 'table' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'table', vue3: 'table', vue2: 'table', 'web-components': 'table' },
+        },
+      },
+      { rows: [{ id: 'a', name: 'A' }] }
+    ),
+    dw = consumer('table-row', table.asDataTableRow, {
+      resolution: { kind: 'declared', tag: 'tr' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'table-row',
+          vue3: 'table-row',
+          vue2: 'table-row',
+          'web-components': 'table-row',
+        },
+      },
+      contentModel: 'table-row',
+    }),
+    dc = consumer(
+      'table-cell',
+      table.asDataTableCell,
+      {
+        resolution: { kind: 'declared', tag: 'td' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'table-cell',
+            vue3: 'table-cell',
+            vue2: 'table-cell',
+            'web-components': 'table-cell',
+          },
+        },
+        contentModel: 'table-cell',
+      },
+      { columnKey: 'name' }
+    ),
+    dh = consumer(
+      'table-header',
+      table.asDataTableHeader,
+      {
+        resolution: { kind: 'declared', tag: 'th' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'table-cell',
+            vue3: 'table-cell',
+            vue2: 'table-cell',
+            'web-components': 'table-cell',
+          },
+        },
+        contentModel: 'table-cell',
+      },
+      { headerKey: 'name' }
+    ),
+    dcap = consumer('table-caption', table.asDataTableCaption, {
+      resolution: { kind: 'declared', tag: 'caption' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'table-caption',
+          vue3: 'table-caption',
+          vue2: 'table-caption',
+          'web-components': 'table-caption',
+        },
+      },
+    }),
+    dp = consumer('table-previous', table.asDataTablePrevious, collectionSurface),
+    dn = consumer('table-next', table.asDataTableNext, collectionSurface);
   dw.element.append(dc.element);
   dr.element.append(dh.element, dw.element, dcap.element, dp.element, dn.element);
   document.body.append(tr.element, mr.element, vr.element, dr.element);

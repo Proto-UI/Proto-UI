@@ -19,6 +19,20 @@ for (const prototype of [hoverCardContent, hoverCardRoot, hoverCardTrigger])
 const retainedContentLifecycle: RuntimeLifecycleEvent[] = [];
 AdaptToWebComponent(
   definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: 'test-hover-card-retained-content',
     setup(def) {
       asHoverCardContent();
@@ -32,6 +46,7 @@ AdaptToWebComponent(
 );
 AdaptToWebComponent(
   definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'test-hover-card-intent-probe',
     setup(def) {
       def.context.subscribe(HOVER_CARD_CONTEXT);

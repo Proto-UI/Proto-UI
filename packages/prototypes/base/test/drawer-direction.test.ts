@@ -50,6 +50,7 @@ function probe(target: { handle?: base.DrawerAcceptedSideObservation; values: un
   const name = `x-drawer-side-probe-${++id}`;
   register(
     definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name,
       setup() {
         const a = base.asDrawerAcceptedSide();
@@ -161,6 +162,20 @@ describe('owner-local read-only Drawer direction', () => {
     const name = `x-drawer-content-observation-${++id}`;
     register(
       definePrototype<base.DrawerContentProps>({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         name,
         setup() {
           handle = base.asDrawerContent();
@@ -208,6 +223,7 @@ describe('owner-local read-only Drawer direction', () => {
     let calls = 0;
     register(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name,
         setup() {
           base.asDrawerAcceptedSide().observe((side) => {
