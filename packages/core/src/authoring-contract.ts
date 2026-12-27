@@ -418,6 +418,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'Definition',
   'Prototype',
   'TemplateNode',
+  'TemplateChildren',
   'SvgNode',
   'SvgFactories',
   'Renderer',
@@ -429,6 +430,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'RootSurfaceContract',
 ] as const;
 
+// Portable interface members shared by the compiler prelude and public types.
 // A bundle of an app drops this table. Only checks of the compiler read it.
 export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
   Object.freeze({
@@ -503,7 +505,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'retain',
       'withoutAll',
     ] as const,
-    Renderer: ['get', 'nativeControl', 'svg', 'slot', 'el', 'child'] as const,
+    Renderer: ['get', 'svg', 'slot', 'el', 'child'] as const,
     SvgFactories: [
       'root',
       'g',
@@ -516,3 +518,9 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'polygon',
     ] as const,
   }))();
+
+/** Legacy host-only members remain in runtime/public types during staged retirement.
+ * They are not admitted into portable compiler authoring by this manifest. */
+export const AUTHORING_HOST_ONLY_INTERFACE_MEMBERS = /* @__PURE__ */ Object.freeze({
+  Renderer: ['nativeControl'] as const,
+} satisfies Partial<Record<keyof typeof AUTHORING_INTERFACE_MEMBERS, readonly string[]>>);

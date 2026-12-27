@@ -4,6 +4,7 @@ import test from 'node:test';
 import ts from 'typescript';
 import * as coreAuthoring from '@proto.ui/core/authoring';
 import {
+  AUTHORING_HOST_ONLY_INTERFACE_MEMBERS,
   AUTHORING_HOST_ONLY_TYPE_EXPORTS,
   AUTHORING_HOST_ONLY_VALUE_EXPORTS,
   AUTHORING_INTERFACE_MEMBERS,
@@ -111,6 +112,17 @@ test('Compiler prelude and public @proto.ui/core/authoring .d.ts have 100% expor
     sorted([...AUTHORING_PORTABLE_TYPE_EXPORTS, ...AUTHORING_HOST_ONLY_TYPE_EXPORTS])
   );
 
+  for (const [iface, members] of Object.entries(AUTHORING_HOST_ONLY_INTERFACE_MEMBERS)) {
+    assert.ok(
+      Object.hasOwn(AUTHORING_INTERFACE_MEMBERS, iface),
+      `unknown host-only interface ${iface}`
+    );
+    assert.deepEqual(
+      members.filter((member) => AUTHORING_INTERFACE_MEMBERS[iface].includes(member)),
+      [],
+      `host-only members overlap portable interface ${iface}`
+    );
+  }
   for (const [iface, expectedMembers] of Object.entries(AUTHORING_INTERFACE_MEMBERS)) {
     assert.deepEqual(
       prelude.interfaceMembers.get(iface),
@@ -119,7 +131,7 @@ test('Compiler prelude and public @proto.ui/core/authoring .d.ts have 100% expor
     );
     assert.deepEqual(
       publicDts.interfaceMembers.get(iface),
-      sorted(expectedMembers),
+      sorted([...expectedMembers, ...(AUTHORING_HOST_ONLY_INTERFACE_MEMBERS[iface] ?? [])]),
       `public .d.ts interface ${iface} drifted from shared contract`
     );
   }
@@ -767,6 +779,22 @@ function checkUnderPrelude(entryPath, sourceText) {
   });
   return ts.getPreEmitDiagnostics(program);
 }
+
+test('legacy Renderer.nativeControl is public-host-only rather than portable authoring', () => {
+  const entry = path.join(import.meta.dirname, '__parity_host_only_renderer.ts');
+  const source = `import type { Renderer, TemplateNode } from '@proto.ui/core/authoring';
+    declare const renderer: Renderer;
+    const native: TemplateNode = renderer.nativeControl();`;
+  const publicDiags = checkUnderPublicTypes(entry, source);
+  assert.equal(publicDiags.length, 0, ts.formatDiagnostics(publicDiags, ts.createCompilerHost({})));
+  const preludeDiags = checkUnderPrelude(entry, source);
+  assert.equal(preludeDiags.length, 1);
+  assert.equal(preludeDiags[0].code, 2339);
+  assert.match(
+    ts.flattenDiagnosticMessageText(preludeDiags[0].messageText, '\n'),
+    /nativeControl.*Renderer/
+  );
+});
 
 test('full 0.4 authoring surface type-checks identically under compiler prelude and public @proto.ui/core/authoring', () => {
   const entry = path.join(import.meta.dirname, '__parity_positive.proto.ts');
