@@ -6,7 +6,7 @@ const popoverRoot = definePrototype({
   setup(def) {
     asPopoverRoot();
     def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

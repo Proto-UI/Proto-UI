@@ -16,11 +16,23 @@ type Receive<T> = (read: () => T, unsub?: Fn) => void;
 type Ctx<T> = ElementContext<T>;
 
 export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
-  let current: Element | null = null,
-    requested: Element | null = null;
+  return bindEpoch<Element>(
+    attach && ((node, signal) => attach(node as HTMLElement, signal)),
+    cleanup
+  );
+}
+export function bindOwnerEpoch(attach?: (root: null, signal: AbortSignal) => void, cleanup?: Fn) {
+  return bindEpoch<true>(attach && ((_, signal) => attach(null, signal)), cleanup);
+}
+function bindEpoch<T extends Element | true>(
+  attach?: (root: T, signal: AbortSignal) => void,
+  cleanup?: Fn
+) {
+  let current: T | null = null,
+    requested: T | null = null;
   let controller: AbortController | undefined,
     changing = false;
-  return (root: Element | null) => {
+  return (root: T | null) => {
     // Abort listeners and cleanup can synchronously replace the requested root.
     // Finish retiring the live view before acquiring its successor.
     requested = root;
@@ -39,7 +51,7 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
         if (attach) {
           controller = new AbortController();
           try {
-            attach(next as HTMLElement, controller.signal);
+            attach(next, controller.signal);
           } catch (error) {
             controller.abort();
             controller = undefined;

@@ -392,9 +392,11 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
             id(
               imports.add(
                 '@proto.ui/compiler/support/elements',
-                cleanup.length && host.reattachableRoot
-                  ? 'bindReattachableViewEpoch'
-                  : 'bindViewEpoch'
+                ir.view.kind === 'slot' && !ctx.unit.description.hostRoot
+                  ? 'bindOwnerEpoch'
+                  : cleanup.length && host.reattachableRoot
+                    ? 'bindReattachableViewEpoch'
+                    : 'bindViewEpoch'
               )
             ),
             [

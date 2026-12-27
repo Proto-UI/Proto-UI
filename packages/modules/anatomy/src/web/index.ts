@@ -4,7 +4,7 @@ export { createDomOrderObserver } from './order-observer';
 export type Lease<T> = (() => T) & { readonly id: string };
 let nextWebPartId = 1;
 type Entry<T> = {
-  readonly node: Element;
+  readonly node: Element | null;
   readonly read: Lease<T>;
   readonly surface?: () => Element | null;
 };
@@ -17,18 +17,22 @@ export class PartDomain<Roles> {
   #pending = false;
 
   #ordered<K extends keyof Roles>(role: K) {
+    const parts: Entry<Roles[keyof Roles]>[] = [];
     const trees = new Map<Node, Entry<Roles[keyof Roles]>[]>();
     for (const entry of this.#members.get(role) ?? []) {
+      if (entry.node === null) {
+        parts.push(entry);
+        continue;
+      }
       if (!entry.node.isConnected) continue;
       const tree = entry.node.getRootNode();
       const group = trees.get(tree);
       if (group) group.push(entry);
       else trees.set(tree, [entry]);
     }
-    const parts: Entry<Roles[keyof Roles]>[] = [];
     for (const entries of trees.values()) {
       entries.sort((a, b) => {
-        const pos = a.node.compareDocumentPosition(b.node);
+        const pos = a.node!.compareDocumentPosition(b.node!);
         return pos & Node.DOCUMENT_POSITION_FOLLOWING
           ? -1
           : pos & Node.DOCUMENT_POSITION_PRECEDING
@@ -45,6 +49,7 @@ export class PartDomain<Roles> {
   }
   surfacesOf<K extends keyof Roles>(role: K) {
     return this.#ordered(role).flatMap((e) => {
+      if (e.node === null) return [];
       const s = e.surface ? e.surface() : e.node;
       return s instanceof HTMLElement && s.isConnected ? [s] : [];
     });
@@ -65,6 +70,7 @@ export class PartDomain<Roles> {
     const trees = new Set<Node>();
     for (const role of this.#listeners.keys()) {
       for (const { node } of this.#members.get(role) ?? []) {
+        if (node === null) continue;
         const tree = node.isConnected ? node.getRootNode() : node.ownerDocument;
         if (tree) trees.add(tree);
       }
@@ -81,7 +87,7 @@ export class PartDomain<Roles> {
   }
   join<K extends keyof Roles>(
     role: K,
-    node: Element,
+    node: Element | null,
     read: Lease<Roles[K]>,
     surface?: () => Element | null
   ) {
@@ -159,7 +165,7 @@ export class PartParticipant<Roles, K extends keyof Roles> {
     return this.indexOfSelf() >= 0 ? this.#id : '';
   }
   attach(
-    node: Element,
+    node: Element | null,
     signal: AbortSignal,
     surface: Roles[K],
     subscribe?: (domain: PartDomain<Roles>) => readonly (() => void)[],

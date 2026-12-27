@@ -93,6 +93,9 @@ const slotOwnerSource = `
     const count = def.state.define<number>('count', { initialize: () => 0 });
     const bump = def.action('bump', run => { run.set(count, increment(run.get(count))); });
     def.context.provide(COUNT, read => read.get(count));
+    def.expose.state("count", count);
+    const closed = def.expose.event<number>("closed");
+    def.lifecycle.onUnmounted(def.action("retire", run => run.emit(closed, run.get(count))));
     def.expose.action('bump', bump);
     return view => view.slot();
   } });
@@ -110,12 +113,14 @@ const clientSource = `
     bump(): void;
     mounts(): number;
     unmounts(): number;
+    dispose(): number[];
   }
   declare global {
     interface Window { slotTrace?: SlotTrace; }
   }
 
   let handle: SlotOwnerHandle | null = null;
+  const retired: number[] = [];
   let mounts = 0;
   let unmounts = 0;
 
@@ -134,6 +139,7 @@ const clientSource = `
     mount(key: string) {
       flushSync(() => {
         root.render(createElement(SlotOwner, {
+          onClosed: (count: number) => retired.push(count),
           ref: (value: SlotOwnerHandle | null) => { handle = value; },
         }, createElement(Read, { key })));
       });
@@ -141,6 +147,7 @@ const clientSource = `
     bump() {
       flushSync(() => { handle?.bump(); });
     },
+    dispose() { flushSync(() => root.unmount()); return retired; },
     mounts: () => mounts,
     unmounts: () => unmounts,
   };
@@ -151,7 +158,7 @@ test('owned slot-root React modules retain the slot identity and owner lifetime'
   const generated = emitReact(component);
   assert.match(generated, /useRetainedHandle/);
   assert.match(generated, /props\.children/);
-  assert.match(generated, /createElement\(Fragment, null, createElement\(COUNT\.Provider/);
+  assert.match(generated, /createElement\(Fragment, null,[\s\S]*createElement\(COUNT\.Provider/);
   assert.doesNotMatch(generated, /FieldStore/);
 
   const { page, errors } = await openReactCode(t, generated, 'SlotOwner', clientSource);
@@ -169,5 +176,6 @@ test('owned slot-root React modules retain the slot identity and owner lifetime'
   await page.evaluate(() => window.slotTrace.mount('replacement'));
   await page.waitForFunction(() => window.slotTrace.mounts() === 2);
   assert.equal(await page.evaluate(() => window.slotTrace.unmounts()), 1);
+  assert.deepEqual(await page.evaluate(() => window.slotTrace.dispose()), [1]);
   assert.deepEqual(errors, []);
 });

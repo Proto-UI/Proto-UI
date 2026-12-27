@@ -80,13 +80,15 @@ async function trace({ target }) {
     const host = document.body.appendChild(document.createElement('main'));
     if (target === 'react') {
       const make = ([part, inputs, ...children]) =>
-        createElement(consumer[part], inputs, ...children.map(make));
+        createElement(consumer[part] ?? part, inputs, ...children.map(make));
       const root = createRoot(host);
       flushSync(() => root.render(make(tree)));
       dispose = () => flushSync(() => root.unmount());
     } else if (target === 'vue3') {
       const make = ([part, inputs, ...children]) =>
-        h(consumer[part], inputs, () => children.map(make));
+        consumer[part]
+          ? h(consumer[part], inputs, () => children.map(make))
+          : h(part, inputs, children.map(make));
       const app = createApp({ render: () => make(tree) });
       app.mount(host);
       dispose = () => app.unmount();
@@ -94,7 +96,26 @@ async function trace({ target }) {
       const app = new Vue({
         render(create) {
           const make = ([part, props, ...children]) =>
-            create(consumer[part], { props }, children.map(make));
+            consumer[part]
+              ? create(
+                  consumer[part],
+                  {
+                    props,
+                    on: Object.fromEntries(
+                      Object.entries(props)
+                        .filter(([name]) => name.startsWith('on'))
+                        .map(([name, fn]) => [
+                          name
+                            .slice(2)
+                            .replace(/(?!^)[A-Z]/g, '-$&')
+                            .toLowerCase(),
+                          fn,
+                        ])
+                    ),
+                  },
+                  children.map(make)
+                )
+              : create(part, { attrs: props }, children.map(make));
           return make(tree);
         },
       }).$mount(host.appendChild(document.createElement('div')));
@@ -126,6 +147,93 @@ async function trace({ target }) {
     await settle();
   };
   const steps = {};
+  if (consumer.SelectableRow) {
+    for (const name of Object.keys(consumer).filter((key) => key.endsWith('Owner'))) {
+      const { host, dispose } = await mount([
+        name,
+        {},
+        ['PopoverTrigger', {}],
+        ['PopoverContent', { enterDuration: 0, leaveDuration: 0 }, ['button', {}]],
+      ]);
+      const trigger = host.querySelector('[aria-haspopup]');
+      const parent = trigger.parentElement;
+      const logical = name === 'BaseOwner' || name === 'DuostrapOwner';
+      const shape = logical
+        ? target === 'vue2'
+          ? parent.parentElement === host && parent.style.display === 'contents'
+          : parent === host
+        : parent.parentElement === host &&
+          ['relative', 'inline-flex', 'min-w-0'].every((token) => parent.classList.contains(token));
+      await gesture(trigger, [[1, 1]]);
+      const panel = document.querySelector('[role=dialog]');
+      const opened =
+        panel &&
+        !host.contains(panel) &&
+        trigger.getAttribute('aria-expanded') === 'true' &&
+        trigger.getAttribute('aria-controls') === panel.id;
+      panel.querySelector('button').focus();
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      );
+      await settle();
+      const closed =
+        panel.hidden &&
+        document.activeElement === trigger &&
+        trigger.getAttribute('aria-expanded') === 'false';
+      dispose();
+      host.remove();
+      await settle();
+      steps[name] = (shape && opened && closed && !document.body.childElementCount) || {
+        shape,
+        opened,
+        closed,
+      };
+    }
+    for (const disabled of [false, true]) {
+      const events = [];
+      const { host, dispose } = await mount([
+        'SelectableRow',
+        {
+          itemKey: 'key',
+          disabled,
+          activatable: true,
+          selected: true,
+          onActivate: ({ value }) => events.push('activate-' + value),
+          onSelectionChange: ({ value }) => events.push('select-' + value),
+        },
+        ['span', { role: 'gridcell' }],
+        ['span', { role: 'gridcell' }],
+      ]);
+      host.setAttribute('role', 'grid');
+      const row = host.querySelector('[role=row]');
+      row.focus();
+      await settle();
+      const fire = () => {
+        for (const key of [' ', 'Enter'])
+          for (const type of ['keydown', 'keyup'])
+            row.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+        row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      };
+      fire();
+      await settle();
+      const structure =
+        row.parentElement === host &&
+        row.querySelectorAll(':scope > [role=gridcell]').length === 2 &&
+        row.getAttribute('aria-selected') === 'true' &&
+        (disabled ? row.getAttribute('aria-disabled') === 'true' : document.activeElement === row);
+      const count = events.length;
+      dispose();
+      host.remove();
+      fire();
+      await settle();
+      steps[disabled ? 'disabled' : 'active'] = {
+        structure,
+        events,
+        clean: count === events.length,
+      };
+    }
+    return steps;
+  }
   if (consumer.PanelOwner) {
     for (const name of Object.keys(consumer).filter((name) => name.endsWith('Surface'))) {
       const tooltip = name.startsWith('Tooltip');
@@ -390,6 +498,43 @@ test('五个设计族的浮层内容在三框架中投射到文档并随所有�
     export default definePrototype({name:"panel-owner",setup(){asPopoverRoot();return (view) => view.el("div",{},[view.slot()]);}});`,
     },
   });
+  await checkParts(t, program, files, expected);
+});
+
+test('五族 Popover 根的跨部件关闭和焦点恢复以及受控多单元格行', async (t) => {
+  const base = `${repository}packages/prototypes/base/src`;
+  const files = {
+    PopoverTrigger: `${base}/popover/trigger.proto.ts`,
+    PopoverContent: `${base}/popover/content.proto.ts`,
+    SelectableRow: `${base}/selectable-row/root.proto.ts`,
+  };
+  const expected = {
+    active: {
+      structure: true,
+      events: ['select-key', 'activate-key', 'activate-key'],
+      clean: true,
+    },
+    disabled: { structure: true, events: [], clean: true },
+  };
+  for (const [prefix, library] of Object.entries({
+    Base: 'base',
+    Duostrap: 'duostrap',
+    Brutalist: 'brutalist',
+    Glass: 'liquid-glass',
+    Shadcn: 'shadcn',
+  })) {
+    files[`${prefix}Owner`] =
+      `${repository}packages/prototypes/${library}/src/popover/root.proto.ts`;
+    expected[`${prefix}Owner`] = true;
+  }
+  const program = createProtoProgram({
+    rootNames: Object.values(files),
+    project: `${repository}tsconfig.json`,
+  });
+  await checkParts(t, program, files, expected);
+});
+
+async function checkParts(t, program, files, expected) {
   const sources = {};
   for (const [publicName, fileName] of Object.entries(files)) {
     const result = produceComponentIR(program, { fileName, publicName });
@@ -406,4 +551,4 @@ test('五个设计族的浮层内容在三框架中投射到文档并随所有�
         parts: expected,
       });
     });
-});
+}
