@@ -41,8 +41,10 @@ const asStyledButton = defineAsHook({
 });
 
 export const Toggle = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'styled-toggle',
   setup(def) {
+    def.rule({ when: () => true, style: tw('bg-gray-500 base') });
     const base = asButton();
     asStyledButton();
     const props = def.props.define({
@@ -86,15 +88,15 @@ export const Toggle = definePrototype({
     asControlLabel().target(activate);
     def.rule({ when: (read) => read.get(active), style: tw('bg-red-500 active') });
     return (view) =>
-      view.el('button', { style: tw('bg-gray-500 base'), disabled: view.get(base.disabled) }, [
-        view.get(active) ? 'On' : 'Off',
-      ]);
+      view.get(active) ? 'On' : 'Off';
   },
 });
 
 export const Button = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'div' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'nested-button',
   setup(def) {
+    def.rule({ when: () => true, style: tw('anchor') });
     const base = asButton();
     const count = def.state.define<number>('count', { initialize: () => 0 });
     const activate = def.action('activateMember', (run) => {
@@ -106,39 +108,40 @@ export const Button = definePrototype({
     asAccessible().action('activate', activate);
     asControlLabel().target(activate);
     return (view) =>
-      view.el('div', { style: tw('anchor') }, [
-        view.child(Toggle, { key: 'surface', props: { disabled: view.get(base.disabled) } }),
-      ]);
+      view.child(Toggle, { key: 'surface', props: { disabled: view.get(base.disabled) } });
   },
 });
 
 export const Branched = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'branched',
   setup() {
     asTrigger();
     return (view) =>
-      view.el('div', {}, [
+      [
         view.child(Button, { key: 'first', props: {} }),
         view.child(Toggle, { key: 'second', props: {} }),
-      ]);
+      ];
   },
 });
 
 export const Label = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'control-label',
   setup() {
     asControlLabel().label({ naming: true, activation: true });
-    return (view) => view.el('span', {}, ['Enable alerts']);
+    return (view) => 'Enable alerts';
   },
 });
 
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'trait-controls',
   setup() {
     return (view) =>
-      view.el('section', {}, [
+      [
         view.child(Button, { key: 'button', props: {} }),
         view.child(Label, { key: 'label', props: {} }),
-      ]);
+      ];
   },
 });

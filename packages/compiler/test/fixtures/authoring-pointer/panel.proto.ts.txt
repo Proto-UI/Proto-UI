@@ -3,21 +3,25 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 // A press on the knob is the knob's input. The Adapter does not deliver it to
 // the panel's root-scoped pointer.down, and a native listener on the panel would.
 export const Knob = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'authoring-knob',
   setup(def) {
+    def.rule({ when: () => true, style: tw('knob') });
     const presses = def.state.define<number>('presses', { initialize: () => 0 });
     const press = def.action('press', run => {
       run.set(presses, run.get(presses) + 1);
     });
     def.event.on('press.commit', press);
     def.expose.state('presses', presses);
-    return renderer => renderer.el('button', { style: tw('knob') }, ['knob']);
+    return renderer => 'knob';
   },
 });
 
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'div' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'authoring-panel',
   setup(def) {
+    def.rule({ when: () => true, style: tw('panel') });
     const downs = def.state.define<number>('downs', { initialize: () => 0 });
     const down = def.action('down', run => {
       run.set(downs, run.get(downs) + 1);
@@ -25,6 +29,6 @@ export default definePrototype({
     def.event.on('pointer.down', down);
     def.expose.state('downs', downs);
     return renderer =>
-      renderer.el('div', { style: tw('panel') }, [renderer.child(Knob, { key: 'knob', props: {} })]);
+      renderer.child(Knob, { key: 'knob', props: {} });
   },
 });

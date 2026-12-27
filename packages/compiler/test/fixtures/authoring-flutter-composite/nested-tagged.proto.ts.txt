@@ -3,6 +3,7 @@ import { definePrototype, type Result } from '@proto.ui/core/authoring';
 type Holder = { readonly outcome: Result<number, string> };
 
 export const NestedTaggedProbe = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'nested-tagged-probe',
   setup(def) {
     const outcome = def.state.define<Result<number, string>>('outcome', {
@@ -34,6 +35,6 @@ export const NestedTaggedProbe = definePrototype({
     def.expose.state('aliasedValue', aliasedValue);
     def.expose.state('missing', missing);
     def.expose.action('apply', apply);
-    return (view) => view.el('span', {}, []);
+    return (view) => null;
   },
 });

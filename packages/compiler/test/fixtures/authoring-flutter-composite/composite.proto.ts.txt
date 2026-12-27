@@ -21,6 +21,7 @@ type Phase =
 type Summary = { readonly chip: Chip; readonly phase: Phase };
 
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'flutter-composite-probe',
   setup(def) {
     const props = def.props.define({
@@ -136,6 +137,6 @@ export default definePrototype({
     def.expose.state('sameOutcome', sameOutcome);
     def.expose.action('apply', apply);
 
-    return (view) => view.el('span', {}, [view.get(banner)]);
+    return (view) => view.get(banner);
   },
 });

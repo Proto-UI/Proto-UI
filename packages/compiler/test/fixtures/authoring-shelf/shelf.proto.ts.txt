@@ -1,6 +1,7 @@
 import { definePrototype } from '@proto.ui/core/authoring';
 
 export const Tally = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'tally',
   setup(def) {
     const props = def.props.define({ label: { type: 'string', default: '' } });
@@ -8,11 +9,12 @@ export const Tally = definePrototype({
     const flip = def.action('flip', run => { run.set(on, !run.get(on)); });
     def.expose.state('on', on);
     def.event.on('press.commit', flip);
-    return view => view.el('button', {}, [view.get(props.label), view.get(on) ? '+' : '-']);
+    return view => [view.get(props.label), view.get(on) ? '+' : '-'];
   },
 });
 
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'shelf',
   setup(def) {
     const props = def.props.define({
@@ -24,10 +26,10 @@ export default definePrototype({
     const press = def.action('press', run => { run.set(presses, true); });
     def.expose.state('pressed', presses);
     def.event.on('press.commit', press);
-    return view => view.el('button', {}, [
+    return view => [
       view.child(Tally, { key: view.get(props.first), props: { label: view.get(props.first) } }),
       view.el('span', {}, ['|']),
       view.child(Tally, { key: view.get(props.second), props: { label: view.get(props.second) } }),
-    ]);
+    ];
   },
 });

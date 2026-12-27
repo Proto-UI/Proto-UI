@@ -9,6 +9,7 @@ import {
 
 /** An asynchronous region: its role and name stay fixed while its content reloads. */
 export const AsyncRegion = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'async-region',
   setup(def) {
     const props = def.props.define({
@@ -19,22 +20,24 @@ export const AsyncRegion = definePrototype({
     accessible.role('region');
     accessible.name(props.label);
     accessible.state('busy', props.loading);
-    return (view) => view.el('div', {}, [view.get(props.loading) ? 'Loading' : 'Ready']);
+    return (view) => view.get(props.loading) ? 'Loading' : 'Ready';
   },
 });
 
 /** Accessible facts without a role still have to reach the host's accessibility tree. */
 export const BusyPanel = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'busy-panel',
   setup(def) {
     const props = def.props.define({ loading: { type: 'boolean', default: false } });
     asAccessible().state('busy', props.loading);
-    return (view) => view.el('div', {}, ['Panel']);
+    return (view) => 'Panel';
   },
 });
 
 /** A named, activatable checkbox whose lifecycle hooks mount it into an owning scope. */
 export const Choice = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'choice',
   setup(def) {
     const props = def.props.define({
@@ -61,12 +64,13 @@ export const Choice = definePrototype({
     );
     def.expose.state('checked', checked);
     def.expose.state('mounts', mounts);
-    return (view) => view.el('div', {}, [view.get(props.label)]);
+    return (view) => view.get(props.label);
   },
 });
 
 /** A listener for the whole window on a root with no role, focus or input of its own. */
 export const Shortcut = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'shortcut',
   setup(def) {
     const pressed = def.state.define('pressed', { initialize: () => '' });
@@ -75,12 +79,13 @@ export const Shortcut = definePrototype({
       'key.down',
       def.action<[KeyFacts], void>('record', (run, facts) => run.set(pressed, facts.key))
     );
-    return (view) => view.el('div', {}, []);
+    return (view) => null;
   },
 });
 
 /** A root that only hears that a press did not complete. */
 export const PressWatch = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'press-watch',
   setup(def) {
     const cancelled = def.state.define('cancelled', { initialize: () => 0 });
@@ -89,7 +94,7 @@ export const PressWatch = definePrototype({
       'press.cancel',
       def.action('count', (run) => run.set(cancelled, run.get(cancelled) + 1))
     );
-    return (view) => view.el('div', {}, []);
+    return (view) => null;
   },
 });
 
@@ -134,6 +139,7 @@ export const Popup = definePrototype({
 
 /** A button that nobody asked to be focusable, which hears a cancelled press. */
 export const PlainPress = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'plain-press',
   setup(def) {
     const props = def.props.define({
@@ -155,7 +161,7 @@ export const PlainPress = definePrototype({
       'press.cancel',
       def.action('cancel', (run) => run.set(cancelled, run.get(cancelled) + 1))
     );
-    return (view) => view.el('div', {}, []);
+    return (view) => null;
   },
 });
 
@@ -189,15 +195,17 @@ export const PressFacts = definePrototype({
 
 /** A region that can be disabled and takes no press. */
 export const Region = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'region',
   setup(def) {
     const props = def.props.define({ disabled: { type: 'boolean', default: false } });
     asAccessible().state('disabled', props.disabled);
-    return (view) => view.el('div', {}, [view.slot()]);
+    return (view) => view.slot();
   },
 });
 
 const PlainTrigger = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'plain-trigger',
   setup(def) {
     asTrigger();
@@ -205,26 +213,29 @@ const PlainTrigger = definePrototype({
       'press.commit',
       def.action('press', () => {})
     );
-    return (view) => view.el('div', {}, []);
+    return (view) => null;
   },
 });
 const Between = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'between',
   setup: () => (view) =>
-    view.el('div', {}, [view.child(PlainTrigger, { key: 'inner', props: {} })]),
+    view.child(PlainTrigger, { key: 'inner', props: {} }),
 });
 
 /** A trigger that reaches another one through a component that is none. */
 export const DeepTrigger = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'deep-trigger',
   setup() {
     asTrigger();
-    return (view) => view.el('div', {}, [view.child(Between, { key: 'between', props: {} })]);
+    return (view) => view.child(Between, { key: 'between', props: {} });
   },
 });
 
 /** Prevents a key that the button it composes would need. */
 export const KeyThief = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'key-thief',
   setup(def) {
     def.event.onGlobal(
@@ -232,12 +243,13 @@ export const KeyThief = definePrototype({
       def.action('hear', () => {}),
       { preventDefault: () => true }
     );
-    return (view) => view.el('div', {}, [view.child(Between, { key: 'between', props: {} })]);
+    return (view) => view.child(Between, { key: 'between', props: {} });
   },
 });
 
 /** Prevents the default of an event that has none. */
 export const CancelResponse = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'cancel-response',
   setup(def) {
     def.event.on(
@@ -245,20 +257,22 @@ export const CancelResponse = definePrototype({
       def.action('hear', () => {}),
       { preventDefault: () => true }
     );
-    return (view) => view.el('div', {}, []);
+    return (view) => null;
   },
 });
 
 const DialActions = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'dial-actions',
-  setup: () => (view) => view.el('div', {}, []),
+  setup: () => (view) => null,
 });
 
 /** Exposes only `focusSelf`, whose facade needs the name that its child already has. */
 export const Dial = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'dial',
   setup(def) {
     def.expose.method('focusSelf', asFocusable().focusSelf);
-    return (view) => view.el('div', {}, [view.child(DialActions, { key: 'actions', props: {} })]);
+    return (view) => view.child(DialActions, { key: 'actions', props: {} });
   },
 });

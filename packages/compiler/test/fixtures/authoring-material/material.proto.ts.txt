@@ -24,8 +24,10 @@ const asMotionAware = defineAsHook({
 });
 
 export const GlassButton = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'material-glass-button',
   setup(def) {
+    def.rule({ when: () => true, style: tw('glass-root') });
     const { motion } = asMotionAware();
     // Requesting the same preference key again resolves to the same fact handle.
     const sameMotion: PreferenceHandle<'preference.reducedMotion'> = def.meta.preference(
@@ -121,15 +123,15 @@ export const GlassButton = definePrototype({
     });
 
     return (view) =>
-      view.el('button', { style: tw('glass-root') }, [
-        view.get(motion) === 'reduce' ? 'Glass(Reduced)' : 'Glass',
-      ]);
+      view.get(motion) === 'reduce' ? 'Glass(Reduced)' : 'Glass';
   },
 });
 
 export const PressMaterialButton = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'material-press-button',
   setup(def) {
+    def.rule({ when: () => true, style: tw('press-root bg-secondary text-secondary-foreground') });
     const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
     def.event.on(
       'press.start',
@@ -154,15 +156,15 @@ export const PressMaterialButton = definePrototype({
       material: { intent: 'liquid-glass', variant: 'regular' },
     });
     return (view) =>
-      view.el('button', { style: tw('press-root bg-secondary text-secondary-foreground') }, [
-        'Press',
-      ]);
+      'Press';
   },
 });
 
 export const BlurPanel = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'div' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'material-blur-panel',
   setup(def) {
+    def.rule({ when: () => true, style: tw('blur-panel bg-card text-card-foreground') });
     const props = def.props.define({
       mode: { type: 'enum', options: ['auto', 'opaque'], default: 'auto' },
     });
@@ -178,13 +180,15 @@ export const BlurPanel = definePrototype({
       material: { intent: 'adaptive-blur', tone: 'light' },
     });
     return (view) =>
-      view.el('div', { style: tw('blur-panel bg-card text-card-foreground') }, ['Blur']);
+      'Blur';
   },
 });
 
 export const SceneSurface = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'material-scene-surface',
   setup(def) {
+    def.rule({ when: () => true, style: tw('surface-regular bg-secondary text-secondary-foreground') });
     const sample = def.expose.event<MaterialSample>('sample');
     def.view.material({
       source: { kind: 'owned-scene', slot: 'hero-bg' },
@@ -197,13 +201,12 @@ export const SceneSurface = definePrototype({
       material: { intent: 'liquid-glass', variant: 'regular' },
     });
     return (view) =>
-      view.el('section', { style: tw('surface-regular bg-secondary text-secondary-foreground') }, [
-        'Scene',
-      ]);
+      'Scene';
   },
 });
 
 export const GlassInput = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'input' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'material-glass-input',
   setup(def) {
     def.native.textControl({ lineMode: 'single', defaultValue: 'input' });
@@ -216,11 +219,12 @@ export const GlassInput = definePrototype({
       when: () => true,
       material: { intent: 'liquid-glass', variant: 'regular' },
     });
-    return (view) => view.nativeControl();
+    return (view) => null;
   },
 });
 
 export const GlassTextarea = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'textarea' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'material-glass-textarea',
   setup(def) {
     def.native.textControl({ lineMode: 'multiline', defaultValue: 'textarea' });
@@ -233,22 +237,23 @@ export const GlassTextarea = definePrototype({
       when: () => true,
       material: { intent: 'liquid-glass', variant: 'regular' },
     });
-    return (view) => view.nativeControl();
+    return (view) => null;
   },
 });
 
 export const MaterialHarness = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'material-harness',
   setup() {
     return (view) =>
-      view.el('div', {}, [
+      [
         view.child(GlassButton, { key: 'glass', props: {} }),
         view.child(PressMaterialButton, { key: 'press', props: {} }),
         view.child(BlurPanel, { key: 'blur', props: {} }),
         view.child(SceneSurface, { key: 'scene', props: {} }),
         view.child(GlassInput, { key: 'glass-input', props: {} }),
         view.child(GlassTextarea, { key: 'glass-textarea', props: {} }),
-      ]);
+      ];
   },
 });
 

@@ -20,6 +20,7 @@ function scopedEdit(
 }
 
 export const ScopedEffects = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'scoped-effects',
   setup(def) {
     const value = def.state.define<number>('value', { initialize: () => 0 });
@@ -41,11 +42,12 @@ export const ScopedEffects = definePrototype({
         return run.get(value);
       })
     );
-    return (view) => view.el('span', {}, ['effects']);
+    return (view) => 'effects';
   },
 });
 
 export const CleanupOwner = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'cleanup-owner',
   setup(def) {
     const value = def.state.define<number>('value', { initialize: () => 0 });
@@ -57,11 +59,12 @@ export const CleanupOwner = definePrototype({
       'increment',
       def.action('increment', (run) => run.set(value, run.get(value) + 1))
     );
-    return (view) => view.el('span', {}, ['cleanup']);
+    return (view) => 'cleanup';
   },
 });
 
 export const ControlledNumber = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'controlled-number',
   setup(def) {
     const props = def.props.define({
@@ -83,11 +86,12 @@ export const ControlledNumber = definePrototype({
         run.emit(request, next);
       })
     );
-    return (view) => view.el('span', {}, [view.get(local) === 0 ? 'zero' : 'nonzero']);
+    return (view) => view.get(local) === 0 ? 'zero' : 'nonzero';
   },
 });
 
 export const StateEditor = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'input' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'state-editor',
   setup(def) {
     const initial = def.state.define<string>('initial', { initialize: () => 'ready' });
@@ -97,6 +101,6 @@ export const StateEditor = definePrototype({
       'changeInitial',
       def.action('changeInitial', (run, next: string) => run.set(initial, next))
     );
-    return (view) => view.nativeControl();
+    return (view) => null;
   },
 });

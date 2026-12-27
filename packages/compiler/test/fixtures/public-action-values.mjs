@@ -12,7 +12,7 @@ export function returnedValues() {
   const sourceText = `
     import { definePrototype } from '@proto.ui/core/authoring';
     type Snapshot = { readonly total: number; readonly label: string };
-    export default definePrototype({ name: 'returned-values', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'returned-values', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const changed = def.expose.event<number>('changed');
       const increment = def.action('increment', (run, delta: number): number => {
@@ -36,7 +36,7 @@ export function returnedValues() {
       def.expose.action('echo', echo);
       def.expose.action('idle', idle);
       def.expose.state('current', count);
-      return view => view.el('span', {}, ['ready']);
+      return () => 'ready';
     } });
   `;
   const program = createProtoProgram({
@@ -76,7 +76,7 @@ export function returnedValues() {
 export function scalarPublicValues() {
   const sourceText = `
     import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'scalar-public-values', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'scalar-public-values', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const increment = def.action('increment', (run, delta: number): number => {
         run.set(count, run.get(count) + delta);
@@ -84,7 +84,7 @@ export function scalarPublicValues() {
       });
       def.expose.action('increment', increment);
       def.expose.state('current', count);
-      return view => view.el('span', {}, ['ready']);
+      return () => 'ready';
     } });
   `;
   const program = createProtoProgram({

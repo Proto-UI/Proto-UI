@@ -1,6 +1,20 @@
 import { definePrototype, tw } from '@proto.ui/core';
 
 export const ExternalToggle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'external-toggle',
   setup(def) {
     def.props.define({

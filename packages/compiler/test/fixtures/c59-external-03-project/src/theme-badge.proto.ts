@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core';
 import { EXTERNAL_THEME_TONE_KEY } from './theme-context.ts';
 
 export const ExternalThemeBadge = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'span' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'external-theme-badge',
   setup(def) {
     const tone = def.state.string('tone', 'neutral');

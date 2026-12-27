@@ -9,6 +9,7 @@ import {
 
 function editor(lineMode: 'single' | 'multiline') {
   return definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: lineMode === 'single' ? 'input' : 'textarea' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
     name: 'editor',
     setup(def) {
       const props = def.props.define({
@@ -44,7 +45,7 @@ function editor(lineMode: 'single' | 'multiline') {
         name,
         onEdit: publish,
       });
-      return (renderer) => renderer.nativeControl();
+      return (renderer) => null;
     },
   });
 }
@@ -52,6 +53,7 @@ export const Single = editor('single');
 export const Multi = editor('multiline');
 
 export const Picture = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'img' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'picture',
   setup(def) {
     const props = def.props.define({
@@ -71,11 +73,12 @@ export const Picture = definePrototype({
       fit: props.fit,
       onStatus: observe,
     });
-    return (view) => view.nativeControl();
+    return (view) => null;
   },
 });
 
 export const Picker = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'input' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'picker',
   setup(def) {
     const props = def.props.define({
@@ -94,11 +97,12 @@ export const Picker = definePrototype({
       onSelection: observe,
     });
     def.expose.method('resetSelection', picker.reset);
-    return (view) => view.nativeControl();
+    return (view) => null;
   },
 });
 
 export const Countdown = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'countdown',
   setup(def) {
     const remaining = def.state.define<number>('remaining', { initialize: () => 0 });
@@ -155,20 +159,21 @@ export const Countdown = definePrototype({
     def.expose.state('remaining', remaining);
     def.expose.state('fired', fired);
     def.expose.state('status', status);
-    return (view) => view.el('span', {}, [view.get(status)]);
+    return (view) => view.get(status);
   },
 });
 
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'controls',
   setup() {
     return (view) =>
-      view.el('div', {}, [
+      [
         view.child(Single, { key: 'single', props: {} }),
         view.child(Multi, { key: 'multi', props: {} }),
         view.child(Picture, { key: 'picture', props: {} }),
         view.child(Picker, { key: 'picker', props: {} }),
         view.child(Countdown, { key: 'countdown', props: {} }),
-      ]);
+      ];
   },
 });

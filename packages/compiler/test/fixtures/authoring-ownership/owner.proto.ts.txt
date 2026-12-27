@@ -2,7 +2,8 @@ import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
 
 export const LEVEL = createContextKey<number>('level');
 
-export default definePrototype({ name: 'ownership-button', setup(def) {
+export default definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } }, name: 'ownership-button', setup(def) {
   const props = def.props.define({
     active: { type: 'boolean', optional: true, controlMode: 'dynamic' },
     initial: { type: 'boolean', default: false },
@@ -61,5 +62,5 @@ export default definePrototype({ name: 'ownership-button', setup(def) {
   def.expose.action('publish', publish);
   def.expose.action('discard', discard);
   def.expose.action('activate', activate);
-  return view => view.el('button', {}, [view.get(active) ? 'On' : 'Off']);
+  return view => view.get(active) ? 'On' : 'Off';
 } });

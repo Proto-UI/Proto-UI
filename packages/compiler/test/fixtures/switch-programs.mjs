@@ -32,10 +32,10 @@ export const switchSource = (body, selected = '') => `
   import { definePrototype } from '@proto.ui/core/authoring';
   ${choiceType}
   const SELECTED = ${JSON.stringify(selected)};
-  export default definePrototype({ name: 'switch-probe', setup(def) {
+  export default definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'switch-probe', setup(def) {
     const log = def.state.define<string>('log', { initialize: () => '' });
     const choose = def.action('choose', ${body});
     def.expose.action('choose', choose);
     def.expose.state('log', log);
-    return view => view.el('span', {}, [view.get(log)]);
+    return view => view.get(log);
   } });`;

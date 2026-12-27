@@ -8,8 +8,10 @@ function label(hovered: boolean, pressed: boolean): string {
 }
 
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'authoring-pressable',
   setup(def) {
+    def.rule({ when: () => true, style: tw('pressable') });
     const props = def.props.define({ disabled: { type: 'boolean', default: false } });
     const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
     const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
@@ -69,6 +71,6 @@ export default definePrototype({
 
     const shown = def.derive('shown', read => label(read.get(hovered), read.get(pressed)));
     return renderer =>
-      renderer.el('button', { style: tw('pressable') }, [renderer.get(shown)]);
+      renderer.get(shown);
   },
 });

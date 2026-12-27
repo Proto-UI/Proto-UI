@@ -20,6 +20,7 @@ const family = createAnatomyFamily('Selector', {
 const selection = createContextKey<string>('current choice');
 
 export const Group = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'selection-owner',
   setup(def) {
     def.anatomy.claim(family, { role: 'root' });
@@ -83,7 +84,7 @@ export const Group = definePrototype({
     def.expose.state('active', active);
     def.expose.state('orderChanges', changes);
     def.context.provide(selection, (read) => read.get(active));
-    return (view) => view.el('section', {}, [view.slot()]);
+    return (view) => view.slot();
   },
 });
 export const Choice = definePrototype({
@@ -137,21 +138,23 @@ export const Choice = definePrototype({
   },
 });
 export const Indicator = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'current-indicator',
   setup(def) {
     def.anatomy.claim(family, { role: 'indicator' });
     const active = def.context.consume(selection);
-    return (view) => view.el('span', {}, [view.get(active)]);
+    return (view) => view.get(active);
   },
 });
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'selector-fixture',
   setup() {
     return (view) =>
-      view.el('div', {}, [
+      [
         view.child(Group, { key: 'owner', props: {} }),
         view.child(Choice, { key: 'choice', props: {} }),
         view.child(Indicator, { key: 'indicator', props: {} }),
-      ]);
+      ];
   },
 });

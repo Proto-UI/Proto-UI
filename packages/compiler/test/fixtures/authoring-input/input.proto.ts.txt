@@ -9,6 +9,7 @@ export const SAMPLE = createContextKey<string>('sample');
 export const ELIGIBLE = createContextKey<boolean>('eligible');
 
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'input-owner',
   setup(def) {
     const eligible = def.state.define<boolean>('eligible', { initialize: () => true });
@@ -93,6 +94,6 @@ export default definePrototype({
         run.emit(entry, run.get(sample));
       })
     );
-    return (view) => view.el('button', {}, ['Input']);
+    return (view) => 'Input';
   },
 });

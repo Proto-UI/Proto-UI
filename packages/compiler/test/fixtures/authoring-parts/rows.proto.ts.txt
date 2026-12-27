@@ -12,6 +12,7 @@ const rows = createAnatomyFamily('Rows', {
 });
 
 export const List = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'ordered-list',
   setup(def) {
     def.anatomy.claim(rows, { role: 'root' });
@@ -42,11 +43,12 @@ export const List = definePrototype({
     def.expose.state('place', place);
     def.expose.state('changes', changes);
     def.expose.state('last', last);
-    return (view) => view.el('div', {}, [view.slot()]);
+    return (view) => view.slot();
   },
 });
 
 export const Row = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'ordered-row',
   setup(def) {
     def.anatomy.claim(rows, { role: 'row' });
@@ -76,23 +78,25 @@ export const Row = definePrototype({
     def.expose.state('label', props.label);
     def.expose.state('disabled', disabled);
     def.expose.state('index', index);
-    return (view) => view.el('span', {}, [view.get(props.label)]);
+    return (view) => view.get(props.label);
   },
 });
 
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'rows-in-one-module',
   setup() {
     return (view) =>
-      view.el('div', {}, [
+      [
         view.child(List, { key: 'list', props: {} }),
         view.child(Row, { key: 'row', props: {} }),
-      ]);
+      ];
   },
 });
 
 /** A preference reaches its observer while the view that it belongs to is drawn. */
 export const MotionList = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'motion-list',
   setup(def) {
     def.anatomy.claim(rows, { role: 'root' });
@@ -107,15 +111,16 @@ export const MotionList = definePrototype({
     );
     def.expose.state('seen', seen);
     return (view) =>
-      view.el('div', {}, [
+      [
         view.child(Row, { key: 'a', props: { label: 'a' } }),
         view.child(Row, { key: 'b', props: { label: 'b' } }),
-      ]);
+      ];
   },
 });
 
 /** A sample comes with the layout of a frame, before that frame places its parts. */
 export const MeasuredList = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'measured-list',
   setup(def) {
     def.anatomy.claim(rows, { role: 'root' });
@@ -142,12 +147,13 @@ export const MeasuredList = definePrototype({
     def.expose.state('counts', counts);
     def.expose.state('tone', tone);
     def.expose.state('tones', tones);
-    return (view) => view.el('div', {}, [view.slot()]);
+    return (view) => view.slot();
   },
 });
 
 /** A row that is a button of its own. */
 export const ButtonRow = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'button-row',
   setup(def) {
     def.anatomy.claim(rows, { role: 'row' });
@@ -172,6 +178,6 @@ export const ButtonRow = definePrototype({
     def.expose.state('presses', presses);
     def.expose.state('label', props.label);
     def.expose.state('disabled', props.disabled);
-    return (view) => view.el('button', { disabled: view.get(props.disabled) }, [view.get(props.label)]);
+    return (view) => view.get(props.label);
   },
 });

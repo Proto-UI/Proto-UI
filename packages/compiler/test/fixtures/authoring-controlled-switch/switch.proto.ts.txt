@@ -1,8 +1,10 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAccessible, definePrototype, tw } from '@proto.ui/core/authoring';
 
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'controlled-switch',
   setup(def) {
+    def.rule({ when: () => true, style: tw('controlled-switch') });
     const props = def.props.define({
       active: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },
       defaultActive: { type: 'boolean', default: false },
@@ -30,11 +32,8 @@ export default definePrototype({
     def.expose.action('activate', activate);
     def.event.on('press.commit', activate);
 
+    asAccessible().state('disabled', props.disabled);
     return (renderer) =>
-      renderer.el(
-        'button',
-        { style: tw('controlled-switch'), disabled: renderer.get(props.disabled) },
-        [renderer.get(active) ? 'On' : 'Off']
-      );
+      renderer.get(active) ? 'On' : 'Off';
   },
 });

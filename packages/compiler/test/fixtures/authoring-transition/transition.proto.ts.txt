@@ -9,6 +9,7 @@ const waitTransitionTimer = declareExtern<[generation: number, kind: string], st
 });
 
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'div' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'authoring-transition',
   setup(def) {
     const props = def.props.define({
@@ -92,13 +93,9 @@ export default definePrototype({
     def.expose.action('leave', leave);
     def.expose.action('complete', complete);
 
+    def.rule({ when: read => read.get(present), style: tw('transition-present') });
+    def.rule({ when: read => !read.get(present), style: tw('transition-closed') });
     return (renderer) =>
-      renderer.el(
-        'div',
-        {
-          style: renderer.get(present) ? tw('transition-present') : tw('transition-closed'),
-        },
-        [renderer.get(phase)]
-      );
+      renderer.get(phase);
   },
 });

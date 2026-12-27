@@ -13,12 +13,13 @@ const rules = [
 export function styleRuleSource(order = rules) {
   const file = fileURLToPath(fixture);
   const source = `import { definePrototype, tw } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'style-rules', setup(def) {
+    export default definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } }, name: 'style-rules', setup(def) {
       const props = def.props.define({ strong: { type: 'boolean', default: false } });
       const active = def.state.define<boolean>('active', { initialize: () => false });
       def.event.on('press.commit', def.action('toggle', run => run.set(active, !run.get(active))));
+      def.rule({ when: () => true, style: tw('p-2 base') });
       ${order.join('\n')}
-      return view => view.el('button', { style: tw('p-2 base') }, ['Rules']);
+      return () => 'Rules';
     } });`;
   const result = produceComponentIR(
     createProtoProgram({

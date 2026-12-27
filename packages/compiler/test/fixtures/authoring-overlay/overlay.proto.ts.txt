@@ -16,6 +16,7 @@ const family = createAnatomyFamily('floating parts', {
 export const Caption = createContextKey<string>('caption');
 const Open = createContextKey<boolean>('open');
 export const Trigger = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
   name: 'opener',
   setup(def) {
     const p = def.props.define({ label: { type: 'string', default: 'Open' } });
@@ -25,19 +26,22 @@ export const Trigger = definePrototype({
       'press.commit',
       def.action('activate', (run) => run.anatomy.order.partsOf(family, 'root').at(0).call('open'))
     );
-    return (v) => v.el('button', {}, [v.get(p.label)]);
+    return (v) => v.get(p.label);
   },
 });
 export const Label = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'i' }, layout: { kind: 'explicit', targets: { react: 'inline', vue3: 'inline', vue2: 'inline', 'web-components': 'inline', gpui: 'box', flutter: 'box' } } },
   name: 'caption',
   setup(def) {
     const caption = def.context.consume(Caption);
-    return (v) => v.el('i', {}, [v.get(caption)]);
+    return (v) => v.get(caption);
   },
 });
 export const Panel = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'floating-panel',
   setup(def) {
+    def.rule({ when: () => true, style: tw('layer') });
     const open = def.context.consume(Open);
     const props = def.props.define({
       destination: { type: 'string', default: '' },
@@ -73,15 +77,17 @@ export const Panel = definePrototype({
       onSample: def.action<[PositionSample], void>('measure', (run, s) => run.emit(position, s)),
     });
     return (v) =>
-      v.el('section', { style: tw('layer') }, [
+      [
         v.child(Label, { key: 'caption', props: {} }),
         v.slot(),
-      ]);
+      ];
   },
 });
 export const Dialog = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'dialog-surface',
   setup(def) {
+    def.rule({ when: () => true, style: tw('layer') });
     const open = def.context.consume(Open);
     const props = def.props.define({
       destination: { type: 'string', default: '' },
@@ -107,13 +113,14 @@ export const Dialog = definePrototype({
     });
     asFocusScope({ entry: 'first', restore: 'trigger', trap: true, loop: true });
     return (v) =>
-      v.el('section', { style: tw('layer') }, [
+      [
         v.child(Label, { key: 'caption', props: {} }),
         v.slot(),
-      ]);
+      ];
   },
 });
 export const Group = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'group',
   setup(def) {
     const p = def.props.define({ label: { type: 'string', default: 'outer' } });
@@ -134,14 +141,15 @@ export const Group = definePrototype({
       })
     );
     return (v) =>
-      v.el('div', {}, [
+      [
         v.el('span', { style: tw('reason') }, [v.get(reason)]),
         v.child(Trigger, { key: 'trigger', props: { label: v.get(p.label) } }),
         v.slot(),
-      ]);
+      ];
   },
 });
 export const Search = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'filter',
   setup(def) {
     const p = def.props.define({
@@ -152,18 +160,19 @@ export const Search = definePrototype({
       text.contains(text.fold(r.get(p.item)), text.fold(r.get(p.query)))
     );
     def.rule({ when: (r) => r.get(matches), style: tw('match') });
-    return (v) => v.el('span', {}, [v.get(matches) ? v.get(p.item) : '']);
+    return (v) => v.get(matches) ? v.get(p.item) : '';
   },
 });
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'overlay-example',
   setup() {
     return (v) =>
-      v.el('div', {}, [
+      [
         v.child(Group, { key: 'group', props: {} }),
         v.child(Panel, { key: 'panel', props: {} }),
         v.child(Dialog, { key: 'dialog', props: {} }),
         v.child(Search, { key: 'filter', props: {} }),
-      ]);
+      ];
   },
 });

@@ -1,6 +1,20 @@
 import { definePrototype, tw } from '@proto.ui/core';
 
 export const ExternalCounter = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'external-counter',
   setup(def) {
     def.props.define({

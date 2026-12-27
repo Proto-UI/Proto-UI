@@ -18,7 +18,8 @@ function visual(preset: { sizes: readonly number[]; ink: string }) {
 const usePaint = visual({ sizes: [24], ink: 'currentColor' });
 function fixed(options: { name: string; shape: Shape }) {
   const asHook = defineAsHook({ name: options.name, setup() { return usePaint(); } });
-  const prototype = definePrototype({ name: options.name, setup() {
+  const prototype = definePrototype({
+  rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } }, name: options.name, setup() {
     const props = asHook();
     return view => draw(view, options.shape, { size: view.get(props.size), weight: view.get(props.strokeWidth), ink: view.get(props.stroke), fill: view.get(props.fill) });
   } });
@@ -33,19 +34,23 @@ function drawSelected(view: Renderer, key: 'curve' | 'ring') {
   const shape = shapes[key];
   return draw(view, shape, { size: 18, weight: 1, ink: 'black', fill: 'none' });
 }
-export const Dynamic = definePrototype({ name: 'selection', setup(def) {
+export const Dynamic = definePrototype({
+  rootSurface: { resolution: { kind: 'materialized' }, layout: { kind: 'neutral' } }, name: 'selection', setup(def) {
   const props = def.props.define({ name: { type: 'enum', options: ['curve', 'ring'], default: 'curve' } });
   return view => drawSelected(view, view.get(props.name));
 } });
-export const Wrapper = definePrototype({ name: 'content', setup(def) {
+export const Wrapper = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, name: 'content', setup(def) {
   const props = def.props.define({ label: { type: 'string', default: 'before' } });
   const active = def.state.define<boolean>('active', { initialize: () => false });
   const toggle = def.action('toggle', run => run.set(active, !run.get(active)));
   def.expose.action('toggle', toggle);
   def.rule({ when: read => read.get(active), style: tw('active') });
-  return view => view.el('section', {}, [view.get(props.label), view.el('div', {}, [view.slot()]), 'after']);
+  return view => [view.get(props.label), view.el('div', {}, [view.slot()]), 'after'];
 } });
-export const OnlyContent = definePrototype({ name: 'only-content', setup() { return view => view.slot(); } });
-export default definePrototype({ name: 'feedback', setup() {
-  return view => view.el('div', {}, [view.child(Wrapper, { key: 'w', props: {} }), view.child(Fixed, { key: 'f', props: {} }), view.child(Dynamic, { key: 'd', props: {} }), view.child(OnlyContent, { key: 'c', props: {} })]);
+export const OnlyContent = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'only-content', setup() { return view => view.slot(); } });
+export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'feedback', setup() {
+  return view => [view.child(Wrapper, { key: 'w', props: {} }), view.child(Fixed, { key: 'f', props: {} }), view.child(Dynamic, { key: 'd', props: {} }), view.child(OnlyContent, { key: 'c', props: {} })];
 } });

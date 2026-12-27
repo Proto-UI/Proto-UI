@@ -6,6 +6,7 @@ function rovingList(
   entry: 'first' | 'selected' | 'active' | 'manual'
 ) {
   return definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
     name,
     setup(def) {
       const props = def.props.define({
@@ -41,7 +42,7 @@ function rovingList(
       def.expose.action('focusSelected', focusSelected);
       def.expose.state('orientation', orientation);
       def.expose.state('loop', loop);
-      return (view) => view.el('div', {}, [view.slot()]);
+      return (view) => view.slot();
     },
   });
 }
@@ -54,6 +55,7 @@ export const RovingNoArrowList = rovingList('roving-no-arrow-list', 'none', 'fir
 export const RovingTabList = rovingList('roving-tab-list', 'tab', 'first');
 
 export const RovingItem = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'roving-item',
   setup(def) {
     const props = def.props.define({
@@ -72,6 +74,6 @@ export const RovingItem = definePrototype({
     def.expose.state('disabled', props.disabled);
     def.expose.state('selected', props.selected);
     def.expose.state('active', props.active);
-    return (view) => view.el('div', {}, [view.get(props.label)]);
+    return (view) => view.get(props.label);
   },
 });

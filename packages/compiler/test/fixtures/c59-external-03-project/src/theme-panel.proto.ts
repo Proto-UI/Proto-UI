@@ -2,6 +2,7 @@ import { definePrototype } from '@proto.ui/core';
 import { EXTERNAL_THEME_TONE_KEY } from './theme-context.ts';
 
 export const ExternalThemePanel = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'external-theme-panel',
   setup(def) {
     def.props.define({

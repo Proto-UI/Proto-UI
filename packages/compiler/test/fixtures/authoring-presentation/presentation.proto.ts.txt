@@ -9,6 +9,7 @@ import {
 
 function frame(mode: 'exact' | 'at-least') {
   return definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
     name: 'frame',
     setup(def) {
       const revision = def.state.define<number>('revision', { initialize: () => 0 });
@@ -26,13 +27,14 @@ function frame(mode: 'exact' | 'at-least') {
         'advance',
         def.action('advance', (run) => run.set(revision, run.get(revision) + 1))
       );
-      return (view) => view.el('section', {}, [view.get(revision) === 1 ? 'one' : 'other']);
+      return (view) => view.get(revision) === 1 ? 'one' : 'other';
     },
   });
 }
 export const Exact = frame('exact');
 export const Later = frame('at-least');
 export const Axis = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'axis',
   setup(def) {
     const props = def.props.define({
@@ -46,10 +48,11 @@ export const Axis = definePrototype({
       disabled: props.disabled,
       onSample: def.action<[AxisSample], void>('drag', (run, s) => run.emit(events, s)),
     });
-    return (view) => view.el('section');
+    return (view) => null;
   },
 });
 export const Rows = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'rows',
   setup(def) {
     const props = def.props.define({
@@ -72,17 +75,19 @@ export const Rows = definePrototype({
       limit: 12,
       onSample: def.action<[WindowSample], void>('window', (run, s) => run.emit(windows, s)),
     });
-    return (view) => view.el('section');
+    return (view) => null;
   },
 });
 export const Anchored = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'anchored',
   setup(def) {
     def.view.scroll({ mode: 'vertical', preserveAnchor: true });
-    return (view) => view.el('section', {}, [view.slot()]);
+    return (view) => view.slot();
   },
 });
 export const Fade = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'fade',
   setup(def) {
     const props = def.props.define({
@@ -98,10 +103,11 @@ export const Fade = definePrototype({
       duration: props.ms,
       onSample: def.action<[PresenceSample], void>('change', (run, s) => run.emit(events, s)),
     });
-    return (view) => view.el('section', {}, [view.el('span', {}, [view.slot()])]);
+    return (view) => view.el('span', {}, [view.slot()]);
   },
 });
 export const Quiet = definePrototype({
+  rootSurface: { resolution: { kind: 'declared', tag: 'section' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'quiet',
   setup(def) {
     const props = def.props.define({
@@ -109,15 +115,16 @@ export const Quiet = definePrototype({
       ms: { type: 'number', default: 80 },
     });
     def.view.presence({ mode: 'transition', present: props.shown, duration: props.ms });
-    return (view) => view.el('section', {}, [view.el('i')]);
+    return (view) => view.el('i');
   },
 });
 export default definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'presentation',
   setup(def) {
     const props = def.props.define({ items: { type: 'string-list' } });
     return (v) =>
-      v.el('div', {}, [
+      [
         v.child(Exact, { key: 'e', props: {} }),
         v.child(Later, { key: 'l', props: {} }),
         v.child(Axis, { key: 'a', props: {} }),
@@ -125,6 +132,6 @@ export default definePrototype({
         v.child(Anchored, { key: 's', props: {} }),
         v.child(Fade, { key: 'f', props: {} }),
         v.child(Quiet, { key: 'q', props: {} }),
-      ]);
+      ];
   },
 });

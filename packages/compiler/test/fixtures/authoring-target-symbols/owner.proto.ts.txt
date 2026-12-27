@@ -7,7 +7,8 @@ const useRight = defineAsHook({ name: 'right-hook', setup(def) {
   return def.state.define<number>('value', { initialize: () => 10 });
 } });
 
-export const StateNames = definePrototype({ name: 'state-names', setup(def) {
+export const StateNames = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'state-names', setup(def) {
   const left = useLeft();
   const right = useRight();
   const apply = def.action('apply', run => { run.set(left, 2); run.set(right, 20); });
@@ -18,9 +19,9 @@ export const StateNames = definePrototype({ name: 'state-names', setup(def) {
   def.expose.action('set-right', setRight);
   def.expose.state('left', left);
   def.expose.state('right', right);
-  return view => view.el('span', {}, [
+  return view => [
     view.get(left) === 2 ? 'left2' : 'left1', ':', view.get(right) === 20 ? 'right20' : 'right10',
-  ]);
+  ];
 } });
 
 const load = declareExtern<[request: string], number>({
@@ -28,7 +29,8 @@ const load = declareExtern<[request: string], number>({
   targets: ['react'],
 });
 
-export const TaskNames = definePrototype({ name: 'task-names', setup(def) {
+export const TaskNames = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, name: 'task-names', setup(def) {
   const value = def.state.define<number>('value', { initialize: () => 0 });
   const other = def.state.define<number>('other', { initialize: () => 0 });
   const work = def.task<[request: string], void>('load-value', { policy: 'latest' }, async (task, request) => {
@@ -47,5 +49,5 @@ export const TaskNames = definePrototype({ name: 'task-names', setup(def) {
   def.expose.action('cancel-load', cancel);
   def.expose.state('current', value);
   def.expose.state('other', other);
-  return view => view.el('span', {}, [view.get(value) > 0 ? 'loaded' : 'waiting']);
+  return view => view.get(value) > 0 ? 'loaded' : 'waiting';
 } });
