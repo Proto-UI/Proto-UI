@@ -5,6 +5,20 @@ import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 import { PROFILES } from './profiles';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-combobox-trigger',
   setup(def) {
     const { disabled, focused, focusVisible } = asComboboxTrigger();
@@ -42,6 +56,6 @@ export default definePrototype({
       when: (read) => read.get(disabled),
       style: tw('pointer-events-none cursor-not-allowed opacity-50'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

@@ -3,6 +3,20 @@ import { asProgressLabel } from '@proto.ui/prototypes-base/progress/label/proto'
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const progressLabel = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-progress-label',
   setup(def) {
     asProgressLabel();
@@ -24,7 +38,7 @@ const progressLabel = definePrototype({
         read.get(style) !== 'lyra' && read.get(style) !== 'mira' && read.get(style) !== 'sera',
       style: tw('text-sm font-medium'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -7,6 +7,20 @@ import type { AlertDialogMaskProps } from './types';
 import { setupOverlayMask } from '../dialog/style';
 
 export default definePrototype<AlertDialogMaskProps, AlertDialogMaskExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-alert-dialog-mask',
   setup(def) {
     const behavior = asAlertDialogMask();

@@ -3,6 +3,20 @@ import { asSliderValue } from '@proto.ui/prototypes-base/slider/value/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-slider-value',
   setup(def) {
     const { valueText } = asSliderValue();
@@ -26,6 +40,6 @@ export default definePrototype({
       when: (read) => read.get(style) === 'mira',
       style: tw('leading-relaxed'),
     });
-    return (r) => r.el('div', {}, [r.get(valueText)]);
+    return (r) => r.get(valueText);
   },
 });

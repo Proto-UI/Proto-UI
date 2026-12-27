@@ -8,6 +8,20 @@ import { INPUT_OTP_VISUAL } from './visual';
 
 /** Visible Base OTP editor borrowing pinned Input paint, not input-otp's hidden-input DOM. */
 export default definePrototype<ShadcnInputOtpInputProps, InputOtpInputExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-input-otp-input',
   modules: asInputOtpInput.modules,
   setup(def) {

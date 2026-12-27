@@ -18,6 +18,20 @@ const CLOSE_ICON_RECIPES: Record<ShadcnStyleId, string> = {
 };
 
 const dialogCloseIcon = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-dialog-close-icon',
   setup(def) {
     const accessible = asAccessible();
@@ -75,24 +89,23 @@ const dialogCloseIcon = definePrototype({
       style: tw('pointer-events-none opacity-50'),
     });
 
-    return (r) =>
-      r.el('div', {}, [
-        r.slot(),
-        r.svg.root(
-          {
-            viewBox: '0 0 24 24',
-            width: 16,
-            height: 16,
-            fill: 'none',
-            stroke: 'currentColor',
-            strokeWidth: 2,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
-            'aria-hidden': 'true',
-          },
-          [r.svg.path({ d: 'M18 6 6 18' }), r.svg.path({ d: 'm6 6 12 12' })]
-        ),
-      ]);
+    return (r) => [
+      r.slot(),
+      r.svg.root(
+        {
+          viewBox: '0 0 24 24',
+          width: 16,
+          height: 16,
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          'aria-hidden': 'true',
+        },
+        [r.svg.path({ d: 'M18 6 6 18' }), r.svg.path({ d: 'm6 6 12 12' })]
+      ),
+    ];
   },
 });
 

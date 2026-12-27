@@ -4,6 +4,20 @@ import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
 // Independent scalar projection of shadcn-ui/ui@3d98900e .cn-slider*.
 export default definePrototype({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'flex',
+        'vue3': 'flex',
+        'vue2': 'flex',
+        'web-components': 'flex',
+        'gpui': 'row',
+        'flutter': 'row',
+      },
+    },
+  },
   name: 'shadcn-slider-root',
   setup(def) {
     const { orientation } = asSliderRoot();
@@ -31,6 +45,6 @@ export default definePrototype({
       when: (read) => read.get(orientation) === 'vertical' && read.get(style) !== 'new-york-v4',
       style: tw('min-h-40'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

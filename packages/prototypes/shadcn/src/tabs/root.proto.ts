@@ -4,6 +4,20 @@ import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 import { TABS_LIST_VARIANT } from './visual-authoring';
 
 const tabsRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-tabs-root',
   setup(def) {
     // P-SHADCN-TABS-BASE-INHERITANCE: no replacement of Base selection facts.
@@ -19,7 +33,7 @@ const tabsRoot = definePrototype({
       when: (read) => read.get(orientation) === 'horizontal',
       style: tw('flex-col'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

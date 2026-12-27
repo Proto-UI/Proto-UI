@@ -24,6 +24,20 @@ export type ShadcnCarouselViewportProps = ShadcnStyleProps;
 export type ShadcnCarouselSlideProps = CarouselSlideProps & ShadcnStyleProps;
 
 export const carouselRoot = definePrototype<ShadcnCarouselRootProps, CarouselRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-carousel-root',
   modules: asCarouselRoot.modules,
   setup(def) {
@@ -41,6 +55,20 @@ export const carouselViewport = definePrototype<
   ShadcnCarouselViewportProps,
   CarouselViewportExposes
 >({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'flex',
+        'vue3': 'flex',
+        'vue2': 'flex',
+        'web-components': 'flex',
+        'gpui': 'row',
+        'flutter': 'row',
+      },
+    },
+  },
   name: 'shadcn-carousel-viewport',
   modules: asCarouselViewport.modules,
   setup(def) {
@@ -63,6 +91,20 @@ export const carouselViewport = definePrototype<
 export { carouselViewport as shadcnCarouselViewport };
 
 export const carouselSlide = definePrototype<ShadcnCarouselSlideProps, CarouselSlideExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-carousel-slide',
   modules: asCarouselSlide.modules,
   setup(def) {

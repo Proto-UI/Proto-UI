@@ -4,6 +4,20 @@ import type { ShadcnDropdownContentExposes, ShadcnDropdownContentProps } from '.
 import { setupMenuSurface, setupMenuOpenPaint } from './visual';
 
 const dropdownContent = definePrototype<ShadcnDropdownContentProps, ShadcnDropdownContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-dropdown-content',
   modules: asDropdownContent.modules,
   setup(def) {

@@ -7,6 +7,20 @@ import type { ShadcnInputOtpRootProps } from './types';
 import { INPUT_OTP_VISUAL } from './visual';
 
 export default definePrototype<ShadcnInputOtpRootProps, InputOtpRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-input-otp-root',
   modules: asInputOtpRoot.modules,
   setup(def) {

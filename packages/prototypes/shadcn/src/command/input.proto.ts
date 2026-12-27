@@ -4,6 +4,20 @@ import type { CommandInputProps } from './types';
 import { setupInputShellContainment } from '../input-shell/context';
 import { setupCommandPartPaint } from './visual';
 export default definePrototype<CommandInputProps, CommandInputExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-command-input',
   modules: asCommandInput.modules,
   setup(def) {

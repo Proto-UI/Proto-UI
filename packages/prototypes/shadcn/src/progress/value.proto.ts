@@ -3,6 +3,20 @@ import { asProgressValue } from '@proto.ui/prototypes-base/progress/value/proto'
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const progressValue = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-progress-value',
   setup(def) {
     const { valueText } = asProgressValue();
@@ -23,7 +37,7 @@ const progressValue = definePrototype({
       when: (read) => read.get(style) !== 'lyra' && read.get(style) !== 'mira',
       style: tw('text-sm'),
     });
-    return (r) => r.el('div', {}, [r.get(valueText)]);
+    return (r) => r.get(valueText);
   },
 });
 

@@ -4,6 +4,20 @@ import type { ShadcnDialogMaskExposes, ShadcnDialogMaskProps } from './types';
 import { setupOverlayMask } from './style';
 
 const dialogMask = definePrototype<ShadcnDialogMaskProps, ShadcnDialogMaskExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-dialog-mask',
   setup(def) {
     // P-SHADCN-DIALOG-MASK-BASE-INHERITANCE,

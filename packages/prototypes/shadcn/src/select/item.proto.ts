@@ -40,6 +40,20 @@ function renderCheck(
 }
 
 const selectItem = definePrototype<ShadcnSelectItemProps, ShadcnSelectItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-select-item',
   setup(def) {
     const style = setupSelectStyle(def);

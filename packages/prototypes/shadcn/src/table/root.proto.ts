@@ -8,6 +8,13 @@ import type { ShadcnTableRootExposes, ShadcnTableRootProps } from './types';
 const asTableRoot = defineAsHook({ ...baseTableRoot, name: 'as-shadcn-table-root' });
 
 export const tableRoot = definePrototype<ShadcnTableRootProps, ShadcnTableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'table' },
+    layout: {
+      kind: 'explicit',
+      targets: { react: 'table', vue3: 'table', vue2: 'table', 'web-components': 'table' },
+    },
+  },
   name: 'shadcn-table-root',
   modules: asTableRoot.modules,
   setup(def) {

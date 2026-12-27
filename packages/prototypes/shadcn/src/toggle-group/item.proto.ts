@@ -84,6 +84,20 @@ const JOINED_ENDCAP_RADIUS: Record<
  * Joined zero-spacing edge radii and collapsed seams use existing logical anatomy order.
  */
 const toggleGroupItem = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-toggle-group-item',
   setup(def) {
     const props = def.props.define({
@@ -371,7 +385,7 @@ const toggleGroupItem = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('transition-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

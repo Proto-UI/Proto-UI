@@ -14,6 +14,20 @@ import {
 } from './visual';
 import type { ShadcnTabsTriggerExposes, ShadcnTabsTriggerProps } from './types';
 const tabsTrigger = definePrototype<ShadcnTabsTriggerProps, ShadcnTabsTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-tabs-trigger',
   setup(def) {
     def.props.define({

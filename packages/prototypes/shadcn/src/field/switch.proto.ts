@@ -9,6 +9,20 @@ import type { ShadcnSwitchRootProps, ShadcnSwitchRootExposes } from '../switch/t
 export type ShadcnFieldSwitchProps = FieldSwitchProps & ShadcnSwitchRootProps;
 export type ShadcnFieldSwitchExposes = FieldSwitchExposes & ShadcnSwitchRootExposes;
 export default definePrototype<ShadcnFieldSwitchProps, ShadcnFieldSwitchExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-field-switch',
   modules: asFieldSwitch.modules,
   setup(def) {

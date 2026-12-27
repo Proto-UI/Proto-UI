@@ -3,6 +3,20 @@ import { asDialogTrigger } from '@proto.ui/prototypes-base/dialog/authoring';
 import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
 const dialogTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-dialog-trigger',
   setup(def) {
     // P-SHADCN-DIALOG-TRIGGER-BASE-INHERITANCE,
@@ -10,7 +24,7 @@ const dialogTrigger = definePrototype({
     // P-SHADCN-DIALOG-TRIGGER-UNSTYLED-SURFACE
     asDialogTrigger();
     setupShadcnStyleScope04(def);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

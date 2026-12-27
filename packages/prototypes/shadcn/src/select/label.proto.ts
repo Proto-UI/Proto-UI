@@ -4,6 +4,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SELECT_LABEL_RECIPES } from './visual-authoring';
 
 const selectLabel = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-select-label',
   setup(def) {
     asSelectLabel();
@@ -20,7 +34,7 @@ const selectLabel = definePrototype({
       when: (read) => read.get(style) === 'new-york-v4',
       style: tw('px-2 py-1.5 text-xs text-muted-foreground'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -3,6 +3,20 @@ import { asFieldDescription } from '@proto.ui/prototypes-base/field/description/
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const fieldDescription = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-field-description',
   setup(def) {
     asFieldDescription();
@@ -20,7 +34,7 @@ const fieldDescription = definePrototype({
       when: (read) => read.get(style) !== 'mira' && read.get(style) !== 'lyra',
       style: tw('text-sm'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

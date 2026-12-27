@@ -5,6 +5,20 @@ import { asCheckboxGroupItem } from '@proto.ui/prototypes-base/checkbox-group';
 import { setupShadcnStyleSelection } from '../style-scope';
 import type { ShadcnCheckboxGroupItemProps } from './types';
 export default definePrototype<ShadcnCheckboxGroupItemProps, CheckboxGroupItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-checkbox-group-item',
   setup(def) {
     const inherited = asCheckboxGroupItem();

@@ -4,6 +4,20 @@ import type { ShadcnDialogRootExposes, ShadcnDialogRootProps } from './types';
 import { setupShadcnStyleScope } from '../style-scope';
 
 const dialogRoot = definePrototype<ShadcnDialogRootProps, ShadcnDialogRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-dialog-root',
   setup(def) {
     // P-SHADCN-DIALOG-BASE-INHERITANCE, P-SHADCN-DIALOG-CURRENT-BASE-DEVIATIONS

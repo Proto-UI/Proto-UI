@@ -3,6 +3,20 @@ import { asPopoverClose } from '@proto.ui/prototypes-base/popover/close/proto';
 import { setupPopoverCommandPaint } from './command-paint';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-popover-close',
   setup(def) {
     const command = asPopoverClose();
@@ -16,6 +30,6 @@ export default definePrototype({
         !read.get(command.disabled),
       style: tw('translate-y-px'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

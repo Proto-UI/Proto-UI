@@ -8,6 +8,20 @@ import { POPUP_CLOSE_TOKENS, POPUP_OPEN_TOKENS, POPUP_SIDE_TOKENS } from '../pop
 const SIDES = ['top', 'bottom', 'left', 'right'] as const;
 
 const hoverCardContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-hover-card-content',
   setup(def) {
     // P-SHADCN-HOVER-CARD-CONTENT-BASE-INHERITANCE,
@@ -58,7 +72,7 @@ const hoverCardContent = definePrototype({
         style: tw(POPUP_SIDE_TOKENS[from]),
       });
     }
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

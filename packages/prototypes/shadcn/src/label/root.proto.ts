@@ -9,6 +9,20 @@ export type ShadcnLabelRootProps = LabelRootProps & {
 };
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-label-root',
   setup(def) {
     asLabelRoot();
@@ -39,6 +53,6 @@ export default definePrototype({
     });
     // Naming and activation remain independently configured by Base. In
     // particular, passive naming-only labels retain selectable authored text.
-    return (r) => r.el('span', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

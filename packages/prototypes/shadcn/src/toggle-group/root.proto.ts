@@ -24,6 +24,20 @@ const JOINED_OUTLINE_RADII = [
  * Base alone owns orientation, keyboard navigation and group selection.
  */
 const toggleGroupRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-toggle-group-root',
   setup(def) {
     const props = def.props.define({
@@ -123,7 +137,7 @@ const toggleGroupRoot = definePrototype({
         style: tw(radius),
       });
     }
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

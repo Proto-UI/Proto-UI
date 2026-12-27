@@ -604,6 +604,8 @@ it.each([drawerDemo, drawerScrollDemo, drawerSnapDemo])(
   'public Drawer demo %# retains one physical surface and Root open/close signals',
   async (demo) => {
     vi.stubGlobal('CSS', { supports: () => true });
+    const commands = await import('../../content/docs/drawer-command-buttons.shared');
+    for (const command of Object.values(commands)) registerPrototype(command.name, command);
     registerPrototype(styleScope.name, styleScope);
     registerPrototype(shadcnButton.name, shadcnButton);
     registerPrototype(minusIcon.name, minusIcon);
@@ -619,10 +621,10 @@ it.each([drawerDemo, drawerScrollDemo, drawerSnapDemo])(
     const root = host.querySelector('wc-shadcn-drawer-root')!;
     const events: unknown[] = [];
     root.addEventListener('openChange', (event) => events.push((event as CustomEvent).detail));
-    const triggerOwner = host.querySelector<HTMLElement>('wc-shadcn-drawer-trigger')!;
+    const triggerOwner = host.querySelector<HTMLElement>('[data-demo-ref="trigger"]')!;
     const trigger = host.querySelector<HTMLElement>('[data-demo-ref="trigger-action"]')!;
-    // C-AS-TRIGGER-0001-D/F/J: the inner public Button is the sole physical
-    // surface; the headless Drawer member retains the open-request behavior.
+    // Drawer requests and Button activation share one explicit carrier;
+    // the ref anchor is an authored neutral box, not a second command owner.
     expect(triggerOwner.hasAttribute('role')).toBe(false);
     expect(triggerOwner.tabIndex).toBeLessThan(0);
     expect(trigger.getAttribute('role')).toBe('button');

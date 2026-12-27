@@ -36,6 +36,20 @@ export function createShadcnSearchGrouping(config: {
   const { slug, hooks } = config;
 
   const group = definePrototype<ShadcnSearchGroupProps, SearchGroupExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: `shadcn-${slug}-group`,
     modules: hooks.group.modules,
     setup(def) {
@@ -47,6 +61,20 @@ export function createShadcnSearchGrouping(config: {
   });
 
   const label = definePrototype<ShadcnSearchLabelProps, SearchLabelExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: `shadcn-${slug}-label`,
     modules: hooks.label.modules,
     setup(def) {
@@ -71,6 +99,20 @@ export function createShadcnSearchGrouping(config: {
   });
 
   const separator = definePrototype<ShadcnSearchSeparatorProps, SearchSeparatorExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: `shadcn-${slug}-separator`,
     modules: hooks.separator.modules,
     setup(def) {

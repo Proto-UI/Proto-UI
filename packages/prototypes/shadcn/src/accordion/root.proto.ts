@@ -5,6 +5,20 @@ import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 // shadcn-ui/ui@3d98900e: apps/v4/registry/styles/style-*.css, .cn-accordion*, and the
 // independent new-york-v4/ui/accordion.tsx. Nova is the compatibility recipe of all five parts.
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-accordion-root',
   setup(def) {
     const { orientation, direction } = asAccordionRoot();
@@ -28,6 +42,6 @@ export default definePrototype({
       when: (read) => read.get(style) === 'mira',
       style: tw('rounded-md border border-border overflow-hidden'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

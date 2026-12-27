@@ -6,6 +6,20 @@ import type { ShadcnNumberFieldPartProps } from './types';
 
 /** Proto numeric draft editor borrowing pinned Input paint, not an upstream NumberField API. */
 export default definePrototype<ShadcnNumberFieldPartProps, NumberFieldInputExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-number-field-input',
   modules: asNumberFieldInput.modules,
   setup(def) {

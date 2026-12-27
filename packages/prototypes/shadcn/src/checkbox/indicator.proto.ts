@@ -1,9 +1,4 @@
-import {
-  definePrototype,
-  tw,
-  type SvgFactories,
-  type SvgNode,
-} from '@proto.ui/core/authoring';
+import { definePrototype, tw, type SvgFactories, type SvgNode } from '@proto.ui/core/authoring';
 import { asCheckboxIndicator } from '@proto.ui/prototypes-base/checkbox/indicator/proto';
 
 const INDICATOR_TOKENS = 'flex size-3.5 items-center justify-center transition-none';
@@ -18,6 +13,20 @@ const GLYPHS = {
 };
 
 const checkboxIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-checkbox-indicator',
   setup(def) {
     // P-SHADCN-CHECKBOX-INDICATOR-BASE-INHERITANCE,
@@ -37,26 +46,25 @@ const checkboxIndicator = definePrototype({
       style: tw(INDICATOR_TOKENS),
     });
 
-    return (r) =>
-      r.el('div', {}, [
-        r.slot(),
-        r.svg.root(
-          {
-            viewBox: '0 0 24 24',
-            // The Root already carries the checkbox role and its checked state, so the
-            // glyph would only add an unnamed node to the accessibility tree.
-            'aria-hidden': 'true',
-            width: '100%',
-            height: '100%',
-            fill: 'none',
-            stroke: 'currentColor',
-            strokeWidth: 2,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
-          },
-          GLYPHS[r.get(glyph)](r.svg)
-        ),
-      ]);
+    return (r) => [
+      r.slot(),
+      r.svg.root(
+        {
+          viewBox: '0 0 24 24',
+          // The Root already carries the checkbox role and its checked state, so the
+          // glyph would only add an unnamed node to the accessibility tree.
+          'aria-hidden': 'true',
+          width: '100%',
+          height: '100%',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        },
+        GLYPHS[r.get(glyph)](r.svg)
+      ),
+    ];
   },
 });
 

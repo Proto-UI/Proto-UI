@@ -8,6 +8,20 @@ import { setupOverlayDarkRing, setupOverlayPaint } from '../dialog/style';
 import { ALERT_PANEL } from './recipes';
 
 export default definePrototype<AlertDialogContentProps, AlertDialogContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-alert-dialog-content',
   setup(def) {
     def.props.define({

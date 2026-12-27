@@ -3,6 +3,20 @@ import { asSwitchRoot } from '@proto.ui/prototypes-base/switch';
 import { setupSwitchRootVisual } from './root-visual';
 import type { ShadcnSwitchRootExposes, ShadcnSwitchRootProps } from './types';
 export default definePrototype<ShadcnSwitchRootProps, ShadcnSwitchRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-switch-root',
   modules: asSwitchRoot.modules,
   setup(def) {

@@ -4,6 +4,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 /** Passive AlertDialog header group; responsive breakpoint parity remains separate. */
 const alertDialogHeader = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-alert-dialog-header',
   setup(def) {
     def.anatomy.claim(ALERT_DIALOG_FAMILY, { role: 'header' });
@@ -50,7 +64,7 @@ const alertDialogHeader = definePrototype({
       when: (read) => read.get(style) !== 'new-york-v4' && read.get(props.align) === 'center',
       style: tw('place-items-center text-center'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

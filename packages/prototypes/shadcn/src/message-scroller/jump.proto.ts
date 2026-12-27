@@ -9,11 +9,25 @@ export type ShadcnMessageScrollerJumpProps = ShadcnStyleProps & {
 };
 
 const messageScrollerJump = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-message-scroller-jump',
   setup(def) {
     const behavior = asMessageScrollerJump();
     setupMessageJumpPaint04(def, behavior);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

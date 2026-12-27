@@ -3,6 +3,20 @@ import { asMenubarTrigger } from '@proto.ui/prototypes-base/menubar';
 import type { MenubarTriggerProps, MenubarTriggerExposes } from './types';
 import { setupMenubarTriggerPaint } from './visual';
 export default definePrototype<MenubarTriggerProps, MenubarTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-menubar-trigger',
   modules: asMenubarTrigger.modules,
   setup(def) {

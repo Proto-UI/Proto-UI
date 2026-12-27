@@ -1,5 +1,4 @@
 import { withShadcnRheaDemo } from './shadcn-demo-style';
-import { bindDrawerCommandDisabled } from './drawer-command-disabled.shared';
 import type { DemoSpec } from '../../components/PrototypePreviewer/demo-types';
 
 export default withShadcnRheaDemo({
@@ -17,15 +16,15 @@ export default withShadcnRheaDemo({
         },
         children: [
           {
-            kind: 'proto',
-            prototypeId: 'shadcn-drawer-trigger',
+            kind: 'box',
+            className: 'contents',
             ref: 'trigger',
             children: [
               {
                 kind: 'proto',
-                prototypeId: 'shadcn-button',
+                prototypeId: 'demo-shadcn-drawer-trigger-button',
                 ref: 'trigger-action',
-                props: { variant: 'outline', disabled: true },
+                props: { variant: 'outline' },
                 children: ['Open Drawer'],
               },
             ],
@@ -120,15 +119,15 @@ export default withShadcnRheaDemo({
                         children: ['Submit'],
                       },
                       {
-                        kind: 'proto',
-                        prototypeId: 'shadcn-drawer-close',
+                        kind: 'box',
+                        className: 'contents',
                         ref: 'close',
                         children: [
                           {
                             kind: 'proto',
-                            prototypeId: 'shadcn-button',
+                            prototypeId: 'demo-shadcn-drawer-close-button',
                             ref: 'close-action',
-                            props: { variant: 'outline', disabled: true },
+                            props: { variant: 'outline' },
                             children: ['Cancel'],
                           },
                         ],
@@ -167,6 +166,5 @@ export default withShadcnRheaDemo({
         close?.('submit');
       },
     });
-    return bindDrawerCommandDisabled(api);
   },
 } satisfies DemoSpec);

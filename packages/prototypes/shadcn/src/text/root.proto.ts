@@ -26,6 +26,20 @@ const ACTION_PROFILE_OPTIONS = [
 // Explicit action typography follows the retained Button recipes in
 // ../button/profiles.ts, including the independent 02cad611 New York profile.
 const textRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-text-root',
   setup(def) {
     const text = asTextRoot();
@@ -142,7 +156,7 @@ const textRoot = definePrototype({
       when: (read) => read.get(text.decoration) === 'line-through',
       style: tw('line-through'),
     });
-    return (r) => r.el('span', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

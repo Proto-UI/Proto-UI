@@ -4,6 +4,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SELECT_VISUAL_04 } from './visual-authoring';
 
 const selectViewport = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-select-viewport',
   setup(def) {
     asSelectViewport();
@@ -29,7 +43,7 @@ const selectViewport = definePrototype({
       when: (read) => read.get(style) === 'new-york-v4' && read.get(position) === 'popper',
       style: tw('w-full min-w-[var(--proto-ui-anchor-width)] scroll-my-1'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

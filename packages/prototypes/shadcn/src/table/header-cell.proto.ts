@@ -12,6 +12,19 @@ export const tableHeaderCell = definePrototype<
   ShadcnTableHeaderCellProps,
   ShadcnTableHeaderCellExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'th' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
   name: 'shadcn-table-header-cell',
   modules: asTableHeaderCell.modules,
   setup(def) {

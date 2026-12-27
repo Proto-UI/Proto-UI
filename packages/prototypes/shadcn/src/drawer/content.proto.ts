@@ -7,6 +7,20 @@ import { setupOverlayPaint } from '../dialog/style';
 import { DRAWER_CONTENT, DRAWER_INSET } from './recipes';
 
 export default definePrototype<DrawerContentProps, DrawerContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-drawer-content',
   setup(def) {
     const leaveDuration = setupDrawerLeaveDuration(def);

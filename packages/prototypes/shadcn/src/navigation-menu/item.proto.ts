@@ -4,6 +4,20 @@ import type { NavigationMenuItemProps, NavigationMenuItemExposes } from './types
 import { setupNavigationActionPaint } from './visual';
 
 export default definePrototype<NavigationMenuItemProps, NavigationMenuItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-navigation-menu-item',
   modules: asNavigationMenuItem.modules,
   setup(def) {

@@ -20,7 +20,7 @@ it.each([false, true])(
         getExposes(): { open: { get(): boolean } };
       }
     >('wc-shadcn-drawer-root')!;
-    const anchor = document.querySelector<HTMLElement>('wc-shadcn-drawer-trigger')!;
+    const anchor = document.querySelector<HTMLElement>('[data-demo-ref="trigger"]')!;
     const action = anchor.querySelector<HTMLElement>('[data-demo-ref="trigger-action"]')!;
     const changes: unknown[] = [];
     const clicks: Array<{
@@ -52,7 +52,7 @@ it.each([false, true])(
       });
 
       // Same owner and the same HTMLElement.click mechanism on both sides.
-      // C-AS-TRIGGER-0001-J correctly rejects the extra headless anchor box.
+      // The neutral anchor has no activation owner; only the composed Button does.
       anchor.click();
       for (let index = 0; index < 50; index += 1) await Promise.resolve();
       expect(clicks.map((click) => click.ref)).toEqual(['trigger']);

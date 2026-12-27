@@ -3,6 +3,20 @@ import { asTabsIndicator } from '@proto.ui/prototypes-base/tabs';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const tabsIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-tabs-indicator',
   setup(def) {
     // asTabsIndicator once: value/activeValue/orientation derive from the
@@ -19,7 +33,7 @@ const tabsIndicator = definePrototype({
       when: () => true,
       style: tw('bg-foreground'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

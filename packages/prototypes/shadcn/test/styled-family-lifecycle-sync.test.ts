@@ -172,6 +172,7 @@ describe('Styled family lifecycle, context, and reparenting sync', () => {
   it('shadcn commandInputWrapper publishes validated presentation fallback instead of invalid raw prop', async () => {
     let observedPresentation: unknown = null;
     const readerProto = definePrototype({
+      rootSurface: { 'resolution': { 'kind': 'host' }, 'layout': { 'kind': 'neutral' } },
       name: 'test-wave10-command-paint-reader',
       setup(def) {
         const read = (run: any) => {

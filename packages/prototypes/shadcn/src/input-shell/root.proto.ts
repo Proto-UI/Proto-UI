@@ -84,6 +84,20 @@ const SHELL_PROFILE_RECIPES = [
 ] as const;
 
 export const inputShell = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-input-shell',
   setup(def) {
     def.context.provide(INPUT_SHELL_PAINT_04, () => ({ grouped: true }));
@@ -220,7 +234,7 @@ export const inputShell = definePrototype({
       },
       style: tw('bg-input/80'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

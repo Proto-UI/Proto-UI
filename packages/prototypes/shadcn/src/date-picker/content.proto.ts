@@ -18,6 +18,20 @@ const POPUP_PROFILE = {
 } as const satisfies Record<ShadcnStyleId, string>;
 
 const datePickerContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-date-picker-content',
   setup(def) {
     const popup = asPopoverContent();
@@ -47,7 +61,7 @@ const datePickerContent = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('animate-none transition-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

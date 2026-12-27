@@ -6,6 +6,20 @@ import { setupPopupPanelMotion } from '../popover/popup-paint';
 import { TOOLTIP_PANEL } from './recipes';
 
 const tooltipContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-tooltip-content',
   setup(def) {
     const popup = setupTooltipContent(def, {
@@ -30,7 +44,7 @@ const tooltipContent = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('animate-none transition-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

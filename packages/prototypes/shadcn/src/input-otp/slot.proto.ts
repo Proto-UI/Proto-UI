@@ -76,6 +76,20 @@ const SLOT_ACTIVE_INVALID = {
 } as const;
 
 export default definePrototype<ShadcnInputOtpSlotProps, InputOtpSlotExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-input-otp-slot',
   modules: asInputOtpSlot.modules,
   setup(def) {

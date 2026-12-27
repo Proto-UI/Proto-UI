@@ -101,6 +101,20 @@ const OUTLINE_REST = {
 } as const satisfies Record<ShadcnStyleId, string>;
 
 const toolbarButton = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-toolbar-button',
   setup(def) {
     const props = def.props.define({
@@ -371,7 +385,7 @@ const toolbarButton = definePrototype({
       when: (read) => read.get(disabled),
       style: tw('pointer-events-none opacity-50'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

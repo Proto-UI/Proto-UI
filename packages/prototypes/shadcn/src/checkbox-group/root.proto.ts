@@ -4,6 +4,20 @@ import { asCheckboxGroupRoot } from '@proto.ui/prototypes-base/checkbox-group';
 import { setupShadcnStyleScope } from '../style-scope';
 import type { ShadcnCheckboxGroupRootProps } from './types';
 export default definePrototype<ShadcnCheckboxGroupRootProps, CheckboxGroupRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-checkbox-group-root',
   setup(def) {
     const inherited = asCheckboxGroupRoot();

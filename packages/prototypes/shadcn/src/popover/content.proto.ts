@@ -10,6 +10,20 @@ import {
 } from './recipes';
 
 const popoverContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-popover-content',
   setup(def) {
     // CSS animates the panel; it does not keep the view after a close.
@@ -74,7 +88,7 @@ const popoverContent = definePrototype({
         !read.get(panel) && !read.get(popup.open) && read.get(reducedMotion) !== 'reduce',
       style: tw(POPUP_CLOSE_TOKENS),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -3,11 +3,25 @@ import { asCarouselPrevious } from '@proto.ui/prototypes-base/carousel/previous/
 import { setupCarouselNavigationPaint04 } from './visual';
 
 const carouselPrevious = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-carousel-previous',
   setup(def) {
     const behavior = asCarouselPrevious();
     setupCarouselNavigationPaint04(def, behavior, 'previous');
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

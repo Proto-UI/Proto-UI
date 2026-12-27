@@ -1,5 +1,4 @@
 import { withShadcnRheaDemo } from './shadcn-demo-style';
-import { bindDrawerCommandDisabled } from './drawer-command-disabled.shared';
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
 const SUMMARY_ROWS = [
@@ -23,15 +22,15 @@ export default withShadcnRheaDemo({
         },
         children: [
           {
-            kind: 'proto',
-            prototypeId: 'shadcn-drawer-trigger',
+            kind: 'box',
+            className: 'contents',
             ref: 'trigger',
             children: [
               {
                 kind: 'proto',
-                prototypeId: 'shadcn-button',
+                prototypeId: 'demo-shadcn-drawer-trigger-button',
                 ref: 'trigger-action',
-                props: { variant: 'outline', disabled: true },
+                props: { variant: 'outline' },
                 children: ['Open Snap Drawer'],
               },
             ],
@@ -103,15 +102,15 @@ export default withShadcnRheaDemo({
                     prototypeId: 'shadcn-drawer-footer',
                     children: [
                       {
-                        kind: 'proto',
-                        prototypeId: 'shadcn-drawer-close',
+                        kind: 'box',
+                        className: 'contents',
                         ref: 'close',
                         children: [
                           {
                             kind: 'proto',
-                            prototypeId: 'shadcn-button',
+                            prototypeId: 'demo-shadcn-drawer-close-button',
                             ref: 'close-action',
-                            props: { variant: 'outline', disabled: true },
+                            props: { variant: 'outline' },
                             children: ['Close'],
                           },
                         ],
@@ -125,8 +124,5 @@ export default withShadcnRheaDemo({
         ],
       },
     ],
-  },
-  setup({ api }) {
-    return bindDrawerCommandDisabled(api);
   },
 } satisfies DemoSpec);

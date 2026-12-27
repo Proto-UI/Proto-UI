@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFieldValidity } from '@proto.ui/prototypes-base/field/validity/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 const fieldValidity = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-field-validity',
   setup(def) {
     asFieldValidity();
@@ -16,7 +30,7 @@ const fieldValidity = definePrototype({
       when: (read) => read.get(style) !== 'mira' && read.get(style) !== 'lyra',
       style: tw('text-sm'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 export default fieldValidity;

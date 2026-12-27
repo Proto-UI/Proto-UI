@@ -52,6 +52,20 @@ const DATE_PICKER_PRESENTATION = createContextKey<{ open: boolean; empty: boolea
  * Source portal/side motion remains a separate acceptance axis.
  */
 export const datePickerRoot = definePrototype<ShadcnDatePickerRootProps, DatePickerRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-grid',
+        vue3: 'inline-grid',
+        vue2: 'inline-grid',
+        'web-components': 'inline-grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-date-picker-root',
   modules: asDatePickerRoot.modules,
   setup(def) {
@@ -96,6 +110,20 @@ export const datePickerTrigger = definePrototype<
   ShadcnDatePickerTriggerProps,
   DatePickerTriggerExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-date-picker-trigger',
   modules: asDatePickerTrigger.modules,
   setup(def) {
@@ -148,6 +176,20 @@ export const datePickerContent: Prototype<ShadcnDatePickerContentProps, DatePick
 export { datePickerContent as shadcnDatePickerContent };
 
 export const datePickerDay = definePrototype<ShadcnDatePickerDayProps, DatePickerDayExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-date-picker-day',
   modules: asDatePickerDay.modules,
   setup(def) {
@@ -179,6 +221,20 @@ export const datePickerDay = definePrototype<ShadcnDatePickerDayProps, DatePicke
 export { datePickerDay as shadcnDatePickerDay };
 
 export const datePickerValue = definePrototype<ShadcnDatePickerValueProps, DatePickerValueExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-date-picker-value',
   modules: asDatePickerValue.modules,
   setup(def) {

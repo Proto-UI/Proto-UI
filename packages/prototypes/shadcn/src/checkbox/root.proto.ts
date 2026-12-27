@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asCheckboxRoot } from '@proto.ui/prototypes-base/checkbox/root/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 const checkboxRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-checkbox-root',
   setup(def) {
     const { checked, indeterminate, disabled, focusVisible } = asCheckboxRoot();
@@ -105,7 +119,7 @@ const checkboxRoot = definePrototype({
       style: tw('border-ring ring-ring/30 ring-3'),
     });
     def.rule({ when: (r) => r.get(disabled), style: tw('cursor-not-allowed opacity-50') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 export default checkboxRoot;

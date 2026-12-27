@@ -37,6 +37,20 @@ const MODERN_STYLE_IDS = ['vega', 'nova', 'maia', 'lyra', 'mira', 'luma', 'sera'
 
 /** MIT visual reference: shadcn/ui3d98900e CommandDialog and style-rhea.css. */
 export default definePrototype<CommandDialogContentProps, CommandDialogContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-command-dialog-content',
   setup(def) {
     // P-SHADCN-COMMAND-DIALOG-OWNERSHIP: inherit exactly one Dialog owner.

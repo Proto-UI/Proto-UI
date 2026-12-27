@@ -4,6 +4,20 @@ import type { ShadcnDropdownItemExposes, ShadcnDropdownItemProps } from './types
 import { setupMenuItemPaint } from './visual';
 
 const dropdownItem = definePrototype<ShadcnDropdownItemProps, ShadcnDropdownItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-dropdown-item',
   modules: asDropdownItem.modules,
   setup(def) {

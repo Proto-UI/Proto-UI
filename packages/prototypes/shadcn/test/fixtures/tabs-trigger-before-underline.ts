@@ -1,4 +1,4 @@
-// Immutable pre-appearance recipe from c2cbb8d6; comparison fixture only.
+// Pre-appearance paint recipe from c2cbb8d6 on the current explicit carrier; comparison only.
 import { definePrototype, tw } from '@proto.ui/core';
 import { asTabsTrigger } from '@proto.ui/prototypes-base/tabs';
 import type { ShadcnTabsTriggerExposes, ShadcnTabsTriggerProps } from '../../src/tabs/types';
@@ -26,6 +26,20 @@ const BASE_TOKENS = [
 ].join(' ');
 
 const tabsTrigger = definePrototype<ShadcnTabsTriggerProps, ShadcnTabsTriggerExposes>({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'inline-flex',
+        'vue3': 'inline-flex',
+        'vue2': 'inline-flex',
+        'web-components': 'inline-flex',
+        'gpui': 'row',
+        'flutter': 'row',
+      },
+    },
+  },
   name: 'shadcn-tabs-trigger',
   setup(def) {
     // P-SHADCN-TABS-TRIGGER-BASE-INHERITANCE,

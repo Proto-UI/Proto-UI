@@ -646,7 +646,9 @@ describe('actual public prototype instance lookup', () => {
 
 describe('actual Drawer command disabled surfaces', () => {
   let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-  beforeAll(() => {
+  beforeAll(async () => {
+    const commands = await import('../../content/docs/drawer-command-buttons.shared');
+    for (const command of Object.values(commands)) registerPrototype(command.name, command);
     observerKeeper = retainHappyDomMutationCallbacks(window);
   });
   afterAll(() => observerKeeper.restore());
@@ -661,7 +663,8 @@ describe('actual Drawer command disabled surfaces', () => {
         `${runtime}/${name}: projects effective disabled from initial %s through updates and reopening`,
         async (initialDisabled) => {
           vi.stubGlobal('CSS', { supports: () => true });
-          const root = structuredClone(original.root);
+          const source: DemoSpec = original;
+          const root = structuredClone(source.root);
           const configure = (node: DemoNode) => {
             if (node.kind === 'proto' && node.ref === 'root')
               node.props = { ...node.props, open: true, disabled: initialDisabled };
@@ -690,11 +693,11 @@ describe('actual Drawer command disabled surfaces', () => {
             host,
             runtime,
             demo: {
-              ...original,
+              ...source,
               root,
               setup(ctx) {
                 context = ctx;
-                return original.setup?.(ctx);
+                return source.setup?.(ctx);
               },
             },
           });
@@ -739,15 +742,19 @@ describe('actual Drawer command disabled surfaces', () => {
           const assertDisabled = async (trigger: boolean, close: boolean) => {
             await expect
               .poll(() => {
-                // Read the projected Button before its source command, so a source
-                // get() cannot repair a missing update before this assertion.
+                // The composed Button is the only disabled/focus/activation owner;
+                // no consumer bridge or second command state can repair the read.
                 for (const [ref, expected] of [
                   ['trigger-action', trigger],
                   ['close-action', close],
-                  ['trigger', trigger],
-                  ['close', close],
                 ] as const)
                   expect(state(ref, 'disabled'), ref).toBe(expected);
+                for (const ref of ['trigger', 'close'] as const) {
+                  expect(api.getPublicInstance?.(ref)).toBeUndefined();
+                  expect(refs[ref].hasAttribute('role')).toBe(false);
+                  expect(refs[ref].tabIndex).toBeLessThan(0);
+                  expect(refs[ref].querySelectorAll('[role="button"]')).toHaveLength(1);
+                }
                 for (const [ref, expected] of [
                   ['trigger-action', trigger],
                   ['close-action', close],
@@ -783,14 +790,14 @@ describe('actual Drawer command disabled surfaces', () => {
           await assertDisabled(true, true);
           await assertSuppressed();
 
-          api.setProps('trigger', { disabled: true });
-          api.setProps('close', { disabled: true });
+          api.setProps('trigger-action', { disabled: true });
+          api.setProps('close-action', { disabled: true });
           api.setProps('root', { disabled: false });
           await assertDisabled(true, true);
-          api.setProps('trigger', { disabled: false });
+          api.setProps('trigger-action', { disabled: false });
           await assertDisabled(false, true);
           api.setProps('root', { disabled: true });
-          api.setProps('close', { disabled: false });
+          api.setProps('close-action', { disabled: false });
           await assertDisabled(true, true);
           api.setProps('root', { disabled: false });
           await assertDisabled(false, false);

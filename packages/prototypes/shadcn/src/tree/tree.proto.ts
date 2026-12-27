@@ -125,6 +125,20 @@ const TOGGLE_FOCUS = {
 } as const satisfies Record<ShadcnStyleId, string>;
 
 export const treeRoot = definePrototype<ShadcnTreeRootProps, TreeRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-tree-root',
   modules: asTreeRoot.modules,
   setup(def) {
@@ -171,6 +185,20 @@ export const treeRoot = definePrototype<ShadcnTreeRootProps, TreeRootExposes>({
 export { treeRoot as shadcnTreeRoot };
 
 export const treeItem = definePrototype<ShadcnTreeItemProps, TreeItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-tree-item',
   modules: asTreeItem.modules,
   setup(def) {
@@ -319,6 +347,20 @@ export const treeItem = definePrototype<ShadcnTreeItemProps, TreeItemExposes>({
 export { treeItem as shadcnTreeItem };
 
 export const treeGroup = definePrototype<ShadcnTreeGroupProps, TreeGroupExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-tree-group',
   modules: asTreeGroup.modules,
   setup(def) {
@@ -340,6 +382,20 @@ export const treeGroup = definePrototype<ShadcnTreeGroupProps, TreeGroupExposes>
 export { treeGroup as shadcnTreeGroup };
 
 export const treeToggle = definePrototype<ShadcnTreeToggleProps, TreeToggleExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-tree-toggle',
   modules: asTreeToggle.modules,
   setup(def) {

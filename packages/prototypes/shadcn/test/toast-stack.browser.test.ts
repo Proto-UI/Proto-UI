@@ -107,7 +107,8 @@ beforeAll(async () => {
   browser = await launchBrowser();
 }, 30000);
 
-afterAll(async () => browser?.close());
+// Allow installed Chromium process teardown; behavior assertions keep their own budgets.
+afterAll(async () => browser?.close(), 30000);
 
 async function settle(page: Awaited<ReturnType<typeof browser.newPage>>) {
   await page.evaluate(async () => {

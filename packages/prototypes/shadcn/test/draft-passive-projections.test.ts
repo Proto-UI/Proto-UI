@@ -1,6 +1,6 @@
+import { surface, styleContains } from './root-surface-test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { styleContains } from '../../test-utils/style';
 import { styleScope } from '../src/style-scope';
 import { asyncRegionRoot } from '../src/async-region';
 import { liveRegionRoot } from '../src/live-region';
@@ -72,22 +72,22 @@ describe('shadcn draft passive projections', () => {
     await flush();
     control.focus();
 
-    expect(root.getAttribute('aria-busy')).toBe('false');
+    expect(surface(root).getAttribute('aria-busy')).toBe('false');
     expect(root.getExposes().busy.get()).toBe(false);
     setElementProps(root, { busy: true });
     await flush();
-    expect(root.getAttribute('aria-busy')).toBe('true');
+    expect(surface(root).getAttribute('aria-busy')).toBe('true');
     expect(root.getExposes().busy.get()).toBe(true);
-    expect(root.firstChild).toBe(control);
+    expect(surface(root).firstChild).toBe(control);
     expect(document.activeElement).toBe(control);
-    expect(root.hasAttribute('role')).toBe(false);
-    expect(root.hasAttribute('aria-live')).toBe(false);
+    expect(surface(root).hasAttribute('role')).toBe(false);
+    expect(surface(root).hasAttribute('aria-live')).toBe(false);
 
     setElementProps(root, { busy: false });
     await flush();
-    expect(root.getAttribute('aria-busy')).toBe('false');
+    expect(surface(root).getAttribute('aria-busy')).toBe('false');
     expect(root.getExposes().busy.get()).toBe(false);
-    expect(root.firstChild).toBe(control);
+    expect(surface(root).firstChild).toBe(control);
     expect(document.activeElement).toBe(control);
   });
 
@@ -98,16 +98,16 @@ describe('shadcn draft passive projections', () => {
     root.append(payload);
     document.body.append(root);
     await flush();
-    expect(root.getAttribute('role')).toBe('status');
-    expect(root.getAttribute('aria-live')).toBe('polite');
-    expect(root.getAttribute('aria-atomic')).toBe('true');
+    expect(surface(root).getAttribute('role')).toBe('status');
+    expect(surface(root).getAttribute('aria-live')).toBe('polite');
+    expect(surface(root).getAttribute('aria-atomic')).toBe('true');
 
     setElementProps(root, { politeness: 'assertive', atomic: false });
     await flush();
-    expect(root.getAttribute('role')).toBe('alert');
-    expect(root.getAttribute('aria-live')).toBe('assertive');
-    expect(root.getAttribute('aria-atomic')).toBe('false');
-    expect(root.firstChild).toBe(payload);
+    expect(surface(root).getAttribute('role')).toBe('alert');
+    expect(surface(root).getAttribute('aria-live')).toBe('assertive');
+    expect(surface(root).getAttribute('aria-atomic')).toBe('false');
+    expect(surface(root).firstChild).toBe(payload);
     expect(root.textContent).toBe('New message');
     expect(Object.keys(root.getExposes())).toEqual([]);
     expect(root.tabIndex).toBe(-1);
@@ -184,13 +184,13 @@ describe('shadcn draft passive projections', () => {
     const exposes = root.getExposes();
     expect(exposes.transitionState.get()).toBe('entered');
     expect(exposes.isPresent.get()).toBe(true);
-    expect(root.firstChild).toBe(content);
+    expect(surface(root).firstChild).toBe(content);
 
     setElementProps(root, { open: false, leaveDuration: 10000 });
     await flush();
     expect(exposes.transitionState.get()).toBe('leaving');
     expect(exposes.isPresent.get()).toBe(true);
-    expect(root.firstChild).toBe(content);
+    expect(surface(root).firstChild).toBe(content);
     expect(events).toEqual(['beforeLeave']);
     exposes.controls.complete();
     await flush();
@@ -275,10 +275,10 @@ describe('shadcn passive table composition', () => {
     expect(before.rows[0].cells[0].columnSpan).toBe(2);
     expect(before.rows[1].cells[0].columnHeaders).toEqual([before.rows[0].cells[0].ref]);
     expect(before.rows[1].cells[1].columnHeaders).toEqual([before.rows[0].cells[0].ref]);
-    expect(root.getAttribute('role')).toBe('table');
-    expect(header.getAttribute('role')).toBe('columnheader');
-    expect(header.getAttribute('aria-colspan')).toBe('2');
-    expect(cell.getAttribute('role')).toBe('cell');
+    expect(surface(root).getAttribute('role')).toBe('table');
+    expect(surface(header).getAttribute('role')).toBe('columnheader');
+    expect(surface(header).getAttribute('aria-colspan')).toBe('2');
+    expect(surface(cell).getAttribute('role')).toBe('cell');
     expect(styleContains(root, 'text-xs')).toBe(true);
     expect(styleContains(header, 'h-10')).toBe(true);
     expect(styleContains(cell, 'p-2')).toBe(true);
@@ -296,7 +296,7 @@ describe('shadcn passive table composition', () => {
     expect(styleContains(header, 'h-10')).toBe(false);
     expect(styleContains(cell, 'p-3')).toBe(true);
     expect(styleContains(cell, 'p-2')).toBe(false);
-    expect(cell.firstChild).toBe(value);
+    expect(surface(cell).firstChild).toBe(value);
     expect(document.activeElement).toBe(value);
 
     setElementProps(header, {
@@ -314,7 +314,7 @@ describe('shadcn passive table composition', () => {
     await flush();
     expect(styleContains(cell, 'p-2')).toBe(true);
     expect(styleContains(cell, 'p-3')).toBe(false);
-    expect(cell.firstChild).toBe(value);
+    expect(surface(cell).firstChild).toBe(value);
     expect(document.activeElement).toBe(value);
 
     setElementProps(cell, { headers: ['missing'] });
@@ -357,8 +357,8 @@ describe('shadcn passive table composition', () => {
     expect(styleContains(footer, 'border-b-0')).toBe(true);
     expect(styleContains(footer, 'bg-muted/50')).toBe(true);
     expect(styleContains(footer, 'font-medium')).toBe(true);
-    expect(footer.getAttribute('role')).toBe('row');
-    expect(footer.hasAttribute('aria-selected')).toBe(false);
+    expect(surface(footer).getAttribute('role')).toBe('row');
+    expect(surface(footer).hasAttribute('aria-selected')).toBe(false);
 
     setElementProps(last, { section: 'header', lastInSection: true });
     setElementProps(footer, { section: 'body', lastInSection: true });
@@ -372,7 +372,7 @@ describe('shadcn passive table composition', () => {
     expect(styleContains(footer, 'border-b-0')).toBe(false);
     expect(styleContains(footer, 'border-t')).toBe(false);
     expect(styleContains(footer, 'bg-muted/50')).toBe(false);
-    expect(footer.getAttribute('role')).toBe('row');
+    expect(surface(footer).getAttribute('role')).toBe('row');
   });
 
   it('projects pointer hover only as paint and clears it without selecting the row', async () => {
@@ -387,16 +387,16 @@ describe('shadcn passive table composition', () => {
     const structure = getStructure(root);
     expect(structure.valid).toBe(true);
     expect(styleContains(row, 'bg-muted/50')).toBe(false);
-    row.dispatchEvent(new PointerEvent('pointerenter'));
+    surface(row).dispatchEvent(new PointerEvent('pointerenter'));
     await flush();
     expect(styleContains(row, 'bg-muted/50')).toBe(true);
     expect(getStructure(root).rows[0].ref).toBe(structure.rows[0].ref);
-    expect(row.hasAttribute('aria-selected')).toBe(false);
-    row.dispatchEvent(new PointerEvent('pointerleave'));
+    expect(surface(row).hasAttribute('aria-selected')).toBe(false);
+    surface(row).dispatchEvent(new PointerEvent('pointerleave'));
     await flush();
     expect(styleContains(row, 'bg-muted/50')).toBe(false);
 
-    row.dispatchEvent(new PointerEvent('pointerenter'));
+    surface(row).dispatchEvent(new PointerEvent('pointerenter'));
     await flush();
     expect(styleContains(row, 'bg-muted/50')).toBe(true);
     row.remove();

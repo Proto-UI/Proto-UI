@@ -4,6 +4,7 @@ import type { ShadcnDropdownRootExposes, ShadcnDropdownRootProps } from './types
 import { setupShadcnStyleScope } from '../style-scope';
 
 const dropdownRoot = definePrototype<ShadcnDropdownRootProps, ShadcnDropdownRootExposes>({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'shadcn-dropdown-root',
   modules: asDropdownRoot.modules,
   setup(def) {

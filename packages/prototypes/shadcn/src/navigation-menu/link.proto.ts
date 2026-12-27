@@ -4,6 +4,20 @@ import type { NavigationMenuLinkProps, NavigationMenuLinkExposes } from './types
 import { setupNavigationActionPaint } from './visual';
 
 export default definePrototype<NavigationMenuLinkProps, NavigationMenuLinkExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'a' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-navigation-menu-link',
   modules: asNavigationMenuLink.modules,
   setup(def) {

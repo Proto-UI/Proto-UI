@@ -5,6 +5,20 @@ import { setupShadcnStyleScope, setupShadcnStyleSelection, SHADCN_STYLE_IDS } fr
 import type { ShadcnFormRootProps } from './types';
 
 export default definePrototype<ShadcnFormRootProps, FormRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-form-root',
   modules: asFormRoot.modules,
   setup(def) {

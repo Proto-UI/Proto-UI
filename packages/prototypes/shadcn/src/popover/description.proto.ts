@@ -3,6 +3,20 @@ import { asPopoverDescription } from '@proto.ui/prototypes-base/popover/descript
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const popoverDescription = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-popover-description',
   setup(def) {
     asPopoverDescription();
@@ -26,7 +40,7 @@ const popoverDescription = definePrototype({
       when: (read) => read.get(style) === 'sera',
       style: tw('text-muted-foreground text-sm leading-relaxed mt-0.5'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -39,6 +39,13 @@ export type ShadcnDataTablePreviousProps = DataTablePreviousProps & ShadcnStyleP
 export type ShadcnDataTableNextProps = DataTableNextProps & ShadcnStyleProps;
 
 export const dataTableRoot = definePrototype<ShadcnDataTableRootProps, DataTableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'table' },
+    layout: {
+      kind: 'explicit',
+      targets: { react: 'table', vue3: 'table', vue2: 'table', 'web-components': 'table' },
+    },
+  },
   name: 'shadcn-data-table-root',
   modules: asDataTableRoot.modules,
   setup(def) {
@@ -52,6 +59,19 @@ export const dataTableRoot = definePrototype<ShadcnDataTableRootProps, DataTable
 export { dataTableRoot as shadcnDataTableRoot };
 
 export const dataTableRow = definePrototype<ShadcnDataTableRowProps, DataTableRowExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'tr' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-row',
+        vue3: 'table-row',
+        vue2: 'table-row',
+        'web-components': 'table-row',
+      },
+    },
+    contentModel: 'table-row',
+  },
   name: 'shadcn-data-table-row',
   modules: asDataTableRow.modules,
   setup(def) {
@@ -104,6 +124,19 @@ export const dataTableRow = definePrototype<ShadcnDataTableRowProps, DataTableRo
 export { dataTableRow as shadcnDataTableRow };
 
 export const dataTableCell = definePrototype<ShadcnDataTableCellProps, DataTableCellExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'td' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
   name: 'shadcn-data-table-cell',
   modules: asDataTableCell.modules,
   setup(def) {
@@ -116,6 +149,19 @@ export const dataTableCell = definePrototype<ShadcnDataTableCellProps, DataTable
 export { dataTableCell as shadcnDataTableCell };
 
 export const dataTableHeader = definePrototype<ShadcnDataTableHeaderProps, DataTableHeaderExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'th' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
   name: 'shadcn-data-table-header',
   modules: asDataTableHeader.modules,
   setup(def) {
@@ -157,6 +203,18 @@ export const dataTableCaption = definePrototype<
   ShadcnDataTableCaptionProps,
   DataTableCaptionExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'caption' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-caption',
+        vue3: 'table-caption',
+        vue2: 'table-caption',
+        'web-components': 'table-caption',
+      },
+    },
+  },
   name: 'shadcn-data-table-caption',
   modules: asDataTableCaption.modules,
   setup(def) {
@@ -172,6 +230,20 @@ export const dataTablePrevious = definePrototype<
   ShadcnDataTablePreviousProps,
   DataTablePreviousExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-data-table-previous',
   modules: asDataTablePrevious.modules,
   setup(def) {
@@ -193,6 +265,20 @@ export const dataTablePrevious = definePrototype<
 export { dataTablePrevious as shadcnDataTablePrevious };
 
 export const dataTableNext = definePrototype<ShadcnDataTableNextProps, DataTableNextExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-data-table-next',
   modules: asDataTableNext.modules,
   setup(def) {

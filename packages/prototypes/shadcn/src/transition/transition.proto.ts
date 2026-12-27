@@ -8,9 +8,23 @@ import {
 /**
  * Shadcn standalone Transition projection over the exact Base phase machine.
  * Binds the borrowed phase to bounded endpoint opacity only so callers retain
- * transparent slot ownership without invented motion choreography.
+ * slot content ownership without invented motion choreography.
  */
 export const transition = definePrototype<TransitionProps, TransitionExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-transition',
   modules: asTransition.modules,
   setup(def) {
@@ -33,7 +47,7 @@ export const transition = definePrototype<TransitionProps, TransitionExposes>({
         ),
       intent: (i) => i.feedback.style.use(tw('opacity-0')),
     });
-    // As in Base's direct entry, Transition is transparent, not a visual element.
+    // Standalone opacity feedback belongs to the embodied surface; the hook remains zero-node.
     return (render) => render.slot();
   },
 });

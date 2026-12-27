@@ -5,6 +5,20 @@ import { setupOverlayDarkRing, setupOverlayPaint } from './style';
 import { DIALOG_PANEL } from './recipes';
 
 const dialogContent = definePrototype<ShadcnDialogContentProps, ShadcnDialogContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-dialog-content',
   setup(def) {
     // P-SHADCN-DIALOG-CONTENT-BASE-INHERITANCE,

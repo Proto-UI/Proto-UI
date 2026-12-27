@@ -1,3 +1,4 @@
+import { surface } from './root-surface-test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { navigationMenuContent as baseNavigationMenuContent } from '@proto.ui/prototypes-base/navigation-menu';
@@ -54,7 +55,7 @@ const flush = async () => {
   for (let i = 0; i < 40; i += 1) await Promise.resolve();
 };
 const tokens = (el: HTMLElement) =>
-  (el.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+  (surface(el).getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
 
 const originalMatchMedia = window.matchMedia;
 
@@ -261,7 +262,7 @@ describe('Shadcn layout, cascade, reduced-motion, and interaction tokens', () =>
       [navLink, anchor],
       [navItem, navItem],
     ] as const) {
-      part.dispatchEvent(new PointerEvent('pointerenter'));
+      surface(part).dispatchEvent(new PointerEvent('pointerenter'));
       await flush();
       expect(tokens(paintTarget)).toContain('bg-muted');
 

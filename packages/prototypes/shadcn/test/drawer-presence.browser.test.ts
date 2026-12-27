@@ -43,9 +43,11 @@ beforeAll(async () => {
   await buildPublicDrawerEntryProbe();
   browser = await launchBrowser();
 }, 30000);
+// Installed Chromium can spend over 10s on process teardown after every page is
+// closed; this bounded cleanup budget does not extend any behavior assertion.
 afterAll(async () => {
   await browser?.close();
-});
+}, 30000);
 describe('real Shadcn Drawer source physical presentation', () => {
   it.each(['document', 'shadow'] as const)(
     '%s captures slide/fade, retention, reversal and reduction',
@@ -502,9 +504,8 @@ describe('public www Drawer cold-entry diagnostic', () => {
             window as any
           ).PublicDrawerEntry.createPublicDrawerEntryFixture(fixed);
         }, fixedControl);
-        // The public demo composes a Button directly inside its Drawer Trigger.
-        // C-AS-TRIGGER-0001-D/J makes that inner Button the only interaction
-        // surface and rejects activation on the outer anchor's own host box.
+        // The public demo composes Drawer requests onto one Button carrier.
+        // Its neutral ref anchor owns no role, focus stop or activation.
         const trigger = page.locator('[data-demo-ref="trigger-action"]');
         expect(await trigger.count()).toBe(1);
         await trigger.waitFor({ state: 'visible' });

@@ -4,6 +4,20 @@ import type { AutocompleteItemProps, AutocompleteItemExposes } from './types';
 import { setupSearchItemPaint } from '../combobox/visual';
 
 export default definePrototype<AutocompleteItemProps, AutocompleteItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-autocomplete-item',
   modules: asAutocompleteItem.modules,
   setup(def) {

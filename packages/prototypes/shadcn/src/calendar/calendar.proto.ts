@@ -58,6 +58,20 @@ export type ShadcnCalendarPreviousProps = ShadcnCalendarNavProps;
 export type ShadcnCalendarNextProps = ShadcnCalendarNavProps;
 
 export const calendarRoot = definePrototype<ShadcnCalendarRootProps, CalendarRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-grid',
+        vue3: 'inline-grid',
+        vue2: 'inline-grid',
+        'web-components': 'inline-grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-calendar-root',
   modules: asCalendarRoot.modules,
   setup(def) {
@@ -89,6 +103,20 @@ export const calendarRoot = definePrototype<ShadcnCalendarRootProps, CalendarRoo
 export { calendarRoot as shadcnCalendarRoot };
 
 export const calendarCaption = definePrototype<ShadcnCalendarCaptionProps, CalendarCaptionExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-calendar-caption',
   modules: asCalendarCaption.modules,
   setup(def) {
@@ -109,6 +137,20 @@ export const calendarCaption = definePrototype<ShadcnCalendarCaptionProps, Calen
 export { calendarCaption as shadcnCalendarCaption };
 
 export const calendarGrid = definePrototype<ShadcnCalendarGridProps, CalendarGridExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-calendar-grid',
   modules: asCalendarGrid.modules,
   setup(def) {
@@ -123,6 +165,20 @@ export const calendarWeekdays = definePrototype<
   ShadcnCalendarWeekdaysProps,
   CalendarWeekdaysExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-calendar-weekdays',
   modules: asCalendarWeekdays.modules,
   setup(def) {
@@ -134,6 +190,20 @@ export const calendarWeekdays = definePrototype<
 export { calendarWeekdays as shadcnCalendarWeekdays };
 
 export const calendarWeekday = definePrototype<ShadcnCalendarWeekdayProps, CalendarWeekdayExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-calendar-weekday',
   modules: asCalendarWeekday.modules,
   setup(def) {
@@ -158,6 +228,20 @@ export const calendarWeekday = definePrototype<ShadcnCalendarWeekdayProps, Calen
 export { calendarWeekday as shadcnCalendarWeekday };
 
 export const calendarRow = definePrototype<ShadcnCalendarRowProps, CalendarRowExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-calendar-row',
   modules: asCalendarRow.modules,
   setup(def) {
@@ -169,6 +253,20 @@ export const calendarRow = definePrototype<ShadcnCalendarRowProps, CalendarRowEx
 export { calendarRow as shadcnCalendarRow };
 
 export const calendarDay = definePrototype<ShadcnCalendarDayProps, CalendarDayExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-calendar-day',
   modules: asCalendarDay.modules,
   setup(def) {
@@ -182,6 +280,20 @@ export const calendarDay = definePrototype<ShadcnCalendarDayProps, CalendarDayEx
 export { calendarDay as shadcnCalendarDay };
 
 export const calendarHeading = definePrototype<ShadcnCalendarHeadingProps, CalendarHeadingExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-calendar-heading',
   modules: asCalendarHeading.modules,
   setup(def) {
@@ -205,6 +317,20 @@ export const calendarPrevious = definePrototype<
   ShadcnCalendarPreviousProps,
   CalendarPreviousExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-calendar-previous',
   modules: asCalendarPrevious.modules,
   setup(def) {
@@ -218,6 +344,20 @@ export const calendarPrevious = definePrototype<
 export { calendarPrevious as shadcnCalendarPrevious };
 
 export const calendarNext = definePrototype<ShadcnCalendarNextProps, CalendarNextExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-calendar-next',
   modules: asCalendarNext.modules,
   setup(def) {

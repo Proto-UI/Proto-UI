@@ -3,6 +3,20 @@ import { asDialogTitle } from '@proto.ui/prototypes-base/dialog/title/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const dialogTitle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-dialog-title',
   setup(def) {
     // P-SHADCN-DIALOG-TITLE-BASE-INHERITANCE,
@@ -33,7 +47,7 @@ const dialogTitle = definePrototype({
       when: (read) => read.get(style) === 'new-york-v4',
       style: tw('text-lg leading-none font-semibold'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

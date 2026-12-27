@@ -3,6 +3,20 @@ import { asScrollAreaThumb } from '@proto.ui/prototypes-base/scroll-area/thumb/p
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const scrollAreaThumb = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-scroll-area-thumb',
   setup(def) {
     asScrollAreaThumb();
@@ -24,7 +38,7 @@ const scrollAreaThumb = definePrototype({
       when: (read) => read.get(style) !== 'lyra' && read.get(style) !== 'sera',
       style: tw('rounded-full'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

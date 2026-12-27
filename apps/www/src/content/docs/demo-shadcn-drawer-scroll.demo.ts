@@ -1,5 +1,4 @@
 import { withShadcnRheaDemo } from './shadcn-demo-style';
-import { bindDrawerCommandDisabled } from './drawer-command-disabled.shared';
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
 const CHANGELOG_ITEMS = [
@@ -52,15 +51,15 @@ export default withShadcnRheaDemo({
         },
         children: [
           {
-            kind: 'proto',
-            prototypeId: 'shadcn-drawer-trigger',
+            kind: 'box',
+            className: 'contents',
             ref: 'trigger',
             children: [
               {
                 kind: 'proto',
-                prototypeId: 'shadcn-button',
+                prototypeId: 'demo-shadcn-drawer-trigger-button',
                 ref: 'trigger-action',
-                props: { variant: 'outline', wrap: true, disabled: true },
+                props: { variant: 'outline' },
                 children: ['Scrollable Content'],
               },
             ],
@@ -95,7 +94,9 @@ export default withShadcnRheaDemo({
                   {
                     kind: 'proto',
                     prototypeId: 'shadcn-drawer-description',
-                    children: ['Scroll through the notes while keeping header and footer anchored.'],
+                    children: [
+                      'Scroll through the notes while keeping header and footer anchored.',
+                    ],
                   },
                 ],
               },
@@ -124,15 +125,15 @@ export default withShadcnRheaDemo({
                 prototypeId: 'shadcn-drawer-footer',
                 children: [
                   {
-                    kind: 'proto',
-                    prototypeId: 'shadcn-drawer-close',
+                    kind: 'box',
+                    className: 'contents',
                     ref: 'close',
                     children: [
                       {
                         kind: 'proto',
-                        prototypeId: 'shadcn-button',
+                        prototypeId: 'demo-shadcn-drawer-close-button',
                         ref: 'close-action',
-                        props: { variant: 'outline', disabled: true },
+                        props: { variant: 'outline' },
                         children: ['Close'],
                       },
                     ],
@@ -144,8 +145,5 @@ export default withShadcnRheaDemo({
         ],
       },
     ],
-  },
-  setup({ api }) {
-    return bindDrawerCommandDisabled(api);
   },
 } satisfies DemoSpec);

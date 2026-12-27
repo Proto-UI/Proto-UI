@@ -4,6 +4,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 /** New York 02cad611 grouping; responsive breakpoint parity remains open. */
 const alertDialogFooter = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-alert-dialog-footer',
   setup(def) {
     def.anatomy.claim(ALERT_DIALOG_FAMILY, { role: 'footer' });
@@ -20,7 +34,7 @@ const alertDialogFooter = definePrototype({
       when: (read) => read.get(style) !== 'nova',
       style: tw('gap-2'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -47,6 +47,20 @@ const ITEM_FOCUS: Readonly<Record<ShadcnStyleId, string>> = {
 };
 
 const radioGroupItem = definePrototype<ShadcnRadioGroupItemProps, ShadcnRadioGroupItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-radio-group-item',
   modules: asRadioGroupItem.modules,
   setup(def) {

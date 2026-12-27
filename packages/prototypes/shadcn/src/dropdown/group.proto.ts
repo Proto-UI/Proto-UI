@@ -3,11 +3,25 @@ import { asDropdownGroup } from '@proto.ui/prototypes-base/dropdown/group/proto'
 import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
 const dropdownGroup = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-dropdown-group',
   setup(def) {
     asDropdownGroup();
     setupShadcnStyleScope04(def);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

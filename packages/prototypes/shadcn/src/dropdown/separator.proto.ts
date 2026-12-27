@@ -4,6 +4,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { DROPDOWN_SEPARATOR_RECIPES } from './visual-authoring';
 
 const dropdownSeparator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-dropdown-separator',
   setup(def) {
     asDropdownSeparator();

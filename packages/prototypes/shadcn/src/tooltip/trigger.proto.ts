@@ -4,6 +4,20 @@ import type { ShadcnTooltipTriggerExposes, ShadcnTooltipTriggerProps } from './t
 import { setupOverlayStyle } from '../dialog/style';
 
 const tooltipTrigger = definePrototype<ShadcnTooltipTriggerProps, ShadcnTooltipTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-tooltip-trigger',
   setup(def) {
     const state = asTooltipTrigger().stateHandles;

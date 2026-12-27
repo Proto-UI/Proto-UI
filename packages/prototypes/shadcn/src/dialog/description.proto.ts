@@ -3,6 +3,20 @@ import { asDialogDescription } from '@proto.ui/prototypes-base/dialog/descriptio
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const dialogDescription = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-dialog-description',
   setup(def) {
     // P-SHADCN-DIALOG-DESCRIPTION-BASE-INHERITANCE,
@@ -27,7 +41,7 @@ const dialogDescription = definePrototype({
       when: (read) => read.get(style) === 'sera',
       style: tw('text-sm text-muted-foreground leading-relaxed mt-0.5'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -87,6 +87,20 @@ export function createShadcnMenuExtensions(config: {
 
   const group: Prototype<ShadcnMenuGroupProps, MenuGroupExposes> | undefined = hooks.group
     ? definePrototype<ShadcnMenuGroupProps, MenuGroupExposes>({
+        rootSurface: {
+          'resolution': { 'kind': 'host' },
+          'layout': {
+            'kind': 'explicit',
+            'targets': {
+              'react': 'block',
+              'vue3': 'block',
+              'vue2': 'block',
+              'web-components': 'block',
+              'gpui': 'box',
+              'flutter': 'box',
+            },
+          },
+        },
         name: `shadcn-${slug}-group`,
         modules: hooks.group.modules,
         setup(def) {
@@ -99,6 +113,20 @@ export function createShadcnMenuExtensions(config: {
 
   const label: Prototype<ShadcnMenuLabelProps, MenuLabelExposes> | undefined = hooks.label
     ? definePrototype<ShadcnMenuLabelProps, MenuLabelExposes>({
+        rootSurface: {
+          'resolution': { 'kind': 'host' },
+          'layout': {
+            'kind': 'explicit',
+            'targets': {
+              'react': 'block',
+              'vue3': 'block',
+              'vue2': 'block',
+              'web-components': 'block',
+              'gpui': 'box',
+              'flutter': 'box',
+            },
+          },
+        },
         name: `shadcn-${slug}-label`,
         modules: hooks.label.modules,
         setup(def) {
@@ -131,6 +159,20 @@ export function createShadcnMenuExtensions(config: {
   const separator: Prototype<ShadcnMenuSeparatorProps, MenuSeparatorExposes> | undefined =
     hooks.separator
       ? definePrototype<ShadcnMenuSeparatorProps, MenuSeparatorExposes>({
+          rootSurface: {
+            'resolution': { 'kind': 'host' },
+            'layout': {
+              'kind': 'explicit',
+              'targets': {
+                'react': 'block',
+                'vue3': 'block',
+                'vue2': 'block',
+                'web-components': 'block',
+                'gpui': 'box',
+                'flutter': 'box',
+              },
+            },
+          },
           name: `shadcn-${slug}-separator`,
           modules: hooks.separator.modules,
           setup(def) {
@@ -149,6 +191,20 @@ export function createShadcnMenuExtensions(config: {
       : undefined;
 
   const checkboxItem = definePrototype<ShadcnMenuCheckboxItemProps, MenuCheckboxItemExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'flex',
+          'vue3': 'flex',
+          'vue2': 'flex',
+          'web-components': 'flex',
+          'gpui': 'row',
+          'flutter': 'row',
+        },
+      },
+    },
     name: `shadcn-${slug}-checkbox-item`,
     modules: hooks.checkboxItem.modules,
     setup(def) {
@@ -169,6 +225,20 @@ export function createShadcnMenuExtensions(config: {
   });
 
   const radioGroup = definePrototype<ShadcnMenuRadioGroupProps, MenuRadioGroupExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: `shadcn-${slug}-radio-group`,
     modules: hooks.radioGroup.modules,
     setup(def) {
@@ -179,6 +249,20 @@ export function createShadcnMenuExtensions(config: {
   });
 
   const radioItem = definePrototype<ShadcnMenuRadioItemProps, MenuRadioItemExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'flex',
+          'vue3': 'flex',
+          'vue2': 'flex',
+          'web-components': 'flex',
+          'gpui': 'row',
+          'flutter': 'row',
+        },
+      },
+    },
     name: `shadcn-${slug}-radio-item`,
     modules: hooks.radioItem.modules,
     setup(def) {
@@ -198,6 +282,7 @@ export function createShadcnMenuExtensions(config: {
   });
 
   const sub = definePrototype<ShadcnMenuSubProps, MenuSubExposes>({
+    rootSurface: { 'resolution': { 'kind': 'host' }, 'layout': { 'kind': 'neutral' } },
     name: `shadcn-${slug}-sub`,
     modules: hooks.sub.modules,
     setup(def) {
@@ -208,6 +293,20 @@ export function createShadcnMenuExtensions(config: {
   });
 
   const subTrigger = definePrototype<ShadcnMenuSubTriggerProps, MenuSubTriggerExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'flex',
+          'vue3': 'flex',
+          'vue2': 'flex',
+          'web-components': 'flex',
+          'gpui': 'row',
+          'flutter': 'row',
+        },
+      },
+    },
     name: `shadcn-${slug}-sub-trigger`,
     modules: hooks.subTrigger.modules,
     setup(def) {
@@ -250,6 +349,20 @@ export function createShadcnMenuExtensions(config: {
   });
 
   const subContent = definePrototype<ShadcnMenuSubContentProps, MenuSubContentExposes>({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'block',
+          'vue3': 'block',
+          'vue2': 'block',
+          'web-components': 'block',
+          'gpui': 'box',
+          'flutter': 'box',
+        },
+      },
+    },
     name: `shadcn-${slug}-sub-content`,
     modules: hooks.subContent.modules,
     setup(def) {

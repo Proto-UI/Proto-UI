@@ -9,6 +9,20 @@ import { setupShadcnStyleScope, type ShadcnStyleProps } from '../style-scope';
 export type ShadcnSliderValuesRootProps = SliderValuesRootProps & ShadcnStyleProps;
 
 export default definePrototype<ShadcnSliderValuesRootProps, SliderValuesRootExposes>({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'flex',
+        'vue3': 'flex',
+        'vue2': 'flex',
+        'web-components': 'flex',
+        'gpui': 'row',
+        'flutter': 'row',
+      },
+    },
+  },
   name: 'shadcn-slider-values-root',
   setup(def) {
     const inherited = asSliderValuesRoot();

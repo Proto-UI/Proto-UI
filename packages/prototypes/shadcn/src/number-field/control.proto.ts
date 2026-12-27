@@ -5,6 +5,20 @@ import { setupInputVisual } from '../input/visual';
 import type { ShadcnNumberFieldPartProps } from './types';
 
 export default definePrototype<ShadcnNumberFieldPartProps, NumberFieldControlExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-number-field-control',
   modules: asNumberFieldControl.modules,
   setup(def) {

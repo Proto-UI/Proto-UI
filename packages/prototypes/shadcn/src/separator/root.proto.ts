@@ -5,6 +5,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 const ROOT_BASE_TOKENS = 'block shrink-0 bg-border';
 
 const separatorRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-separator-root',
   setup(def) {
     // P-SHADCN-SEPARATOR-BASE-INHERITANCE,

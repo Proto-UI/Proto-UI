@@ -10,6 +10,20 @@ export type ShadcnFieldSelectTriggerProps = FieldSelectTriggerProps & ShadcnSele
 export type ShadcnFieldSelectTriggerExposes = FieldSelectTriggerExposes;
 /** Field semantics and ordinary Select share both the Base request owner and the visual projection. */
 export default definePrototype<ShadcnFieldSelectTriggerProps, ShadcnFieldSelectTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-field-select-trigger',
   modules: asFieldSelectTrigger.modules,
   setup(def) {

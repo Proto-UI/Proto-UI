@@ -7,6 +7,20 @@ import { SHADCN_STYLE_SCOPE } from '../style-scope';
 import type { ShadcnSelectContentExposes, ShadcnSelectContentProps } from './types';
 
 const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-select-content',
   setup(def) {
     const select = asSelectContent();

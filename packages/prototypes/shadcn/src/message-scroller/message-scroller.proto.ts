@@ -24,6 +24,20 @@ export const messageScrollerRoot = definePrototype<
   ShadcnMessageScrollerRootProps,
   MessageScrollerRootExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-message-scroller-root',
   modules: asMessageScrollerRoot.modules,
   setup(def) {
@@ -41,6 +55,20 @@ export const messageScrollerViewport = definePrototype<
   ShadcnMessageScrollerViewportProps,
   MessageScrollerViewportExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-message-scroller-viewport',
   modules: asMessageScrollerViewport.modules,
   setup(def) {

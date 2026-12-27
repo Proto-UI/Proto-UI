@@ -3,6 +3,20 @@ import { asDialogClose } from '@proto.ui/prototypes-base/dialog/authoring';
 import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
 const dialogClose = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-dialog-close',
   setup(def) {
     // P-SHADCN-DIALOG-CLOSE-BASE-INHERITANCE,
@@ -10,7 +24,7 @@ const dialogClose = definePrototype({
     asDialogClose();
     setupShadcnStyleScope04(def);
     // P-SHADCN-DIALOG-CLOSE-UNSTYLED-SURFACE: consumers own layout bounds.
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

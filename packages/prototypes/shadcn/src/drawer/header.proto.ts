@@ -5,6 +5,20 @@ import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 import { DRAWER_HEADER } from './recipes';
 
 const drawerHeader = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-drawer-header',
   setup(def) {
     asDrawerHeader();
@@ -23,7 +37,7 @@ const drawerHeader = definePrototype({
       when: (read) => read.get(side) === 'left' || read.get(side) === 'right',
       style: tw('text-start'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

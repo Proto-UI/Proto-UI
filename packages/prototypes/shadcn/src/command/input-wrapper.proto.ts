@@ -22,6 +22,20 @@ const WRAPPER_RECIPES: readonly (readonly [ShadcnStyleId, string])[] = [
 
 /** Passive source padding only; compose InputShell and CommandInput beneath it. */
 export const commandInputWrapper = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-command-input-wrapper',
   setup(def) {
     const props = def.props.define({
@@ -71,7 +85,7 @@ export const commandInputWrapper = definePrototype({
         style: tw(tokens),
       });
     }
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

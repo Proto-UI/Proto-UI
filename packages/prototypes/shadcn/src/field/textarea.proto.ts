@@ -10,6 +10,20 @@ export type ShadcnFieldTextareaProps = FieldTextareaProps & ShadcnStyleProps;
 export type ShadcnFieldTextareaExposes = FieldTextareaExposes;
 /** Semantic Field composition: same Base editor and same public-family paint setup. */
 export default definePrototype<ShadcnFieldTextareaProps, ShadcnFieldTextareaExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-field-textarea',
   modules: asFieldTextarea.modules,
   setup(def) {

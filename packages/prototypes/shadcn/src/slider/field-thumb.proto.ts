@@ -9,6 +9,20 @@ import {
   type ShadcnSliderPartProps,
 } from './scalar-visual';
 export default definePrototype<ShadcnSliderPartProps, SliderFieldThumbExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-slider-field-thumb',
   modules: asSliderFieldThumb.modules,
   setup(def) {

@@ -6,6 +6,20 @@ const TRIGGER_BASE_TOKENS =
   'inline-flex cursor-pointer items-center rounded-sm text-sm font-medium underline-offset-4 outline-none';
 
 const hoverCardTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-hover-card-trigger',
   setup(def) {
     // P-SHADCN-HOVER-CARD-TRIGGER-BASE-INHERITANCE,
@@ -34,7 +48,7 @@ const hoverCardTrigger = definePrototype({
       when: (read) => read.get(disabled),
       style: tw('pointer-events-none opacity-50'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

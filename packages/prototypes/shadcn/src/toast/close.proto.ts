@@ -4,6 +4,20 @@ import { setupShadcnProfilePaint04 } from '../style-scope/authoring';
 import { TOAST_CLOSE_RECIPES } from './visual-authoring';
 
 const toastClose = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-toast-close',
   setup(def) {
     const { disabled, focusVisible } = asToastClose();
@@ -58,7 +72,7 @@ const toastClose = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('transition-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

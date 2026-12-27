@@ -45,6 +45,20 @@ function chevron(renderer: Renderer, expanded: boolean) {
 }
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-accordion-trigger',
   setup(def) {
     const { expanded, disabled, collapseBlocked, hovered, focusVisible } = asAccordionTrigger();
@@ -78,34 +92,33 @@ export default definePrototype({
     }
     def.rule({ when: (read) => read.get(collapseBlocked), style: tw('cursor-not-allowed') });
     def.rule({ when: (read) => read.get(disabled), style: tw('opacity-50 pointer-events-none') });
-    return (r) =>
-      r.el('div', {}, [
-        r.slot(),
-        r.get(style) === 'sera'
-          ? [
-              r.el(
-                'span',
-                {
-                  style: tw(
-                    'pointer-events-none ms-auto translate-y-0.5 flex shrink-0 items-center text-muted-foreground',
-                    'size-3.5'
-                  ),
-                },
-                [chevron(r, r.get(expanded))]
-              ),
-            ]
-          : [
-              r.el(
-                'span',
-                {
-                  style: tw(
-                    'pointer-events-none ms-auto translate-y-0.5 flex shrink-0 items-center text-muted-foreground',
-                    'size-4'
-                  ),
-                },
-                [chevron(r, r.get(expanded))]
-              ),
-            ],
-      ]);
+    return (r) => [
+      r.slot(),
+      r.get(style) === 'sera'
+        ? [
+            r.el(
+              'span',
+              {
+                style: tw(
+                  'pointer-events-none ms-auto translate-y-0.5 flex shrink-0 items-center text-muted-foreground',
+                  'size-3.5'
+                ),
+              },
+              [chevron(r, r.get(expanded))]
+            ),
+          ]
+        : [
+            r.el(
+              'span',
+              {
+                style: tw(
+                  'pointer-events-none ms-auto translate-y-0.5 flex shrink-0 items-center text-muted-foreground',
+                  'size-4'
+                ),
+              },
+              [chevron(r, r.get(expanded))]
+            ),
+          ],
+    ];
   },
 });

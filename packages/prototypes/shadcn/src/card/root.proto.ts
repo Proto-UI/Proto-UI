@@ -6,6 +6,20 @@ import { CARD_DENSITY_04 } from './authoring';
 const CARD_SIZE_OPTIONS = ['default', 'sm'] as const;
 
 export const ShadcnCardRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-card-root',
   setup(def) {
     const scope = setupShadcnStyleScope04(def);
@@ -81,7 +95,7 @@ export const ShadcnCardRoot = definePrototype({
       when: (read) => read.get(style) === 'luma' && read.get(props.size) === 'sm',
       style: tw('gap-4 py-4'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

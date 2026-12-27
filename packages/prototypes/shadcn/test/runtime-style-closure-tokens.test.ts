@@ -5,6 +5,20 @@ import { collectFamilyRuntimeStyleClosure } from '../../../../scripts/styles/run
 describe('Runtime style closure owned decoration token collection', () => {
   it('collects setup-time owned decoration style tokens emitted via def.feedback.style.to(target).use(...)', async () => {
     const decorated = definePrototype({
+      rootSurface: {
+        'resolution': { 'kind': 'host' },
+        'layout': {
+          'kind': 'explicit',
+          'targets': {
+            'react': 'block',
+            'vue3': 'block',
+            'vue2': 'block',
+            'web-components': 'block',
+            'gpui': 'box',
+            'flutter': 'box',
+          },
+        },
+      },
       name: 'x-wave10-decorated-closure-probe',
       setup(def) {
         const deco = def.feedback.style.declareDecoration();

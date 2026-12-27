@@ -9,6 +9,20 @@ import { SHADCN_STYLE_IDS } from '../style-scope';
 import { setupOverlayStyle } from '../dialog/style';
 import { DRAWER_BOTTOM_HANDLE } from './recipes';
 export default definePrototype<DrawerHandleProps, DrawerHandleExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-drawer-handle',
   setup(def) {
     const behavior = asDrawerHandle();

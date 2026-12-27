@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFieldsetLegend } from '@proto.ui/prototypes-base/fieldset';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-fieldset-legend',
   setup(def) {
     const inherited = asFieldsetLegend();
@@ -73,6 +87,6 @@ export default definePrototype({
       style: tw('text-sm'),
     });
     def.rule({ when: (read) => read.get(inherited.disabled), style: tw('opacity-50') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

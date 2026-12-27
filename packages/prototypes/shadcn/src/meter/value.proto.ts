@@ -3,6 +3,20 @@ import { asMeterValue } from '@proto.ui/prototypes-base/meter/value/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const meterValue = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-meter-value',
   setup(def) {
     const { valueText } = asMeterValue();
@@ -25,7 +39,7 @@ const meterValue = definePrototype({
         read.get(style) !== 'lyra' && read.get(style) !== 'mira' && read.get(style) !== 'sera',
       style: tw('text-sm'),
     });
-    return (r) => r.el('div', {}, [r.get(valueText)]);
+    return (r) => r.get(valueText);
   },
 });
 

@@ -44,6 +44,20 @@ const SOFT_FOCUS_STYLES = ['vega', 'nova', 'maia', 'luma', 'rhea', 'new-york-v4'
 // across all Shadcn style profiles without creating a second collection or
 // scroll owner.
 export const virtualListRoot = definePrototype<ShadcnVirtualListRootProps, VirtualListRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-virtual-list-root',
   modules: asVirtualListRoot.modules,
   setup(def) {
@@ -89,6 +103,20 @@ export const virtualListViewport = definePrototype<
   ShadcnVirtualListViewportProps,
   VirtualListViewportExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-virtual-list-viewport',
   modules: asVirtualListViewport.modules,
   setup(def) {
@@ -135,6 +163,20 @@ export const virtualListContent = definePrototype<
   ShadcnVirtualListContentProps,
   VirtualListContentExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-virtual-list-content',
   modules: asVirtualListContent.modules,
   setup(def) {

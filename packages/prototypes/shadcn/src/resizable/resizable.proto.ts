@@ -29,6 +29,20 @@ export type ShadcnResizableHandleProps = ResizableHandleProps &
   };
 
 export const resizableRoot = definePrototype<ShadcnResizableRootProps, ResizableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-resizable-root',
   modules: asResizableRoot.modules,
   setup(def) {
@@ -43,6 +57,20 @@ export const resizableRoot = definePrototype<ShadcnResizableRootProps, Resizable
 export { resizableRoot as shadcnResizableRoot };
 
 export const resizablePanel = definePrototype<ShadcnResizablePanelProps, ResizablePanelExposes>({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'block',
+        'vue3': 'block',
+        'vue2': 'block',
+        'web-components': 'block',
+        'gpui': 'box',
+        'flutter': 'box',
+      },
+    },
+  },
   name: 'shadcn-resizable-panel',
   modules: asResizablePanel.modules,
   setup(def) {
@@ -57,6 +85,20 @@ export const resizablePanel = definePrototype<ShadcnResizablePanelProps, Resizab
 export { resizablePanel as shadcnResizablePanel };
 
 export const resizableHandle = definePrototype<ShadcnResizableHandleProps, ResizableHandleExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-resizable-handle',
   modules: asResizableHandle.modules,
   setup(def) {

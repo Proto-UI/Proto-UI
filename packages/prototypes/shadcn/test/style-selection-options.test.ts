@@ -13,6 +13,7 @@ import { normalizeShadcnStyle } from '../src/style-scope/context';
 const expected = ['vega', 'nova', 'maia', 'lyra', 'mira', 'luma', 'sera', 'rhea', 'new-york-v4'];
 const originalIds = SHADCN_STYLE_IDS;
 const consumer = definePrototype<ShadcnStyleProps, { selected: OwnedStateHandle<ShadcnStyleId> }>({
+  rootSurface: { 'resolution': { 'kind': 'host' }, 'layout': { 'kind': 'neutral' } },
   name: 'shadcn-style-options-canary',
   setup(def) {
     const selected = setupShadcnStyleSelection(def, 'nova');

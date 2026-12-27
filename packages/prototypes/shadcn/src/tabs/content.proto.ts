@@ -4,6 +4,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { TAB_CONTENT_RECIPES } from './visual-authoring';
 
 const tabsContent = definePrototype({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'block',
+        'vue3': 'block',
+        'vue2': 'block',
+        'web-components': 'block',
+        'gpui': 'box',
+        'flutter': 'box',
+      },
+    },
+  },
   name: 'shadcn-tabs-content',
   setup(def) {
     const { hidden } = asTabsContent();
@@ -25,7 +39,7 @@ const tabsContent = definePrototype({
       when: (read) => read.get(hidden),
       style: tw('hidden'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

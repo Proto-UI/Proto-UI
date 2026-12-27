@@ -5,6 +5,20 @@ import { setupShadcnStyleScope } from '../style-scope';
 import { NAVIGATION_CONTENT_PAINT } from './visual';
 
 export default definePrototype<NavigationMenuRootProps, NavigationMenuRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-navigation-menu-root',
   modules: asNavigationMenuRoot.modules,
   setup(def) {

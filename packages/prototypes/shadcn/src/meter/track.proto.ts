@@ -6,6 +6,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 // component inventory. Paint adapts .cn-progress* from shadcn-ui/ui@3d98900e;
 // the distinct Base Meter still owns range, optimum and quality status.
 const meterTrack = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-meter-track',
   setup(def) {
     asMeterTrack();
@@ -50,7 +64,7 @@ const meterTrack = definePrototype({
       when: (read) => read.get(style) === 'new-york-v4',
       style: tw('h-2 rounded-full bg-primary/20'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

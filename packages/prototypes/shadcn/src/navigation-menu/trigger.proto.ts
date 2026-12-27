@@ -4,6 +4,20 @@ import type { NavigationMenuTriggerProps, NavigationMenuTriggerExposes } from '.
 import { setupNavigationActionPaint } from './visual';
 
 export default definePrototype<NavigationMenuTriggerProps, NavigationMenuTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-navigation-menu-trigger',
   modules: asNavigationMenuTrigger.modules,
   setup(def) {

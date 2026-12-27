@@ -25,6 +25,20 @@ const VARIANT_OPTIONS = ['default', 'plain'] as const;
 // P-SHADCN-COLLAPSIBLE-CONTENT-BASE-INHERITANCE: Base is the only semantic owner.
 // The pinned reference primitives are unstyled; these safe host defaults are a Proto UI delta.
 const collapsibleContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-collapsible-content',
   setup(def) {
     asCollapsibleContent();
@@ -68,7 +82,7 @@ const collapsibleContent = definePrototype({
       when: (read) => read.get(props.variant) === 'plain',
       style: tw('border-0 border-transparent bg-transparent p-0 rounded-none shadow-none ring-0'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

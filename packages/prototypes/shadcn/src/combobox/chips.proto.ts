@@ -4,6 +4,20 @@ import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-combobox-chips',
   setup(def) {
     asComboboxChips();
@@ -31,6 +45,6 @@ export default definePrototype({
         style: tw(radius),
       });
     }
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

@@ -4,6 +4,20 @@ import type { ContextMenuItemProps, ContextMenuItemExposes } from './types';
 import { setupMenuItemPaint } from '../dropdown/visual';
 
 export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-context-menu-item',
   modules: asContextMenuItem.modules,
   setup(def) {

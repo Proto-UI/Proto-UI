@@ -3,6 +3,20 @@ import { asMeterLabel } from '@proto.ui/prototypes-base/meter/label/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const meterLabel = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-meter-label',
   setup(def) {
     asMeterLabel();
@@ -24,7 +38,7 @@ const meterLabel = definePrototype({
         read.get(style) !== 'lyra' && read.get(style) !== 'mira' && read.get(style) !== 'sera',
       style: tw('text-sm font-medium'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

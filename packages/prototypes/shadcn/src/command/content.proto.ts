@@ -3,6 +3,20 @@ import { asCommandContent, type CommandContentExposes } from '@proto.ui/prototyp
 import type { CommandContentProps } from './types';
 import { setupCommandPartPaint } from './visual';
 export default definePrototype<CommandContentProps, CommandContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-command-content',
   modules: asCommandContent.modules,
   setup(def) {

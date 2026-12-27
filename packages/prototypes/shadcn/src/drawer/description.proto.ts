@@ -4,11 +4,25 @@ import { setupShadcnProfilePaint04 } from '../style-scope/authoring';
 import { DRAWER_DESCRIPTION } from './visual-authoring';
 
 const drawerDescription = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-drawer-description',
   setup(def) {
     asDrawerDescription();
     setupShadcnProfilePaint04(def, DRAWER_DESCRIPTION, 'new-york-v4');
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

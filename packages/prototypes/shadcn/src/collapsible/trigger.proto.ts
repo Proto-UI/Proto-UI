@@ -19,6 +19,20 @@ const SIZE_OPTIONS = ['default', 'sm', 'icon'] as const;
 // P-SHADCN-COLLAPSIBLE-TRIGGER-BASE-INHERITANCE: Base is the only semantic owner.
 // The pinned reference primitives are unstyled; these safe host defaults are a Proto UI delta.
 const collapsibleTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-collapsible-trigger',
   setup(def) {
     const { expanded, hovered, pressed, focusVisible, disabled } = asCollapsibleTrigger();
@@ -110,7 +124,7 @@ const collapsibleTrigger = definePrototype({
       when: (read) => read.get(disabled),
       style: tw('opacity-50 pointer-events-none cursor-default'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

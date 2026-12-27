@@ -4,6 +4,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SELECT_GROUP_RECIPES } from './visual-authoring';
 
 const selectGroup = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-select-group',
   setup(def) {
     asSelectGroup();
@@ -16,7 +30,7 @@ const selectGroup = definePrototype({
         style: tw(tokens),
       });
     }
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

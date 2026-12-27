@@ -11,6 +11,20 @@ import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 const SHADCN_LEGACY_ACTION_PROFILES = ['new-york-v4', 'new-york'] as const;
 
 export const ShadcnSurfaceRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-surface-root',
   setup(def) {
     const inherited = asSurfaceRoot();
@@ -304,7 +318,7 @@ export const ShadcnSurfaceRoot = definePrototype({
         style: tw('bg-accent/50'),
       });
     }
-    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    return (renderer) => renderer.slot();
   },
 });
 export default ShadcnSurfaceRoot;

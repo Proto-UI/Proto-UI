@@ -4,6 +4,20 @@ import { asSliderTrack } from '@proto.ui/prototypes-base/slider';
 import { SHADCN_STYLE_IDS } from '../style-scope';
 import { setupScalarSliderStyle, SCALAR_RAIL, type ShadcnSliderPartProps } from './scalar-visual';
 export default definePrototype<ShadcnSliderPartProps, SliderPartExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-slider-track',
   modules: asSliderTrack.modules,
   setup(def) {

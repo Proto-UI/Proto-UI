@@ -3,6 +3,20 @@ import { asComboboxInput } from '@proto.ui/prototypes-base/combobox';
 import type { ComboboxInputProps, ComboboxInputExposes } from './types';
 import { setupSearchInputPaint } from './visual';
 export default definePrototype<ComboboxInputProps, ComboboxInputExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-combobox-input',
   modules: asComboboxInput.modules,
   setup(def) {

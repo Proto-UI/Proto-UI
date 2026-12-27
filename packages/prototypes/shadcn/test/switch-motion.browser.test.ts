@@ -48,7 +48,8 @@ beforeAll(async () => {
   script = built.outputFiles[0].text;
   browser = await launchBrowser();
 }, 30000);
-afterAll(async () => browser?.close());
+// Allow installed Chromium process teardown; behavior assertions keep their own budgets.
+afterAll(async () => browser?.close(), 30000);
 
 describe.each(
   (['default', 'sm'] as const).flatMap((size) => [16, 32].map((font) => ({ size, font })))
@@ -662,7 +663,11 @@ describe.each(['default', 'sm'] as const)('New York %s Switch', (size) => {
           expect(uncheckedPressed.transform).toBe(initial.transform);
           await page.mouse.move(2, 2);
           await page.mouse.up();
-          await page.evaluate(() => (window as any).subject.click());
+          await page.evaluate(() => {
+            const root = (window as any).subject as HTMLElement;
+            const owner = root.shadowRoot?.querySelector<HTMLElement>('[part~="surface"]') ?? root;
+            owner.click();
+          });
           await page.waitForTimeout(45);
           const middle = await sample('forward-midpoint');
           const travel = initial.thumb.width - 2;
@@ -676,13 +681,18 @@ describe.each(['default', 'sm'] as const)('New York %s Switch', (size) => {
           expect(middle.paletteBindings).toBe(0);
           const reverse = await page.evaluate(() => {
             const before = (window as any).sampleSwitch();
-            (window as any).subject.click();
+            const root = (window as any).subject as HTMLElement;
+            (root.shadowRoot?.querySelector<HTMLElement>('[part~="surface"]') ?? root).click();
             return { before, after: (window as any).sampleSwitch() };
           });
           samples.push({ stage: 'reverse', ...reverse });
           expect(Math.abs(reverse.before.thumb.x - reverse.after.thumb.x)).toBeLessThan(2);
           await page.waitForTimeout(20);
-          await page.evaluate(() => (window as any).subject.click());
+          await page.evaluate(() => {
+            const root = (window as any).subject as HTMLElement;
+            const owner = root.shadowRoot?.querySelector<HTMLElement>('[part~="surface"]') ?? root;
+            owner.click();
+          });
           await page.waitForTimeout(200);
           const end = await sample('settled');
           expect(end.thumb.x - initial.thumb.x).toBeCloseTo(travel, 1);

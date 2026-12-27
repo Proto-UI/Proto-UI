@@ -4,6 +4,20 @@ import { asNumberFieldRoot } from '@proto.ui/prototypes-base/number-field';
 import { setupShadcnStyleScope } from '../style-scope';
 import type { ShadcnNumberFieldRootProps } from './types';
 export default definePrototype<ShadcnNumberFieldRootProps, NumberFieldRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-number-field-root',
   modules: asNumberFieldRoot.modules,
   setup(def) {

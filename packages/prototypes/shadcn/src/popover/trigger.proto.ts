@@ -13,6 +13,20 @@ import {
 import { setupPopoverCommandPaint } from './command-paint';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-popover-trigger',
   setup(def) {
     const command = asPopoverTrigger();
@@ -74,6 +88,6 @@ export default definePrototype({
         style: tw(SHADCN_ACTION_FOCUS[profile]),
       });
     }
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { styleContains } from '../../test-utils/style';
+import { styleContains } from './root-surface-test-utils';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import textareaRoot, { shadcnTextareaRoot } from '../src/textarea';
 import type { ShadcnTextareaRootProps } from '../src/textarea';
@@ -46,7 +46,7 @@ async function flush(): Promise<void> {
 
 /** Base owns the physical editor, so the projected surface lands on it. */
 function control(host: HTMLElement): HTMLElement {
-  const element = host.querySelector<HTMLElement>('[part="control"]');
+  const element = host.querySelector<HTMLElement>('[part~="surface"]');
   if (!element) throw new Error('Base Textarea must materialize one host-owned control.');
   return element;
 }
@@ -86,7 +86,7 @@ describe('prototypes/shadcn: textarea', () => {
 
     // Base owns exactly one physical editor; the projection adds none of its own.
     expect(el.querySelectorAll('textarea, input, [contenteditable]')).toHaveLength(1);
-    expect(el.querySelectorAll('[part="control"]')).toHaveLength(1);
+    expect(el.querySelectorAll('[part~="surface"]')).toHaveLength(1);
     expect(control(el).tagName).toBe('TEXTAREA');
 
     const exposes = (el as HTMLElement & { getExposes(): Record<string, unknown> }).getExposes();

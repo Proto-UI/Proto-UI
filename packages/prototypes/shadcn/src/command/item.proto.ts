@@ -3,6 +3,20 @@ import { asCommandItem, type CommandItemExposes } from '@proto.ui/prototypes-bas
 import type { CommandItemProps } from './types';
 import { setupCommandPartPaint } from './visual';
 export default definePrototype<CommandItemProps, CommandItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-command-item',
   modules: asCommandItem.modules,
   setup(def) {

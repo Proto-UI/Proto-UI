@@ -12,6 +12,20 @@ export type AutocompleteTextareaProps = BaseAutocompleteTextareaProps &
 export type { AutocompleteTextareaExposes };
 
 export default definePrototype<AutocompleteTextareaProps, AutocompleteTextareaExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-autocomplete-textarea',
   modules: asAutocompleteTextarea.modules,
   setup(def) {

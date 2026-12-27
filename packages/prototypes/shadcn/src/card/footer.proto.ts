@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { setupCardPartVisual04, cardHorizontalPadding04 } from './authoring';
 
 export const ShadcnCardFooter = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-card-footer',
   setup(def) {
     const visual = setupCardPartVisual04(def);
@@ -54,7 +68,7 @@ export const ShadcnCardFooter = definePrototype({
         read.get(props.divider) === true && read.get(style) === 'luma' && read.get(size) === 'sm',
       style: tw('pt-4'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

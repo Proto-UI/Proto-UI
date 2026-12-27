@@ -4,6 +4,20 @@ import type { ShadcnStyleId } from '../style-scope/ids';
 import { RADIO_GROUP_VISUAL } from './visual';
 
 const radioGroupIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-radio-group-indicator',
   setup(def) {
     const { checked } = asRadioGroupIndicator();
@@ -49,21 +63,20 @@ const radioGroupIndicator = definePrototype({
 
     // The explicit public Indicator centers the upstream dot directly. Its
     // host-neutral SVG is passive and never becomes an activation/focus target.
-    return (r) =>
-      r.el('div', {}, [
-        r.slot(),
-        r.svg.root(
-          {
-            viewBox: '0 0 24 24',
-            'aria-hidden': 'true',
-            width: '100%',
-            height: '100%',
-            fill: 'currentColor',
-            stroke: 'none',
-          },
-          [r.svg.circle({ cx: 12, cy: 12, r: 12 })]
-        ),
-      ]);
+    return (r) => [
+      r.slot(),
+      r.svg.root(
+        {
+          viewBox: '0 0 24 24',
+          'aria-hidden': 'true',
+          width: '100%',
+          height: '100%',
+          fill: 'currentColor',
+          stroke: 'none',
+        },
+        [r.svg.circle({ cx: 12, cy: 12, r: 12 })]
+      ),
+    ];
   },
 });
 

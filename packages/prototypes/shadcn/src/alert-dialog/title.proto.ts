@@ -3,6 +3,20 @@ import { asAlertDialogTitle } from '@proto.ui/prototypes-base/alert-dialog/title
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const alertDialogTitle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-alert-dialog-title',
   setup(def) {
     asAlertDialogTitle();
@@ -31,7 +45,7 @@ const alertDialogTitle = definePrototype({
       when: (read) => read.get(style) === 'new-york-v4',
       style: tw('text-lg font-semibold'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

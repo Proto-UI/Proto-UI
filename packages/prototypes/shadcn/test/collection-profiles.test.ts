@@ -1,3 +1,4 @@
+import { surface, styleContains } from './root-surface-test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
@@ -33,7 +34,6 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '../src/tree';
 import { toggleGroupRoot, toggleGroupItem } from '../src/toggle-group';
 import { toolbarRoot, toolbarButton, toolbarSeparator } from '../src/toolbar';
 import { styleScope } from '../src/style-scope';
-import { styleContains } from '../../test-utils/style';
 
 for (const proto of [
   calendarRoot,
@@ -320,8 +320,8 @@ describe('source-bound collection consumers', () => {
       expect(styleContains(calendar.root, source.padding)).toBe(true);
       expect(styleContains(calendar.next, source.cell)).toBe(true);
       expect(styleContains(calendar.weekday, source.cell)).toBe(false); // no invented cell-height on weekday labels
-      expect(calendar.weekday.getAttribute('role')).toBe('columnheader');
-      expect(calendar.caption.getAttribute('aria-label')).toBe('Calendar navigation');
+      expect(surface(calendar.weekday).getAttribute('role')).toBe('columnheader');
+      expect(surface(calendar.caption).getAttribute('aria-label')).toBe('Calendar navigation');
       expect(calendar.day.textContent).toBe('10');
       expect(calendar.heading.textContent).toBe('October 2026');
       expect(styleContains(table.name, source.head)).toBe(true);
@@ -334,7 +334,7 @@ describe('source-bound collection consumers', () => {
       const date = calendar.root.getExposes().value;
       const selected = group.bold.getExposes().active;
       calendar.day.click();
-      table.name.click();
+      surface(table.name).click();
       group.italic.click();
       await flush();
       expect(date.get()).toBe('2026-10-10');
@@ -398,7 +398,7 @@ describe('source-bound collection consumers', () => {
     await flush();
     expect(f.root.getExposes().month.get()).toBe('2026-10');
     expect(changes).toHaveLength(1);
-    expect(f.day.getAttribute('aria-disabled')).toBe('true');
+    expect(surface(f.day).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('preserves distinct DatePicker date/open refusals, inherited day render and one Calendar owner', async () => {
@@ -495,9 +495,9 @@ describe('source-bound collection consumers', () => {
     await flush();
     expect(sorts).toEqual([]);
     expect(selections).toEqual([]);
-    f.name.click();
+    surface(f.name).click();
     f.next.click();
-    f.row.click();
+    surface(f.row).click();
     await flush();
     expect(sorts).toEqual([{ sortKey: 'name', sortDirection: 'ascending' }]);
     expect(pages).toEqual([{ page: 1 }]);
@@ -508,8 +508,8 @@ describe('source-bound collection consumers', () => {
         .getRows()
         .map((record) => record.id)
     ).toEqual(['z']);
-    expect(f.name.getAttribute('aria-sort')).toBe('none');
-    expect(f.row.getAttribute('aria-selected')).toBe('false');
+    expect(surface(f.name).getAttribute('aria-sort')).toBe('none');
+    expect(surface(f.row).getAttribute('aria-selected')).toBe('false');
     setElementProps(f.root, {
       rows: records,
       pageSize: 1,
@@ -531,8 +531,8 @@ describe('source-bound collection consumers', () => {
     });
     expect(f.root.getExposes().count).toBe(count);
     expect(f.head.getExposes()).toEqual({});
-    expect(f.head.getAttribute('aria-selected')).toBeNull();
-    expect(f.head.tabIndex).toBe(-1);
+    expect(surface(f.head).getAttribute('aria-selected')).toBeNull();
+    expect(surface(f.head).tabIndex).toBe(-1);
     setElementProps(f.root, {
       rows: records,
       pageSize: 1,
@@ -544,7 +544,7 @@ describe('source-bound collection consumers', () => {
     expect(f.cell.textContent).toBe('Zeta');
     f.count.click();
     f.previous.click();
-    f.row.click();
+    surface(f.row).click();
     await flush();
     expect(sorts).toHaveLength(1);
     expect(pages).toHaveLength(1);
@@ -591,8 +591,8 @@ describe('source-bound collection consumers', () => {
     expect(root.getExposes().getExpandedKeys()).toEqual(['src']);
     expect(selections).toEqual([{ value: 'src' }]);
     expect(value.get()).toBe('src/file');
-    expect(file.getAttribute('aria-selected')).toBe('true');
-    expect(file.getAttribute('aria-level')).toBe('2');
+    expect(surface(file).getAttribute('aria-selected')).toBe('true');
+    expect(surface(file).getAttribute('aria-level')).toBe('2');
     expect(styleContains(file, 'uppercase')).toBe(true);
     expect(styleContains(file, 'rounded-none')).toBe(true);
     setElementProps(root, { ...props, styleProfile: 'nova' });
@@ -614,7 +614,7 @@ describe('source-bound collection consumers', () => {
       styleProfile: 'mira',
     });
     await flush();
-    expect(file.getAttribute('aria-hidden')).toBe('true');
+    expect(surface(file).getAttribute('aria-hidden')).toBe('true');
     expect(root.getExposes().requestExpanded('src', true)).toBe(false);
     toggle.click();
     await flush();
@@ -789,14 +789,14 @@ describe('source-bound collection consumers', () => {
     await flush();
     expect(document.activeElement).toBe(f.last);
     expect(f.disabled.tabIndex).toBe(-1);
-    expect(f.separator.getAttribute('aria-orientation')).toBe('vertical');
+    expect(surface(f.separator).getAttribute('aria-orientation')).toBe('vertical');
     expect(f.separator.getExposes()).toEqual({});
     setElementProps(f.root, { styleProfile: 'sera', orientation: 'vertical' });
     await flush();
     expect(f.first.getExposes().disabled).toBe(disabled);
     expect(styleContains(f.first, 'h-10')).toBe(true);
     expect(styleContains(f.first, 'h-7')).toBe(false);
-    expect(f.separator.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(surface(f.separator).getAttribute('aria-orientation')).toBe('horizontal');
     expect(styleContains(f.separator, 'h-px')).toBe(true);
     expect(styleContains(f.separator, 'w-px')).toBe(false);
     f.root.getExposes().focusFirst();
@@ -811,7 +811,7 @@ describe('source-bound collection consumers', () => {
     await flush();
     expect(styleContains(f.first, 'uppercase')).toBe(false);
     expect(disabled.get()).toBe(true);
-    expect(f.separator.getAttribute('aria-orientation')).toBe('vertical');
+    expect(surface(f.separator).getAttribute('aria-orientation')).toBe('vertical');
     expect(styleContains(f.separator, 'h-px')).toBe(false);
     f.last.click();
     await flush();

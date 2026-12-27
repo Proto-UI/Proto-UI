@@ -3,6 +3,20 @@ import { asComboboxChipRemove } from '@proto.ui/prototypes-base/combobox/chip-re
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-combobox-chip-remove',
   setup(def) {
     const { disabled, focused, focusVisible } = asComboboxChipRemove();
@@ -25,6 +39,6 @@ export default definePrototype({
       when: (read) => read.get(disabled),
       style: tw('pointer-events-none opacity-50'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

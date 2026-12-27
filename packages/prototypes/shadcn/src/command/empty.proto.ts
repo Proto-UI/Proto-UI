@@ -5,6 +5,20 @@ import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 import { COMMAND_PROFILES, COMMAND_MENU_PARTS } from './profiles';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-command-empty',
   setup(def) {
     asCommandEmpty();
@@ -33,6 +47,6 @@ export default definePrototype({
       when: (read) => read.get(props.presentation) === 'default',
       style: tw('py-6 text-muted-foreground'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

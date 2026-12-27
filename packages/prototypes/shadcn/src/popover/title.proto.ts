@@ -3,6 +3,20 @@ import { asPopoverTitle } from '@proto.ui/prototypes-base/popover/title/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const popoverTitle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-popover-title',
   setup(def) {
     asPopoverTitle();
@@ -27,7 +41,7 @@ const popoverTitle = definePrototype({
       when: (read) => read.get(style) === 'sera',
       style: tw('text-xs font-semibold uppercase'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

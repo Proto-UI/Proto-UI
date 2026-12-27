@@ -29,6 +29,20 @@ import {
 // transport canaries, not complete Nova/Rhea Tabs projections.
 let contextNotifications = 0;
 const canary = definePrototype<TabsTriggerProps & ShadcnStyleProps, TabsTriggerExposes>({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'block',
+        'vue3': 'block',
+        'vue2': 'block',
+        'web-components': 'block',
+        'gpui': 'box',
+        'flutter': 'box',
+      },
+    },
+  },
   name: 'shadcn-style-tabs-canary',
   setup(def) {
     asTabsTrigger();

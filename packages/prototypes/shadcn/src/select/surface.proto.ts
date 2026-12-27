@@ -5,6 +5,20 @@ import { asSelectSurface } from '@proto.ui/prototypes-base/select';
 import { setupSelectPaint } from './visual';
 
 export default definePrototype<ShadcnSelectSurfaceProps>({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'flex',
+        'vue3': 'flex',
+        'vue2': 'flex',
+        'web-components': 'flex',
+        'gpui': 'box',
+        'flutter': 'box',
+      },
+    },
+  },
   name: 'shadcn-select-surface',
   setup(def) {
     const inherited = asSelectSurface();

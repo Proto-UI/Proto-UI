@@ -3,6 +3,20 @@ import { asDropdownShortcut } from '@proto.ui/prototypes-base/dropdown/shortcut/
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const dropdownShortcut = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-dropdown-shortcut',
   setup(def) {
     const { active } = asDropdownShortcut();
@@ -25,7 +39,7 @@ const dropdownShortcut = definePrototype({
       // destructive text contrast instead of forcing accent foreground.
       style: tw('text-inherit'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

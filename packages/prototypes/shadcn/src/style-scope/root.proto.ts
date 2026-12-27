@@ -4,6 +4,7 @@ import { SHADCN_STYLE_SCOPE } from './context';
 
 /** Shared style carrier: provides the 0.4 scope and keeps the legacy style field view. */
 const styleScope = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'shadcn-style-scope',
   setup(def) {
     const resolved = setupShadcnStyleScope04(def);

@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { styleContains } from '../../test-utils/style';
+import { styleContains } from './root-surface-test-utils';
 import { renderProtoStyleTokenCss } from '../../../cli/src/services/proto-style-css';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { inputRoot } from '@proto.ui/prototypes-base/input';
@@ -37,7 +37,7 @@ async function flush(): Promise<void> {
 }
 
 function control(host: HTMLElement): HTMLInputElement {
-  const element = host.querySelector<HTMLInputElement>('[part="control"]');
+  const element = host.querySelector<HTMLInputElement>('[part~="surface"]');
   if (!element) throw new Error('Base Input must materialize one host-owned control.');
   return element;
 }
@@ -68,7 +68,7 @@ describe('prototypes/shadcn: input', () => {
 
     expect(el.contains(authored)).toBe(false);
     expect(el.querySelectorAll('input, textarea, [contenteditable]')).toHaveLength(1);
-    expect(el.querySelectorAll('[part="control"]')).toHaveLength(1);
+    expect(el.querySelectorAll('[part~="surface"]')).toHaveLength(1);
     const target = control(el);
     expect(target.type).toBe('text');
     expect(target.value).toBe('hello');
@@ -283,7 +283,7 @@ describe('prototypes/shadcn: input', () => {
         expect(control(el)).toBe(target);
         expect(target.disabled).toBe(disabled);
         expect(target.hasAttribute('data-disabled')).toBe(disabled);
-        expect(el.querySelectorAll('[part="control"]')).toHaveLength(1);
+        expect(el.querySelectorAll('[part~="surface"]')).toHaveLength(1);
       }
     } finally {
       el.remove();

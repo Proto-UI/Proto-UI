@@ -12,6 +12,19 @@ export const dataTableHeaderRow = definePrototype<
   ShadcnDataTableHeaderRowProps,
   DataTableHeaderRowExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'tr' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-row',
+        vue3: 'table-row',
+        vue2: 'table-row',
+        'web-components': 'table-row',
+      },
+    },
+    contentModel: 'table-row',
+  },
   name: 'shadcn-data-table-header-row',
   modules: asDataTableHeaderRow.modules,
   setup(def) {

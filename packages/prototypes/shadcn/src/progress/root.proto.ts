@@ -5,6 +5,20 @@ import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 const PROGRESS_DIRECTIONS = ['', 'ltr', 'rtl'] as const;
 
 const progressRoot = definePrototype({
+  rootSurface: {
+    'resolution': { 'kind': 'host' },
+    'layout': {
+      'kind': 'explicit',
+      'targets': {
+        'react': 'flex',
+        'vue3': 'flex',
+        'vue2': 'flex',
+        'web-components': 'flex',
+        'gpui': 'row',
+        'flutter': 'row',
+      },
+    },
+  },
   name: 'shadcn-progress-root',
   setup(def) {
     asProgressRoot();
@@ -29,7 +43,7 @@ const progressRoot = definePrototype({
       when: (read) => read.get(props.dir) === 'ltr',
       style: tw('direction-ltr'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

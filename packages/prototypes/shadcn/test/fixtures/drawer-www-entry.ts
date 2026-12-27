@@ -1,3 +1,7 @@
+import {
+  drawerTriggerButton,
+  drawerCloseButton,
+} from '../../../../../apps/www/src/content/docs/drawer-command-buttons.shared';
 /** Diagnostic fixture: the public demo tree and renderer, without panel size overrides. */
 import * as drawer from '@proto.ui/prototypes-shadcn/drawer';
 import { shadcnButton } from '@proto.ui/prototypes-shadcn/button';
@@ -15,10 +19,11 @@ export async function createPublicDrawerEntryFixture(
   // The ordinary public demo explicitly owns this dependency. False is only the
   // fresh-page missing-dependency countercontrol; the real renderer still rejects it.
   if (includeStyleScope) registerPrototype('shadcn-style-scope', styleScope);
-  // The public demo composes a real shadcn-button for its trigger and close
-  // action, so the renderer needs that prototype registered alongside the
-  // drawer family; omitting it leaves the demo unbuildable before entry.
+  // Demo commands compose Button and Drawer on one carrier; ordinary Buttons
+  // remain registered for the goal controls and Submit action.
   registerPrototype('shadcn-button', shadcnButton as any);
+  registerPrototype(drawerTriggerButton.name, drawerTriggerButton);
+  registerPrototype(drawerCloseButton.name, drawerCloseButton);
   registerPrototype(minusIcon.name, minusIcon as any);
   registerPrototype(plusIcon.name, plusIcon as any);
   for (const value of Object.values(drawer)) {
@@ -35,10 +40,9 @@ export async function createPublicDrawerEntryFixture(
   }
   return {
     open() {
-      // C-AS-TRIGGER-0001-D/J: the directly nested Button is the group's
-      // interaction surface; the outer Drawer Trigger is only its anchor.
+      // The explicit command Button owns activation; the ref anchor is neutral.
       const actions = host.querySelectorAll<HTMLElement>(
-        'wc-shadcn-drawer-trigger [data-demo-ref="trigger-action"]'
+        '[data-demo-ref="trigger"] [data-demo-ref="trigger-action"]'
       );
       if (actions.length !== 1)
         throw new Error('Public Drawer requires one physical trigger action');

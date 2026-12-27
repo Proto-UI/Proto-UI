@@ -9,6 +9,20 @@ import { setupCheckboxRootVisual } from '../checkbox/root-visual';
 export type ShadcnFieldCheckboxProps = FieldCheckboxProps & ShadcnCheckboxRootProps;
 export type ShadcnFieldCheckboxExposes = FieldCheckboxExposes & ShadcnCheckboxRootExposes;
 export default definePrototype<ShadcnFieldCheckboxProps, ShadcnFieldCheckboxExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-field-checkbox',
   setup(def) {
     const control = asFieldCheckbox();

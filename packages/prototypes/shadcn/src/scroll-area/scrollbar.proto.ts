@@ -5,6 +5,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 const SCROLLBAR_SURFACE_TOKENS = 'absolute flex touch-none p-px select-none transition-colors';
 
 const scrollAreaScrollbar = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-scroll-area-scrollbar',
   setup(def) {
     const { orientation } = asScrollAreaScrollbar();
@@ -30,7 +44,7 @@ const scrollAreaScrollbar = definePrototype({
     });
     // Track-end insets remain host-owned. Leave their intersection transparent
     // so the consumer's Root surface continues through it without a corner tile.
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

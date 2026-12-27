@@ -3,6 +3,20 @@ import { asFieldsetRoot } from '@proto.ui/prototypes-base/fieldset';
 import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 import type { ShadcnStyleId } from '../style-scope/ids';
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-fieldset-root',
   setup(def) {
     const inherited = asFieldsetRoot();
@@ -28,6 +42,6 @@ export default definePrototype({
       style: tw('gap-6'),
     });
     def.rule({ when: (read) => read.get(inherited.disabled), style: tw('cursor-not-allowed') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

@@ -4,6 +4,7 @@ import type { ShadcnTooltipRootExposes, ShadcnTooltipRootProps } from './types';
 import { setupShadcnStyleScope } from '../style-scope';
 
 const tooltipRoot = definePrototype<ShadcnTooltipRootProps, ShadcnTooltipRootExposes>({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'shadcn-tooltip-root',
   setup(def) {
     asTooltipRoot();

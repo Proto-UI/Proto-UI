@@ -96,6 +96,10 @@ export const shadcnPrototypeModules: Record<string, PrototypeModuleLoader> = {
     'shadcn-alert-dialog-action': 'alertDialogAction',
     'shadcn-alert-dialog-mask': 'alertDialogMask',
   }),
+  ...modulePartLoaders(() => import('../../../content/docs/drawer-command-buttons.shared'), {
+    'demo-shadcn-drawer-trigger-button': 'drawerTriggerButton',
+    'demo-shadcn-drawer-close-button': 'drawerCloseButton',
+  }),
   ...modulePartLoaders(() => import('@proto.ui/prototypes-shadcn/drawer'), {
     'shadcn-drawer-root': 'drawerRoot',
     'shadcn-drawer-trigger': 'drawerTrigger',

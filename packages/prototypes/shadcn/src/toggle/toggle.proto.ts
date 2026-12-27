@@ -14,6 +14,20 @@ const TOGGLE_VARIANTS = ['default', 'outline'] as const;
 const TOGGLE_SIZES = ['default', 'sm', 'lg'] as const;
 
 const toggle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-toggle',
   setup(def) {
     // No second selection, activation, focus or disabled owner.
@@ -104,7 +118,7 @@ const toggle = definePrototype({
       style: tw('pointer-events-none opacity-50'),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -16,6 +16,20 @@ export type CommandDialogMaskProps = Required<
  * Explicit durations come from the same consumer profile as Content.
  */
 export default definePrototype<CommandDialogMaskProps, DialogMaskExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-command-dialog-mask',
   setup(def) {
     // P-SHADCN-COMMAND-DIALOG-MASK: no query/open owner or page-level backdrop.

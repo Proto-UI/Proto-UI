@@ -3,6 +3,20 @@ import { asSliderLabel } from '@proto.ui/prototypes-base/slider/label/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-slider-label',
   setup(def) {
     asSliderLabel();
@@ -30,6 +44,6 @@ export default definePrototype({
       when: (read) => read.get(style) === 'sera',
       style: tw('font-semibold uppercase tracking-wide'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

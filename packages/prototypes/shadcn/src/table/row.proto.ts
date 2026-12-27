@@ -6,6 +6,19 @@ import type { ShadcnTableRowExposes, ShadcnTableRowProps } from './types';
 const asTableRow = defineAsHook({ ...baseTableRow, name: 'as-shadcn-table-row' });
 
 export const tableRow = definePrototype<ShadcnTableRowProps, ShadcnTableRowExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'tr' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-row',
+        vue3: 'table-row',
+        vue2: 'table-row',
+        'web-components': 'table-row',
+      },
+    },
+    contentModel: 'table-row',
+  },
   name: 'shadcn-table-row',
   modules: asTableRow.modules,
   setup(def) {

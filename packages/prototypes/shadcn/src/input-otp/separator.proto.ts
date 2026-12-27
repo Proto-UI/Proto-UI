@@ -3,6 +3,20 @@ import { asInputOtpSeparator } from '@proto.ui/prototypes-base/input-otp/separat
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 const inputOtpSeparator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-input-otp-separator',
   setup(def) {
     asInputOtpSeparator();
@@ -14,7 +28,7 @@ const inputOtpSeparator = definePrototype({
         'inline-flex shrink-0 items-center justify-center px-2 text-muted-foreground select-none'
       ),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

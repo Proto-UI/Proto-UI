@@ -6,6 +6,20 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 // new-york-v4/ui/progress.tsx. Existing h-3 compatibility paint is retained
 // through Luma selection; this does not retroactively assign it provenance.
 const progressTrack = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-progress-track',
   setup(def) {
     asProgressTrack();
@@ -50,7 +64,7 @@ const progressTrack = definePrototype({
       when: (read) => read.get(style) === 'new-york-v4',
       style: tw('h-2 rounded-full bg-primary/20'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

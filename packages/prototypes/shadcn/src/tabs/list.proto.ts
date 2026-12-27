@@ -5,6 +5,20 @@ import type { ShadcnStyleId } from '../style-scope/ids';
 import { TABS_LIST_VARIANT } from './visual-authoring';
 
 const tabsList = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-tabs-list',
   setup(def) {
     const props = def.props.define({
@@ -132,7 +146,7 @@ const tabsList = definePrototype({
         'flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none'
       ),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

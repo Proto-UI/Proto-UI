@@ -6,6 +6,18 @@ import type { ShadcnTableCaptionExposes, ShadcnTableCaptionProps } from './types
 const asTableCaption = defineAsHook({ ...baseTableCaption, name: 'as-shadcn-table-caption' });
 
 export const tableCaption = definePrototype<ShadcnTableCaptionProps, ShadcnTableCaptionExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'caption' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-caption',
+        vue3: 'table-caption',
+        vue2: 'table-caption',
+        'web-components': 'table-caption',
+      },
+    },
+  },
   name: 'shadcn-table-caption',
   modules: asTableCaption.modules,
   setup(def) {

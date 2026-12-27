@@ -3,6 +3,20 @@ import { asFieldLabel, type FieldLabelExposes } from '@proto.ui/prototypes-base/
 import type { ShadcnFieldLabelProps } from './types';
 import { setupFieldTextVisual } from './visual';
 export default definePrototype<ShadcnFieldLabelProps, FieldLabelExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-field-label',
   modules: asFieldLabel.modules,
   setup(def) {

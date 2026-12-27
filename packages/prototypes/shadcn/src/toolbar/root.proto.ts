@@ -30,6 +30,20 @@ const ROOT_RADIUS_VERTICAL = {
 } as const satisfies Record<ShadcnStyleId, string>;
 
 const toolbarRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-toolbar-root',
   setup(def) {
     const props = def.props.define({
@@ -84,7 +98,7 @@ const toolbarRoot = definePrototype({
       when: (read) => read.get(props.variant) === 'default' && read.get(disabled),
       style: tw('bg-muted/50'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

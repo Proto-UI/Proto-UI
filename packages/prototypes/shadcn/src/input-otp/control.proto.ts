@@ -5,6 +5,20 @@ import { setupInputVisual } from '../input/visual';
 import type { ShadcnInputOtpInputProps } from './types';
 
 export default definePrototype<ShadcnInputOtpInputProps, InputOtpControlExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shadcn-input-otp-control',
   modules: asInputOtpControl.modules,
   setup(def) {
