@@ -2,7 +2,7 @@
 // Source: packages/prototypes/base/src/tabs/trigger.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
@@ -79,7 +79,7 @@ type Data3 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-type Data2 = () => Base_tabsParts["root"];
+type Data2 = Lease<Base_tabsParts["root"]>;
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data3): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
