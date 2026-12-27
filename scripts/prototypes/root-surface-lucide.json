@@ -23,5 +23,32 @@
       "template": "preserve-children",
       "reason": "The icon renderer returns a complete SVG template node with dynamic shape, size and paint; preserve that child tree unchanged while explicitly declaring the host carrier's inline icon layout. The asLucideIcon definition remains a zero-node hook."
     }
+  ],
+  "manualFactories": [
+    {
+      "file": "packages/prototypes/lucide/src/icon/fixed.ts",
+      "factory": "createLucideFixedIcon",
+      "declaration": "prototype",
+      "nameExpression": "options.prototypeName",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Fixed-glyph standalone exports use the same explicitly embodied inline icon carrier as the name-based protocol; preserve the complete SVG child, dynamic visual props and glyph identity, and leave the companion asHook and rendering helpers zero-node.",
+      "validation": "packages/prototypes/lucide/test/icon.test.ts; packages/prototypes/lucide/test/reactivity-and-fallback.test.ts"
+    }
   ]
 }

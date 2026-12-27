@@ -168,9 +168,12 @@ describe('prototypes/lucide: icon', () => {
       expect(prototype).toMatchObject({
         name: `lucide-${entry.name}-icon`,
         setup: expect.any(Function),
+        rootSurface: publicIcons.lucideIcon.rootSurface,
       });
       expect(exports[entry.renderExport]).toBeTypeOf('function');
       expect(exports[entry.asHookExport]).toBeTypeOf('function');
+      const hook = exports[entry.asHookExport] as typeof asLucideIcon;
+      expect(hook.definition).not.toHaveProperty('rootSurface');
       fixed.add(prototype);
     }
     expect(fixed.size).toBe(LUCIDE_ICON_MANIFEST.length);

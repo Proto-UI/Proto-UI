@@ -47,11 +47,19 @@ describe('prototypes/lucide: reactivity and registry guard', () => {
     document.body.append(el);
     await flush();
 
-    expect(el.querySelector('svg')?.getAttribute('width')).toBe('18');
+    const initialSvg = el.querySelector('svg');
+    expect(initialSvg?.getAttribute('width')).toBe('18');
+    expect(initialSvg?.parentElement).toBe(el);
+    expect(el.getAttribute('data-pui-root-layout')).toBe('inline-block');
+    expect(el.querySelectorAll('svg')).toHaveLength(1);
+    expect(el.querySelector('[part~="surface"]')).toBeNull();
     setElementProps(el, { size: 32, stroke: '#00f', fill: '#ff0' });
     await flush();
 
     const svg = el.querySelector('svg');
+    expect(svg?.parentElement).toBe(el);
+    expect(svg?.querySelector('path')?.getAttribute('d')).toBe('m6 9 6 6 6-6');
+    expect(el.querySelectorAll('svg')).toHaveLength(1);
     expect(svg?.getAttribute('width')).toBe('32');
     expect(svg?.getAttribute('stroke')).toBe('#00f');
     expect(svg?.getAttribute('fill')).toBe('#ff0');

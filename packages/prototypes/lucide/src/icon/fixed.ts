@@ -46,6 +46,20 @@ export function createLucideFixedIcon(options: {
   });
 
   const prototype: Prototype = definePrototype({
+    rootSurface: {
+      'resolution': { 'kind': 'host' },
+      'layout': {
+        'kind': 'explicit',
+        'targets': {
+          'react': 'inline-block',
+          'vue3': 'inline-block',
+          'vue2': 'inline-block',
+          'web-components': 'inline-block',
+          'gpui': 'row',
+          'flutter': 'row',
+        },
+      },
+    },
     name: options.prototypeName,
     setup(def) {
       const props = setupFixedIcon(def);
