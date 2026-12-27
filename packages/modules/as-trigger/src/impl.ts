@@ -59,13 +59,16 @@ export class AsTriggerModuleImpl extends ModuleBase {
     const getParent = this.getParentGetter();
     const getPrototype = this.getPrototypeGetter();
 
-    let cur = getParent(self);
+    // An explicit Root Surface never delegates its physical capability ownership.
+    let cur = (getPrototype(self) as { rootSurface?: unknown } | undefined)?.rootSurface
+      ? null
+      : getParent(self);
     let groupAnchor: unknown = self;
     const groupMembers: unknown[] = [self];
 
     while (cur) {
       const curProto = getPrototype(cur);
-      if (!curProto) break;
+      if (!curProto || (curProto as { rootSurface?: unknown }).rootSurface) break;
 
       const trace = (curProto as any).__asHooks as Array<{ name?: string }>;
       const hasTriggerMark =

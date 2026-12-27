@@ -233,6 +233,8 @@ function resolveWebComponentTriggerSurface(
 
 type WebComponentOwnerModulesArgs<Props extends PropsBaseType> = {
   el: HTMLElement;
+  /** Explicit Root Surface; el remains the logical boundary and public event sink. */
+  rootSurface?: HTMLElement;
   splitSurface?: boolean;
   instanceToken: LogicalInstanceToken;
   rawPropsSource: RawPropsSource<Props>;
@@ -320,7 +322,7 @@ function addExposeStateModules(
       ],
     ])
     .use('expose-state-web', () => [
-      [HOST_ELEMENT_CAP, el],
+      [HOST_ELEMENT_CAP, args.rootSurface ?? el],
       [EXPOSE_STATE_WEB_MAP_CAP, createExposeStateWebNameMap],
       ...(mirrorTargets ? [[EXPOSE_STATE_WEB_MIRROR_TARGETS_CAP, mirrorTargets] as const] : []),
       ...(exposeStateWebMode ? [[EXPOSE_STATE_WEB_MODE_CAP, exposeStateWebMode] as const] : []),
@@ -385,6 +387,7 @@ export function createWebComponentOwnerModules<Props extends PropsBaseType>(
 ) {
   const { el, instanceToken, rawPropsSource } = args;
   const getControlLabelSurface = () => {
+    if (args.rootSurface) return args.rootSurface;
     if (args.textControlTarget) return args.textControlTarget;
     if (args.imageViewTarget) return args.imageViewTarget;
     if (args.filePickerTarget) return args.filePickerTarget;
@@ -457,6 +460,8 @@ export type FocusIntentState = {
 
 export function createWebComponentModules<Props extends PropsBaseType>(args: {
   el: HTMLElement;
+  /** Explicit Root Surface; el remains the logical boundary and public event sink. */
+  rootSurface?: HTMLElement;
   splitSurface?: boolean;
   surfaceProjection: HostSurfaceProjection<HTMLElement>;
   /** Presentation surface may differ from the accessibility/event target in Shadow. */
@@ -507,6 +512,7 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   const { el, instanceToken, router, rawPropsSource, effectsPort, scrollProjection } = args;
 
   const getPhysicalTriggerSurface = () =>
+    args.rootSurface ??
     args.nativeLinkTarget ??
     resolveWebComponentTriggerSurface(el, getLogicalTriggerSurfaceRoot(instanceToken));
   const getConnectedTriggerSurface = () => {
@@ -560,10 +566,10 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
       offTrigger();
     };
   };
-  // Keep canonical instance-facing state markers on the custom-element
-  // boundary while mirroring only the generated selector context needed by
-  // translated feedback.style tokens on a split presentation surface.
+  // Legacy projections mirror selector context from the boundary. An explicit
+  // Root Surface alone owns those style variables and never duplicates them.
   const presentationSurface =
+    args.rootSurface ??
     args.textControlTarget ??
     args.imageViewTarget ??
     args.filePickerTarget ??
@@ -735,7 +741,8 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
           // programmatic-only tabindex=-1; a previous entry observer must not
           // overwrite it after the target becomes enabled.
           if (options?.programmatic) focusEntryObserver.stop();
-          const surface = physicalControl() ?? getLogicalTriggerSurfaceRoot(instanceToken);
+          const surface =
+            args.rootSurface ?? physicalControl() ?? getLogicalTriggerSurfaceRoot(instanceToken);
           projectFocusable(target, enabled && (!surface || surface === target), options);
         },
       ],
@@ -786,16 +793,18 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
       ],
     ]);
   addExposeStateModules(wiring, args, () =>
-    presentationSurface === el ? [] : [presentationSurface]
+    args.rootSurface || presentationSurface === el ? [] : [presentationSurface]
   );
 
+  // C-HOST-SURFACE-PROJECTION-0001's governed split profile retains whole-root
+  // hit testing and portal placement on the boundary; other profiles do not.
   return addLogicalModules(wiring, args, createDomOrderObserver)
     .use('hit-participation', [
-      [HOST_ELEMENT_CAP, el],
+      [HOST_ELEMENT_CAP, args.splitSurface ? el : (args.rootSurface ?? el)],
       [HIT_PARTICIPATION_HOST_BRIDGE_CAP, createWebHitParticipationHostBridge()],
     ])
     .use('boundary', [
-      [HOST_ELEMENT_CAP, el],
+      [HOST_ELEMENT_CAP, args.rootSurface ?? el],
       [BOUNDARY_HOST_BRIDGE_CAP, createWebBoundaryHostBridge()],
     ])
     .use('positioning', [
@@ -832,11 +841,15 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
       ],
     ])
     .use('overlay', () => [
-      [HOST_ELEMENT_CAP, el],
+      [HOST_ELEMENT_CAP, args.splitSurface ? el : (args.rootSurface ?? el)],
       [
         OVERLAY_GLOBAL_MOUNT_CAP,
         {
           mount(target: HTMLElement) {
+            if (args.rootSurface && args.rootSurface !== el && !args.splitSurface)
+              throw new TypeError(
+                '[RootSurface] An inner WC portal requires the governed Shadow split profile to preserve caller projection.'
+              );
             if (
               !releasePortalDirection &&
               target.parentNode &&

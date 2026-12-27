@@ -157,7 +157,12 @@ import type {
   WatchedHandle,
   WindowSample,
 } from './authoring-types.ts';
-import { normalizeRootSurfaceContract, type RootSurfaceContract } from './root-surface.ts';
+import {
+  normalizeRootSurfaceContract,
+  isNeutralRootSurfaceLayoutToken,
+  type RootSurfaceContract,
+  type RootSurfaceTarget,
+} from './root-surface.ts';
 import { registerAuthoringPrototype } from './internal/authoring-host.ts';
 import { bindings } from './authoring-bindings.ts';
 import { createHandle, isCoreHandle } from './handle.ts';
@@ -720,13 +725,16 @@ export function definePrototype(decl: Declaration): Prototype {
   const rootSurface =
     decl.rootSurface === undefined ? undefined : normalizeRootSurfaceContract(decl.rootSurface);
   const discoveredModules = discoverAuthoringModules(decl.setup);
+  const resolvedDecl = { ...decl, ...(rootSurface === undefined ? {} : { rootSurface }) };
   const proto: Prototype = {
     name: decl.name,
     ...(rootSurface === undefined ? {} : { rootSurface }),
     ...(discoveredModules.length > 0 ? { modules: discoveredModules } : {}),
-    setup: (def) => installOwner(def, decl, (child) => child),
+    setup: (def) => installOwner(def, resolvedDecl, (child) => child),
   };
-  registerAuthoringPrototype(proto, (def, bind, host) => installOwner(def, decl, bind, host));
+  registerAuthoringPrototype(proto, (def, bind, host) =>
+    installOwner(def, resolvedDecl, bind, host)
+  );
   return proto;
 }
 
@@ -831,7 +839,8 @@ function createAuthoringOwner(
   ownerName: string,
   bind: Bridge,
   host?: AuthoringHost,
-  bridged = false
+  bridged = false,
+  rootSurface?: RootSurfaceContract
 ) {
   const activeContext = tryGetActiveAsHookContext();
   const facades = activeContext?.facades ?? {};
@@ -1109,13 +1118,25 @@ function createAuthoringOwner(
     if (exposedNames.has(name)) throw new Error(`[Authoring] duplicate exposed name: ${name}`);
     exposedNames.add(name);
   }
+  function requireRootLayout(kind: string): void {
+    if (
+      rootSurface?.layout.kind === 'neutral' ||
+      (rootSurface?.layout.kind === 'explicit' &&
+        Object.entries(rootSurface.layout.targets).some(([target, token]) =>
+          isNeutralRootSurfaceLayoutToken(target as RootSurfaceTarget, token)
+        ))
+    )
+      throw new TypeError(`[RootSurface] ${kind} requires explicit non-neutral root layout.`);
+  }
   function claimSingletonCap(kind: string): void {
+    requireRootLayout(kind);
     ensureSetup(`view.${kind}`);
     if (declaredCaps.has(kind)) throw new Error(`[Authoring] duplicate capability: ${kind}`);
     declaredCaps.add(kind);
   }
   function claimNativeControl(kind: 'text-control' | 'image-view' | 'file-picker'): void {
     ensureSetup(`native.${kind}`);
+    requireRootLayout(kind);
     if (nativeControlKind)
       throw new Error('[Authoring] a component may declare at most one native control');
     nativeControlKind = kind;
@@ -1692,6 +1713,7 @@ function createAuthoringOwner(
 
   function installFocusable(): Focusable {
     ensureSetup('asFocusable');
+    requireRootLayout('focus');
     focusableDeclared = true;
     const focusable = (facades.focus as FocusRuntimeFacade | undefined)?.getFocusable();
     installedFocusable = focusable;
@@ -1788,6 +1810,7 @@ function createAuthoringOwner(
 
   function installAccessible(): Accessible {
     ensureSetup('asAccessible');
+    requireRootLayout('accessible');
     const a11y = facades.a11y as AccessibleHandle | undefined;
     const validateRole = (raw: unknown, allowEmpty: boolean): AuthoringAccessibleRoleValue => {
       if (
@@ -2014,12 +2037,14 @@ function createAuthoringOwner(
 
   function installTrigger(): void {
     ensureSetup('asTrigger');
+    requireRootLayout('trigger');
     activeContext?.rt?.register?.('asTrigger', { privileged: true, mode: 'once' });
     (facades['as-trigger'] as TriggerRuntimeFacade | undefined)?.apply();
   }
 
   function installControlLabel(): ControlLabel {
     ensureSetup('asControlLabel');
+    requireRootLayout('control-label');
     const facade = facades['control-label'] as ControlLabelFacade | undefined;
     return Object.freeze({
       label(options: {
@@ -2563,6 +2588,7 @@ function createAuthoringOwner(
     },
     rule(spec) {
       ensureSetup('rule');
+      requireRootLayout('style/material rule');
       if (!spec || typeof spec.when !== 'function')
         throw new TypeError('[Authoring] rule requires a when predicate');
       const hasStyle = 'style' in spec && spec.style !== undefined;
@@ -2878,6 +2904,7 @@ function createAuthoringOwner(
     event: {
       on(type: string, action: ActionHandle<any, any>, response?: InputResponse<any>) {
         ensureSetup('event.on');
+        requireRootLayout('root event');
         def.event.on(type as SemanticEventType, listen(type, action, response, owner.sourceName));
       },
       onGlobal(type: string, action: ActionHandle<any, any>, response?: InputResponse<any>) {
@@ -3048,6 +3075,10 @@ function createAuthoringOwner(
         const result = render({
           get: readView(undefined, () => rendering && alive, reads).get,
           nativeControl() {
+            if (rootSurface)
+              throw new TypeError(
+                '[RootSurface] Declare the native control tag in rootSurface and return null TemplateChildren.'
+              );
             if (arguments.length > 0) {
               return renderer.nativeControl(...(Array.from(arguments) as []));
             }
@@ -3094,6 +3125,21 @@ function createAuthoringOwner(
             return renderer.el(type);
           },
         });
+        if (rootSurface) {
+          if (nativeControlKind) {
+            const tag =
+              nativeControlKind === 'image-view'
+                ? 'img'
+                : nativeControlKind === 'text-control' && textControlMultiline
+                  ? 'textarea'
+                  : 'input';
+            if (rootSurface.resolution.kind !== 'declared' || rootSurface.resolution.tag !== tag)
+              throw new TypeError(`[RootSurface] ${nativeControlKind} requires declared(${tag}).`);
+            if (result !== null)
+              throw new TypeError('[RootSurface] Native controls require null TemplateChildren.');
+          }
+          return result;
+        }
         if (result === null) return null;
         if (
           (nativeControlKind === 'image-view' || nativeControlKind === 'text-control') &&
@@ -3141,7 +3187,7 @@ function installOwner(
   bind: Bridge,
   host?: AuthoringHost
 ) {
-  const created = createAuthoringOwner(def, decl.name, bind, host);
+  const created = createAuthoringOwner(def, decl.name, bind, host, false, decl.rootSurface);
   const parent = installation;
   installation = created.owner;
   let render: ReturnType<Declaration['setup']>;

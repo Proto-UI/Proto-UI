@@ -19,6 +19,7 @@ type OwnedStyleValue = Readonly<{
 }>;
 
 type SurfaceBinding = {
+  layoutDisplay?: string;
   projection: HostSurfaceProjection<HTMLElement>;
   unsubscribe: () => void;
   target: HTMLElement | null;
@@ -71,7 +72,8 @@ export function setElementProps(el: HTMLElement, nextRaw: Record<string, any>) {
 
 export function bindElementSurfaceProjection(
   el: HTMLElement,
-  projection: HostSurfaceProjection<HTMLElement>
+  projection: HostSurfaceProjection<HTMLElement>,
+  layoutDisplay?: string
 ) {
   const previous = surfaceBindingMap.get(el);
   if (previous) {
@@ -81,6 +83,7 @@ export function bindElementSurfaceProjection(
 
   const binding: SurfaceBinding = {
     projection,
+    layoutDisplay,
     unsubscribe: () => {},
     target: null,
     ownedClasses: new Set(),
@@ -144,6 +147,10 @@ function syncSurfaceProps(el: HTMLElement) {
   // class 变更可能同步替换展示面，新目标已由订阅回调接管。
   if (binding.target === target && (props?.style || binding.ownedStyles.size))
     syncOwnedSurfaceStyles(binding, target, props?.style);
+  // The explicit declaration owns layout. Avoid host attribute writes while a
+  // custom-element constructor is still running; connection applies it there.
+  if (binding.target === target && binding.layoutDisplay && (target !== el || el.isConnected))
+    target.style.display = binding.layoutDisplay;
 }
 
 function reconcileClasses(el: HTMLElement, next: Set<string>, owned: Set<string> = new Set()) {

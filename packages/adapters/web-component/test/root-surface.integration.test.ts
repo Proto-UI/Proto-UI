@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'vitest';
+import {
+  definePrototype,
+  asAccessible,
+  asFocusable,
+  asTrigger,
+  tw,
+} from '@proto.ui/core/authoring';
+import { renderProtoShadowSplitStyleArtifact } from '../../../cli/src/services/proto-style-css';
+import { AdaptToWebComponent, setElementProps } from '../src';
+
+const split = {
+  mode: 'open',
+  presentation: 'split',
+  styleArtifact: renderProtoShadowSplitStyleArtifact(['p-2']),
+} as const;
+const flush = async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+};
+let seq = 0;
+describe('explicit WC Root Surface profiles', () => {
+  it.each([false, true, split])(
+    'inner carrier owns capabilities and caller slots (profile %#)',
+    async (shadow) => {
+      const proto = definePrototype({
+        name: 'inner-root',
+        rootSurface: {
+          resolution: { kind: 'declared', tag: 'section' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
+        setup(def) {
+          const count = def.state.define<number>('count', { initialize: () => 0 });
+          def.expose.state('count', count);
+          const a11y = asAccessible();
+          a11y.role('region');
+          a11y.name('Surface');
+          const focus = asFocusable();
+          def.expose.method('focusSelf', focus.focusSelf);
+          asTrigger();
+          def.rule({ when: () => true, style: tw('p-2') });
+          def.event.on(
+            'press.commit',
+            def.action('press', (run) => {
+              run.set(count, run.get(count) + 1);
+            })
+          );
+          return (r) => r.el('div', {}, [r.el('span', {}, ['template']), r.slot()]);
+        },
+      });
+      const Element = AdaptToWebComponent(proto, { registerAs: `explicit-root-${++seq}`, shadow });
+      const host = new Element();
+      const caller = document.createElement('b');
+      caller.textContent = 'caller';
+      host.append(caller);
+      document.body.append(host);
+      try {
+        await flush();
+        const container = host.shadowRoot ?? host;
+        const carrier = container.querySelector('[part="surface"]') as HTMLElement;
+        expect(carrier?.localName).toBe('section');
+        expect(carrier.style.display).toBe('block');
+        expect(container.querySelectorAll('[part~="surface"]').length).toBe(1);
+        expect(carrier.getAttribute('role')).toBe('region');
+        expect(host.getAttribute('role')).toBeNull();
+        expect(carrier.tabIndex).toBe(0);
+        expect(host.hasAttribute('tabindex')).toBe(false);
+        expect(carrier.firstElementChild?.localName).toBe('div');
+        expect(carrier.querySelector('span')?.textContent).toBe('template');
+        expect(carrier.getAttribute('data-pui-style')).toContain('p-2');
+        expect(host.getAttribute('data-pui-style') ?? '').not.toContain('p-2');
+        expect(carrier.style.getPropertyValue('--pui-count')).toBe('0');
+        expect(host.style.getPropertyValue('--pui-count')).toBe('');
+        if (shadow) expect(carrier.querySelector('slot')?.assignedNodes()).toEqual([caller]);
+        else expect(carrier.contains(caller)).toBe(true);
+        (host.getExposes() as any).focusSelf();
+        await flush();
+        expect(host.shadowRoot?.activeElement ?? document.activeElement).toBe(carrier);
+        host.click();
+        await flush();
+        expect((host.getExposes() as any).count.get()).toBe(0);
+        carrier.click();
+        await flush();
+        expect((host.getExposes() as any).count.get()).toBe(1);
+        expect(container.querySelector('[part="surface"]')).toBe(carrier);
+      } finally {
+        host.remove();
+        await flush();
+      }
+      expect(caller.parentNode).toBe(host);
+      document.body.append(host);
+      await flush();
+      expect((host.shadowRoot ?? host).querySelectorAll('[part~="surface"]').length).toBe(1);
+      host.remove();
+      await flush();
+    }
+  );
+  it.each([false, true])(
+    'host resolution never creates an inner surface (shadow=%s)',
+    async (shadow) => {
+      const proto = definePrototype({
+        name: 'host-root',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        setup: () => (r) => r.el('div', {}, ['child']),
+      });
+      const Element = AdaptToWebComponent(proto, { registerAs: `explicit-root-${++seq}`, shadow });
+      const host = new Element();
+      document.body.append(host);
+      try {
+        await flush();
+        expect(host.style.display).toBe('contents');
+        expect((host.shadowRoot ?? host).querySelector('[part]')).toBeNull();
+        expect((host.shadowRoot ?? host).firstElementChild?.localName).toBe('div');
+      } finally {
+        host.remove();
+        await flush();
+      }
+    }
+  );
+  it('rejects a host contract with an inner-split-only profile', () => {
+    const proto = definePrototype({
+      name: 'invalid-profile',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      setup: () => () => null,
+    });
+    expect(() =>
+      AdaptToWebComponent(proto, { registerAs: `explicit-root-${++seq}`, shadow: split })
+    ).toThrow(/RootSurface.*host surface/);
+  });
+});
+
+it('only the governed split profile retains shell hit testing and portal placement', async () => {
+  const { createWebComponentModules } = await import('../src/runtime/modules');
+  const { createLogicalInstance } = await import('../src/platform/instance-tree');
+  const { createHostSurfaceProjection } = await import('@proto.ui/adapter-base');
+  const { HOST_ELEMENT_CAP } = await import('@proto.ui/core');
+  const { OVERLAY_GLOBAL_MOUNT_CAP } = await import('@proto.ui/module-overlay');
+  const proto = definePrototype({ name: 'scope-mapping', setup: () => () => null });
+  for (const splitSurface of [false, true]) {
+    const el = document.createElement('x-boundary');
+    const rootSurface = document.createElement('section');
+    el.append(rootSurface);
+    const wiring = createWebComponentModules({
+      el,
+      rootSurface,
+      splitSurface,
+      surfaceProjection: createHostSurfaceProjection(el, rootSurface),
+      instanceToken: createLogicalInstance(proto),
+      router: { rootTarget: new EventTarget(), globalTarget: new EventTarget() },
+      rawPropsSource: { get: () => ({}), subscribe: () => () => {} },
+      effectsPort: { queueStyle: () => {}, requestFlush: () => {} },
+      textControlTarget: null,
+      imageViewTarget: null,
+      getMeta: () => undefined,
+      setExposes: () => {},
+      runInCallbackScope: (fn) => fn(),
+      isViewReady: () => true,
+      isEntryAcquisitionReady: () => true,
+      subscribeTargetReady: () => () => {},
+      retryTargetReady: () => {},
+    });
+    const caps = (name: string) => new Map(wiring[name]!({} as never));
+    expect(caps('hit-participation').get(HOST_ELEMENT_CAP)).toBe(splitSurface ? el : rootSurface);
+    const overlay = caps('overlay');
+    expect(overlay.get(HOST_ELEMENT_CAP)).toBe(splitSurface ? el : rootSurface);
+    if (!splitSurface)
+      expect(() =>
+        (overlay.get(OVERLAY_GLOBAL_MOUNT_CAP) as { mount(target: HTMLElement): void }).mount(
+          rootSurface
+        )
+      ).toThrow(/RootSurface.*governed Shadow split profile/);
+  }
+});
+
+it.each([true, split])(
+  'declared controls remain the single Shadow surface (profile %#)',
+  async (shadow) => {
+    const proto = definePrototype({
+      name: 'explicit-shadow-editor',
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: {} },
+      },
+      setup(def) {
+        const a11y = asAccessible();
+        a11y.name('Editor');
+        const focus = asFocusable();
+        def.expose.method('focusSelf', focus.focusSelf);
+        def.native.textControl({ lineMode: 'single', defaultValue: 'initial' });
+        return () => null;
+      },
+    });
+    const Element = AdaptToWebComponent(proto, { registerAs: `explicit-root-${++seq}`, shadow });
+    const host = new Element();
+    document.body.append(host);
+    try {
+      await flush();
+      const root = host.shadowRoot!.querySelector('[part="surface"]') as HTMLInputElement;
+      expect(root.localName).toBe('input');
+      expect(root.value).toBe('initial');
+      expect(host.shadowRoot!.querySelectorAll('input')).toHaveLength(1);
+      expect(root.getAttribute('aria-label')).toBe('Editor');
+      expect(host.getAttribute('aria-label')).toBeNull();
+      expect(host.hasAttribute('tabindex')).toBe(false);
+      (host.getExposes() as any).focusSelf();
+      await flush();
+      expect(host.shadowRoot!.activeElement).toBe(root);
+      host.update();
+      await flush();
+      expect(host.shadowRoot!.querySelector('[part="surface"]')).toBe(root);
+      setElementProps(host, { surfaceStyle: { display: 'none', color: 'red' } });
+      await flush();
+      expect(root.style.display).toBe('inline-block');
+      expect(root.style.color).toBe('red');
+      expect(host.style.color).toBe('');
+    } finally {
+      host.remove();
+      await flush();
+    }
+  }
+);

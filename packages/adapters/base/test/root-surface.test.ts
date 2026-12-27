@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { resolveRuntimeRootSurface, validateRootSurfaceTemplate } from '../src/host/root-surface';
+import type { RootSurfaceContract } from '@proto.ui/core';
+const targets = ['react', 'vue3', 'vue2', 'web-components'] as const;
+describe('runtime Root Surface resolution', () => {
+  it('preserves the explicit taxonomy and isolates the legacy path', () => {
+    for (const target of targets) {
+      expect(resolveRuntimeRootSurface({}, target)).toBeUndefined();
+      for (const kind of ['host', 'materialized'] as const) {
+        const resolved = resolveRuntimeRootSurface(
+          { rootSurface: { resolution: { kind }, layout: { kind: 'neutral' } } },
+          target
+        )!;
+        expect(resolved.contract.resolution.kind).toBe(kind);
+        expect(resolved.tag).toBe('div');
+        expect(resolved.display).toBe('contents');
+        expect(resolved.customElementIsSurface).toBe(
+          target === 'web-components' && kind === 'host'
+        );
+      }
+    }
+  });
+  it('resolves native content models without examining the template', () => {
+    for (const [tag, contentModel, display] of [
+      ['tr', 'table-row', 'table-row'],
+      ['td', 'table-cell', 'table-cell'],
+      ['li', 'list-item', 'list-item'],
+      ['option', 'select-option', 'block'],
+    ] as const)
+      for (const target of targets) {
+        const rootSurface: RootSurfaceContract = {
+          resolution: { kind: 'declared', tag },
+          contentModel,
+          layout: { kind: 'explicit', targets: {} },
+        };
+        expect(resolveRuntimeRootSurface({ rootSurface }, target)).toMatchObject({
+          tag,
+          display,
+          customElementIsSurface: false,
+        });
+      }
+  });
+  it('fails closed for inconsistent tags, content models, options and missing mappings', () => {
+    const rootSurface: RootSurfaceContract = {
+      resolution: { kind: 'materialized' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    };
+    expect(() => resolveRuntimeRootSurface({ rootSurface }, 'vue3')).toThrow(
+      /RootSurface.*no faithful DOM mapping/
+    );
+    expect(() =>
+      resolveRuntimeRootSurface({ rootSurface }, 'react', { rootTag: 'button' })
+    ).toThrow(/rootTag conflicts/);
+    expect(() =>
+      resolveRuntimeRootSurface({ rootSurface }, 'react', { nativeTag: 'input' })
+    ).toThrow(/requires declared\(input\)/);
+    expect(() =>
+      resolveRuntimeRootSurface(
+        {
+          rootSurface: {
+            resolution: { kind: 'declared', tag: 'div' },
+            contentModel: 'table-row',
+            layout: { kind: 'explicit', targets: {} },
+          },
+        },
+        'react'
+      )
+    ).toThrow(/requires its declared native tag/);
+    expect(() =>
+      resolveRuntimeRootSurface(
+        {
+          rootSurface: {
+            resolution: { kind: 'declared', tag: 'input' },
+            layout: { kind: 'explicit', targets: { react: 'contents' } },
+          },
+        },
+        'react'
+      )
+    ).toThrow(/cannot use display: contents/);
+  });
+  it('does not admit native-control sentinels as explicit template children', () => {
+    const surface = resolveRuntimeRootSurface(
+      {
+        rootSurface: {
+          resolution: { kind: 'declared', tag: 'input' },
+          layout: { kind: 'explicit', targets: {} },
+        },
+      },
+      'react'
+    )!;
+    expect(() => validateRootSurfaceTemplate(surface, null, true)).not.toThrow();
+    expect(() =>
+      validateRootSurfaceTemplate(surface, { type: { kind: 'native-control' } }, true)
+    ).toThrow(/empty TemplateChildren/);
+    const ordinary = resolveRuntimeRootSurface(
+      { rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } } },
+      'react'
+    )!;
+    expect(() =>
+      validateRootSurfaceTemplate(ordinary, {
+        type: 'div',
+        children: { type: { kind: 'native-control' } },
+      })
+    ).toThrow(/cannot declare an explicit/);
+  });
+});

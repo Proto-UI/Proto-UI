@@ -53,3 +53,5 @@ export type {
   WebShaderCanvasSceneLease,
   WebShaderSceneBindings,
 } from './material/shader-scene-host';
+
+export * from './host/root-surface';

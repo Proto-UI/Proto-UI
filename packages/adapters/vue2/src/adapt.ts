@@ -1,6 +1,9 @@
 import {
   resolveAdapterAuthoringPrototype,
+  resolveRuntimeRootSurface,
+  validateRootSurfaceTemplate,
   type AdapterAuthoringOptions,
+  type RuntimeRootSurface,
   type WebShaderHostOptions,
 } from '@proto.ui/adapter-base';
 import {
@@ -173,6 +176,7 @@ type Vue2InternalState<Props extends PropsBaseType> = {
     };
     authoredChild?: (prototype: Prototype) => unknown;
     nativeControl?: boolean;
+    rootSurface?: RuntimeRootSurface;
     onLifecycleCheckpoint?: (cp: RuntimeCheckpoint) => void;
     onLifecycleEvent?: (event: RuntimeLifecycleEvent) => void;
     exposeStateWebMode?: ExposeStateWebMode;
@@ -358,7 +362,11 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
       );
     }
     const hasNativeControl = Boolean(textControlRootTag || imageViewRootTag || filePickerRootTag);
-    const rootTag = declaredRootTag ?? opt.rootTag ?? 'div';
+    const rootSurface = resolveRuntimeRootSurface(runtimeProto, 'vue2', {
+      rootTag: opt.rootTag,
+      nativeTag: declaredRootTag,
+    });
+    const rootTag = rootSurface?.tag ?? declaredRootTag ?? opt.rootTag ?? 'div';
     const ownedDecoration =
       !declaredRootTag &&
       ![
@@ -398,6 +406,7 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
           resolveDocMetaSources,
           authoredChild,
           nativeControl: hasNativeControl,
+          rootSurface,
           onLifecycleCheckpoint: opt.diagnostics?.onLifecycleCheckpoint,
           onLifecycleEvent: opt.diagnostics?.onLifecycleEvent,
           exposeStateWebMode,
@@ -756,6 +765,11 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
                 nativeControl: hasNativeControl,
               })
             : slotNodes;
+        validateRootSurfaceTemplate(
+          rootSurface,
+          (this as any).__puiRenderChildren ?? null,
+          hasNativeControl
+        );
         const rootChildren = normalizeVue2Children(rendered);
         const attrs = this.$attrs ?? {};
         const hostDirection = attrs.dir ?? (this as any).dir;
@@ -777,6 +791,7 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
               getVNodeStaticStyle(this),
               getVNodeStyle(this),
               attrs.style,
+              ...(rootSurface ? [{ display: rootSurface.display }] : []),
             ]),
             attrs: {
               ...(filePickerRootTag ? { type: 'file' } : {}),
@@ -1324,6 +1339,11 @@ function stageVue2Decoration(
       };
     }
   }
+  validateRootSurfaceTemplate(
+    state.initOptions.rootSurface,
+    children,
+    state.initOptions.nativeControl
+  );
   renderTemplateToVue2({ h: () => null }, children, {
     authoredChild: state.initOptions.authoredChild,
     decoration: stage,

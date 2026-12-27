@@ -1,5 +1,7 @@
 import {
   resolveAdapterAuthoringPrototype,
+  resolveRuntimeRootSurface,
+  validateRootSurfaceTemplate,
   type AdapterAuthoringOptions,
   type WebShaderHostOptions,
 } from '@proto.ui/adapter-base';
@@ -319,7 +321,11 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       );
     }
     const hasNativeControl = Boolean(textControlRootTag || imageViewRootTag || filePickerRootTag);
-    const rootTag = declaredRootTag ?? opt.rootTag ?? 'div';
+    const rootSurface = resolveRuntimeRootSurface(runtimeProto, 'react', {
+      rootTag: opt.rootTag,
+      nativeTag: declaredRootTag,
+    });
+    const rootTag = rootSurface?.tag ?? declaredRootTag ?? opt.rootTag ?? 'div';
     const ownedDecoration =
       !declaredRootTag &&
       ![
@@ -764,6 +770,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
             }
             // Validate before publication. Cache only the blueprint and physical
             // stage: fresh VNodes must still project this render's caller children.
+            validateRootSurfaceTemplate(rootSurface, children, hasNativeControl);
             renderTemplateToReact({ createElement: () => null }, children, {
               authoredChild,
               decoration,
@@ -1304,6 +1311,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         });
       });
 
+      validateRootSurfaceTemplate(rootSurface, renderCommit.children, hasNativeControl);
       const rendered = renderTemplateToReact(runtime, renderCommit.children, {
         authoredChild,
         slot: props.children,
@@ -1354,7 +1362,12 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
                   props.hostClassName,
                   props.className,
                 ]),
-                style: mergeHostStyle([props.surfaceStyle, props.hostStyle, props.style]),
+                style: mergeHostStyle([
+                  props.surfaceStyle,
+                  props.hostStyle,
+                  props.style,
+                  ...(rootSurface ? [{ display: rootSurface.display }] : []),
+                ]),
                 dir: props.dir,
                 'data-pui-root': '',
                 [PUI_VIEW_DETACHED_ATTR]: detached ? '' : undefined,

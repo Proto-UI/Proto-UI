@@ -10,7 +10,12 @@ import {
 } from '@proto.ui/adapter-base';
 import type { OwnedDecorationBinding } from '@proto.ui/module-feedback';
 import { equalOwnedTemplateBlueprint, type InstanceAssociations } from '@proto.ui/core';
-import { createAdapterHost, createHostWiring } from '@proto.ui/adapter-base';
+import {
+  createAdapterHost,
+  createHostWiring,
+  validateRootSurfaceTemplate,
+  type RuntimeRootSurface,
+} from '@proto.ui/adapter-base';
 import type { Prototype, TemplateChildren } from '@proto.ui/core';
 import { type RawPropsSource } from '@proto.ui/module-props';
 import type { RuntimeCheckpoint, RuntimeLifecycleEvent } from '@proto.ui/runtime';
@@ -469,6 +474,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
   shadow: boolean;
   host: HTMLElement;
   root: Element | ShadowRoot;
+  rootSurface?: RuntimeRootSurface;
   shadowViewTarget?: ShadowInnerSurface;
   schedule: (task: () => void) => void;
   rawPropsSource: RawPropsSource<Props>;
@@ -762,6 +768,11 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
   };
 
   const commitWebComponentChildren = (children: TemplateChildren) => {
+    validateRootSurfaceTemplate(
+      args.rootSurface,
+      children,
+      !!(textControlTarget || imageViewTarget || filePickerTarget)
+    );
     const turn = ++commitTurn;
     if (decorationCommit) {
       const record = decorationCommit;
@@ -787,7 +798,9 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
     }
 
     const nativeTarget = textControlTarget ?? imageViewTarget ?? filePickerTarget;
-    if (nativeTarget) {
+    if (nativeTarget && root === nativeTarget) {
+      return;
+    } else if (nativeTarget) {
       const isNativeControlLeaf = (node: unknown): boolean => {
         if (!node || typeof node !== 'object' || !('type' in node)) return false;
         const candidate = node as {
@@ -860,7 +873,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
         throw error;
       }
       decorations?.recordCommit(staged);
-    } else if (isSlotOnly(children)) {
+    } else if (isSlotOnly(children) && !args.rootSurface) {
       reconcile?.clear();
       const projector = getSlotProjector();
       if (projector) {

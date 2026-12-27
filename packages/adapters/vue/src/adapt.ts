@@ -1,5 +1,7 @@
 import {
   resolveAdapterAuthoringPrototype,
+  resolveRuntimeRootSurface,
+  validateRootSurfaceTemplate,
   type AdapterAuthoringOptions,
   type WebShaderHostOptions,
 } from '@proto.ui/adapter-base';
@@ -300,7 +302,11 @@ export function createVueAdapter(runtime: VueRuntime) {
       );
     }
     const hasNativeControl = Boolean(textControlRootTag || imageViewRootTag || filePickerRootTag);
-    const rootTag = declaredRootTag ?? opt.rootTag ?? 'div';
+    const rootSurface = resolveRuntimeRootSurface(runtimeProto, 'vue3', {
+      rootTag: opt.rootTag,
+      nativeTag: declaredRootTag,
+    });
+    const rootTag = rootSurface?.tag ?? declaredRootTag ?? opt.rootTag ?? 'div';
     const ownedDecoration =
       !declaredRootTag &&
       ![
@@ -585,6 +591,7 @@ export function createVueAdapter(runtime: VueRuntime) {
                   };
                 }
               }
+              validateRootSurfaceTemplate(rootSurface, children, hasNativeControl);
               renderTemplateToVue({ h: () => null }, children, {
                 authoredChild,
                 decoration: stage,
@@ -1211,6 +1218,7 @@ export function createVueAdapter(runtime: VueRuntime) {
         });
 
         return () => {
+          validateRootSurfaceTemplate(rootSurface, renderChildren.value, hasNativeControl);
           const present = shouldExist.value;
           const overlayPort = owner.session?.caps.getPort<OverlayPort>('overlay');
           // Overlay content is detached, not unmounted, when it is not present:
@@ -1259,7 +1267,12 @@ export function createVueAdapter(runtime: VueRuntime) {
                 if (el) installViewVisibilityRule(el.ownerDocument);
               },
               class: mergeHostClass([props.surfaceClass, props.hostClass, ctx.attrs.class]),
-              style: mergeHostStyle([props.surfaceStyle, props.hostStyle, ctx.attrs.style]),
+              style: mergeHostStyle([
+                props.surfaceStyle,
+                props.hostStyle,
+                ctx.attrs.style,
+                ...(rootSurface ? [{ display: rootSurface.display }] : []),
+              ]),
               dir: ctx.attrs.dir ?? props.dir,
               'data-pui-root': '',
               [PUI_VIEW_DETACHED_ATTR]: detached ? '' : undefined,

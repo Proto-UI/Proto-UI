@@ -22,8 +22,12 @@ export class SlotProjector {
   private mo: MutationObserver | null = null;
   private suppress = 0;
 
-  constructor(el: HTMLElement) {
+  constructor(
+    el: HTMLElement,
+    private readonly carrier?: Node
+  ) {
     this.el = el;
+    if (carrier) this.owned.add(carrier);
   }
 
   disconnect() {
@@ -73,6 +77,7 @@ export class SlotProjector {
     enableMO: boolean;
   }) {
     this.owned = args.owned;
+    if (this.carrier) this.owned.add(this.carrier);
     this.slotStart = args.slotStart ?? null;
     this.slotEnd = args.slotEnd ?? null;
     this.projected = args.projected.map(

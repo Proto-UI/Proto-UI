@@ -11,20 +11,19 @@ export type ShadowInnerSurface = {
 const innerSurfaces = new WeakMap<ShadowRoot, ShadowInnerSurface>();
 
 /**
- * Creates the stable presentation container needed by a future split profile.
- *
- * The container is owner-lived while its children are view-epoch material.
- * It remains private until the split profile can atomically provide style
- * delivery and role-aware Root projection.
+ * Creates the stable inner carrier of a split profile. Explicit Root Surface
+ * contracts supply its tag; legacy presentation profiles use a div. The carrier
+ * is owner-lived while its children are view-epoch material. Style delivery and
+ * publication remain owned by the profile transaction.
  */
-export function createShadowInnerSurface(shell: ShadowOwnerShell): ShadowInnerSurface {
+export function createShadowInnerSurface(shell: ShadowOwnerShell, tag = 'div'): ShadowInnerSurface {
   const current = innerSurfaces.get(shell.root);
   if (current) {
     shell.attachOwnerNode(current.element);
     return current;
   }
 
-  const element = shell.root.ownerDocument.createElement('div');
+  const element = shell.root.ownerDocument.createElement(tag);
   // Only singleton identity participates in continuity and native-editor checks.
   let renderedNode: Node | null = null;
   let disposed = false;

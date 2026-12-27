@@ -1,3 +1,4 @@
+import { rootSurfaceConformance } from './root-surface-conformance';
 import { describe, expect, it } from 'vitest';
 import { definePrototype as legacy, type Prototype } from '@proto.ui/core';
 import {
@@ -43,6 +44,7 @@ function command(target: Target) {
 
 export function authoringConformance(target: Target, mount: Mount) {
   describe(`${target} authoring host`, () => {
+    rootSurfaceConformance(target, mount);
     it('recovers invalid mount and change inputs and preserves Presence and action results', async () => {
       const rejected: InputRejection[] = [];
       const proto = definePrototype({

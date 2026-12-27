@@ -695,3 +695,85 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     noNativeMounted.dispose();
   });
 });
+
+describe('explicit Root Surface authoring bridge', () => {
+  it('preserves plain div/span templates and leaves legacy unwrapping isolated', () => {
+    for (const tag of ['div', 'span']) {
+      const harness = createTestHarness();
+      const view = harness.mount(
+        definePrototype({
+          name: 'explicit-template',
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+          setup: () => (r) => r.el(tag, {}, ['child']),
+        })
+      );
+      expect(view.render()).toMatchObject({ type: tag, children: 'child' });
+      view.dispose();
+      const legacy = createTestHarness().mount(
+        definePrototype({ name: 'legacy-template', setup: () => (r) => r.el(tag, {}, ['child']) })
+      );
+      expect(legacy.render()).toBe('child');
+      legacy.dispose();
+    }
+  });
+  it.each(['focus', 'accessible', 'trigger', 'style', 'event'] as const)(
+    'rejects neutral root %s responsibilities during declaration',
+    (kind) => {
+      const proto = definePrototype({
+        name: 'invalid-neutral',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        setup(def) {
+          if (kind === 'focus') asFocusable();
+          else if (kind === 'accessible') asAccessible().role('button');
+          else if (kind === 'trigger') asTrigger();
+          else if (kind === 'style') def.rule({ when: () => true, style: tw('p-2') });
+          else
+            def.event.on(
+              'press.commit',
+              def.action('press', () => {})
+            );
+          return () => null;
+        },
+      });
+      expect(() => createTestHarness().mount(proto)).toThrow(
+        /RootSurface.*non-neutral root layout/
+      );
+    }
+  );
+  it('declares a control by contract instead of its returned template', () => {
+    const surface = {
+      resolution: { kind: 'declared', tag: 'input' },
+      layout: { kind: 'explicit', targets: {} },
+    } as const;
+    const make = (sentinel: boolean) =>
+      definePrototype({
+        name: 'explicit-input',
+        rootSurface: surface,
+        setup(def) {
+          def.native.textControl({ lineMode: 'single' });
+          return (r) => (sentinel ? r.nativeControl() : null);
+        },
+      });
+    const valid = createTestHarness().mount(make(false));
+    expect(valid.render()).toBeNull();
+    valid.dispose();
+    const invalid = createTestHarness().mount(make(true));
+    expect(() => invalid.render()).toThrow(/RootSurface.*Declare the native control tag/);
+    invalid.dispose();
+  });
+});
+
+it('explicit layout tokens cannot disguise neutral capability ownership', () => {
+  const proto = definePrototype({
+    name: 'explicit-contents',
+    rootSurface: {
+      resolution: { kind: 'materialized' },
+      layout: { kind: 'explicit', targets: { react: 'contents' } },
+    },
+    setup() {
+      asFocusable();
+      return () => null;
+    },
+  });
+  expect(() => createTestHarness().mount(proto)).toThrow(/RootSurface.*non-neutral root layout/);
+});

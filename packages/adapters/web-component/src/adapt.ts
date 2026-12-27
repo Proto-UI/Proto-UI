@@ -1,5 +1,6 @@
 import {
   resolveAdapterAuthoringPrototype,
+  resolveRuntimeRootSurface,
   type AdapterAuthoringOptions,
   type WebShaderHostOptions,
 } from '@proto.ui/adapter-base';
@@ -73,6 +74,7 @@ import {
 } from './props';
 import { createOwnedVisualSurface, isOwnedVisualNode } from './visual-surface';
 import { SlotProjector } from './slot-projector';
+import { createShadowInnerSurface } from './shadow-inner-surface';
 import { createOwnedTwTokenApplier } from './feedback-style';
 import { createNativeTextLayoutApplier } from './native-text-layout';
 import { installDebugHooks, removeDebugHooks } from './debug/hooks';
@@ -216,9 +218,23 @@ function elementConfig<TProto extends Prototype<any, any>>(
   const filePicker = getModuleDeclaration(proto, FILE_PICKER_DECLARATION)?.config;
   const nativeLink = getModuleDeclaration(proto, NATIVE_LINK_DECLARATION)?.config;
 
+  const nativeTag = textControl
+    ? resolveWebTextControlLocalName(textControl)
+    : imageView
+      ? resolveWebImageLocalName()
+      : filePicker
+        ? resolveWebFilePickerLocalName(filePicker)
+        : nativeLink
+          ? resolveWebNativeLinkLocalName()
+          : undefined;
+  const rootSurface = resolveRuntimeRootSurface(runtimeProto, 'web-components', { nativeTag });
   const profile = normalizeShadowProfile(opt.shadow);
   const split = typeof profile === 'object' ? profile : null;
   const shadow = profile !== false;
+  if (rootSurface?.customElementIsSurface && split)
+    throw new TypeError(
+      '[RootSurface] A host surface cannot use an inner-split presentation profile.'
+    );
   if (split && nativeLink) throw new Error('shadow-split:native-link unsupported');
   if (split && imageView) {
     throw new Error('shadow-split:image-view');
@@ -247,6 +263,7 @@ function elementConfig<TProto extends Prototype<any, any>>(
   return {
     proto,
     runtimeProto,
+    rootSurface,
     opt,
     tagName,
     textControl,
@@ -322,6 +339,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
     private _overlayModal: ReturnType<typeof createRebindableWebOverlayModal>;
 
     private _root: Element | ShadowRoot;
+    private _explicitSurface: HTMLElement | null = null;
     private _splitResources: ShadowSplitResources | null = null;
     private _failedCallerSlot: HTMLSlotElement | null = null;
     private _callerProjectionRestoredFor: LogicalInstanceToken | null = null;
@@ -343,7 +361,17 @@ function createElementClass<TProto extends Prototype<any, any>>(
       const config = rootConfig ?? childConfig;
       if (!config) throw new TypeError('[WC Adapter] missing child configuration');
       this._config = config;
-      const { proto, shadow, textControl, imageView, filePicker, nativeLink, opt, split } = config;
+      const {
+        proto,
+        shadow,
+        textControl,
+        imageView,
+        filePicker,
+        nativeLink,
+        opt,
+        split,
+        rootSurface,
+      } = config;
       this._defaultMetaGetter = opt.getMeta
         ? undefined
         : createDefaultMetaGetter(this.ownerDocument);
@@ -379,11 +407,21 @@ function createElementClass<TProto extends Prototype<any, any>>(
         this._nativeLinkTarget = this.ownerDocument.createElement(resolveWebNativeLinkLocalName());
         this._nativeLinkTarget.setAttribute('part', 'link');
       }
+      if (rootSurface && !rootSurface.customElementIsSurface && !split) {
+        this._explicitSurface =
+          this._textControlTarget ??
+          this._imageViewTarget ??
+          this._filePickerTarget ??
+          this._nativeLinkTarget ??
+          this.ownerDocument.createElement(rootSurface.tag);
+        this._explicitSurface.setAttribute('part', 'surface');
+      }
       this._surfaceProjection = createHostSurfaceProjection<HTMLElement>(
         this,
         split
           ? null
-          : (this._textControlTarget ??
+          : (this._explicitSurface ??
+              this._textControlTarget ??
               this._imageViewTarget ??
               this._filePickerTarget ??
               this._nativeLinkTarget ??
@@ -393,23 +431,27 @@ function createElementClass<TProto extends Prototype<any, any>>(
       // paints. Native controls retain Main's live physical a11y projection;
       // other controls retain their logical trigger/boundary target.
       this._a11yProjection =
-        split && !textControl && !imageView && !filePicker && !nativeLink
+        !rootSurface && split && !textControl && !imageView && !filePicker && !nativeLink
           ? createHostSurfaceProjection<HTMLElement>(this)
           : this._surfaceProjection;
-      bindElementSurfaceProjection(this, this._surfaceProjection);
+      bindElementSurfaceProjection(this, this._surfaceProjection, rootSurface?.display);
       this._instanceToken = createLogicalInstance(proto as Prototype<any>);
       markProtoInstance(this, proto as Prototype<any>, this._instanceToken);
     }
 
     override focus(options?: FocusOptions): void {
-      const target = this._nativeLinkTarget ?? this._textControlTarget ?? this._filePickerTarget;
-      if (target) target.focus(options);
+      const target = this._config.rootSurface
+        ? this._surfaceProjection.getSurfaceTarget()
+        : (this._nativeLinkTarget ?? this._textControlTarget ?? this._filePickerTarget);
+      if (target && target !== this) target.focus(options);
       else super.focus(options);
     }
 
     override blur(): void {
-      const target = this._nativeLinkTarget ?? this._textControlTarget ?? this._filePickerTarget;
-      if (target) target.blur();
+      const target = this._config.rootSurface
+        ? this._surfaceProjection.getSurfaceTarget()
+        : (this._nativeLinkTarget ?? this._textControlTarget ?? this._filePickerTarget);
+      if (target && target !== this) target.blur();
       else super.blur();
     }
 
@@ -536,6 +578,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
       const {
         proto,
         runtimeProto,
+        rootSurface,
         opt,
         tagName,
         shadow,
@@ -600,6 +643,8 @@ function createElementClass<TProto extends Prototype<any, any>>(
       this._mountedOnce = true;
       const thisEl = this;
       const thisRoot = this._root;
+      if (this._explicitSurface && this._explicitSurface.parentNode !== thisRoot)
+        thisRoot.appendChild(this._explicitSurface);
       const nativeLinkTarget = this._nativeLinkTarget;
       let nativeLinkProjectionObserver: MutationObserver | null = null;
       const owner = createViewEpochOwner<Props>({ prototypeName: tagName });
@@ -700,15 +745,24 @@ function createElementClass<TProto extends Prototype<any, any>>(
                 createSurface: (shell) =>
                   createShadowTextControlSurface(shell, this._textControlTarget!),
               }
-            : undefined,
+            : rootSurface
+              ? { createSurface: (shell) => createShadowInnerSurface(shell, rootSurface.tag) }
+              : undefined,
         });
         this._splitResources.surface.element.setAttribute(
           'part',
-          textControl ? 'control surface' : 'surface'
+          rootSurface ? 'surface' : textControl ? 'control surface' : 'surface'
         );
         this._surfaceProjection.setSurfaceTarget(this._splitResources.surface.element);
       }
       splitResources = this._splitResources;
+      const explicitCarrier = rootSurface
+        ? (this._surfaceProjection.getSurfaceTarget() ?? thisEl)
+        : undefined;
+      if (rootSurface && explicitCarrier) {
+        explicitCarrier.style.display = rootSurface.display;
+        if (explicitCarrier !== thisEl && !split) thisEl.style.display = 'contents';
+      }
       const ownerGetMeta = splitResources?.getMeta ?? this._getMeta;
       defaultKeyedMetaSources = opt.getMeta
         ? undefined
@@ -738,7 +792,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
         });
       }
       this._hostDisplay = installDefaultHostDisplay(thisEl, {
-        displayOwner: split ? 'presentation' : 'fallback',
+        displayOwner: split || rootSurface ? 'presentation' : 'fallback',
       });
 
       const rawPropsSource: RawPropsSource<Props> = {
@@ -876,7 +930,8 @@ function createElementClass<TProto extends Prototype<any, any>>(
           tagName,
           shadow,
           host: thisEl,
-          root: nativeLinkTarget ?? thisRoot,
+          root: this._explicitSurface ?? nativeLinkTarget ?? thisRoot,
+          rootSurface,
           shadowViewTarget: splitResources?.surface,
           schedule: (task) => {
             const acquisition = completedMountAcquisition;
@@ -973,7 +1028,10 @@ function createElementClass<TProto extends Prototype<any, any>>(
           getSlotProjector: () => this._slotProjector,
           ensureSlotProjector: () => {
             if (!this._slotProjector)
-              this._slotProjector = new SlotProjector(nativeLinkTarget ?? thisEl);
+              this._slotProjector = new SlotProjector(
+                nativeLinkTarget ?? thisEl,
+                this._explicitSurface ?? undefined
+              );
             return this._slotProjector;
           },
           clearSlotProjector,
@@ -1093,7 +1151,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
             rootRegistrations: eventPort,
             globalKeyDown: eventPort?.hasGlobalRegistration?.('key.down') !== false,
             globalKeyUp: eventPort?.hasGlobalRegistration?.('key.up') !== false,
-            rootEl: thisEl,
+            rootEl: explicitCarrier ?? thisEl,
             // The eager native bridge owns focus/blur before provider construction.
             // Router subscriptions stay on a private target, avoiding a second
             // Shadow-retargeted host observation of the same physical event.
@@ -1132,7 +1190,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
                 },
                 getOwned: () => splitOwnedTokens,
               }
-            : this._textControlTarget
+            : this._textControlTarget && !rootSurface
               ? createNativeTextLayoutApplier(
                   thisEl,
                   this._textControlTarget,
@@ -1140,7 +1198,8 @@ function createElementClass<TProto extends Prototype<any, any>>(
                   { onChange: () => this._hostDisplay?.sync() }
                 )
               : createOwnedTwTokenApplier(
-                  this._imageViewTarget ??
+                  explicitCarrier ??
+                    this._imageViewTarget ??
                     this._filePickerTarget ??
                     this._nativeLinkTarget ??
                     thisEl,
@@ -1199,7 +1258,8 @@ function createElementClass<TProto extends Prototype<any, any>>(
                 !thisEl.closest(`[${PUI_VIEW_DETACHED_ATTR}]`),
               // Text controls use a physical control target while logical ownership
               // stays on the custom element. Both are roots of this same view.
-              getNativeTarget: () => this._textControlTarget ?? nativeLinkTarget ?? thisEl,
+              getNativeTarget: () =>
+                explicitCarrier ?? this._textControlTarget ?? nativeLinkTarget ?? thisEl,
               subscribe: (listener) => {
                 this._focusTargetReadyListeners.add(listener);
                 return () => this._focusTargetReadyListeners.delete(listener);
@@ -1250,7 +1310,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
               : ordinaryEffects;
           const deferredVisualSink = opt.createVisualSink
             ? createDeferredViewVisualSink(
-                () => opt.createVisualSink!(thisEl, effectsPort),
+                () => opt.createVisualSink!(explicitCarrier ?? thisEl, effectsPort),
                 (frame) => {
                   effectsPort.queueStyle({ ...frame.style, tokens: [...frame.style.tokens] });
                   effectsPort.requestFlush();
@@ -1273,13 +1333,13 @@ function createElementClass<TProto extends Prototype<any, any>>(
                 },
               }
             : undefined;
-          const visualTarget = thisEl;
+          const visualTarget = explicitCarrier ?? thisEl;
           const rawFinalStyleSink = visualFeedbackSink
             ? undefined
             : (getExperimentalVisualConsumer(proto)?.(
                 visualTarget,
                 applier,
-                createOwnedVisualSurface(thisEl, thisRoot)
+                createOwnedVisualSurface(thisEl, explicitCarrier ?? thisRoot)
               ) ??
               (proto.modules?.some((declaration) => declaration.id === OWNED_MATERIAL_ID)
                 ? createOpaqueMaterialVisualSink(visualTarget, applier)
@@ -1320,6 +1380,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
           owner.attachView({
             modules: createWebComponentModules({
               el: thisEl,
+              rootSurface: explicitCarrier,
               splitSurface: Boolean(splitResources),
               surfaceProjection: this._a11yProjection,
               feedbackSurfaceProjection: this._surfaceProjection,
@@ -1526,6 +1587,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
 
       const ownerModules = createWebComponentOwnerModules({
         el: thisEl,
+        rootSurface: explicitCarrier,
         splitSurface: Boolean(splitResources),
         instanceToken,
         rawPropsSource,
