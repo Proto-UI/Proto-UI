@@ -463,7 +463,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   ])('classifies a locally referenced Rule intent', async (declaration, intent) => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'referenced-rule-intent', setup(def) {
+      definePrototype({ name: 'referenced-rule-intent', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         const active = def.state.bool('active', true);
         ${declaration}
@@ -631,7 +631,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   ])('keeps a verified helper paint on its setup-owned target', async (helper) => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'captured-decoration-target', setup(def) {
+      definePrototype({ name: 'captured-decoration-target', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         ${helper}
         return r => r.decoration(target);
@@ -648,6 +648,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
       import { definePrototype as define, tw } from '@proto.ui/core';
       const spec = {
         name: 'const-decoration-spec',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           const target = def.feedback.style.declareDecoration();
           def.feedback.style.to(target).use(tw('p-[10%]'));
