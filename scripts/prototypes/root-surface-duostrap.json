@@ -5413,5 +5413,76 @@
       "template": "preserve-children",
       "reason": "The standalone caption has table-caption display styling and native structural semantics; declared(caption) maps faithfully on DOM targets and fails closed on GPUI/Flutter."
     }
+  ],
+  "manualFactories": [
+    {
+      "file": "packages/prototypes/duostrap/src/search-extensions.ts",
+      "factory": "group",
+      "publicExports": ["autocompleteGroup", "comboboxGroup"],
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Manual factory declaration is instantiated for Autocomplete and Combobox; imported Base group hooks remain unchanged and return legacy caller-slot renderers, while Duostrap group paint is hosted on one explicit block/box Root Surface."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/search-extensions.ts",
+      "factory": "label",
+      "publicExports": ["autocompleteLabel", "comboboxLabel"],
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Manual factory declaration is instantiated for Autocomplete and Combobox; preserve the imported Base label hook and caller-slot topology while declaring the styled label carrier as an explicit block/box Root Surface."
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/search-extensions.ts",
+      "factory": "separator",
+      "publicExports": ["autocompleteSeparator", "comboboxSeparator"],
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Manual factory declaration is instantiated for Autocomplete and Combobox; preserve the imported Base separator hook and caller-slot topology while declaring the styled separator carrier as an explicit block/box Root Surface."
+    }
   ]
 }
