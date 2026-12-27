@@ -138,19 +138,30 @@ export const asPopoverContent: AsHook<PopoverContent> = defineAsHook<PopoverCont
 });
 
 const popoverContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-popover-content',
-  setup() {
+  setup(def) {
+    def.rule({
+      when: () => true,
+      style: tw(
+        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto'
+      ),
+    });
     asPopoverContent();
-    return (r) =>
-      r.el(
-        'div',
-        {
-          style: tw(
-            'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto'
-          ),
-        },
-        [r.slot()]
-      );
+    return (r) => r.slot();
   },
 });
 

@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "packages/prototypes/base/src/button/button.proto.ts",
+      "name": "base-button",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Preserve non-native activation/default-action policy and existing block carrier; asButton remains the sole behavior owner.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/base/src/text/root.proto.ts",
+      "name": "base-text-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "neutral"
+        }
+      },
+      "template": "preserve-children",
+      "reason": "P-BASE-TEXT is roleless and visually neutral; keep its slot and vocabulary without selecting document semantics."
+    },
+    {
+      "file": "packages/prototypes/base/src/table/row.proto.ts",
+      "name": "base-table-row",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "tr"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "table-row",
+            "vue3": "table-row",
+            "vue2": "table-row",
+            "web-components": "table-row"
+          }
+        },
+        "contentModel": "table-row"
+      },
+      "template": "preserve-children",
+      "reason": "Declare the structural carrier explicitly; preserve Table Structure topology and slot content; native targets must reject unsupported parent-dependent models."
+    },
+    {
+      "file": "packages/prototypes/base/src/table/cell.proto.ts",
+      "name": "base-table-cell",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "td"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "table-cell",
+            "vue3": "table-cell",
+            "vue2": "table-cell",
+            "web-components": "table-cell"
+          }
+        },
+        "contentModel": "table-cell"
+      },
+      "template": "preserve-children",
+      "reason": "Declare the structural carrier explicitly; preserve Table Structure topology and slot content; native targets must reject unsupported parent-dependent models."
+    },
+    {
+      "file": "packages/prototypes/base/src/dialog/root.proto.ts",
+      "name": "base-dialog-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "neutral"
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Standalone context provider remains embodied; setupDialogRoot/asDialogRoot behavior and zero-node hook are unchanged."
+    },
+    {
+      "file": "packages/prototypes/base/src/transition/transition.proto.ts",
+      "name": "base-transition",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "neutral"
+        }
+      },
+      "template": "preserve-children",
+      "reason": "Standalone presence state machine remains embodied and boxless; asTransition stays zero-node with no invented animation wrapper."
+    },
+    {
+      "file": "packages/prototypes/base/src/input/root.proto.ts",
+      "name": "base-input-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "input"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "native-empty",
+      "reason": "The text-control capability already owns the physical editor; declared tag replaces the retired nativeControl sentinel without moving policy out of its hook."
+    },
+    {
+      "file": "packages/prototypes/base/src/textarea/root.proto.ts",
+      "name": "base-textarea-root",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "textarea"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "native-empty",
+      "reason": "The text-control capability already owns the physical editor; declared tag replaces the retired nativeControl sentinel without moving policy out of its hook."
+    },
+    {
+      "file": "packages/prototypes/base/src/popover/content.proto.ts",
+      "name": "base-popover-content",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "WC host remains the portal/geometry carrier; transfer unconditional root paint before conditional presence rules and retain the caller slot.",
+      "oldTag": "div",
+      "moveStyleToRule": true
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/button/button.proto.ts",
+      "name": "shadcn-button",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-flex",
+            "vue3": "inline-flex",
+            "vue2": "inline-flex",
+            "web-components": "inline-flex",
+            "gpui": "row",
+            "flutter": "row"
+          }
+        }
+      },
+      "template": "unwrap-authoring-root",
+      "reason": "Styled projection retains asButton and all root feedback; inline-flex/row is the explicit action layout, not template-shape inference.",
+      "oldTag": "div"
+    },
+    {
+      "file": "packages/prototypes/base/src/table/header-cell.proto.ts",
+      "name": "base-table-header-cell",
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "th"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "table-cell",
+            "vue3": "table-cell",
+            "vue2": "table-cell",
+            "web-components": "table-cell"
+          }
+        },
+        "contentModel": "table-cell"
+      },
+      "template": "preserve-children",
+      "reason": "HeaderCell shares the declared table-cell content model with td; preserve headerKind, stable IDs and ordered header relationships on the sole carrier."
+    }
+  ]
+}

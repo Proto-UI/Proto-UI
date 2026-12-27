@@ -4,6 +4,19 @@ import { TABLE_STRUCTURE_FAMILY } from '@proto.ui/module-table-structure';
 import type { TableCellExposes, TableCellProps } from './types';
 
 export const tableCell = definePrototype<TableCellProps, TableCellExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'td' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
   name: 'base-table-cell',
   setup(def) {
     def.anatomy.claim(TABLE_STRUCTURE_FAMILY, { role: 'cell' });

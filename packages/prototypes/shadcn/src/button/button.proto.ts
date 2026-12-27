@@ -77,6 +77,20 @@ const DARK_OUTLINE_INPUT_PROFILES = ['vega', 'nova', 'lyra'] as const;
 const DARK_OUTLINE_TRANSPARENT_PROFILES = ['luma', 'rhea'] as const;
 
 const button = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'shadcn-button',
   setup(def) {
     // Base remains the only activation/focus/disabled/press owner.
@@ -401,7 +415,7 @@ const button = definePrototype({
       style: tw(SHADCN_BUTTON_DISABLED_TOKENS),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

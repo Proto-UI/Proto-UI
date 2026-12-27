@@ -2,13 +2,37 @@ import { expect, it } from 'vitest';
 import { definePrototype as legacy } from '@proto.ui/core';
 import { definePrototype } from '@proto.ui/core/authoring';
 import { renderProtoShadowSplitStyleArtifact } from '../../../cli/src/services/proto-style-css';
-import { authoringConformance } from '../../base/test/fixtures/authoring-conformance';
+import {
+  authoringConformance,
+  type PilotContent,
+} from '../../base/test/fixtures/authoring-conformance';
 import { AdaptToWebComponent, setElementProps } from '../src';
 let seq = 0;
-authoringConformance('web-components', async (proto, opt, initial) => {
+authoringConformance('web-components', async (proto, opt, initial, content) => {
   const Element = AdaptToWebComponent(proto, { ...opt, registerAs: `host-bridge-${++seq}` });
   const element = new Element();
   setElementProps(element, initial);
+  const renderContent = (parent: HTMLElement, value: PilotContent | undefined): void => {
+    if (value === undefined) return;
+    if (Array.isArray(value)) {
+      value.forEach((child) => renderContent(parent, child));
+      return;
+    }
+    if (typeof value === 'string') {
+      const span = document.createElement('span');
+      span.textContent = value;
+      parent.append(span);
+      return;
+    }
+    const node = value as Exclude<PilotContent, string | readonly PilotContent[]>;
+    const child = node.prototype
+      ? new (AdaptToWebComponent(node.prototype, { registerAs: `pilot-child-${++seq}` }))()
+      : document.createElement(node.tag!);
+    if (node.props) setElementProps(child, node.props);
+    renderContent(child, node.children);
+    parent.append(child);
+  };
+  renderContent(element, content);
   document.body.appendChild(element);
   const flush = async (fn?: () => void) => {
     fn?.();

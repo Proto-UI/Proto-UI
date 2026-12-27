@@ -4,6 +4,19 @@ import { TABLE_STRUCTURE_FAMILY } from '@proto.ui/module-table-structure';
 import type { TableHeaderCellExposes, TableHeaderCellProps } from './types';
 
 export const tableHeaderCell = definePrototype<TableHeaderCellProps, TableHeaderCellExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'th' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
   name: 'base-table-header-cell',
   setup(def) {
     def.anatomy.claim(TABLE_STRUCTURE_FAMILY, { role: 'headerCell' });

@@ -202,10 +202,24 @@ export const asTextareaRoot: AsHook<TextareaRootHookResult> = defineAsHook<Texta
 });
 
 const textareaRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-textarea-root',
   setup() {
     asTextareaRoot();
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

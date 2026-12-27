@@ -34,16 +34,7 @@ const INPUT_MODES = [
   'search',
 ] as const;
 
-const ENTER_KEY_HINTS = [
-  '',
-  'enter',
-  'done',
-  'go',
-  'next',
-  'previous',
-  'search',
-  'send',
-] as const;
+const ENTER_KEY_HINTS = ['', 'enter', 'done', 'go', 'next', 'previous', 'search', 'send'] as const;
 
 /** Text editing protocol reusable by directly named controls with no independent Label pair. */
 export const asInputEditor: AsHook<InputRootHookResult> = defineAsHook<InputRootHookResult>({
@@ -229,10 +220,24 @@ export const asInputRoot: AsHook<InputRootHookResult> = defineAsHook<InputRootHo
 });
 
 const inputRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-input-root',
   setup() {
     asInputRoot();
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

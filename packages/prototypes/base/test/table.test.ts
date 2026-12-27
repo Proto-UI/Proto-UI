@@ -19,6 +19,14 @@ function element(tag: string): TableElement {
   return document.createElement(tag) as TableElement;
 }
 
+function surface(element: TableElement): HTMLElement {
+  return (
+    (Array.from(element.children).find((child) => child.getAttribute('part') === 'surface') as
+      | HTMLElement
+      | undefined) ?? element
+  );
+}
+
 function getStructure(root: TableElement): TableStructureSnapshot {
   const method = root.getExposes().getStructure;
   if (typeof method !== 'function') throw new Error('Table root did not expose getStructure.');
@@ -89,7 +97,7 @@ describe('prototypes/base: Table Structure', () => {
     try {
       await flush();
       expect(getStructure(root)).toMatchObject({ valid: true, columnCount: 2 });
-      row.insertBefore(second, first);
+      surface(row).insertBefore(second, first);
       await flush();
       expect(
         getStructure(root).rows[0].cells.map((cell: { column: number }) => cell.column)
@@ -148,8 +156,8 @@ describe('prototypes/base: Table Structure', () => {
     try {
       await flush();
       expect(root.getAttribute('role')).toBe('table');
-      expect(row.getAttribute('role')).toBe('row');
-      expect(cell.getAttribute('role')).toBe('cell');
+      expect(surface(row).getAttribute('role')).toBe('row');
+      expect(surface(cell).getAttribute('role')).toBe('cell');
       root.append(orphan);
       await flush();
       expect(getStructure(root).valid).toBe(false);
@@ -157,10 +165,10 @@ describe('prototypes/base: Table Structure', () => {
         'missing-row-parent'
       );
       expect(root.getAttribute('role')).toBeNull();
-      expect(row.getAttribute('role')).toBeNull();
-      expect(header.getAttribute('role')).toBeNull();
-      expect(cell.getAttribute('role')).toBeNull();
-      expect(orphan.getAttribute('role')).toBeNull();
+      expect(surface(row).getAttribute('role')).toBeNull();
+      expect(surface(header).getAttribute('role')).toBeNull();
+      expect(surface(cell).getAttribute('role')).toBeNull();
+      expect(surface(orphan).getAttribute('role')).toBeNull();
     } finally {
       root.remove();
       await flush();
@@ -180,7 +188,7 @@ describe('prototypes/base: Table Structure', () => {
 
     try {
       await flush();
-      expect(header.getAttribute('role')).toBeNull();
+      expect(surface(header).getAttribute('role')).toBeNull();
       expect(getStructure(root).valid).toBe(false);
       expect(getStructure(root).diagnostics.map((item) => item.code)).toContain(
         'missing-header-kind'

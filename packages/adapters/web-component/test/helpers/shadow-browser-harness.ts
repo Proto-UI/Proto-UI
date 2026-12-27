@@ -22,7 +22,7 @@ export type SelectorOpacityWindow = Window & {
   selectorOpacity: SelectorOpacityFixture;
 };
 
-export function useShadowBrowserHarness() {
+export function useShadowBrowserHarness(extraExports = '') {
   let browser!: Awaited<ReturnType<typeof launchBrowser>>;
   let script = '';
 
@@ -30,6 +30,7 @@ export function useShadowBrowserHarness() {
     const result = await build({
       stdin: {
         contents: `
+          ${extraExports}
           export { sampleWebComponentScopeTargets as sample } from './packages/adapters/web-component/src/focus-scope-targets';
           export { createShadowColorSchemeEnvironmentOwner as createEnvironment } from './packages/adapters/web-component/src/shadow-color-scheme-environment';
           export { createWebComponentPortalMount as createPortal } from './packages/adapters/web-component/src/portal-mount';

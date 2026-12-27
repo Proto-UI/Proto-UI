@@ -75,6 +75,7 @@ export const asTextRoot: AsHook<TextRootHookResult> = defineAsHook<TextRootHookR
 });
 
 export const textRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-text-root',
   setup() {
     asTextRoot();

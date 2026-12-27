@@ -10,12 +10,13 @@ import { asTransition } from './as-transition.proto';
  * States: closed -> entering -> entered -> leaving -> closed.
  */
 export const transition = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-transition',
   setup() {
     // P-BASE-TRANSITION-AUTHORING-ENTRIES, P-BASE-TRANSITION-STANDALONE
     asTransition();
     // P-BASE-TRANSITION-HOST-NEUTRAL
-    // Transition renders no semantic element or host animation engine; it transparently preserves caller content.
+    // Transition owns an embodied neutral carrier, not a semantic layout box or host animation engine.
     return (r) => r.slot();
   },
 });

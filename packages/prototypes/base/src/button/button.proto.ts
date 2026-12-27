@@ -13,12 +13,7 @@ import {
   type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-export type {
-  ButtonProps,
-  ButtonExposes,
-  ButtonStateHandles,
-  ButtonAsHookContract,
-} from './types';
+export type { ButtonProps, ButtonExposes, ButtonStateHandles, ButtonAsHookContract } from './types';
 
 function setupButton(def: Definition) {
   // P-BASE-BUTTON-CONTENT-SELECTION: action-subject affordance, not visual paint.
@@ -63,13 +58,10 @@ function setupButton(def: Definition) {
   const pressed = def.state.define('pressed', { initialize: () => false });
   def.expose.state('pressed', pressed);
 
-  const clearTransientInteraction = def.action(
-    'clearTransientInteraction',
-    (run) => {
-      run.set(hovered, false);
-      run.set(pressed, false);
-    },
-  );
+  const clearTransientInteraction = def.action('clearTransientInteraction', (run) => {
+    run.set(hovered, false);
+    run.set(pressed, false);
+  });
 
   // P-BASE-BUTTON-PRESS-LIFECYCLE, P-BASE-BUTTON-POINTER-HOVER
   def.lifecycle.onUnmounted(clearTransientInteraction);
@@ -114,7 +106,7 @@ function setupButton(def: Definition) {
     {
       preventDefault: (read, event) =>
         !read.get(disabled) && read.get(focused) && event.key === ' ',
-    },
+    }
   );
 
   // P-BASE-BUTTON-POINTER-HOVER
@@ -122,21 +114,21 @@ function setupButton(def: Definition) {
     'pointer.enter',
     def.action('pointerEnter', (run) => {
       if (!run.get(disabled)) run.set(hovered, true);
-    }),
+    })
   );
   def.event.on(
     'pointer.leave',
     def.action('pointerLeave', (run) => {
       run.set(hovered, false);
       run.set(pressed, false);
-    }),
+    })
   );
   def.event.on(
     'pointer.cancel',
     def.action('pointerCancel', (run) => {
       run.set(hovered, false);
       run.set(pressed, false);
-    }),
+    })
   );
   def.event.on('press.cancel', clearTransientInteraction);
 
@@ -145,11 +137,11 @@ function setupButton(def: Definition) {
     'pointer.down',
     def.action('pointerDown', (run) => {
       if (!run.get(disabled)) run.set(pressed, true);
-    }),
+    })
   );
   def.event.on(
     'pointer.up',
-    def.action('pointerUp', (run) => run.set(pressed, false)),
+    def.action('pointerUp', (run) => run.set(pressed, false))
   );
 
   /*
@@ -194,10 +186,24 @@ export const asButton: AsHook<ButtonHookResult> = defineAsHook({
 });
 
 const button = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'base-button',
   setup() {
     asButton();
-    return (renderer: Renderer) => renderer.el('div', {}, [renderer.slot()]);
+    return (renderer: Renderer) => renderer.slot();
   },
 });
 

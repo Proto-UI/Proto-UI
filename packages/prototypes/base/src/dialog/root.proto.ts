@@ -173,6 +173,7 @@ export const asDialogRoot = defineAsHook<
 });
 
 const dialogRoot = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'base-dialog-root',
   setup(def) {
     setupDialogRoot(def);

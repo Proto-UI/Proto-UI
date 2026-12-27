@@ -1,3 +1,4 @@
+import { rootSurfacePilotConformance } from './root-surface-pilot-conformance';
 import { rootSurfaceConformance } from './root-surface-conformance';
 import { describe, expect, it } from 'vitest';
 import { definePrototype as legacy, type Prototype } from '@proto.ui/core';
@@ -19,11 +20,21 @@ import {
 
 type Target = 'react' | 'vue3' | 'vue2' | 'web-components';
 type Props = Record<string, unknown>;
-type Options = { authoring?: AdapterAuthoringOptions };
-type Mount = (
-  proto: Prototype,
+type Options = { authoring?: AdapterAuthoringOptions; rootTag?: string };
+export type PilotContent =
+  | string
+  | readonly PilotContent[]
+  | {
+      prototype?: Prototype<any, any>;
+      tag?: string;
+      props?: Record<string, unknown>;
+      children?: PilotContent;
+    };
+export type Mount = (
+  proto: Prototype<any, any>,
   options: Options,
-  initial: Props
+  initial: Props,
+  content?: PilotContent
 ) => Promise<{
   root(): HTMLElement;
   exposes(): Record<string, (...args: unknown[]) => unknown>;
@@ -45,6 +56,7 @@ function command(target: Target) {
 export function authoringConformance(target: Target, mount: Mount) {
   describe(`${target} authoring host`, () => {
     rootSurfaceConformance(target, mount);
+    rootSurfacePilotConformance(target, mount);
     it('recovers invalid mount and change inputs and preserves Presence and action results', async () => {
       const rejected: InputRejection[] = [];
       const proto = definePrototype({
