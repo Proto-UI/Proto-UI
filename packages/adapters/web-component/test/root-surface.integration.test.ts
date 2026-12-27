@@ -322,3 +322,54 @@ it('retains the original caller Text as the first payload through explicit view 
     await flush();
   }
 });
+
+it('keeps an explicit host alive when a slotted caller fails its own initial setup', async () => {
+  const Host = AdaptToWebComponent(
+    definePrototype({
+      name: 'host-child-failure',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      setup(def) {
+        const alive = def.state.define('alive', { initialize: () => true });
+        def.expose.state('alive', alive);
+        return (r) => r.slot();
+      },
+    }),
+    { registerAs: `host-child-failure-${++seq}` }
+  );
+  const failure = new Error('caller setup failure');
+  const Caller = AdaptToWebComponent(
+    definePrototype({
+      name: 'failing-caller',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      setup() {
+        throw failure;
+      },
+    }),
+    { registerAs: `failing-caller-${++seq}` }
+  );
+  const host = new Host(),
+    caller = new Caller();
+  host.append(caller);
+  const errors: unknown[] = [];
+  const onError = (event: ErrorEvent) => {
+    errors.push(event.error);
+    event.preventDefault();
+  };
+  window.addEventListener('error', onError);
+  try {
+    try {
+      document.body.append(host);
+    } catch (error) {
+      errors.push(error);
+    }
+    await flush();
+    expect(errors).toContain(failure);
+    expect((host.getExposes() as any).alive.get()).toBe(true);
+    expect(host.firstChild).toBe(caller);
+    expect(host.getAttribute('data-pui-root-layout')).toBe('contents');
+  } finally {
+    window.removeEventListener('error', onError);
+    host.remove();
+    await flush();
+  }
+});

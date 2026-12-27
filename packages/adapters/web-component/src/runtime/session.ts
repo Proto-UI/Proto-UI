@@ -881,7 +881,10 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
         throw error;
       }
       decorations?.recordCommit(staged);
-    } else if (isSlotOnly(children) && !args.rootSurface) {
+    } else if (isSlotOnly(children) && (!args.rootSurface || root === host)) {
+      // Host-owned slot content is already in its resolved carrier. Avoid
+      // reconnecting caller controls during the parent's initial mount: a
+      // failing child owns its own failure, not the parent's view transaction.
       reconcile?.clear();
       const projector = getSlotProjector();
       if (projector) {
