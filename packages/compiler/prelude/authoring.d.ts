@@ -940,7 +940,9 @@ export interface MetaDefinition {
   preference<K extends PreferenceKey>(key: K): PreferenceHandle<K>;
 }
 
+export interface OwnedDecorationTarget extends Identity<'decoration'> {}
 export interface Definition {
+  declareDecoration(): OwnedDecorationTarget;
   view: ViewDefinition;
   native: NativeDefinition;
   anatomy: AnatomyDefinition;
@@ -953,8 +955,8 @@ export interface Definition {
   meta: MetaDefinition;
   rule(
     rule:
-      | { when: (read: ReadContext) => boolean; style: StyleTokens }
-      | { when: (read: ReadContext) => boolean; material: MaterialCandidate }
+      | { when: (read: ReadContext) => boolean; style: StyleTokens; target?: OwnedDecorationTarget }
+      | { when: (read: ReadContext) => boolean; material: MaterialCandidate; target?: never }
   ): void;
   observe(
     watched: WatchedHandle | readonly [WatchedHandle, ...WatchedHandle[]],
@@ -1020,6 +1022,7 @@ export interface SvgFactories {
 }
 type TemplateChildInput = TemplateNode | string | null | readonly TemplateChildInput[];
 export interface Renderer extends ReadContext {
+  decoration(target: OwnedDecorationTarget): TemplateNode;
   nativeControl(): TemplateNode;
   svg: SvgFactories;
   slot(): TemplateNode;

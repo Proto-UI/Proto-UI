@@ -157,7 +157,15 @@ function defRule(
     mv = pick(r, 'material'),
     sAt = init(host.at(r, 'style', site)),
     mAt = init(host.at(r, 'material', site));
-  host.setupOptions(r, ['when', 'style', 'material'], rAt, 'rule', false);
+  host.setupOptions(r, ['when', 'style', 'material', 'target'], rAt, 'rule', false);
+  const target = comp.decorations?.get(pick(r, 'target'));
+  if (Object.hasOwn(r as object, 'target') && (!target || style === undefined))
+    rejectSource(
+      DIAGNOSTIC_CODES.ruleTarget,
+      'rule',
+      rAt,
+      'A style rule needs a target declared by its owner.'
+    );
   const whenFn =
       host.optFn(r, 'when', site) ?? fail('producer/rule', rAt, 'A rule needs a when function.'),
     wid = comp.nextId('rule_when');
@@ -193,6 +201,7 @@ function defRule(
     style !== undefined
       ? {
           kind: 'style-rule',
+          ...(target ? { meta: { target } } : {}),
           source: host.spanOf(site),
           inputs: [
             when,
@@ -913,6 +922,12 @@ function defCall(
   if (path === 'derive' || path === 'action' || path === 'task')
     return defBehavior(host, comp, path, a, site);
   if (path === 'observe') return defObserve(host, comp, a, site);
+  if (path === 'declareDecoration') {
+    if (a.length) fail('producer/setup', site, 'declareDecoration takes no arguments.');
+    const target = host.run.obj();
+    (comp.decorations ??= new Map()).set(target, comp.nextId('decoration'));
+    return target;
+  }
   if (path === 'rule') return defRule(host, comp, a, site);
   if (path === 'state.define') return defStateDefine(host, comp, a, site);
   if (path === 'props.define') return defPropsDefine(host, comp, a, site);

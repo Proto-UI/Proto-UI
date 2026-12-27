@@ -32,7 +32,7 @@ import {
   type PrototypeModuleDeclaration,
 } from './prototype.ts';
 import type { ScrollSurfaceHandle } from './scroll';
-import type { StyleHandle } from './spec/feedback/style';
+import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
 import type { TemplateChildrenInput } from './spec/template';
 import type { TextControlEvent, TextControlHandle } from './text-control';
 import {
@@ -307,6 +307,7 @@ export {
 export { InputRejection } from './authoring-input.ts';
 export { tw } from './spec/feedback/style.ts';
 export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
+export type { OwnedDecorationTarget } from './spec/feedback/style';
 export type { Prototype } from './prototype';
 
 export const text: TextOperations = /* @__PURE__ */ Object.freeze({
@@ -2109,7 +2110,19 @@ function createAuthoringOwner(
       deliver: (action, value) => observeDelivery(submit(action, value)),
     }));
   };
+  let decorations: Set<OwnedDecorationTarget> | undefined;
+  const ownedDecoration = (target: OwnedDecorationTarget | undefined) => {
+    if (!target || !decorations?.has(target) || (!declaring && !alive))
+      throw new TypeError('[Authoring] expected a live decoration owned by this instance');
+    return target;
+  };
   const definition: Definition = {
+    declareDecoration() {
+      ensureSetup('declareDecoration');
+      const target = def.feedback.style.declareDecoration();
+      (decorations ??= new Set()).add(target);
+      return target;
+    },
     view: {
       overlay(options) {
         claimSingletonCap('overlay');
@@ -2578,18 +2591,22 @@ function createAuthoringOwner(
       const hasMaterial = 'material' in spec && spec.material !== undefined;
       if (hasStyle === hasMaterial)
         throw new TypeError('[Authoring] rule requires either style or material');
+      const target = 'target' in spec ? ownedDecoration(spec.target) : undefined;
+      if (target && !hasStyle) throw new TypeError('[Authoring] only style rules accept targets');
       if (hasStyle) {
         const style = spec.style as StyleHandle;
         const copied: StyleHandle = { kind: style.kind, tokens: [...style.tokens] };
         if (spec.when.length === 0) {
           if (Boolean(spec.when(undefined as never))) {
-            def.feedback?.style?.use?.(copied);
+            if (target) def.feedback.style.to(target).use(copied);
+            else def.feedback?.style?.use?.(copied);
           }
         } else if (def.state?.bool && def.rule) {
           const active = def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
           def.rule({
             when: (w) => w.state(active).eq(true),
-            intent: (i) => i.feedback.style.use(copied),
+            intent: (i) =>
+              target ? i.feedback.style.to(target).use(copied) : i.feedback.style.use(copied),
           });
           addSync(
             (read) => Boolean(spec.when(read)),
@@ -3075,6 +3092,7 @@ function createAuthoringOwner(
           },
           svg: renderer.svg,
           slot: renderer.slot,
+          decoration: (target) => renderer.decoration(ownedDecoration(target)),
           el(tag, options, children) {
             const childInput = (children ?? null) as TemplateChildrenInput;
             if (options === undefined) return renderer.el(tag, childInput);
