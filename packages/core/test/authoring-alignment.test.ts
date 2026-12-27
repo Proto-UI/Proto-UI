@@ -518,6 +518,52 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     mounted.dispose();
   });
 
+  it('publishes view intent in effect order and discards failed or expired writes', () => {
+    const trace: boolean[][] = [];
+    const harness = createTestHarness({
+      emit() {
+        trace.push([...harness.presentChanges]);
+      },
+    });
+    let stale!: () => void;
+    const view = harness.mount(
+      definePrototype({
+        name: 'intent-publication',
+        setup(def) {
+          const notice = def.expose.event<void>('notice');
+          def.expose.action(
+            'toggle',
+            def.action<[boolean], void>('toggle', (run, fail) => {
+              stale = () => run.lifecycle.setPresent(true);
+              run.lifecycle.setPresent(false);
+              run.emit(notice, undefined);
+              if (fail) throw new Error('rollback');
+              run.lifecycle.setPresent(true);
+            })
+          );
+          def.expose.action(
+            'invalid',
+            def.action('invalid', (run) => {
+              run.lifecycle.setPresent(1 as never);
+            })
+          );
+          return (r) => r.el('div');
+        },
+      })
+    );
+    const toggle = harness.exposes.get('toggle') as (fail: boolean) => void;
+    expect(() => toggle(true)).toThrow(/rollback/);
+    expect(() => stale()).toThrow(/expired/);
+    expect(() => (harness.exposes.get('invalid') as () => void)()).toThrow(/boolean/);
+    expect(harness.presentChanges).toEqual([]);
+    expect(trace).toEqual([]);
+    toggle(false);
+    expect(trace).toEqual([[false]]);
+    expect(harness.presentChanges).toEqual([false, true]);
+    view.dispose();
+    expect(() => stale()).toThrow(/expired/);
+  });
+
   it('asAccessible, asTrigger, asControlLabel, and asFocusScope bridge cleanly to runtime facades', () => {
     expect(() => asAccessible()).toThrow(/requires setup/);
     expect(() => asTrigger()).toThrow(/requires setup/);

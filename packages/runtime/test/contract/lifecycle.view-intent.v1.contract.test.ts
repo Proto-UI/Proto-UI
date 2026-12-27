@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { definePrototype } from '@proto.ui/core/authoring';
 import type { Prototype, RunHandle } from '@proto.ui/core';
 import { createRuntimeSession, type RuntimeHost } from '../../src';
 
@@ -44,6 +45,48 @@ describe('runtime contract: L1 view intent (v1)', () => {
     expect(session.mountPhase).toBe('detached');
     expect(session.viewIntent.getSnapshot()).toEqual({ present: false, version: 1 });
     expect(render).not.toHaveBeenCalled();
+  });
+
+  it('reconciles authored view intent while detached and across physical reattachment', async () => {
+    const renders: number[] = [];
+    const proto = definePrototype({
+      name: 'authored-view-intent',
+      setup(def) {
+        const props = def.props.define({ open: { type: 'boolean', default: false } });
+        const count = def.state.define<number>('count', { initialize: () => 0 });
+        const sync = def.action('sync', (run) => {
+          const present = run.get(props.open);
+          run.lifecycle.setPresent(present);
+          run.lifecycle.setPresent(present);
+          if (present) run.set(count, run.get(count) + 1);
+        });
+        def.lifecycle.onCreated(sync);
+        def.observe(props.open, sync);
+        return (r) => {
+          renders.push(r.get(count));
+          return r.el('div');
+        };
+      },
+    });
+    const host = createHost();
+    host.getRawProps = () => ({ open: false });
+    const session = createRuntimeSession(proto, host);
+    expect(session.viewIntent.getSnapshot()).toEqual({ present: false, version: 1 });
+    expect(renders).toEqual([]);
+    const changes: boolean[] = [];
+    session.viewIntent.subscribe(({ present }) => changes.push(present));
+    session.controller.applyRawProps({ open: true });
+    expect(session.mountPhase).toBe('detached');
+    await session.mount();
+    expect(renders.at(-1)).toBe(1);
+    session.controller.applyRawProps({ open: false });
+    await session.unmount();
+    expect(session.instancePhase).toBe('alive');
+    session.controller.applyRawProps({ open: true });
+    await session.mount();
+    expect(renders.at(-1)).toBe(2);
+    expect(changes).toEqual([true, false, true]);
+    await session.dispose();
   });
 
   it('dispatches prop watchers while detached so controlled input can request a view', () => {
