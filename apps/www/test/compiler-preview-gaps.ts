@@ -121,13 +121,7 @@ export const missingSources = [
   ...parts(['brutalist', 'duostrap'], ['accordion-content']),
   ...parts(
     ['brutalist'],
-    [
-      'alert-dialog-trigger',
-      'dialog-close-icon',
-      'dialog-trigger',
-      'drawer-close',
-      'drawer-trigger',
-    ]
+    ['dialog-close-icon', 'dialog-trigger', 'drawer-close', 'drawer-trigger']
   ),
   ...parts(
     ['brutalist', 'duostrap', 'liquid-glass', 'shadcn'],
@@ -136,10 +130,7 @@ export const missingSources = [
   ...parts(['brutalist', 'shadcn'], ['command-dialog-content', 'switch-root', 'switch-thumb']),
   ...parts(['duostrap', 'liquid-glass', 'shadcn'], ['field-select-trigger']),
   ...parts(['liquid-glass', 'shadcn'], ['slider-track']),
-  ...parts(
-    ['shadcn'],
-    ['command-dialog-mask', 'select-surface', 'slider-thumb', 'tabs-trigger', 'tooltip-trigger']
-  ),
+  ...parts(['shadcn'], ['command-dialog-mask', 'select-surface', 'slider-thumb', 'tabs-trigger']),
 ];
 // 只由目录加载器公开的缺口独立维护。它们一旦被配方消费，必须重新归类。
 const menuChoices = [
