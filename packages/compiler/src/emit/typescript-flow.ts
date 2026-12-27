@@ -60,7 +60,7 @@ const arrow = (
 /** Delivery binding for the current owner. Prepared operands belong to the
  * checked segment, including across conditional suspension and joins. */
 export interface TsDelivery {
-  partView?: ts.Expression;
+  partView(): ts.Expression;
   owner: ts.Expression;
   support(name: string): ts.Expression;
   input?: ts.ParameterDeclaration;
@@ -159,10 +159,9 @@ function lowerTsDelivery(
     if (effect.cap === 'anatomy') {
       const [receiver, name, ...args] = effect.args;
       const part = call(ex(receiver!));
-      if (!sourceView || !binding.partView)
-        reject('ir-shape', effect.source, 'Missing anatomy owner view.');
+      if (!sourceView) reject('ir-shape', effect.source, 'Missing anatomy owner view.');
       const deliver = (op: ts.Expression) =>
-        f.createLogicalAnd(f.createStrictEquality(sourceView, binding.partView!), op);
+        f.createLogicalAnd(f.createStrictEquality(sourceView, binding.partView()), op);
       if (!name) return deliver(call(member(part, 'focusSelf')));
       if (name.kind !== 'lit' || name.value.kind !== 'text')
         reject('host-lowering', effect.source, 'Expected static anatomy operation metadata.');
@@ -339,11 +338,10 @@ export function lowerTsStatements(
                 )
               );
           }
-          const sourceView =
-            delivery.partView && s.effects.some((e) => e.kind === 'call' && e.cap === 'anatomy')
-              ? id(ctx.scope.take('sourceView'))
-              : undefined;
-          if (sourceView) ctx.nodes.push(tsVariable(sourceView.text, delivery.partView));
+          const sourceView = s.effects.some((e) => e.kind === 'call' && e.cap === 'anatomy')
+            ? id(ctx.scope.take('sourceView'))
+            : undefined;
+          if (sourceView) ctx.nodes.push(tsVariable(sourceView.text, delivery.partView()));
           if (publish && s.fields.length)
             ctx.nodes.push(...withOriginAll(publish(s.fields, ctx.scope), s.source));
           const outcome = s.effects.length
