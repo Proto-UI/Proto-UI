@@ -77,22 +77,23 @@ export function emitFocusRovingMemberAttach(ctx: LowerBodyContext) {
       if (fn) status.push(property(name, readBehavior(ctx, fn, live)));
     }
     const navigation = capInputFn(focus, 'navParticipation');
-    if (navigation)
+    if (navigation) {
+      const value = readBehavior(ctx, navigation, live);
       status.push(
         property(
           'navParticipation',
-          f.createConditionalExpression(
-            f.createStrictEquality(
-              readBehavior(ctx, navigation, live),
-              f.createStringLiteral('none')
-            ),
-            undefined,
-            f.createStringLiteral('none'),
-            undefined,
-            f.createStringLiteral('auto')
-          )
+          ts.isStringLiteral(value)
+            ? value
+            : f.createConditionalExpression(
+                f.createStrictEquality(value, f.createStringLiteral('none')),
+                undefined,
+                f.createStringLiteral('none'),
+                undefined,
+                f.createStringLiteral('auto')
+              )
         )
       );
+    }
     viewGroups.push(
       exprStmt(
         call(member(focusRovingMember, 'attach'), [

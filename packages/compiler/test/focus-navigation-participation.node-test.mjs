@@ -45,6 +45,22 @@ test('navigation participation is an explicit focus input, with typed admission 
       .find((c) => c.kind === 'focus')
       .inputs.some((i) => i.name === 'navParticipation')
   );
+  for (const mode of ['auto', 'none']) {
+    for (const expression of [
+      JSON.stringify(mode),
+      `def.derive<'${mode}'>('mode', () => '${mode}')`,
+    ]) {
+      for (const roving of ['', 'focus.roving({active:true});']) {
+        const result = produce(
+          { kind: 'host' },
+          `focus.configure({navParticipation:${expression}});${roving}`
+        );
+        assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+        for (const [target, emit] of Object.entries(emitters))
+          typecheckNativeModule(emit(result.component), target);
+      }
+    }
+  }
   assert.match(emitFlutter(component), /skipTraversal:/);
   assert.match(emitGpui(component), /tab_stop\(/);
   for (const configure of [

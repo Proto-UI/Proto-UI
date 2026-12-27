@@ -144,8 +144,13 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     const navParticipation = capInputFn(focus, 'navParticipation');
     if (focus && (resolvedTag !== 'button' || capInputFn(focus, 'disabled') || navParticipation)) {
       const disabled = capInputFn(focus, 'disabled');
-      const noNavigation = navParticipation
-        ? f.createStrictEquality(readBehavior(ctx, navParticipation), f.createStringLiteral('none'))
+      const navigation = navParticipation ? readBehavior(ctx, navParticipation) : undefined;
+      const noNavigation = navigation
+        ? ts.isStringLiteral(navigation)
+          ? navigation.text === 'none'
+            ? f.createTrue()
+            : f.createFalse()
+          : f.createStrictEquality(navigation, f.createStringLiteral('none'))
         : undefined;
       const noTabStop = disabled
         ? noNavigation
