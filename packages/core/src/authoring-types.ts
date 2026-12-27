@@ -736,6 +736,7 @@ export interface Focusable {
   }): void;
 }
 
+export type AccessibleAutocompleteValue = 'none' | 'inline' | 'list' | 'both';
 export type AccessibleCheckedValue = 'true' | 'false' | 'mixed';
 export type AccessibleHasPopupValue =
   | 'false'
@@ -764,6 +765,8 @@ export type AccessibleStateValues = Readonly<{
   busy: boolean;
   live: AccessibleLiveValue;
   atomic: boolean;
+  autocomplete: AccessibleAutocompleteValue;
+  multiSelectable: boolean;
   orientation: AccessibleOrientationValue;
   valueMin: number;
   valueMax: number;
