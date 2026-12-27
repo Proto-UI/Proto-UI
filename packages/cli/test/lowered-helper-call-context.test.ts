@@ -272,8 +272,8 @@ const fixtures: readonly Fixture[] = [
       imports,
       leafHelper,
       'function sharedSetup(def) { paintLeaf(def, asFirstFacts().ready); }',
-      "export const First = definePrototype({ name: 'first-entry', setup: sharedSetup });",
-      "export const Second = definePrototype({ name: 'second-entry', setup: sharedSetup });",
+      "export const First = definePrototype({ name: 'first-entry', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup: sharedSetup });",
+      "export const Second = definePrototype({ name: 'second-entry', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup: sharedSetup });",
     ].join('\n'),
     tokens: [firstOpacity],
   },
@@ -297,7 +297,7 @@ const fixtures: readonly Fixture[] = [
     source: [
       "import { definePrototype } from '@proto.ui/core';",
       "import { setup } from './setup';",
-      "export default definePrototype({ name: 'imported-setup-entry', setup });",
+      "export default definePrototype({ name: 'imported-setup-entry', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup });",
     ].join('\n'),
     files: {
       'setup.ts': [
