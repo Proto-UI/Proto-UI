@@ -7,6 +7,20 @@ import {
 } from '../style';
 
 const checkboxRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-checkbox-root',
   setup(def) {
     const { checked, indeterminate, disabled, focusVisible } = asCheckboxRoot();
@@ -30,7 +44,7 @@ const checkboxRoot = definePrototype({
       when: (r) => r.get(disabled),
       style: tw(BRUTALIST_DISABLED_TOKENS, 'cursor-not-allowed'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 export default checkboxRoot;

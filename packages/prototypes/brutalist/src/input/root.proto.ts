@@ -3,6 +3,20 @@ import { asInputRoot } from '@proto.ui/prototypes-base/input/root/proto';
 
 /** Neo input.tsx at 3306a802; Base remains the only editor and value owner. */
 const inputRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-input-root',
   setup(def) {
     const { disabled, readOnly, focusVisible } = asInputRoot();
@@ -15,7 +29,9 @@ const inputRoot = definePrototype({
     });
     def.rule({
       when: (r) => r.get(focusVisible),
-      style: tw('outline-none forced-colors-focus-outline ring-2 ring-offset-2 ring-offset-background'),
+      style: tw(
+        'outline-none forced-colors-focus-outline ring-2 ring-offset-2 ring-offset-background'
+      ),
     });
     // Light mode keeps literal #000000 (`ring-black`) even under customized `--ring`;
     // dark mode switches exclusively to `ring-ring` (#f5f5f5) without colliding in cascade.
@@ -35,7 +51,7 @@ const inputRoot = definePrototype({
       when: (r) => r.get(disabled),
       style: tw('cursor-not-allowed opacity-50'),
     });
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

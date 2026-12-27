@@ -18,6 +18,20 @@ const SPINNER_VISUAL_TOKENS =
   'inline-block shrink-0 rounded-full border-2 border-[transparent_currentColor_currentColor_currentColor] bg-transparent animate-spin will-change-transform';
 
 export const BrutalistSpinnerRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-spinner-root',
   setup(def) {
     // P-BRUTALIST-SPINNER-DIRECT-OWNERSHIP: always aria-hidden, roleless,

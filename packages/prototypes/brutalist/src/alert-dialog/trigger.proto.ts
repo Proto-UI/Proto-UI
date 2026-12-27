@@ -17,6 +17,20 @@ import { setupBrutalistActionMotion } from '../motion';
 // Passive family Button paint; the inherited AlertDialog command keeps sole trigger ownership.
 // Keep the valid borrowed getState pattern. Source collector coverage is a separate owner.
 export default definePrototype<AlertDialogTriggerProps, AlertDialogTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-alert-dialog-trigger',
   setup(def) {
     const behavior = asAlertDialogTrigger();

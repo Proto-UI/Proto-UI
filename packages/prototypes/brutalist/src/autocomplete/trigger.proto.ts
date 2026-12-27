@@ -10,6 +10,20 @@ import {
 } from '../style';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-autocomplete-trigger',
   setup(def) {
     const motion = def.meta.preference('preference.reducedMotion');
@@ -47,29 +61,28 @@ export default definePrototype({
       style: tw(BRUTALIST_DISABLED_TOKENS, 'cursor-not-allowed shadow-none'),
     });
 
-    return (renderer) =>
-      renderer.el('div', {}, [
-        renderer.slot(),
-        renderer.el(
-          'span',
-          { style: tw('pointer-events-none flex size-4 shrink-0 items-center justify-center') },
-          [
-            renderer.svg.root(
-              {
-                viewBox: '0 0 24 24',
-                'aria-hidden': 'true',
-                width: 14,
-                height: 14,
-                fill: 'none',
-                stroke: 'currentColor',
-                strokeWidth: 2,
-                strokeLinecap: 'round',
-                strokeLinejoin: 'round',
-              },
-              renderer.svg.path({ d: 'm6 9 6 6 6-6' })
-            ),
-          ]
-        ),
-      ]);
+    return (renderer) => [
+      renderer.slot(),
+      renderer.el(
+        'span',
+        { style: tw('pointer-events-none flex size-4 shrink-0 items-center justify-center') },
+        [
+          renderer.svg.root(
+            {
+              viewBox: '0 0 24 24',
+              'aria-hidden': 'true',
+              width: 14,
+              height: 14,
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 2,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            },
+            renderer.svg.path({ d: 'm6 9 6 6 6-6' })
+          ),
+        ]
+      ),
+    ];
   },
 });

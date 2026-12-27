@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderRoot } from '@proto.ui/prototypes-base/slider/root/proto';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-slider-root',
   setup(def) {
     const { orientation } = asSliderRoot();
@@ -17,6 +31,6 @@ export default definePrototype({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw('h-full w-auto flex-col flex-nowrap min-h-40'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

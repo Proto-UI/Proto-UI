@@ -7,6 +7,20 @@ import {
 import { setupTextareaVisual } from '../textarea/visual';
 
 export default definePrototype<FieldTextareaProps, FieldTextareaExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-field-textarea',
   modules: asFieldTextarea.modules,
   setup(def) {

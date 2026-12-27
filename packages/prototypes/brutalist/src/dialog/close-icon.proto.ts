@@ -10,6 +10,20 @@ import type { BrutalistDialogCloseExposes, BrutalistDialogCloseProps } from './t
 import { setupBrutalistActionMotion } from '../motion';
 
 const dialogCloseIcon = definePrototype<BrutalistDialogCloseProps, BrutalistDialogCloseExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-dialog-close-icon',
   setup(def) {
     const accessible = asAccessible();

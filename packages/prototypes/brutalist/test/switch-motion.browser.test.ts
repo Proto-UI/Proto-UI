@@ -88,7 +88,9 @@ describe.each(['document', 'shadow'] as const)('Brutalist resident Switch %s', (
             root.append(thumb);
             document.querySelector('#mount')!.append(root);
             const surface = (el: HTMLElement) =>
-              (el.shadowRoot?.querySelector('[part="surface"]') ?? el) as HTMLElement;
+              (el.shadowRoot?.querySelector('[part="surface"]') ??
+                el.querySelector(':scope > [part="surface"]') ??
+                el) as HTMLElement;
             const sample = () => {
               const r = surface(root),
                 t = surface(thumb),

@@ -27,6 +27,20 @@ export type BrutalistResizableHandleProps = ResizableHandleProps & {
 };
 
 export const resizableRoot = definePrototype<BrutalistResizableRootProps, ResizableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-resizable-root',
   modules: asResizableRoot.modules,
   setup(def) {
@@ -53,6 +67,20 @@ export const resizableRoot = definePrototype<BrutalistResizableRootProps, Resiza
 export { resizableRoot as brutalistResizableRoot };
 
 export const resizablePanel = definePrototype<BrutalistResizablePanelProps, ResizablePanelExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-resizable-panel',
   modules: asResizablePanel.modules,
   setup(def) {
@@ -70,6 +98,20 @@ export const resizableHandle = definePrototype<
   BrutalistResizableHandleProps,
   ResizableHandleExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-resizable-handle',
   modules: asResizableHandle.modules,
   setup(def) {

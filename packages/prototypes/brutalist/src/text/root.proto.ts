@@ -3,6 +3,20 @@ import { asTextRoot } from '@proto.ui/prototypes-base/text/proto';
 
 // P-BRUTALIST-TEXT-PROJECTION: family theme variables own font and ink; all inputs are portable.
 const textRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-text-root',
   setup(def) {
     const text = asTextRoot();
@@ -60,7 +74,7 @@ const textRoot = definePrototype({
       when: (read) => read.get(text.decoration) === 'line-through',
       style: tw('line-through'),
     });
-    return (r) => r.el('span', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

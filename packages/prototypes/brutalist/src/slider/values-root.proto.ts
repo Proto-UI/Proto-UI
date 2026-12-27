@@ -5,6 +5,20 @@ import type {
 import { definePrototype, tw } from '@proto.ui/core';
 import { asSliderValuesRoot } from '@proto.ui/prototypes-base/slider';
 export default definePrototype<SliderValuesRootProps, SliderValuesRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-slider-values-root',
   setup(def) {
     const inherited = asSliderValuesRoot();

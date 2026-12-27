@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, expectTypeOf, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { styleContains } from '../../test-utils/style';
+import { rootSurface, styleContains } from './root-surface';
 import {
   brutalistTableCaption,
   brutalistTableCell,
@@ -170,11 +170,17 @@ describe('prototypes/brutalist: table', () => {
         expect(styleContains(value, rejected), rejected).toBe(false);
       }
       // Native table semantics projected by Base, not by the family layer.
-      expect(root.getAttribute('role')).toBe('table');
-      expect(headerRow.getAttribute('role')).toBe('row');
-      expect(bodyRow.getAttribute('role')).toBe('row');
-      expect(rowLabel.getAttribute('role')).toBe('rowheader');
-      expect(value.getAttribute('role')).toBe('cell');
+      expect(rootSurface(root).localName).toBe('table');
+      expect(rootSurface(caption).localName).toBe('caption');
+      expect(rootSurface(headerRow).localName).toBe('tr');
+      expect(rootSurface(rowLabel).localName).toBe('th');
+      expect(rootSurface(value).localName).toBe('td');
+      expect(root.getAttribute('role')).toBeNull();
+      expect(rootSurface(root).getAttribute('role')).toBe('table');
+      expect(rootSurface(headerRow).getAttribute('role')).toBe('row');
+      expect(rootSurface(bodyRow).getAttribute('role')).toBe('row');
+      expect(rootSurface(rowLabel).getAttribute('role')).toBe('rowheader');
+      expect(rootSurface(value).getAttribute('role')).toBe('cell');
       const snapshot = getStructure(root);
       expect(snapshot).toMatchObject({ valid: true, rowCount: 2, columnCount: 2 });
       expect(snapshot.caption).toBeDefined();
@@ -217,13 +223,13 @@ describe('prototypes/brutalist: table', () => {
       expect(styleContains(headerRow, 'bg-muted/50')).toBe(false);
       footer.remove();
       // Passive hover paints the family accent without an interaction owner.
-      bodyRow.dispatchEvent(new PointerEvent('pointerenter'));
+      rootSurface(bodyRow).dispatchEvent(new PointerEvent('pointerenter'));
       await flush();
       expect(styleContains(bodyRow, 'bg-main/20')).toBe(true);
-      bodyRow.dispatchEvent(new PointerEvent('pointerleave'));
+      rootSurface(bodyRow).dispatchEvent(new PointerEvent('pointerleave'));
       await flush();
       expect(styleContains(bodyRow, 'bg-main/20')).toBe(false);
-      expect(root.hasAttribute('tabindex')).toBe(false);
+      expect(rootSurface(root).hasAttribute('tabindex')).toBe(false);
       expect(styleContains(bodyRow, 'transition-colors')).toBe(false);
     } finally {
       root.remove();

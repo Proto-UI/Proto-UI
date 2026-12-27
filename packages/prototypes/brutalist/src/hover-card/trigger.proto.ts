@@ -12,6 +12,20 @@ const TRIGGER_BASE_TOKENS =
   'inline-flex cursor-pointer items-center rounded-base border-2 border-black bg-main px-3 py-1.5 font-sans text-sm leading-5 font-medium text-main-foreground shadow-[4px_4px_0_0_#000] outline-none';
 
 const hoverCardTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-hover-card-trigger',
   setup(def) {
     // P-BRUTALIST-HOVER-CARD-TRIGGER-BASE-INHERITANCE
@@ -48,7 +62,7 @@ const hoverCardTrigger = definePrototype({
       when: (read) => read.get(disabled),
       style: tw(BRUTALIST_DISABLED_TOKENS),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

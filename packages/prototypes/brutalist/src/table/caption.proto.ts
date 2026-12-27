@@ -11,6 +11,18 @@ export const tableCaption = definePrototype<
   BrutalistTableCaptionProps,
   BrutalistTableCaptionExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'caption' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-caption',
+        vue3: 'table-caption',
+        vue2: 'table-caption',
+        'web-components': 'table-caption',
+      },
+    },
+  },
   name: 'brutalist-table-caption',
   modules: asTableCaption.modules,
   setup(def) {

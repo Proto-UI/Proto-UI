@@ -58,6 +58,20 @@ function renderIndicatorIcon(
 }
 
 const dropdownTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-dropdown-trigger',
   setup(def) {
     const props = def.props.define({
@@ -126,9 +140,9 @@ const dropdownTrigger = definePrototype({
         renderer.get(props.indicatorStrokeWidth),
         DEFAULT_INDICATOR_STROKE_WIDTH
       );
-      return renderer.el('div', {}, [
+      return [
         renderer.slot(),
-        indicatorEnabled
+        ...(indicatorEnabled
           ? [
               renderIndicatorIcon(renderer, {
                 icon: indicatorIcon,
@@ -136,8 +150,8 @@ const dropdownTrigger = definePrototype({
                 strokeWidth: indicatorStrokeWidth,
               }),
             ]
-          : [],
-      ]);
+          : []),
+      ];
     };
   },
 });

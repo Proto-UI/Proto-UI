@@ -20,6 +20,20 @@ function arrow(renderer: Renderer) {
 }
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-accordion-trigger',
   setup(def) {
     const { expanded, disabled, collapseBlocked, pressed, focusVisible } = asAccordionTrigger();
@@ -52,34 +66,33 @@ export default definePrototype({
       when: (read) => read.get(disabled),
       style: tw('opacity-50 cursor-not-allowed'),
     });
-    return (r) =>
-      r.el('div', {}, [
-        r.slot(),
-        r.get(expanded)
-          ? [
-              r.el(
-                'span',
-                {
-                  style: tw(
-                    'pointer-events-none ms-auto flex shrink-0 items-center transition-transform duration-200 ease-out motion-reduce:transition-none',
-                    'rotate-180'
-                  ),
-                },
-                [arrow(r)]
-              ),
-            ]
-          : [
-              r.el(
-                'span',
-                {
-                  style: tw(
-                    'pointer-events-none ms-auto flex shrink-0 items-center transition-transform duration-200 ease-out motion-reduce:transition-none',
-                    'rotate-0'
-                  ),
-                },
-                [arrow(r)]
-              ),
-            ],
-      ]);
+    return (r) => [
+      r.slot(),
+      ...(r.get(expanded)
+        ? [
+            r.el(
+              'span',
+              {
+                style: tw(
+                  'pointer-events-none ms-auto flex shrink-0 items-center transition-transform duration-200 ease-out motion-reduce:transition-none',
+                  'rotate-180'
+                ),
+              },
+              [arrow(r)]
+            ),
+          ]
+        : [
+            r.el(
+              'span',
+              {
+                style: tw(
+                  'pointer-events-none ms-auto flex shrink-0 items-center transition-transform duration-200 ease-out motion-reduce:transition-none',
+                  'rotate-0'
+                ),
+              },
+              [arrow(r)]
+            ),
+          ]),
+    ];
   },
 });

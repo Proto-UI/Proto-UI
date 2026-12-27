@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/command';
 import { BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
 export default definePrototype<CommandItemProps, CommandItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-command-item',
   modules: asCommandItem.modules,
   setup(def) {

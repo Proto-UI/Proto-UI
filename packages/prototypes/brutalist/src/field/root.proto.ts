@@ -11,6 +11,20 @@ export type BrutalistFieldRootProps = FieldRootProps & {
 };
 
 export default definePrototype<BrutalistFieldRootProps, FieldRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-field-root',
   modules: asFieldRoot.modules,
   setup(def) {

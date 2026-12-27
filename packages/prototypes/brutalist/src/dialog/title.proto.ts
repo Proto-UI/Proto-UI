@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asDialogTitle } from '@proto.ui/prototypes-base/dialog/title/proto';
 
 const dialogTitle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-dialog-title',
   setup(def) {
     // P-BRUTALIST-DIALOG-TITLE-BASE-INHERITANCE: inherit Base Dialog Title relations once.
@@ -11,7 +25,7 @@ const dialogTitle = definePrototype({
       when: () => true,
       style: tw('font-heading text-lg font-bold leading-none tracking-tight text-foreground'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

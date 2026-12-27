@@ -1,3 +1,4 @@
+import { rootSurface, styleContains } from './root-surface';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { RuntimeHost } from '@proto.ui/runtime';
 import { executeWithHost } from '@proto.ui/runtime';
@@ -10,7 +11,6 @@ import {
   AS_TRIGGER_INSTANCE_CAP,
   AS_TRIGGER_PARENT_CAP,
 } from '@proto.ui/module-as-trigger';
-import { styleContains } from '../../test-utils/style';
 import { BRUTALIST_STYLE_TOKENS } from '../../../cli/src/generated/brutalist-style-tokens';
 import { BRUTALIST_THEME_CSS } from '../../../cli/src/generated/brutalist-theme';
 import { BrutalistBadgeRoot } from '../src/badge';
@@ -47,13 +47,13 @@ afterEach(async () => {
 });
 
 function shadowTokens(element: HTMLElement): string[] {
-  return (element.getAttribute('data-pui-style') ?? '')
+  return (rootSurface(element).getAttribute('data-pui-style') ?? '')
     .split(/\s+/)
     .filter((token) => token.startsWith('shadow'));
 }
 
 function motionTokens(element: HTMLElement): string[] {
-  return (element.getAttribute('data-pui-style') ?? '')
+  return (rootSurface(element).getAttribute('data-pui-style') ?? '')
     .split(/\s+/)
     .filter((token) => token.includes('translate') || token.startsWith('transition'));
 }
@@ -273,34 +273,36 @@ describe('prototypes/brutalist: typed depth and motion grammar', () => {
 
     expect(shadowTokens(root)).toEqual([HARD_SHADOW_4PX]);
     expect(motionTokens(root).filter((token) => token.startsWith('translate-'))).toEqual([]);
-    expect(root.hasAttribute('data-hovered')).toBe(false);
-    expect(root.hasAttribute('data-pressed')).toBe(false);
+    expect(rootSurface(root).hasAttribute('data-hovered')).toBe(false);
+    expect(rootSurface(root).hasAttribute('data-pressed')).toBe(false);
     expect(styleContains(thumb, 'rounded-base')).toBe(true);
     expect(shadowTokens(thumb)).toContain('shadow-[2px_2px_0_0_#000]');
     expect(styleContains(thumb, 'translate-x-0')).toBe(true);
 
-    root.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+    rootSurface(root).dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
-    expect(root.hasAttribute('data-hovered')).toBe(true);
+    expect(rootSurface(root).hasAttribute('data-hovered')).toBe(true);
     const hover = 'data-[hovered]:not-[data-pressed]';
     expect(styleContains(root, `${hover}:shadow-[2px_2px_0_0_#000]`)).toBe(true);
     expect(styleContains(root, `${hover}:translate-y-0.5`)).toBe(true);
 
-    root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    rootSurface(root).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
-    expect(root.hasAttribute('data-pressed')).toBe(true);
+    expect(rootSurface(root).hasAttribute('data-pressed')).toBe(true);
     expect(styleContains(root, 'data-[pressed]:shadow-[0_0_0_0_#000]')).toBe(true);
     expect(styleContains(root, 'data-[pressed]:translate-y-1')).toBe(true);
-    root.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    rootSurface(root).dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     await flush();
-    expect(root.hasAttribute('data-pressed')).toBe(false);
+    expect(rootSurface(root).hasAttribute('data-pressed')).toBe(false);
 
-    root.click();
+    rootSurface(root).click();
     await flush();
-    expect(root.getAttribute('aria-checked')).toBe('true');
+    expect(rootSurface(root).getAttribute('aria-checked')).toBe('true');
     expect(styleContains(thumb, 'translate-x-5')).toBe(true);
     expect(shadowTokens(thumb)).toContain('shadow-[2px_2px_0_0_#000]');
-    expect(styleContains(root, 'bg-main') || styleContains(root, 'data-[checked]:bg-main')).toBe(true);
+    expect(styleContains(root, 'bg-main') || styleContains(root, 'data-[checked]:bg-main')).toBe(
+      true
+    );
   });
 
   // T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-TOKEN-CLOSURE

@@ -3,6 +3,20 @@ import { asTabsRoot } from '@proto.ui/prototypes-base/tabs';
 import { BRUTALIST_TABS_LIST_VARIANT } from './variant-context';
 
 const tabsRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   // P-BRUTALIST-TABS-ENTRY
   name: 'brutalist-tabs-root',
   setup(def) {
@@ -23,7 +37,7 @@ const tabsRoot = definePrototype({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw('flex-row items-start'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

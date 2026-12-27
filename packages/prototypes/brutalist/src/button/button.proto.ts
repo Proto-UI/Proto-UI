@@ -109,6 +109,20 @@ const WRAP_SIZE_TOKENS: Record<TextButtonSize, string> = {
 };
 
 const button = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   // P-BRUTALIST-BUTTON-ENTRY
   name: 'brutalist-button',
   setup(def) {
@@ -243,7 +257,7 @@ const button = definePrototype({
     // P-BRUTALIST-BUTTON-PAIR-INVARIANT, P-BRUTALIST-BUTTON-LIGHT-DARK:
     // accent pairs are theme-invariant; surface/destructive use CSS variables so a
     // host theme change repaints mounted controls without pointer interaction.
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

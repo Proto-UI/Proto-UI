@@ -3,6 +3,20 @@ import { asDialogRoot } from '@proto.ui/prototypes-base/dialog';
 import type { BrutalistDialogRootExposes, BrutalistDialogRootProps } from './types';
 
 const dialogRoot = definePrototype<BrutalistDialogRootProps, BrutalistDialogRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-dialog-root',
   setup(def) {
     // P-BRUTALIST-DIALOG-BASE-INHERITANCE: inherit Base Dialog Root open ownership and request methods once.

@@ -6,6 +6,19 @@ import { setupBrutalistFlatMotion } from '../motion';
 const asTableRow = defineAsHook({ ...baseTableRow, name: 'as-brutalist-table-row' });
 
 export const tableRow = definePrototype<BrutalistTableRowProps, BrutalistTableRowExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'tr' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-row',
+        vue3: 'table-row',
+        vue2: 'table-row',
+        'web-components': 'table-row',
+      },
+    },
+    contentModel: 'table-row',
+  },
   name: 'brutalist-table-row',
   modules: asTableRow.modules,
   setup(def) {

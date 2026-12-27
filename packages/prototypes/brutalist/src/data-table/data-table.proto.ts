@@ -48,6 +48,13 @@ function setupPointerHover(def: DefHandle<any, any>) {
 }
 
 export const dataTableRoot = definePrototype<DataTableRootProps, DataTableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'table' },
+    layout: {
+      kind: 'explicit',
+      targets: { react: 'table', vue3: 'table', vue2: 'table', 'web-components': 'table' },
+    },
+  },
   name: 'brutalist-data-table-root',
   modules: asDataTableRoot.modules,
   setup(def) {
@@ -63,6 +70,19 @@ export const dataTableRoot = definePrototype<DataTableRootProps, DataTableRootEx
 export { dataTableRoot as brutalistDataTableRoot };
 
 export const dataTableRow = definePrototype<DataTableRowProps, DataTableRowExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'tr' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-row',
+        vue3: 'table-row',
+        vue2: 'table-row',
+        'web-components': 'table-row',
+      },
+    },
+    contentModel: 'table-row',
+  },
   name: 'brutalist-data-table-row',
   modules: asDataTableRow.modules,
   setup(def) {
@@ -124,6 +144,19 @@ export const dataTableRow = definePrototype<DataTableRowProps, DataTableRowExpos
 export { dataTableRow as brutalistDataTableRow };
 
 export const dataTableCell = definePrototype<DataTableCellProps, DataTableCellExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'td' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
   name: 'brutalist-data-table-cell',
   modules: asDataTableCell.modules,
   setup(def) {
@@ -145,6 +178,19 @@ export const dataTableCell = definePrototype<DataTableCellProps, DataTableCellEx
 export { dataTableCell as brutalistDataTableCell };
 
 export const dataTableHeader = definePrototype<DataTableHeaderProps, DataTableHeaderExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'th' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-cell',
+        vue3: 'table-cell',
+        vue2: 'table-cell',
+        'web-components': 'table-cell',
+      },
+    },
+    contentModel: 'table-cell',
+  },
   name: 'brutalist-data-table-header',
   modules: asDataTableHeader.modules,
   setup(def) {
@@ -188,6 +234,18 @@ export const dataTableHeader = definePrototype<DataTableHeaderProps, DataTableHe
 export { dataTableHeader as brutalistDataTableHeader };
 
 export const dataTableCaption = definePrototype<DataTableCaptionProps, DataTableCaptionExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'caption' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'table-caption',
+        vue3: 'table-caption',
+        vue2: 'table-caption',
+        'web-components': 'table-caption',
+      },
+    },
+  },
   name: 'brutalist-data-table-caption',
   modules: asDataTableCaption.modules,
   setup(def) {
@@ -201,6 +259,20 @@ export const dataTableCaption = definePrototype<DataTableCaptionProps, DataTable
 export { dataTableCaption as brutalistDataTableCaption };
 
 export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTablePreviousExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-data-table-previous',
   modules: asDataTablePrevious.modules,
   setup(def) {
@@ -239,6 +311,20 @@ export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTab
 export { dataTablePrevious as brutalistDataTablePrevious };
 
 export const dataTableNext = definePrototype<DataTableNextProps, DataTableNextExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-data-table-next',
   modules: asDataTableNext.modules,
   setup(def) {

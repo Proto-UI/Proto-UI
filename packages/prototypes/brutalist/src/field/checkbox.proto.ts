@@ -9,6 +9,20 @@ import { setupCheckboxRootVisual } from '../checkbox/root-visual';
 export type BrutalistFieldCheckboxProps = FieldCheckboxProps & BrutalistCheckboxRootProps;
 export type BrutalistFieldCheckboxExposes = FieldCheckboxExposes & BrutalistCheckboxRootExposes;
 export default definePrototype<BrutalistFieldCheckboxProps, BrutalistFieldCheckboxExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-field-checkbox',
   setup(def) {
     const control = asFieldCheckbox();

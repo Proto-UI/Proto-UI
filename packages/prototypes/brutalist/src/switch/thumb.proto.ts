@@ -22,6 +22,20 @@ const THUMB_TOKENS = [
 ].join(' ');
 
 const switchThumb = definePrototype<BrutalistSwitchThumbProps, BrutalistSwitchThumbExposes>({
+  rootSurface: {
+    resolution: { kind: 'materialized' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   // P-BRUTALIST-SWITCH-THUMB-ENTRY
   name: 'brutalist-switch-thumb',
   setup(def) {

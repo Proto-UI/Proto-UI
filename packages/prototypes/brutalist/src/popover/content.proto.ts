@@ -3,6 +3,20 @@ import { setupPopoverContent } from '@proto.ui/prototypes-base/popover/content/p
 import { BRUTALIST_PANEL_TOKENS } from '../style';
 
 const popoverContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-popover-content',
   setup(def) {
     // Same enter and leave timing as the other anchored panels.
@@ -50,7 +64,7 @@ const popoverContent = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('animate-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

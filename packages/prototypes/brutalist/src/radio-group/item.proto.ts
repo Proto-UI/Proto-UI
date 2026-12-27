@@ -30,6 +30,20 @@ const radioGroupItem = definePrototype<
   BrutalistRadioGroupItemProps,
   BrutalistRadioGroupItemExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-radio-group-item',
   modules: asRadioGroupItem.modules,
   setup(def) {

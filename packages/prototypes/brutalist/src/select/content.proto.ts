@@ -4,6 +4,20 @@ import { asSelectContent } from '@proto.ui/prototypes-base/select';
 import type { BrutalistSelectContentExposes, BrutalistSelectContentProps } from './types';
 
 const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSelectContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-select-content',
   setup(def) {
     // P-BRUTALIST-SELECT-CONTENT-BASE-INHERITANCE: inherit Base Select Content open/transitionState/side states once.

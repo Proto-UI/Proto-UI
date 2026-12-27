@@ -5,6 +5,20 @@ import { BRUTALIST_TABS_LIST_VARIANT } from './variant-context';
 export { BRUTALIST_TABS_LIST_VARIANT };
 
 const tabsList = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-tabs-list',
   setup(def) {
     const props = def.props.define({
@@ -78,7 +92,7 @@ const tabsList = definePrototype({
         'flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none'
       ),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

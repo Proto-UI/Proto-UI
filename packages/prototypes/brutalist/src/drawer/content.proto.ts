@@ -6,6 +6,20 @@ import {
 } from '@proto.ui/prototypes-base/drawer';
 
 export default definePrototype<DrawerContentProps, DrawerContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-drawer-content',
   setup(def) {
     const behavior = asDrawerContent();

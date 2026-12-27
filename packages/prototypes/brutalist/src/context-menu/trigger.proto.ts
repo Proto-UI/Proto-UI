@@ -7,6 +7,20 @@ import {
 } from '@proto.ui/prototypes-base/context-menu';
 
 export default definePrototype<ContextMenuTriggerProps, ContextMenuTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-context-menu-trigger',
   modules: asContextMenuTrigger.modules,
   setup(def) {

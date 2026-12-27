@@ -10,6 +10,20 @@ type BrutalistCheckboxGroupRootProps = CheckboxGroupRootProps & {
 };
 
 export default definePrototype<BrutalistCheckboxGroupRootProps, CheckboxGroupRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-checkbox-group-root',
   setup(def) {
     const inherited = asCheckboxGroupRoot();

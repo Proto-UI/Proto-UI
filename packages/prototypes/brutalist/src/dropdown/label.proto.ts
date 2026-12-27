@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asDropdownLabel } from '@proto.ui/prototypes-base/dropdown/label/proto';
 
 const dropdownLabel = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-dropdown-label',
   setup(def) {
     asDropdownLabel();
@@ -20,7 +34,7 @@ const dropdownLabel = definePrototype({
       when: (read) => read.get(props.inset),
       style: tw('pl-8'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

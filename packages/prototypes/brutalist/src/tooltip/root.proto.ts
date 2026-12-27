@@ -5,6 +5,7 @@ export const BrutalistTooltipRoot = definePrototype<
   BrutalistTooltipRootProps,
   BrutalistTooltipRootExposes
 >({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'brutalist-tooltip-root',
   setup() {
     asTooltipRoot();

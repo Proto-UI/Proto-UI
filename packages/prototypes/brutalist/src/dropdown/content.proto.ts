@@ -7,6 +7,20 @@ const dropdownContent = definePrototype<
   BrutalistDropdownContentProps,
   BrutalistDropdownContentExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-dropdown-content',
   modules: asDropdownContent.modules,
   setup(def) {

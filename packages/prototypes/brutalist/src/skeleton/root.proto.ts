@@ -1,6 +1,20 @@
 import { asAccessible, definePrototype, tw } from '@proto.ui/core/authoring';
 
 export const BrutalistSkeletonRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-skeleton-root',
   setup(def) {
     const accessible = asAccessible();

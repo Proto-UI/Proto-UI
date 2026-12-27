@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { DIALOG_FAMILY } from '@proto.ui/prototypes-base/dialog/authoring';
 
 const dialogFooter = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-dialog-footer',
   // P-BRUTALIST-DIALOG-FOOTER-ENTRY: direct entry name `brutalist-dialog-footer`.
   setup(def) {
@@ -12,7 +26,7 @@ const dialogFooter = definePrototype({
       when: () => true,
       style: tw('flex flex-col-reverse gap-2 pt-3 justify-end'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

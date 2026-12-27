@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { setupTooltipContent } from '@proto.ui/prototypes-base/tooltip/content/proto';
 
 const tooltipContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-tooltip-content',
   setup(def) {
     const { open } = setupTooltipContent(def, {
@@ -29,7 +43,7 @@ const tooltipContent = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('animate-none transition-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderTrack } from '@proto.ui/prototypes-base/slider/track/proto';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-slider-track',
   setup(def) {
     const { orientation, disabled } = asSliderTrack();
@@ -23,6 +37,6 @@ export default definePrototype({
       when: (read) => read.get(disabled),
       style: tw('opacity-50'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

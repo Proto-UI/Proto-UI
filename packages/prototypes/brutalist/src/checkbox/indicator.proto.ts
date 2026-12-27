@@ -14,6 +14,20 @@ const GLYPHS = {
 };
 
 const checkboxIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-checkbox-indicator',
   setup(def) {
     const { checked, indeterminate } = asCheckboxIndicator();
@@ -41,24 +55,23 @@ const checkboxIndicator = definePrototype({
       style: tw('opacity-0'),
     });
 
-    return (r) =>
-      r.el('div', {}, [
-        r.slot(),
-        r.svg.root(
-          {
-            viewBox: '0 0 24 24',
-            'aria-hidden': 'true',
-            width: '100%',
-            height: '100%',
-            fill: 'none',
-            stroke: 'currentColor',
-            strokeWidth: 2,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
-          },
-          GLYPHS[r.get(glyph)](r.svg)
-        ),
-      ]);
+    return (r) => [
+      r.slot(),
+      r.svg.root(
+        {
+          viewBox: '0 0 24 24',
+          'aria-hidden': 'true',
+          width: '100%',
+          height: '100%',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        },
+        GLYPHS[r.get(glyph)](r.svg)
+      ),
+    ];
   },
 });
 

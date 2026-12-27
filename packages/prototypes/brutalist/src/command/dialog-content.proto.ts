@@ -12,6 +12,20 @@ export type CommandDialogContentExposes = Pick<
  * not this borderless outer panel, owns its 2px border (separate anatomy debt).
  */
 export default definePrototype<CommandDialogContentProps, CommandDialogContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-command-dialog-content',
   setup(def) {
     // P-BRUTALIST-COMMAND-DIALOG-OWNERSHIP

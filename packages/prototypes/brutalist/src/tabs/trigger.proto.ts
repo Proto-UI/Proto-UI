@@ -10,6 +10,20 @@ import { BRUTALIST_TABS_LIST_VARIANT } from './variant-context';
 const BASE_TOKENS =
   'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-base border-2 border-transparent px-3 py-1.5 text-sm font-heading font-bold outline-none text-foreground select-none';
 const tabsTrigger = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-tabs-trigger',
   setup(def) {
     const props = def.props.define({
@@ -160,7 +174,7 @@ const tabsTrigger = definePrototype({
       when: (r) => r.get(props.appearance) === 'underline' && r.get(disabled),
       style: tw(BRUTALIST_DISABLED_TOKENS),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 export default tabsTrigger;

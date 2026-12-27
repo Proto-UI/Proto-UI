@@ -3,6 +3,20 @@ import { ALERT_DIALOG_FAMILY } from '@proto.ui/prototypes-base/alert-dialog/auth
 
 /** Source: neobrutalism-components 3306a802; see THIRD_PARTY_NOTICES.md. */
 const alertDialogFooter = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-alert-dialog-footer',
   setup(def) {
     // P-BRUTALIST-ALERT-DIALOG-FOOTER-PASSIVE: descendant commands keep their owners.
@@ -13,7 +27,7 @@ const alertDialogFooter = definePrototype({
       when: () => true,
       style: tw('flex min-w-0 flex-wrap-reverse gap-3 items-center justify-end'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

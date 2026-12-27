@@ -13,6 +13,20 @@ export type BrutalistFieldRadioGroupProps = FieldRadioGroupProps & BrutalistRadi
 export type BrutalistFieldRadioGroupExposes = FieldRadioGroupExposes &
   BrutalistRadioGroupRootExposes;
 export default definePrototype<BrutalistFieldRadioGroupProps, BrutalistFieldRadioGroupExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-field-radio-group',
   setup(def) {
     const group = asFieldRadioGroup();

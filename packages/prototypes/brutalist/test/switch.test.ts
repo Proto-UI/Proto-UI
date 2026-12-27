@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WebComponentAdapterElement } from '@proto.ui/adapter-web-component';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { styleContains } from '../../test-utils/style';
+import { rootSurface, styleContains } from './root-surface';
 import { switchRoot, switchThumb } from '../src/switch';
 
 type SwitchRootElement = WebComponentAdapterElement<typeof switchRoot>;
@@ -36,18 +36,23 @@ describe('prototypes/brutalist: switch', () => {
 
     expect(switchRoot.name).toBe('brutalist-switch-root');
     expect(switchThumb.name).toBe('brutalist-switch-thumb');
-    expect(root.getAttribute('role')).toBe('switch');
-    expect(root.getAttribute('aria-checked')).toBe('false');
+    expect(root.getAttribute('role')).toBeNull();
+    expect(root.hasAttribute('tabindex')).toBe(false);
+    expect(root.querySelectorAll('[role="switch"]')).toHaveLength(1);
+    expect(rootSurface(root)).not.toBe(root);
+    expect(rootSurface(thumb)).not.toBe(thumb);
+    expect(rootSurface(root).getAttribute('role')).toBe('switch');
+    expect(rootSurface(root).getAttribute('aria-checked')).toBe('false');
     expect(root.getExposes().checked.get()).toBe(false);
     expect(thumb.getExposes().isChecked()).toBe(false);
 
-    root.click();
+    rootSurface(root).click();
     await flush();
     expect(root.getExposes().checked.get()).toBe(true);
     expect(thumb.getExposes().isChecked()).toBe(true);
-    expect(root.getAttribute('aria-checked')).toBe('true');
-    expect(root.hasAttribute('data-checked')).toBe(true);
-    expect(thumb.hasAttribute('data-checked')).toBe(true);
+    expect(rootSurface(root).getAttribute('aria-checked')).toBe('true');
+    expect(rootSurface(root).hasAttribute('data-checked')).toBe(true);
+    expect(rootSurface(thumb).hasAttribute('data-checked')).toBe(true);
   });
 
   it('keeps fixed Root padding while Thumb owns checked travel', async () => {
@@ -60,7 +65,7 @@ describe('prototypes/brutalist: switch', () => {
     expect(styleContains(root, 'pr-5')).toBe(false);
     expect(styleContains(thumb, 'translate-x-0')).toBe(true);
 
-    root.click();
+    rootSurface(root).click();
     await flush();
 
     expect(root.getExposes().checked.get()).toBe(true);
@@ -78,7 +83,7 @@ describe('prototypes/brutalist: switch', () => {
     await flush();
 
     expect(root.getExposes().checked.get()).toBe(true);
-    expect(root.getAttribute('aria-checked')).toBe('true');
+    expect(rootSurface(root).getAttribute('aria-checked')).toBe('true');
     expect(thumb.getExposes().isChecked()).toBe(true);
     expect(styleContains(root, 'data-[checked]:bg-main')).toBe(true);
     expect(styleContains(thumb, 'bg-white')).toBe(true);
@@ -90,22 +95,22 @@ describe('prototypes/brutalist: switch', () => {
     const { root, thumb } = createSwitch();
     await flush();
 
-    root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    rootSurface(root).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(root.getExposes().pressed.get()).toBe(true);
-    expect(root.hasAttribute('data-pressed')).toBe(true);
+    expect(rootSurface(root).hasAttribute('data-pressed')).toBe(true);
     expect(styleContains(root, 'data-[pressed]:ring-2')).toBe(false);
     expect(styleContains(root, 'data-[pressed]:ring-ring')).toBe(false);
-    root.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    rootSurface(root).dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     await flush();
     expect(root.getExposes().pressed.get()).toBe(false);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
-    const matchesSpy = vi.spyOn(root, 'matches').mockReturnValue(true);
-    root.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
+    const matchesSpy = vi.spyOn(rootSurface(root), 'matches').mockReturnValue(true);
+    rootSurface(root).dispatchEvent(new FocusEvent('focus', { bubbles: true }));
     await flush();
     expect(root.getExposes().focusVisible.get()).toBe(true);
-    expect(root.hasAttribute('data-focus-visible')).toBe(true);
+    expect(rootSurface(root).hasAttribute('data-focus-visible')).toBe(true);
     expect(styleContains(root, 'data-[focus-visible]:ring-2')).toBe(true);
     expect(styleContains(root, 'data-[focus-visible]:ring-ring')).toBe(true);
     expect(styleContains(root, 'data-[focus-visible]:ring-offset-2')).toBe(true);
@@ -113,11 +118,11 @@ describe('prototypes/brutalist: switch', () => {
     setElementProps(root, { disabled: true });
     await flush();
     const checkedBefore = root.getExposes().checked.get();
-    root.click();
+    rootSurface(root).click();
     await flush();
     expect(root.getExposes().disabled.get()).toBe(true);
-    expect(root.getAttribute('aria-disabled')).toBe('true');
-    expect(root.hasAttribute('data-disabled')).toBe(true);
+    expect(rootSurface(root).getAttribute('aria-disabled')).toBe('true');
+    expect(rootSurface(root).hasAttribute('data-disabled')).toBe(true);
     expect(root.getExposes().checked.get()).toBe(checkedBefore);
     expect(thumb.getExposes().isChecked()).toBe(checkedBefore);
     expect(styleContains(root, 'data-[disabled]:pointer-events-none')).toBe(true);
@@ -169,7 +174,7 @@ describe('prototypes/brutalist: switch', () => {
 // These checks do not substitute for native layout/input evidence.
 describe('Brutalist Switch temporary drag non-admission', () => {
   function input(root: HTMLElement, type: string, x = 14) {
-    return root.dispatchEvent(
+    return rootSurface(root).dispatchEvent(
       new PointerEvent(type, {
         bubbles: true,
         cancelable: true,
@@ -184,9 +189,10 @@ describe('Brutalist Switch temporary drag non-admission', () => {
     );
   }
   function geometry(root: HTMLElement, thumb: HTMLElement, rem: number) {
-    root.style.cssText = `box-sizing:border-box;width:${3 * rem}px;height:${1.5 * rem}px;border:2px solid;padding:0;`;
-    root.getBoundingClientRect = () => new DOMRect(0, 0, 3 * rem, 1.5 * rem);
-    thumb.getBoundingClientRect = () => new DOMRect(2 + rem / 4, 2, rem, rem);
+    rootSurface(root).style.cssText =
+      `box-sizing:border-box;width:${3 * rem}px;height:${1.5 * rem}px;border:2px solid;padding:0;`;
+    rootSurface(root).getBoundingClientRect = () => new DOMRect(0, 0, 3 * rem, 1.5 * rem);
+    rootSurface(thumb).getBoundingClientRect = () => new DOMRect(2 + rem / 4, 2, rem, rem);
   }
   it('rejects raw draggable=true without a drag request', async () => {
     const { root, thumb } = createSwitch({ draggable: true });
@@ -215,8 +221,10 @@ describe('Brutalist Switch temporary drag non-admission', () => {
     input(root, 'click');
     expect(changes).toEqual([true]); // Ordinary tap still activates once.
     expect(styleContains(thumb, 'translate-x-5')).toBe(true);
-    root.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: ' ' }));
-    root.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, composed: true, key: ' ' }));
+    rootSurface(root).dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: ' ' }));
+    rootSurface(root).dispatchEvent(
+      new KeyboardEvent('keyup', { bubbles: true, composed: true, key: ' ' })
+    );
     expect(changes).toEqual([true, false]);
   });
   it('keeps controlled refusal and dynamic raw true updates on the ordinary activation path', async () => {
@@ -240,7 +248,7 @@ describe('Brutalist Switch temporary drag non-admission', () => {
     input(root, 'click');
     expect(changes).toEqual([false]);
     expect(root.getExposes().checked.get()).toBe(true);
-    expect(root.getAttribute('aria-checked')).toBe('true');
+    expect(rootSurface(root).getAttribute('aria-checked')).toBe('true');
   });
   it('keeps disabled activation inert when the raw drag flag is true', async () => {
     const { root, thumb } = createSwitch({ draggable: true, disabled: true });
@@ -254,7 +262,7 @@ describe('Brutalist Switch temporary drag non-admission', () => {
     input(root, 'pointermove', 40);
     input(root, 'pointerup', 40);
     input(root, 'click', 40);
-    root.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: ' ' }));
+    rootSurface(root).dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: ' ' }));
     expect(root.getExposes().dragging.get()).toBe(false);
     expect(root.getExposes().checked.get()).toBe(false);
     expect(changes).toEqual([]);

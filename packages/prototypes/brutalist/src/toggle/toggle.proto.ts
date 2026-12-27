@@ -31,6 +31,20 @@ const ACTIVE_LATCH_TOKENS = `${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_H
 const PRESS_SINK_TOKENS = `${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`;
 
 const toggle = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   // P-BRUTALIST-TOGGLE-ENTRY
   name: 'brutalist-toggle',
   setup(def) {
@@ -105,7 +119,7 @@ const toggle = definePrototype({
       style: tw(BRUTALIST_DISABLED_TOKENS),
     });
 
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

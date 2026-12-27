@@ -30,6 +30,20 @@ function renderChevron(renderer: Pick<RendererHandle<any>, 'svg' | 'el'>) {
 }
 
 const selectTrigger = definePrototype<BrutalistSelectTriggerProps, BrutalistSelectTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-select-trigger',
   setup(def) {
     // P-BRUTALIST-SELECT-TRIGGER-SIZE-PROP: public `size` enum `sm | default`; P-BRUTALIST-SELECT-TRIGGER-DEFAULTS restores `default`.

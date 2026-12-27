@@ -5,6 +5,20 @@ import { asInputOtpSlot, INPUT_OTP_CONTEXT } from '@proto.ui/prototypes-base/inp
 import { BRUTALIST_INPUT_OTP_VISUAL, type BrutalistInputOtpSlotProps } from './visual';
 
 export default definePrototype<BrutalistInputOtpSlotProps, InputOtpSlotExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-input-otp-slot',
   modules: asInputOtpSlot.modules,
   setup(def) {

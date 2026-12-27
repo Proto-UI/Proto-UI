@@ -3,6 +3,20 @@ import { setupBrutalistCardRootVisual } from './visual';
 
 // P-BRUTALIST-CARD-PASSIVE-BOUNDARY: child content owns semantics; composed controls own actions.
 export const BrutalistCardRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-card-root',
   setup(def) {
     const { size } = setupBrutalistCardRootVisual(def);
@@ -21,7 +35,7 @@ export const BrutalistCardRoot = definePrototype({
       when: (read) => read.get(size) === 'sm',
       style: tw('gap-4 py-4'),
     });
-    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    return (renderer) => renderer.slot();
   },
 });
 

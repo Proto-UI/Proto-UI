@@ -6,6 +6,20 @@ import { BRUTALIST_DISABLED_TOKENS } from '../style';
 import { BRUTALIST_INPUT_OTP_VISUAL, type BrutalistInputOtpRootProps } from './visual';
 
 export default definePrototype<BrutalistInputOtpRootProps, InputOtpRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-input-otp-root',
   modules: asInputOtpRoot.modules,
   setup(def) {

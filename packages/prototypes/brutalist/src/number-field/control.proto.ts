@@ -6,6 +6,20 @@ import { definePrototype, tw } from '@proto.ui/core';
 import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 export default definePrototype<NumberFieldPartProps, NumberFieldControlExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-number-field-control',
   modules: asNumberFieldControl.modules,
   setup(def) {

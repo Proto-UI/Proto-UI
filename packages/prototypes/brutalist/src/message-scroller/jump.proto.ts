@@ -8,6 +8,20 @@ import {
 } from '../style';
 
 const messageScrollerJump = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-message-scroller-jump',
   setup(def) {
     const behavior = asMessageScrollerJump();
@@ -41,7 +55,7 @@ const messageScrollerJump = definePrototype({
       when: (read) => read.get(behavior.pressed) && !read.get(behavior.disabled),
       style: tw(`${BRUTALIST_PRESS_TOKENS} hit-envelope-translate-1`),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

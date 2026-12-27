@@ -10,6 +10,20 @@ const INDICATOR_SURFACE_TOKENS =
   'flex size-2 shrink-0 items-center justify-center text-current transition-none';
 
 const radioGroupIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-radio-group-indicator',
   setup(def) {
     const { checked } = asRadioGroupIndicator();
@@ -22,21 +36,20 @@ const radioGroupIndicator = definePrototype({
     def.rule({ when: (read) => !read.get(checked), style: tw('opacity-0') });
     def.rule({ when: (read) => read.get(checked), style: tw('opacity-100') });
 
-    return (r) =>
-      r.el('div', {}, [
-        r.slot(),
-        r.svg.root(
-          {
-            viewBox: '0 0 24 24',
-            'aria-hidden': 'true',
-            width: '100%',
-            height: '100%',
-            fill: 'currentColor',
-            stroke: 'none',
-          },
-          [r.svg.circle({ cx: 12, cy: 12, r: 12 })]
-        ),
-      ]);
+    return (r) => [
+      r.slot(),
+      r.svg.root(
+        {
+          viewBox: '0 0 24 24',
+          'aria-hidden': 'true',
+          width: '100%',
+          height: '100%',
+          fill: 'currentColor',
+          stroke: 'none',
+        },
+        [r.svg.circle({ cx: 12, cy: 12, r: 12 })]
+      ),
+    ];
   },
 });
 

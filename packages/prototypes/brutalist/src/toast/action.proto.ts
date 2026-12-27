@@ -13,6 +13,20 @@ import {
 import { setupToastCommandPress } from './press-visual';
 
 export default definePrototype<ToastActionProps, ToastActionExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-toast-action',
   modules: asToastAction.modules,
   setup(def) {

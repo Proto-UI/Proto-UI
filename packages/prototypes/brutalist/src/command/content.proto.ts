@@ -5,6 +5,20 @@ import {
   type CommandContentExposes,
 } from '@proto.ui/prototypes-base/command';
 export default definePrototype<CommandContentProps, CommandContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-command-content',
   modules: asCommandContent.modules,
   setup(def) {

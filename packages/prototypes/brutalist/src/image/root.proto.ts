@@ -16,6 +16,20 @@ const IMAGE_SURFACE_TOKENS =
   'block max-w-full h-auto rounded-base border-2 border-black shadow-[4px_4px_0_0_#000]';
 
 export const imageRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'img' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-image-root',
   setup(def) {
     asImageRoot();
@@ -31,7 +45,7 @@ export const imageRoot = definePrototype({
     });
     // Base owns source/a11yMode/alternativeText/fit projection, loadingStatus
     // exposes and the loadingStatusChange event through the native image control.
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

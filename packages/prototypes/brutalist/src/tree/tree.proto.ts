@@ -45,6 +45,20 @@ function setupItemHover(def: DefHandle<TreeItemProps, TreeItemExposes>, disabled
 }
 
 export const treeRoot = definePrototype<TreeRootProps, TreeRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-tree-root',
   modules: asTreeRoot.modules,
   setup(def) {
@@ -60,6 +74,20 @@ export const treeRoot = definePrototype<TreeRootProps, TreeRootExposes>({
 export { treeRoot as brutalistTreeRoot };
 
 export const treeItem = definePrototype<TreeItemProps, TreeItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-tree-item',
   modules: asTreeItem.modules,
   setup(def) {
@@ -107,6 +135,20 @@ export const treeItem = definePrototype<TreeItemProps, TreeItemExposes>({
 export { treeItem as brutalistTreeItem };
 
 export const treeGroup = definePrototype<TreeGroupProps, TreeGroupExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-tree-group',
   modules: asTreeGroup.modules,
   setup(def) {
@@ -130,6 +172,20 @@ export const treeGroup = definePrototype<TreeGroupProps, TreeGroupExposes>({
 export { treeGroup as brutalistTreeGroup };
 
 export const treeToggle = definePrototype<BrutalistTreeToggleProps, TreeToggleExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-tree-toggle',
   modules: asTreeToggle.modules,
   setup(def) {

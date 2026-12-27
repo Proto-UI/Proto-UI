@@ -14,6 +14,20 @@ import {
  * completion and the reduced-motion duration collapse.
  */
 export const transition = definePrototype<TransitionProps, TransitionExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-transition',
   modules: asTransition.modules,
   setup(def) {

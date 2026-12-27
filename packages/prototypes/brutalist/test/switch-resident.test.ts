@@ -1,3 +1,4 @@
+import { rootSurface } from './root-surface';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { switchRoot, switchThumb } from '../src/switch';
@@ -81,9 +82,9 @@ function harness(font: number) {
       await flush();
     },
     async measure(thumb: Element) {
-      observers.get(thumb)?.(
+      observers.get(rootSurface(thumb))?.(
         [
-          { target: thumb, borderBoxSize: [{ inlineSize: font, blockSize: font }] },
+          { target: rootSurface(thumb), borderBoxSize: [{ inlineSize: font, blockSize: font }] },
         ] as unknown as ResizeObserverEntry[],
         {} as ResizeObserver
       );
@@ -102,7 +103,7 @@ function harness(font: number) {
   };
 }
 const position = (thumb: HTMLElement) =>
-  thumb.style.getPropertyValue('translate').split(' ').map(Number.parseFloat);
+  rootSurface(thumb).style.getPropertyValue('translate').split(' ').map(Number.parseFloat);
 
 describe.each([16, 32])('Brutalist resident Thumb at %ipx root font', (font) => {
   it('settles initial checked targets, then moves only x from the acknowledged frame on rapid reversal', async () => {
@@ -112,7 +113,7 @@ describe.each([16, 32])('Brutalist resident Thumb at %ipx root font', (font) => 
     expect(position(thumb)).toEqual([font * 1.25, -font / 2]);
     await h.frame(0);
     expect(h.callbacks.size).toBe(0);
-    root.click();
+    rootSurface(root).click();
     await flush();
     expect(root.getExposes().checked.get()).toBe(false);
     expect(position(thumb)).toEqual([font * 1.25, -font / 2]);
@@ -123,31 +124,31 @@ describe.each([16, 32])('Brutalist resident Thumb at %ipx root font', (font) => 
     expect(painted[1]).toBe(-font / 2);
     // Wall time passes without a delivered presentation; reverse from acknowledged paint.
     h.clock(400);
-    root.click();
+    rootSurface(root).click();
     await flush();
     expect(position(thumb)).toEqual(painted);
     await h.frame(420);
     const reversed = position(thumb);
     expect(reversed[0]).toBeGreaterThan(painted[0]);
     expect(reversed[1]).toBe(-font / 2);
-    root.click();
+    rootSurface(root).click();
     await flush();
     expect(position(thumb)).toEqual(reversed);
     await h.frame(800);
     expect(position(thumb)).toEqual([0, -font / 2]);
     expect(h.callbacks.size).toBe(0);
-    const tokens = thumb.getAttribute('data-pui-style') ?? '';
+    const tokens = rootSurface(thumb).getAttribute('data-pui-style') ?? '';
     expect(tokens).not.toMatch(/transition-|duration-|translate-[xy]-/);
     expect(tokens).toContain('bg-white');
-    expect(root.getAttribute('data-pui-style')).toContain('p-0');
-    expect(root.style.getPropertyValue('translate')).toBe('');
+    expect(rootSurface(root).getAttribute('data-pui-style')).toContain('p-0');
+    expect(rootSurface(root).style.getPropertyValue('translate')).toBe('');
   });
 
   it('controlled refusal and disabled input do not animate; cancellation cannot undo accepted checked', async () => {
     const h = harness(font);
     const { root, thumb } = await h.mount({ checked: false });
     await h.frame(0);
-    root.click();
+    rootSurface(root).click();
     await flush();
     expect(root.getExposes().checked.get()).toBe(false);
     expect(position(thumb)).toEqual([0, -font / 2]);
@@ -155,22 +156,22 @@ describe.each([16, 32])('Brutalist resident Thumb at %ipx root font', (font) => 
     setElementProps(root, { checked: true, disabled: true });
     await flush();
     await h.frame(200);
-    root.click();
+    rootSurface(root).click();
     await flush();
     expect(root.getExposes().checked.get()).toBe(true);
     expect(position(thumb)).toEqual([font * 1.25, -font / 2]);
     expect(h.callbacks.size).toBe(0);
     setElementProps(root, {});
     await flush();
-    root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    rootSurface(root).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(root.getExposes().pressed.get()).toBe(true);
     const before = root.getExposes().checked.get();
-    root.click();
+    rootSurface(root).click();
     await flush();
     const accepted = root.getExposes().checked.get();
     expect(accepted).not.toBe(before);
-    root.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+    rootSurface(root).dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
     await flush();
     expect(root.getExposes().pressed.get()).toBe(false);
     expect(root.getExposes().checked.get()).toBe(accepted);
@@ -182,7 +183,7 @@ describe.each([16, 32])('Brutalist resident Thumb at %ipx root font', (font) => 
     const h = harness(font);
     const { root, thumb } = await h.mount();
     await h.frame(0);
-    root.click();
+    rootSurface(root).click();
     await flush();
     await h.frame(40);
     await h.preference('reduce');
@@ -190,14 +191,14 @@ describe.each([16, 32])('Brutalist resident Thumb at %ipx root font', (font) => 
     expect(h.callbacks.size).toBe(0);
     await h.preference('no-preference');
     expect(h.callbacks.size).toBe(0);
-    root.click();
+    rootSurface(root).click();
     await flush();
     await h.frame(70);
     await h.preference('unknown');
     expect(position(thumb)).toEqual([0, -font / 2]);
     expect(h.callbacks.size).toBe(0);
     await h.preference('no-preference');
-    root.click();
+    rootSurface(root).click();
     await flush();
     await h.frame(90);
     const stale = h.allCallbacks.at(-1)!;
@@ -210,10 +211,10 @@ describe.each([16, 32])('Brutalist resident Thumb at %ipx root font', (font) => 
     const current = root.getExposes().checked.get();
     expect(position(thumb)).toEqual([current ? font * 1.25 : 0, -font / 2]);
     await h.frame(100);
-    const remounted = thumb.style.getPropertyValue('translate');
+    const remounted = rootSurface(thumb).style.getPropertyValue('translate');
     stale(999);
     await flush();
-    expect(thumb.style.getPropertyValue('translate')).toBe(remounted);
+    expect(rootSurface(thumb).style.getPropertyValue('translate')).toBe(remounted);
     expect(h.callbacks.size).toBe(0);
   });
 });

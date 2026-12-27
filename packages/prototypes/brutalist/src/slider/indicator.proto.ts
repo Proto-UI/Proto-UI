@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderIndicator } from '@proto.ui/prototypes-base/slider/indicator/proto';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-slider-indicator',
   setup(def) {
     const { orientation, direction } = asSliderIndicator();
@@ -21,6 +35,6 @@ export default definePrototype({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw('left-0 top-auto bottom-0 h-[calc(var(--pui-display-percentage)*1%)] w-full'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

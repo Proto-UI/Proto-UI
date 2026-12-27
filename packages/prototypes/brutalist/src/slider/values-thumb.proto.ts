@@ -5,6 +5,20 @@ import { asSliderValuesThumb } from '@proto.ui/prototypes-base/slider';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 import { setupBrutalistFlatMotion } from '../motion';
 export default definePrototype<SliderValuesPartProps, SliderValuesThumbExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-slider-values-thumb',
   setup(def) {
     const inherited = asSliderValuesThumb();

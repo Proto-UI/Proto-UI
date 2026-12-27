@@ -11,6 +11,20 @@ export const BRUTALIST_NAVIGATION_CONTENT_PAINT = createContextKey<{ content: bo
 );
 
 export default definePrototype<NavigationMenuContentProps, NavigationMenuContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-navigation-menu-content',
   modules: asNavigationMenuContent.modules,
   setup(def) {

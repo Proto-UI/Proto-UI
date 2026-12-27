@@ -13,6 +13,20 @@ const BADGE_TONE_TOKENS: Record<BrutalistBadgeTone, string> = {
 
 // P-BRUTALIST-BADGE-PASSIVE-BOUNDARY: consumers own status semantics; composed controls own interaction.
 export const BrutalistBadgeRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-badge-root',
   setup(def) {
     // P-BRUTALIST-BADGE-TONES
@@ -40,7 +54,7 @@ export const BrutalistBadgeRoot = definePrototype({
         style: tw(BADGE_TONE_TOKENS[tone]),
       });
     }
-    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    return (renderer) => renderer.slot();
   },
 });
 

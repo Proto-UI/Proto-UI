@@ -6,6 +6,20 @@ import {
   type AccordionContentExposes,
 } from '@proto.ui/prototypes-base/accordion';
 export default definePrototype<AccordionContentProps, AccordionContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-accordion-content',
   setup(def) {
     const transition = asTransition();

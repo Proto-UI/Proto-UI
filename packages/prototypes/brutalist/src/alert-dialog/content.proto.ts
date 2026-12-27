@@ -6,6 +6,20 @@ import {
 import type { BrutalistAlertDialogContentProps } from './types';
 
 export default definePrototype<BrutalistAlertDialogContentProps, AlertDialogContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-alert-dialog-content',
   setup(def) {
     def.props.define({

@@ -8,6 +8,20 @@ import {
 import { BRUTALIST_NAVIGATION_CONTENT_PAINT } from './content.proto';
 
 export default definePrototype<NavigationMenuLinkProps, NavigationMenuLinkExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'a' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-navigation-menu-link',
   modules: asNavigationMenuLink.modules,
   setup(def) {

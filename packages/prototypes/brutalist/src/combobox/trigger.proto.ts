@@ -6,6 +6,20 @@ import {
 } from '../style';
 import { asComboboxTrigger } from '@proto.ui/prototypes-base/combobox/trigger/proto';
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-combobox-trigger',
   setup(def) {
     const { disabled, focusVisible } = asComboboxTrigger();
@@ -23,6 +37,6 @@ export default definePrototype({
       when: (read) => read.get(disabled),
       style: tw(`${BRUTALIST_DISABLED_TOKENS} shadow-none cursor-not-allowed`),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

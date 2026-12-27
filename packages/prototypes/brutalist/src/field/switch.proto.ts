@@ -9,6 +9,20 @@ import type { BrutalistSwitchRootProps, BrutalistSwitchRootExposes } from '../sw
 export type BrutalistFieldSwitchProps = FieldSwitchProps & BrutalistSwitchRootProps;
 export type BrutalistFieldSwitchExposes = FieldSwitchExposes & BrutalistSwitchRootExposes;
 export default definePrototype<BrutalistFieldSwitchProps, BrutalistFieldSwitchExposes>({
+  rootSurface: {
+    resolution: { kind: 'materialized' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-field-switch',
   modules: asFieldSwitch.modules,
   setup(def) {

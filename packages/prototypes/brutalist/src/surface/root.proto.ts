@@ -6,6 +6,20 @@ import {
   BRUTALIST_PRESS_TOKENS,
 } from '../style';
 export const BrutalistSurfaceRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-surface-root',
   setup(def) {
     const inherited = asSurfaceRoot();
@@ -140,7 +154,7 @@ export const BrutalistSurfaceRoot = definePrototype({
         (read.get(inherited.hovered) === true || read.get(inherited.current) === true),
       style: tw('bg-muted text-foreground'),
     });
-    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    return (renderer) => renderer.slot();
   },
 });
 export default BrutalistSurfaceRoot;

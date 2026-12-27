@@ -128,8 +128,8 @@ describe('prototypes/brutalist: textarea', () => {
     await flush();
 
     const target = physicalTextarea(element);
-    expect(element.hasAttribute('data-disabled')).toBe(true);
-    expect(element.hasAttribute('data-read-only')).toBe(true);
+    expect(element.hasAttribute('data-disabled')).toBe(false);
+    expect(element.hasAttribute('data-read-only')).toBe(false);
     expect(target.hasAttribute('data-disabled')).toBe(true);
     expect(target.hasAttribute('data-read-only')).toBe(true);
     expect(target.hasAttribute('data-pui-root')).toBe(false);

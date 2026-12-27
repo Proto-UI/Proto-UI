@@ -8,6 +8,20 @@ import { asLiveRegionRoot } from '@proto.ui/prototypes-base/live-region/proto';
 const ROOT_SURFACE_TOKENS = 'min-w-0 max-w-full text-foreground';
 
 const liveRegionRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-live-region-root',
   setup(def) {
     // P-BRUTALIST-LIVE-REGION-BASE-INHERITANCE: one inherited semantic owner;
@@ -15,7 +29,7 @@ const liveRegionRoot = definePrototype({
     // notification channel is added here.
     asLiveRegionRoot();
     def.rule({ when: () => true, style: tw(ROOT_SURFACE_TOKENS) });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

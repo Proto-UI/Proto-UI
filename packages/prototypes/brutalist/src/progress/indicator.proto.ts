@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asProgressIndicator } from '@proto.ui/prototypes-base/progress/indicator/proto';
 
 const progressIndicator = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-progress-indicator',
   setup(def) {
     const { indeterminate, percentage } = asProgressIndicator();
@@ -25,7 +39,7 @@ const progressIndicator = definePrototype({
       when: (read) => read.get(indeterminate),
       style: tw('w-1/3 ms-auto me-auto border-l border-r border-border opacity-80'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

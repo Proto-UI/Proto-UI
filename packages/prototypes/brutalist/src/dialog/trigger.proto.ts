@@ -32,6 +32,20 @@ const TRIGGER_TOKENS = [
 ].join(' ');
 
 const dialogTrigger = definePrototype<BrutalistDialogTriggerProps, BrutalistDialogTriggerExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-dialog-trigger',
   setup(def) {
     // P-BRUTALIST-DIALOG-TRIGGER-BASE-INHERITANCE: inherit Base Dialog Trigger states (open/disabled/hovered/focusVisible/pressed) once.

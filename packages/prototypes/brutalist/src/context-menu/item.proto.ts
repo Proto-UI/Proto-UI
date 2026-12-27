@@ -11,6 +11,20 @@ export type ContextMenuItemProps = BaseContextMenuItemProps & {
 };
 
 export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-context-menu-item',
   modules: asContextMenuItem.modules,
   setup(def) {

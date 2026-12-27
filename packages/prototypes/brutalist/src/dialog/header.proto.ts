@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { DIALOG_FAMILY } from '@proto.ui/prototypes-base/dialog/authoring';
 
 const dialogHeader = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-dialog-header',
   // P-BRUTALIST-DIALOG-HEADER-ENTRY: direct entry name `brutalist-dialog-header`.
   setup(def) {
@@ -12,7 +26,7 @@ const dialogHeader = definePrototype({
       when: () => true,
       style: tw('grid gap-1 pb-3 text-left'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -11,6 +11,7 @@ export const BrutalistTooltipGroup = definePrototype<
   BrutalistTooltipGroupProps,
   BrutalistTooltipGroupExposes
 >({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'brutalist-tooltip-group',
   setup() {
     // P-BRUTALIST-TOOLTIP-GROUP-BASE-INHERITANCE

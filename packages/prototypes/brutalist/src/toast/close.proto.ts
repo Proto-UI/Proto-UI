@@ -9,6 +9,20 @@ import {
 } from '../style';
 
 const toastClose = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-toast-close',
   setup(def) {
     const { disabled, focusVisible } = asToastClose();
@@ -63,7 +77,7 @@ const toastClose = definePrototype({
       when: (read) => read.get(focusVisible),
       style: tw(BRUTALIST_FOCUS_TOKENS),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

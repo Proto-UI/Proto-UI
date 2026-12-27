@@ -3,6 +3,7 @@ import { asSelectRoot } from '@proto.ui/prototypes-base/select';
 import type { BrutalistSelectRootExposes, BrutalistSelectRootProps } from './types';
 
 const selectRoot = definePrototype<BrutalistSelectRootProps, BrutalistSelectRootExposes>({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'brutalist-select-root',
   setup() {
     // P-BRUTALIST-SELECT-BASE-INHERITANCE: inherit Base Select Root ownership (open/value/disabled states) once.

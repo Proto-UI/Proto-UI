@@ -13,6 +13,20 @@ const VARIANTS = ['default', 'outline'] as const;
 const SIZES = ['default', 'sm', 'lg'] as const;
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-toggle-group-root',
   setup(def) {
     const props = def.props.define({
@@ -60,6 +74,6 @@ export default definePrototype({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw('flex-col items-stretch'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

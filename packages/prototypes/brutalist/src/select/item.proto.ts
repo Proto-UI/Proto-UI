@@ -32,6 +32,20 @@ function renderCheck(renderer: Pick<RendererHandle<any>, 'svg' | 'el'>, selected
 }
 
 const selectItem = definePrototype<BrutalistSelectItemProps, BrutalistSelectItemExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-select-item',
   setup(def) {
     // P-BRUTALIST-SELECT-ITEM-BASE-INHERITANCE: inherit Base Select Item option states (selected/active/hovered/focused/focusVisible/pressed/disabled) once.

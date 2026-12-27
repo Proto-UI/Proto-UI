@@ -13,6 +13,20 @@ import {
 // Passive brutalist Button paint; Base Form remains the sole action owner.
 // Keep rules in the owning setup so source lowering can resolve the actual borrowed states.
 const formReset = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-form-reset',
   setup(def) {
     const { disabled, hovered, pressed, focusVisible } = asFormReset();
@@ -50,7 +64,7 @@ const formReset = definePrototype({
       when: (read) => read.get(disabled) === true,
       style: tw(BRUTALIST_DISABLED_TOKENS),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

@@ -4,6 +4,20 @@ import { asDialogContent } from '@proto.ui/prototypes-base/dialog';
 import type { BrutalistDialogContentExposes, BrutalistDialogContentProps } from './types';
 
 const dialogContent = definePrototype<BrutalistDialogContentProps, BrutalistDialogContentExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-dialog-content',
   setup(def) {
     // P-BRUTALIST-DIALOG-CONTENT-BASE-INHERITANCE: inherit Base open/transition ownership once.

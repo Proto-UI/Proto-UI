@@ -3,6 +3,20 @@ import { setupHoverCardContent } from '@proto.ui/prototypes-base/hover-card/cont
 import { BRUTALIST_PANEL_TOKENS } from '../style';
 
 const hoverCardContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-hover-card-content',
   setup(def) {
     // P-BRUTALIST-HOVER-CARD-CONTENT-BASE-INHERITANCE
@@ -56,7 +70,7 @@ const hoverCardContent = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('animate-none transition-none'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

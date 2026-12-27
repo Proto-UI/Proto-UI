@@ -3,6 +3,20 @@ import { brutalistCardHorizontalPadding, setupBrutalistCardPartVisual } from './
 
 // P-BRUTALIST-CARD-HEADER-VISUAL: child content and composed controls retain their own semantics.
 export const BrutalistCardHeader = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-card-header',
   setup(def) {
     const visual = setupBrutalistCardPartVisual(def);
@@ -27,7 +41,7 @@ export const BrutalistCardHeader = definePrototype({
       when: (read) => read.get(props.divider) === true && read.get(size) === 'sm',
       style: tw('pb-4'),
     });
-    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    return (renderer) => renderer.slot();
   },
 });
 

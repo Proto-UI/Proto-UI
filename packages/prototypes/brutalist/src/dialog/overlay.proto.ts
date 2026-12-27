@@ -3,6 +3,20 @@ import { asDialogMask } from '@proto.ui/prototypes-base/dialog';
 import type { BrutalistDialogMaskExposes, BrutalistDialogMaskProps } from './types';
 
 const dialogMask = definePrototype<BrutalistDialogMaskProps, BrutalistDialogMaskExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-dialog-mask',
   setup(def) {
     // P-BRUTALIST-DIALOG-MASK-BASE-INHERITANCE: inherit internal open/transition ownership once.

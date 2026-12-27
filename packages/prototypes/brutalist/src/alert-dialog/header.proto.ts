@@ -3,6 +3,20 @@ import { ALERT_DIALOG_FAMILY } from '@proto.ui/prototypes-base/alert-dialog/auth
 
 /** Source: neobrutalism-components 3306a802; see THIRD_PARTY_NOTICES.md. */
 const alertDialogHeader = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-alert-dialog-header',
   setup(def) {
     // P-BRUTALIST-ALERT-DIALOG-HEADER-PASSIVE: no Base behavior or second state owner.
@@ -12,7 +26,7 @@ const alertDialogHeader = definePrototype({
       when: () => true,
       style: tw('flex min-w-0 flex-col gap-2 text-left'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

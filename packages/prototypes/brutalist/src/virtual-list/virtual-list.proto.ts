@@ -16,6 +16,20 @@ import { BRUTALIST_PANEL_TOKENS } from '../style';
 export type * from '@proto.ui/prototypes-base/virtual-list';
 
 export const virtualListRoot = definePrototype<VirtualListRootProps, VirtualListRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'grid',
+        vue3: 'grid',
+        vue2: 'grid',
+        'web-components': 'grid',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-virtual-list-root',
   modules: asVirtualListRoot.modules,
   setup(def) {
@@ -32,6 +46,20 @@ export const virtualListViewport = definePrototype<
   VirtualListViewportProps,
   VirtualListViewportExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-virtual-list-viewport',
   modules: asVirtualListViewport.modules,
   setup(def) {
@@ -60,6 +88,20 @@ export const virtualListContent = definePrototype<
   VirtualListContentProps,
   VirtualListContentExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-virtual-list-content',
   modules: asVirtualListContent.modules,
   setup(def) {

@@ -10,6 +10,20 @@ import { asAsyncRegionRoot } from '@proto.ui/prototypes-base/async-region/root/p
 const ROOT_SURFACE_TOKENS = 'block min-w-0 max-w-full font-sans text-foreground';
 
 const asyncRegionRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-async-region-root',
   setup(def) {
     // P-BRUTALIST-ASYNC-REGION-BASE-INHERITANCE: one inherited semantic owner;
@@ -17,7 +31,7 @@ const asyncRegionRoot = definePrototype({
     // or second busy state machine is added here.
     asAsyncRegionRoot();
     def.rule({ when: () => true, style: tw(ROOT_SURFACE_TOKENS) });
-    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    return (renderer) => renderer.slot();
   },
 });
 

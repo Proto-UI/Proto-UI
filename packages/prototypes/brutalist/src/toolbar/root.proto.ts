@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToolbarRoot } from '@proto.ui/prototypes-base/toolbar';
 
 const toolbarRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-toolbar-root',
   setup(def) {
     const { orientation, disabled } = asToolbarRoot();
@@ -24,7 +38,7 @@ const toolbarRoot = definePrototype({
       when: (read) => read.get(disabled),
       style: tw('bg-muted'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

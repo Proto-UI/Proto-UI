@@ -3,6 +3,20 @@ import { asSliderThumb } from '@proto.ui/prototypes-base/slider/thumb/proto';
 import { BRUTALIST_FOCUS_TOKENS, BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-slider-thumb',
   setup(def) {
     const { orientation, direction, disabled, pressed, focusVisible } = asSliderThumb();
@@ -59,6 +73,6 @@ export default definePrototype({
       when: (read) => read.get(reducedMotion) === 'no-preference',
       style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

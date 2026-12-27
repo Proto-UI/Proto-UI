@@ -3,6 +3,20 @@ import { asTextareaRoot } from '@proto.ui/prototypes-base/textarea/root/proto';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 
 const textareaRoot = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-textarea-root',
   setup(def) {
     const { disabled, focusVisible } = asTextareaRoot();
@@ -25,7 +39,7 @@ const textareaRoot = definePrototype({
       when: (r) => r.get(disabled),
       style: tw('cursor-not-allowed opacity-50'),
     });
-    return (r) => r.nativeControl();
+    return () => null;
   },
 });
 

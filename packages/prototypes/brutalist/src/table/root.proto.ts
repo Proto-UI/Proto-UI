@@ -29,6 +29,13 @@ const TABLE_SURFACE_TOKENS = [
 ].join(' ');
 
 export const tableRoot = definePrototype<BrutalistTableRootProps, BrutalistTableRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'table' },
+    layout: {
+      kind: 'explicit',
+      targets: { react: 'table', vue3: 'table', vue2: 'table', 'web-components': 'table' },
+    },
+  },
   name: 'brutalist-table-root',
   modules: asTableRoot.modules,
   setup(def) {

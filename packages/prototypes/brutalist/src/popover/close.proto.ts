@@ -4,6 +4,20 @@ import { BRUTALIST_CONTROL_TOKENS } from '../style';
 import { setupPopoverCommandPaint } from './command-paint';
 
 export default definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-popover-close',
   setup(def) {
     const command = asPopoverClose();
@@ -15,6 +29,6 @@ export default definePrototype({
       ),
     });
     setupPopoverCommandPaint(def, command);
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });

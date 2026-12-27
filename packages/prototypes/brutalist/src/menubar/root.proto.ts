@@ -5,6 +5,20 @@ import {
   type MenubarRootExposes,
 } from '@proto.ui/prototypes-base/menubar';
 export default definePrototype<MenubarRootProps, MenubarRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-flex',
+        vue3: 'inline-flex',
+        vue2: 'inline-flex',
+        'web-components': 'inline-flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-menubar-root',
   modules: asMenubarRoot.modules,
   setup(def) {

@@ -11,6 +11,20 @@ export type BrutalistToastType = ToastType;
 export type ToastRootProps = BaseToastRootProps;
 
 export default definePrototype<ToastRootProps, ToastRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-toast-root',
   setup(def) {
     const behavior = asToastRoot();

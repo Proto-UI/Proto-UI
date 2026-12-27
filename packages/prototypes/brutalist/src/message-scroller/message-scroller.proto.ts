@@ -15,6 +15,20 @@ export const messageScrollerRoot = definePrototype<
   MessageScrollerRootProps,
   MessageScrollerRootExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'flex',
+        vue3: 'flex',
+        vue2: 'flex',
+        'web-components': 'flex',
+        gpui: 'row',
+        flutter: 'row',
+      },
+    },
+  },
   name: 'brutalist-message-scroller-root',
   modules: asMessageScrollerRoot.modules,
   setup(def) {
@@ -33,6 +47,20 @@ export const messageScrollerViewport = definePrototype<
   MessageScrollerViewportProps,
   MessageScrollerViewportExposes
 >({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-message-scroller-viewport',
   modules: asMessageScrollerViewport.modules,
   setup(def) {

@@ -36,6 +36,20 @@ function setupCarouselLayoutState<Props extends Record<string, any>, Exposes>(
 }
 
 export const carouselRoot = definePrototype<CarouselRootProps, CarouselRootExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-carousel-root',
   modules: asCarouselRoot.modules,
   setup(def) {
@@ -47,6 +61,20 @@ export const carouselRoot = definePrototype<CarouselRootProps, CarouselRootExpos
 export { carouselRoot as brutalistCarouselRoot };
 
 export const carouselViewport = definePrototype<CarouselViewportProps, CarouselViewportExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-carousel-viewport',
   modules: asCarouselViewport.modules,
   setup(def) {
@@ -67,6 +95,20 @@ export const carouselViewport = definePrototype<CarouselViewportProps, CarouselV
 export { carouselViewport as brutalistCarouselViewport };
 
 export const carouselSlide = definePrototype<CarouselSlideProps, CarouselSlideExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'brutalist-carousel-slide',
   modules: asCarouselSlide.modules,
   setup(def) {

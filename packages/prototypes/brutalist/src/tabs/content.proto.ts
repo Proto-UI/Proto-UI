@@ -2,6 +2,20 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTabsContent } from '@proto.ui/prototypes-base/tabs';
 
 const tabsContent = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   // P-BRUTALIST-TABS-CONTENT-ENTRY
   name: 'brutalist-tabs-content',
   setup(def) {
@@ -22,7 +36,7 @@ const tabsContent = definePrototype({
       when: (read) => read.get(hidden),
       style: tw('hidden'),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 
