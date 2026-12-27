@@ -49,7 +49,7 @@ async function observe({
     const file = path.join(directory, 'consumer.proto.ts');
     const source = `import{definePrototype,tw}from'@proto.ui/core';import{asProfile}from'./producer';
       ${imports}${table}${extras}
-      export default definePrototype({name:'nested-alias-consumer',setup(def){const{profile:active}=asProfile();
+      export default definePrototype({name:'nested-alias-consumer',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(def){const{profile:active}=asProfile();
         for(const profile of ['nova','mira']as const){${beforeRule}
           def.rule({when:w=>w.state(active).eq(profile),intent:i=>i.feedback.style.use(tw(${argument}))});
           ${afterRule}
@@ -118,7 +118,7 @@ describe.sequential('one closed private const subtree projection', () => {
       const entry = path.join(directory, 'consumer.proto.ts');
       await writeFile(
         entry,
-        `import{definePrototype}from'@proto.ui/core';import{asProfile}from'./producer';import{paint}from'./paint';export default definePrototype({name:'nested-alias-helper',setup(def){const{profile:active}=asProfile();paint(def,active);}});`
+        `import{definePrototype}from'@proto.ui/core';import{asProfile}from'./producer';import{paint}from'./paint';export default definePrototype({name:'nested-alias-helper',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(def){const{profile:active}=asProfile();paint(def,active);}});`
       );
       const tokens = await collectProtoStyleTokensFromFiles([entry]);
       expect(tokens.filter((t) => t.startsWith('data-[profile=')).sort()).toEqual(expected);

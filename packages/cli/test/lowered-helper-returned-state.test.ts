@@ -38,7 +38,7 @@ const visual = `
 const entry = (body = 'paint(def);') => `
   import { definePrototype } from '@proto.ui/core';
   import { paint } from './visual';
-  export default definePrototype({ name: 'returned-state', setup(def) { ${body} } });
+  export default definePrototype({ name: 'returned-state', rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, setup(def) { ${body} } });
 `;
 
 describe('ordinary helper returns preserve invocation-owned local State', () => {
@@ -76,7 +76,7 @@ describe('ordinary helper returns preserve invocation-owned local State', () => 
       'entry.proto.ts': `
         import { definePrototype, tw } from '@proto.ui/core';
         import { choose } from './barrel';
-        export default definePrototype({ name: 'exposed-choice', setup(def) {
+        export default definePrototype({ name: 'exposed-choice', rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, setup(def) {
           const style = choose(def, 'one');
           def.expose.state('publicStyle', style);
           def.rule({ when: w => w.state(style).eq('two'),
