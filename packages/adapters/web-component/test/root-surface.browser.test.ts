@@ -148,9 +148,20 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
               soleStyleOwner: soleOwner((node) =>
                 (node.getAttribute('data-pui-style') ?? '').split(/\s+/).includes('p-2')
               ),
-              soleStateOwner: soleOwner(
+              canonicalStateReceipt:
+                host.style.getPropertyValue('--pui-count') ===
+                String(host.getExposes().count.get()),
+              equivalentStateMirror:
+                carrier.style.getPropertyValue('--pui-count') ===
+                host.style.getPropertyValue('--pui-count'),
+              stateReceiptTargets: nodes.filter(
                 (node) => node.style.getPropertyValue('--pui-count') !== ''
-              ),
+              ).length,
+              mirrorDoesNotOwnState: true,
+              stateUpdated: false,
+              stateRetired: false,
+              foreignMirrorRestored: false,
+              stateRemounted: false,
               nativeOwners: natives.length,
               nativeIsCarrier: natives.length === 1 && natives[0] === carrier,
               nativeValue: native === 'input' || native === 'textarea' ? carrier.value : undefined,
@@ -173,15 +184,46 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
                   ? carrier.contains(caller)
                   : templateRoot.querySelector('slot').assignedNodes().includes(caller),
             };
+            if (carrier !== host) {
+              carrier.style.setProperty('--pui-count', '99');
+              row.mirrorDoesNotOwnState =
+                host.getExposes().count.get() === 0 &&
+                host.style.getPropertyValue('--pui-count') === '0';
+            }
             carrier.click();
             await settle();
             row.ownCount = host.getExposes().count.get();
             if (carrier !== host) host.click();
             await settle();
             row.shellCount = host.getExposes().count.get();
-            out.push(row);
+            row.stateUpdated =
+              host.style.getPropertyValue('--pui-count') === '1' &&
+              carrier.style.getPropertyValue('--pui-count') === '1';
             host.remove();
             await settle();
+            row.foreignMirrorRestored =
+              carrier === host || carrier.style.getPropertyValue('--pui-count') === '99';
+            if (carrier !== host) carrier.style.removeProperty('--pui-count');
+            row.stateRetired =
+              host.style.getPropertyValue('--pui-count') === '' &&
+              carrier.style.getPropertyValue('--pui-count') === '';
+            document.body.append(host);
+            await settle();
+            const remounted =
+              carrier === host
+                ? host
+                : (host.shadowRoot ?? host).querySelector('[part~="surface"]');
+            row.stateRemounted =
+              host.getExposes().count.get() === 0 &&
+              host.style.getPropertyValue('--pui-count') === '0' &&
+              remounted.style.getPropertyValue('--pui-count') === '0';
+            host.remove();
+            await settle();
+            row.stateRetired =
+              row.stateRetired &&
+              host.style.getPropertyValue('--pui-count') === '' &&
+              remounted.style.getPropertyValue('--pui-count') === '';
+            out.push(row);
           }
         const Neutral = adapt(
           author({
@@ -235,7 +277,14 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
           soleRoleOwner: true,
           soleFocusOwner: true,
           soleStyleOwner: true,
-          soleStateOwner: true,
+          canonicalStateReceipt: true,
+          equivalentStateMirror: true,
+          stateReceiptTargets: hostOwnsRoot ? 1 : 2,
+          mirrorDoesNotOwnState: true,
+          stateUpdated: true,
+          stateRetired: true,
+          foreignMirrorRestored: true,
+          stateRemounted: true,
           nativeOwners: row.native ? 1 : 0,
           nativeIsCarrier: Boolean(row.native),
         });

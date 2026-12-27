@@ -6,6 +6,9 @@ import {
   asTrigger,
   tw,
 } from '@proto.ui/core/authoring';
+import { getActiveAsHookContext } from '@proto.ui/core/internal';
+import type { ExposeStatePort, ExposeStateExternalHandle } from '@proto.ui/module-expose-state';
+import type { ExposeStateWebPort } from '@proto.ui/module-expose-state-web';
 import { renderProtoShadowSplitStyleArtifact } from '../../../cli/src/services/proto-style-css';
 import { AdaptToWebComponent, setElementProps } from '../src';
 
@@ -65,6 +68,9 @@ describe('explicit WC Root Surface profiles', () => {
   it.each([false, true, split])(
     'inner carrier owns capabilities and caller slots (profile %#)',
     async (shadow) => {
+      let statePort!: ExposeStatePort;
+      let webPort!: ExposeStateWebPort;
+      let carrier!: HTMLElement;
       const proto = definePrototype({
         name: 'inner-root',
         rootSurface: {
@@ -72,6 +78,9 @@ describe('explicit WC Root Surface profiles', () => {
           layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
         },
         setup(def) {
+          const { ports } = getActiveAsHookContext('canonical state receipt test');
+          statePort = ports['expose-state'] as ExposeStatePort;
+          webPort = ports['expose-state-web'] as ExposeStateWebPort;
           const count = def.state.define<number>('count', { initialize: () => 0 });
           def.expose.state('count', count);
           const a11y = asAccessible();
@@ -99,7 +108,7 @@ describe('explicit WC Root Surface profiles', () => {
       try {
         await flush();
         const container = host.shadowRoot ?? host;
-        const carrier = container.querySelector('[part="surface"]') as HTMLElement;
+        carrier = container.querySelector('[part="surface"]') as HTMLElement;
         expect(carrier?.localName).toBe('section');
         expect(carrier.getAttribute('data-pui-root-layout')).toBe('block');
         expect(container.querySelectorAll('[part~="surface"]').length).toBe(1);
@@ -112,7 +121,15 @@ describe('explicit WC Root Surface profiles', () => {
         expect(carrier.getAttribute('data-pui-style')).toContain('p-2');
         expect(host.getAttribute('data-pui-style') ?? '').not.toContain('p-2');
         expect(carrier.style.getPropertyValue('--pui-count')).toBe('0');
-        expect(host.style.getPropertyValue('--pui-count')).toBe('');
+        expect(host.style.getPropertyValue('--pui-count')).toBe('0');
+        const countSource = statePort.get('count') as ExposeStateExternalHandle<unknown>;
+        expect(webPort.isCurrentCssVarProjection?.(countSource, host, '--pui-count')).toBe(true);
+        expect(webPort.isCurrentCssVarProjection?.(countSource, carrier, '--pui-count')).toBe(
+          false
+        );
+        carrier.style.setProperty('--pui-count', '99');
+        expect((host.getExposes() as any).count.get()).toBe(0);
+        expect(host.style.getPropertyValue('--pui-count')).toBe('0');
         if (shadow) expect(carrier.querySelector('slot')?.assignedNodes()).toEqual([caller]);
         else expect(carrier.contains(caller)).toBe(true);
         (host.getExposes() as any).focusSelf();
@@ -124,17 +141,40 @@ describe('explicit WC Root Surface profiles', () => {
         carrier.click();
         await flush();
         expect((host.getExposes() as any).count.get()).toBe(1);
+        expect(host.style.getPropertyValue('--pui-count')).toBe('1');
+        expect(carrier.style.getPropertyValue('--pui-count')).toBe('1');
+        expect(webPort.isCurrentCssVarProjection?.(countSource, host, '--pui-count')).toBe(true);
+        expect(webPort.isCurrentCssVarProjection?.(countSource, carrier, '--pui-count')).toBe(
+          false
+        );
         expect(container.querySelector('[part="surface"]')).toBe(carrier);
       } finally {
         host.remove();
         await flush();
       }
       expect(caller.parentNode).toBe(host);
+      expect(host.style.getPropertyValue('--pui-count')).toBe('');
+      // Retirement restores the caller's mirror value; it never makes that value state.
+      expect(carrier.style.getPropertyValue('--pui-count')).toBe('99');
+      carrier.style.removeProperty('--pui-count');
+      expect(carrier.style.getPropertyValue('--pui-count')).toBe('');
+      expect(webPort.isActive()).toBe(false);
       document.body.append(host);
       await flush();
       expect((host.shadowRoot ?? host).querySelectorAll('[part~="surface"]').length).toBe(1);
+      const remounted = (host.shadowRoot ?? host).querySelector<HTMLElement>('[part="surface"]')!;
+      expect((host.getExposes() as any).count.get()).toBe(0);
+      expect(host.style.getPropertyValue('--pui-count')).toBe('0');
+      expect(remounted.style.getPropertyValue('--pui-count')).toBe('0');
+      const currentSource = statePort.get('count') as ExposeStateExternalHandle<unknown>;
+      expect(webPort.isCurrentCssVarProjection?.(currentSource, host, '--pui-count')).toBe(true);
+      expect(webPort.isCurrentCssVarProjection?.(currentSource, remounted, '--pui-count')).toBe(
+        false
+      );
       host.remove();
       await flush();
+      expect(host.style.getPropertyValue('--pui-count')).toBe('');
+      expect(remounted.style.getPropertyValue('--pui-count')).toBe('');
     }
   );
   it.each([false, true])(
