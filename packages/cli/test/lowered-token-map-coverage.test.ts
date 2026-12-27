@@ -52,6 +52,7 @@ async function observeTokenMap({
       moduleDeclarations,
       'export default definePrototype({',
       "  name: 'token-map-consumer',",
+      "  rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},",
       '  setup(def) {',
       '    const { ready } = asTokenMapState();',
       declarations,
@@ -131,7 +132,7 @@ describe.sequential('lowered literal token-map coverage agrees with actual colle
         const file = path.join(directory, 'mixed.proto.ts');
         const source = [
           "import { definePrototype, tw } from '@proto.ui/core';",
-          "export default definePrototype({ name: 'mixed-tokens', setup(def) {",
+          "export default definePrototype({ name: 'mixed-tokens', rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}}, setup(def) {",
           "  const flag = def.state.bool('internalFlag', false);",
           "  def.expose.state('visible', flag);",
           "  const controls = { ready: flag, className: 'bg-red' };",

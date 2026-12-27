@@ -65,7 +65,7 @@ async function observe({
     const source = `import {definePrototype,tw} from '@proto.ui/core';
       import {asProfile} from './producer';
       ${imports} ${table} ${extras}
-      export default definePrototype({name:'nested-map-consumer',setup(def){
+      export default definePrototype({name:'nested-map-consumer',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(def){
         const {profile:active}=asProfile(); ${before}
         for(const profile of ['nova','mira'] as const){
           ${beforeRule}
@@ -160,7 +160,7 @@ describe.sequential('entry-bound direct nested token-map paths', () => {
       await writeFile(
         entry,
         `import{definePrototype}from'@proto.ui/core';import{asProfile}from'./producer';import{paint}from'./paint';
-        export default definePrototype({name:'nested-helper-consumer',setup(def){const{profile:active}=asProfile();paint(def,active);}});`
+        export default definePrototype({name:'nested-helper-consumer',rootSurface:{resolution:{kind:'host'},layout:{kind:'explicit',targets:{react:'block',vue3:'block',vue2:'block','web-components':'block',gpui:'box',flutter:'box'}}},setup(def){const{profile:active}=asProfile();paint(def,active);}});`
       );
       const tokens = await collectProtoStyleTokensFromFiles([entry]);
       expect(tokens.filter((token) => token.startsWith('data-[profile=')).sort()).toEqual(expected);
