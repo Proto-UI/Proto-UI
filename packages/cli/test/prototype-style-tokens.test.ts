@@ -92,7 +92,7 @@ describe('collectProtoStyleTokens', () => {
       await writeFile(
         entry,
         `import { definePrototype, tw } from '@proto.ui/core'; import { useParent } from './facts';
-       export default definePrototype({ name: 'consumer', setup(def) {
+       export default definePrototype({ name: 'consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
          const parent = useParent(); const child = parent.getAsHookHandle('child');
          def.rule({ when: w => w.state(child.stateHandles.ready).eq(true), intent: i => i.feedback.style.use(tw('block')) });
        } });`
@@ -201,7 +201,7 @@ describe('collectProtoStyleTokens', () => {
         entry,
         `import { definePrototype, tw } from '@proto.ui/core';
        import { asFacts } from './facts';
-       export default definePrototype({ name: 'spread-consumer', setup(def) {
+       export default definePrototype({ name: 'spread-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
          const inherited = asFacts();
          def.rule({ when: w => w.state(inherited.stateHandles.expanded).eq(true),
            intent: i => i.feedback.style.use(tw('block')) });
@@ -252,7 +252,7 @@ describe('collectProtoStyleTokens', () => {
        import { asFacts } from './facts';
        import forward from './forward';
        import { paint } from './paint';
-       export default definePrototype({ name: 'consumer', setup(def) {
+       export default definePrototype({ name: 'consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
          const inherited = asFacts();
          const facts = inherited.state;
          forward(def, facts);
@@ -286,7 +286,7 @@ describe('collectProtoStyleTokens', () => {
     await writeFile(
       entry,
       `import { definePrototype, tw } from '@proto.ui/core';
-       export default definePrototype({ name: 'lexical-consumer', setup(def) {
+       export default definePrototype({ name: 'lexical-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
          const captured = def.state.bool('outerFlag', false);
          def.expose.state('outerPublic', captured);
          {
@@ -333,7 +333,7 @@ describe('collectProtoStyleTokens', () => {
         task0();
         return visited.size;
       }
-      definePrototype({ name: 'graph-consumer', setup(def) {
+      definePrototype({ name: 'graph-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
         const first = def.state.bool('firstFlag', false);
         const second = def.state.bool('secondFlag', false);
         def.expose.state('firstPublic', first);
@@ -410,7 +410,7 @@ describe('collectProtoStyleTokens', () => {
       `
       import { definePrototype, tw } from '@proto.ui/core';
       import { forward } from './forward';
-      definePrototype({ name: 'callback-consumer', setup(def) {
+      definePrototype({ name: 'callback-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
         const first = def.state.bool('firstFlag', false);
         const second = def.state.bool('secondFlag', false);
         def.expose.state('firstPublic', first);
@@ -541,7 +541,7 @@ describe('collectProtoStyleTokens', () => {
         path.join(dir, 'runtime-only.proto.ts'),
         `
       import { definePrototype, tw } from '@proto.ui/core';
-      export default definePrototype({ name: 'runtime-only', setup(def) {
+      export default definePrototype({ name: 'runtime-only', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
         const first = def.state.bool('first', false);
         const second = def.state.bool('second', false);
         const third = def.state.bool('third', false);
@@ -605,7 +605,7 @@ describe('collectProtoStyleTokens', () => {
       path.join(dir, 'lowerable.proto.ts'),
       `
       import { definePrototype, tw } from '@proto.ui/core';
-      export default definePrototype({ name: 'lowerable', setup(def) {
+      export default definePrototype({ name: 'lowerable', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
         const first = def.state.bool('first', false); const second = def.state.bool('second', false);
         def.expose.state('first', first); def.expose.state('second', second);
         def.rule({ when: (w) => ${expression}, intent: (i) => i.feedback.style.use(tw('bg-accent')) });
