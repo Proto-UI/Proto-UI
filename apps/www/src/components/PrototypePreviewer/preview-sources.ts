@@ -3,19 +3,11 @@ import { preloadDemoWc } from './demo-renderer';
 import type { DemoChild, DemoSpec } from './demo-types';
 import { planCompiledHosts } from './renderers/compiled-framework';
 import type { RuntimeId } from './runtimes/ids';
-import { resolveHostMode, type PreviewHostMode } from './host-mode';
+import { resolveHostMode } from './host-mode';
 import { previewPrototypeIds } from './wc-registry';
 
 /** Keep the recipe intact. Only source acquisition depends on the selected host. */
-export async function previewSources(
-  root: DemoChild,
-  runtime: RuntimeId,
-  hostMode: PreviewHostMode = 'compiler'
-) {
-  if (hostMode === 'compiler') {
-    // Compiler mode never acquires Adapter prototype source modules.
-    return { ids: new Set<string>(), compiledOnly: true };
-  }
+export async function previewSources(root: DemoChild, runtime: RuntimeId) {
   const ids = previewPrototypeIds(root, runtime);
   if (runtime === 'wc' || !ids.size) return { ids, compiledOnly: !ids.size };
 

@@ -42,8 +42,7 @@ export class MissingCompiledHostsError extends Error {
   }
 }
 
-/** Canonical mapped host key for registry queries (defaults to the host ID). */
-/** Mirrors previewId() in scripts/compiled-components-manifest.mjs. */
+/** Canonical mapped host key; mirrors previewId() in scripts/compiled-components-manifest.mjs. */
 export function compiledHostQueryKey(prototypeId: string): string {
   return prototypeId === 'shadcn-input-shell-root' ? 'shadcn-input-shell' : prototypeId;
 }

@@ -403,7 +403,7 @@ async function prepareProjectionCandidate(
   });
 
   const hostMode = resolveHostMode(options.hostMode, options.mount);
-  const { ids, compiledOnly } = await previewSources(composition.demo.root, runtimeId, hostMode);
+  const { ids, compiledOnly } = await previewSources(composition.demo.root, runtimeId);
   options.backgroundPreparation?.signal.throwIfAborted();
   await Promise.all([
     hostMode === 'adapter' && ids.size ? loadPrototypes([...ids]) : undefined,
