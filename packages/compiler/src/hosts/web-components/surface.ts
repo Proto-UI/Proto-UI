@@ -1,5 +1,6 @@
 /** Web Components public surface validation, admission blocker, event types, and shared declarations. */
 import ts from 'typescript';
+import { capabilityTag, isNativeControl } from '../../capabilities.ts';
 import { viewNodes, type ComponentBody } from '../../ir.ts';
 import type { LoweredUnit } from '../../middle.ts';
 import { ownsPublicInstance } from '../../targets/typescript-admission.ts';
@@ -81,7 +82,12 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   const inputs = new Set(body.props.map((p) => p.name)),
     projected = new Set(body.projections.map((p) => p.name));
   // These roots route selected inputs through setProps without declaring IDL accessors.
-  const nativeControlRoot = body.view.kind === 'element' && body.view.tag === 'native-control';
+  const declaredTag =
+    body.rootSurface?.resolution.kind === 'declared' ? body.rootSurface.resolution.tag : undefined;
+  const nativeControlRoot = body.rootSurface
+    ? declaredTag !== undefined &&
+      body.capabilities.some((cap) => isNativeControl(cap) && capabilityTag(cap) === declaredTag)
+    : body.view.kind === 'element' && body.view.tag === 'native-control';
   const accessibleRoot = body.capabilities.some((capability) => capability.kind === 'accessible');
   for (const p of body.props)
     checkWebComponentsName(
