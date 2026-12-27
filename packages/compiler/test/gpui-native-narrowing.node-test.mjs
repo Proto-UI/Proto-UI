@@ -441,6 +441,21 @@ function narrowProbeIR() {
   );
 
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'narrow-probe',
     name: 'NarrowProbe',
@@ -623,6 +638,21 @@ function tempMoveProbeIR() {
     [{ kind: 'return', value: litText('ok'), source }]
   );
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'temp-move-probe',
     name: 'TempMoveProbe',

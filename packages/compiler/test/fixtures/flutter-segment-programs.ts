@@ -532,6 +532,21 @@ export function flutterDelayProbe(): ComponentIR {
 export function flutterFocusProbe(): ComponentIR {
   return {
     ...base('FlutterFocusProbe'),
+    rootSurface: {
+      resolution: { kind: 'materialized' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     props: [{ ...bind('disabled', 'bool'), default: { kind: 'bool', value: false } }],
     domains: [
       {
@@ -772,6 +787,21 @@ export function flutterListBoundaryProbe(): ComponentIR {
 export function flutterPresenceProbe(): ComponentIR {
   return {
     ...base('FlutterPresenceProbe'),
+    rootSurface: {
+      resolution: { kind: 'materialized' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     props: [
       { ...bind('present', 'bool'), default: { kind: 'bool', value: true } },
       { ...bind('duration', 'number'), default: numberLiteral(0) },

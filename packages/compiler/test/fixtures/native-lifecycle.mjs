@@ -67,6 +67,21 @@ export function lifecycleTree() {
   const bind = (id, type) => ({ id, name: id, type, source });
   const text = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'lifecycle-tree',
     name: 'LifecycleTree',

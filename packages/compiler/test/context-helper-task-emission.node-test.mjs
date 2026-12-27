@@ -128,6 +128,21 @@ test('pure part-read in non-inlined helpers, event predicates, observers, and pr
 
   // 1. Helper + event predicate + observer reading partsOf/indexOfSelf with no props.
   const irHelpers = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'part-read-helpers',
     name: 'PartReadHelpers',
@@ -278,6 +293,21 @@ test('pure part-read in non-inlined helpers, event predicates, observers, and pr
   // 2. PR2305-WC-PROVIDER-PART-READ-INPUTS-001: provider-only pure partsOf/indexOfSelf read
   // with zero props, zero consumed Context, and zero ordinary projections.
   const irProviderOnly = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'part-read-provider-only',
     name: 'PartReadProviderOnly',
@@ -339,6 +369,21 @@ test('pure part-read in non-inlined helpers, event predicates, observers, and pr
 
 test('native task and direct action reading Context with no host Inputs compile cleanly on all TS targets', async (t) => {
   const ir = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'context-only-task',
     name: 'ContextOnlyTask',
@@ -427,6 +472,21 @@ test('native task and direct action reading Context with no host Inputs compile 
 
 test('unreachable lifetime:view task is pruned without crashing, emitting bindView, or breaking transparentSlot/plainRoot', async (t) => {
   const ir = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'dead-view-task',
     name: 'DeadViewTask',

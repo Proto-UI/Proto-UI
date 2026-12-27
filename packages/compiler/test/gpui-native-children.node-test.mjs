@@ -38,6 +38,21 @@ const init = (id, type, value, dependencies = []) => ({
  */
 function keyedPairUnit() {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'KeyedPair',
     name: 'KeyedPair',
@@ -134,6 +149,21 @@ function keyedPairUnit() {
     },
     components: [
       {
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+          source,
+        },
         id: 'CounterLeaf',
         name: 'CounterLeaf',
         source,
@@ -231,6 +261,21 @@ function keyedPairUnit() {
 function nestedStyledTree() {
   const styleSpan = span(120, 145);
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'StyledTree',
     name: 'StyledTree',
@@ -257,6 +302,21 @@ function nestedStyledTree() {
     },
     components: [
       {
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+          source,
+        },
         id: 'StyledBranch',
         name: 'StyledBranch',
         source,
@@ -279,6 +339,21 @@ function nestedStyledTree() {
         },
       },
       {
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+          source,
+        },
         id: 'StyledLeaf',
         name: 'StyledLeaf',
         source,

@@ -11,6 +11,21 @@ const binding = (id, type) => ({ id, name: id, type, source });
 
 function component(capability, parameterTypes = []) {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'capability-slice',
     name: 'CapabilitySlice',
@@ -147,9 +162,15 @@ test('target analysis rejects unsupported callbacks and payloads before emission
   missing(callback, 'flutter', /capability positioning/);
   selected(callback, 'vue3');
   const edit = component({ kind: 'text-control', callback: 'onSample' });
-  edit.view.tag = 'native-control';
+  edit.view = { kind: 'element', tag: 'input', children: null, source };
+  edit.rootSurface = {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: { kind: 'explicit', targets: {} },
+    source,
+  };
   const control = component({ kind: 'text-control' });
   control.view = edit.view;
+  control.rootSurface = edit.rootSurface;
   selected(control, 'flutter');
   selected(edit, 'flutter');
   const boundary = component({ kind: 'boundary', callback: 'onSample' }, ['text']);
@@ -277,6 +298,7 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
   selected(component({ kind: 'accessible', meta: { role: 'checkbox' } }), 'flutter');
   const namedControl = component({ kind: 'text-control', inputs: [input('name', 'label')] });
   namedControl.view.tag = 'native-control';
+  namedControl.rootSurface = undefined;
   selected(namedControl, 'flutter');
   assert.match(emitFlutter(namedControl), /identifier: 'label'/);
   selected(namedControl, 'react');
@@ -338,6 +360,7 @@ test('style rules require a root that receives the selected host style binding',
     const native = {
       ...ir,
       view: { ...ir.view, tag: 'native-control', source: viewSource },
+      rootSurface: undefined,
       capabilities: [{ ...control, source: viewSource }, ...ir.capabilities],
     };
     for (const target of [...web, 'flutter', ...(control.kind === 'text-control' ? ['gpui'] : [])])

@@ -26,6 +26,21 @@ const behavior = (id, type, phase, dependencies, returned, instructions = [], pa
   body: [...instructions, result(returned)],
 });
 const component = (name) => ({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+    source,
+  },
   version: 6,
   id: name,
   name,

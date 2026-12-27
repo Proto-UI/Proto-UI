@@ -24,6 +24,21 @@ function stagedTransactions() {
   const zero = '0000000000000000';
   const one = '3ff0000000000000';
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'staged-probe',
     name: 'StagedProbe',

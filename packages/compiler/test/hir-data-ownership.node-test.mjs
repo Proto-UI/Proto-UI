@@ -30,6 +30,21 @@ const litTokens = (values) => ({ kind: 'lit', value: { kind: 'tokens', values } 
 function baseComponent(name, overrides = {}) {
   return {
     version: 6,
+    rootSurface: {
+      resolution: { kind: 'materialized' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     id: name,
     name,
     source,
@@ -50,6 +65,21 @@ function baseComponent(name, overrides = {}) {
     behaviors: [],
     view: { kind: 'element', tag: 'span', children: [], source },
     ...overrides,
+    rootSurface: {
+      resolution: { kind: 'materialized' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
   };
 }
 

@@ -22,6 +22,21 @@ const local = (id = 'value') => stmt('let', { binding: binding(id), value: numbe
 const returned = (value) => stmt('return', value === undefined ? {} : { value });
 function fixture(body = []) {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'validation',
     name: 'Validation',

@@ -73,6 +73,21 @@ test('GPUI lowers optional request input, callback-free geometry, nullary callba
   const child = authored('Exact');
   const src = child.source;
   const parent = {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id: 'GeometryHost',
     name: 'GeometryHost',
