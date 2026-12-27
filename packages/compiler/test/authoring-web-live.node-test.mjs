@@ -9,7 +9,47 @@ import { createParts, loadCompiled, mount, openDom, webEmitters } from './fixtur
 const { window } = openDom();
 test.after(() => window.happyDOM.close());
 
+const withLeaves = (render) => `
+  import { definePrototype, tw } from '@proto.ui/core/authoring';
+  export default definePrototype({
+    name: 'live-owned-decoration',
+    setup(def) {
+      const props = def.props.define({ active: { type: 'boolean', default: false } });
+      const first = def.declareDecoration();
+      const second = def.declareDecoration();
+      def.rule({ when: () => true, style: tw('bg-white') });
+      def.rule({ target: first, when: () => true, style: tw('bg-red-500 opacity-50') });
+      def.rule({ target: second, when: () => true, style: tw('bg-green-500') });
+      def.rule({ target: first, when: read => read.get(props.active), style: tw('bg-blue-500 opacity-100') });
+      ${render}
+    }
+  });
+`;
+const decorationSource = withLeaves(
+  `return r => r.el('div', {}, [r.slot(), r.decoration(first), r.decoration(second)]);`
+);
 const component = createParts([], {
+  'base/live-alias': withLeaves(`return r => {
+    const leaf = first;
+    return r.el('div', {}, [r.slot(), r.decoration(leaf), r.decoration(second)]);
+  };`),
+  'base/live-helper': withLeaves(`return r => {
+    const paint = (first: typeof second) => r.decoration(first);
+    return r.el('div', {}, [r.slot(), paint(second), paint(first)]);
+  };`),
+  'base/live-shadow-forged': withLeaves(`return r => {
+    const paint = (first: typeof second) => r.decoration(first);
+    return r.el('div', {}, [r.slot(), paint({} as never), r.decoration(second)]);
+  };`),
+  'base/live-owned': decorationSource,
+  'base/live-duplicate': decorationSource.replace('r.decoration(second)', 'r.decoration(first)'),
+  'base/live-missing': decorationSource.replace(', r.decoration(second)', ''),
+  'base/live-foreign': decorationSource.replace('target: first', 'target: {} as never'),
+  'base/live-conditional': decorationSource.replace(
+    'r.decoration(second)',
+    'r.get(props.active) ? [r.decoration(second)] : []'
+  ),
+  'base/live-forged': decorationSource.replace('r.decoration(second)', 'r.decoration({} as never)'),
   'base/button/live-focus-retained': `
     import { definePrototype } from '@proto.ui/core/authoring';
     import { asButton } from './button.proto.ts';
@@ -114,3 +154,90 @@ test('focusSelf and blurSelf move focus on the Web and are rejected on native ta
 test('a value state cannot be set to undefined', () => {
   assert.throws(() => component('base/live-void-event'), /unavailable/);
 });
+
+test('owned decorations isolate state paint and preserve the caller on every Web target', async () => {
+  const ir = component('base/live-helper');
+  for (const emit of [emitGpui, emitFlutter])
+    assert.throws(() => emit(ir), {
+      code: 'host-lowering',
+      category: 'backend-missing',
+      message: /decoration/i,
+    });
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(emit(ir), target);
+    const mounted = await mount(target, {
+      name: 'part',
+      use: loadCompiled(target, ir).Part,
+      props: { active: false },
+      children: [{ use: 'input' }],
+    });
+    try {
+      const root = mounted.host.querySelector('.bg-white');
+      const [second, first] = root.querySelectorAll('[inert]');
+      assert.equal(first.className, 'bg-red-500 opacity-50', target);
+      assert.equal(second.className, 'bg-green-500', target);
+      const input = mounted.host.querySelector('input');
+      for (const leaf of [first, second]) {
+        assert.equal(leaf.getAttribute('aria-hidden'), 'true', target);
+        assert.equal(leaf.hasAttribute('inert'), true, target);
+        assert.equal(leaf.hasAttribute('tabindex'), false, target);
+        assert.equal(leaf.style.pointerEvents, 'none', target);
+        assert.equal(leaf.childNodes.length, 0, target);
+      }
+      input.value = 'caller';
+      input.focus();
+      input.setSelectionRange(1, 4);
+      for (const active of [true, false]) {
+        await mounted.setProps({ active });
+        assert.equal(root.className, 'bg-white', target);
+        assert.equal(
+          first.className,
+          active ? 'bg-blue-500 opacity-100' : 'bg-red-500 opacity-50',
+          target
+        );
+        assert.equal(second.className, 'bg-green-500', target);
+        assert.equal(root.contains(first) && root.contains(second), true, target);
+        assert.equal(window.document.activeElement === input, true, target);
+        assert.deepEqual([input.selectionStart, input.selectionEnd], [1, 4], target);
+      }
+    } finally {
+      await mounted.dispose();
+    }
+  }
+});
+
+test('owned decorations require one fixed binding per declared identity', () => {
+  for (const invalid of [
+    'shadow-forged',
+    'duplicate',
+    'missing',
+    'foreign',
+    'forged',
+    'conditional',
+  ])
+    assert.throws(() => component(`base/live-${invalid}`), /PUI_RULE_TARGET/);
+  const ir = component('base/live-owned');
+  for (const invalid of [
+    { tabIndex: 'fake' },
+    { children: [{ kind: 'slot' }] },
+    { decoration: 'unbound' },
+  ]) {
+    const malformed = structuredClone(ir);
+    Object.assign(malformed.view.children[1], invalid);
+    assert.throws(() => webEmitters.react(malformed), { code: 'ir-shape' });
+  }
+});
+
+for (const variant of ['alias', 'helper']) {
+  test(`owned decorations preserve target identity through a render ${variant}`, () => {
+    const ir = component(`base/live-${variant}`);
+    const [first, second] = ir.capabilities
+      .filter((cap) => cap.kind === 'style-rule' && cap.meta?.target)
+      .map((cap) => cap.meta.target);
+    assert.notEqual(first, second);
+    assert.deepEqual(
+      ir.view.children.slice(1).map((node) => node.decoration),
+      variant === 'helper' ? [second, first] : [first, second]
+    );
+  });
+}

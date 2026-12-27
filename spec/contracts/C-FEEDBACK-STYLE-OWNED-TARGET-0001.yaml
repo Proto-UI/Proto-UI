@@ -36,6 +36,10 @@ criteria:
     text:
       en: Each adapter must explicitly implement or reject the capability. Accepted types, draft contracts, static inspection and planned tests do not establish runtime or cross-adapter support. PrototypeRef rejection remains unchanged. The bounded Web Component path covers ordinary Light DOM and ordinary Roots with an explicit open split profile. Split binds the complete leaf set in the current view of the inner surface. Direct Shadow and native text, image and link projections reject owned decoration.
       zh-CN: 每个 adapter 必须明确实现或拒绝能力；类型接受、草案、静态审查及计划测试均不构成运行时或跨 adapter 支持证明。PrototypeRef 拒绝规则不变。Web Component 的有界实现覆盖普通 Light DOM 和显式启用 open split profile 的普通 Root。Split 在 inner surface 的当前视图内绑定完整装饰叶集合。Direct Shadow 和原生文本、图片及链接投射拒绝自有装饰。
+  - id: C-FEEDBACK-STYLE-OWNED-TARGET-0001-AUTHORING
+    text:
+      en: In 0.4 setup, def.declareDecoration() creates an opaque identity. Only style rules may supply it as target. The renderer binds each identity once with r.decoration(target) as a fixed empty leaf under the root. Root rules and sibling leaves merge independently. Compilers reject missing, duplicate, foreign or conditional bindings and report unsupported hosts without routing paint to the root.
+      zh-CN: 0.4 的 setup 用 def.declareDecoration() 创建不透明身份。只有样式规则可以指定该 target。渲染器用 r.decoration(target) 将每个身份唯一绑定到根下固定的空叶节点。根和各叶节点独立合并样式。编译器拒绝缺失、重复、跨实例或条件式绑定，在宿主不支持时报告诊断，禁止将样式回退到根节点。
 openQuestions:
   - id: C-FEEDBACK-STYLE-OWNED-TARGET-0001-Q-API
     question:

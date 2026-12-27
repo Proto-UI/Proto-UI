@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
+import {
+  definePrototype as defineAuthoring,
+  type OwnedDecorationTarget,
+} from '@proto.ui/core/authoring';
 import { asTransition, type TransitionProps } from '@proto.ui/prototypes-base/transition';
 import { AdaptToWebComponent, setElementProps } from '../src';
 import { createRuntimeSession } from '@proto.ui/runtime';
@@ -14,6 +18,83 @@ const settle = async () => {
   await Promise.resolve();
   await Promise.resolve();
 };
+
+describe('0.4 owned decoration', () => {
+  it('keeps rule contributions separate from the root and preserves input selection', async () => {
+    const proto = defineAuthoring({
+      name: `owned-decoration-authoring-${++id}`,
+      setup(def) {
+        const props = def.props.define({ active: { type: 'boolean', default: false } });
+        const line = def.declareDecoration();
+        const other = def.declareDecoration();
+        def.rule({ when: () => true, style: tw('bg-white') });
+        def.rule({ target: line, when: () => true, style: tw('bg-red-500') });
+        def.rule({ target: other, when: () => true, style: tw('bg-green-500') });
+        def.rule({
+          target: line,
+          when: (read) => read.get(props.active),
+          style: tw('bg-blue-500'),
+        });
+        return (r) => r.el('div', {}, [r.slot(), r.decoration(line), r.decoration(other)]);
+      },
+    });
+    AdaptToWebComponent(proto);
+    const host = document.createElement(proto.name);
+    const input = document.createElement('input');
+    input.value = 'caller';
+    host.append(input);
+    document.body.append(host);
+    await settle();
+    const leaves = host.querySelectorAll('[data-pui-owned-decoration]');
+    expect(leaves).toHaveLength(2);
+    const original = [...host.childNodes];
+    input.focus();
+    input.setSelectionRange(1, 4);
+    for (const active of [false, true, false]) {
+      setElementProps(host, { active });
+      await settle();
+      expect(host.getAttribute('data-pui-style')).toBe('bg-white');
+      expect(leaves[0].getAttribute('data-pui-style')).toBe(active ? 'bg-blue-500' : 'bg-red-500');
+      expect(leaves[1].getAttribute('data-pui-style')).toBe('bg-green-500');
+      expect([...host.childNodes]).toEqual(original);
+      expect(document.activeElement).toBe(input);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([1, 4]);
+    }
+  });
+
+  it.each(['rule', 'render'] as const)(
+    'rejects a target from another instance in a %s binding',
+    async (binding) => {
+      let captured: OwnedDecorationTarget | undefined;
+      const proto = defineAuthoring({
+        name: `owned-decoration-foreign-${++id}`,
+        setup(def) {
+          const line = def.declareDecoration();
+          def.rule({
+            target: binding === 'rule' ? (captured ?? line) : line,
+            when: () => true,
+            style: tw('opacity-50'),
+          });
+          return (r) => {
+            captured ??= line;
+            const leaf = binding === 'render' ? captured : line;
+            return r.el('div', {}, [r.decoration(leaf)]);
+          };
+        },
+      });
+      AdaptToWebComponent(proto);
+      const first = document.createElement(proto.name);
+      document.body.append(first);
+      await settle();
+      const other = document.createElement(proto.name);
+      expect(() => document.body.append(other)).toThrow(/owned by this instance/);
+      expect(other.querySelector('[data-pui-owned-decoration]')).toBeNull();
+      expect(
+        first.querySelector('[data-pui-owned-decoration]')?.getAttribute('data-pui-style')
+      ).toBe('opacity-50');
+    }
+  );
+});
 
 describe('draft owned decoration through actual WC / Rule / feedback', () => {
   it('merges and withdraws independent leaf paint without rerender or caller reset', async () => {

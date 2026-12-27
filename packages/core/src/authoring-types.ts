@@ -21,7 +21,7 @@ import type {
 } from './material';
 import type { Prototype, PrototypeModuleDeclaration, RenderFn } from './prototype';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
-import type { StyleHandle } from './spec/feedback/style';
+import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
 import type {
   SvgFactories,
   SvgTemplateNode,
@@ -942,6 +942,7 @@ export interface MetaDefinition {
 }
 
 export interface Definition {
+  declareDecoration(): OwnedDecorationTarget;
   view: ViewDefinition;
   native: NativeDefinition;
   anatomy: AnatomyDefinition;
@@ -954,8 +955,12 @@ export interface Definition {
   meta: MetaDefinition;
   rule(
     rule:
-      | { when: (read: ReadContext) => boolean; style: ReadValue<StyleTokens> }
-      | { when: (read: ReadContext) => boolean; material: MaterialCandidate }
+      | {
+          when: (read: ReadContext) => boolean;
+          style: ReadValue<StyleTokens>;
+          target?: OwnedDecorationTarget;
+        }
+      | { when: (read: ReadContext) => boolean; material: MaterialCandidate; target?: never }
   ): void;
   observe(
     handle: WatchedHandle | readonly [WatchedHandle, ...WatchedHandle[]],
@@ -982,6 +987,7 @@ type AuthoringTemplateChildInput =
   | readonly AuthoringTemplateChildInput[];
 
 export interface Renderer extends ReadContext {
+  decoration(target: OwnedDecorationTarget): AuthoringTemplateNode;
   nativeControl(): AuthoringTemplateNode;
   svg: SvgFactories;
   slot(): AuthoringTemplateNode;
