@@ -407,11 +407,11 @@ export function initPreviewer(options: PreviewerOptions) {
         runtime,
         hostMode
       );
-      const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime, hostMode);
+      const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime);
       if (destroyed || myVersion !== version) return;
       // Prototype module downloads stay in the load stage. Adaptation and render
       // are reported from renderDemo's real adapter and mount boundaries.
-      const stagePlan = compiledOnly
+      const stagePlan = hostMode === 'compiler' || compiledOnly
         ? (['load', 'render'] as const)
         : (['load', 'adapt', 'render'] as const);
       progress.update(myVersion, { plan: stagePlan, stage: 'load' });
