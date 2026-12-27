@@ -5451,5 +5451,130 @@
       "template": "preserve-children",
       "reason": "brutalist-virtual-list-content: Retain the reviewed block carrier for root paint, semantics, focus or geometry; keep existing conditional styles and child ownership unchanged. Legacy render output already denotes children, including imported helper renderers; do not reinterpret its first node as the owner."
     }
+  ],
+  "manualFactories": [
+    {
+      "file": "packages/prototypes/brutalist/src/search-extensions.ts",
+      "factory": "createBrutalistSearchGrouping",
+      "declaration": "group",
+      "namePattern": "brutalist-${slug}-group",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The inherited scoped group owns role=group, label relationships and conditional empty-result visibility; family overflow clipping and ink require an explicit block/box surface. Keep the existing legacy slot-array renderer and all hook-owned grouping behavior.",
+      "publicExports": [
+        {
+          "module": "@proto.ui/prototypes-brutalist/autocomplete",
+          "export": "autocompleteGroup",
+          "name": "brutalist-autocomplete-group"
+        },
+        {
+          "module": "@proto.ui/prototypes-brutalist/combobox",
+          "export": "comboboxGroup",
+          "name": "brutalist-combobox-group"
+        },
+        {
+          "module": "@proto.ui/prototypes-brutalist/command",
+          "export": "commandGroup",
+          "name": "brutalist-command-group"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/search-extensions.ts",
+      "factory": "createBrutalistSearchGrouping",
+      "declaration": "label",
+      "namePattern": "brutalist-${slug}-label",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The inherited label owns its scoped accessible-part identity and caller text; family padding and heading typography require an explicit block/box surface. Preserve the legacy slot-array renderer and label node identity.",
+      "publicExports": [
+        {
+          "module": "@proto.ui/prototypes-brutalist/autocomplete",
+          "export": "autocompleteLabel",
+          "name": "brutalist-autocomplete-label"
+        },
+        {
+          "module": "@proto.ui/prototypes-brutalist/combobox",
+          "export": "comboboxLabel",
+          "name": "brutalist-combobox-label"
+        },
+        {
+          "module": "@proto.ui/prototypes-brutalist/command",
+          "export": "commandLabel",
+          "name": "brutalist-command-label"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/search-extensions.ts",
+      "factory": "createBrutalistSearchGrouping",
+      "declaration": "separator",
+      "namePattern": "brutalist-${slug}-separator",
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        }
+      },
+      "template": "preserve-children",
+      "reason": "The inherited separator remains contentless, aria-hidden and non-navigable; family margins, height and background require an explicit block/box surface. Preserve the inherited null renderer and do not add another visual carrier.",
+      "publicExports": [
+        {
+          "module": "@proto.ui/prototypes-brutalist/autocomplete",
+          "export": "autocompleteSeparator",
+          "name": "brutalist-autocomplete-separator"
+        },
+        {
+          "module": "@proto.ui/prototypes-brutalist/combobox",
+          "export": "comboboxSeparator",
+          "name": "brutalist-combobox-separator"
+        },
+        {
+          "module": "@proto.ui/prototypes-brutalist/command",
+          "export": "commandSeparator",
+          "name": "brutalist-command-separator"
+        }
+      ]
+    }
   ]
 }

@@ -26,6 +26,20 @@ export function createBrutalistSearchGrouping(config: {
   const { slug, hooks } = config;
 
   const group = definePrototype<SearchGroupProps, SearchGroupExposes>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: `brutalist-${slug}-group`,
     modules: hooks.group.modules,
     setup(def) {
@@ -36,6 +50,20 @@ export function createBrutalistSearchGrouping(config: {
   });
 
   const label = definePrototype<SearchLabelProps, SearchLabelExposes>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: `brutalist-${slug}-label`,
     modules: hooks.label.modules,
     setup(def) {
@@ -46,6 +74,20 @@ export function createBrutalistSearchGrouping(config: {
   });
 
   const separator = definePrototype<SearchSeparatorProps, SearchSeparatorExposes>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     name: `brutalist-${slug}-separator`,
     modules: hooks.separator.modules,
     setup(def) {
