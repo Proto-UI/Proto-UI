@@ -6,12 +6,9 @@ import type {
   VirtualListContentProps,
   VirtualListContentExposes,
 } from '@proto.ui/prototypes-base/virtual-list';
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asVirtualListRoot,
-  asVirtualListViewport,
-  asVirtualListContent,
-} from '@proto.ui/prototypes-base/virtual-list';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
+import { asVirtualListRoot, asVirtualListViewport } from '@proto.ui/prototypes-base/virtual-list';
+import virtualListContentProto from './content.proto';
 import { BRUTALIST_PANEL_TOKENS } from '../style';
 export type * from '@proto.ui/prototypes-base/virtual-list';
 
@@ -56,16 +53,9 @@ export const virtualListViewport = definePrototype<
 });
 export { virtualListViewport as brutalistVirtualListViewport };
 
-export const virtualListContent = definePrototype<
-  VirtualListContentProps,
-  VirtualListContentExposes
->({
-  name: 'brutalist-virtual-list-content',
-  modules: asVirtualListContent.modules,
-  setup(def) {
-    const behavior = asVirtualListContent();
-    def.feedback.style.use(tw('min-w-0 max-w-full text-foreground font-sans font-medium relative'));
-    return behavior.render;
-  },
-});
+export const virtualListContent: Prototype<VirtualListContentProps, VirtualListContentExposes> =
+  virtualListContentProto as unknown as Prototype<
+    VirtualListContentProps,
+    VirtualListContentExposes
+  >;
 export { virtualListContent as brutalistVirtualListContent };
