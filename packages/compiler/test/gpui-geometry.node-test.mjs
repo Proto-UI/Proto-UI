@@ -86,7 +86,7 @@ test('GPUI lowers optional request input, callback-free geometry, nullary callba
           flutter: 'box',
         },
       },
-      source,
+      source: src,
     },
     version: 6,
     id: 'GeometryHost',

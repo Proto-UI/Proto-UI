@@ -259,8 +259,12 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
       pureProp('usePortal', 'bool', 'portal', src),
       pureProp('isDisabled', 'bool', 'disabled', src)
     );
-    ir.view.disabled = 'isDisabled';
     ir.capabilities = [
+      {
+        kind: 'accessible',
+        inputs: [{ name: 'disabled', fn: 'isDisabled', source: src }],
+        source: src,
+      },
       {
         kind: 'overlay',
         inputs: [

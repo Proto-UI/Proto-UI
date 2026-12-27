@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
+import { flutterArchiveProgram as archivedNativeProgram } from './fixtures/flutter-archive-program.mjs';
 
 // Native lowering is replaced by a counting trap: a program the GPUI target declines must be
 // declined by its admission, before any Rust lowering or printing runs.
@@ -59,7 +60,9 @@ test('every recorded GPUI host-lowering rejection is decided before the printer'
   for (const [rel, text] of baseline) {
     if (!rel.endsWith('/gpui.rejected.json.golden')) continue;
     const dir = rel.slice(0, -'gpui.rejected.json.golden'.length);
-    const { entered: printed, error } = rejected(JSON.parse(baseline.get(`${dir}ir.json.golden`)));
+    const { entered: printed, error } = rejected(
+      archivedNativeProgram(baseline.get(`${dir}ir.json.golden`))
+    );
     if (printed) {
       entered.push(JSON.parse(text));
       continue;
@@ -73,11 +76,11 @@ test('every recorded GPUI host-lowering rejection is decided before the printer'
 });
 
 test('unrecorded GPUI admission classes keep their diagnostics and bindings', () => {
-  const owner = JSON.parse(
+  const owner = archivedNativeProgram(
     baseline.get('source/authoring-ownership/owner.OwnershipButton/ir.json.golden')
   );
   const pressed = structuredClone(owner);
-  pressed.view.tag = 'div';
+  pressed.rootSurface.resolution = { kind: 'declared', tag: 'div' };
   pressed.capabilities.push({
     kind: 'accessible',
     source: pressed.source,
@@ -94,7 +97,7 @@ test('unrecorded GPUI admission classes keep their diagnostics and bindings', ()
     kind: 'prevent-default',
     when: 'response-eligible',
   };
-  const fold = JSON.parse(
+  const fold = archivedNativeProgram(
     baseline.get('override/text-fold-source/FoldProbe-858d4571/ir.json.golden')
   );
   const outer = fold.behaviors[0].body[0].value;
@@ -109,12 +112,12 @@ test('unrecorded GPUI admission classes keep their diagnostics and bindings', ()
     ],
     [
       keys,
-      `${input}:1200-1419: GPUI: The pinned GPUI SDK does not expose the portable keyboard code fact.`,
+      `${input}:1441-1660: GPUI: The pinned GPUI SDK does not expose the portable keyboard code fact.`,
       ['NativeInputs', 'act_keyDown:12'],
     ],
     [
       hover,
-      `${input}:1854-1892: GPUI: GPUI hover transitions can occur during layout and have no native default-action deadline.`,
+      `${input}:2095-2133: GPUI: GPUI hover transitions can occur during layout and have no native default-action deadline.`,
       ['NativeInputs', 'input-pointer.enter'],
     ],
     [
@@ -136,7 +139,7 @@ test('an admitted program reaches the GPUI printer', () => {
   const { entered, error } = rejected(nativeInputs());
   assert.equal(entered, true);
   assert.match(error.message, /GPUI printer entered/);
-  const exact = JSON.parse(
+  const exact = archivedNativeProgram(
     baseline.get('source/authoring-presentation/presentation.Exact/ir.json.golden')
   );
   const exactAdmitted = rejected(exact);
@@ -171,7 +174,7 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(missingFieldRejected.error.code, 'host-lowering');
   assert.match(missingFieldRejected.error.message, /GeometrySample record/);
 
-  const axis = JSON.parse(
+  const axis = archivedNativeProgram(
     baseline.get('source/authoring-presentation/presentation.Axis/ir.json.golden')
   );
   const axisAdmitted = rejected(axis);
@@ -195,7 +198,7 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(badAxisRecordRejected.error.code, 'host-lowering');
   assert.match(badAxisRecordRejected.error.message, /AxisSample record/);
 
-  const singleText = JSON.parse(
+  const singleText = archivedNativeProgram(
     baseline.get('source/authoring-native-controls/controls.Single/ir.json.golden')
   );
   const singleTextAdmitted = rejected(singleText);
@@ -238,7 +241,9 @@ test('content leaves at once on GPUI: an exit transition or a composed component
   assert.equal(refused.error.code, 'host-lowering');
   assert.deepEqual(refused.error.source, presence(leaving).source);
 
-  const parent = JSON.parse(baseline.get('source/authoring-shelf/shelf.Shelf/ir.json.golden'));
+  const parent = archivedNativeProgram(
+    baseline.get('source/authoring-shelf/shelf.Shelf/ir.json.golden')
+  );
   parent.capabilities.push(structuredClone(presence(component)));
   const present = parent.behaviors.find(
     ({ phase, binding }) => phase === 'pure' && binding.type === 'bool'

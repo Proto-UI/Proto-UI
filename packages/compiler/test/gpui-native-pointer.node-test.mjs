@@ -83,7 +83,9 @@ function pointerPanel() {
         source,
       },
     ],
-    capabilities: [],
+    capabilities: [
+      { kind: 'accessible', inputs: [{ name: 'disabled', fn: 'locked', source }], source },
+    ],
     tasks: [],
     created: [],
     externs: [],
@@ -162,6 +164,11 @@ test('local pointer connections lower natively with payloads, deadlines and disa
     rust.includes('if view.props.blocked'),
     'each pointer listener re-reads the disabled value from its delivered view'
   );
+
+  // A disabled template child cannot disable the separate Root pointer listeners.
+  const childOnly = structuredClone(ir);
+  childOnly.capabilities = [];
+  assert.doesNotMatch(emitGpui(childOnly), /if view\.props\.blocked/);
 
   // Payload fields are mapped by name, not declaration order: the record declares
   // pointerButtons before pointerType.

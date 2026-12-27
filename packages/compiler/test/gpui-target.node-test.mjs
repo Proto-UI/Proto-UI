@@ -59,7 +59,7 @@ import {
   localCounter,
 } from './fixtures/backend-programs.ts';
 import { gpuiVersion, writeGpuiPackage } from './fixtures/gpui-consumer.mjs';
-import { loadProgram } from './golden/harness.mjs';
+import { nativeBoxProgram } from './fixtures/native-box-program.mjs';
 import { MANIFEST } from './golden/manifest.mjs';
 
 const sdkSource = 'registry+https://github.com/rust-lang/crates.io-index';
@@ -663,7 +663,8 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
 
   const unsupportedCap = readonlyBadge();
   unsupportedCap.capabilities = [{ kind: 'file-picker', inputs: [], source: src }];
-  unsupportedCap.view = { kind: 'element', tag: 'native-control', children: [], source: src };
+  unsupportedCap.rootSurface.resolution = { kind: 'declared', tag: 'input' };
+  unsupportedCap.view = { kind: 'empty', source: src };
   assert.throws(
     () => emitGpui(unsupportedCap),
     (error) => {
@@ -1056,7 +1057,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   );
   // Native buttons from the corpus (NativeLocal is driven; the others compile) and a probe
   // with a failing press entry, two presses, tabIndex, focus and a nested disabled element.
-  const corpus = async (id) => (await loadProgram(MANIFEST.find((e) => e.id === id))).component;
+  const corpus = async (id) =>
+    (await nativeBoxProgram(MANIFEST.find((e) => e.id === id))).component;
   const labelled = (name) =>
     authoredSource(
       new URL('./fixtures/authoring-native-traits/traits.proto.ts.txt', import.meta.url),
@@ -1320,7 +1322,6 @@ test('external Rust consumer renders and interacts with generated views in headl
       [
         'base/separator',
         'base/live-region',
-        'base/native-file-input',
         'base/checkbox',
         'brutalist/skeleton',
         'brutalist/spinner',
@@ -1352,6 +1353,17 @@ test('external Rust consumer renders and interacts with generated views in headl
       ),
     });
   }
+  // The file input now declares its actual native picker, not a generic painted div.
+  // GPUI has no file-picker binding: prove the official subject fails closed instead.
+  const picker = officialPart('base/native-file-input/root').component;
+  const pickerSource = picker.capabilities.find((cap) => cap.kind === 'file-picker').source;
+  assert.throws(() => emitGpui(picker), {
+    code: 'host-lowering',
+    category: 'backend-missing',
+    source: pickerSource,
+    bindings: [picker.id],
+    message: `${pickerSource.file}:${pickerSource.start}-${pickerSource.end}: gpui does not implement capability file-picker. There is no native file selection binding.`,
+  });
   const officialProgram = createProtoProgram({
     rootNames: parts.map((part) => part.fileName),
     project: fileURLToPath(new URL('tsconfig.json', repository)),

@@ -21,18 +21,31 @@ export const NoteReader = definePrototype({
   },
   setup(def) {
     const span = def.context.consume(SPAN);
-    const noted = def.state.define<string>('noted', { initialize: read => read.get(span) });
-    const note = def.action('note', run => {
+    const noted = def.state.define<string>('noted', { initialize: (read) => read.get(span) });
+    const note = def.action('note', (run) => {
       run.set(noted, run.get(span));
     });
     def.event.on('press.commit', note);
-    return view => [view.get(noted)];
+    return (view) => [view.get(noted)];
   },
 });
 
 export default definePrototype({
   name: 'note-owner',
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   setup(def) {
     const from = def.state.define<string>('from', { initialize: () => 'a' });
     const to = def.state.define<string>('to', { initialize: () => 'a' });
@@ -40,8 +53,8 @@ export default definePrototype({
       run.set(from, next);
       run.set(to, next);
     });
-    def.context.provide(SPAN, read => read.get(from) + '..' + read.get(to));
+    def.context.provide(SPAN, (read) => read.get(from) + '..' + read.get(to));
     def.expose.action('move', move);
-    return view => [view.child(NoteReader, { key: 'reader', props: {} })];
+    return (view) => [view.child(NoteReader, { key: 'reader', props: {} })];
   },
 });

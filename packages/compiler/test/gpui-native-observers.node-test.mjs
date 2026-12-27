@@ -41,6 +41,21 @@ const beh = (id, type, phase, dependencies, body, params = []) => ({
 
 function base(id, name) {
   return {
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    },
     version: 6,
     id,
     name,
@@ -244,7 +259,14 @@ test('corpus observer programs print natively and match goldens', async () => {
     assert.equal(produced.status, 'produced', id);
     const rust = emitGpui(produced.component);
     assert.ok(rust.startsWith('#[allow(\n'), `${id} did not use native Rust AST printer`);
-    assert.equal(rust, baseline.get(`${id}/gpui.rs.golden`), `${id} golden mismatch`);
+    let expected = baseline.get(`${id}/gpui.rs.golden`);
+    if (id.endsWith('.ControlledNumber')) {
+      // The explicit derived caption adds one pure binding before the synthetic initializer.
+      // Pin the new spelling in the expected program; do not normalize generated output.
+      assert.equal(expected.match(/\b__pui_fn_6\b/g)?.length, 2);
+      expected = expected.replaceAll('__pui_fn_6', '__pui_fn_7');
+    }
+    assert.equal(rust, expected, `${id} golden mismatch`);
   }
 });
 

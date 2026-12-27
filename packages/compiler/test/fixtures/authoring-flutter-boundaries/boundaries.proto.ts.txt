@@ -20,7 +20,20 @@ function scopedEdit(
 }
 
 export const ScopedEffects = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'row',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'scoped-effects',
   setup(def) {
     const value = def.state.define<number>('value', { initialize: () => 0 });
@@ -64,7 +77,20 @@ export const CleanupOwner = definePrototype({
 });
 
 export const ControlledNumber = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'row',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'controlled-number',
   setup(def) {
     const props = def.props.define({
@@ -86,12 +112,26 @@ export const ControlledNumber = definePrototype({
         run.emit(request, next);
       })
     );
-    return (view) => view.get(local) === 0 ? 'zero' : 'nonzero';
+    const label = def.derive('label', (read) => (read.get(local) === 0 ? 'zero' : 'nonzero'));
+    return (view) => view.get(label);
   },
 });
 
 export const StateEditor = definePrototype({
-  rootSurface: { resolution: { kind: 'declared', tag: 'input' }, layout: { kind: 'explicit', targets: { react: 'inline-block', vue3: 'inline-block', vue2: 'inline-block', 'web-components': 'inline-block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline-block',
+        vue3: 'inline-block',
+        vue2: 'inline-block',
+        'web-components': 'inline-block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'state-editor',
   setup(def) {
     const initial = def.state.define<string>('initial', { initialize: () => 'ready' });

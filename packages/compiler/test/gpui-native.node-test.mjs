@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { nativeBoxProgram } from './fixtures/native-box-program.mjs';
 import { readBaseline } from './golden/archive.mjs';
 import { resolveRustTools } from './fixtures/rust-tools.mjs';
 
@@ -22,7 +23,6 @@ test('programs with compiled GPUI consumers print natively', async () => {
   const equals = authoredEqualsSource();
   assert.equal(equals.status, 'produced', JSON.stringify(equals.diagnostics));
   // Buttons, press commits and disabled values.
-  const { loadProgram } = await import('./golden/harness.mjs');
   const { MANIFEST } = await import('./golden/manifest.mjs');
   const buttons = [];
   for (const id of [
@@ -37,7 +37,7 @@ test('programs with compiled GPUI consumers print natively', async () => {
     'virtual/react-ast/Counter-f2dec403',
   ]) {
     const entry = MANIFEST.find((e) => e.id === id);
-    buttons.push([entry.publicName, (await loadProgram(entry)).component]);
+    buttons.push([entry.publicName, (await nativeBoxProgram(entry)).component]);
   }
   for (const [name, program] of [
     ...buttons,

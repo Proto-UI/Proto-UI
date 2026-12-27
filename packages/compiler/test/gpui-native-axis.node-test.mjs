@@ -163,7 +163,21 @@ test('GPUI lowers horizontal/vertical directional axis, contactBasis, rtl direct
   const src = child.source;
   const parent = {
     version: 6,
-    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source: src,
+    },
     id: 'AxisHost',
     name: 'AxisHost',
     source: src,
@@ -190,7 +204,11 @@ test('GPUI lowers horizontal/vertical directional axis, contactBasis, rtl direct
         body: [{ kind: 'return', value: { kind: 'prop', id: 'p_key' }, source: src }],
       },
     ],
-    view: { kind: 'child', component: child.id, key: 'key_fn', props: [], source: src },
+    view: {
+      kind: 'fragment',
+      source: src,
+      children: [{ kind: 'child', component: child.id, key: 'key_fn', props: [], source: src }],
+    },
   };
   const scopedRust = emitGpui(parent);
   assert.match(scopedRust, /self\.view_axis\.dispose\(\);/);
