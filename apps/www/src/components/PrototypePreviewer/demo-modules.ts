@@ -6,7 +6,22 @@ export type { DemoModuleLoader } from './demo-registry';
 const demoModuleLoaders = import.meta.glob('../../content/**/*.demo.ts');
 const { demoModules, demoSourcePaths } = buildDemoRegistry(demoModuleLoaders);
 
-export async function loadDemo(demoId: string) {
+const loadedDemos = new Map<string, ReturnType<typeof loadDemoUncached>>();
+
+export function loadDemo(demoId: string) {
+  let pending = loadedDemos.get(demoId);
+  if (!pending) {
+    pending = loadDemoUncached(demoId);
+    loadedDemos.set(demoId, pending);
+    // A failed chunk fetch can be retried by the next switch generation.
+    void pending.catch(() => {
+      if (loadedDemos.get(demoId) === pending) loadedDemos.delete(demoId);
+    });
+  }
+  return pending;
+}
+
+async function loadDemoUncached(demoId: string) {
   const loader = demoModules[demoId];
   if (!loader) {
     throw new Error(

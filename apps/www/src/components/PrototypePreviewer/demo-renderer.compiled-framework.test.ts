@@ -44,6 +44,12 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       expect(count.textContent).toBe('1 activations');
     });
 
+    it('treats a box-only recipe as compiled-only', async () => {
+      const pureBox = await previewSources({ kind: 'box', children: ['Plain box'] }, runtime);
+      expect(pureBox.compiledOnly).toBe(true);
+      expect(pureBox.ids.size).toBe(0);
+    });
+
     it('keeps grouped trigger sources while omitting compiled glyphs', async () => {
       const slot = {
         kind: 'box' as const,

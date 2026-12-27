@@ -75,7 +75,8 @@ export async function planCompiledHosts(
     !(material && id === 'liquid-glass-input-root') && !grouped.has(id) && registry.has(id);
   return {
     isCompiled,
-    compiledOnly: ids.length > 0 && ids.every(isCompiled),
+    // A recipe with only plain boxes and text needs no framework Adapter either.
+    compiledOnly: ids.every(isCompiled),
     async load(runtime: object, dom?: object) {
       const result = new Map<string, CompiledHost>();
       let cache = caches.get(runtime);

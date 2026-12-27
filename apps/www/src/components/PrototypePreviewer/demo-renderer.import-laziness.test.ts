@@ -98,7 +98,7 @@ describe('demo renderer runtime module activation', () => {
   });
 
   it.each(['react', 'vue', 'vue2'] as const)(
-    'loads only selected %s modules and preserves load errors',
+    'loads only the %s runtime for pure boxes and preserves load errors',
     async (runtime) => {
       const before = imported.mock.calls.length;
       const beforeLoad = loaded.mock.calls.length;
@@ -136,8 +136,19 @@ describe('demo renderer runtime module activation', () => {
           .slice(before)
           .map(([name]) => name)
           .sort()
-      ).toEqual([`${runtime}-adapter`, `${runtime}-runtime`]);
+      ).toEqual([`${runtime}-runtime`]);
       for (const host of hosts) expect(host.childNodes).toHaveLength(0);
+    }
+  );
+
+  it.each(['react', 'vue', 'vue2'] as const)(
+    'prepares compiled-only %s runtime without importing the framework adapter',
+    async (runtime) => {
+      const before = imported.mock.calls.length;
+      await expect(prepareDemoRuntime(runtime, true)).rejects.toThrow(`${runtime} load failed`);
+      expect(imported.mock.calls.slice(before).map(([name]) => name)).not.toContain(
+        `${runtime}-adapter`
+      );
     }
   );
   it.each(['react', 'vue', 'vue2'] as const)(

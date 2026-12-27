@@ -335,6 +335,10 @@ export function initPreviewer(options: PreviewerOptions) {
     releaseHostMount(host);
     setPreviewerSelectDisabled(true);
 
+    // Recipe acquisition is pure module work; overlap it with tearing down the
+    // previous runtime tree instead of serializing network/chunk latency.
+    const demoRequest = demoId ? loadDemo(demoId) : null;
+    void demoRequest?.catch(() => {});
     try {
       stopThemeWatcher?.();
       stopThemeWatcher = null;
@@ -352,8 +356,8 @@ export function initPreviewer(options: PreviewerOptions) {
       runtimeTabs?.select(runtime);
 
       let demo: DemoSpec;
-      if (demoId) {
-        demo = await loadDemo(demoId);
+      if (demoRequest) {
+        demo = await demoRequest;
       } else {
         if (!prototypeId) throw new Error('[PrototypePreviewer] missing prototypeId');
         demo = { type: 'demo', root: { kind: 'proto', prototypeId, props: { ...demoProps } } };
