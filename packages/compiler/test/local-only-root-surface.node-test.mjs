@@ -13,6 +13,7 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { assertLocalOnlySupport } from './fixtures/assert-local-only-support.mjs';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 const entry = fileURLToPath(
@@ -64,7 +65,7 @@ test('declared button with fragment text and disabled-only accessibility stays l
     const unit = analyzeComponent(ir, target);
     assert.equal(unit.bodies.get(ir.id).localOnly, true, target);
     const code = emit(ir);
-    assert.doesNotMatch(code, /@proto\.ui\/compiler\/support|dispatchAction|LiveInputs/);
+    assertLocalOnlySupport(code);
     typecheckNativeModule(code, target);
   }
   assert.ok(nativeButtonLocalBinding(analyzeComponent(ir, 'web-components')));

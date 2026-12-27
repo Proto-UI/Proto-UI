@@ -19,6 +19,7 @@ import { validateReactProps } from '../src/targets/host-props.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated as load } from './fixtures/load-generated.mjs';
+import { assertLocalOnlySupport } from './fixtures/assert-local-only-support.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -58,7 +59,7 @@ export const ThemeReader = definePrototype({ rootSurface: { resolution: { kind: 
   },
 });
 
-export const LocalCounter = definePrototype({ rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+export const LocalCounter = definePrototype({ rootSurface: { resolution: { kind: 'declared', tag: 'button' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
   name: 'local-counter',
   setup(def) {
     const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -67,9 +68,7 @@ export const LocalCounter = definePrototype({ rootSurface: { resolution: { kind:
     });
     def.event.on('press.commit', increment);
     return (view) =>
-      view.el('button', {}, [
-        view.get(count) === 2 ? 'two' : view.get(count) === 1 ? 'one' : 'zero',
-      ]);
+      view.get(count) === 2 ? 'two' : view.get(count) === 1 ? 'one' : 'zero';
   },
 });
 
@@ -133,10 +132,17 @@ function localCounterWithKeys({ exported = true, record = false, exportName = 'S
     version: 6,
     rootSurface: {
       source: source,
-      resolution: { kind: 'host' },
+      resolution: { kind: 'declared', tag: 'button' },
       layout: {
         kind: 'explicit',
-        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
       },
     },
     id: 'local-counter',
@@ -183,8 +189,7 @@ function localCounterWithKeys({ exported = true, record = false, exportName = 'S
       ),
     ],
     view: {
-      kind: 'element',
-      tag: 'button',
+      kind: 'fragment',
       source,
       children: [{ kind: 'text', value: 'label', source }],
     },
@@ -330,12 +335,10 @@ test('standalone localOnly modules emit exported Context keys, prune unused priv
     'react'
   );
 
-  // 2. Unexported unused Context key is pruned, leaving a zero-support localOnly module.
+  // 2. Unexported unused Context key is pruned; only Root Surface layout support remains.
   const prunedCode = emitReact(unusedPrivate);
-  assert.doesNotMatch(
-    prunedCode,
-    /createNativeContext|Symbol\(|@proto\.ui\/compiler\/support|readData0|Data0/
-  );
+  assertLocalOnlySupport(prunedCode);
+  assert.doesNotMatch(prunedCode, /createNativeContext|Symbol\(|readData0|Data0/);
   typecheckNativeModule(prunedCode + '\nvoid LocalCounter;', 'react');
 
   // 3. Export collisions with the component or its Props interface diagnose fail-closed.

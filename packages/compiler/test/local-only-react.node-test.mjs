@@ -10,6 +10,7 @@ import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { emitReact } from '@proto.ui/compiler/targets/react';
+import { assertLocalOnlySupport } from './fixtures/assert-local-only-support.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -40,10 +41,7 @@ test('a proven local React counter uses native state and handles batched clicks'
   const unit = analyzeComponent(result.component, 'react');
   assert.equal(unit.bodies.get('LocalCounter').localOnly, true);
   const output = emitReact(result.component);
-  assert.doesNotMatch(
-    output,
-    /@proto\.ui\/compiler\/support|dispatchAction|\$owner|Object\.freeze/
-  );
+  assertLocalOnlySupport(output);
   assert.match(output, /useState/);
 
   const window = new Window({ url: 'http://localhost/' });

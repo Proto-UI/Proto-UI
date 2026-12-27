@@ -18,6 +18,7 @@ import { printFile } from '../src/emit/typescript-ast.ts';
 import { nativeButtonLocalBinding } from '../src/hosts/web-components.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
+import { assertLocalOnlySupport } from './fixtures/assert-local-only-support.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -244,10 +245,7 @@ test('the shared local-only proof emits framework-native state with numeric and 
     await t.test(target, async () => {
       assert.equal(analyzeComponent(ir, target).bodies.get(ir.id).localOnly, true);
       const generated = emit(ir);
-      assert.doesNotMatch(
-        generated,
-        /@proto\.ui\/compiler\/support|dispatchAction|LiveInputs|\$owner|#_owner|Object\.freeze/
-      );
+      assertLocalOnlySupport(generated);
       typecheckNativeModule(generated, target);
       const bundle = await build({
         stdin: { contents: mount[target] + client, resolveDir: compiler },
@@ -359,7 +357,7 @@ test('a checked local button cannot fall back to the custom element text emitter
     visit(file);
     const generated = emitWebComponents(renamed);
     assert.equal(generated, printFile(file));
-    assert.doesNotMatch(generated, /@proto\.ui\/compiler\/support/);
+    assertLocalOnlySupport(generated);
   }
   assert.equal(lowerNativeButton(analyzeComponent(readonlyInputs(), 'web-components')), undefined);
 });
