@@ -1008,6 +1008,18 @@
       "import": "./dist/autocomplete/empty.proto.js",
       "default": "./dist/autocomplete/empty.proto.js"
     },
+    "./autocomplete/label/proto": {
+      "proto": "./src/autocomplete/label.proto.ts",
+      "types": "./dist/autocomplete/label.proto.d.ts",
+      "import": "./dist/autocomplete/label.proto.js",
+      "default": "./dist/autocomplete/label.proto.js"
+    },
+    "./autocomplete/separator/proto": {
+      "proto": "./src/autocomplete/separator.proto.ts",
+      "types": "./dist/autocomplete/separator.proto.d.ts",
+      "import": "./dist/autocomplete/separator.proto.js",
+      "default": "./dist/autocomplete/separator.proto.js"
+    },
     "./autocomplete/trigger/proto": {
       "proto": "./src/autocomplete/trigger.proto.ts",
       "types": "./dist/autocomplete/trigger.proto.d.ts",
@@ -1055,6 +1067,18 @@
       "types": "./dist/command/empty.proto.d.ts",
       "import": "./dist/command/empty.proto.js",
       "default": "./dist/command/empty.proto.js"
+    },
+    "./command/label/proto": {
+      "proto": "./src/command/label.proto.ts",
+      "types": "./dist/command/label.proto.d.ts",
+      "import": "./dist/command/label.proto.js",
+      "default": "./dist/command/label.proto.js"
+    },
+    "./command/separator/proto": {
+      "proto": "./src/command/separator.proto.ts",
+      "types": "./dist/command/separator.proto.d.ts",
+      "import": "./dist/command/separator.proto.js",
+      "default": "./dist/command/separator.proto.js"
     },
     "./input/root/proto": {
       "proto": "./src/input/root.proto.ts",
@@ -1120,6 +1144,8 @@
     "src/async-region/types.ts",
     "src/autocomplete/empty.proto.ts",
     "src/autocomplete/index.ts",
+    "src/autocomplete/label.proto.ts",
+    "src/autocomplete/separator.proto.ts",
     "src/autocomplete/trigger.proto.ts",
     "src/behaviors/command-substrate.ts",
     "src/behaviors/disclosure-content.ts",
@@ -1178,6 +1204,8 @@
     "src/combobox/trigger.proto.ts",
     "src/command/empty.proto.ts",
     "src/command/index.ts",
+    "src/command/label.proto.ts",
+    "src/command/separator.proto.ts",
     "src/context-menu/command.ts",
     "src/context-menu/content.proto.ts",
     "src/context-menu/index.ts",

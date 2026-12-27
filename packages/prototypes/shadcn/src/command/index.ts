@@ -1,12 +1,14 @@
 import type { Prototype } from '@proto.ui/core';
 import type * as Contracts from './types';
 import commandEmptyProto from './empty.proto';
+import commandLabelProto from './label.proto';
+import commandSeparatorProto from './separator.proto';
+import { asCommandGroup } from '@proto.ui/prototypes-base/command';
 import {
-  asCommandGroup,
-  asCommandLabel,
-  asCommandSeparator,
-} from '@proto.ui/prototypes-base/command';
-import { createShadcnSearchGrouping } from '../search-extensions';
+  createShadcnSearchGroup,
+  type ShadcnSearchLabelProps,
+  type ShadcnSearchSeparatorProps,
+} from '../search-extensions';
 
 export { default as commandRoot } from './root.proto';
 export { default as commandInput } from './input.proto';
@@ -17,17 +19,15 @@ export const commandEmpty = commandEmptyProto as Prototype<
   Contracts.CommandEmptyExposes
 >;
 
-const grouping = createShadcnSearchGrouping({
-  slug: 'command',
-  hooks: {
-    group: asCommandGroup,
-    label: asCommandLabel,
-    separator: asCommandSeparator,
-  },
-});
-export const commandGroup = grouping.group;
-export const commandLabel = grouping.label;
-export const commandSeparator = grouping.separator;
+export const commandGroup = createShadcnSearchGroup('command', asCommandGroup);
+export const commandLabel = commandLabelProto as Prototype<
+  ShadcnSearchLabelProps,
+  import('@proto.ui/prototypes-base/command').CommandLabelExposes
+>;
+export const commandSeparator = commandSeparatorProto as Prototype<
+  ShadcnSearchSeparatorProps,
+  import('@proto.ui/prototypes-base/command').CommandSeparatorExposes
+>;
 
 export { default } from './root.proto';
 export { COMMAND_PROJECTED_STYLES } from './visual';

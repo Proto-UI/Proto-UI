@@ -72,6 +72,12 @@
       "@proto.ui/prototypes-base/autocomplete/empty/proto": [
         "packages/prototypes/base/src/autocomplete/empty.proto.ts"
       ],
+      "@proto.ui/prototypes-base/autocomplete/label/proto": [
+        "packages/prototypes/base/src/autocomplete/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/autocomplete/separator/proto": [
+        "packages/prototypes/base/src/autocomplete/separator.proto.ts"
+      ],
       "@proto.ui/prototypes-base/autocomplete/trigger/proto": [
         "packages/prototypes/base/src/autocomplete/trigger.proto.ts"
       ],
@@ -95,6 +101,12 @@
       ],
       "@proto.ui/prototypes-base/command/empty/proto": [
         "packages/prototypes/base/src/command/empty.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/command/label/proto": [
+        "packages/prototypes/base/src/command/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/command/separator/proto": [
+        "packages/prototypes/base/src/command/separator.proto.ts"
       ],
       "@proto.ui/prototypes-base/input/root/proto": [
         "packages/prototypes/base/src/input/root.proto.ts"
