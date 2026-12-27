@@ -23,19 +23,31 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
           new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
         const out: any[] = [];
         let seq = 0;
-        for (const kind of ['host', 'materialized', 'declared'])
+        // Reuse the existing ownership matrix; native declarations add only the
+        // missing single-carrier rows, not another copy of the generic cases.
+        const cases = [
+          { kind: 'host' },
+          { kind: 'materialized' },
+          { kind: 'declared', tag: 'section' },
+          { kind: 'declared', tag: 'input', native: 'input' },
+          { kind: 'declared', tag: 'textarea', native: 'textarea' },
+          { kind: 'declared', tag: 'img', native: 'img' },
+        ];
+        const imageSource =
+          'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        for (const { kind, tag, native } of cases)
           for (const mode of ['light', 'shadow', 'split']) {
             const proto = author({
               name: `browser-${++seq}`,
               rootSurface: {
-                resolution: kind === 'declared' ? { kind, tag: 'section' } : { kind },
+                resolution: kind === 'declared' ? { kind, tag } : { kind },
                 layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
               },
               setup(def: any) {
                 const count = def.state.define('count', { initialize: () => 0 });
                 def.expose.state('count', count);
                 const a11y = authorAccessible();
-                a11y.role('region');
+                a11y.role(native === 'img' ? 'img' : native ? 'textbox' : 'region');
                 a11y.name('Carrier');
                 const focus = authorFocusable();
                 def.expose.method('focusSelf', focus.focusSelf);
@@ -45,10 +57,17 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
                   'press.commit',
                   def.action('press', (run: any) => run.set(count, run.get(count) + 1))
                 );
+                if (native === 'img') def.native.imageView({ src: imageSource, alt: 'Carrier' });
+                else if (native)
+                  def.native.textControl({
+                    lineMode: native === 'textarea' ? 'multiline' : 'single',
+                    defaultValue: 'initial',
+                  });
+                if (native) return () => null;
                 return (r: any) => r.el('div', {}, [r.el('span', {}, ['child']), r.slot()]);
               },
             });
-            const Element = adapt(proto, {
+            const options = {
               registerAs: `browser-root-surface-${seq}`,
               shadow:
                 mode === 'light'
@@ -56,17 +75,39 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
                   : mode === 'shadow'
                     ? true
                     : { mode: 'open', presentation: 'split', styleArtifact: artifact },
-            });
+            };
+            // D-WEB-COMPONENT-SHADOW-PROFILE-0001-J explicitly rejects image-view
+            // in split. Admission must not fall back to a different carrier.
+            if (native === 'img' && mode === 'split') {
+              const before = document.body.childElementCount;
+              let error: string | undefined;
+              try {
+                adapt(proto, options);
+              } catch (failure) {
+                error = String(failure);
+              }
+              out.push({
+                kind,
+                mode,
+                native,
+                unsupported: true,
+                error,
+                registered: customElements.get(options.registerAs) !== undefined,
+                bodyDelta: document.body.childElementCount - before,
+              });
+              continue;
+            }
+            const Element = adapt(proto, options);
             const host = new Element();
             const caller = document.createElement('b');
             caller.textContent = 'caller';
-            host.append(caller);
+            if (!native) host.append(caller);
             document.body.append(host);
             await settle();
             const carrier =
               kind === 'host' && mode !== 'split'
                 ? host
-                : (host.shadowRoot ?? host).querySelector('[part="surface"]');
+                : (host.shadowRoot ?? host).querySelector('[part~="surface"]');
             if (mode === 'shadow' && kind !== 'host') {
               const sheet = document.createElement('style');
               sheet.textContent = css;
@@ -75,9 +116,47 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
             host.getExposes().focusSelf();
             await settle();
             const templateRoot = kind === 'host' && mode === 'shadow' ? host.shadowRoot : carrier;
+            const nodes = [
+              host,
+              ...Array.from(host.querySelectorAll('*')),
+              ...(host.shadowRoot ? Array.from(host.shadowRoot.querySelectorAll('*')) : []),
+            ] as HTMLElement[];
+            const soleOwner = (matches: (node: HTMLElement) => boolean) => {
+              const owners = nodes.filter(matches);
+              return owners.length === 1 && owners[0] === carrier;
+            };
+            const parts = nodes.filter((node) => node.matches('[part~="surface"]'));
+            const natives = nodes.filter((node) =>
+              ['input', 'textarea', 'img'].includes(node.localName)
+            );
             const row = {
               kind,
               mode,
+              native,
+              carrierTag: carrier.localName,
+              carrierIsHost: carrier === host,
+              shellPart: host.getAttribute('part'),
+              allParts: parts.length,
+              partOwner:
+                parts.length === 0
+                  ? 'none'
+                  : parts.length === 1 && parts[0] === carrier
+                    ? 'carrier'
+                    : 'other',
+              soleRoleOwner: soleOwner((node) => node.hasAttribute('role')),
+              soleFocusOwner: soleOwner((node) => node.hasAttribute('tabindex')),
+              soleStyleOwner: soleOwner((node) =>
+                (node.getAttribute('data-pui-style') ?? '').split(/\s+/).includes('p-2')
+              ),
+              soleStateOwner: soleOwner(
+                (node) => node.style.getPropertyValue('--pui-count') !== ''
+              ),
+              nativeOwners: natives.length,
+              nativeIsCarrier: natives.length === 1 && natives[0] === carrier,
+              nativeValue: native === 'input' || native === 'textarea' ? carrier.value : undefined,
+              imageSource:
+                native === 'img' ? carrier.getAttribute('src') === imageSource : undefined,
+              imageAlt: native === 'img' ? carrier.alt : undefined,
               role: carrier.getAttribute('role'),
               tab: carrier.tabIndex,
               display: getComputedStyle(carrier).display,
@@ -88,8 +167,9 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
               shellCount: 0,
               shellRole: carrier === host ? null : host.getAttribute('role'),
               parts: (host.shadowRoot ?? host).querySelectorAll('[part~="surface"]').length,
-              caller:
-                mode === 'light'
+              caller: native
+                ? undefined
+                : mode === 'light'
                   ? carrier.contains(caller)
                   : templateRoot.querySelector('slot').assignedNodes().includes(caller),
             };
@@ -116,6 +196,8 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
         await settle();
         out.push({
           neutral: true,
+          parts: n.querySelectorAll('[part~="surface"]').length,
+          part: n.getAttribute('part'),
           display: getComputedStyle(n).display,
           width: n.getBoundingClientRect().width,
           childTag: n.firstElementChild.localName,
@@ -128,9 +210,59 @@ it('native WC Root Surfaces own paint, focus and events across direct and split 
       { css, artifact: renderProtoShadowSplitStyleArtifact(['p-2']) }
     );
     expect(errors).toEqual([]);
+    expect(results).toHaveLength(19); // Nine generic, eight native, one rejection, one neutral.
     for (const row of results) {
+      if (row.unsupported) {
+        expect(row).toMatchObject({
+          kind: 'declared',
+          mode: 'split',
+          native: 'img',
+          registered: false,
+          bodyDelta: 0,
+        });
+        expect(row.error).toMatch(/shadow-split:image-view/);
+        continue;
+      }
+      if (!row.neutral) {
+        // The explicit split target profile resolves authored host to an inner
+        // materialized Root. Ordinary host resolution remains the host itself.
+        const hostOwnsRoot = row.kind === 'host' && row.mode !== 'split';
+        expect(row, `${row.kind}/${row.native ?? 'ordinary'}/${row.mode}`).toMatchObject({
+          carrierIsHost: hostOwnsRoot,
+          shellPart: null,
+          allParts: hostOwnsRoot ? 0 : 1,
+          partOwner: hostOwnsRoot ? 'none' : 'carrier',
+          soleRoleOwner: true,
+          soleFocusOwner: true,
+          soleStyleOwner: true,
+          soleStateOwner: true,
+          nativeOwners: row.native ? 1 : 0,
+          nativeIsCarrier: Boolean(row.native),
+        });
+      }
+      if (row.native) {
+        expect(row, `${row.native}/${row.mode}`).toMatchObject({
+          carrierTag: row.native,
+          role: row.native === 'img' ? 'img' : 'textbox',
+          tab: 0,
+          focused: true,
+          display: 'block',
+          padding: '8px',
+          ownCount: 1,
+          shellCount: 1,
+          shellRole: null,
+          parts: 1,
+        });
+        expect(row.childTag).toBeUndefined();
+        if (row.native === 'img')
+          expect(row).toMatchObject({ imageSource: true, imageAlt: 'Carrier' });
+        else expect(row.nativeValue).toBe('initial');
+        continue;
+      }
       expect(row.childTag).toBe('div');
       if (row.neutral) {
+        expect(row.parts).toBe(0);
+        expect(row.part).toBeNull();
         expect(row.display).toBe('contents');
         expect(row.width).toBe(0);
         expect(row.childWidth).toBeGreaterThan(0);

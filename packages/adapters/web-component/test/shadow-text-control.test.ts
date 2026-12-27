@@ -228,12 +228,18 @@ describe('Native Shadow text surface', () => {
       host.remove();
       await flush();
       expect(root.childNodes).toHaveLength(0);
+      expect(root.querySelectorAll('style')).toHaveLength(0);
       expect(editor.className).toBe('');
       expect(editor.style.color).toBe('');
       document.body.append(host);
       await flush();
       expect(root.querySelectorAll('input,textarea')).toHaveLength(1);
-      expect(root.querySelectorAll('style')).toHaveLength(1);
+      expect(root.querySelectorAll('style')).toHaveLength(2);
+      const artifacts = root.querySelectorAll('style[data-pui-shadow-stylesheet]');
+      const layouts = root.querySelectorAll('style[data-pui-root-layout-rule]');
+      expect(artifacts).toHaveLength(1);
+      expect(layouts).toHaveLength(1);
+      expect(artifacts[0]).not.toBe(layouts[0]);
     }
   );
 
