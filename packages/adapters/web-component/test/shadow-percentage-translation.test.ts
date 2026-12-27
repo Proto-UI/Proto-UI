@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import { createRootStyleEffect, resolveRootStyleEntry } from '@proto.ui/core/internal';
+import {
+  createRootStyleEffect,
+  resolveRootStyleEntry,
+  getActiveAsHookContext,
+} from '@proto.ui/core/internal';
+import type { ExposeStateWebPort } from '@proto.ui/module-expose-state-web';
 import { CapsVault, type ModuleDeps } from '@proto.ui/module-base';
 import {
   EXPOSE_STATE_EXTERNAL_HANDLE,
@@ -747,8 +752,10 @@ describe('selected Root percentage geometry companion', () => {
   });
 });
 
-it('does not turn the percentage geometry boundary into a second exposed selector owner', async () => {
+it('keeps percentage state canonical on the boundary and the declared surface presentation-only', async () => {
   const token = dynamic[0]!;
+  let exposeState!: ExposeStatePort;
+  let exposeStateWeb!: ExposeStateWebPort;
   const C = AdaptToWebComponent(
     definePrototype({
       name: `percentage-canonical-root-${++serial}`,
@@ -757,6 +764,9 @@ it('does not turn the percentage geometry boundary into a second exposed selecto
         layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
       },
       setup(def) {
+        const { ports } = getActiveAsHookContext('percentage canonical boundary proof');
+        exposeState = ports['expose-state'] as ExposeStatePort;
+        exposeStateWeb = ports['expose-state-web'] as ExposeStateWebPort;
         const percentage = def.state.numberRange('percentage', 25, { min: 0, max: 100 });
         const count = def.state.numberRange('count', 7, { min: 0, max: 100 });
         const checked = def.state.bool('checked', true);
@@ -783,12 +793,37 @@ it('does not turn the percentage geometry boundary into a second exposed selecto
   expect(surface.hasAttribute('data-checked')).toBe(true);
   expect(surface.style.getPropertyValue('--pui-count')).toBe('7');
   expect(surface.style.getPropertyValue('--pui-percentage')).toBe('25');
-  expect(host.hasAttribute('data-checked')).toBe(false);
-  expect(host.style.getPropertyValue('--pui-count')).toBe('');
+  expect(host.hasAttribute('data-checked')).toBe(true);
+  expect(host.style.getPropertyValue('--pui-count')).toBe('7');
   expect(host.style.getPropertyValue('--pui-percentage')).toBe('25');
+  expect(host.hasAttribute('data-pui-root')).toBe(true);
+  expect(surface.hasAttribute('data-pui-root')).toBe(false);
+  const percentage = exposeState.get('percentage') as ExposeStateExternalHandle<unknown>;
+  expect(exposeStateWeb.isCurrentCssVarProjection?.(percentage, host, '--pui-percentage')).toBe(
+    true
+  );
+  expect(exposeStateWeb.isCurrentCssVarProjection?.(percentage, surface, '--pui-percentage')).toBe(
+    false
+  );
+  const receipt = (target: HTMLElement) =>
+    captureShadowPercentageSource({
+      host: target,
+      exposeState,
+      exposeStateWeb,
+      isOwnerCurrent: () => host.isConnected,
+    });
+  const canonical = receipt(host)!;
+  expect(canonical.isCurrent()).toBe(true);
+  expect(receipt(surface)!.isCurrent()).toBe(false);
   host.remove();
   await flush();
   expect(host.style.getPropertyValue('--pui-percentage')).toBe('');
+  expect(surface.style.getPropertyValue('--pui-percentage')).toBe('');
+  expect(canonical.isCurrent()).toBe(false);
+  for (const target of [host, surface]) {
+    expect(target.hasAttribute('data-checked')).toBe(false);
+    expect(target.style.getPropertyValue('--pui-count')).toBe('');
+  }
 });
 
 it('does not activate a captured geometry companion for a rejected pending effect', () => {

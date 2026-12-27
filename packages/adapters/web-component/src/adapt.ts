@@ -124,7 +124,7 @@ import { completeCleanup, createWebComponentHostSession } from './runtime/sessio
 import { createShadowOwnerShell } from './shadow-owner-shell';
 import { normalizeShadowProfile, type WebComponentShadowSplitOptions } from './shadow-profile';
 import { createShadowSplitResources, type ShadowSplitResources } from './shadow-split-resources';
-import { captureShadowPercentageGeometrySource } from './shadow-percentage-source';
+import { captureShadowPercentageSource } from './shadow-percentage-source';
 import type { ExposeStatePort } from '@proto.ui/module-expose-state';
 import type { ExposeStateWebPort } from '@proto.ui/module-expose-state-web';
 import {
@@ -1139,7 +1139,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
           router?: ReturnType<typeof createWebProtoEventRouter>;
           applier?: ReturnType<typeof createOwnedTwTokenApplier>;
           splitEffects?: ReturnType<typeof createShadowSplitEffectsPort>;
-          percentageSource?: ReturnType<typeof captureShadowPercentageGeometrySource>;
+          percentageSource?: ReturnType<typeof captureShadowPercentageSource>;
           nativeReadiness?: ReturnType<typeof registerNativeFocusReadiness>;
         } = {};
         const disposeView = () => {
@@ -1166,7 +1166,6 @@ function createElementClass<TProto extends Prototype<any, any>>(
             },
             () => resources.applier?.clear(),
             () => resources.splitEffects?.dispose(),
-            () => resources.percentageSource?.dispose(),
             releaseRenderedChildren,
             () => {
               if (currentEventGate === resources.eventGate) {
@@ -1205,9 +1204,11 @@ function createElementClass<TProto extends Prototype<any, any>>(
                 capturePercentageSource: () => {
                   if (resources.percentageSource) return resources.percentageSource;
                   const session = owner.session;
-                  return (resources.percentageSource = captureShadowPercentageGeometrySource({
+                  // Expose State Web owns the boundary projection; the distinct
+                  // surface is only a selector mirror. Reuse that canonical operand
+                  // without a second writer or presentation-target receipt.
+                  return (resources.percentageSource = captureShadowPercentageSource({
                     host: thisEl,
-                    surface: explicitCarrier ?? thisEl,
                     exposeState: session?.caps.getPort<ExposeStatePort>('expose-state'),
                     exposeStateWeb: session?.caps.getPort<ExposeStateWebPort>('expose-state-web'),
                     isOwnerCurrent: () =>
