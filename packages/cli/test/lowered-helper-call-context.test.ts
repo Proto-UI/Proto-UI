@@ -63,12 +63,17 @@ const tokenHelper = [
   '}',
 ].join('\n');
 
-function consumer(body: readonly string[], helper = leafHelper): string {
+function consumer(body: readonly string[], helper = leafHelper, withRootSurface = false): string {
   return [
     imports,
     helper,
     'export default definePrototype({',
     "  name: 'helper-context-consumer',",
+    ...(withRootSurface
+      ? [
+          "  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },",
+        ]
+      : []),
     '  setup(def) {',
     ...body,
     '  },',
@@ -118,7 +123,7 @@ async function observeFixture(fixture: Fixture) {
 const fixtures: readonly Fixture[] = [
   {
     name: 'observes a real State selector through a same-source helper and retains its raw subject gap',
-    source: consumer(['    paintLeaf(def, asFirstFacts().ready);']),
+    source: consumer(['    paintLeaf(def, asFirstFacts().ready);'], undefined, true),
     tokens: [firstOpacity],
   },
   {
@@ -128,7 +133,8 @@ const fixtures: readonly Fixture[] = [
       leafHelper
         .replaceAll('paintLeaf', 'decorate')
         .replaceAll('target', 'receiver')
-        .replaceAll('held', 'subject')
+        .replaceAll('held', 'subject'),
+      true
     ).replace('setup(def)', 'setup(owner)'),
     tokens: [firstOpacity],
   },
@@ -136,7 +142,8 @@ const fixtures: readonly Fixture[] = [
     name: 'collects an exported helper at its real known call without proving the raw parameter',
     source: consumer(
       ['    paintLeaf(def, asFirstFacts().ready);'],
-      leafHelper.replace('function paintLeaf', 'export function paintLeaf')
+      leafHelper.replace('function paintLeaf', 'export function paintLeaf'),
+      true
     ),
     tokens: [firstOpacity],
   },
@@ -147,7 +154,8 @@ const fixtures: readonly Fixture[] = [
         "    paintToken(def, asFirstFacts().ready, 'opacity-50');",
         "    paintToken(def, asSecondFacts().ready, 'bg-primary');",
       ],
-      tokenHelper
+      tokenHelper,
+      true
     ),
     tokens: [firstOpacity, 'data-[second-ready]:bg-primary'],
     reasons: ['intent'],
@@ -156,16 +164,18 @@ const fixtures: readonly Fixture[] = [
     name: 'reads a proven own-data State container at the actual helper call',
     source: consumer(
       ['    const facts = { ready: asFirstFacts().ready };', '    paintBag(def, facts);'],
-      bagHelper
+      bagHelper,
+      true
     ),
     tokens: [firstOpacity],
   },
   {
     name: 'retains the raw helper gap when one call is known and another argument is unknown',
-    source: consumer([
-      '    paintLeaf(def, asFirstFacts().ready);',
-      '    paintLeaf(def, external());',
-    ]),
+    source: consumer(
+      ['    paintLeaf(def, asFirstFacts().ready);', '    paintLeaf(def, external());'],
+      undefined,
+      true
+    ),
     tokens: [firstOpacity],
   },
   {
@@ -216,7 +226,8 @@ const fixtures: readonly Fixture[] = [
         '    const facts = { ready: asFirstFacts().ready };',
         '    paintLeaf(def, facts.ready, (facts.ready = asSecondFacts().ready));',
       ],
-      leafEffectHelper
+      leafEffectHelper,
+      true
     ),
     tokens: [firstOpacity],
   },
@@ -227,7 +238,8 @@ const fixtures: readonly Fixture[] = [
         '    const facts = { ready: asFirstFacts().ready };',
         '    paintBag(def, facts, (facts.ready = asSecondFacts().ready));',
       ],
-      bagEffectHelper
+      bagEffectHelper,
+      true
     ),
     tokens: [secondOpacity],
   },
@@ -238,7 +250,8 @@ const fixtures: readonly Fixture[] = [
         '    let facts = { ready: asFirstFacts().ready };',
         '    paintBag(def, facts, (facts = { ready: asSecondFacts().ready }));',
       ],
-      bagEffectHelper
+      bagEffectHelper,
+      true
     ),
     tokens: [firstOpacity],
   },
@@ -262,7 +275,8 @@ const fixtures: readonly Fixture[] = [
         '    function dormant() { external(facts); }',
         '    paintBag(def, facts);',
       ],
-      bagHelper
+      bagHelper,
+      true
     ),
     tokens: [firstOpacity],
   },
@@ -310,14 +324,18 @@ const fixtures: readonly Fixture[] = [
   },
   {
     name: 'does not use a known rule token to discharge an unrelated unknown helper site',
-    source: consumer([
-      '    const known = asFirstFacts().ready;',
-      '    def.rule({',
-      '      when: (w) => w.state(known).eq(true),',
-      "      intent: (i) => i.feedback.style.use(tw('opacity-50')),",
-      '    });',
-      '    paintLeaf(def, external());',
-    ]),
+    source: consumer(
+      [
+        '    const known = asFirstFacts().ready;',
+        '    def.rule({',
+        '      when: (w) => w.state(known).eq(true),',
+        "      intent: (i) => i.feedback.style.use(tw('opacity-50')),",
+        '    });',
+        '    paintLeaf(def, external());',
+      ],
+      undefined,
+      true
+    ),
     tokens: [firstOpacity],
     usageCount: 1,
   },

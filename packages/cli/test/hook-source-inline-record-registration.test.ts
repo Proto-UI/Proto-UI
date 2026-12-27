@@ -13,6 +13,7 @@ import {
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 type Fixture = {
+  withRootSurface?: boolean;
   argument: string;
   before?: string;
   after?: string;
@@ -116,7 +117,13 @@ async function inspect(fixtures: readonly Fixture[]) {
         [
           "import { definePrototype, tw } from '@proto.ui/core';",
           "import { asOwner } from './owner-" + index + "';",
-          "export default definePrototype({ name: 'record-entry-" + index + "', setup(def) {",
+          "export default definePrototype({ name: 'record-entry-" +
+            index +
+            "', " +
+            (fixture.withRootSurface
+              ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, "
+              : '') +
+            'setup(def) {',
           '  const result = asOwner();',
           "  const handle = result.getAsHookHandle!('record-child');",
           '  def.rule({ when: w => w.state(handle.state.invalid).eq(true),',
@@ -149,7 +156,7 @@ async function inspect(fixtures: readonly Fixture[]) {
 
 describe('source-proven inline record arguments in child registration', () => {
   it('resolves the child installed by an explicit own true member', async () => {
-    const [result] = await inspect([{ argument: '{ enabled: true }' }]);
+    const [result] = await inspect([{ argument: '{ enabled: true }', withRootSurface: true }]);
     expect(result!.leaf.value.kind).toBe('state');
     if (result!.leaf.value.kind === 'state') {
       expect(result!.leaf.value.state.declaredName).toBe('invalid');
@@ -163,6 +170,7 @@ describe('source-proven inline record arguments in child registration', () => {
     const [result] = await inspect([
       {
         argument: '{ enabled: true }',
+        withRootSurface: true,
         after: 'const later = (options: { enabled?: unknown }) => { options.enabled = false; };',
       },
     ]);
@@ -186,7 +194,10 @@ describe('source-proven inline record arguments in child registration', () => {
 
   for (const knownFirst of [true, false]) {
     it('retains an independent unknown caller with known-first=' + knownFirst, async () => {
-      const fixtures = [{ argument: '{ enabled: true }' }, { argument: '{ enabled: opaque }' }];
+      const fixtures = [
+        { argument: '{ enabled: true }', withRootSurface: true },
+        { argument: '{ enabled: opaque }' },
+      ];
       const results = await inspect(knownFirst ? fixtures : fixtures.toReversed());
       const known = results[knownFirst ? 0 : 1]!;
       const unknown = results[knownFirst ? 1 : 0]!;

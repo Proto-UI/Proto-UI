@@ -37,6 +37,7 @@ const firstOpacity = 'data-[first-ready]:opacity-50';
 const secondOpacity = 'data-[second-ready]:opacity-50';
 
 type Fixture = {
+  withRootSurface?: boolean;
   name: string;
   body: readonly string[];
   tokens: readonly string[];
@@ -60,6 +61,11 @@ async function collectFixture(fixture: Fixture): Promise<string[]> {
         fixture.helper ?? bagHelper,
         'export default definePrototype({',
         "  name: 'local-state-container-consumer',",
+        ...(fixture.withRootSurface
+          ? [
+              "  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },",
+            ]
+          : []),
         '  setup(def) {',
         ...fixture.body,
         '  },',
@@ -75,6 +81,7 @@ async function collectFixture(fixture: Fixture): Promise<string[]> {
 const fixtures: readonly Fixture[] = [
   {
     name: 'retains both distinct rule tokens when the same container reaches a pure helper twice',
+    withRootSurface: true,
     body: [
       '    const facts = { ready: asFirstFacts().ready };',
       "    paintBag(def, facts, 'opacity-50');",
@@ -133,6 +140,7 @@ const fixtures: readonly Fixture[] = [
   },
   {
     name: 'keeps a captured State leaf when a later argument escapes its former container',
+    withRootSurface: true,
     body: [
       '    const facts = { ready: asFirstFacts().ready };',
       '    paintLeaf(def, facts.ready, external(facts));',
@@ -142,6 +150,7 @@ const fixtures: readonly Fixture[] = [
   },
   {
     name: 'keeps a separately copied State leaf after its original container escapes',
+    withRootSurface: true,
     body: [
       '    const facts = { ready: asFirstFacts().ready };',
       '    const copy = { ready: facts.ready };',
@@ -152,6 +161,7 @@ const fixtures: readonly Fixture[] = [
   },
   {
     name: 'keeps an unrelated container that was not passed to an unknown call',
+    withRootSurface: true,
     body: [
       '    const facts = { ready: asFirstFacts().ready };',
       '    const other = { ready: asSecondFacts().ready };',
@@ -162,6 +172,7 @@ const fixtures: readonly Fixture[] = [
   },
   {
     name: 'reads a fresh explicit member write after a previous escape',
+    withRootSurface: true,
     body: [
       '    const facts = { ready: asFirstFacts().ready };',
       '    const replacement = asSecondFacts().ready;',
@@ -173,6 +184,7 @@ const fixtures: readonly Fixture[] = [
   },
   {
     name: 'keeps an earlier container identity across a later variable rebinding',
+    withRootSurface: true,
     body: [
       '    let facts = { ready: asFirstFacts().ready };',
       '    const replacement = asSecondFacts().ready;',
@@ -182,6 +194,7 @@ const fixtures: readonly Fixture[] = [
   },
   {
     name: 'reads a later member write through an earlier captured container',
+    withRootSurface: true,
     body: [
       '    const facts = { ready: asFirstFacts().ready };',
       '    const replacement = asSecondFacts().ready;',
@@ -209,6 +222,7 @@ const fixtures: readonly Fixture[] = [
   },
   {
     name: 'keeps a State member when Object.assign writes only a different key',
+    withRootSurface: true,
     body: [
       '    const facts = { ready: asFirstFacts().ready };',
       "    Object.assign(facts, { note: 'ordinary data' });",
@@ -218,6 +232,7 @@ const fixtures: readonly Fixture[] = [
   },
   {
     name: 'does not mutate an earlier captured child when Object.assign replaces the outer object',
+    withRootSurface: true,
     body: [
       '    const facts = { ready: asFirstFacts().ready };',
       '    const envelope = { nested: facts };',
@@ -228,6 +243,7 @@ const fixtures: readonly Fixture[] = [
   },
   {
     name: 'does not execute a private function with no lexical reference',
+    withRootSurface: true,
     body: [
       '    const facts = { ready: asFirstFacts().ready };',
       '    function dormant() { external(facts); }',

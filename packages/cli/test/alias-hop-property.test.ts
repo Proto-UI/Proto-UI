@@ -25,6 +25,7 @@ function aliasChainSource(length: (typeof CHAIN_LENGTHS)[number], scenario: Scen
     '',
     'const widget = definePrototype({',
     "  name: 'widget',",
+    "  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },",
     '  setup(def) {',
   ];
 

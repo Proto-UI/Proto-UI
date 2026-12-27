@@ -16,6 +16,7 @@ const rule = (map: boolean) => `for (const profile of ALIAS) {
 }`;
 
 type Fixture = {
+  withRootSurface?: boolean;
   map?: boolean;
   helper?: boolean;
   imports?: string;
@@ -25,6 +26,7 @@ type Fixture = {
 };
 
 async function observe({
+  withRootSurface = false,
   map = false,
   helper = false,
   imports = '',
@@ -44,11 +46,11 @@ async function observe({
     const entry = helper
       ? `import { definePrototype } from '@proto.ui/core'; import { paint } from './visual';
         ${imports}
-        export default definePrototype({ name: 'shared-rows', setup(def) { ${before} paint(def); } });`
+        export default definePrototype({ name: 'shared-rows', ${withRootSurface ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, " : ''}setup(def) { ${before} paint(def); } });`
       : `import { definePrototype, tw } from '@proto.ui/core'; import { ROWS } from ${JSON.stringify(rowImport)};
         ${imports}
         const ALIAS = ROWS; ${table}
-        export default definePrototype({ name: 'shared-rows', setup(def) {
+        export default definePrototype({ name: 'shared-rows', ${withRootSurface ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, " : ''}setup(def) {
           ${state} ${before} ${rule(map)}
         } });`;
     const texts = { 'rows.ts': rows, 'visual.ts': visual, 'entry.proto.ts': entry, ...files };
@@ -69,7 +71,7 @@ describe.sequential('shared finite rows retain their actual entry lifetime', () 
     for (const map of [false, true]) {
       const name = `${helper ? 'helper replay' : 'direct entry'} / ${map ? 'private map' : 'literal intent'}`;
       it(`keeps exact production selectors for unmodified rows: ${name}`, async () => {
-        const result = await observe({ helper, map });
+        const result = await observe({ helper, map, withRootSurface: true });
         expect(result.variants).toEqual([
           `data-[profile=mira]:${map ? 'bg-muted' : 'bg-primary'}`,
           'data-[profile=nova]:bg-primary',
@@ -179,6 +181,7 @@ describe.sequential('shared finite rows retain their actual entry lifetime', () 
 
   it('distinguishes a same-named parameter from the actual exported array', async () => {
     const result = await observe({
+      withRootSurface: true,
       helper: true,
       imports: "import { mutateRows } from './mutator';",
       before: 'mutateRows(foreign);',
@@ -192,6 +195,7 @@ describe.sequential('shared finite rows retain their actual entry lifetime', () 
 
   it('allows scalar membership reads and a fresh copied array passed to unknown code', async () => {
     const result = await observe({
+      withRootSurface: true,
       imports: "import { readRows } from './reader';",
       before: 'readRows();',
       files: {
@@ -216,6 +220,7 @@ describe.sequential('shared finite rows retain their actual entry lifetime', () 
     for (const effectful of [false, true]) {
       it(`${effectful ? 'rejects' : 'preserves'} a sibling setup module's creation effects through ${helper ? 'helper replay' : 'a direct entry'}`, async () => {
         const result = await observe({
+          withRootSurface: !effectful,
           helper,
           rowImport: './barrel',
           files: {
@@ -414,6 +419,7 @@ describe.sequential('native membership proof retains authored intrinsic identity
   ])
     it(`preserves exact selectors beside ${name}`, async () => {
       const result = await observe({
+        withRootSurface: true,
         imports: "import { ROWS as methodRows } from './rows';",
         before: `${body} methodRows.includes('nova');`,
       });
@@ -613,7 +619,7 @@ describe.sequential('literal row snapshots retain their shared-array read origin
     const result = await observe({
       files: {
         'entry.proto.ts': `import { definePrototype, tw } from '@proto.ui/core'; import { mutateRows } from './mutator';
-          export default definePrototype({ name: 'owned-inner-array', setup(def) {
+          export default definePrototype({ name: 'owned-inner-array', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
             ${state} mutateRows(); ${snapshotRule("[[['nova', 'mira']][0][0], [['nova', 'mira']][0][1]]")}
           } });`,
         'mutator.ts':
@@ -637,7 +643,7 @@ describe.sequential('literal row snapshots retain their shared-array read origin
         const entry = `import { definePrototype, tw } from '@proto.ui/core';
           import { ROWS } from './rows'; ${imports}
           ${helper ? "import { paint } from './visual';" : ''}
-          export default definePrototype({ name: 'row-snapshot', setup(def) {
+          export default definePrototype({ name: 'row-snapshot', ${mutated ? '' : "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, "}setup(def) {
             ${before} ${helper ? 'paint(def, ROWS[0], ROWS[1]);' : body}
           } });`;
         const result = await observe({
@@ -682,7 +688,7 @@ describe.sequential('literal row snapshots retain their shared-array read origin
       const result = await observe({
         files: {
           'entry.proto.ts': `import { definePrototype, tw } from '@proto.ui/core'; import { mutateRows } from './mutator';
-            export default definePrototype({ name: 'independent-rows', setup(def) {
+            export default definePrototype({ name: 'independent-rows', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
               ${state} mutateRows();
               ${snapshotRule(tuple ? "[['nova', 'bg-primary'], ['mira', 'bg-muted']]" : "['nova', 'mira']", tuple)}
             } });`,
