@@ -270,11 +270,13 @@ interface GpuiCapabilities {
   readonly accessibleChecked: string | undefined;
   readonly accessibleLevel: string | undefined;
   readonly accessibleSelected: string | undefined;
+  readonly accessibleMultiSelectable: string | undefined;
   readonly accessibleDisabled: string | undefined;
   readonly accessibleReadOnly: string | undefined;
   readonly accessibleRequired: string | undefined;
   readonly accessibleExpanded: string | undefined;
   readonly accessibleHasPopup: string | undefined;
+  readonly accessibleAutoComplete: string | undefined;
   readonly accessibleBusy: string | undefined;
   readonly accessibleRole: string | undefined;
   readonly accessibleOrientation: string | undefined;
@@ -439,11 +441,13 @@ export function resolveGpuiCapabilities(
     accessibleChecked: capInput(accessible, 'checked'),
     accessibleLevel: capInput(accessible, 'level'),
     accessibleSelected: capInput(accessible, 'selected'),
+    accessibleMultiSelectable: capInput(accessible, 'multiSelectable'),
     accessibleDisabled: capInput(accessible, 'disabled'),
     accessibleReadOnly: capInput(accessible, 'readOnly'),
     accessibleRequired: capInput(accessible, 'required'),
     accessibleExpanded: capInput(accessible, 'expanded'),
     accessibleHasPopup: capInput(accessible, 'hasPopup'),
+    accessibleAutoComplete: capInput(accessible, 'autocomplete'),
     accessibleBusy: capInput(accessible, 'busy'),
     accessibleRole: capInput(accessible, 'role'),
     accessibleOrientation: capInput(accessible, 'orientation'),
@@ -1416,6 +1420,23 @@ function applyGpuiAccessible(
       lines.push(bind, { kind: 'let', pat: rIdent('__pui_popup'), init: match });
     }
   }
+  if (root && caps.accessibleAutoComplete) {
+    const autoComplete = (variant: 'Inline' | 'List' | 'Both') =>
+      rCall('Some', [rPath(`g::accesskit::AutoComplete::${variant}`)]);
+    const [bind, match] = matchText(
+      b,
+      caps.accessibleAutoComplete,
+      '__pui_autocomplete',
+      {
+        inline: autoComplete('Inline'),
+        list: autoComplete('List'),
+        both: autoComplete('Both'),
+        none: rPath('None'),
+      },
+      rPath('None')
+    );
+    lines.push(bind, { kind: 'let', pat: rIdent('__pui_autocomplete'), init: match });
+  }
   // A value that is not finite is no value, as an indeterminate one is.
   if (root)
     for (const { set, fn } of caps.accessibleRange)
@@ -1861,6 +1882,13 @@ export function wrapGpuiElement(
     announced = rCall('p::accessible_live', [announced, rPath('__pui_live')]);
   if (root && caps.accessibleHasPopup)
     announced = rCall('p::accessible_has_popup', [announced, rPath('__pui_popup')]);
+  if (root && caps.accessibleAutoComplete)
+    announced = rCall('p::accessible_auto_complete', [announced, rPath('__pui_autocomplete')]);
+  if (root && caps.accessibleMultiSelectable)
+    announced = rCall('p::accessible_multi_selectable', [
+      announced,
+      b.value(caps.accessibleMultiSelectable, 'self').e,
+    ]);
   if (root && caps.accessibleAtomic)
     announced = rCall('p::accessible_atomic', [
       announced,
