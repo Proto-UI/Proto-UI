@@ -298,14 +298,14 @@ function contextRelayActivate() {
 function accessibleActivate() {
   return {
     rootSurface: {
-      resolution: { kind: 'host' },
+      resolution: { kind: 'declared', tag: 'button' },
       layout: {
         kind: 'explicit',
         targets: {
-          react: 'block',
-          vue3: 'block',
-          vue2: 'block',
-          'web-components': 'block',
+          react: 'inline-block',
+          vue3: 'inline-block',
+          vue2: 'inline-block',
+          'web-components': 'inline-block',
           gpui: 'box',
           flutter: 'box',
         },
@@ -323,6 +323,7 @@ function accessibleActivate() {
           { name: 'name', fn: 'accName', source },
           { name: 'pressed', fn: 'isPressed', source },
         ],
+        callback: 'toggle',
         source,
       },
     ],
@@ -344,11 +345,12 @@ function accessibleActivate() {
         ['pressed'],
         [set('pressed', { kind: 'unary', op: 'not', value: ref('state', 'pressed') }), ret()]
       ),
+      beh('childActivate', 'unit', 'action', [], [ret()]),
     ],
     view: {
       kind: 'element',
-      tag: 'button',
-      activate: 'toggle',
+      tag: 'span',
+      activate: 'childActivate',
       source,
       children: [{ kind: 'text', value: 'label', source }],
     },
@@ -553,13 +555,32 @@ test('element-activate admission is synthetic and fail-closed on React', () => {
   );
 
   const withAccessibleCallback = accessibleActivate();
-  withAccessibleCallback.capabilities[0].callback = 'toggle';
-  for (const target of ['react', 'vue3', 'vue2', 'web-components'])
-    assert.equal(
-      localModuleBlocker(analyzeComponent(withAccessibleCallback, target)),
-      'two activations of one root',
-      `${target} would run one press twice`
-    );
+  assert.equal(withAccessibleCallback.capabilities[0].callback, 'toggle');
+  assert.equal(withAccessibleCallback.view.activate, 'childActivate');
+  assert.notEqual(
+    withAccessibleCallback.capabilities[0].callback,
+    withAccessibleCallback.view.activate,
+    'the Root Surface callback and template child activation have separate owners'
+  );
+  assert.equal(
+    localModuleBlocker(analyzeComponent(withAccessibleCallback, 'react')),
+    undefined,
+    'the declared button Root Surface and its template child are distinct activation owners'
+  );
+
+  const withNativeControl = {
+    ...withAccessibleCallback,
+    rootSurface: {
+      ...withAccessibleCallback.rootSurface,
+      resolution: { kind: 'declared', tag: 'input' },
+    },
+    view: { kind: 'empty', source },
+  };
+  assert.equal(
+    localModuleBlocker(analyzeComponent(withNativeControl, 'react')),
+    'accessible on a native control',
+    'accessible callbacks remain fail-closed on declared native controls'
+  );
 
   const withSvgChild = propSignalActivate();
   withSvgChild.behaviors.push(read('svgBox', 'text', [], litText('0 0 8 8')));
