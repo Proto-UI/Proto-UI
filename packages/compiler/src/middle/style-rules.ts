@@ -176,14 +176,16 @@ function simplifyBoolExpr(
         return mapped.left.value.value ? mapped.right : FALSE_EXPR;
       if (mapped.right.kind === 'lit' && mapped.right.value.kind === 'bool')
         return mapped.right.value.value ? mapped.left : FALSE_EXPR;
-      if (exprKey(mapped.left) === exprKey(mapped.right)) return mapped.left;
+      if (mapped.left.kind === mapped.right.kind && exprKey(mapped.left) === exprKey(mapped.right))
+        return mapped.left;
     }
     if (mapped.kind === 'bin' && mapped.op === 'or') {
       if (mapped.left.kind === 'lit' && mapped.left.value.kind === 'bool')
         return mapped.left.value.value ? TRUE_EXPR : mapped.right;
       if (mapped.right.kind === 'lit' && mapped.right.value.kind === 'bool')
         return mapped.right.value.value ? TRUE_EXPR : mapped.left;
-      if (exprKey(mapped.left) === exprKey(mapped.right)) return mapped.left;
+      if (mapped.left.kind === mapped.right.kind && exprKey(mapped.left) === exprKey(mapped.right))
+        return mapped.left;
     }
     return mapped;
   };
@@ -308,17 +310,49 @@ function areDisjointDnf(a: Dnf, b: Dnf): boolean {
   return true;
 }
 
-function setsOverlap(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-  for (const item of a) if (b.has(item)) return true;
+function needsStyleMerge(
+  entries: readonly RawStyleEntry[],
+  nodes: readonly StylePlanNode[]
+): boolean {
+  if (entries.length < 2) return false;
+  const only = nodes.length === 1 ? nodes[0] : undefined;
+  if (only?.kind === 'exclusive' && only.branches.length === entries.length)
+    return entries.some((entry) => !entry.tokens);
+  const byGroup = new Map<string, number[]>();
+  const comparedWith: number[] = [];
+  for (const [index, { tokens, dnf }] of entries.entries()) {
+    if (!tokens) return true;
+    for (const token of tokens) {
+      const group = getSemanticGroupKeyV0(token);
+      const prior = byGroup.get(group);
+      if (!prior) byGroup.set(group, [index]);
+      else {
+        for (const other of prior) {
+          if (comparedWith[other] === index) continue;
+          if (!areDisjointDnf(entries[other]!.dnf, dnf)) return true;
+          comparedWith[other] = index;
+        }
+        prior.push(index);
+      }
+    }
+  }
   return false;
 }
 
+const unconditional = { conjuncts: [], dnf: [[]] } as const;
+
+function styleGuard(
+  when: Expr,
+  conjuncts = flattenAnd(when).map((expr) => ({ expr, key: exprKey(expr) }))
+) {
+  return { when, conjuncts, dnf: extractDnf(when) };
+}
+
 interface RawStyleEntry {
-  readonly alwaysTrue: boolean;
+  readonly conjuncts: readonly { readonly expr: Expr; readonly key: string }[];
   readonly when?: Expr;
   readonly dnf: Dnf;
   readonly tokens?: readonly string[];
-  readonly groups?: ReadonlySet<string>;
   readonly dynamicFn?: string;
 }
 
@@ -430,7 +464,7 @@ function structureEntries(entries: readonly RawStyleEntry[]): StylePlanNode[] {
   let i = 0;
   while (i < entries.length) {
     const current = entries[i]!;
-    if (current.alwaysTrue || !current.when) {
+    if (!current.when) {
       factored.push({
         dnf: [[]],
         node: current.dynamicFn
@@ -442,20 +476,15 @@ function structureEntries(entries: readonly RawStyleEntry[]): StylePlanNode[] {
     }
 
     // Find the best shared top-level conjunct across a contiguous run starting at i (length >= 2).
-    const firstConjuncts = flattenAnd(current.when);
     let bestAtomKey: string | undefined;
     let bestAtomExpr: Expr | undefined;
     let bestEnd = i;
     let bestScore = 0;
 
-    for (const atom of firstConjuncts) {
-      const key = exprKey(atom);
+    for (const { expr: atom, key } of current.conjuncts) {
       let end = i + 1;
       while (end < entries.length) {
-        const next = entries[end]!;
-        if (next.alwaysTrue || !next.when) break;
-        const nextConjuncts = flattenAnd(next.when);
-        if (!nextConjuncts.some((c) => exprKey(c) === key)) break;
+        if (!entries[end]!.conjuncts.some((c) => c.key === key)) break;
         end++;
       }
       const runLen = end - i;
@@ -476,26 +505,11 @@ function structureEntries(entries: readonly RawStyleEntry[]): StylePlanNode[] {
       const subEntries: RawStyleEntry[] = [];
       for (let k = i; k < bestEnd; k++) {
         const entry = entries[k]!;
-        const rest = flattenAnd(entry.when!).filter((c) => exprKey(c) !== bestAtomKey);
-        if (rest.length === 0) {
-          subEntries.push({
-            alwaysTrue: true,
-            dnf: [[]],
-            tokens: entry.tokens,
-            groups: entry.groups,
-            dynamicFn: entry.dynamicFn,
-          });
-        } else {
-          const restExpr = joinAnd(rest);
-          subEntries.push({
-            alwaysTrue: false,
-            when: restExpr,
-            dnf: extractDnf(restExpr),
-            tokens: entry.tokens,
-            groups: entry.groups,
-            dynamicFn: entry.dynamicFn,
-          });
-        }
+        const rest = entry.conjuncts.filter((c) => c.key !== bestAtomKey);
+        const guard = rest.length
+          ? styleGuard(joinAnd(rest.map((c) => c.expr)), rest)
+          : unconditional;
+        subEntries.push({ ...guard, tokens: entry.tokens, dynamicFn: entry.dynamicFn });
       }
       const inner = structureEntries(subEntries);
       factored.push({
@@ -608,22 +622,21 @@ export function analyzeBodyStyleRules(
 
   const nodeStyleFn = body.view.kind === 'element' ? body.view.style : undefined;
   const consumedFns = new Set<string>();
-  const entries: RawStyleEntry[] = [];
+  const folded: RawStyleEntry[] = [];
+  const pending: string[] = [];
+  const flushStatic = () => {
+    if (!pending.length) return;
+    const { tokens } = mergeTwTokensV0(pending);
+    pending.length = 0;
+    if (tokens.length) folded.push({ ...unconditional, tokens });
+  };
 
   if (nodeStyleFn) {
     const expr = pureReturnExpr(byId.get(nodeStyleFn));
     if (expr?.kind === 'lit' && expr.value.kind === 'tokens') {
-      const merged = mergeTwTokensV0([...expr.value.values]).tokens;
-      if (merged.length) {
-        entries.push({
-          alwaysTrue: true,
-          dnf: [[]],
-          tokens: merged,
-          groups: new Set(merged.map(getSemanticGroupKeyV0)),
-        });
-      }
+      for (const token of expr.value.values) pending.push(token);
     } else {
-      entries.push({ alwaysTrue: true, dnf: [[]], dynamicFn: nodeStyleFn });
+      folded.push({ ...unconditional, dynamicFn: nodeStyleFn });
     }
   }
 
@@ -658,41 +671,20 @@ export function analyzeBodyStyleRules(
     const rawStyle = pureReturnExpr(styleBehavior);
     if (rawStyle?.kind === 'lit' && rawStyle.value.kind === 'tokens') {
       consumedFns.add(styleId);
-      const merged = mergeTwTokensV0([...rawStyle.value.values]).tokens;
-      if (!merged.length) continue;
-      entries.push({
-        alwaysTrue,
-        ...(alwaysTrue ? {} : { when: whenExpr }),
-        dnf: alwaysTrue ? [[]] : extractDnf(whenExpr),
-        tokens: merged,
-        groups: new Set(merged.map(getSemanticGroupKeyV0)),
-      });
+      if (alwaysTrue) {
+        for (const token of rawStyle.value.values) pending.push(token);
+        continue;
+      }
+      const { tokens } = mergeTwTokensV0([...rawStyle.value.values]);
+      if (!tokens.length) continue;
+      flushStatic();
+      folded.push({ ...styleGuard(whenExpr), tokens });
     } else {
-      entries.push({
-        alwaysTrue,
-        ...(alwaysTrue ? {} : { when: whenExpr }),
-        dnf: alwaysTrue ? [[]] : extractDnf(whenExpr),
-        dynamicFn: styleId,
-      });
+      flushStatic();
+      folded.push({ ...(alwaysTrue ? unconditional : styleGuard(whenExpr)), dynamicFn: styleId });
     }
   }
-
-  // Fold adjacent unconditional static entries at compile time.
-  const folded: RawStyleEntry[] = [];
-  for (const entry of entries) {
-    const prev = folded.at(-1);
-    if (entry.alwaysTrue && entry.tokens && prev?.alwaysTrue && prev.tokens) {
-      const merged = mergeTwTokensV0([...prev.tokens, ...entry.tokens]).tokens;
-      folded[folded.length - 1] = {
-        alwaysTrue: true,
-        dnf: [[]],
-        tokens: merged,
-        groups: new Set(merged.map(getSemanticGroupKeyV0)),
-      };
-    } else {
-      folded.push(entry);
-    }
-  }
+  flushStatic();
 
   if (folded.length === 0) {
     return {
@@ -703,7 +695,7 @@ export function analyzeBodyStyleRules(
       consumedFns,
     };
   }
-  if (folded.length === 1 && folded[0]!.alwaysTrue && folded[0]!.tokens) {
+  if (folded.length === 1 && !folded[0]!.when && folded[0]!.tokens) {
     return {
       needsMerge: false,
       staticClassName: folded[0]!.tokens.join(' '),
@@ -713,34 +705,11 @@ export function analyzeBodyStyleRules(
     };
   }
 
-  // Exact conflict-free check: if no two non-mutually-exclusive entries share a semantic group,
-  // mergeTwTokensV0 is mathematically the identity function on active tokens in authored order.
-  let needsMerge = false;
-  for (let a = 0; a < folded.length && !needsMerge; a++) {
-    const ea = folded[a]!;
-    if (ea.dynamicFn) {
-      if (folded.length > 1) needsMerge = true;
-      break;
-    }
-    for (let b = a + 1; b < folded.length; b++) {
-      const eb = folded[b]!;
-      if (eb.dynamicFn) {
-        needsMerge = true;
-        break;
-      }
-      if (!setsOverlap(ea.groups!, eb.groups!)) continue;
-      if (!areDisjointDnf(ea.dnf, eb.dnf)) {
-        needsMerge = true;
-        break;
-      }
-    }
-  }
-
   const nodes = structureEntries(folded);
   const hoistedDerived = collectHoistedDerived(nodes);
 
   return {
-    needsMerge,
+    needsMerge: needsStyleMerge(folded, nodes),
     nodes,
     hoistedDerived,
     consumedFns,

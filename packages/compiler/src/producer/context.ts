@@ -326,6 +326,7 @@ export type Made =
   | { kind: 'key'; site: ts.CallExpression; name: unknown }
   | { kind: 'family'; site: ts.CallExpression; name: unknown; spec: unknown }
   | { kind: 'extern'; site: ts.CallExpression; decl: unknown }
+  | { kind: 'decoration' }
   | { kind: 'delay' };
 
 /** What `tw` made: the runtime's `{ kind: 'tw', tokens }`, recognised by where it came from. */

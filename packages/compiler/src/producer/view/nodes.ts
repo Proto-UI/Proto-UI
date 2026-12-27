@@ -364,9 +364,8 @@ function lowerView(ctx: ViewLoweringContext, raw: ts.Expression, rEnv: StaticEnv
       return { kind: 'slot', source: host.spanOf(expr) };
     }
     if (method === 'decoration') {
-      const target =
-        expr.arguments.length === 1 &&
-        ctx.comp.decorations?.get(host.valueAt(ctx.comp, expr.arguments[0]!));
+      const value = expr.arguments.length === 1 && host.evalStatic(expr.arguments[0]!, rEnv);
+      const target = value && value.kind === 'value' && ctx.comp.decorations?.get(value.value);
       if (!target)
         rejectSource(
           DIAGNOSTIC_CODES.ruleTarget,

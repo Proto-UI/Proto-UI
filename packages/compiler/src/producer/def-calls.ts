@@ -924,7 +924,7 @@ function defCall(
   if (path === 'observe') return defObserve(host, comp, a, site);
   if (path === 'declareDecoration') {
     if (a.length) fail('producer/setup', site, 'declareDecoration takes no arguments.');
-    const target = host.run.obj();
+    const target = host.make({ kind: 'decoration' });
     (comp.decorations ??= new Map()).set(target, comp.nextId('decoration'));
     return target;
   }

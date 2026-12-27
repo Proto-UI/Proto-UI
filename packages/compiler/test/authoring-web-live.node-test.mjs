@@ -9,7 +9,7 @@ import { createParts, loadCompiled, mount, openDom, webEmitters } from './fixtur
 const { window } = openDom();
 test.after(() => window.happyDOM.close());
 
-const decorationSource = `
+const withLeaves = (render) => `
   import { definePrototype, tw } from '@proto.ui/core/authoring';
   export default definePrototype({
     name: 'live-owned-decoration',
@@ -21,11 +21,26 @@ const decorationSource = `
       def.rule({ target: first, when: () => true, style: tw('bg-red-500 opacity-50') });
       def.rule({ target: second, when: () => true, style: tw('bg-green-500') });
       def.rule({ target: first, when: read => read.get(props.active), style: tw('bg-blue-500 opacity-100') });
-      return r => r.el('div', {}, [r.slot(), r.decoration(first), r.decoration(second)]);
+      ${render}
     }
   });
 `;
+const decorationSource = withLeaves(
+  `return r => r.el('div', {}, [r.slot(), r.decoration(first), r.decoration(second)]);`
+);
 const component = createParts([], {
+  'base/live-alias': withLeaves(`return r => {
+    const leaf = first;
+    return r.el('div', {}, [r.slot(), r.decoration(leaf), r.decoration(second)]);
+  };`),
+  'base/live-helper': withLeaves(`return r => {
+    const paint = (first: typeof second) => r.decoration(first);
+    return r.el('div', {}, [r.slot(), paint(second), paint(first)]);
+  };`),
+  'base/live-shadow-forged': withLeaves(`return r => {
+    const paint = (first: typeof second) => r.decoration(first);
+    return r.el('div', {}, [r.slot(), paint({} as never), r.decoration(second)]);
+  };`),
   'base/live-owned': decorationSource,
   'base/live-duplicate': decorationSource.replace('r.decoration(second)', 'r.decoration(first)'),
   'base/live-missing': decorationSource.replace(', r.decoration(second)', ''),
@@ -141,7 +156,7 @@ test('a value state cannot be set to undefined', () => {
 });
 
 test('owned decorations isolate state paint and preserve the caller on every Web target', async () => {
-  const ir = component('base/live-owned');
+  const ir = component('base/live-helper');
   for (const emit of [emitGpui, emitFlutter])
     assert.throws(() => emit(ir), {
       code: 'host-lowering',
@@ -158,8 +173,9 @@ test('owned decorations isolate state paint and preserve the caller on every Web
     });
     try {
       const root = mounted.host.querySelector('.bg-white');
-      const first = root.querySelector('.bg-red-500');
-      const second = root.querySelector('.bg-green-500');
+      const [second, first] = root.querySelectorAll('[inert]');
+      assert.equal(first.className, 'bg-red-500 opacity-50', target);
+      assert.equal(second.className, 'bg-green-500', target);
       const input = mounted.host.querySelector('input');
       for (const leaf of [first, second]) {
         assert.equal(leaf.getAttribute('aria-hidden'), 'true', target);
@@ -191,7 +207,14 @@ test('owned decorations isolate state paint and preserve the caller on every Web
 });
 
 test('owned decorations require one fixed binding per declared identity', () => {
-  for (const invalid of ['duplicate', 'missing', 'foreign', 'forged', 'conditional'])
+  for (const invalid of [
+    'shadow-forged',
+    'duplicate',
+    'missing',
+    'foreign',
+    'forged',
+    'conditional',
+  ])
     assert.throws(() => component(`base/live-${invalid}`), /PUI_RULE_TARGET/);
   const ir = component('base/live-owned');
   for (const invalid of [
@@ -204,3 +227,17 @@ test('owned decorations require one fixed binding per declared identity', () => 
     assert.throws(() => webEmitters.react(malformed), { code: 'ir-shape' });
   }
 });
+
+for (const variant of ['alias', 'helper']) {
+  test(`owned decorations preserve target identity through a render ${variant}`, () => {
+    const ir = component(`base/live-${variant}`);
+    const [first, second] = ir.capabilities
+      .filter((cap) => cap.kind === 'style-rule' && cap.meta?.target)
+      .map((cap) => cap.meta.target);
+    assert.notEqual(first, second);
+    assert.deepEqual(
+      ir.view.children.slice(1).map((node) => node.decoration),
+      variant === 'helper' ? [second, first] : [first, second]
+    );
+  });
+}

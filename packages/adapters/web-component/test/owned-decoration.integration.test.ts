@@ -62,30 +62,38 @@ describe('0.4 owned decoration', () => {
     }
   });
 
-  it('rejects a target captured by another instance of the same declaration', async () => {
-    let captured: OwnedDecorationTarget | undefined;
-    const proto = defineAuthoring({
-      name: `owned-decoration-foreign-${++id}`,
-      setup(def) {
-        const line = def.declareDecoration();
-        def.rule({ target: captured ?? line, when: () => true, style: tw('opacity-50') });
-        return (r) => {
-          captured ??= line;
-          return r.el('div', {}, [r.decoration(line)]);
-        };
-      },
-    });
-    AdaptToWebComponent(proto);
-    const first = document.createElement(proto.name);
-    document.body.append(first);
-    await settle();
-    const other = document.createElement(proto.name);
-    expect(() => document.body.append(other)).toThrow(/owned by this instance/);
-    expect(other.querySelector('[data-pui-owned-decoration]')).toBeNull();
-    expect(first.querySelector('[data-pui-owned-decoration]')?.getAttribute('data-pui-style')).toBe(
-      'opacity-50'
-    );
-  });
+  it.each(['rule', 'render'] as const)(
+    'rejects a target from another instance in a %s binding',
+    async (binding) => {
+      let captured: OwnedDecorationTarget | undefined;
+      const proto = defineAuthoring({
+        name: `owned-decoration-foreign-${++id}`,
+        setup(def) {
+          const line = def.declareDecoration();
+          def.rule({
+            target: binding === 'rule' ? (captured ?? line) : line,
+            when: () => true,
+            style: tw('opacity-50'),
+          });
+          return (r) => {
+            captured ??= line;
+            const leaf = binding === 'render' ? captured : line;
+            return r.el('div', {}, [r.decoration(leaf)]);
+          };
+        },
+      });
+      AdaptToWebComponent(proto);
+      const first = document.createElement(proto.name);
+      document.body.append(first);
+      await settle();
+      const other = document.createElement(proto.name);
+      expect(() => document.body.append(other)).toThrow(/owned by this instance/);
+      expect(other.querySelector('[data-pui-owned-decoration]')).toBeNull();
+      expect(
+        first.querySelector('[data-pui-owned-decoration]')?.getAttribute('data-pui-style')
+      ).toBe('opacity-50');
+    }
+  );
 });
 
 describe('draft owned decoration through actual WC / Rule / feedback', () => {
