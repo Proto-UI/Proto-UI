@@ -7,6 +7,7 @@ import test from 'node:test';
 import { createProtoProgram } from '../src/frontend.ts';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
+import { validateComponent } from '../src/targets/validate.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitters } from './fixtures/input-consumer.mjs';
@@ -154,6 +155,91 @@ test('declared input and textarea select real native controls with empty Templat
       (d) => d.code === 'PUI_TYPESCRIPT_2339' && /nativeControl.*does not exist/.test(d.message)
     )
   );
+});
+
+test('tag-only replaced native surfaces reject non-null source TemplateChildren', async (t) => {
+  for (const tag of ['input', 'img', 'textarea']) {
+    await t.test(tag, () => {
+      for (const template of ["'text'", 'r.slot()', "r.el('span', {}, ['child'])"]) {
+        const result = produced(
+          source({ resolution: { kind: 'declared', tag }, layout }, '', template)
+        );
+        assert.equal(result.status, 'unavailable', `${tag}: ${template}`);
+        assert.ok(
+          result.diagnostics.some(
+            (diagnostic) =>
+              diagnostic.code === 'PUI_NATIVE_ROOT' &&
+              diagnostic.message === 'A native control Root Surface requires null TemplateChildren.'
+          ),
+          JSON.stringify(result.diagnostics)
+        );
+      }
+    });
+  }
+});
+
+test('tag-only replaced native surfaces cannot bypass null children admission through raw IR', () => {
+  const donors = ["'text'", 'r.slot()', "r.el('span', {}, ['child'])"].map((template) =>
+    compile(source({ resolution: { kind: 'host' }, layout }, '', template))
+  );
+  for (const tag of ['input', 'img', 'textarea']) {
+    const ir = compile(source({ resolution: { kind: 'declared', tag }, layout }, '', 'null'));
+    assert.equal(ir.capabilities.length, 0, 'a declared tag must not infer a native capability');
+    for (const donor of donors) {
+      const malformed = { ...donor, rootSurface: ir.rootSurface };
+      const nullChildren = (error) =>
+        error.code === 'ir-shape' &&
+        error.message.endsWith('A native control Root Surface requires null TemplateChildren.');
+      assert.throws(() => validateComponent(malformed), nullChildren, tag);
+      for (const [target, emit] of Object.entries({ ...emitters, ...native })) {
+        assert.throws(() => analyzeComponent(malformed, target), nullChildren, `${tag}/${target}`);
+        assert.throws(() => emit(malformed), nullChildren, `${tag}/${target}`);
+      }
+    }
+    const sentinel = {
+      ...ir,
+      view: { kind: 'element', tag: 'native-control', children: [], source: ir.source },
+    };
+    for (const [target, emit] of Object.entries({ ...emitters, ...native }))
+      assert.throws(
+        () => emit(sentinel),
+        (error) =>
+          error.code === 'ir-shape' &&
+          /renderer\.nativeControl\(\) cannot appear in TemplateChildren/.test(error.message),
+        `${tag}/${target}`
+      );
+  }
+});
+
+test('explicit textarea with null children remains admitted without inferring a native capability', () => {
+  for (const withNative of [false, true]) {
+    const ir = compile(
+      withNative
+        ? controlSource('textarea', 'multiline')
+        : source({ resolution: { kind: 'declared', tag: 'textarea' }, layout }, '', 'null')
+    );
+    assert.equal(ir.view.kind, 'empty');
+    assert.equal(
+      ir.capabilities.filter((cap) => cap.kind === 'text-control').length,
+      withNative ? 1 : 0
+    );
+    for (const [target, emit] of Object.entries({ ...emitters, ...native })) {
+      if (!withNative && target in native) {
+        const noInferredControl = (error) =>
+          error.code === 'host-lowering' &&
+          error.message.endsWith(
+            `${target}: Root Surface declared textarea without a native-control capability; no faithful native carrier mapping is implemented.`
+          );
+        assert.throws(() => analyzeComponent(ir, target), noInferredControl);
+        assert.throws(() => emit(ir), noInferredControl);
+      } else {
+        analyzeComponent(ir, target);
+        const generated = emit(ir);
+        assert.ok(generated.length > 0, target);
+        if (target in emitters) typecheckNativeModule(generated, target);
+      }
+    }
+  }
 });
 
 test('DOM content-model tags are declared carriers; unsupported native parent-dependent models fail closed', () => {

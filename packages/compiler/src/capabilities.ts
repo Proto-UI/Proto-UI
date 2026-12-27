@@ -409,7 +409,7 @@ export function nativeControlIssue(
   const tag = surface.resolution.kind === 'declared' ? surface.resolution.tag : undefined;
   if (control && tag !== capabilityTag(control))
     return `Native control requires declared(${capabilityTag(control)}) Root Surface, not template shape.`;
-  if ((control || tag === 'input' || tag === 'img') && root.kind !== 'empty')
+  if ((control || tag === 'input' || tag === 'img' || tag === 'textarea') && root.kind !== 'empty')
     return 'A native control Root Surface requires null TemplateChildren.';
   return undefined;
 }
