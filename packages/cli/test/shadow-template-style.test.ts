@@ -1058,7 +1058,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('keeps the original target identity when passing an immutable alias to style and render', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'aliased-decoration', setup(def) {
+      definePrototype({ name: 'aliased-decoration', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         const alias = target;
         const second = alias;
@@ -1093,7 +1093,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
       `
       import { definePrototype } from '@proto.ui/core';
       import { sharedPaint as paint } from './recipe';
-      definePrototype({ name: 'imported-decoration', setup(def) {
+      definePrototype({ name: 'imported-decoration', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         def.feedback.style.to(target).use(paint);
         return r => r.decoration(target);
@@ -1137,7 +1137,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('classifies a const shorthand decoration palette member', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'shorthand-decoration-palette', setup(def) {
+      definePrototype({ name: 'shorthand-decoration-palette', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         const leaf = tw('p-[10%]');
         const styles = { leaf };
@@ -1152,7 +1152,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('classifies decoration handles spread from a readonly tuple', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'tuple-decoration-paint', setup(def) {
+      definePrototype({ name: 'tuple-decoration-paint', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         const leaf = tw('p-[15%]');
         const paints = [tw('p-[10%]'), leaf] as const;
@@ -1210,7 +1210,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
   it('classifies decoration handles stored in immutable object members', async () => {
     const { artifact } = await generate(`
       import { definePrototype, tw } from '@proto.ui/core';
-      definePrototype({ name: 'member-decoration-paint', setup(def) {
+      definePrototype({ name: 'member-decoration-paint', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         const styles = { leaf: tw('p-[10%]') };
         def.feedback.style.to(target).use(styles.leaf);
@@ -1251,7 +1251,7 @@ describe('source-scanned Shadow Template/Root separation', () => {
       `
       import { definePrototype } from '@proto.ui/core';
       import * as styles from './palette';
-      definePrototype({ name: 'namespace-decoration-paint', setup(def) {
+      definePrototype({ name: 'namespace-decoration-paint', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } }, setup(def) {
         const target = def.feedback.style.declareDecoration();
         def.feedback.style.to(target).use(styles['paint']);
         return (r) => r.decoration(target);
