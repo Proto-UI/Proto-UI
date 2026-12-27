@@ -33,6 +33,8 @@ verifies:
     - T-DUOSTRAP-HISTORICAL-SEARCH-NAV-0001
 sources:
   - path: packages/prototypes/duostrap/src/autocomplete/
+  - path: packages/prototypes/duostrap/src/autocomplete/label.proto.ts
+  - path: packages/prototypes/duostrap/src/autocomplete/separator.proto.ts
   - path: packages/prototypes/duostrap/src/autocomplete/index.ts
   - path: packages/prototypes/duostrap/src/autocomplete/textarea.proto.ts
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/dropdowns.less

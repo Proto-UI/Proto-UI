@@ -1,14 +1,22 @@
-import type { Prototype } from '@proto.ui/core';
+import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import type * as Contracts from '../search-primitives/types';
 import commandEmptyProto from './empty.proto';
+import commandLabelProto, { asCommandLabel as asCommandLabelProto } from './label.proto';
+import commandSeparatorProto, {
+  asCommandSeparator as asCommandSeparatorProto,
+} from './separator.proto';
 import { createSearchFamily } from '../search-primitives/family';
-import { COMMAND_FAMILY, COMMAND_CONTEXT } from '../search-primitives/identities';
+import {
+  COMMAND_FAMILY,
+  COMMAND_GROUP_FAMILY,
+  COMMAND_CONTEXT,
+} from '../search-primitives/identities';
 const protocol = createSearchFamily('command', 'command', {
   family: COMMAND_FAMILY,
+  groupScopeFamily: COMMAND_GROUP_FAMILY,
   context: COMMAND_CONTEXT,
 });
-export { COMMAND_FAMILY };
-export const COMMAND_GROUP_FAMILY = protocol.groupScopeFamily;
+export { COMMAND_FAMILY, COMMAND_GROUP_FAMILY };
 export const commandRoot = protocol.root;
 export const asCommandRoot = protocol.rootHook;
 export const commandInput = protocol.input;
@@ -24,10 +32,24 @@ export const commandEmpty = commandEmptyProto as Prototype<
 export { asCommandEmpty } from './empty.proto';
 export const commandGroup = protocol.group;
 export const asCommandGroup = protocol.groupHook;
-export const commandLabel = protocol.label;
-export const asCommandLabel = protocol.labelHook;
-export const commandSeparator = protocol.separator;
-export const asCommandSeparator = protocol.separatorHook;
+export const commandLabel = commandLabelProto as Prototype<
+  Contracts.SearchLabelProps,
+  Contracts.SearchLabelExposes
+>;
+export const asCommandLabel = asCommandLabelProto as unknown as AsHookCaller<
+  Contracts.SearchLabelProps,
+  Contracts.SearchLabelExposes,
+  Contracts.SearchLabelAsHookContract
+>;
+export const commandSeparator = commandSeparatorProto as Prototype<
+  Contracts.SearchSeparatorProps,
+  Contracts.SearchSeparatorExposes
+>;
+export const asCommandSeparator = asCommandSeparatorProto as unknown as AsHookCaller<
+  Contracts.SearchSeparatorProps,
+  Contracts.SearchSeparatorExposes,
+  Contracts.SearchSeparatorAsHookContract
+>;
 export default commandRoot;
 export type {
   CommandRootProps,

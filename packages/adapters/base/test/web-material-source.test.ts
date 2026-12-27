@@ -294,13 +294,65 @@ describe('visible in-app canvas backdrop lease', () => {
         scale: [1, 1],
         bounds: [0.1, 0.125, 0.25, 1 / 6],
       });
+      // Sibling-deck overGlass policy must keep anchored layout-rect reuse too; only lens samples shown.
+      expect(inspectCanvasBackdrop(host, lease.current(), 0, { siblings: 4 })).toMatchObject({
+        valid: true,
+        scale: [1, 1],
+        bounds: [0.1, 0.125, 0.25, 1 / 6],
+      });
     }
+    // Non-round layout dimensions under scale=0.01 must not amplify 1/64px Blink rounding by 100x.
+    host.style.height = '127px';
+    host.style.transformOrigin = '25px 0px';
+    host.style.scale = '0.01';
+    vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(40 + 25 * 0.99, 30, 1.0, 1.265625));
+    expect(inspectCanvasBackdrop(host, lease.current(), 0, { siblings: 4 })).toMatchObject({
+      valid: true,
+      target: { left: 40, top: 30, width: 100, height: 127 },
+    });
+    host.style.height = '40px';
+    host.style.transformOrigin = '25px 40px';
     expect(sample(0.5, 80)).toMatchObject({ target: { left: 80, width: 100 } });
     expect(inspectCanvasBackdrop(host, lease.current(), 0, true)).toMatchObject({
       target: { width: 50 },
     });
     host.style.removeProperty('--proto-ui-transform-origin');
     expect(sample(0.5)).toMatchObject({ target: { width: 50 } });
+    lease.dispose();
+  });
+
+  it('admits a fixed overlay extending past a full-scope canvas while rejecting undersized canvases', () => {
+    const { scope, canvas, host, lease } = fixture();
+    vi.spyOn(scope, 'getBoundingClientRect').mockReturnValue(rect(0, 0, 400, 240));
+    host.style.position = 'fixed';
+    // 普通 fixed 元素仍须由画布完整覆盖。
+    vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(-48, 40, 160, 80));
+    expect(inspectCanvasBackdrop(host, lease.current()).reason).toBe('source-bounds-unavailable');
+    host.style.setProperty('--proto-ui-transform-origin', '50% 0px');
+    for (const box of [
+      rect(-48, 40, 160, 80),
+      rect(320, 40, 160, 80),
+      rect(40, -60, 160, 100),
+      rect(40, 180, 160, 100),
+    ]) {
+      vi.mocked(host.getBoundingClientRect).mockReturnValue(box);
+      expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
+        valid: true,
+        reason: 'visible-app-canvas',
+      });
+    }
+    // Zero overlap with the canvas still fails closed.
+    vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(-200, 40, 160, 80));
+    expect(inspectCanvasBackdrop(host, lease.current()).reason).toBe('source-bounds-unavailable');
+    // An explicitly undersized canvas (shorter than its scope) still fails closed.
+    vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(40, 180, 160, 100));
+    vi.spyOn(scope, 'getBoundingClientRect').mockReturnValue(rect(0, 0, 400, 300));
+    expect(inspectCanvasBackdrop(host, lease.current()).reason).toBe('source-bounds-unavailable');
+    // Static non-overlay elements outside canvas bounds keep failing closed.
+    vi.spyOn(scope, 'getBoundingClientRect').mockReturnValue(rect(0, 0, 400, 240));
+    host.style.position = 'static';
+    expect(inspectCanvasBackdrop(host, lease.current()).reason).toBe('source-bounds-unavailable');
+    expect(canvas.isConnected).toBe(true);
     lease.dispose();
   });
 

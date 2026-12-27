@@ -826,6 +826,12 @@ describe('source-bound search and menu profiles', () => {
     expect(tokens(cbChips)).toContain('border-input');
     expect(tokens(cbChip)).toContain('bg-muted');
     expect(tokens(cmdLabel)).toContain('text-xs');
+    for (const separator of [acSep, cmdSep]) {
+      expect(tokens(separator)).toEqual(
+        expect.arrayContaining(['-mx-1', 'my-1', 'h-px', 'bg-border'])
+      );
+      expect(separator.getAttribute('aria-hidden')).toBe('true');
+    }
     expect(ddCheck.getAttribute('role')).toBe('menuitemcheckbox');
     expect(ddCheck.getAttribute('aria-checked')).toBe('true');
     expect(ddRadioItem.getAttribute('role')).toBe('menuitemradio');
@@ -833,5 +839,14 @@ describe('source-bound search and menu profiles', () => {
     expect(ddSubTrigger.getAttribute('aria-haspopup')).toBe('menu');
     expect(mbCheck.getAttribute('role')).toBe('menuitemcheckbox');
     expect(ctxRadioItem.getAttribute('role')).toBe('menuitemradio');
+
+    for (const profile of ['maia', 'luma', 'lyra', 'new-york-v4'] as const) {
+      setElementProps(scope, { styleProfile: profile });
+      await flush();
+      for (const label of [acLabel, cmdLabel]) {
+        expect(tokens(label)).toContain(profile === 'maia' || profile === 'luma' ? 'px-3' : 'px-2');
+        expect(tokens(label)).toContain(profile === 'new-york-v4' ? 'py-1.5' : 'py-2');
+      }
+    }
   });
 });

@@ -337,11 +337,23 @@
       "@proto.ui/prototypes-base/tooltip/trigger/proto": [
         "packages/prototypes/base/src/tooltip/trigger.proto.ts"
       ],
+      "@proto.ui/prototypes-base/autocomplete/label/proto": [
+        "packages/prototypes/base/src/autocomplete/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/autocomplete/separator/proto": [
+        "packages/prototypes/base/src/autocomplete/separator.proto.ts"
+      ],
       "@proto.ui/prototypes-base/combobox/label/proto": [
         "packages/prototypes/base/src/combobox/label.proto.ts"
       ],
       "@proto.ui/prototypes-base/combobox/separator/proto": [
         "packages/prototypes/base/src/combobox/separator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/command/label/proto": [
+        "packages/prototypes/base/src/command/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/command/separator/proto": [
+        "packages/prototypes/base/src/command/separator.proto.ts"
       ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
