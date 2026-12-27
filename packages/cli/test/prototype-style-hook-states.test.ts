@@ -2152,7 +2152,7 @@ describe('hook states in collected style tokens', () => {
           "import { asCheckboxRoot } from '@proto.ui/prototypes-base/checkbox';",
           '',
           'const widget = definePrototype({',
-          "  name: 'widget',",
+          "  name: 'widget', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },",
           '  setup(def) {',
           // `stateHandles` is optional on the hook result, so this is how an
           // author reaches it without a guard.
@@ -2181,7 +2181,7 @@ describe('hook states in collected style tokens', () => {
           "import { asCheckboxRoot } from '@proto.ui/prototypes-base/checkbox';",
           '',
           'const widget = definePrototype({',
-          "  name: 'widget',",
+          "  name: 'widget', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },",
           '  setup(def) {',
           '    const { checked } = asCheckboxRoot().stateHandles;',
           '    def.rule({',
@@ -2235,7 +2235,7 @@ describe('hook states in collected style tokens', () => {
           "import { asCheckboxRoot } from '@proto.ui/prototypes-base/checkbox';",
           '',
           'const widget = definePrototype({',
-          "  name: 'widget',",
+          "  name: 'widget', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },",
           '  setup(def) {',
           '    const checked = asCheckboxRoot().stateHandles.checked;',
           '    def.rule({',

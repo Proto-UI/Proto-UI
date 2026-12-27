@@ -49,9 +49,15 @@ describe('native Props initialization before authored hook capture', () => {
       '} });',
     ].join('\n');
 
-  const collect = async (prefix: string) => {
+  const withRootSurface = (source: string) =>
+    source.replace(
+      "name: 'props-prefix-consumer', setup(def)",
+      "name: 'props-prefix-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def)"
+    );
+
+  const collect = async (prefix: string, rootSurface = false) => {
     const entry = path.join(directory, 'entry.proto.ts');
-    await writeFile(entry, sourceFor(prefix));
+    await writeFile(entry, rootSurface ? withRootSurface(sourceFor(prefix)) : sourceFor(prefix));
     return collectProtoStyleTokensFromFiles([entry]);
   };
 
@@ -63,7 +69,7 @@ describe('native Props initialization before authored hook capture', () => {
       "def.props.define({ appearance: { type: 'enum', options: ['default', 'underline'], empty: 'fallback' } }); def.props.setDefaults({ appearance: 'default' });",
     ],
   ])('retains the captured State after %s', async (_label, prefix) => {
-    const tokens = await collect(prefix);
+    const tokens = await collect(prefix, true);
     expect(tokens).toContain('bg-accent');
     expect(tokens).toContain('data-[selected]:bg-accent');
   });
@@ -74,9 +80,9 @@ describe('native Props initialization before authored hook capture', () => {
       const entry = path.join(directory, 'entry.proto.ts');
       await writeFile(
         entry,
-        sourceFor('def.props.define({}); def.props.setDefaults({});').replace(
-          "name: 'props-prefix-consumer', setup(def)",
-          `name: 'props-prefix-consumer', modules: ${modules}, setup(def)`
+        withRootSurface(sourceFor('def.props.define({}); def.props.setDefaults({});')).replace(
+          "name: 'props-prefix-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def)",
+          `name: 'props-prefix-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, modules: ${modules}, setup(def)`
         )
       );
       const tokens = await collectProtoStyleTokensFromFiles([entry]);
@@ -265,9 +271,9 @@ describe('native Props initialization before authored hook capture', () => {
     const entry = path.join(directory, 'entry.proto.ts');
     await writeFile(
       entry,
-      sourceFor('def.props.define({});').replace(
-        "name: 'props-prefix-consumer', setup(def)",
-        "name: 'props-prefix-consumer', modules: asFacts.modules, setup(def)"
+      withRootSurface(sourceFor('def.props.define({});')).replace(
+        "name: 'props-prefix-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def)",
+        "name: 'props-prefix-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, modules: asFacts.modules, setup(def)"
       )
     );
     expect(await collectProtoStyleTokensFromFiles([entry])).toContain('data-[selected]:bg-accent');
@@ -353,7 +359,7 @@ describe('native Props initialization before authored hook capture', () => {
       );
     const entry = path.join(directory, 'entry.proto.ts');
     const text = producerDependency
-      ? sourceFor('def.props.define({});')
+      ? withRootSurface(sourceFor('def.props.define({});'))
           .replace(
             "import { asFacts, asReplacement } from './facts';",
             kind === 'local const alias'
@@ -361,8 +367,8 @@ describe('native Props initialization before authored hook capture', () => {
               : `import { asFacts, asReplacement } from '${throughBarrel ? './barrel' : './linked-dependency'}';`
           )
           .replace(
-            "name: 'props-prefix-consumer', setup(def)",
-            "name: 'props-prefix-consumer', modules: asFacts.modules, setup(def)"
+            "name: 'props-prefix-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def)",
+            "name: 'props-prefix-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, modules: asFacts.modules, setup(def)"
           )
       : [
           "import { definePrototype, defineAsHook } from '@proto.ui/core';",
@@ -537,10 +543,10 @@ describe('native Props initialization before authored hook capture', () => {
 
   it('keeps ordinary queries unknown when Root projection happens first', async () => {
     const entry = path.join(directory, 'entry.proto.ts');
-    await writeFile(entry, sourceFor('def.props.define({});'));
+    await writeFile(entry, withRootSurface(sourceFor('def.props.define({});')));
     const source = ts.createSourceFile(
       entry,
-      sourceFor('def.props.define({});'),
+      withRootSurface(sourceFor('def.props.define({});')),
       ts.ScriptTarget.Latest,
       true,
       ts.ScriptKind.TS
@@ -575,7 +581,7 @@ describe('native Props initialization before authored hook capture', () => {
   it('keeps shared-hook facts out of later entries in both file orders', async () => {
     const first = path.join(directory, 'first.proto.ts');
     const second = path.join(directory, 'second.proto.ts');
-    await writeFile(first, sourceFor('def.props.define({});'));
+    await writeFile(first, withRootSurface(sourceFor('def.props.define({});')));
     await writeFile(
       second,
       [
@@ -635,7 +641,7 @@ describe('native Props initialization before authored hook capture', () => {
       [
         "import { definePrototype, tw } from '@proto.ui/core';",
         "import { asFacts } from './facts';",
-        "export default definePrototype({ name: 'shared-style-token', setup(def) {",
+        "export default definePrototype({ name: 'shared-style-token', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {",
         '  def.props.define({});',
         '  const { selected } = asFacts().stateHandles!;',
         '  def.rule({ when: w => w.state(selected).eq(true),',
