@@ -32,11 +32,11 @@ const helper = (
     return selected;
   }
 `;
-const entry = (uses = '', prefix = identities) => `
+const entry = (uses = '', prefix = identities, withRootSurface = false) => `
   import { definePrototype, tw } from '@proto.ui/core';
   import { select } from './selection';
   ${prefix}
-  export default definePrototype({ name: 'private-observation-state', setup(def) {
+  export default definePrototype({ name: 'private-observation-state', ${withRootSurface ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, " : ''}setup(def) {
     const selected = select(def);
     ${uses}
     const ready = def.state.bool('ready', false);
@@ -98,7 +98,11 @@ describe('native observation registrations retain private State identity', () =>
     'proves the real %s callback slot and arity',
     async (_name, registration, count) => {
       const callback = `const sync = (${['run', 'next', 'prev', 'info'].slice(0, count).join(', ')}) => selected.set(true);`;
-      await assertState(helper(registration, identities, callback), entry(), true);
+      await assertState(
+        helper(registration, identities, callback),
+        entry('', identities, true),
+        true
+      );
     }
   );
 
@@ -112,7 +116,7 @@ describe('native observation registrations retain private State identity', () =>
       "def.props.watch(['value'], sync); def.context.subscribe(KEY, sync);",
     ],
   ])('keeps %s within the same private owner', async (_name, registration) => {
-    await assertState(helper(registration), entry(), true);
+    await assertState(helper(registration), entry('', identities, true), true);
   });
 
   it('follows a renamed Core import and renamed module export to the real const identity', async () => {
@@ -135,7 +139,7 @@ describe('native observation registrations retain private State identity', () =>
         "def.context.subscribe(KEY, sync); def.anatomy.subscribeParts(FAMILY, 'item', sync);",
         prefix
       ),
-      entry(),
+      entry('', identities, true),
       true,
       { 'keys.ts': keys }
     );
@@ -149,7 +153,7 @@ describe('native observation registrations retain private State identity', () =>
       "const selected = def.state.bool('privateSelection', false);",
       "const KEY = createContextKey('local'); const selected = def.state.bool('privateSelection', false);"
     );
-    await assertState(selection, entry(), true);
+    await assertState(selection, entry('', identities, true), true);
   });
 
   it.each([
@@ -310,7 +314,9 @@ describe('native observation registrations retain private State identity', () =>
       await assertState(
         helper('', identities, ''),
         entry(
-          `const sync = () => { consume(selected.get()); selected.set(true); }; ${registration}`
+          `const sync = () => { consume(selected.get()); selected.set(true); }; ${registration}`,
+          identities,
+          true
         ),
         true
       );
@@ -376,7 +382,7 @@ describe('native observation registrations retain private State identity', () =>
   ])('closes the exact caller callback binding for %s', async (_name, callback) => {
     await assertState(
       helper('', identities, ''),
-      entry(`const sync = ${callback}; def.props.watch(['value'], sync);`),
+      entry(`const sync = ${callback}; def.props.watch(['value'], sync);`, identities, true),
       true
     );
   });

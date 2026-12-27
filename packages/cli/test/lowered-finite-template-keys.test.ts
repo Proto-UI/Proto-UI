@@ -52,7 +52,7 @@ async function observe({
       import {asProfile} from './producer';
       ${privateOwner ? table : "import {TOKENS} from './tokens';"}
       ${extras}
-      export default definePrototype({name:'template-map-consumer', setup(def){
+      export default definePrototype({name:'template-map-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def){
         const {profile:active}=asProfile();
         ${beforeLoop}
         for(const profile of ${JSON.stringify(profiles)} as const){

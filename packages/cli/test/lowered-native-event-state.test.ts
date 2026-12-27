@@ -14,10 +14,10 @@ const select = (registration = "def.event.on('pointer.enter', sync);") => `
     return selected;
   }
 `;
-const entry = (prefix = '', suffix = '') => `
+const entry = (prefix = '', suffix = '', withRootSurface = false) => `
   import { definePrototype, tw } from '@proto.ui/core';
   import { select } from './selection';
-  export default definePrototype({ name: 'private-event-state', setup(def) {
+  export default definePrototype({ name: 'private-event-state', ${withRootSurface ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, " : ''}setup(def) {
     ${prefix}
     const selected = select(def);
     const ready = def.state.bool('ready', false);
@@ -90,7 +90,7 @@ describe('native Event registration preserves a private returned State', () => {
   ])(
     'keeps exact provenance for %s without inventing a private selector',
     async (_label, source) => {
-      const { tokens } = await fixture(source);
+      const { tokens } = await fixture(source, entry('', '', true));
       expect(tokens).toContain('bg-primary');
       expect(tokens).toContain('data-[ready]:text-primary');
       expect(tokens.some((token) => token.includes('privateHover'))).toBe(false);
@@ -240,7 +240,7 @@ describe('native Event registration preserves a private returned State', () => {
       ${registration}
       return selected;
     }`;
-    const { tokens } = await fixture(selection);
+    const { tokens } = await fixture(selection, entry('', '', true));
     expect(tokens).toContain('data-[ready]:text-primary');
     expect(tokens.some((token) => token.includes('privateHover'))).toBe(false);
   });

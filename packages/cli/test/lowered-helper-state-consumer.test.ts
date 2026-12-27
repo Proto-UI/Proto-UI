@@ -28,7 +28,7 @@ const visual = `
 const entry = (prefix = '', suffix = '', initializer = 'paint(def)') => `
   import { definePrototype, tw } from '@proto.ui/core';
   import { paint } from './visual';
-  export default definePrototype({ name: 'private-consumer', setup(def) {
+  export default definePrototype({ name: 'private-consumer', rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, setup(def) {
     ${prefix}
     const selected = ${initializer};
     def.rule({ when: w => w.state(selected).eq('two'),

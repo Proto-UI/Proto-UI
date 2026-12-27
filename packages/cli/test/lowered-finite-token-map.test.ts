@@ -16,6 +16,7 @@ const expected = [
 ].sort();
 
 type Fixture = {
+  withRootSurface?: boolean;
   sharedBoundary?: boolean;
   pathBoundary?: boolean;
   table?: string;
@@ -34,6 +35,7 @@ type Fixture = {
 };
 
 async function observe({
+  withRootSurface = false,
   table = TABLE,
   ids = IDS,
   imports = '',
@@ -72,7 +74,7 @@ async function observe({
       ${table}
       ${ids}
       ${extras}
-      export default definePrototype({ name: 'finite-token-map', setup(def) {
+      export default definePrototype({ name: 'finite-token-map', ${withRootSurface ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, " : ''}setup(def) {
         const { profile: active } = asProfile();
         ${before}
         for (${binding} of ${iterable}) {
@@ -124,7 +126,7 @@ describe.sequential('finite private token-map reads match production collection'
     ],
   ] satisfies readonly (readonly [string, Fixture])[]) {
     it(name, async () => {
-      const { tokens } = await observe(fixture);
+      const { tokens } = await observe({ ...fixture, withRootSurface: true });
       // Prefix membership is the production contract: plain token inventory
       // cannot certify a wrong profile or a missing variant.
       expect(tokens.sort()).toEqual(expected);
@@ -162,7 +164,7 @@ describe.sequential('finite private token-map reads match production collection'
         ? 'preserves the private-proof boundary for '
         : 'retains unresolved coverage for ') + name,
       async () => {
-        const { tokens } = await observe(fixture);
+        const { tokens } = await observe({ ...fixture, withRootSurface: true });
         if ('pathBoundary' in fixture && fixture.pathBoundary) {
           // This original derived-bag fixture has only color leaves, so retain
           // its exact two prefixes rather than adding the flat table's padding.

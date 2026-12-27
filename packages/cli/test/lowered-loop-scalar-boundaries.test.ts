@@ -12,9 +12,9 @@ const rule = (condition = 'selected', builder = 'w', async = '') => `
     : ${builder}.all(${builder}.state(ready).eq(true), ${builder}.state(secondary).eq(true)),
     intent: i => i.feedback.style.use(tw('bg-primary')) });
 `;
-const entry = (body: string, prefix = '', setup = 'setup') => `
+const entry = (body: string, prefix = '', setup = 'setup', withRootSurface = false) => `
   import { definePrototype, tw } from '@proto.ui/core';
-  export default definePrototype({ name: 'literal-iteration-scalar', ${setup}(def) {
+  export default definePrototype({ name: 'literal-iteration-scalar', ${withRootSurface ? "rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } }, " : ''}${setup}(def) {
     const ready = def.state.bool('ready', false);
     const secondary = def.state.bool('secondary', false);
     def.expose.state('ready', ready);
@@ -52,17 +52,27 @@ describe('literal iteration scalars stay separate from source and container auth
   };
 
   it.each([
-    ['direct rows', entry(loop())],
+    ['direct rows', entry(loop(), '', 'setup', true)],
     [
       'immutable local scalar aliases',
-      entry(loop(`const alias = selected; const condition = alias === true; ${rule('condition')}`)),
+      entry(
+        loop(`const alias = selected; const condition = alias === true; ${rule('condition')}`),
+        '',
+        'setup',
+        true
+      ),
     ],
     [
       'an unrelated same-named parameter write',
-      entry(loop(`const unrelated = (selected) => { selected = external; }; ${rule()}`)),
+      entry(
+        loop(`const unrelated = (selected) => { selected = external; }; ${rule()}`),
+        '',
+        'setup',
+        true
+      ),
     ],
-    ['zero and positive numeric rows', entry(loop(rule(), '[0, +1]'))],
-    ['null and literal string rows', entry(loop(rule(), '[null, "ready"]'))],
+    ['zero and positive numeric rows', entry(loop(rule(), '[0, +1]'), '', 'setup', true)],
+    ['null and literal string rows', entry(loop(rule(), '[null, "ready"]'), '', 'setup', true)],
   ])('keeps both actual row visits and exact branches for %s', async (_label, source) => {
     const { tokens } = await observe(source);
     expect(tokens).toEqual(exactTokens);
@@ -70,7 +80,12 @@ describe('literal iteration scalars stay separate from source and container auth
 
   it('keeps a nested same-spelled induction binding separate from its outer row', async () => {
     const { tokens } = await observe(
-      entry(loop(`for (const selected of [false, true]) { ${rule()} }`, '["outer"]'))
+      entry(
+        loop(`for (const selected of [false, true]) { ${rule()} }`, '["outer"]'),
+        '',
+        'setup',
+        true
+      )
     );
     expect(tokens).toEqual(exactTokens);
   });
