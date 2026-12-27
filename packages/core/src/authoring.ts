@@ -720,8 +720,8 @@ export interface AuthoringHost {
 }
 interface Declaration {
   name: string;
-  /** Explicit embodied Root Surface contract; staged migration currently keeps this optional. */
-  rootSurface?: RootSurfaceContract;
+  /** Explicit embodied Root Surface contract for every standalone authoring declaration. */
+  rootSurface: RootSurfaceContract;
   setup(def: Definition): (renderer: Renderer) => AuthoringTemplateChildren;
 }
 type Bridge = (spec: Prototype) => Prototype;
@@ -730,13 +730,16 @@ export { bindAuthoring } from './internal/authoring-host.ts';
 export function definePrototype(decl: Declaration): Prototype {
   if (!decl.name.trim() || typeof decl.setup !== 'function')
     throw new TypeError('[Authoring] expected a named prototype with setup');
-  const rootSurface =
-    decl.rootSurface === undefined ? undefined : normalizeRootSurfaceContract(decl.rootSurface);
+  if (decl.rootSurface === undefined)
+    throw new TypeError(
+      '[RootSurface] Standalone authoring requires an explicit rootSurface contract.'
+    );
+  const rootSurface = normalizeRootSurfaceContract(decl.rootSurface);
   const discoveredModules = discoverAuthoringModules(decl.setup);
-  const resolvedDecl = { ...decl, ...(rootSurface === undefined ? {} : { rootSurface }) };
+  const resolvedDecl = { ...decl, rootSurface };
   const proto: Prototype = {
     name: decl.name,
-    ...(rootSurface === undefined ? {} : { rootSurface }),
+    rootSurface,
     ...(discoveredModules.length > 0 ? { modules: discoveredModules } : {}),
     setup: (def) => installOwner(def, resolvedDecl, (child) => child),
   };
@@ -916,7 +919,6 @@ function createAuthoringOwner(
   const disposers: Effect[] = [];
   let nativeControlKind: 'text-control' | 'image-view' | 'file-picker' | undefined;
   let textControlMultiline = false;
-  let nativeControlHosted = false;
   let bridgeSeq = 0;
   const pendingObservers: Signal[] = [];
   let lifecycleCleanupDepth = 0;
@@ -2472,7 +2474,6 @@ function createAuthoringOwner(
           return accepted;
         });
         if (!handle) return Object.freeze({ resetValue });
-        nativeControlHosted = true;
         if (options.onEdit) {
           const onEdit = options.onEdit;
           const eventTypes: TextControlEvent['type'][] = [
@@ -2526,7 +2527,6 @@ function createAuthoringOwner(
         if (options.onStatus !== undefined) actions.get(options.onStatus);
         const handle = (facades['image-view'] as ImageViewRuntimeFacade | undefined)?.declare();
         if (!handle) return;
-        nativeControlHosted = true;
         if (options.onStatus) {
           const onStatus = options.onStatus;
           // ImageViewModuleImpl.off() enforces setup-phase execution; module dispose clears listeners.
@@ -3187,10 +3187,6 @@ function createAuthoringOwner(
       observeDelivery(deliver(effects));
     });
   }
-  function isHostedNativeControl(node: unknown) {
-    const type = (node as { type?: { kind?: unknown } } | null | undefined)?.type;
-    return type?.kind === 'native-control';
-  }
   function renderWith(render: ReturnType<Declaration['setup']>) {
     return <P extends PropsBaseType>(renderer: RendererHandle<P>) => {
       let rendering = true;
@@ -3200,25 +3196,9 @@ function createAuthoringOwner(
           render({
             get: readView(undefined, () => rendering && alive, reads).get,
             nativeControl() {
-              if (rootSurface)
-                throw new TypeError(
-                  '[RootSurface] Declare the native control tag in rootSurface and return null TemplateChildren.'
-                );
-              if (arguments.length > 0) {
-                return renderer.nativeControl(...(Array.from(arguments) as []));
-              }
-              if (!nativeControlKind)
-                throw new Error(
-                  '[Authoring] renderer.nativeControl() requires a def.native declaration'
-                );
-              if (nativeControlHosted) return renderer.nativeControl();
-              const tag =
-                nativeControlKind === 'image-view'
-                  ? 'img'
-                  : nativeControlKind === 'text-control' && textControlMultiline
-                    ? 'textarea'
-                    : 'input';
-              return renderer.el(tag);
+              throw new TypeError(
+                '[RootSurface] Declare the native control tag in rootSurface and return null TemplateChildren.'
+              );
             },
             svg: renderer.svg,
             slot: renderer.slot,
@@ -3251,43 +3231,17 @@ function createAuthoringOwner(
             },
           })
         );
-        if (rootSurface) {
-          if (nativeControlKind) {
-            const tag =
-              nativeControlKind === 'image-view'
-                ? 'img'
-                : nativeControlKind === 'text-control' && textControlMultiline
-                  ? 'textarea'
-                  : 'input';
-            if (rootSurface.resolution.kind !== 'declared' || rootSurface.resolution.tag !== tag)
-              throw new TypeError(`[RootSurface] ${nativeControlKind} requires declared(${tag}).`);
-            if (result !== null)
-              throw new TypeError('[RootSurface] Native controls require null TemplateChildren.');
-          }
-          return result;
-        }
-        if (result === null) return null;
-        if (
-          (nativeControlKind === 'image-view' || nativeControlKind === 'text-control') &&
-          nativeControlHosted &&
-          isHostedNativeControl(result)
-        ) {
-          return null;
-        }
-        // Every Adapter draws one host root and puts the part's rules on it, so a plain root
-        // element stands for that host root: drawing it again would keep flex, grid and gap from
-        // reaching the children. A root with its own style, disabled or tabIndex is drawn. So is a
-        // root around a hosted native control, which an Adapter accepts only as the whole view.
-        if (
-          typeof result === 'object' &&
-          'type' in result &&
-          (result.type === 'div' || result.type === 'span') &&
-          result.style === undefined &&
-          result.disabled === undefined &&
-          result.tabIndex === undefined &&
-          !isHostedNativeControl(result.children)
-        ) {
-          return result.children ?? null;
+        if (rootSurface && nativeControlKind) {
+          const tag =
+            nativeControlKind === 'image-view'
+              ? 'img'
+              : nativeControlKind === 'text-control' && textControlMultiline
+                ? 'textarea'
+                : 'input';
+          if (rootSurface.resolution.kind !== 'declared' || rootSurface.resolution.tag !== tag)
+            throw new TypeError(`[RootSurface] ${nativeControlKind} requires declared(${tag}).`);
+          if (result !== null)
+            throw new TypeError('[RootSurface] Native controls require null TemplateChildren.');
         }
         return result;
       } finally {

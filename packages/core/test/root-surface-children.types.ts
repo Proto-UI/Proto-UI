@@ -53,3 +53,7 @@ definePrototype({
     return () => null;
   },
 });
+
+// Standalone authoring cannot infer a carrier from a null or element template.
+// @ts-expect-error An explicit Root Surface is required even for empty children.
+definePrototype({ name: 'missing-root', setup: () => () => null });

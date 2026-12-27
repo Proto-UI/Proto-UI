@@ -771,13 +771,27 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
 });
 
 describe('explicit Root Surface authoring bridge', () => {
+  it('rejects an absent standalone contract before setup or module discovery', () => {
+    const setup = vi.fn(() => () => null);
+    expect(() =>
+      // @ts-expect-error Standalone declarations require an explicit Root Surface.
+      definePrototype({ name: 'missing-root-surface', setup })
+    ).toThrow(/Standalone authoring requires an explicit rootSurface contract/);
+    expect(setup).not.toHaveBeenCalled();
+  });
+
   it('preserves plain div/span TemplateChildren without shape-based unwrapping', () => {
-    for (const tag of ['div', 'span']) {
+    for (const [kind, tag] of [
+      ['host', 'div'],
+      ['host', 'span'],
+      ['materialized', 'div'],
+      ['materialized', 'span'],
+    ] as const) {
       const harness = createTestHarness();
       const view = harness.mount(
         definePrototype({
           name: 'explicit-template',
-          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+          rootSurface: { resolution: { kind }, layout: { kind: 'neutral' } },
           setup: () => (r) => r.el(tag, {}, ['child']),
         })
       );

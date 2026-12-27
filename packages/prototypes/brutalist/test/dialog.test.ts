@@ -408,11 +408,14 @@ describe('prototypes/brutalist: dialog', () => {
     // T-BRUTALIST-DIALOG-0001-CASE-7
     vi.useFakeTimers();
     const { root, trigger, close, footer } = createDialog();
+    const rootSurface = buttonPrototype.rootSurface;
+    if (rootSurface === undefined)
+      throw new Error('The composed Close requires the Button Root Surface contract.');
     const ClosingButton = AdaptToWebComponent(
       definePrototype({
         ...buttonPrototype,
         name: 'brutalist-composed-dialog-close-button',
-        rootSurface: buttonPrototype.rootSurface,
+        rootSurface,
         setup(def) {
           const { disabled } = setupBrutalistButton(def);
           setupDialogCloseCommand(def, disabled);
