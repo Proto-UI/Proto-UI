@@ -185,20 +185,17 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
   };
 
   const addRootLayout = (attributes: [string, ts.Expression][], layout: string): void => {
-    const styleIndex = attributes.findIndex(([key]) => key === 'style');
-    const layoutStyle = f.createObjectLiteralExpression([
-      property('display', f.createStringLiteral(layout)),
-    ]);
-    if (styleIndex < 0) attributes.push(['style', layoutStyle]);
-    else
-      attributes[styleIndex] = [
-        'style',
-        call(member(id('Object'), 'assign'), [
-          f.createObjectLiteralExpression([]),
-          attributes[styleIndex]![1],
-          layoutStyle,
-        ]),
-      ];
+    attributes.push(['data-pui-root-layout', f.createStringLiteral(layout)]);
+    // WC installs the baseline in its element lifecycle, not through JSX refs.
+    if (!host.rootSurfaceHost) {
+      const ref = attributes.findIndex(([key]) => key === 'ref');
+      const bindLayout = id(
+        ctx.imports.add('@proto.ui/module-feedback/web/host-display', 'rootSurfaceLayoutRef')
+      );
+      const value = call(bindLayout, ref < 0 ? [] : [attributes[ref]![1]]);
+      if (ref < 0) attributes.push(['ref', value]);
+      else attributes[ref] = ['ref', value];
+    }
   };
 
   const rootContent = (children: ts.Expression[]): ts.Expression[] => {

@@ -150,7 +150,7 @@ function syncSurfaceProps(el: HTMLElement) {
   // The explicit declaration owns layout. Avoid host attribute writes while a
   // custom-element constructor is still running; connection applies it there.
   if (binding.target === target && binding.layoutDisplay && (target !== el || el.isConnected))
-    target.style.display = binding.layoutDisplay;
+    target.setAttribute('data-pui-root-layout', binding.layoutDisplay);
 }
 
 function reconcileClasses(el: HTMLElement, next: Set<string>, owned: Set<string> = new Set()) {

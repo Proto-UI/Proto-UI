@@ -1,3 +1,4 @@
+import { installRootSurfaceLayoutRule } from '@proto.ui/module-feedback/web/host-display';
 import {
   resolveAdapterAuthoringPrototype,
   resolveRuntimeRootSurface,
@@ -770,7 +771,12 @@ function createElementClass<TProto extends Prototype<any, any>>(
         ? (this._surfaceProjection.getSurfaceTarget() ?? thisEl)
         : undefined;
       if (rootSurface && explicitCarrier) {
-        explicitCarrier.style.display = rootSurface.display;
+        explicitCarrier.setAttribute('data-pui-root-layout', rootSurface.display);
+        installRootSurfaceLayoutRule(
+          shadow && !rootSurface.customElementIsSurface
+            ? (thisRoot as ShadowRoot)
+            : thisEl.ownerDocument
+        );
         if (explicitCarrier !== thisEl && !split) thisEl.style.display = 'contents';
       }
       const ownerGetMeta = splitResources?.getMeta ?? this._getMeta;

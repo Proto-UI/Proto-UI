@@ -101,7 +101,7 @@ describe('explicit WC Root Surface profiles', () => {
         const container = host.shadowRoot ?? host;
         const carrier = container.querySelector('[part="surface"]') as HTMLElement;
         expect(carrier?.localName).toBe('section');
-        expect(carrier.style.display).toBe('block');
+        expect(carrier.getAttribute('data-pui-root-layout')).toBe('block');
         expect(container.querySelectorAll('[part~="surface"]').length).toBe(1);
         expect(carrier.getAttribute('role')).toBe('region');
         expect(host.getAttribute('role')).toBeNull();
@@ -150,7 +150,7 @@ describe('explicit WC Root Surface profiles', () => {
       document.body.append(host);
       try {
         await flush();
-        expect(host.style.display).toBe('contents');
+        expect(host.getAttribute('data-pui-root-layout')).toBe('contents');
         expect((host.shadowRoot ?? host).querySelector('[part]')).toBeNull();
         expect((host.shadowRoot ?? host).firstElementChild?.localName).toBe('div');
       } finally {
@@ -184,7 +184,7 @@ describe('explicit WC Root Surface profiles', () => {
           ? host.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!
           : host;
         expect(root.getAttribute('role')).toBe('region');
-        expect(root.style.display).toBe('block');
+        expect(root.getAttribute('data-pui-root-layout')).toBe('block');
         if (shadow) {
           expect(host.hasAttribute('role')).toBe(false);
           expect(root.querySelector('slot')!.assignedNodes()).toContain(caller);
@@ -279,7 +279,7 @@ it.each([true, split])(
       expect(host.shadowRoot!.querySelector('[part="surface"]')).toBe(root);
       setElementProps(host, { surfaceStyle: { display: 'none', color: 'red' } });
       await flush();
-      expect(root.style.display).toBe('inline-block');
+      expect(root.getAttribute('data-pui-root-layout')).toBe('inline-block');
       expect(root.style.color).toBe('red');
       expect(host.style.color).toBe('');
     } finally {

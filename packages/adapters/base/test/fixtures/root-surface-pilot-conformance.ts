@@ -36,7 +36,7 @@ export function rootSurfacePilotConformance(target: string, mount: Mount) {
           expect(carrier.textContent).toBe('pilot content');
           expect(carrier.firstElementChild?.localName).toBe('span');
           expect(carrier.children).toHaveLength(1);
-          expect(carrier.style.display).toBe(
+          expect(carrier.getAttribute('data-pui-root-layout')).toBe(
             proto === text ? 'contents' : proto === styledButton ? 'inline-flex' : 'block'
           );
           expect(carrier.getAttribute('role')).toBe(proto === text ? null : 'button');
@@ -80,7 +80,7 @@ export function rootSurfacePilotConformance(target: string, mount: Mount) {
           expect(root.localName).toBe(tag);
           expect(root.value).toBe('Draft');
           expect(root.childElementCount).toBe(0);
-          expect(root.style.display).toBe('inline-block');
+          expect(root.getAttribute('data-pui-root-layout')).toBe('inline-block');
           await view.flush(() => view.exposes().focusSelf());
           expect(document.activeElement).toBe(root);
           await view.update({ disabled: true });
@@ -118,7 +118,7 @@ export function rootSurfacePilotConformance(target: string, mount: Mount) {
       try {
         const row = view.root().querySelector('tr')!,
           cell = view.root().querySelector('td')!;
-        expect(row.style.display).toBe('table-row');
+        expect(row.getAttribute('data-pui-root-layout')).toBe('table-row');
         // Happy DOM 15 drops valid table-cell CSS; Chromium pilot covers computed layout.
         await view.flush();
         await expect.poll(() => row.getAttribute('role')).toBe('row');
@@ -178,10 +178,10 @@ export function rootSurfacePilotConformance(target: string, mount: Mount) {
           await expect.poll(() => view.root().textContent).toBe('provider');
           let node = view.root();
           for (let i = 0; i < depth; i++) {
-            expect(node.style.display).toBe('contents');
+            expect(node.getAttribute('data-pui-root-layout')).toBe('contents');
             node = node.firstElementChild as HTMLElement;
           }
-          expect(node.style.display).toBe('contents');
+          expect(node.getAttribute('data-pui-root-layout')).toBe('contents');
           expect(node.firstElementChild?.localName).toBe('span');
         } finally {
           await view.dispose();
@@ -191,7 +191,7 @@ export function rootSurfacePilotConformance(target: string, mount: Mount) {
     it('standalone Transition keeps a neutral embodied carrier while entered', async () => {
       const view = await mount(transition, {}, { open: true, appear: false });
       try {
-        expect(view.root().style.display).toBe('contents');
+        expect(view.root().getAttribute('data-pui-root-layout')).toBe('contents');
         expect(view.root().hasAttribute('role')).toBe(false);
         expect(view.root().hasAttribute('tabindex')).toBe(false);
         expect(view.root().querySelector('[part="surface"]')).toBeNull();

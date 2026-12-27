@@ -102,10 +102,11 @@ test('explicit Root Surface resolution reaches all six emitters with target-fait
       );
       const source = emit(result.component);
       assert.ok(source.length > 0, target);
-      if (target === 'react') assert.match(source, /display: "contents"/);
-      if (target === 'vue3' || target === 'vue2') assert.match(source, /display: "contents"/);
+      if (target === 'react') assert.match(source, /data-pui-root-layout["\w\s,:()]*"contents"/);
+      if (target === 'vue3' || target === 'vue2')
+        assert.match(source, /data-pui-root-layout["\w\s,:()]*"contents"/);
       if (target === 'web-components') {
-        assert.match(source, /display: "contents"/);
+        assert.match(source, /data-pui-root-layout["\w\s,:()]*"contents"/);
         assert.match(source, /setAttribute\("part", "surface"\)/);
       }
       if (target === 'gpui') {
@@ -156,7 +157,10 @@ test('Web Components host and declared content-model surfaces remain distinct', 
       splitSurface: false,
     });
     assert.doesNotMatch(emitWebComponents(host.result.component), /part", "surface/);
-    assert.match(emitWebComponents(host.result.component), /styles\(\{ display: "contents" \}\)/);
+    assert.match(
+      emitWebComponents(host.result.component),
+      /attribute\("data-pui-root-layout", "contents"\)/
+    );
 
     assert.equal(declared.result.status, 'produced', JSON.stringify(declared.result.diagnostics));
     assert.throws(
@@ -165,7 +169,7 @@ test('Web Components host and declared content-model surfaces remain distinct', 
     );
     const react = emitReact(declared.result.component);
     assert.match(react, /createElement\("tr"/);
-    assert.match(react, /display: "table-row"/);
+    assert.match(react, /"data-pui-root-layout": "table-row"/);
   } finally {
     await rm(host.root, { recursive: true, force: true });
     await rm(declared.root, { recursive: true, force: true });
@@ -218,7 +222,7 @@ test('explicit root capabilities belong to carriers, never to the element templa
             1,
             'root rule must not absorb template style'
           );
-          assert.match(source, /ref: \$bindView|\$viewEpoch\(\$vm.\$el\)/);
+          assert.match(source, /ref: rootSurfaceLayoutRef\(\$bindView\)|\$viewEpoch\(\$vm.\$el\)/);
           assert.match(source, /tabIndex: 0|tabindex: String\(0\)|tabindex: 0/);
         }
         assert.match(source, /_root(?:_\d+)?.addEventListener\("keydown"/, target);
@@ -314,7 +318,7 @@ test('WC host window materializes its track without making the track the root ow
     assert.match(source, /ElementWindowRows/);
     assert.match(source, /root: this/);
     assert.match(source, /template: _root/);
-    assert.match(source, /#hostRoot.styles\(\{ display: "block" \}\)/);
+    assert.match(source, /#hostRoot.attribute\("data-pui-root-layout", "block"\)/);
     typecheckNativeModule(source, 'web-components');
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -395,7 +399,7 @@ test('legacy div-with-slot fixture keeps its staged host folding only without ro
     };
     const hostWithTemplate = emitWebComponents(explicit);
     assert.match(hostWithTemplate, /createElement\("div"\)/);
-    assert.match(hostWithTemplate, /display: "contents"/);
+    assert.match(hostWithTemplate, /data-pui-root-layout["\w\s,:()]*"contents"/);
     typecheckNativeModule([legacy, hostWithTemplate], 'web-components');
   } finally {
     await rm(root, { recursive: true, force: true });

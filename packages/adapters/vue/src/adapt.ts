@@ -1267,14 +1267,10 @@ export function createVueAdapter(runtime: VueRuntime) {
                 if (el) installViewVisibilityRule(el.ownerDocument);
               },
               class: mergeHostClass([props.surfaceClass, props.hostClass, ctx.attrs.class]),
-              style: mergeHostStyle([
-                props.surfaceStyle,
-                props.hostStyle,
-                ctx.attrs.style,
-                ...(rootSurface ? [{ display: rootSurface.display }] : []),
-              ]),
+              style: mergeHostStyle([props.surfaceStyle, props.hostStyle, ctx.attrs.style]),
               dir: ctx.attrs.dir ?? props.dir,
               'data-pui-root': '',
+              'data-pui-root-layout': rootSurface?.display,
               [PUI_VIEW_DETACHED_ATTR]: detached ? '' : undefined,
               [PUI_VIEW_PENDING_ATTR]:
                 viewReady && revealedGate !== null && revealedGate === eventGateRef.value

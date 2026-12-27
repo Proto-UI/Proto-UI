@@ -1,3 +1,4 @@
+import { installRootSurfaceLayoutRule } from '@proto.ui/module-feedback/web/host-display';
 export const PUI_VIEW_PENDING_ATTR = 'data-pui-view-pending';
 export const PUI_VIEW_REVEALING_ATTR = 'data-pui-view-revealing';
 export const PUI_VIEW_DETACHED_ATTR = 'data-pui-view-detached';
@@ -7,6 +8,7 @@ export const PUI_PORTAL_PREPARING_ATTR = 'data-pui-portal-preparing';
 const VIEW_VISIBILITY_STYLE_ID = 'proto-ui-view-visibility';
 
 export function installViewVisibilityRule(doc: Document): void {
+  installRootSurfaceLayoutRule(doc);
   if (doc.getElementById(VIEW_VISIBILITY_STYLE_ID)) return;
 
   const styleEl = doc.createElement('style');

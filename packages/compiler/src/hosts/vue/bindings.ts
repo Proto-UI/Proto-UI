@@ -224,6 +224,34 @@ export function elementVNodeExpr(
   for (const [key, raw] of withStyleVariables(attributes)) {
     if (!svg && key === 'onClick') {
       plain.push(legacy ? property('on', object([property('click', raw)])) : property(key, raw));
+    } else if (key === 'data-pui-root-layout' && legacy) {
+      const install = id(
+        state.imports.add('@proto.ui/module-feedback/web/host-display', 'rootSurfaceLayoutRef')
+      );
+      plain.push(
+        property(
+          'hook',
+          object([
+            property(
+              'insert',
+              f.createArrowFunction(
+                undefined,
+                undefined,
+                [
+                  param(
+                    'vnode',
+                    f.createTypeReferenceNode(state.imports.add('vue', 'VNode', 'VNode', true))
+                  ),
+                ],
+                undefined,
+                undefined,
+                block([stmt(call(call(install), [member(id('vnode'), 'elm')]))])
+              )
+            ),
+          ])
+        )
+      );
+      attrs.push(property(key, raw));
     } else if (key === 'ref') {
       if (svg) state.rootSvg = true;
       if (!legacy) plain.push(property(key, raw));

@@ -42,7 +42,7 @@ export function rootSurfaceConformance(
       const view = await mount(proto, {}, {});
       try {
         const root = carrier(view, surface);
-        expect(root.style.display).toBe('contents');
+        expect(root.getAttribute('data-pui-root-layout')).toBe('contents');
         expect(root.firstElementChild?.localName).toBe('div');
         expect(root.firstElementChild?.firstElementChild?.localName).toBe('span');
         expect(root.textContent).toBe('child');
@@ -115,7 +115,7 @@ export function rootSurfaceConformance(
               ? view.root().localName
               : 'div'
         );
-        expect(root.style.display).toBe('block');
+        expect(root.getAttribute('data-pui-root-layout')).toBe('block');
         expect(root.getAttribute('role')).toBe('region');
         expect(root.getAttribute('aria-label')).toBe('Owner');
         expect(root.tabIndex).toBe(0);
@@ -204,7 +204,7 @@ export function rootSurfaceConformance(
     try {
       const root = carrier(view, surface);
       expect(root.localName).toBe('li');
-      expect(root.style.display).toBe('list-item');
+      expect(root.getAttribute('data-pui-root-layout')).toBe('list-item');
       expect(root.firstElementChild?.localName).toBe('span');
     } finally {
       await view.dispose();

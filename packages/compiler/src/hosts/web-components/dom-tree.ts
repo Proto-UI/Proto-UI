@@ -240,7 +240,8 @@ export function lowerDomView(
   /** Prints a role, `hidden` or an ARIA attribute; false for any other. */
   const setAria = (node: ts.Expression, key: string, value: ts.Expression): boolean => {
     const attribute = f.createStringLiteral(key);
-    const constant = key === 'role' || key === 'data-pui-a11y-actions';
+    const constant =
+      key === 'role' || key === 'data-pui-a11y-actions' || key === 'data-pui-root-layout';
     if (key === 'hidden')
       patch.push(stmt(call(member(node, 'toggleAttribute'), [attribute, value])));
     else if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
@@ -694,6 +695,23 @@ export function lowerDomView(
   ]);
   const writesHost = hostWrites.length > 0 || (rootView.kind === 'slot' && !passThrough);
   const releaseHost = writesHost ? [stmt(call(member(hostRoot, 'release')))] : [];
+  if (
+    hostWrites.some(([key]) => key === 'data-pui-root-layout') ||
+    elements.get(view)?.attributes.some(([key]) => key === 'data-pui-root-layout')
+  )
+    build.push(
+      stmt(
+        call(
+          id(
+            imports.add(
+              '@proto.ui/module-feedback/web/host-display',
+              'installRootSurfaceLayoutRule'
+            )
+          ),
+          [document]
+        )
+      )
+    );
   if (windowTracks.has(view)) createWindow(view, root);
   else if (rootView.hasTemplate) create(view, root);
   if (writesHost) {

@@ -791,13 +791,13 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
               getVNodeStaticStyle(this),
               getVNodeStyle(this),
               attrs.style,
-              ...(rootSurface ? [{ display: rootSurface.display }] : []),
             ]),
             attrs: {
               ...(filePickerRootTag ? { type: 'file' } : {}),
               // An absent VNode attr must not claim consumer-owned native direction.
               ...(hostDirection === undefined ? {} : { dir: hostDirection }),
               'data-pui-root': '',
+              'data-pui-root-layout': rootSurface?.display,
               [PUI_VIEW_DETACHED_ATTR]: detached ? '' : undefined,
               [PUI_VIEW_PENDING_ATTR]: state.viewReady ? undefined : '',
               ...(createVisualSink
