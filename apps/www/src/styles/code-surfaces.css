@@ -218,7 +218,7 @@
   .proto-previewer__runtime-tabs,
   .proto-previewer__runtime-fallback,
   .pui-runtime-tabs-control,
-  [data-runtime-tabs-root] [role='tablist'],
+  [data-runtime-tabs-root] > [role='tablist'],
   [data-runtime-tabs] [role='tablist'] {
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -236,7 +236,7 @@
   .proto-previewer__runtime-tabs::-webkit-scrollbar,
   .proto-previewer__runtime-fallback::-webkit-scrollbar,
   .pui-runtime-tabs-control::-webkit-scrollbar,
-  [data-runtime-tabs-root] [role='tablist']::-webkit-scrollbar,
+  [data-runtime-tabs-root] > [role='tablist']::-webkit-scrollbar,
   [data-runtime-tabs] [role='tablist']::-webkit-scrollbar {
     display: none;
     width: 0;
