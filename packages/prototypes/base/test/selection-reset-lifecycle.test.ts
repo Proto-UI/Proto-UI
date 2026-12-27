@@ -132,6 +132,20 @@ it('Calendar captures valid requests before effects and owns registration for it
   let register: ReturnType<typeof asCalendarRoot>['registerSelectionCapture'];
   const proto = definePrototype({
     name: 'calendar-request-capture',
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     setup(def) {
       const calendar = asCalendarRoot();
       register = calendar.registerSelectionCapture;
@@ -182,6 +196,20 @@ it('Calendar abandons a failed capture without retiring a later valid request', 
   let fail = true;
   const proto = definePrototype({
     name: 'calendar-failed-capture',
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+    },
     setup() {
       asCalendarRoot().registerSelectionCapture(() => {
         if (fail) throw new Error('capture failed');
@@ -212,6 +240,7 @@ it.each([false, true])(
     let current: { open: boolean; openSessionId: number };
     const proto = definePrototype({
       name: `popover-session-${controlled}`,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         asPopoverRoot();
         def.context.subscribe(POPOVER_CONTEXT, (run) => {
@@ -297,6 +326,20 @@ for (const mode of ['single', 'range'] as const) {
     let nestedRequest: unknown;
     const proto = definePrototype({
       name: `nested-opening-picker-${mode}`,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asCalendarRoot();
         asPopoverRoot();
@@ -353,6 +396,20 @@ for (const mode of ['single', 'range'] as const) {
     let nestedRequest: unknown;
     const proto = definePrototype({
       name: `old-close-picker-${mode}`,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         asCalendarRoot();
         asPopoverRoot();
@@ -454,6 +511,20 @@ for (const mode of ['single', 'range'] as const) {
       let observed = false;
       const proto = definePrototype({
         name: `context-first-picker-${mode}-${initialOpen}`,
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'block',
+              vue3: 'block',
+              vue2: 'block',
+              'web-components': 'block',
+              gpui: 'box',
+              flutter: 'box',
+            },
+          },
+        },
         setup(def) {
           asCalendarRoot();
           def.context.subscribe(CALENDAR_CONTEXT, (_run, next) => {
@@ -656,6 +727,7 @@ it.each(['normal', 'unmount', 'dispose', 'remount'] as const)(
       secondResets = 0;
     const firstProto = definePrototype({
       name: 'reset-first-field',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(FORM_FAMILY, { role: 'field' });
         const value = def.state.string('value', 'changed');
@@ -668,6 +740,7 @@ it.each(['normal', 'unmount', 'dispose', 'remount'] as const)(
     });
     const secondProto = definePrototype({
       name: 'reset-second-field',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(FORM_FAMILY, { role: 'field' });
         def.expose.method('__formReset', () => {
@@ -721,6 +794,20 @@ for (const [slug, module] of Object.entries({ autocomplete, combobox, command })
     let focused = 0;
     const inputProto = definePrototype({
       name: 'retirement-input-' + slug,
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'block',
+            vue3: 'block',
+            vue2: 'block',
+            'web-components': 'block',
+            gpui: 'box',
+            flutter: 'box',
+          },
+        },
+      },
       setup(def) {
         def.anatomy.claim(family, { role: 'input' });
         def.expose.method('focusSelf', () => {
@@ -730,6 +817,7 @@ for (const [slug, module] of Object.entries({ autocomplete, combobox, command })
     });
     const contentProto = definePrototype({
       name: 'retirement-content-' + slug,
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(family, { role: 'content' });
       },
@@ -797,6 +885,7 @@ it.each([false, true])(
     let reset = () => {};
     const fieldProto = definePrototype({
       name: 'detached-reset-field',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(FORM_FAMILY, { role: 'field' });
         def.expose.method('__formReset', () => {
@@ -834,6 +923,7 @@ for (const method of ['requestSubmit', 'resetValidation'] as const)
       const fields = [0, 1].map((index) =>
         definePrototype({
           name: 'form-callback-field-' + index,
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup(def) {
             def.anatomy.claim(FORM_FAMILY, { role: 'field' });
             const dirty = def.state.bool('dirty', true);
@@ -915,6 +1005,20 @@ for (const [slug, module] of Object.entries({ autocomplete, combobox }))
         let focused = 0;
         const inputProto = definePrototype({
           name: 'trigger-focus-input-' + slug,
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: {
+                react: 'block',
+                vue3: 'block',
+                vue2: 'block',
+                'web-components': 'block',
+                gpui: 'box',
+                flutter: 'box',
+              },
+            },
+          },
           setup(def) {
             def.anatomy.claim(family, { role: 'input' });
             def.expose.method('focusSelf', () => {
@@ -957,6 +1061,7 @@ it.each(['remount', 'nested'] as const)(
       make(
         definePrototype({
           name: 'pending-cancel-field-' + index,
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup(def) {
             def.anatomy.claim(FORM_FAMILY, { role: 'field' });
             const pending = def.state.bool('pending', true);
@@ -992,6 +1097,7 @@ it.each(['remount', 'nested'] as const)(
     const observer = make(
       definePrototype({
         name: 'pending-cancel-observer',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(FORM_CONTEXT, () => {
             if (afterCallback) lateNotifications++;
