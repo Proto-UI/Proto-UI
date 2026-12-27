@@ -115,9 +115,24 @@ export function emitOwnedTasks(
   const groups = new Map(
     ir.tasks.map(({ fn }) => [fn, id(names.take(`$${functions.get(fn)!.binding.name}Tasks`))])
   );
+  let connection: string | undefined;
   const delivery: TsDelivery = {
     owner,
     support: actions,
+    partView() {
+      // A connection can end before the host releases its view bindings.
+      if (host.anatomy?.connectionEpoch) {
+        if (!connection) {
+          connection = names.take('readConnection');
+          body.push(variable(connection, functionArrow([], host.anatomy.connectionEpoch)));
+        }
+        return call(id(connection));
+      }
+      // All claims on the owner share one view lifetime.
+      const claim = ctx.claims[0];
+      if (!claim) reject('ir-shape', ir.source, 'Missing anatomy owner view.');
+      return member(id(claim.partName), 'viewGeneration');
+    },
     ...(readsListener && { input: param(current) }),
     signal: (target, value) => signals.get(target)!(value),
     task: (kind, target, args, scope) =>

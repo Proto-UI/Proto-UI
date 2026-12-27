@@ -143,11 +143,13 @@ class Trigger extends HTMLElement {
         }));
         $owner_2.read();
         const $triggerRoute = new TriggerRoute();
+        const readConnection = () => this.#epoch;
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner_2, () => {
                 const operand = $part_fam_0.partsOf("root")[0]!;
+                const sourceView = readConnection();
                 return sendSignals($owner_2, () => {
-                    operand().open();
+                    sourceView === readConnection() && operand().open();
                 });
             });
         }
@@ -581,6 +583,7 @@ class Panel extends HTMLElement {
         const $geometry = new ViewGeometry();
         const $overlay = new OverlaySurface();
         const $presence = new StructuralPresence();
+        const readConnection_2 = () => this.#epoch;
         function dismiss(reason_2: string): ActionDispatch<void> {
             if (!$owner_5.active())
                 return disposed;
@@ -588,8 +591,9 @@ class Panel extends HTMLElement {
             return dispatchAction($owner_5, () => {
                 const operand = $part_fam_0_3.partsOf("root")[0]!;
                 const operand_2 = reason_2;
+                const sourceView = readConnection_2();
                 return sendSignals($owner_5, () => {
-                    operand().close(operand_2);
+                    sourceView === readConnection_2() && operand().close(operand_2);
                 });
             });
         }
@@ -886,6 +890,7 @@ class Dialog extends HTMLElement {
         const $geometry_2 = new ViewGeometry();
         const $overlay_2 = new OverlaySurface();
         const $presence_2 = new StructuralPresence();
+        const readConnection_3 = () => this.#epoch;
         function dismiss_2(reason_2: string): ActionDispatch<void> {
             if (!$owner_6.active())
                 return disposed;
@@ -893,8 +898,9 @@ class Dialog extends HTMLElement {
             return dispatchAction($owner_6, () => {
                 const operand = $part_fam_0_4.partsOf("root")[0]!;
                 const operand_2 = reason_2;
+                const sourceView = readConnection_3();
                 return sendSignals($owner_6, () => {
-                    operand().close(operand_2);
+                    sourceView === readConnection_3() && operand().close(operand_2);
                 });
             });
         }

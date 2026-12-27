@@ -46,12 +46,14 @@ class Probe extends HTMLElement {
         let focused: boolean = false;
         let focusVisible: boolean = false;
         const $focusTarget = createFocusTarget();
+        const readConnection = () => this.#epoch;
         function exercise(): ActionDispatch<number> {
             return dispatchAction($owner, (): ActionResult<number> => {
                 const operand = focusValue($part_fam_0.partsOf("root")[0]!, Object.freeze({}));
                 const operand_2 = performance.now();
+                const sourceView = readConnection();
                 return actionValue(sendSignals($owner, () => {
-                    operand().focusSelf({ reason: "keyboard", preventScroll: false });
+                    sourceView === readConnection() && operand().focusSelf({ reason: "keyboard", preventScroll: false });
                 }), operand_2);
             });
         }

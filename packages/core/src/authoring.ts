@@ -1069,8 +1069,10 @@ function createAuthoringOwner(
   let alive = false;
   let epoch: AbortController | undefined;
   let viewMounted = false;
+  let viewGeneration = 0;
   const deferredFocusObservers: Signal[] = [];
   function releaseView() {
+    if (viewMounted) viewGeneration++;
     viewMounted = false;
     deferredFocusObservers.length = 0;
     epoch?.abort();
@@ -1368,11 +1370,19 @@ function createAuthoringOwner(
       effects.push(effect);
     };
     const read = readView(writes, () => open && alive);
+    // Only part commands depend on the initiating view. An earlier public
+    // listener may synchronously detach and reattach the same instance.
+    const generation = viewGeneration;
+    const isCurrentView = () => alive && generation === viewGeneration;
+    const stagePart = (effect: Effect) =>
+      stage(() => {
+        if (isCurrentView()) effect();
+      });
     const anatomyOrder = createAnatomyOrder({
       getOrder: () => runtime?.anatomy?.order,
       isCleanup: () => lifecycleCleanupDepth > 0,
       claimedRoles,
-      stage,
+      stage: stagePart,
       snapshot,
       check,
     });
@@ -1420,7 +1430,7 @@ function createAuthoringOwner(
     };
     return {
       run,
-      stage,
+      stagePart,
       check,
       publish(result?: unknown, shouldEmit?: () => boolean) {
         check();
@@ -2521,7 +2531,7 @@ function createAuthoringOwner(
                     try {
                       callback(
                         tx.run,
-                        wrapOrderedParts<R[K]>(rawParts, tx.stage, snapshot, tx.check)
+                        wrapOrderedParts<R[K]>(rawParts, tx.stagePart, snapshot, tx.check)
                       );
                       return tx.publish();
                     } finally {
