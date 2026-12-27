@@ -81,10 +81,31 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
   prototypeEntry('liquid-glass/src/surface/root'),
 ]);
 
-// Emission alone cannot establish interop with adapter-owned compound state, anatomy,
-// material sinks or native control lifecycles. Verify these modules in memory only.
-export const EMIT_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
+// 这些组件在构建时联编。混合树的注册仍由 isPreviewEntry 单独决定。
+export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
   ...familyEntries(FAMILIES, [
+    'alert-dialog/action',
+    'alert-dialog/cancel',
+    'autocomplete/empty',
+    'autocomplete/trigger',
+    'calendar/caption',
+    'calendar/weekdays',
+    'combobox/chip-remove',
+    'combobox/chips',
+    'combobox/empty',
+    'combobox/label',
+    'combobox/separator',
+    'combobox/trigger',
+    'command/empty',
+    'dialog/close',
+    'field/error',
+    'field/validity',
+    'number-field/decrement',
+    'number-field/increment',
+    'tooltip/content',
+    'tooltip/group',
+    'tooltip/root',
+    'virtual-list/content',
     'accordion/heading',
     'accordion/item',
     'accordion/root',
@@ -143,7 +164,21 @@ export const EMIT_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
   ...familyEntries(['base', 'duostrap', 'liquid-glass'], ['switch/root']),
   ...familyEntries(['base', 'liquid-glass'], ['toggle-group/indicator']),
   ...familyEntries(['base'], ['drawer/footer', 'drawer/header']),
+  ...familyEntries(
+    ['base', 'duostrap', 'liquid-glass', 'shadcn'],
+    ['alert-dialog/trigger', 'dialog/trigger', 'drawer/close', 'drawer/trigger']
+  ),
+  ...familyEntries(['base'], ['checkbox-group/all', 'checkbox-group/item']),
+  ...familyEntries(['base', 'brutalist', 'duostrap', 'liquid-glass'], ['tooltip/trigger']),
+  ...familyEntries(['brutalist', 'liquid-glass', 'shadcn'], ['drawer/header']),
+  ...familyEntries(['duostrap', 'shadcn'], ['dialog/close-icon']),
+  ...familyEntries(['liquid-glass'], ['popover/close', 'popover/trigger']),
+  prototypeEntry('shadcn/src/input-shell/control'),
   prototypeEntry('shadcn/src/command/input-wrapper'),
+  ...['rotate-ccw', 'send-horizontal', 'sparkles'].map((icon) => ({
+    ...prototypeEntry(`lucide/src/${icon}/icon`),
+    source: `packages/prototypes/lucide/src/icons/${icon}.ts`,
+  })),
   {
     ...prototypeEntry('base/src/native-file-input/root'),
     id: 'base-native-file-input',
@@ -1398,7 +1433,7 @@ const exportsBySource = new Set();
 for (const entry of [
   ...COMPILED_WC_ENTRIES,
   ...IR_ONLY_PROTOTYPE_ENTRIES,
-  ...EMIT_ONLY_PROTOTYPE_ENTRIES,
+  ...VIRTUAL_PREVIEW_ENTRIES,
 ]) {
   const binding = `${entry.source}#${entry.exportName}`;
   if (entries.has(entry.id) || names.has(entry.componentName) || exportsBySource.has(binding))
@@ -1411,7 +1446,7 @@ for (const entry of [
 // All parts are planned together. A declaration used across libraries, such as
 // the Base anatomy family, must have one identity across those libraries too.
 // The Shadcn Tabs trigger still uses the legacy decoration API.
-export const LINKED_WC_ENTRIES = Object.freeze(
+const requiredLinks = Object.freeze(
   [
     ...linkedReadouts.map((entry) => entry.id),
     ...FAMILIES.flatMap((family) => [`${family}-checkbox-root`, `${family}-checkbox-indicator`]),
@@ -1443,4 +1478,17 @@ export const LINKED_WC_ENTRIES = Object.freeze(
     if (!entry) throw new Error(`Unknown linked website component ${id}`);
     return entry;
   })
+);
+
+// 所有目标共用同一输入集合；有些声明只有一个使用方，允许目标就地生成。
+export const COMPILER_PREVIEW_ENTRIES = Object.freeze([...entries.values()]);
+export const REQUIRED_WC_LINKS = new Set(requiredLinks);
+export const LINKED_WC_ENTRIES = Object.freeze(
+  COMPILER_PREVIEW_ENTRIES.filter(
+    (entry) =>
+      REQUIRED_WC_LINKS.has(entry) ||
+      VIRTUAL_PREVIEW_ENTRIES.includes(entry) ||
+      !isPreviewEntry(entry) ||
+      entry.id.includes('-progress-')
+  )
 );
