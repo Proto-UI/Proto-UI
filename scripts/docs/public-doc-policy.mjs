@@ -473,6 +473,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base RadioGroupIndicator and asRadioGroupIndicator used by closed-world compiler consumers; the component family is documented at ./radio-group (P-BASE-RADIO-GROUP).',
         },
+        './toast/action/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ToastAction and asToastAction used by closed-world compiler consumers; the component family is documented at ./toast (P-BASE-TOAST).',
+        },
         './toast/close/proto': {
           kind: 'non-component',
           reason:

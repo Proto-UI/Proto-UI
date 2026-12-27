@@ -407,10 +407,25 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
       const hidden = input(pick(spec, 'hidden'), 'bool', at, 'accessible.tree.hidden');
       add('treeHidden', 'acc_tree_hidden', hidden, 'bool', at, s);
     }),
-    action: m('action', 2, (s, key, x) => {
+    action: host.authFn('action', (s, ...args) => {
+      if (args.length !== 2 && args.length !== 3)
+        badTrait(s, 'accessible.action requires 2 or 3 arguments.');
+      const [key, x, route] = args;
       if (key !== 'activate')
         badTrait(s.arguments[0] ?? s, 'accessible.action requires the activate key.');
-      cap.callback = action(x, s.arguments[1] ?? s);
+      const fn = action(x, s.arguments[1] ?? s);
+      if (route !== undefined) {
+        const at = s.arguments[2] ?? s;
+        host.setupOptions(route, ['event'], at, 'accessible.action', false);
+        if (
+          pick(route, 'event') !== 'press.commit' ||
+          !comp.connections.some(
+            (c) => c.event === 'press.commit' && c.scope !== 'global' && c.fn === fn
+          )
+        )
+          badTrait(at, 'accessible.action requires a matching local press.commit binding.');
+      }
+      cap.callback = fn;
     }),
   });
 }

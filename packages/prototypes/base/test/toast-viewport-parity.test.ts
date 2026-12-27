@@ -161,6 +161,23 @@ describe('Base Toast viewport, stacking, semantic type, dismissible, and action 
     expect(root.getExposes().open.get()).toBe(false);
   });
 
+  it('releases the focused action pause when it detaches without a blur', async () => {
+    const { Root, Action } = registerSet();
+    const root = new Root();
+    const action = new Action();
+    root.append(action);
+    document.body.append(root);
+    mounted.push(root);
+    await flush();
+    action.focus();
+    await flush();
+    expect(action.getExposes().focused.get()).toBe(true);
+    expect(root.getExposes().paused.get()).toBe(true);
+    action.remove();
+    await flush();
+    expect(root.getExposes().paused.get()).toBe(false);
+  });
+
   it('respects ToastAction keepOpen=true while keeping default auto-dismiss', async () => {
     const { Root, Action } = registerSet();
     const root = new Root();
