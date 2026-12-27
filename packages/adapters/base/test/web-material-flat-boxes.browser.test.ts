@@ -339,3 +339,152 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
     await browser.close();
   }
 }, 120_000);
+
+it.each(['host', 'wrap'])(
+  'checks resting text and clips when pulling %s across a neighbour',
+  async (moving) => {
+    const { outputFiles } = await build({
+      stdin: {
+        contents: `export { RootMotion } from "@proto.ui/module-feedback/web";
+        export { createCanvasBackdropLease, inspectCanvasBackdrop } from "./material";`,
+        resolveDir: fileURLToPath(new URL('../src', import.meta.url)),
+        loader: 'ts',
+      },
+      bundle: true,
+      write: false,
+      globalName: 'material',
+      target: 'es2022',
+    });
+    const browser = await launchBrowser();
+    try {
+      const page = await browser.newPage({ viewport: { width: 400, height: 200 } });
+      await page.setContent(`<!doctype html><style>
+      body { margin: 0 }
+      main { position: relative; width: 400px; height: 200px }
+      canvas { position: absolute; width: 100%; height: 100% }
+      #wrap, #host { position: absolute; top: 70px; width: 96px; height: 48px; border-radius: 8px }
+      #wrap { left: 60px; background: #eed7ba; box-shadow: 10px 0 8px #888 }
+      #host { left: 161px; z-index: 2; background: #9bd8ff80 }
+      #peer { font: 20px/48px monospace; white-space: nowrap; text-indent: 78px }
+    </style><main><canvas></canvas><div id="wrap"><div id="peer">X</div></div><div id="host"></div></main>`);
+      await page.addScriptTag({ content: outputFiles[0]!.text });
+      const result = await page.evaluate(async (moving) => {
+        const { RootMotion, createCanvasBackdropLease, inspectCanvasBackdrop } = (window as any)
+          .material;
+        const wrap = document.getElementById('wrap')!;
+        const peer = document.getElementById('peer')!;
+        const host = document.getElementById('host')!;
+        const lease = createCanvasBackdropLease(
+          document.querySelector('main'),
+          document.querySelector('canvas')
+        );
+        const draw = () =>
+          lease.draw((ctx: CanvasRenderingContext2D, width: number, height: number) => {
+            ctx.fillStyle = '#fafafa';
+            ctx.fillRect(0, 0, width, height);
+          });
+        draw();
+        const inspect = () => inspectCanvasBackdrop(host, lease.current());
+        const reason = () => inspect().reason;
+        const paints = () =>
+          inspect().boxes?.map((box: { shadow?: unknown }) => (box.shadow ? 'shadow' : 'fill'));
+        const restPaints = paints();
+        const range = document.createRange();
+        range.selectNodeContents(peer.firstChild!);
+        const overlap = () =>
+          range.getBoundingClientRect().right - host.getBoundingClientRect().left;
+        const gap = host.getBoundingClientRect().left - peer.getBoundingClientRect().right;
+        const before = overlap();
+        peer.style.textIndent = '104px';
+        const overflow = overlap();
+        const beforePress = reason();
+        peer.style.textIndent = '78px';
+        const controller = new AbortController();
+        const motion = new RootMotion();
+        const part = moving === 'host' ? host : wrap;
+        motion.attach(part, controller.signal);
+        motion.sync(1, 0.25, 1, 0, 1);
+        const pointer = (type: string, x: number) =>
+          part.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              isPrimary: true,
+              pointerId: 1,
+              pointerType: 'mouse',
+              buttons: 1,
+              clientX: x,
+              clientY: 94,
+            })
+          );
+        pointer('pointerdown', part.getBoundingClientRect().left + 48);
+        motion.sync(1.2, 0.25, 1, 0, 1);
+        pointer('pointermove', moving === 'host' ? 10 : 350);
+        await new Promise<void>((resolve) => motion.settled(resolve));
+        const during = overlap();
+        const dragOnly = reason();
+        const dragPaints = paints();
+        // 单独验证两块玻璃，排除文字相交和普通背景可重建的影响。
+        peer.hidden = true;
+        wrap.dataset.materialIntent = 'glass';
+        const glassDrag = reason();
+        // 场景外的缩放也会改变根控件的位移和缩放原点在视口中的距离。
+        document.body.style.transformOrigin = '0 0';
+        document.body.style.scale = '2';
+        draw();
+        const scaledGlassDrag = reason();
+        delete wrap.dataset.materialIntent;
+        peer.hidden = false;
+        const scaledDrag = reason();
+        const scaledPaints = paints();
+        document.body.style.scale = 'none';
+        draw();
+        peer.style.textIndent = '104px';
+        const obstructed = reason();
+        wrap.style.overflow = 'hidden';
+        const ancestorClip = reason();
+        wrap.style.overflow = 'visible';
+        peer.style.overflow = 'hidden';
+        const selfClip = reason();
+        controller.abort();
+        lease.dispose();
+        return {
+          gap,
+          before,
+          overflow,
+          beforePress,
+          restPaints,
+          dragPaints,
+          glassDrag,
+          scaledGlassDrag,
+          scaledDrag,
+          scaledPaints,
+          during,
+          dragOnly,
+          obstructed,
+          ancestorClip,
+          selfClip,
+        };
+      }, moving);
+      expect(result.gap).toBe(5);
+      expect(result.before).toBeLessThan(0);
+      expect(result.overflow).toBeGreaterThan(0);
+      expect(result.during).toBeGreaterThan(0);
+      expect(result).toMatchObject({
+        restPaints: ['shadow', 'fill'],
+        dragPaints: ['shadow', 'fill'],
+        scaledPaints: ['shadow', 'fill'],
+        glassDrag: 'visible-app-canvas',
+        scaledGlassDrag: 'visible-app-canvas',
+        scaledDrag: 'visible-app-canvas',
+        beforePress: 'source-overlapping-content',
+        dragOnly: 'visible-app-canvas',
+        obstructed: 'source-overlapping-content',
+        ancestorClip: 'visible-app-canvas',
+        selfClip: 'visible-app-canvas',
+      });
+    } finally {
+      await browser.close();
+    }
+  },
+  15000
+);

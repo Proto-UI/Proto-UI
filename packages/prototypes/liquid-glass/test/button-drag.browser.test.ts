@@ -140,3 +140,135 @@ it.each([0, 1])(
   },
   30000
 );
+
+it('keeps glass shadows intact when dragging across sibling text, SVG icons, opaque buttons, and different wrappers', async () => {
+  const { outputFiles } = await build({
+    stdin: {
+      resolveDir: fileURLToPath(new URL('../src', import.meta.url)),
+      loader: 'ts',
+      contents: `import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
+      import { createCanvasBackdropLease, createWebMaterialSink, createWebMaterialPreferences } from '@proto.ui/adapter-base/web-material';
+      import button from './button';
+      import { THEME } from './theme';
+      const source = createCanvasBackdropLease(document.querySelector('main'), document.querySelector('canvas'));
+      source.draw((ctx,w,h) => { ctx.fillStyle = '#ddd'; ctx.fillRect(0,0,w,h); });
+      AdaptToWebComponent(button, {
+        createVisualSink: (host,effects) => createWebMaterialSink(host,effects,{
+          source, preferences: createWebMaterialPreferences(window),
+          palette: { current: () => ({ revision:1, scheme:'light', colors:THEME.light }), subscribe: () => () => {} }
+        })
+      });
+      (document.querySelector('#opaqueBtn') as any).setProps({ material: 'opaque', variant: 'prominent' });`,
+    },
+    bundle: true,
+    write: false,
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 480 } });
+    await page.setContent(`<!doctype html><style>
+      main { position:relative; display:flex; align-items:center; justify-content:center; width:880px; height:240px }
+      canvas { position:absolute; inset:0; width:100%; height:100%; z-index:0 }
+      .row { position:relative; z-index:1; display:flex; align-items:center; gap:2px }
+      .wrap { display:inline-flex }
+      liquid-glass-button { display:inline-flex; align-items:center; justify-content:center; width:96px; height:48px; border-radius:24px; background:white; color:black; padding:0 2px; font:16px sans-serif; user-select:none }
+      liquid-glass-button.icon { width:48px; padding:0 }
+    </style><main><canvas></canvas><div class="row">
+      <liquid-glass-button id="glassA">DragMe</liquid-glass-button>
+      <liquid-glass-button id="textPeer">TextAtEdge</liquid-glass-button>
+      <liquid-glass-button id="svgPeer" class="icon"><svg width="32" height="32" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg></liquid-glass-button>
+      <liquid-glass-button id="opaqueBtn">OpaqueBtn</liquid-glass-button>
+      <liquid-glass-button id="glassAfterOpaque">GlassAfter</liquid-glass-button>
+      <div class="wrap"><liquid-glass-button id="wrapA">WrapA</liquid-glass-button></div>
+      <div class="wrap"><liquid-glass-button id="wrapB">WrapB</liquid-glass-button></div>
+    </div></main>`);
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-material-reason="rendered"]').length === 6
+    );
+    const missing = await page.evaluateHandle(() => {
+      const glassButtons = Array.from(
+        document.querySelectorAll<HTMLElement>('liquid-glass-button:not(#opaqueBtn)')
+      );
+      const dropped: string[] = [];
+      const sample = () => {
+        for (const part of glassButtons) {
+          const css = getComputedStyle(part);
+          if (
+            part.getAttribute('data-material-quality') !== 'self-optical' ||
+            css.boxShadow === 'none' ||
+            css.backgroundImage === 'none'
+          )
+            dropped.push(`${part.id}:${part.getAttribute('data-material-reason')}`);
+        }
+        requestAnimationFrame(sample);
+      };
+      sample();
+      return dropped;
+    });
+
+    const settled = () =>
+      page.waitForFunction(
+        () =>
+          !document.querySelector('[data-touch-light]') &&
+          Array.from(document.querySelectorAll('liquid-glass-button')).every(
+            (part) =>
+              getComputedStyle(part).scale === 'none' && getComputedStyle(part).translate === 'none'
+          )
+      );
+
+    async function dragAcross(srcId: string, dstId: string, dir: 1 | -1) {
+      const sb = (await page.locator(`#${srcId}`).boundingBox())!;
+      const db = (await page.locator(`#${dstId}`).boundingBox())!;
+      await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2);
+      await page.mouse.down();
+      await page.waitForFunction(
+        (id) => document.querySelector(`#${id}`)?.hasAttribute('data-touch-light'),
+        srcId
+      );
+      await page.mouse.move(db.x + db.width / 2 + dir * 200, db.y + db.height / 2, { steps: 12 });
+      // Stay past the 250ms picture-hold window so genuine fallbacks cannot be masked.
+      await page.waitForTimeout(420);
+      const overlap = await page.evaluate(
+        ([s, d]) => {
+          const sr = document.querySelector(`#${s}`)!.getBoundingClientRect();
+          const dr = document.querySelector(`#${d}`)!.getBoundingClientRect();
+          return Math.min(sr.right, dr.right) - Math.max(sr.left, dr.left);
+        },
+        [srcId, dstId]
+      );
+      expect(overlap, `${srcId} -> ${dstId} must actually overlap`).toBeGreaterThan(8);
+      await page.mouse.up();
+      await settled();
+    }
+
+    // 1. Overlapping sibling text node
+    await dragAcross('glassA', 'textPeer', 1);
+    // 2. Overlapping sibling with child SVG icon (both directions)
+    await dragAcross('textPeer', 'svgPeer', 1);
+    await dragAcross('svgPeer', 'textPeer', -1);
+    // 3. Overlapping opaque/prominent sibling button (both directions)
+    await dragAcross('svgPeer', 'opaqueBtn', 1);
+    await dragAcross('glassAfterOpaque', 'opaqueBtn', -1);
+    await dragAcross('opaqueBtn', 'glassAfterOpaque', 1);
+    // 4. Overlapping glass buttons inside different parent wrappers (both directions)
+    await dragAcross('wrapA', 'wrapB', 1);
+    await dragAcross('wrapB', 'wrapA', -1);
+
+    expect(await missing.jsonValue()).toEqual([]);
+
+    // Real layout overlap across wrappers still triggers source-overlapping-content.
+    const wb = (await page.locator('#wrapA').boundingBox())!;
+    await page.mouse.move(wb.x + wb.width / 2, wb.y + wb.height / 2);
+    await page.mouse.down();
+    await page.waitForSelector('#wrapA[data-touch-light]');
+    await page.locator('#wrapB').evaluate((el) => {
+      (el as HTMLElement).parentElement!.style.marginLeft = '-16px';
+    });
+    await page.waitForSelector('#wrapA[data-material-reason="source-overlapping-content"]');
+    await page.mouse.up();
+  } finally {
+    await browser.close();
+  }
+}, 45000);

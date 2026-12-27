@@ -32,6 +32,13 @@ const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
 const CORNERS = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'] as const;
 const set = (value: string | undefined, none = 'none') => !!value && value !== none;
 
+export const composedParent = (element: Element): Element | null => {
+  if (element.assignedSlot) return element.assignedSlot;
+  if (element.parentElement) return element.parentElement;
+  const root = element.getRootNode();
+  return root instanceof element.ownerDocument.defaultView!.ShadowRoot ? root.host : null;
+};
+
 export const overlaps = (a: Area, b: Area) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
@@ -235,13 +242,17 @@ function flatPaint(
 }
 
 /** Whether a line of the text that stands directly in the element lies in the area. */
-function hasTextIn(element: Element, area: Area, cuts: readonly Shape[] = []): boolean {
+function hasTextIn(
+  element: Element,
+  area: Area,
+  project: (line: DOMRect) => Area | null = (line) => line
+): boolean {
   return Array.from(element.childNodes).some((node) => {
     if (node.nodeType !== 3 || !node.textContent!.trim()) return false;
     const range = element.ownerDocument.createRange();
     range.selectNodeContents(node);
     return Array.from(range.getClientRects()).some((line) => {
-      const visible = clipped(line, cuts);
+      const visible = project(line);
       return !!visible && overlaps(visible, area);
     });
   });
@@ -313,8 +324,9 @@ export function createFlatBoxes(
   function scale(element: Element): Scale | null {
     if (!scales.has(element)) {
       const own = scaleOf(style(element));
-      const outer: Scale | null =
-        element === root || !element.parentElement ? [1, 1] : scale(element.parentElement);
+      // 几何与投影都使用视口坐标，场景之上的祖先缩放也参与换算。
+      const parent = composedParent(element);
+      const outer: Scale | null = parent ? scale(parent) : [1, 1];
       scales.set(element, own && outer && [own[0] * outer[0], own[1] * outer[1]]);
     }
     return scales.get(element)!;
@@ -393,10 +405,11 @@ export function createFlatBoxes(
   }
 
   /** The insides of the ancestors that hide what sticks out of them. */
-  function clips(element: Element): Shape[] {
+  function clips(element: Element, within?: Element): Shape[] {
     const found: Shape[] = [];
     let { position } = style(element);
     for (const node of chain(element).slice(1)) {
+      if (within && !within.contains(node)) break;
       const css = style(node);
       const holds = set(css.transform) || (position !== 'fixed' && set(css.position, 'static'));
       // Only from its containing block on is an absolute or fixed box cut.
@@ -408,36 +421,85 @@ export function createFlatBoxes(
     return found;
   }
 
-  // 同层玻璃被手指拉伸时，边缘可以暂时相交。两者仍各自采样原来的背景，
-  // 不把相邻控件画进另一块玻璃。以布局盒判定静置时是否分离，保留真实遮挡检查。
-  function pulledBeside(peer: Element): boolean {
-    if (
-      overGlass === true ||
-      peer.parentElement !== host.parentElement ||
-      !(peer instanceof win.HTMLElement) ||
-      (!RootMotion.isPulled(host) && !RootMotion.isPulled(peer)) ||
-      !readPaintedGlass(host) ||
-      !readPaintedGlass(peer) ||
-      !host.offsetParent ||
-      host.offsetParent !== peer.offsetParent ||
-      style(host).zIndex !== style(peer).zIndex ||
-      unclear([host, peer])
-    )
-      return false;
-    for (const part of [host, peer]) {
-      const css = style(part);
-      if (
-        set(css.transform) ||
-        (!RootMotion.isPulled(part) && (set(css.scale) || set(css.translate)))
-      )
-        return false;
-    }
-    return (
-      host.offsetLeft + host.offsetWidth <= peer.offsetLeft ||
-      peer.offsetLeft + peer.offsetWidth <= host.offsetLeft ||
-      host.offsetTop + host.offsetHeight <= peer.offsetTop ||
-      peer.offsetTop + peer.offsetHeight <= host.offsetTop
-    );
+  // 只撤销触点造成的位移和拉伸，保留布局变化。图标等子元素也按所属控件的原点还原，
+  // 逐个判断，避免跳过本来就溢出控件、遮住另一块玻璃的内容。
+  function restorePull(owner: Element, box: Area) {
+    const css = style(owner);
+    if (set(css.transform)) return null;
+    const own = scaleOf(css);
+    const parent = composedParent(owner);
+    const outer: Scale | null = parent ? scale(parent) : [1, 1];
+    if (!own || !outer) return null;
+    const shifts = set(css.translate) ? css.translate.split(/\s+/) : [];
+    if (shifts.length > 2 || shifts.some((value) => !value.endsWith('px'))) return null;
+    const [dx = 0, dy = 0] = shifts.map(parseFloat);
+    const [ox, oy] = css.transformOrigin.split(/\s+/).map(parseFloat);
+    if (ox === undefined || oy === undefined || ![dx, dy, ox, oy].every(Number.isFinite))
+      return null;
+    const x = (value: number) =>
+      box.left + (value - box.left) / own[0] - (dx + ox * (1 - own[0])) * outer[0];
+    const y = (value: number) =>
+      box.top + (value - box.top) / own[1] - (dy + oy * (1 - own[1])) * outer[1];
+    return (raw: Area) => ({
+      left: x(raw.left),
+      top: y(raw.top),
+      right: x(raw.right),
+      bottom: y(raw.bottom),
+    });
+  }
+  let hostRest: Area | null | undefined;
+  // 只有形变才使两个盒相交时，仍须单独判断可能溢出盒子的直接文本。
+  // 返回 undefined 表示继续常规绘制检查，false 表示静置时已有文字遮挡。
+  function pulledBeside(
+    peer: Element,
+    raw: DOMRect,
+    cuts: readonly Shape[],
+    target: Area
+  ): boolean | undefined {
+    if (overGlass === true) return;
+    let owner: Element | null = peer;
+    while (owner && owner !== root && !RootMotion.isPulled(owner)) owner = owner.parentElement;
+    if (owner === root || owner?.contains(host)) owner = null;
+    if (!owner && !RootMotion.isPulled(host)) return;
+    if (hostRest === undefined)
+      hostRest = RootMotion.isPulled(host) ? (restorePull(host, target)?.(target) ?? null) : target;
+    if (!hostRest) return;
+    const restore = owner
+      ? restorePull(owner, owner === peer ? raw : owner.getBoundingClientRect())
+      : (box: Area) => box;
+    if (!restore) return;
+    // 控件内部的裁剪随控件一起移动，先裁剪再逆变换。外部裁剪留在视口坐标中。
+    const moving = owner && cuts.length ? clips(peer, owner) : [];
+    const fixed = moving.length ? cuts.slice(moving.length) : cuts;
+    const atRest = (box: Area) => {
+      const local = clipped(box, moving);
+      return local && clipped(restore(local), fixed);
+    };
+    const visible = atRest(raw);
+    if (visible && overlaps(hostRest, grown(visible, -1 / 64))) return;
+    return !textOverlaps(peer, raw, hostRest, atRest);
+  }
+
+  // Range 包含被自身 overflow 隐藏的行框，先按各轴裁到内容可见区。
+  function textOverlaps(
+    peer: Element,
+    raw: DOMRect,
+    target: Area,
+    project: (line: Area) => Area | null
+  ) {
+    const css = style(peer);
+    const clipX = set(css.overflowX, 'visible');
+    const clipY = set(css.overflowY, 'visible');
+    if (!clipX && !clipY) return hasTextIn(peer, target, project);
+    let box: Shape | undefined;
+    return hasTextIn(peer, target, (line) => {
+      box ??= shapes(css, raw, scale(peer) ?? [1, 1]).inner;
+      const left = clipX ? Math.max(line.left, box.x) : line.left;
+      const right = clipX ? Math.min(line.right, box.x + box.width) : line.right;
+      const top = clipY ? Math.max(line.top, box.y) : line.top;
+      const bottom = clipY ? Math.min(line.bottom, box.y + box.height) : line.bottom;
+      return left < right && top < bottom ? project({ left, right, top, bottom }) : null;
+    });
   }
 
   const allowAncestorGlass =
@@ -513,17 +575,24 @@ export function createFlatBoxes(
       const cuts = clips(element);
       // A box cut away by an ancestor paints nothing where it is laid out.
       const box = clipped(raw, cuts);
-      if (!box) return true;
-      const under = overlaps(target, box);
+      const under = !!box && overlaps(target, box);
+      // 边框和阴影都没碰到玻璃时，越界文字仍可能落在玻璃下面。
+      const textOnly = !under && textOverlaps(element, raw, target, (line) => clipped(line, cuts));
       const css = style(element);
-      const by = shadowReach(css);
-      if (!under) {
-        const shadow = clipped(grown(box, by), cuts);
+      if (!under && !textOnly) {
+        if (!box) return true;
+        const by = shadowReach(css);
+        const reach = by ? by * Math.max(...(scale(element) ?? [1, 1])) : 0;
+        const shadow = clipped(grown(box, reach), cuts);
         if (!shadow || !overlaps(area, shadow)) return true;
       }
       // What is painted over the glass, such as a label on it, is not behind it.
       if (isOver(element)) return true;
-      if (under && pulledBeside(element)) return !hasTextIn(element, target, cuts);
+      const beside = under || textOnly ? pulledBeside(element, raw, cuts, target) : undefined;
+      if (beside === false || (textOnly && !beside)) return false;
+      if (!box) return true;
+      // 形变造成的临时相交仍按相邻盒采样，保留静置时就延伸到玻璃下方的外阴影。
+      const behind = under && !beside;
       const paint = paintOf(element, raw, false);
       if (
         !paint ||
@@ -531,11 +600,11 @@ export function createFlatBoxes(
         element.shadowRoot ||
         (css.display === 'list-item' && set(css.listStyleType)) ||
         (paint.length > 0 && element.getClientRects().length > 1) ||
-        hasTextIn(element, target, cuts)
+        (behind && textOverlaps(element, raw, target, (line) => clipped(line, cuts)))
       )
-        return !under;
+        return !behind;
       if (!paint.length) return true;
-      if (compare(element, host) > 0) return !under;
+      if (compare(element, host) > 0) return !behind;
       let opacity = 1;
       for (const node of chain(element)) {
         if (node.contains(host)) break;

@@ -1,6 +1,7 @@
 import { runAllSteps } from '../host/synchronous-steps';
 import {
   alphaOf,
+  composedParent,
   createFlatBoxes,
   overlaps,
   signFlatBoxes,
@@ -127,12 +128,6 @@ export function createCanvasBackdropLease(
     },
   };
 }
-const composedParent = (element: Element): Element | null => {
-  if (element.assignedSlot) return element.assignedSlot;
-  if (element.parentElement) return element.parentElement;
-  const root = element.getRootNode();
-  return root instanceof element.ownerDocument.defaultView!.ShadowRoot ? root.host : null;
-};
 const holds = (outer: DOMRect, inner: DOMRect) =>
   inner.left >= outer.left &&
   inner.top >= outer.top &&
@@ -184,7 +179,13 @@ function hasPseudoPaint(element: Element): boolean {
   });
 }
 /** Why the visible canvas is no picture of what lies behind the target, or nothing if it is. */
-function sceneReason(frame: CanvasBackdropFrame, source: DOMRect, target: DOMRect, win: Window) {
+function sceneReason(
+  frame: CanvasBackdropFrame,
+  source: DOMRect,
+  target: DOMRect,
+  win: Window,
+  host: HTMLElement
+) {
   if (source.width <= 0 || source.height <= 0) return 'source-bounds-unavailable';
   const canvasCss = win.getComputedStyle(frame.canvas);
   if (!holds(source, target)) {
@@ -195,7 +196,19 @@ function sceneReason(frame: CanvasBackdropFrame, source: DOMRect, target: DOMRec
       source.top === 0 &&
       source.right === win.innerWidth &&
       source.bottom === win.innerHeight;
-    if (!overlaps(target, source) || (!coversViewport && !clips(win.getComputedStyle(frame.scope))))
+    // 锚定面板翻转或贴边后仍与完整场景相交时，由纹理边界承接外沿。
+    const scopeRect = frame.scope.getBoundingClientRect();
+    const fixedOverlayOverScene =
+      win.getComputedStyle(host).position === 'fixed' &&
+      host.style.getPropertyValue('--proto-ui-transform-origin') &&
+      scopeRect.width > 0 &&
+      scopeRect.height > 0 &&
+      holds(source, scopeRect) &&
+      !holds(scopeRect, target);
+    if (
+      !overlaps(target, source) ||
+      (!coversViewport && !clips(win.getComputedStyle(frame.scope)) && !fixedOverlayOverScene)
+    )
       return 'source-bounds-unavailable';
   }
   const dpr = win.devicePixelRatio;
@@ -264,13 +277,35 @@ export function materialLayoutRect(host: HTMLElement, css: CSSStyleDeclaration, 
     height = parseFloat(css.height);
   if (!(width > 0 && height > 0 && Number.isFinite(x) && Number.isFinite(y))) return rect;
   const snap = (px: number) => Math.round(px * 64) / 64;
-  const w = snap(rect.width / scale),
-    h = snap(rect.height / scale);
+  // 极小的入场缩放会放大边界框舍入误差。由布局尺寸和祖先缩放还原，
+  // 实测尺寸不符时保留原有的几何反推路径。
+  let ox = 1,
+    oy = 1;
+  const win = host.ownerDocument.defaultView;
+  for (let node = composedParent(host); win && node; node = composedParent(node)) {
+    const outer = win.getComputedStyle(node);
+    const factor = plain(outer) && enlargement(outer);
+    if (!factor) {
+      ox = NaN;
+      break;
+    }
+    ox *= factor[0];
+    oy *= factor[1];
+  }
+  if (
+    !(
+      Math.abs(rect.width - width * ox * scale) <= 1 / 64 &&
+      Math.abs(rect.height - height * oy * scale) <= 1 / 64
+    )
+  ) {
+    ox = rect.width / (width * scale);
+    oy = rect.height / (height * scale);
+  }
   return new DOMRect(
-    snap(rect.left + ((rect.width - w) * x!) / width),
-    snap(rect.top + ((rect.height - h) * y!) / height),
-    w,
-    h
+    snap(rect.left + x! * ox * (scale - 1)),
+    snap(rect.top + y! * oy * (scale - 1)),
+    snap(width * ox),
+    snap(height * oy)
   );
 }
 
@@ -293,7 +328,8 @@ export function inspectCanvasBackdrop(
   if (!host.isConnected) return fail('source-scope-unavailable');
   if (frame && host.contains(frame.canvas)) return fail('source-includes-own-output');
   const shown = host.getBoundingClientRect();
-  const target = overGlass ? shown : materialLayoutRect(host, win.getComputedStyle(host), shown);
+  const target =
+    overGlass === true ? shown : materialLayoutRect(host, win.getComputedStyle(host), shown);
   if (typeof reach === 'function') reach = reach(target);
   const scene =
     frame &&
@@ -310,7 +346,7 @@ export function inspectCanvasBackdrop(
     ? 'source-scope-unavailable'
     : target.width <= 0 || target.height <= 0
       ? 'source-bounds-unavailable'
-      : sceneReason(scene!, picture, target, win);
+      : sceneReason(scene!, picture, target, win, host);
   const base =
     missing && target.width > 0 && target.height > 0 ? coveringBox(host, target, win, scope) : null;
   if (missing && !base) return fail(missing);
