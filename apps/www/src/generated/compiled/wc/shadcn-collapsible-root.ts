@@ -422,11 +422,11 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             });
         }
         this.#provide1 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $readInputs();
             return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx());
         };
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $readInputs();
             return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {

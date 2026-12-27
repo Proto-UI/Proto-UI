@@ -147,7 +147,7 @@ export interface WcHostState {
   syncOnRender: boolean;
   /** Native controls sync inside a render, after it has read the inputs. */
   syncAfterInputs: boolean;
-  ownerReader?: ts.Identifier;
+  ownerReader?: ts.Expression;
   ownerStatement: ts.VariableStatement | undefined;
   /** The render's input record, bound in the open scope when the sync reads it too. */
   syncedInputs:

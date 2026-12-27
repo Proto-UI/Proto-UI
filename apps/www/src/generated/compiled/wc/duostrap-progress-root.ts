@@ -392,11 +392,11 @@ class DuostrapProgressRoot extends HTMLElement {
             $syncEffect();
         };
         this.#provide1 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $readInputs();
             return Object.freeze({ variant: $inputs.variant });
         };
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $readInputs();
             return Object.freeze({ value: value, percentage: percentage, indeterminate: indeterminate, status: status, valueText: valueText($inputs.valueText, value, indeterminate) });
         };
         this.#anatomyProvide0 = () => {

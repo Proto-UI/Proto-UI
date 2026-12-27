@@ -226,7 +226,10 @@ export function bindSync(
   ];
 }
 
-export function createPublicOwner(state: WcHostState): LocalHost['publicOwner'] {
+export function createPublicOwner(
+  state: WcHostState,
+  providesInputs = false
+): LocalHost['publicOwner'] {
   return {
     expression: id(state.owner),
     admit: (read, check, fallback) =>
@@ -301,19 +304,24 @@ export function createPublicOwner(state: WcHostState): LocalHost['publicOwner'] 
       ];
     },
     initialize(_inputs, reader) {
-      const published = ts.isIdentifier(reader) ? reader : id(state.names.take('$publishedInputs'));
-      state.ownerReader = published;
+      const preamble: ts.Statement[] = [];
+      if (providesInputs) {
+        if (!ts.isIdentifier(reader)) {
+          const published = id(state.names.take('$publishedInputs'));
+          preamble.push(variable(published.text, reader));
+          reader = published;
+        }
+        state.ownerReader = reader;
+      }
       state.ownerStatement = variable(
         state.owner,
         f.createNewExpression(
           id(state.imports.add('@proto.ui/compiler/support/actions', 'LiveInputs')),
           undefined,
-          [published]
+          [reader]
         )
       );
-      return published === reader
-        ? [state.ownerStatement]
-        : [variable(published.text, reader), state.ownerStatement];
+      return [...preamble, state.ownerStatement];
     },
   };
 }

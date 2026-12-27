@@ -202,7 +202,7 @@ class ShadcnInputShellRoot extends HTMLElement {
         const $ctx_2 = () => {
             return this.#ctx1.read();
         };
-        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
+        const $publishedInputs = retainInputs(($prev?: unknown) => ({
             styleProfile: readFallbackEnum(this.#has_styleProfile, this.#in_styleProfile, prevProp($prev, "styleProfile"), "inherit", ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"]),
             focusVisible: this.#in_focusVisible as unknown === undefined ? false : readBool(this.#in_focusVisible, "ShadcnInputShellRoot.focusVisible"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "ShadcnInputShellRoot.disabled"),
@@ -211,7 +211,8 @@ class ShadcnInputShellRoot extends HTMLElement {
             preferenceSource: this.#in_preferenceSource,
             $ctx: $ctx,
             $ctx_2: $ctx_2
-        })));
+        }));
+        const $owner = new LiveInputs($publishedInputs);
         let $renderInputs = $owner.read();
         $owner.read();
         let preference_colorScheme: string = "unknown";
@@ -228,7 +229,7 @@ class ShadcnInputShellRoot extends HTMLElement {
             $syncEffect();
         };
         this.#provide1 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $publishedInputs();
             return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx());
         };
         this.#provide0 = () => Object.freeze({ grouped: true });
