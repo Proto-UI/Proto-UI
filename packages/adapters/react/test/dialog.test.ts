@@ -30,6 +30,10 @@ function dialogContext(open: boolean): DialogContextValue {
 describe('adapter-react: dialog integration', () => {
   it('renders dialog content when open and hides it when closed', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-dialog-content-open-close',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));
@@ -57,6 +61,10 @@ describe('adapter-react: dialog integration', () => {
 
   it('shows transition attributes on host element', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-dialog-transition-attrs',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));
@@ -82,6 +90,10 @@ describe('adapter-react: dialog integration', () => {
 
   it('dialog mask follows transition state', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-dialog-mask-transition',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(false));
@@ -112,6 +124,10 @@ describe('adapter-react: dialog integration', () => {
 
   it('supports adapter overlayLayer base z-index configuration', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-dialog-layer-base',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));
@@ -141,6 +157,10 @@ describe('adapter-react: dialog integration', () => {
   it('projects portal overlays through the React renderer', () => {
     const portalContainers: Element[] = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-dialog-renderer-owned-portal',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));
@@ -177,6 +197,10 @@ describe('adapter-react: dialog integration', () => {
 
   it('routes global outside pointerdown through the adapter and closes dialog content', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-dialog-outside-pointerdown',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));
@@ -201,6 +225,10 @@ describe('adapter-react: dialog integration', () => {
 
   it('projects dialog mask passthrough to host pointer-events without affecting transition state', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-dialog-mask-passthrough',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));

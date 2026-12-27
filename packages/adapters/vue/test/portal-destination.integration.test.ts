@@ -18,10 +18,18 @@ it('Vue native Teleport projects into registered scene and preserves direction',
   document.head.append(style);
   const adapt = createVueAdapter(Vue);
   const Owner = adapt(
-    definePrototype({ name: 'vue-destination-owner', setup: () => (r) => r.slot() })
+    definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'vue-destination-owner',
+      setup: () => (r) => r.slot(),
+    })
   );
   const Content = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-destination-content',
       setup() {
         asOverlay().configure({

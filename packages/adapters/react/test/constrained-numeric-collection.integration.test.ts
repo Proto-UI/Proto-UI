@@ -35,6 +35,7 @@ function mountReact(element: React.ReactElement) {
 describe('FR-3: React adapter constrained numeric and collection values', () => {
   it('enforces Meter, Slider, and RangeSlider constraints through React Adapter with atomic rollback', () => {
     const MeterSliderRange = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'fr3-react-meter-slider-range',
       setup(def) {
         const props = def.props.define({

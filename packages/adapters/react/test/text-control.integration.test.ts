@@ -33,6 +33,10 @@ type ControlProps = {
 
 function createTextareaPrototype(name: string, values: string[] = []) {
   return definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'textarea' },
+      layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+    },
     name,
     modules: [declareTextControl({ content: 'plain-text', lineMode: 'multiline', engine: 'host' })],
     setup(def: DefHandle<ControlProps>) {
@@ -67,6 +71,10 @@ type SingleLineProps = { defaultValue?: string; name?: string; placeholder?: str
 
 function createInputPrototype(name: string, values: string[] = []) {
   return definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'input' },
+      layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+    },
     name,
     modules: [declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' })],
     setup(def: DefHandle<SingleLineProps>) {
@@ -95,6 +103,10 @@ function createInputPrototype(name: string, values: string[] = []) {
 }
 
 const setupDefaultInput = definePrototype<InputRootProps>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+  },
   name: 'react-setup-default-input',
   modules: asInputRoot.modules,
   setup(def) {
@@ -105,6 +117,10 @@ const setupDefaultInput = definePrototype<InputRootProps>({
 });
 
 const setupDefaultTextarea = definePrototype<TextareaRootProps>({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+  },
   name: 'react-setup-default-textarea',
   modules: asTextareaRoot.modules,
   setup(def) {

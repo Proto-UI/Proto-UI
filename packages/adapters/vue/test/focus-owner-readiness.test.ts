@@ -15,7 +15,14 @@ import {
 // Controlled readiness sources exercise the private bridge and teardown order.
 // Actual Vue lifecycle regressions live in focus-request-readiness.integration.
 it('uses the actual event owner and keeps native admission root-scoped', () => {
-  const proto = definePrototype({ name: 'vue-owner-readiness-boundary', setup() {} });
+  const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
+    name: 'vue-owner-readiness-boundary',
+    setup() {},
+  });
   const token = createLogicalInstance(proto);
   const root = document.createElement('div');
   const target = document.createElement('button');
@@ -60,7 +67,14 @@ it('uses the actual event owner and keeps native admission root-scoped', () => {
 it.each(['cleanup-first', 'dom-first'] as const)(
   'invalidates a missing ordinary owner after DOM commit, without borrowing its ancestor: %s',
   async (order) => {
-    const proto = definePrototype({ name: `vue-owner-removal-${order}`, setup() {} });
+    const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
+      name: `vue-owner-removal-${order}`,
+      setup() {},
+    });
     const outer = createLogicalInstance(proto);
     const oldOwner = createLogicalInstance(proto);
     const nextOwner = createLogicalInstance(proto);
@@ -133,7 +147,14 @@ it.each(['cleanup-first', 'dom-first'] as const)(
 it.each(['dispose', 'replacement-closed', 'replacement-ready'] as const)(
   'rejects queued source-loss invalidation after %s',
   async (transition) => {
-    const proto = definePrototype({ name: `vue-readiness-queued-${transition}`, setup() {} });
+    const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
+      name: `vue-readiness-queued-${transition}`,
+      setup() {},
+    });
     const token = createLogicalInstance(proto);
     const target = document.createElement('button');
     document.body.append(target);

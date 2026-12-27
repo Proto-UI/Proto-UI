@@ -7,6 +7,7 @@ import { Vue2Any, Vue2RuntimeAny, flushVue2 } from './utils/vue2';
 describe('adapter-vue2: slots', () => {
   it('maps Proto slot() to the Vue 2 default slot', async () => {
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-slot-basic',
       setup() {
         return (r) => [r.el('div', {}, [r.slot()])];

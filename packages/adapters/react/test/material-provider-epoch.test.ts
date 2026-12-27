@@ -23,6 +23,13 @@ describe('independent provider view-epoch review', () => {
       let change!: () => void;
       let present!: (value: boolean) => void;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `material-provider-${runtime}-${++sequence}`,
         setup(def) {
           let ownerRun: any;

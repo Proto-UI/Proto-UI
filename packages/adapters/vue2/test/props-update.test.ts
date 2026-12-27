@@ -8,6 +8,7 @@ import { Vue2Any, Vue2RuntimeAny, flushVue2 } from './utils/vue2';
 describe('adapter-vue2: props update', () => {
   it('re-reads Proto props from Vue 2 attrs after the parent updates', async () => {
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-props-update-basic',
       setup(def) {
         def.props.define({

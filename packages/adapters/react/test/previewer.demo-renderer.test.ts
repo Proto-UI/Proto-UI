@@ -55,6 +55,10 @@ describe('PrototypePreviewer demo-renderer / react', () => {
 
   it('passes surfaceClassName and props into React adapter tree', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'previewer-react-inline',
       setup(def) {
         def.props.define({

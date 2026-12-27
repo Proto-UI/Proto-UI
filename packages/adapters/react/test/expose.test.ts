@@ -6,6 +6,7 @@ import { createMountedReactAdapter } from './utils/fake-react';
 describe('adapter-react: expose', () => {
   it('exposes update and getExposes on forwarded ref handle', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-expose-basic',
       setup(def) {
         def.expose('api', { version: 1 });
@@ -25,6 +26,7 @@ describe('adapter-react: expose', () => {
     let seenLabel: string | null = null;
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-attrs-props-basic',
       setup(def) {
         def.props.define({
@@ -49,6 +51,7 @@ describe('adapter-react: expose', () => {
 
   it('automatically invokes exposed control methods within callback scope', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-expose-controls',
       setup(def) {
         const phase = def.state.enum('phase', 'idle', { options: ['idle', 'running'] });
@@ -87,6 +90,7 @@ describe('adapter-react: expose', () => {
   it('invalidates an App Maker-held expose method after terminal unmount', async () => {
     let calls = 0;
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-expose-terminal-invalidation',
       setup(def) {
         def.expose.method('ping', () => ++calls);

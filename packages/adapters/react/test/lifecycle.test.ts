@@ -8,6 +8,7 @@ describe('adapter-react: lifecycle', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-life-basic',
       setup(def) {
         def.lifecycle.onCreated(() => calls.push('created'));

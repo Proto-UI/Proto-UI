@@ -38,6 +38,10 @@ it.each([
     let entry!: ReturnType<typeof asFocusEntry>;
     let focusable!: ReturnType<typeof asFocusable>;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: `ordinary-disappear-${order}`,
       setup() {
         focusable = asFocusable();
@@ -168,6 +172,10 @@ it.each([false, true])(
   'lets a replacement source own queued disappearance with ready=%s',
   async (initiallyReady) => {
     const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { react: 'block' } },
+        },
         name: `ordinary-source-replacement-${initiallyReady}`,
         setup() {},
       }),

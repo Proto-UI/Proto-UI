@@ -23,10 +23,18 @@ it('real React portal preserves the intervening author wrapper, explicit dir and
   document.head.append(style);
   const adapt = createReactAdapter({ ...React, createPortal });
   const Owner = adapt(
-    definePrototype({ name: 'react-direction-owner', setup: () => (r) => r.slot() })
+    definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'react-direction-owner',
+      setup: () => (r) => r.slot(),
+    })
   );
   const Content = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-direction-content',
       setup() {
         asOverlay().configure({

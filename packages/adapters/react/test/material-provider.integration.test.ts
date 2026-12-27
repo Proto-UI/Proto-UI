@@ -22,6 +22,13 @@ describe('real Web Adapter V2 material provider integration', () => {
     async (runtime) => {
       let change!: () => void;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `material-provider-${runtime}-${++sequence}`,
         setup(def) {
           def.feedback.style.use(tw('bg-background text-foreground rounded-lg'));

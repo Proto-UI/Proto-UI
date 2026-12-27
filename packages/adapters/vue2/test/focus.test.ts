@@ -8,6 +8,10 @@ import { createMountedVue2Adapter, flushVue2 } from './utils/vue2';
 describe('adapter-vue2: focus wiring', () => {
   it('makes asButton host focusable and syncs focus/blur to exposes', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-focusable-button',
       setup() {
         asButton();
@@ -34,6 +38,10 @@ describe('adapter-vue2: focus wiring', () => {
   it('writes tabindex only when the host value needs correction', async () => {
     let focusable!: FocusableHandle;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-focus-projection',
       setup() {
         focusable = asFocusable();
@@ -73,6 +81,10 @@ describe('adapter-vue2: focus wiring', () => {
     let focusable!: FocusableHandle;
     const frames: Array<FrameRequestCallback> = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-focus-retry-bound',
       setup() {
         focusable = asFocusable();
@@ -107,6 +119,10 @@ describe('adapter-vue2: focus wiring', () => {
 
   it('removes tabIndex from a non-native focus-scope-only host', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-focus-scope-only',
       setup() {
         const scope = asFocusScope();

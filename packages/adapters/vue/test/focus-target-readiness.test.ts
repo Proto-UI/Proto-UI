@@ -19,7 +19,14 @@ afterEach(() => document.body.replaceChildren());
 
 describe('Vue Focus target readiness', () => {
   it('withholds focus acquisition without hiding the connected target from blur and projection', () => {
-    const prototype = definePrototype({ name: 'vue-focus-readiness-control', setup() {} });
+    const prototype = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
+      name: 'vue-focus-readiness-control',
+      setup() {},
+    });
     const instanceToken = createLogicalInstance(prototype);
     const target = document.createElement('div');
     target.tabIndex = 0;

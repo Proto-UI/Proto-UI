@@ -18,6 +18,7 @@ describe('adapter-react: context and anatomy', () => {
     let mounted = false;
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-context-basic',
       setup(def) {
         def.context.provide(KEY, { value: 0 });
@@ -48,6 +49,7 @@ describe('adapter-react: context and anatomy', () => {
     const anatomyCalls: string[] = [];
 
     const Root: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-root-basic',
       setup(def) {
         def.anatomy.claim(FAMILY, { role: 'root' });
@@ -56,6 +58,7 @@ describe('adapter-react: context and anatomy', () => {
     };
 
     const Item: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-item-basic',
       setup(def) {
         def.anatomy.claim(FAMILY, { role: 'item' });

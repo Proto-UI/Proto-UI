@@ -20,6 +20,10 @@ describe('adapter-vue: L1 view intent', () => {
     const calls = { setup: 0, created: 0, render: 0, mounted: 0, unmounted: 0, disposed: 0 };
     let run!: RunHandle<any>;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-view-intent',
       setup(def) {
         calls.setup += 1;

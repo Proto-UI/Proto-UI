@@ -33,6 +33,10 @@ describe('framework visual-provider style commit (DOM evidence, not optical rend
     '%s realizes current tokens before the visual consumer samples and rejects a retired writer',
     async (runtime) => {
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+        },
         name: `material-style-commit-${runtime}`,
         setup(def) {
           def.feedback.style.use(tw('bg-background text-foreground rounded-lg shadow-sm'));

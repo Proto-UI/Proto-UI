@@ -6,6 +6,10 @@ import { createMountedVueAdapter, flushVue } from './utils/vue';
 describe('adapter-vue: rule state -> style', () => {
   it('applies rule style on state change and removes it on deactivate', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-rule-state-style',
       setup(def: DefHandle<any>) {
         const pressed = def.state.bool('pressed', false);

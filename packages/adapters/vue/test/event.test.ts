@@ -8,6 +8,10 @@ describe('adapter-vue: events', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-event-gate-basic',
       setup(def: any) {
         def.event.on('press.commit', () => calls.push('press.commit'));
@@ -32,6 +36,10 @@ describe('adapter-vue: events', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-event-after-unmount',
       setup(def: any) {
         def.event.on('press.commit', () => calls.push('press.commit'));

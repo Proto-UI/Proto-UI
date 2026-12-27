@@ -32,6 +32,10 @@ async function mountRealReact(proto: Prototype) {
 describe('adapter-react: focus wiring', () => {
   it('makes asButton host focusable and syncs focus/blur to exposes', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-focusable-button',
       setup() {
         asButton();
@@ -57,6 +61,10 @@ describe('adapter-react: focus wiring', () => {
 
   it('does not make focus-scope-only host focusable', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-focus-scope-only',
       setup() {
         const scope = asFocusScope();
@@ -76,6 +84,10 @@ describe('adapter-react: focus wiring', () => {
   it('clears previous focus facts when another focusable receives host focus', () => {
     const createProto = (name: string) =>
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { react: 'block' } },
+        },
         name,
         setup() {
           asButton();
@@ -107,16 +119,21 @@ describe('adapter-react: focus wiring', () => {
 
   it('projects pointer focus as visible when the UA reports :focus-visible on text controls', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+      },
       name: 'react-pointer-focus-visible-text',
       setup(def) {
         const focusable = asFocusable();
         def.expose.state('focused', focusable.focused);
         def.expose.state('focusVisible', focusable.focusVisible);
-        return (r) => [r.el('input')];
+        return () => null;
       },
     });
     const mounted = createMountedReactAdapter(proto);
     const input = mounted.root!;
+    expect(input.tagName).toBe('INPUT');
     const exposes = mounted.ref.current.getExposes();
 
     try {
@@ -153,6 +170,10 @@ describe('adapter-react: focus wiring', () => {
 describe('adapter-react: one-shot Focus effects during update commits', () => {
   it('applies onUpdated blur to the previously focused physical target', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-updated-blur',
       setup(def) {
         const focusable = asFocusable();
@@ -187,6 +208,10 @@ describe('adapter-react: one-shot Focus effects during update commits', () => {
 
   it('applies descendant entry focus requested from onUpdated', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-updated-entry',
       setup(def) {
         const entry = asFocusEntry();

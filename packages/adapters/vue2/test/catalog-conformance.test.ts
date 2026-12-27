@@ -7,6 +7,10 @@ describe('Vue 2 catalog follow-through', () => {
   it('projects default-action requests and stops global delivery at destroy', async () => {
     const global = vi.fn();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-catalog-events',
       setup(def) {
         def.event.on('press.commit', (_run, event) =>
@@ -35,6 +39,7 @@ describe('Vue 2 catalog follow-through', () => {
     const key = createContextKey<{ value: number }>('vue2-retained-context');
     let setups = 0;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-catalog-retained',
       setup(def) {
         setups++;
@@ -114,6 +119,10 @@ describe('Vue 2 catalog follow-through', () => {
       vueListener = vi.fn();
     let raw: unknown;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-catalog-signal',
       setup(def) {
         def.expose.event('save', { payload: 'json' });

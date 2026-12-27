@@ -16,6 +16,10 @@ it.each(['programmatic', 'native', 'entry'] as const)(
     const during: Array<{ active: boolean; focused: boolean }> = [];
     let root: HTMLElement;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+      },
       name: `vue-focus-kind-${kind}`,
       setup(def) {
         const target = asFocusable();
@@ -63,6 +67,10 @@ it('keeps committed physical blur independent of the Vue acquisition gate', asyn
   let blur = false;
   let calls = 0;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+    },
     name: 'vue-focus-updated-blur-control',
     setup(def) {
       const target = asFocusable();
@@ -103,6 +111,10 @@ it.each(['entry', 'entry-disable', 'entry-blur', 'native'] as const)(
     let request = false;
     const during: Array<{ active: boolean; focused: boolean }> = [];
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: `vue-owner-outer-${mode}`,
       setup(def) {
         if (mode === 'native') asButton();
@@ -118,6 +130,10 @@ it.each(['entry', 'entry-disable', 'entry-blur', 'native'] as const)(
       },
     });
     const innerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+      },
       name: `vue-owner-inner-${mode}`,
       setup(def) {
         if (mode === 'native') asButton();
@@ -178,6 +194,10 @@ it('delegates plain descendant entry after readiness without inventing region fa
   let request = false;
   let during = true;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
     name: 'vue-entry-only-descendant',
     setup(def) {
       const entry = asFocusEntry();
@@ -220,6 +240,10 @@ it.each(['retained', 'terminal'] as const)(
     let request = false;
     const during: boolean[] = [];
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: `vue-disappearing-entry-${removal}`,
       setup(def) {
         const entry = asFocusEntry();
@@ -229,6 +253,10 @@ it.each(['retained', 'terminal'] as const)(
       },
     });
     const firstProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+      },
       name: `vue-disappearing-owner-${removal}`,
       setup(def) {
         const target = asFocusable();
@@ -245,6 +273,10 @@ it.each(['retained', 'terminal'] as const)(
       },
     });
     const fallbackProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+      },
       name: `vue-fallback-owner-${removal}`,
       setup(def) {
         const target = asFocusable();
@@ -289,6 +321,10 @@ it('does not announce an older Vue commit as ready while onUpdated schedules a n
   let requested = false;
   const observations: Array<{ update: number; active: boolean; focused: boolean }> = [];
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+    },
     name: 'vue-focus-reentrant-commit',
     setup(def) {
       const target = asFocusable();

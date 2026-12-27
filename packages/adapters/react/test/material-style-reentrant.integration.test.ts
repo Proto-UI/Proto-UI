@@ -34,6 +34,10 @@ describe('synchronous visual style projection with actual custom-element callbac
       let host!: HTMLElement;
       let effects!: EffectsPort;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'declared', tag },
+          layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+        },
         name: tag,
         setup(def) {
           def.feedback.style.use(tw('shadow-sm'));

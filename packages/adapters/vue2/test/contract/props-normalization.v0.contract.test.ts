@@ -18,6 +18,10 @@ describe('adapter-vue2: Props normalization contract', () => {
     let raw: Readonly<Record<string, unknown>> = {};
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-props-normalization-default',
       setup(def) {
         def.props.define({ label: { type: 'string', default: 'fallback' } });
@@ -52,6 +56,7 @@ describe('adapter-vue2: Props normalization contract', () => {
     let raw: Readonly<Record<string, unknown>> = {};
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-props-normalization-custom',
       setup(def) {
         def.props.define({
@@ -106,6 +111,7 @@ describe('adapter-vue2: Props normalization contract', () => {
 it('preserves a declared dir with the default classifier', async () => {
   let resolved: unknown;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'vue2-declared-dir-compatibility',
     setup(def) {
       def.props.define({ dir: { type: 'string', default: 'ltr' } });

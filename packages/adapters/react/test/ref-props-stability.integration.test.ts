@@ -20,6 +20,10 @@ afterEach(async () => {
 describe('adapter-react: ref props stability', () => {
   it('does not treat React 19 forwardRef props cloning as a raw-props update loop', async () => {
     const proto = definePrototype<{ tone?: 'base' | 'accent' }>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-ref-props-stability',
       setup(def) {
         def.props.define({
@@ -61,6 +65,10 @@ describe('adapter-react: ref props stability', () => {
 
   it('keeps one imperative handle identity for a fresh consumer callback ref', async () => {
     const proto = definePrototype<{ tone?: 'base' | 'accent' }>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-ref-handle-identity',
       setup(def) {
         def.props.define({
@@ -126,6 +134,10 @@ describe('adapter-react: ref props stability', () => {
 
   it('keeps one imperative handle identity across the StrictMode effect replay', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-strict-handle-identity',
       setup(def) {
         def.feedback.style.use(tw('base-token'));

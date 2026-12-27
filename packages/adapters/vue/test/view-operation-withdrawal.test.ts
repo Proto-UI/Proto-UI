@@ -7,6 +7,10 @@ it('uses actual Vue view replacement and teardown rather than a synthetic readin
   let setups = 0;
   let captured: ViewOperation | null = null;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
     name: 'vue-view-operation-source',
     setup(def) {
       setups += 1;

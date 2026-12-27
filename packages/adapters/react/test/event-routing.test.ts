@@ -8,6 +8,10 @@ describe('adapter-react: event routing', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-event-key-routing',
       setup(def: any) {
         def.event.onGlobal('key.down', () => calls.push('key.down'));

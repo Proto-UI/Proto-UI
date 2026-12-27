@@ -87,6 +87,10 @@ describe('adapter-react: nested trigger routing', () => {
     const outerRef = React.createRef<ReactAdapterHandle>();
     const innerRef = React.createRef<ReactAdapterHandle>();
     const innerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-inner-trigger-native-readiness',
       setup(def) {
         asButton();

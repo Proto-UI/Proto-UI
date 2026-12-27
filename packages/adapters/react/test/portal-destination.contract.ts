@@ -42,6 +42,10 @@ export function portalDestinationContract(name: string, mount: Mount) {
     let registerTrigger: ((target: HTMLElement) => void) | undefined;
     if (register) releases.push(registerWebPortalDestination(scene, destination));
     const owner = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+      },
       name: `portal-destination-owner-${id}-${++serial}`,
       setup() {
         asFocusable();
@@ -49,6 +53,10 @@ export function portalDestinationContract(name: string, mount: Mount) {
       },
     });
     const content = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+      },
       name: `portal-destination-content-${id}-${serial}`,
       setup(def) {
         counts.setup++;

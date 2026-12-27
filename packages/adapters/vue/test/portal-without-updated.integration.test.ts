@@ -75,10 +75,18 @@ it('retains author origin, direction ownership and cleanup when onUpdated is omi
   const unregister = registerWebPortalDestination(scene, destination);
   const adapt = createVueAdapter(runtimeWithoutUpdated);
   const Owner = adapt(
-    definePrototype({ name: 'vue-no-updated-owner', setup: () => (r) => r.slot() })
+    definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'vue-no-updated-owner',
+      setup: () => (r) => r.slot(),
+    })
   );
   const Content = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-no-updated-content',
       setup() {
         asOverlay().configure({
@@ -163,10 +171,18 @@ it.each([
     const releases = [registerWebPortalDestination(scene, destination)];
     const adapt = createVueAdapter(runtime);
     const Owner = adapt(
-      definePrototype({ name: 'vue-no-updated-material-owner', setup: () => (r) => r.slot() })
+      definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+        name: 'vue-no-updated-material-owner',
+        setup: () => (r) => r.slot(),
+      })
     );
     const Content = adapt(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue3: 'block' } },
+        },
         name: 'vue-no-updated-material-content',
         setup(def) {
           const overlay = asOverlay();

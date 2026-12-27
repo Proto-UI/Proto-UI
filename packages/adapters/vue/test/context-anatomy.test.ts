@@ -19,6 +19,7 @@ describe('adapter-vue: context and anatomy', () => {
     let mounted = false;
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-context-basic',
       setup(def) {
         def.context.provide(KEY, { value: 0 });
@@ -51,6 +52,7 @@ describe('adapter-vue: context and anatomy', () => {
     const anatomyCalls: string[] = [];
 
     const Root: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-root-basic',
       setup(def) {
         def.anatomy.claim(FAMILY, { role: 'root' });
@@ -59,6 +61,7 @@ describe('adapter-vue: context and anatomy', () => {
     };
 
     const Item: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-item-basic',
       setup(def) {
         def.anatomy.claim(FAMILY, { role: 'item' });

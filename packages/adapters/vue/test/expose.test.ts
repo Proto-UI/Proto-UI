@@ -6,6 +6,7 @@ import { createMountedVueAdapter, flushVue } from './utils/vue';
 describe('adapter-vue: expose', () => {
   it('exposes update and getExposes on component public instance', async () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-expose-basic',
       setup(def) {
         def.expose('api', { version: 1 });
@@ -26,6 +27,7 @@ describe('adapter-vue: expose', () => {
     let seenLabel: string | null = null;
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-attrs-props-basic',
       setup(def) {
         def.props.define({
@@ -52,6 +54,7 @@ describe('adapter-vue: expose', () => {
 
   it('automatically invokes exposed control methods within callback scope', async () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-expose-controls',
       setup(def) {
         const phase = def.state.enum('phase', 'idle', { options: ['idle', 'running'] });
@@ -92,6 +95,7 @@ describe('adapter-vue: expose', () => {
   it('invalidates an App Maker-held expose method after terminal unmount', async () => {
     let calls = 0;
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-expose-terminal-invalidation',
       setup(def) {
         def.expose.method('ping', () => ++calls);

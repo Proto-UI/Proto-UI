@@ -113,6 +113,7 @@ function heldCommitFixture() {
   const callbacks: Array<() => void> = [];
   const Component: any = createVue2Adapter(Vue2RuntimeAny)(
     definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-held-ready-commit',
       setup(def) {
         def.lifecycle.onCreated((r) => {

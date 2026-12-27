@@ -41,6 +41,10 @@ describe('adapter-vue: dialog integration', () => {
   it('renders dialog content when open and hides it when closed', async () => {
     const firstView = observeFirstViewMount();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-dialog-content-open-close',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));
@@ -73,6 +77,10 @@ describe('adapter-vue: dialog integration', () => {
   it('shows transition attributes on host element', async () => {
     const firstView = observeFirstViewMount();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-dialog-transition-attrs',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));
@@ -101,6 +109,10 @@ describe('adapter-vue: dialog integration', () => {
 
   it('keeps a closed dialog mask detached', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-dialog-mask-transition',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(false));
@@ -128,6 +140,10 @@ describe('adapter-vue: dialog integration', () => {
   it('reattaches a portaled dialog view after transition-driven detach', async () => {
     const firstView = observeFirstViewMount();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-dialog-portaled-rematerialization',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));
@@ -175,6 +191,10 @@ describe('adapter-vue: dialog integration', () => {
   it('supports adapter overlayLayer base z-index configuration', async () => {
     const firstView = observeFirstViewMount();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-dialog-layer-base',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));
@@ -209,6 +229,10 @@ describe('adapter-vue: dialog integration', () => {
   it('routes global outside pointerdown through the adapter and closes dialog content', async () => {
     const firstView = observeFirstViewMount();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-dialog-outside-pointerdown',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));
@@ -238,6 +262,10 @@ describe('adapter-vue: dialog integration', () => {
   it('projects dialog mask passthrough to host pointer-events without affecting transition state', async () => {
     const firstView = observeFirstViewMount();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-dialog-mask-passthrough',
       setup(def) {
         def.context.provide(DIALOG_CONTEXT, dialogContext(true));

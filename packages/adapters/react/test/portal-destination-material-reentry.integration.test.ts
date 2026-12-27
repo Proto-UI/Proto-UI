@@ -90,6 +90,10 @@ for (const framework of ['react', 'vue'] as const) {
       return computed(element, pseudoElt);
     });
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+      },
       name: `portal-material-reentry-${framework}`,
       setup() {
         asOverlay().configure({

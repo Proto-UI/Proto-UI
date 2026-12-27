@@ -21,6 +21,10 @@ vi.mock(
 describe('PrototypePreviewer demo-renderer / vue2', () => {
   it('renders a demo tree through the Vue 2 adapter branch', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'previewer-vue2-inline',
       setup(def) {
         def.props.define({

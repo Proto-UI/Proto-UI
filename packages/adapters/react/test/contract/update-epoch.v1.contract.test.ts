@@ -13,6 +13,7 @@ describe('contract: adapter-react / update epoch ownership (v1)', () => {
     const calls = { setup: 0, created: 0, mounted: 0, unmounted: 0, updated: 0, disposed: 0 };
     let count!: OwnedStateHandle<number>;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-update-epoch-ownership',
       setup(def) {
         calls.setup += 1;

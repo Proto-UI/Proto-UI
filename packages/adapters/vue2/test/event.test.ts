@@ -9,6 +9,10 @@ describe('adapter-vue2: events', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-event-gate-basic',
       setup(def: any) {
         def.event.on('press.commit', () => calls.push('press.commit'));
@@ -33,6 +37,10 @@ describe('adapter-vue2: events', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-event-after-unmount',
       setup(def: any) {
         def.event.on('press.commit', () => calls.push('press.commit'));
@@ -57,6 +65,10 @@ describe('adapter-vue2: events', () => {
 
   it('delivers outward signals through both Vue 2 listeners and typed onX props', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-outward-signal-listeners',
       setup(def: any) {
         def.expose.event('save', { payload: 'json' });

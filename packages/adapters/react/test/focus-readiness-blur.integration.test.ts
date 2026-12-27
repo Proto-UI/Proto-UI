@@ -10,6 +10,10 @@ it('real React applies blur from onUpdated to the focused physical root', async 
   let blurOnUpdate = false;
   let calls = 0;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name: 'independent-real-readiness-blur-control',
     setup(def) {
       const focusable = asFocusable();

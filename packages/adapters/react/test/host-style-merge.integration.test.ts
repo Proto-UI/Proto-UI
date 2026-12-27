@@ -12,6 +12,10 @@ import { createFakeReactRuntime } from './utils/fake-react';
 
 function createHostProto(name: string) {
   return definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name,
     setup() {
       return (r) => [r.el('div', 'ok')];

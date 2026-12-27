@@ -20,6 +20,7 @@ describe('adapter-vue2: lifecycle', () => {
       let mounted: ReturnType<typeof createMountedVue2Adapter> | undefined;
       try {
         const proto: Prototype = {
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: 'vue2-disposal-error-reporting',
           setup(def) {
             def.expose.value('ping', () => 'pong');
@@ -52,6 +53,7 @@ describe('adapter-vue2: lifecycle', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-life-basic',
       setup(def) {
         def.lifecycle.onCreated(() => calls.push('created'));
@@ -75,6 +77,7 @@ describe('adapter-vue2: lifecycle', () => {
   it('forwards structured lifecycle diagnostics across update and terminal disposal', async () => {
     const trace: RuntimeLifecycleEvent[] = [];
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-lifecycle-events',
       setup() {
         return (r) => [r.el('div', 'ok')];
@@ -107,6 +110,7 @@ describe('adapter-vue2: lifecycle', () => {
   it('maps keep-alive deactivation to repeatable view epochs without recreating the owner', async () => {
     const calls = { setup: 0, mounted: 0, unmounted: 0, disposed: 0 };
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-keep-alive-view-epochs',
       setup(def) {
         calls.setup += 1;
@@ -155,6 +159,7 @@ describe('adapter-vue2: lifecycle', () => {
         const events: string[][] = Array.from({ length: count }, () => []);
         let ping: (() => string) | undefined;
         const proto: Prototype = {
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: `vue2-disconnect-exposes-${source}-${count}`,
           setup(def) {
             const state =

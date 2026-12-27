@@ -36,6 +36,10 @@ const semanticReference = definePrivilegedAsHook({
 });
 
 const headingPrototype = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: { kind: 'explicit', targets: { react: 'block' } },
+  },
   name: 'react-a11y-heading-level',
   setup(def) {
     const role = def.state.string('heading.role', 'heading');
@@ -86,6 +90,10 @@ describe('adapter-react: portable heading level', () => {
   it('retains a referenced heading identity across same-turn Activity view replay', async () => {
     let targetRef!: A11ySemanticObjectRef;
     const target = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-a11y-replay-target',
       setup() {
         asAccessible().role('heading');
@@ -94,6 +102,10 @@ describe('adapter-react: portable heading level', () => {
       },
     });
     const source = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-a11y-replay-source',
       setup() {
         asAccessible().role('button');

@@ -4,6 +4,7 @@ import { createMountedVueAdapter } from './utils/vue';
 
 // C-PROPS-0012-M: a template writes `disabled` as an empty string.
 const proto = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'vue-bare-boolean',
   setup(def) {
     const props = def.props.define({

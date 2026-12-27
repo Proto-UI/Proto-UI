@@ -44,6 +44,7 @@ const invalidHeaders: InstanceType<typeof Cell>['$props'] = { headers: 123 };
 const invalidKind: InstanceType<typeof HeaderCell>['$props'] = { headerKind: 'diagonal' };
 
 const requiredProto = definePrototype<{ label: string }, { change: ExposeEvent<string> }>({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'vue2-required-props-type-test',
   setup: () => undefined,
 });

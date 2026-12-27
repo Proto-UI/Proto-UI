@@ -19,6 +19,7 @@ type DemoExposes = {
 };
 
 const proto = definePrototype<DemoProps, DemoExposes>({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'vue-type-demo',
   setup() {
     return (r) => [r.el('div', 'ok')];

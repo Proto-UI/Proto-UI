@@ -13,6 +13,10 @@ const layoutFrames = async (count: number) => {
 
 export async function observeEntryOwner(completion: 'apply' | 'entry-disable' | 'explicit-blur') {
   const outerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name: 'native-entry-owner-outer',
     setup(def) {
       const entry = asFocusEntry();
@@ -25,6 +29,10 @@ export async function observeEntryOwner(completion: 'apply' | 'entry-disable' | 
     },
   });
   const innerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+    },
     name: 'native-entry-owner-inner',
     setup(def) {
       const target = asFocusable();
@@ -99,6 +107,10 @@ export async function observeEntryOwner(completion: 'apply' | 'entry-disable' | 
 
 export async function observeRepeatedEntry() {
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name: 'native-entry-retry-owner',
     setup(def) {
       const entry = asFocusEntry();
@@ -160,6 +172,10 @@ export async function observeFocusKind(kind: 'programmatic' | 'native' | 'entry'
   const root = createRoot(host);
   const ref = React.createRef<any>();
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+    },
     name: `native-request-kind-${kind}`,
     setup(def) {
       const target = asFocusable();
@@ -210,6 +226,10 @@ export async function observeOrdinaryOwnerDisposal(mode: 'retained-hide' | 'term
     terminalRemove: () => void = () => {};
   const timeline: any[] = [];
   const outerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name: `ordinary-entry-${mode}`,
     setup(def) {
       const entry = asFocusEntry();
@@ -219,6 +239,10 @@ export async function observeOrdinaryOwnerDisposal(mode: 'retained-hide' | 'term
     },
   });
   const firstProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+    },
     name: `ordinary-first-${mode}`,
     setup(def) {
       asFocusable();
@@ -240,6 +264,10 @@ export async function observeOrdinaryOwnerDisposal(mode: 'retained-hide' | 'term
     },
   });
   const secondProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+    },
     name: `ordinary-fallback-${mode}`,
     setup(def) {
       const focusable = asFocusable();

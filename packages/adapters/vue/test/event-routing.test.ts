@@ -8,6 +8,10 @@ describe('adapter-vue: event routing', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-event-native-click',
       setup(def: any) {
         def.event.on('host:click', () => calls.push('host:click'));
@@ -28,6 +32,10 @@ describe('adapter-vue: event routing', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-event-key-routing',
       setup(def: any) {
         def.event.onGlobal('key.down', () => calls.push('key.down'));

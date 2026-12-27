@@ -13,6 +13,10 @@ it('uses actual React view replacement and unmount to invalidate captured source
   let setups = 0;
   let captured: ViewOperation | null = null;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name: 'react-view-operation-source',
     setup(def) {
       setups += 1;

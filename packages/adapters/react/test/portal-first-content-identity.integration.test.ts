@@ -43,6 +43,10 @@ it.each(['main-document', 'iframe-document'] as const)(
     }
     const Content = createReactAdapter({ ...React, createPortal })(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { react: 'block' } },
+        },
         name: 'portal-first-content-identity',
         setup() {
           asOverlay().configure({

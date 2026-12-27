@@ -15,6 +15,7 @@ describe('adapter-vue: KeepAlive lifecycle boundary', () => {
   it('maps deactivation/reactivation to view epochs without recreating the Proto instance', async () => {
     const calls = { setup: 0, created: 0, mounted: 0, unmounted: 0, disposed: 0 };
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-keep-alive-view-epochs',
       setup(def) {
         calls.setup += 1;
@@ -62,6 +63,10 @@ describe('adapter-vue: KeepAlive lifecycle boundary', () => {
     async (portal) => {
       const calls = { mounted: 0, unmounted: 0 };
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue3: 'block' } },
+        },
         name: `vue-keep-alive-closed-overlay-${portal}`,
         setup(def) {
           const overlay = asOverlay();
@@ -181,6 +186,10 @@ describe('adapter-vue: KeepAlive lifecycle boundary', () => {
   it('does not attach or deadlock on rapid open: true -> false before nextTick', async () => {
     const calls = { mounted: 0, unmounted: 0 };
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-rapid-open-close-before-next-tick',
       setup(def) {
         const overlay = asOverlay();
@@ -261,6 +270,7 @@ describe('adapter-vue: KeepAlive lifecycle boundary', () => {
   it('ignores stale onActivated callback on same-tick activate -> deactivate and activate -> unmount', async () => {
     const calls = { mounted: 0, unmounted: 0, disposed: 0 };
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-same-tick-activate-deactivate',
       setup(def) {
         def.lifecycle.onMounted(() => {
@@ -349,6 +359,10 @@ it.each(['entry', 'native', 'programmatic'] as const)(
   async (kind) => {
     let setups = 0;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: `vue-keep-budget-${kind}`,
       setup(def) {
         setups++;

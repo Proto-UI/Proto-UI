@@ -8,6 +8,10 @@ import { createReactAdapter } from '../src';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 it('real React preserves descendant entry focus requested in onMounted', async () => {
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name: 'independent-real-entry-ready-control',
     setup(def) {
       const entry = asFocusEntry();
@@ -32,6 +36,10 @@ it('real React preserves descendant entry focus requested in onUpdated', async (
   let enterOnUpdate = false;
   let calls = 0;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name: 'independent-real-entry-update-control',
     setup(def) {
       const entry = asFocusEntry();
@@ -65,6 +73,10 @@ it('real React preserves pending entry when onUpdated disables the dual-role tar
   let enterOnUpdate = false;
   let calls = 0;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name: 'real-entry-update-target-disable',
     setup(def) {
       const entry = asFocusEntry();

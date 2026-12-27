@@ -53,6 +53,10 @@ for (const [policy, renderer] of [
     const counts = { setup: 0, disposed: 0 };
     const Content = createReactAdapter({ ...React, createPortal })(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { react: 'block' } },
+        },
         name: `iframe-portal-${policy}`,
         setup(def) {
           counts.setup++;

@@ -9,6 +9,7 @@ describe('adapter-vue: expose event bridge', () => {
     const onCheckedChange = vi.fn();
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-expose-event-basic',
       setup(def) {
         def.expose.event('checkedChange', { payload: 'json' });
@@ -36,6 +37,7 @@ describe('adapter-vue: expose event bridge', () => {
     let rawKeys: string[] = [];
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-expose-event-props-filter',
       setup(def) {
         def.props.define({
@@ -68,6 +70,7 @@ describe('adapter-vue: expose event bridge', () => {
     let raw: Readonly<Record<string, unknown>> = {};
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-expose-event-merged-listeners',
       setup(def) {
         def.props.define({
@@ -121,6 +124,7 @@ describe('adapter-vue: expose event bridge', () => {
     let rawKeys: string[] = [];
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-merged-listener-no-spurious-update',
       setup(def) {
         def.props.define({

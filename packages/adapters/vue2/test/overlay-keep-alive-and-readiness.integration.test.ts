@@ -20,6 +20,10 @@ describe('adapter-vue2: overlay KeepAlive, retained children, and focus readines
     async (portal) => {
       const calls = { mounted: 0, unmounted: 0 };
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue2: 'block' } },
+        },
         name: `vue2-keepalive-closed-overlay-${portal}`,
         setup(def) {
           const overlay = asOverlay();
@@ -102,6 +106,10 @@ describe('adapter-vue2: overlay KeepAlive, retained children, and focus readines
     'does not destroy and recreate retained overlay children on first open (portal=%s)',
     async (portal) => {
       const overlayProto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue2: 'block' } },
+        },
         name: `vue2-retained-overlay-children-${portal}`,
         setup(def) {
           const overlay = asOverlay();
@@ -184,6 +192,10 @@ describe('adapter-vue2: overlay KeepAlive, retained children, and focus readines
 
   it('gates native focus readiness on PUI_VIEW_PENDING_ATTR and visibility: hidden', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-native-focus-visibility-readiness',
       setup() {
         asFocusable();
@@ -219,6 +231,7 @@ describe('adapter-vue2: overlay KeepAlive, retained children, and focus readines
     const adapt = createVue2Adapter(Vue2RuntimeAny);
     const Outer: any = adapt(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'vue2-pending-ancestor-outer',
         setup() {
           return (r) => r.slot();
@@ -227,6 +240,10 @@ describe('adapter-vue2: overlay KeepAlive, retained children, and focus readines
     );
     const Inner: any = adapt(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue2: 'block' } },
+        },
         name: 'vue2-pending-descendant-inner',
         setup(def) {
           const focus = asFocusable();

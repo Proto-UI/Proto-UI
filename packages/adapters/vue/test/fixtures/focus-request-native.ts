@@ -29,6 +29,10 @@ export async function observeFocusKind(kind: 'programmatic' | 'native' | 'entry'
   let trustedFocusEvents = 0;
   const during: Array<{ active: boolean; focused: boolean }> = [];
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+    },
     name: `native-vue-focus-kind-${kind}`,
     setup(def) {
       const target = asFocusable();
@@ -87,6 +91,10 @@ export async function observeNestedOwner(
   let trustedFocusEvents = 0;
   const during: Array<{ active: boolean; focused: boolean }> = [];
   const outerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
     name: `native-vue-outer-owner-${mode}`,
     setup(def) {
       if (mode === 'native') asButton();
@@ -102,6 +110,10 @@ export async function observeNestedOwner(
     },
   });
   const innerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+    },
     name: `native-vue-inner-owner-${mode}`,
     setup(def) {
       if (mode === 'native') asButton();
@@ -188,6 +200,10 @@ export async function observeOwnerRemoval(removal: 'retained' | 'terminal') {
   let trustedFallbackFocusEvents = 0;
   const during: Array<{ connected: boolean; active: boolean; focused: boolean }> = [];
   const outerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
     name: `native-vue-disappearing-entry-${removal}`,
     setup(def) {
       const entry = asFocusEntry();
@@ -197,6 +213,10 @@ export async function observeOwnerRemoval(removal: 'retained' | 'terminal') {
     },
   });
   const firstProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+    },
     name: `native-vue-departing-owner-${removal}`,
     setup(def) {
       const target = asFocusable();
@@ -222,6 +242,10 @@ export async function observeOwnerRemoval(removal: 'retained' | 'terminal') {
     },
   });
   const fallbackProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+    },
     name: `native-vue-fallback-owner-${removal}`,
     setup(def) {
       const target = asFocusable();

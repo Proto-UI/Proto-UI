@@ -20,10 +20,18 @@ import {
 describe('adapter-react: overlay portal ownership', () => {
   it('never reparents a React-owned host node imperatively', () => {
     const parentProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-overlay-owner-parent',
       setup: () => (r) => r.el('div'),
     });
     const childProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-overlay-owner-child',
       setup: () => (r) => r.el('div'),
     });
@@ -71,6 +79,10 @@ describe('adapter-react: overlay portal ownership', () => {
     const counts = { setup: 0, disposed: 0, ownerDocumentReads: 0 };
     const changes: boolean[] = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-overlay-document-scope',
       setup(def) {
         counts.setup++;

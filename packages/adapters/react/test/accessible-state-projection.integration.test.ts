@@ -12,6 +12,10 @@ describe('FR-1: React adapter typed accessible state projection', () => {
   it('projects Button/Toggle, Checkbox (boolean + tri-state), Tabs, Dialog, Form, and Data Table states to DOM ARIA attributes', () => {
     // 1. Button / Toggle
     const ToggleProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'fr1-toggle',
       setup(def) {
         const props = def.props.define({ disabled: { type: 'boolean', default: false } });
@@ -40,6 +44,10 @@ describe('FR-1: React adapter typed accessible state projection', () => {
 
     // 2. Checkbox (tri-state checked + readOnly + required + disabled)
     const CheckboxProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'fr1-checkbox',
       setup(def) {
         const checked = def.state.define<AccessibleCheckedValue>('checked', {
@@ -87,6 +95,10 @@ describe('FR-1: React adapter typed accessible state projection', () => {
 
     // 3. Tabs (selected + disabled)
     const TabProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'fr1-tab',
       setup(def) {
         const selected = def.state.define<boolean>('selected', { initialize: () => false });
@@ -111,6 +123,10 @@ describe('FR-1: React adapter typed accessible state projection', () => {
 
     // 4. Dialog Trigger (expanded + hasPopup) & Dialog Content (modal)
     const DialogTriggerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'fr1-dialog-trigger',
       setup(def) {
         const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
@@ -140,6 +156,10 @@ describe('FR-1: React adapter typed accessible state projection', () => {
     triggerView.unmount();
 
     const DialogContentProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'fr1-dialog-content',
       setup(def) {
         const modal = def.state.define<boolean>('modal', { initialize: () => true });
@@ -162,6 +182,10 @@ describe('FR-1: React adapter typed accessible state projection', () => {
 
     // 5. Form / Live Status (busy + live + atomic + required + readOnly)
     const FormStatusProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'fr1-form-status',
       setup(def) {
         const busy = def.state.define<boolean>('busy', { initialize: () => false });
@@ -195,6 +219,10 @@ describe('FR-1: React adapter typed accessible state projection', () => {
 
     // 6. Data Table Root (rowCount, columnCount) & Cell (rowIndex, columnIndex, rowSpan, columnSpan)
     const TableRootProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'fr1-table-root',
       setup(def) {
         const rowCount = def.state.define<number>('rowCount', { initialize: () => 5 });
@@ -223,6 +251,10 @@ describe('FR-1: React adapter typed accessible state projection', () => {
     tableView.unmount();
 
     const TableCellProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'fr1-table-cell',
       setup(def) {
         const rowIndex = def.state.define<number>('rowIndex', { initialize: () => 2 });

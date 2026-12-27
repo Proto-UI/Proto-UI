@@ -6,6 +6,7 @@ import { createMountedReactAdapter } from './utils/fake-react';
 describe('adapter-react: slots', () => {
   it('maps slot() to React children', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-slot-basic',
       setup() {
         return (r) => [r.el('div', [r.slot()])];

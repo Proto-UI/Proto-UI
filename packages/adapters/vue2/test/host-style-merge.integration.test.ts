@@ -7,6 +7,10 @@ import { Vue2Any, Vue2RuntimeAny, flushVue2 } from './utils/vue2';
 describe('adapter-vue2: host style merging and style prop boundary', () => {
   it('merges mixed CSS string and object surfaceStyle / hostStyle / style with precedence', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-host-style-mixed-precedence',
       setup() {
         return (r) => [r.el('div', 'ok')];
@@ -52,6 +56,10 @@ describe('adapter-vue2: host style merging and style prop boundary', () => {
 
   it('merges nested mixed string/object arrays and clears removed keys on re-render', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-host-style-nested-rerender',
       setup() {
         return (r) => [r.el('div', 'ok')];
@@ -110,6 +118,10 @@ describe('adapter-vue2: host style merging and style prop boundary', () => {
     let seenStyleFromAttrs: unknown = 'unset';
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-style-prop-boundary',
       setup(def) {
         def.props.define({

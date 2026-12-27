@@ -8,6 +8,10 @@ import { createMountedVueAdapter, flushVue } from './utils/vue';
 describe('adapter-vue: focus wiring', () => {
   it('makes asButton host focusable and syncs focus/blur to exposes', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-focusable-button',
       setup() {
         asButton();
@@ -35,6 +39,10 @@ describe('adapter-vue: focus wiring', () => {
   it('writes tabindex only when the host value needs correction', async () => {
     let focusable!: FocusableHandle;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-focus-projection',
       setup() {
         focusable = asFocusable();
@@ -72,6 +80,10 @@ describe('adapter-vue: focus wiring', () => {
 
   it('does not make focus-scope-only host focusable', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-focus-scope-only',
       setup() {
         const scope = asFocusScope();
@@ -93,6 +105,10 @@ describe('adapter-vue: focus wiring', () => {
     let focusable!: FocusableHandle;
     const frames: Array<FrameRequestCallback> = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-focus-retry-bound',
       setup() {
         focusable = asFocusable();
@@ -127,6 +143,10 @@ describe('adapter-vue: focus wiring', () => {
   it('clears previous focus facts when another focusable receives host focus', async () => {
     const createProto = (name: string) =>
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue3: 'block' } },
+        },
         name,
         setup() {
           asButton();
@@ -159,18 +179,23 @@ describe('adapter-vue: focus wiring', () => {
 
   it('projects pointer focus as visible when the UA reports :focus-visible on text controls', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+      },
       name: 'vue-pointer-focus-visible-text',
       setup(def) {
         const focusable = asFocusable();
         def.expose.state('focused', focusable.focused);
         def.expose.state('focusVisible', focusable.focusVisible);
-        return (r) => [r.el('input')];
+        return () => null;
       },
     });
 
     const mounted = createMountedVueAdapter(proto);
     await flushVue();
     const input = mounted.root!;
+    expect(input.tagName).toBe('INPUT');
     const exposes = mounted.vm.getExposes();
 
     try {

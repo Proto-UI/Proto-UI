@@ -12,6 +12,10 @@ it('Vue2 real KeepAlive retains logical targets and rebinds complete physical vi
   let setups = 0,
     renders = 0;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue2: 'block' } },
+    },
     name: 'vue2-owned-leaf',
     setup(def) {
       setups++;
@@ -98,6 +102,10 @@ it('vue2 real same-document portal retains Rule paint through reopen', async () 
     renders = 0,
     actions!: { open: () => void; close: () => void };
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue2: 'block' } },
+    },
     name: 'vue2-portal-owned-leaf',
     setup(def) {
       setups++;

@@ -5,6 +5,7 @@ import { Vue2Any, Vue2RuntimeAny } from './utils/vue2';
 
 // C-PROPS-0012-M: a template writes `disabled` as an empty string.
 const proto = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'vue2-bare-boolean',
   setup(def) {
     const props = def.props.define({

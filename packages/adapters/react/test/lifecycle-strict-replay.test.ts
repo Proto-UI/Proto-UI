@@ -8,6 +8,7 @@ describe('adapter-react: StrictMode lifecycle replay', () => {
   it('replays view epochs without disposing or recreating the Proto instance', async () => {
     const calls = { setup: 0, created: 0, mounted: 0, unmounted: 0, disposed: 0 };
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-strict-view-epoch-replay',
       setup(def) {
         calls.setup += 1;
@@ -39,6 +40,10 @@ it.each(['entry', 'native', 'programmatic'] as const)(
   async (kind) => {
     let setups = 0;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: `react-replay-budget-${kind}`,
       setup(def) {
         setups++;

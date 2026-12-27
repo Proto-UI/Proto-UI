@@ -17,10 +17,18 @@ it('real Vue Teleport preserves the intervening author wrapper, explicit dir and
   document.head.append(style);
   const adapt = createVueAdapter(Vue);
   const Owner = adapt(
-    definePrototype({ name: 'vue-direction-owner', setup: () => (r) => r.slot() })
+    definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'vue-direction-owner',
+      setup: () => (r) => r.slot(),
+    })
   );
   const Content = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-direction-content',
       setup() {
         asOverlay().configure({

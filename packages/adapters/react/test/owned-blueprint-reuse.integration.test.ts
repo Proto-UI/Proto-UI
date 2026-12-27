@@ -22,6 +22,10 @@ function fixture(options: { portal?: boolean; updateOnMount?: boolean } = {}) {
     onUpdated: undefined as (() => void) | undefined,
   };
   const proto = definePrototype<{ active: boolean }>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+    },
     name: `exact-owned-blueprint-${++serial}`,
     setup(def) {
       def.props.define({ active: { type: 'boolean', default: false } });
@@ -302,6 +306,7 @@ for (const [name, mount] of Object.entries(drivers))
     it('leaves ordinary no-decoration templates on their existing dynamic update path', async () => {
       let text = 'ordinary-before';
       const proto = definePrototype<{ active: boolean }>({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `ordinary-blueprint-control-${++serial}`,
         setup(def) {
           def.props.define({ active: { type: 'boolean', default: false } });

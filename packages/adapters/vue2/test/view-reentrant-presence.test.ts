@@ -19,6 +19,10 @@ describe('Vue2 same-node retained view reentry', () => {
       let fixture: ReturnType<typeof mountVue2Adapter>;
       const Component = createVue2Adapter(Vue2RuntimeAny)(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { vue2: 'block' } },
+          },
           name: 'vue2-retained-same-node-reentry',
           setup(def) {
             def.lifecycle.onCreated((current) => {

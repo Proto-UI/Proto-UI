@@ -45,6 +45,7 @@ function mountReact(element: React.ReactElement) {
 describe('BF-2: React adapter renderer & capability forwarding', () => {
   it('forwards controlled disabled, tabIndex, and style from 0.4 authoring renderer.el and updates reactively', () => {
     const ToggleButton = defineAuthoredPrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'bf2-react-controlled-disabled',
       setup(def) {
         const props = def.props.define({
@@ -100,6 +101,10 @@ describe('BF-2: React adapter renderer & capability forwarding', () => {
 
   it('preserves focusable root projection alongside inner element disabled and tabIndex', () => {
     const FocusCombo = definePrototype<{ disabled: boolean; innerTabIndex: number }>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'bf2-react-focus-combo',
       setup(def: DefHandle<{ disabled: boolean; innerTabIndex: number }>) {
         def.props.define({
@@ -143,17 +148,25 @@ describe('BF-2: React adapter renderer & capability forwarding', () => {
     expect(button.getAttribute('tabindex')).toBe('0');
   });
 
-  it('supports renderer.nativeControl() for text-control, image-view, and file-picker and fails closed without capability', () => {
+  it('declares native text-control, image-view, and file-picker surfaces and rejects invalid sentinels', () => {
     const adapt = createReactAdapter(React);
 
     const textProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+      },
       name: 'bf2-react-native-text',
       modules: [declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' })],
       setup() {
-        return (r) => r.nativeControl();
+        return () => null;
       },
     });
     const imageProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'img' },
+        layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+      },
       name: 'bf2-react-native-image',
       modules: [
         declareImageView({
@@ -164,14 +177,18 @@ describe('BF-2: React adapter renderer & capability forwarding', () => {
         }),
       ],
       setup() {
-        return (r) => r.nativeControl();
+        return () => null;
       },
     });
     const pickerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+      },
       name: 'bf2-react-native-picker',
       modules: [declareFilePicker()],
       setup() {
-        return (r) => r.nativeControl();
+        return () => null;
       },
     });
 
@@ -252,6 +269,10 @@ describe('BF-2: React adapter renderer & capability forwarding', () => {
     const prefReads: unknown[] = [];
 
     const MaterialProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'bf2-react-material-pref',
       setup(def) {
         def.feedback.material.declare(slot);

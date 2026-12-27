@@ -4,6 +4,10 @@ import { definePrototype } from '@proto.ui/core';
 import { createMountedVue2Adapter, flushVue2 } from './utils/vue2';
 
 const headingPrototype = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: { kind: 'explicit', targets: { vue2: 'block' } },
+  },
   name: 'vue2-a11y-heading-level',
   setup(def) {
     const role = def.state.string('heading.role', 'heading');

@@ -34,6 +34,7 @@ for (const ownerContext of [false, true])
         },
       };
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'ack-style-free',
         setup(def) {
           def.lifecycle.onCreated((value) => {
@@ -119,6 +120,7 @@ for (const ownerContext of [false, true])
         return remove.call(this, name);
       });
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'ack-done-reentrant',
         setup(def) {
           def.lifecycle.onMounted((run) => {
@@ -168,6 +170,7 @@ it('does not acknowledge the abandoned StrictMode view with its replacement temp
   const starts = new Map<number, string>();
   const acks: Array<{ epoch: number; text: string }> = [];
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'ack-strict-abandoned',
     setup() {
       return (r) => r.el('span', `template-${++renders}`);
@@ -207,6 +210,7 @@ it('retires an uncommitted update on terminal disposal without a late or double 
   let label = 'initial';
   const ref = React.createRef<any>();
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'ack-dispose-pending',
     setup() {
       return (r) => r.el('span', label);
@@ -249,6 +253,7 @@ it('does not reveal a view retired by a synchronous done callback', async () => 
     return remove.call(this, name);
   });
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'ack-done-retire',
     setup(def) {
       def.lifecycle.onCreated((value) => {

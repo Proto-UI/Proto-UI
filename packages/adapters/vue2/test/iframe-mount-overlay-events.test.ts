@@ -23,6 +23,10 @@ describe('adapter-vue2: iframe mount, global events, and overlay target host', (
     let overlayHandle: ReturnType<typeof asOverlay> | null = null;
     const Comp = createVue2Adapter(Vue2RuntimeAny)(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue2: 'block' } },
+        },
         name: 'vue2-iframe-overlay-and-key',
         setup(def) {
           overlayHandle = asOverlay();

@@ -38,6 +38,7 @@ describe('real Runtime React public callable result boundary', () => {
   it('preserves returned controls across repeatable view detach and remount', async () => {
     const owner = await mount(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'runtime-returned-control-view-epochs',
         setup(def) {
           def.props.define({ present: { type: 'boolean', default: true } });
@@ -68,6 +69,7 @@ describe('real Runtime React public callable result boundary', () => {
   it('enters the owner callback window for a returned State-writing closure', async () => {
     const owner = await mount(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'runtime-returned-state-writer',
         setup(def) {
           const count = def.state.numberDiscrete('count', 0);
@@ -88,6 +90,7 @@ describe('real Runtime React public callable result boundary', () => {
     let calls = 0;
     const owner = await mount(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'runtime-returned-lexical-control',
         setup(def) {
           def.expose.method('factory', () => ({ make: () => () => ++calls }));
@@ -106,6 +109,7 @@ describe('real Runtime React public callable result boundary', () => {
   it('preserves one callable record across exposures and method results and refreshes its fields', async () => {
     const owner = await mount(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'runtime-returned-record-alias',
         setup(def) {
           const controls = {
@@ -144,6 +148,7 @@ describe('real Runtime React public callable result boundary', () => {
     let ownerRef: unknown;
     const owner = await mount(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'runtime-returned-nominal-identity',
         setup(def) {
           ownerRef = def.feedback.presence.owner().ref;
@@ -173,6 +178,7 @@ describe('real Runtime React public callable result boundary', () => {
       type Controls = { value: number; obsolete?: string; next?(): number };
       const owner = await mount(
         definePrototype({
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: `runtime-mixed-expose-alias-${order}`,
           setup(def) {
             const count = def.state.numberDiscrete('count', 0);

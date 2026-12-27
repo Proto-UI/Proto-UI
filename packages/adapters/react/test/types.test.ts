@@ -20,6 +20,10 @@ type DemoExposes = {
 };
 
 const proto = definePrototype<DemoProps, DemoExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: { kind: 'explicit', targets: { react: 'block' } },
+  },
   name: 'react-type-demo',
   setup() {
     return (r) => [r.el('div', 'ok')];

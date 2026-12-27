@@ -40,6 +40,10 @@ function pointerClick(el: HTMLElement) {
 describe('0.4 Authoring React adapter: range/orientation, dynamic role, and dynamic control-label', () => {
   it('projects progress, meter, and slider range/orientation states and withdraws non-finite/empty values', () => {
     const SliderProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'a11y-slider-range',
       setup(def) {
         const props = def.props.define({
@@ -99,6 +103,10 @@ describe('0.4 Authoring React adapter: range/orientation, dynamic role, and dyna
 
   it('projects dynamic reactive roles for live-region, separator (with withdrawal), and dialog', () => {
     const LiveRegionProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'a11y-live-region-role',
       setup(def) {
         const props = def.props.define({
@@ -128,6 +136,10 @@ describe('0.4 Authoring React adapter: range/orientation, dynamic role, and dyna
     liveView.unmount();
 
     const SeparatorProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'a11y-separator-role',
       setup(def) {
         const props = def.props.define({
@@ -163,6 +175,10 @@ describe('0.4 Authoring React adapter: range/orientation, dynamic role, and dyna
 
   it('toggles live aria-labelledby naming and pointer activation via dynamic BoolIn control-label', async () => {
     const DynamicLabelProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'a11y-dynamic-label',
       setup(def) {
         const props = def.props.define({
@@ -175,6 +191,10 @@ describe('0.4 Authoring React adapter: range/orientation, dynamic role, and dyna
     });
 
     const TargetProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'a11y-dynamic-label-target',
       setup(def) {
         const count = def.state.define<number>('count', { initialize: () => 0 });

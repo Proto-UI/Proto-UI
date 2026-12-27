@@ -17,6 +17,10 @@ describe('draft React owner-lived decorative targets', () => {
       let setup = 0,
         renders = 0;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { react: 'block' } },
+        },
         name: 'react-owned-leaf-' + strict,
         setup(def) {
           setup++;
@@ -90,6 +94,10 @@ describe('React real Activity view generations', () => {
     let setMode!: (v: 'visible' | 'hidden') => void;
     const identities: unknown[] = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-owned-leaf-activity',
       setup(def) {
         setups++;
@@ -152,6 +160,10 @@ it('react real same-document portal retains Rule paint through reopen', async ()
     renders = 0,
     actions!: { open: () => void; close: () => void };
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name: 'react-portal-owned-leaf',
     setup(def) {
       setups++;

@@ -8,6 +8,10 @@ describe('adapter-react: Props normalization contract', () => {
     let raw: Readonly<Record<string, unknown>> = {};
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-props-normalization-default',
       setup(def) {
         def.props.define({
@@ -42,6 +46,7 @@ describe('adapter-react: Props normalization contract', () => {
     let raw: Readonly<Record<string, unknown>> = {};
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-props-normalization-custom',
       setup(def) {
         def.props.define({
@@ -95,6 +100,7 @@ describe('adapter-react: Props normalization contract', () => {
 it('preserves a declared dir with the default classifier', async () => {
   let resolved: unknown;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'react-declared-dir-compatibility',
     setup(def) {
       def.props.define({ dir: { type: 'string', default: 'ltr' } });

@@ -30,6 +30,10 @@ function readTransitionState(mounted: ReturnType<typeof createMountedVueAdapter>
 
 function createTransitionProto(name: string) {
   return definePrototype<TransitionProps>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
     name,
     setup() {
       asTransition();

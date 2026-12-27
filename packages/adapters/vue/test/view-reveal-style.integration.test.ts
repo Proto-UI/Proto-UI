@@ -30,6 +30,10 @@ it.each([false, true])('preserves first reveal with a mounted recommit: %s', asy
   });
   let mountedCalls = 0;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
     name: `vue-first-reveal-${recommit}`,
     setup(def) {
       def.feedback.style.use(tw('transition-all bg-primary'));

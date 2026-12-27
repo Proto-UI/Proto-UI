@@ -17,6 +17,10 @@ it.each(['release', 'reentrant-release', 'unmounted'] as const)(
     const errors: unknown[] = [];
     const state = Vue2Any.observable({ active: true });
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: `vue2-detach-recovery-${mode}`,
       setup(def) {
         setups++;

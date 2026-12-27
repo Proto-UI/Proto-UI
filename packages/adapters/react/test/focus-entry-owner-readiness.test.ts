@@ -17,7 +17,14 @@ import {
 // constitute native browser event-order evidence; the real React regression
 // uses the actual Adapter's onUpdated gate without injecting these sources.
 it('entry readiness follows descendant owner while native Trigger readiness remains root-scoped', () => {
-  const proto = definePrototype({ name: 'entry-owner-readiness-boundaries', setup() {} });
+  const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
+    name: 'entry-owner-readiness-boundaries',
+    setup() {},
+  });
   const token = createLogicalInstance(proto);
   const root = document.createElement('div');
   const target = document.createElement('button');
@@ -57,7 +64,14 @@ it('entry readiness follows descendant owner while native Trigger readiness rema
 });
 
 it('rebinds retained owner readiness and rejects copied callbacks after replacement or disposal', () => {
-  const proto = definePrototype({ name: 'entry-owner-readiness-replacement', setup() {} });
+  const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
+    name: 'entry-owner-readiness-replacement',
+    setup() {},
+  });
   const token = createLogicalInstance(proto);
   const root = document.createElement('div');
   const target = document.createElement('button');
@@ -113,7 +127,14 @@ it('rebinds retained owner readiness and rejects copied callbacks after replacem
 });
 
 it('rebinds a rejected entry to the fallback event owner after the old Trigger surface unmounts', () => {
-  const proto = definePrototype({ name: 'entry-owner-surface-fallback', setup() {} });
+  const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
+    name: 'entry-owner-surface-fallback',
+    setup() {},
+  });
   const outer = createLogicalInstance(proto);
   const inner = createLogicalInstance(proto);
   bindLogicalParent(inner, outer);
@@ -177,7 +198,14 @@ it('rebinds a rejected entry to the fallback event owner after the old Trigger s
 it.each([false, true])(
   'follows consecutive closed-gate replacements with anchor detached: %s',
   async (detachAnchor) => {
-    const proto = definePrototype({ name: 'review-owner-churn', setup() {} });
+    const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
+      name: 'review-owner-churn',
+      setup() {},
+    });
     const outer = createLogicalInstance(proto),
       oldInner = createLogicalInstance(proto),
       newInner = createLogicalInstance(proto);

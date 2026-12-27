@@ -78,6 +78,10 @@ for (const version of [18, 19] as const) {
             );
           });
         const outerProto = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+          },
           name: `startup-${version}-${boundary}-${throws}-outer`,
           setup(def) {
             asButton();
@@ -97,6 +101,10 @@ for (const version of [18, 19] as const) {
           },
         });
         const innerProto = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+          },
           name: `startup-${version}-${boundary}-${throws}-inner`,
           setup(def) {
             setups++;

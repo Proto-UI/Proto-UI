@@ -6,6 +6,10 @@ import { createMountedReactAdapter } from './utils/fake-react';
 describe('adapter-react: rule props -> style', () => {
   it('applies rule style on prop change and removes it on deactivate', () => {
     const proto: Prototype<{ active?: boolean }> = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-rule-props-style',
       setup(def: DefHandle<{ active?: boolean }>) {
         def.props.define({

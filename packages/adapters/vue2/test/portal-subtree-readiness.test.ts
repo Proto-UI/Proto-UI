@@ -26,6 +26,10 @@ describe('adapter-vue2: ordinary update replays portal subtree readiness', () =>
     const adapt = createVue2Adapter(Vue2RuntimeAny);
     const Owner: any = adapt(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue2: 'block' } },
+        },
         name: 'vue2-ordinary-update-owner',
         setup(def) {
           const overlay = asOverlay();
@@ -41,6 +45,10 @@ describe('adapter-vue2: ordinary update replays portal subtree readiness', () =>
     );
     const Inner: any = adapt(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue2: 'block' } },
+        },
         name: 'vue2-ordinary-update-inner',
         setup(def) {
           const focus = asFocusable();

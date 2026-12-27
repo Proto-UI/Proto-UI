@@ -7,6 +7,7 @@ import { createVueAdapter } from '../src/adapt';
 describe('adapter-vue: slots', () => {
   it('maps slot() to Vue default slot', async () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-slot-basic',
       setup() {
         return (r) => [r.el('div', [r.slot()])];

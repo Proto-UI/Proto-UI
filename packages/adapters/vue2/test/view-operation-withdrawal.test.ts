@@ -7,6 +7,10 @@ it('uses actual Vue2 retained view replacement and owner destruction', async () 
   let setups = 0;
   let captured: ViewOperation | null = null;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue2: 'block' } },
+    },
     name: 'vue2-view-operation-source',
     setup(def) {
       setups += 1;

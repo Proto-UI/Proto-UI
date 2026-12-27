@@ -9,6 +9,10 @@ type ControlProps = { defaultValue?: string; placeholder?: string; rows?: number
 
 const textControlValues: string[] = [];
 const textareaPrototype = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+  },
   name: 'vue-text-control',
   modules: [declareTextControl({ content: 'plain-text', lineMode: 'multiline', engine: 'host' })],
   setup(def: DefHandle<ControlProps>) {
@@ -38,6 +42,10 @@ const singleLineValues: string[] = [];
 type SingleLineProps = { defaultValue?: string; placeholder?: string };
 
 const singleLinePrototype = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+  },
   name: 'vue-text-control-input',
   modules: [declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' })],
   setup(def: DefHandle<SingleLineProps>) {

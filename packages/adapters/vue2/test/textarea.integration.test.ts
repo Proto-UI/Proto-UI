@@ -10,6 +10,10 @@ type SingleLineProps = { defaultValue?: string; placeholder?: string };
 const singleLineValues: string[] = [];
 
 const singleLinePrototype = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: { kind: 'explicit', targets: { vue2: 'inline-block' } },
+  },
   name: 'vue2-text-control-input',
   modules: [declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' })],
   setup(def: DefHandle<SingleLineProps>) {

@@ -31,6 +31,10 @@ describe('adapter-react: iframe global events and portal rollback', () => {
     const keys: string[] = [];
     const Comp = createReactAdapter({ ...React, createPortal })(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { react: 'block' } },
+        },
         name: 'react-iframe-global-key',
         setup(def) {
           def.event.onGlobal('key.down', (_run, ev: any) => {
@@ -82,6 +86,10 @@ describe('adapter-react: iframe global events and portal rollback', () => {
 
     const Content = createReactAdapter({ ...React, createPortal })(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { react: 'block' } },
+        },
         name: 'react-portal-rollback-reproject',
         setup(def) {
           const overlay = asOverlay();

@@ -55,6 +55,7 @@ describe('PrototypePreviewer vue2 runtime data mapping', () => {
     });
     const api = createVue2Runtime(() => pendingVue);
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-previewer-stale-mount',
       setup() {
         return (r) => [r.el('div', 'stale')];
@@ -88,6 +89,7 @@ describe('PrototypePreviewer vue2 runtime data mapping', () => {
     });
     const api = createVue2Runtime(() => pendingVue);
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-previewer-cross-runtime-stale-mount',
       setup() {
         return (r) => [r.el('div', 'stale')];

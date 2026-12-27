@@ -23,6 +23,10 @@ describe('adapter-vue: iframe global events, overlay target host, and disposeVie
     let overlayHandle: ReturnType<typeof asOverlay> | null = null;
     const Comp = createVueAdapter(Vue as any)(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue3: 'block' } },
+        },
         name: 'vue-iframe-overlay-and-key',
         setup(def) {
           overlayHandle = asOverlay();
@@ -83,6 +87,10 @@ describe('adapter-vue: iframe global events, overlay target host, and disposeVie
 
     const Comp = createVueAdapter(Vue as any)(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue3: 'block' } },
+        },
         name: 'vue-same-node-reopen',
         setup(def) {
           overlayHandle = asOverlay();

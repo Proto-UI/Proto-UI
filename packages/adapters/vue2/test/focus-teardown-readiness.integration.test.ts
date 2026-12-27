@@ -24,6 +24,10 @@ for (const outcome of ['success', 'rejected', 'throws'] as const) {
       const caught: string[] = [];
       const during: Array<{ connected: boolean; active: boolean; focused: boolean }> = [];
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue2: 'block' } },
+        },
         name: `vue2-new-unmounted-${kind}-${outcome}`,
         setup(def) {
           const target = asFocusable();
@@ -105,6 +109,10 @@ it.each(['programmatic', 'native', 'entry'] as const)(
     let root: HTMLElement;
     const during: Array<{ active: boolean; focused: boolean }> = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: `vue2-updated-open-gate-${kind}`,
       setup(def) {
         const target = asFocusable();
@@ -148,6 +156,10 @@ it.each(['native', 'entry', 'entry-disable'] as const)(
     let targetVm: any;
     const during: Array<{ active: boolean; focused: boolean }> = [];
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: `vue2-teardown-outer-${kind}`,
       setup(def) {
         if (kind === 'native') asButton();
@@ -161,6 +173,10 @@ it.each(['native', 'entry', 'entry-disable'] as const)(
       },
     });
     const innerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: `vue2-teardown-inner-${kind}`,
       setup(def) {
         if (kind === 'native') asButton();
@@ -187,6 +203,10 @@ it.each(['native', 'entry', 'entry-disable'] as const)(
       },
     });
     const fallbackProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: `vue2-teardown-fallback-${kind}`,
       setup(def) {
         const target = asFocusable();
@@ -235,6 +255,10 @@ it('cleans old view binding when a pending outer programmatic focus throws durin
   const adapt = createVue2Adapter(Vue2RuntimeAny);
   const Outer = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'review-vue2-outer-exception',
       setup(def) {
         asButton();
@@ -246,6 +270,10 @@ it('cleans old view binding when a pending outer programmatic focus throws durin
   );
   const Inner = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'review-vue2-inner-exception',
       setup(def) {
         asButton();
@@ -310,6 +338,10 @@ it('publishes mounted diagnostics before a ready-triggered reentrant update', as
     updated = false;
   const trace: string[] = [];
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue2: 'block' } },
+    },
     name: 'vue2-mounted-diagnostics',
     setup(def) {
       const target = asFocusable();
@@ -348,7 +380,14 @@ it('publishes mounted diagnostics before a ready-triggered reentrant update', as
 import * as readiness from '../src/platform/instance-tree';
 
 function sourceLeaseFixture() {
-  const proto = definePrototype({ name: 'focus-source-lease', setup() {} });
+  const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue2: 'block' } },
+    },
+    name: 'focus-source-lease',
+    setup() {},
+  });
   const token = readiness.createLogicalInstance(proto),
     root = document.createElement('div');
   readiness.markProtoInstance(root, proto, token);
@@ -421,6 +460,10 @@ it('Vue2 releases failed remount marker bindings after focus observer throw and 
   const adapt = createVue2Adapter(Vue2RuntimeAny);
   const Outer = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'review-vue2-marker-outer',
       setup(def) {
         asButton();
@@ -432,6 +475,10 @@ it('Vue2 releases failed remount marker bindings after focus observer throw and 
   );
   const Inner = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'review-vue2-marker-inner',
       setup(def) {
         asButton();

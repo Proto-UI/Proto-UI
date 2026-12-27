@@ -14,6 +14,10 @@ describe('draft Vue owned decoration view leases', () => {
       let setups = 0,
         renders = 0;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue3: 'block' } },
+        },
         name: 'vue-owned-leaf-' + context,
         setup(def) {
           setups++;
@@ -99,6 +103,10 @@ it('vue real same-document portal retains Rule paint through reopen', async () =
     renders = 0,
     actions!: { open: () => void; close: () => void };
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
     name: 'vue-portal-owned-leaf',
     setup(def) {
       setups++;

@@ -17,7 +17,14 @@ type OverlayTargetHost = {
 
 describe('React overlay target host', () => {
   it('keeps same-document HTMLElement identity outside Root and across moves', () => {
-    const prototype = definePrototype({ name: 'react-overlay-target-host', setup() {} });
+    const prototype = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
+      name: 'react-overlay-target-host',
+      setup() {},
+    });
     const instanceToken = createLogicalInstance(prototype);
     const root = document.createElement('div');
     document.body.append(root);
@@ -27,7 +34,11 @@ describe('React overlay target host', () => {
       instanceToken,
       router: { rootTarget: new EventTarget(), globalTarget: window },
       emit() {},
-      rawPropsSource: { debugName: 'overlay-target-test', get: () => ({}), subscribe: () => () => {} },
+      rawPropsSource: {
+        debugName: 'overlay-target-test',
+        get: () => ({}),
+        subscribe: () => () => {},
+      },
       effectsPort: { queueStyle() {}, requestFlush() {}, flushNow() {} },
       getMeta: () => undefined,
       setExposes() {},

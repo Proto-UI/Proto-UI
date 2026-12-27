@@ -25,6 +25,10 @@ describe('adapter-vue2: first-reveal transition guard', () => {
     style.textContent = '[data-pui-root] { transition: background-color 150ms linear; }';
     document.head.append(style);
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-first-reveal-transition',
       setup(def) {
         def.feedback.style.use(tw('transition-all bg-primary'));
@@ -81,6 +85,10 @@ describe('adapter-vue2: first-reveal transition guard', () => {
 
   it('retires a stale guard so a reopened element reveals from its own epoch', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-reveal-retire-reopen',
       setup(def) {
         const overlay = asOverlay();
@@ -143,6 +151,10 @@ describe('adapter-vue2: first-reveal transition guard', () => {
 
   it('does not carry a stale guard across a KeepAlive deactivate/reactivate cycle', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-reveal-keepalive',
       setup(def) {
         const overlay = asOverlay();
@@ -205,6 +217,10 @@ describe('adapter-vue2: first-reveal transition guard', () => {
       ':where([data-pui-view-revealing="presence"]) :where([data-pui-root]) { transition: none !important; }';
     document.head.append(style);
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-reveal-presence-bound',
       setup(def) {
         const overlay = asOverlay();
@@ -249,6 +265,10 @@ describe('adapter-vue2: first-reveal transition guard', () => {
 
   it('marks an unbound first reveal with an empty value', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-reveal-unbound',
       setup(def) {
         const overlay = asOverlay();

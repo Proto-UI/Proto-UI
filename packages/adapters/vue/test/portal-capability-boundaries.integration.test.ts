@@ -16,6 +16,10 @@ const flush = async () => {
 };
 function prototype(name: string) {
   return definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
     name,
     setup(def) {
       const overlay = asOverlay();

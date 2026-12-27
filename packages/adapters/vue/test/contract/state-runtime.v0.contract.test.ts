@@ -7,6 +7,7 @@ describe('contract: adapter-vue / required State runtime (v0)', () => {
   it('retains State mutation without rendering until the Adapter update entry is used', async () => {
     let count!: OwnedStateHandle<number>;
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-state-runtime',
       setup(def) {
         count = def.state.numberDiscrete('count', 0);

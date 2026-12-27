@@ -14,6 +14,10 @@ it.each(['retained-hide', 'terminal-unmount'] as const)(
       terminalRemove: () => void = () => {};
     const timeline: any[] = [];
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: `ordinary-entry-${mode}`,
       setup(def) {
         const entry = asFocusEntry();
@@ -23,6 +27,10 @@ it.each(['retained-hide', 'terminal-unmount'] as const)(
       },
     });
     const firstProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+      },
       name: `ordinary-first-${mode}`,
       setup(def) {
         asFocusable();
@@ -44,6 +52,10 @@ it.each(['retained-hide', 'terminal-unmount'] as const)(
       },
     });
     const secondProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+      },
       name: `ordinary-fallback-${mode}`,
       setup() {
         asFocusable();

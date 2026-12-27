@@ -7,6 +7,7 @@ describe('contract: adapter-react / required State runtime (v0)', () => {
   it('retains State mutation without rendering until the Adapter update entry is used', () => {
     let count!: OwnedStateHandle<number>;
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-state-runtime',
       setup(def) {
         count = def.state.numberDiscrete('count', 0);

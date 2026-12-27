@@ -11,6 +11,7 @@ describe('contract: adapter-react / lifecycle checkpoints (v0)', () => {
     const callbacks: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-lifecycle-checkpoints',
       setup(def) {
         def.lifecycle.onCreated(() => callbacks.push('created'));

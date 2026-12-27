@@ -13,6 +13,7 @@ import { Vue2Any, Vue2RuntimeAny, createMountedVue2Adapter, flushVue2 } from './
 describe('BF-2: Vue 2 adapter renderer & capability forwarding', () => {
   it('forwards disabled, tabIndex, style, and composed renderer.child prototypes', async () => {
     const ChildButton = defineAuthoredPrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'bf2-vue2-child-button',
       setup(def) {
         const props = def.props.define({
@@ -34,6 +35,7 @@ describe('BF-2: Vue 2 adapter renderer & capability forwarding', () => {
     });
 
     const Parent = defineAuthoredPrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'bf2-vue2-parent',
       setup(def) {
         const props = def.props.define({
@@ -93,15 +95,23 @@ describe('BF-2: Vue 2 adapter renderer & capability forwarding', () => {
     }
   });
 
-  it('supports renderer.nativeControl() for text-control, image-view, and file-picker and fails closed without capability', async () => {
+  it('declares native text-control, image-view, and file-picker surfaces and rejects invalid sentinels', async () => {
     const textProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: { vue2: 'inline-block' } },
+      },
       name: 'bf2-vue2-native-text',
       modules: [declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' })],
       setup() {
-        return (r) => r.nativeControl();
+        return () => null;
       },
     });
     const imageProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'img' },
+        layout: { kind: 'explicit', targets: { vue2: 'inline-block' } },
+      },
       name: 'bf2-vue2-native-image',
       modules: [
         declareImageView({
@@ -112,14 +122,18 @@ describe('BF-2: Vue 2 adapter renderer & capability forwarding', () => {
         }),
       ],
       setup() {
-        return (r) => r.nativeControl();
+        return () => null;
       },
     });
     const pickerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: { vue2: 'inline-block' } },
+      },
       name: 'bf2-vue2-native-picker',
       modules: [declareFilePicker()],
       setup() {
-        return (r) => r.nativeControl();
+        return () => null;
       },
     });
 

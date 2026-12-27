@@ -53,6 +53,10 @@ describe('adapter-vue: portal-destination listener lifecycle', () => {
   it('does not leak a global portal-destination listener when prototype setup() throws', () => {
     const tracker = createRefTrackingVueRuntime();
     const throwingProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-setup-throw-portal-leak',
       setup() {
         throw new Error('intentional prototype setup failure');
@@ -84,6 +88,7 @@ describe('adapter-vue: portal-destination listener lifecycle', () => {
   it('does not leak a global portal-destination listener during SSR renderToString', async () => {
     const tracker = createRefTrackingVueRuntime();
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-ssr-portal-leak',
       setup() {
         return (r) => r.el('span', 'ssr-ok');
@@ -102,6 +107,7 @@ describe('adapter-vue: portal-destination listener lifecycle', () => {
   it('subscribes on mount and cleans up the global portal-destination listener on unmount', async () => {
     const tracker = createRefTrackingVueRuntime();
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-mount-unmount-portal-listener',
       setup() {
         return (r) => r.el('span', 'mounted-ok');

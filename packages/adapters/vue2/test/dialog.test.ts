@@ -14,7 +14,7 @@ describe('adapter-vue2: base dialog compound protocol', () => {
     const adapt = createVue2Adapter(Vue2RuntimeAny);
     const Root = adapt(dialogRoot);
     const Trigger = adapt(dialogTrigger);
-    const Content = adapt(dialogContent, { rootTag: 'section' });
+    const Content = adapt(dialogContent);
     const Close = adapt(dialogClose);
     const host = document.createElement('div');
     document.body.appendChild(host);

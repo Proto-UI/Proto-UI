@@ -25,10 +25,18 @@ it('React native portal projects into registered scene and preserves direction',
   document.head.append(style);
   const adapt = createReactAdapter({ ...React, createPortal });
   const Owner = adapt(
-    definePrototype({ name: 'react-destination-owner', setup: () => (r) => r.slot() })
+    definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'react-destination-owner',
+      setup: () => (r) => r.slot(),
+    })
   );
   const Content = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-destination-content',
       setup() {
         asOverlay().configure({

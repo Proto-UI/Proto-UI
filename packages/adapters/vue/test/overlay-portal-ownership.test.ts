@@ -12,10 +12,18 @@ import {
 describe('adapter-vue: overlay portal ownership', () => {
   it('never reparents a Vue-owned host node imperatively', () => {
     const parentProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-overlay-owner-parent',
       setup: () => (r) => r.el('div'),
     });
     const childProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-overlay-owner-child',
       setup: () => (r) => r.el('div'),
     });

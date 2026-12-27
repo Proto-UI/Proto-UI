@@ -9,6 +9,7 @@ describe('adapter-react: framework contract', () => {
     const fake = createFakeReactRuntime();
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-framework-contract',
       setup() {
         return (r) => [r.el('div', 'ok')];
@@ -24,6 +25,7 @@ describe('adapter-react: framework contract', () => {
 
   it('exposes update/getExposes through forwarded ref handle', () => {
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-expose-basic',
       setup(def) {
         def.expose('api', { version: 1 });
@@ -40,6 +42,10 @@ describe('adapter-react: framework contract', () => {
     let seenLabel: string | null = null;
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-props-basic',
       setup(def) {
         def.props.define({
@@ -64,6 +70,10 @@ describe('adapter-react: framework contract', () => {
 
   it('merges style and hostStyle onto the host root', () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-host-style-merge',
       setup() {
         return (r) => [r.el('div', 'ok')];
@@ -84,6 +94,10 @@ describe('adapter-react: framework contract', () => {
     let seenStyle: unknown = 'unset';
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-style-prop-boundary',
       setup(def) {
         def.lifecycle.onMounted((run) => {

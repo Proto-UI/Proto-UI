@@ -19,6 +19,10 @@ const settle = async (action: () => void) =>
 
 describe('React authored children', () => {
   const counter = defineAuthored({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name: 'react-keyed-counter',
     setup(def) {
       const { label } = def.props.define({ label: { type: 'string' } });
@@ -35,6 +39,7 @@ describe('React authored children', () => {
 
   it('moves state with numeric and string keys and resets only the replaced child', async () => {
     const list = defineAuthored({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-keyed-list',
       setup(def) {
         const { reverse, replace } = def.props.define({
@@ -81,6 +86,10 @@ describe('React authored children', () => {
     const mounted = vi.fn();
     let scheduledBy: string | undefined;
     const leaf = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'neutral' },
+      },
       name: 'react-options-leaf',
       setup(def) {
         def.props.define({ label: { type: 'string' } });
@@ -91,12 +100,20 @@ describe('React authored children', () => {
       },
     });
     const branch = defineAuthored({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'neutral' },
+      },
       name: 'react-options-branch',
       setup() {
         return (r) => r.child(leaf, { key: 'leaf', props: { label: 'child' } });
       },
     });
     const parent = defineAuthored({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'section' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-options-parent',
       setup() {
         return (r) => r.child(branch, { key: 'branch', props: {} });
@@ -165,6 +182,10 @@ describe('React authored children', () => {
 describe('React template keyed decoration targets', () => {
   it('does not hijack consumer span or leak inert/data-pui-style when decoration unmounts alongside slot', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-keyed-decoration-overlay',
       setup(def) {
         const transition = asTransition();

@@ -13,6 +13,10 @@ it.each(['apply', 'entry-disable', 'explicit-blur'] as const)(
   'holds descendant entry until the actual nested target owner can observe focus: %s',
   async (completion) => {
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'entry-review-outer',
       setup(def) {
         const entry = asFocusEntry();
@@ -25,6 +29,10 @@ it.each(['apply', 'entry-disable', 'explicit-blur'] as const)(
       },
     });
     const innerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+      },
       name: 'entry-review-inner',
       setup(def) {
         const focusable = asFocusable();
@@ -117,6 +125,10 @@ it.each(['omitted', 'reused'] as const)(
     const sharedOptions =
       optionsMode === 'reused' ? Object.freeze({ preventScroll: true }) : undefined;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'entry-review-repeated-retry',
       setup(def) {
         const entry = asFocusEntry();
@@ -235,6 +247,10 @@ it.each(['programmatic', 'native', 'entry'] as const)(
     const root = createRoot(host);
     const ref = React.createRef<any>();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'button' },
+        layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+      },
       name: `entry-review-kind-${kind}`,
       setup(def) {
         const target = asFocusable();
@@ -296,6 +312,10 @@ it('releases old scheduled retry state across retained view replacement', async 
   };
   let run: any;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { react: 'inline-block' } },
+    },
     name: 'review-disposed-focus-retry',
     setup(def) {
       const target = asFocusable();

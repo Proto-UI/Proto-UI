@@ -20,6 +20,10 @@ describe('V2 null-provider Root provenance transport', () => {
     async (runtime) => {
       let setPresent!: (present: boolean) => void;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+        },
         name: `fallback-root-provenance-${runtime}`,
         setup(def) {
           def.feedback.style.use(tw('p-2'));

@@ -8,6 +8,7 @@ import { createMountedVue2Adapter, flushVue2 } from './utils/vue2';
 describe('adapter-vue2: expose', () => {
   it('renders Proto template children into the Vue 2 host root', async () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-render-basic',
       setup() {
         return (r) => [r.el('div', 'rendered')];
@@ -25,6 +26,7 @@ describe('adapter-vue2: expose', () => {
 
   it('exposes update and getExposes on the Vue 2 component instance', async () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-expose-basic',
       setup(def) {
         def.expose('api', { version: 1 });
@@ -45,6 +47,7 @@ describe('adapter-vue2: expose', () => {
     let seenLabel: string | null = null;
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-attrs-props-basic',
       setup(def) {
         def.props.define({
@@ -72,6 +75,7 @@ describe('adapter-vue2: expose', () => {
   it('invokes exposed control methods in callback scope', async () => {
     let renders = 0;
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-expose-controls',
       setup(def) {
         const phase = def.state.enum('phase', 'idle', { options: ['idle', 'running'] });
@@ -115,6 +119,10 @@ describe('adapter-vue2: expose', () => {
     let heldPing: (() => string) | undefined;
     let cleanupResult: string | undefined;
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-expose-pending-presence-disposal',
       setup(def) {
         const overlay = asOverlay();
@@ -163,6 +171,7 @@ describe('adapter-vue2: expose', () => {
 
   it('keeps exposed callables stable and invalidates held callables after destroy', async () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-expose-terminal-disposal',
       setup(def) {
         def.expose.value('controls', {

@@ -30,6 +30,10 @@ function readTransitionState(mounted: ReturnType<typeof createMountedReactAdapte
 
 function createTransitionProto(name: string) {
   return definePrototype<TransitionProps>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
     name,
     setup() {
       asTransition();

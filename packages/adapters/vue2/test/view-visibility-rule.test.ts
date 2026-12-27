@@ -16,6 +16,10 @@ describe('adapter-vue2: view visibility rule installation', () => {
     document.getElementById('proto-ui-view-visibility')?.remove();
 
     const proto = definePrototype<{ label?: string }>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-initially-absent-visibility-rule',
       setup(def) {
         def.props.define({ label: { type: 'string', default: 'a' } });

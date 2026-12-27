@@ -6,6 +6,10 @@ import { createMountedReactAdapter } from './utils/fake-react';
 describe('adapter-react: scroll projection', () => {
   it('resolves the adapter profile preference on the host element', () => {
     const proto = definePrototype<any, any>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-scroll-projection-contract',
       setup(def) {
         const scroll = asScrollSurface();

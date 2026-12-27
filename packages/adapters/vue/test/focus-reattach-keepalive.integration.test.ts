@@ -19,6 +19,10 @@ for (const failureMode of ['release', 'reentrant-release', 'unmounted'] as const
       const errors: unknown[] = [];
       let unmountArmed = true;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { vue3: 'block' } },
+        },
         name: `vue-detach-recovery-${mode}-${failureMode}`,
         setup(def) {
           setups++;

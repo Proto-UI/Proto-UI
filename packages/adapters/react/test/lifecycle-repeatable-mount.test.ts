@@ -31,6 +31,10 @@ describe('adapter-react: repeatable Proto mount epochs', () => {
 
     const calls = { setup: 0, created: 0, mounted: 0, unmounted: 0, disposed: 0 };
     const proto = definePrototype<TransitionProps>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-repeatable-mount-epochs',
       setup(def) {
         calls.setup += 1;

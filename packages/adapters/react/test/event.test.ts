@@ -8,6 +8,10 @@ describe('adapter-react: events', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-event-native-click',
       setup(def: any) {
         def.event.on('host:click', () => calls.push('host:click'));
@@ -27,6 +31,10 @@ describe('adapter-react: events', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-event-after-unmount',
       setup(def: any) {
         def.event.on('press.commit', () => calls.push('press.commit'));

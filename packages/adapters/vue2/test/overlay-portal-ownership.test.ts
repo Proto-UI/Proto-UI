@@ -37,10 +37,18 @@ function portalAnchors(root: Node): Comment[] {
 describe('adapter-vue2: overlay portal ownership', () => {
   it('moves the Vue2 overlay host to body while retaining its logical parent projection', () => {
     const parentProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-overlay-owner-parent',
       setup: () => (r) => r.el('div'),
     });
     const childProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-overlay-owner-child',
       setup: () => (r) => r.el('div'),
     });
@@ -88,6 +96,10 @@ describe('adapter-vue2: overlay portal ownership', () => {
 
   it('detaches the portalled host when its anchor has no parent left', () => {
     const childProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue2: 'block' } },
+      },
       name: 'vue2-overlay-orphan-child',
       setup: () => (r) => r.el('div'),
     });
@@ -123,7 +135,7 @@ describe('adapter-vue2: overlay portal ownership', () => {
     const Root = adapt(dialogRoot);
     const Trigger = adapt(dialogTrigger);
     const Mask = adapt(dialogMask);
-    const Content = adapt(dialogContent, { rootTag: 'section' });
+    const Content = adapt(dialogContent);
     const host = document.createElement('div');
     document.body.appendChild(host);
 

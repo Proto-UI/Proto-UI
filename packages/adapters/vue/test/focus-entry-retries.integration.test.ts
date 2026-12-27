@@ -34,6 +34,10 @@ it.each(['omitted', 'reused'] as const)(
     const sharedOptions =
       optionsMode === 'reused' ? Object.freeze({ preventScroll: true }) : undefined;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-entry-review-repeated-retry',
       setup(def) {
         const entry = asFocusEntry();
@@ -156,6 +160,10 @@ it('releases old scheduled retry state across retained view replacement', async 
   };
   let run: any;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'button' },
+      layout: { kind: 'explicit', targets: { vue3: 'inline-block' } },
+    },
     name: 'vue-disposed-focus-retry',
     setup(def) {
       const target = asFocusable();
@@ -222,6 +230,10 @@ it('does not renew a rejected descendant entry budget because its dual-role root
     return frames.length;
   });
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
     name: 'vue-focused-root-rejected-descendant-budget',
     setup(def) {
       const target = asFocusable();

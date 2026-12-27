@@ -69,10 +69,18 @@ it('retains author origin, direction ownership and cleanup when Fragment is omit
   const unregister = registerWebPortalDestination(scene, destination);
   const adapt = createVueAdapter(runtimeWithoutFragment);
   const Owner = adapt(
-    definePrototype({ name: 'vue-no-fragment-owner', setup: () => (r) => r.slot() })
+    definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'vue-no-fragment-owner',
+      setup: () => (r) => r.slot(),
+    })
   );
   const Content = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-no-fragment-content',
       setup() {
         asOverlay().configure({

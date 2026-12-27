@@ -86,6 +86,7 @@ describe('adapter-vue: framework contract', () => {
     const fake = createFakeVueRuntime();
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-framework-contract',
       setup() {
         return (r) => [r.el('div', 'ok')];
@@ -105,6 +106,7 @@ describe('adapter-vue: framework contract', () => {
     const fake = createFakeVueRuntime();
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue-framework-expose',
       setup() {
         return (r) => [r.el('div', 'ok')];
@@ -134,6 +136,10 @@ describe('adapter-vue: framework contract', () => {
 
   it('merges fallthrough attrs.style with hostStyle on the host root', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-host-style-merge',
       setup() {
         return (r) => [r.el('div', 'ok')];
@@ -158,6 +164,10 @@ describe('adapter-vue: framework contract', () => {
     let seenStyle: unknown = 'unset';
 
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-style-prop-boundary',
       setup(def) {
         def.lifecycle.onMounted((run) => {

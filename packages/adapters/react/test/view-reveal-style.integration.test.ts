@@ -23,6 +23,10 @@ afterEach(async () => {
 describe('adapter-react: first-view reveal coherence', () => {
   it('projects rule-complete style tokens before revealing a newly attached root', async () => {
     const proto = definePrototype<{ active?: boolean }>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-view-reveal-style',
       setup(def) {
         def.props.define({
@@ -126,6 +130,10 @@ describe('adapter-react: first-view reveal coherence', () => {
     };
 
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-view-reveal-generation',
       setup(def) {
         def.feedback.style.use(tw('transition-all'));

@@ -13,6 +13,10 @@ import { createReactAdapter } from '../src';
 describe('adapter-react: retained presence-bound overlay children', () => {
   it('does not unmount and remount non-portaled retained overlay children on first open', async () => {
     const overlayProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-non-portaled-retained-overlay',
       setup(def) {
         const overlay = asOverlay();

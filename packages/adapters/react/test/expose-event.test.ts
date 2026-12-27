@@ -8,6 +8,7 @@ describe('adapter-react: expose event bridge', () => {
     const onCheckedChange = vi.fn();
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-expose-event-basic',
       setup(def) {
         def.expose.event('checkedChange', { payload: 'json' });
@@ -33,6 +34,7 @@ describe('adapter-react: expose event bridge', () => {
     let rawKeys: string[] = [];
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-expose-event-props-filter',
       setup(def) {
         def.props.define({

@@ -5,6 +5,10 @@ import { VueAny, flushVue } from './utils/vue';
 import { createVueAdapter } from '../src/adapt';
 
 const demoInline = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: { kind: 'explicit', targets: { vue3: 'block' } },
+  },
   name: 'vue-previewer-inline',
   setup(def) {
     def.props.define({

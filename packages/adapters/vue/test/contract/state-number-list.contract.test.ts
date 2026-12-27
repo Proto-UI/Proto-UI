@@ -5,6 +5,7 @@ import { createMountedVueAdapter, flushVue } from '../utils/vue';
 it('vue: exposes immutable number.list get/subscribe without scalar DOM mapping or automatic render', async () => {
   let state!: OwnedStateHandle<readonly number[]>;
   const proto: Prototype = {
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'vue-state-number-list',
     setup(def) {
       state = def.state.numberList('coordinates', [1, 9]);

@@ -16,6 +16,10 @@ for (const mode of ['retained-hide', 'terminal-remove'] as const)
     let run: any;
     const observations: any[] = [];
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+      },
       name: `review-${runtime}-outer`,
       setup(def) {
         asButton();
@@ -25,6 +29,10 @@ for (const mode of ['retained-hide', 'terminal-remove'] as const)
       },
     });
     const innerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+      },
       name: `review-${runtime}-inner`,
       setup(def) {
         asButton();
@@ -142,7 +150,14 @@ for (const mode of ['retained-hide', 'terminal-remove'] as const)
   });
 
 it('notifies every source-release observer while preserving the first error', () => {
-  const proto = definePrototype({ name: 'release-fanout', setup() {} }),
+  const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
+      name: 'release-fanout',
+      setup() {},
+    }),
     token = tree.createLogicalInstance(proto);
   const listeners = new Set<() => void>();
   const release = tree.registerNativeFocusReadiness(token, {
@@ -178,6 +193,10 @@ for (const mode of ['remount-register'] as const)
     let run: any;
     const observations: any[] = [];
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+      },
       name: `review-${runtime}-outer`,
       setup(def) {
         asButton();
@@ -187,6 +206,10 @@ for (const mode of ['remount-register'] as const)
       },
     });
     const innerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block' } },
+      },
       name: `review-${runtime}-inner`,
       setup(def) {
         asButton();
@@ -302,6 +325,10 @@ it('routes a terminal fallback focus failure to Vue errorHandler after releasing
   const adapt = createVueAdapter(VueAny);
   const Outer = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-terminal-error-outer',
       setup(def) {
         asButton();
@@ -313,6 +340,10 @@ it('routes a terminal fallback focus failure to Vue errorHandler after releasing
   );
   const Inner = adapt(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { vue3: 'block' } },
+      },
       name: 'vue-terminal-error-inner',
       setup() {
         asButton();
@@ -361,7 +392,14 @@ it('routes a terminal fallback focus failure to Vue errorHandler after releasing
 });
 
 function sourceLeaseFixture() {
-  const proto = definePrototype({ name: 'focus-source-lease', setup() {} });
+  const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue3: 'block' } },
+    },
+    name: 'focus-source-lease',
+    setup() {},
+  });
   const token = tree.createLogicalInstance(proto),
     root = document.createElement('div');
   tree.markProtoInstance(root, proto, token);

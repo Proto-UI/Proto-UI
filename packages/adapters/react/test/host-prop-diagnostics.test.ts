@@ -43,6 +43,7 @@ it('diagnoses dropped host-looking props without forwarding or overriding semant
 it('preserves declared prototype inputs and documented Adapter channels without warnings', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const prototype = definePrototype<{ title?: string; 'data-mode'?: string }>({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'declared-host-looking-props',
     setup(def) {
       def.props.define({ title: { type: 'string' }, 'data-mode': { type: 'string' } });

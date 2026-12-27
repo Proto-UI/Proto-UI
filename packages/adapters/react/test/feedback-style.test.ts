@@ -6,6 +6,10 @@ import { createMountedReactAdapter } from './utils/fake-react';
 describe('adapter-react: feedback style', () => {
   it('applies feedback tokens onto host root and preserves user classes', () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { react: 'block' } },
+      },
       name: 'react-feedback-style',
       setup(def) {
         def.feedback.style.use(tw('opacity-50 bg-red-500'));

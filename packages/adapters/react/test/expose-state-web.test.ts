@@ -14,6 +14,7 @@ function getVar(el: HTMLElement | null, name: string) {
 describe('adapter-react: expose-state-web', () => {
   it('maps bool to data-attr only', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-esw-bool',
       setup(def) {
         const s = def.state.bool('btn.disabled', false);
@@ -33,6 +34,7 @@ describe('adapter-react: expose-state-web', () => {
 
   it('maps enum to data-attr only', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-esw-enum',
       setup(def) {
         const s = def.state.enum('btn.size', 'md', { options: ['sm', 'md', 'lg'] });
@@ -51,6 +53,7 @@ describe('adapter-react: expose-state-web', () => {
 
   it('maps number.discrete to attr + css var', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-esw-disc',
       setup(def) {
         const s = def.state.numberDiscrete('list.index', 3);
@@ -69,6 +72,7 @@ describe('adapter-react: expose-state-web', () => {
 
   it('maps number.range to css var only', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-esw-range',
       setup(def) {
         const s = def.state.numberRange('slider.value', 0.5, { min: 0, max: 1 });
@@ -87,6 +91,7 @@ describe('adapter-react: expose-state-web', () => {
 
   it('allows mode overrides for string var + continuous attr', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-esw-mode',
       setup(def) {
         const s1 = def.state.string('mode.label', 'hi');
@@ -118,6 +123,7 @@ describe('adapter-react: expose-state-web', () => {
 
   it('sanitizes official semantic names and reflects accessibility attrs', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-esw-official',
       setup(def) {
         const hovered = def.state.fromInteraction('hovered');
@@ -145,6 +151,7 @@ describe('adapter-react: expose-state-web', () => {
 
   it('maps camelCase semantic names to kebab-case data attrs', () => {
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'react-esw-camel-case',
       setup(def) {
         const s = def.state.enum('transitionState', 'entering', {

@@ -6,6 +6,7 @@ import { createMountedVue2Adapter, flushVue2, Vue2Any, Vue2RuntimeAny } from './
 it('preserves a consumer DOM direction across unrelated Vue2 view commits', async () => {
   const mounted = createMountedVue2Adapter(
     definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-unowned-native-direction',
       setup: () => () => 'Native direction',
     })
@@ -34,6 +35,7 @@ it('continues to update and revoke explicitly supplied host direction', async ()
   const state = Vue2Any.observable({ direction: 'ltr' as string | undefined });
   const Component = createVue2Adapter(Vue2RuntimeAny)(
     definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'vue2-owned-native-direction',
       setup: () => () => 'Controlled direction',
     })

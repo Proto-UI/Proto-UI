@@ -17,7 +17,14 @@ afterEach(() => {
 });
 
 function fixture(target: HTMLElement) {
-  const prototype = definePrototype({ name: `react-focus-projection-${++serial}`, setup() {} });
+  const prototype = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { react: 'block' } },
+    },
+    name: `react-focus-projection-${++serial}`,
+    setup() {},
+  });
   const instanceToken = createLogicalInstance(prototype);
   document.body.append(target);
   markProtoInstance(target, prototype, instanceToken);
