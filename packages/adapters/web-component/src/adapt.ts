@@ -1,4 +1,7 @@
-import { installRootSurfaceLayoutRule } from '@proto.ui/module-feedback/web/host-display';
+import {
+  installRootSurfaceLayoutRule,
+  retainRootSurfaceLayoutRule,
+} from '@proto.ui/module-feedback/web/host-display';
 import {
   resolveAdapterAuthoringPrototype,
   resolveRuntimeRootSurface,
@@ -685,6 +688,7 @@ function createElementClass<TProto extends Prototype<any, any>>(
       const scopedExposesReader = createScopedExposesReader(() => runFocusCallbackScope);
       let releaseCurrentView: (() => void) | null = null;
       let releasePortalColorScheme: (() => void) | null = null;
+      let releaseRootLayout: (() => void) | null = null;
       let ownerResourcesReleased = false;
       const isOwnerActive = () => !ownerResourcesReleased && !this._terminalDisposing;
       const releaseOwnerResources = () => {
@@ -728,6 +732,11 @@ function createElementClass<TProto extends Prototype<any, any>>(
             display?.disconnect();
           },
           () => this._releaseSplitResources(splitResources),
+          () => {
+            const release = releaseRootLayout;
+            releaseRootLayout = null;
+            release?.();
+          },
           () => {
             scopedExposesReader.invalidate();
             runFocusCallbackScope = null;
@@ -791,11 +800,9 @@ function createElementClass<TProto extends Prototype<any, any>>(
         : undefined;
       if (rootSurface && explicitCarrier) {
         explicitCarrier.setAttribute('data-pui-root-layout', rootSurface.display);
-        installRootSurfaceLayoutRule(
-          shadow && !rootSurface.customElementIsSurface
-            ? (thisRoot as ShadowRoot)
-            : thisEl.ownerDocument
-        );
+        if (shadow && !rootSurface.customElementIsSurface) {
+          releaseRootLayout = retainRootSurfaceLayoutRule(thisRoot as ShadowRoot);
+        } else installRootSurfaceLayoutRule(thisEl.ownerDocument);
         if (explicitCarrier !== thisEl && !split) thisEl.style.display = 'contents';
       }
       const ownerGetMeta = splitResources?.getMeta ?? this._getMeta;

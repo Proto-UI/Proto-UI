@@ -57,6 +57,31 @@ export function installRootSurfaceLayoutRule(root: Document | ShadowRoot): void 
   const target = root.nodeType === 9 ? (doc.head ?? doc.documentElement) : root;
   target.insertBefore(sheet, target.firstChild);
 }
+type RootLayoutLease = { count: number; sheet: HTMLStyleElement; owned: boolean };
+const rootLayoutLeases = new WeakMap<ShadowRoot, RootLayoutLease>();
+
+/** Shadow owner resources are revocable; page-wide baseline installation is not. */
+export function retainRootSurfaceLayoutRule(root: ShadowRoot): () => void {
+  let lease = rootLayoutLeases.get(root);
+  if (lease) lease.count++;
+  else {
+    const existing = root.querySelector<HTMLStyleElement>('style[data-pui-root-layout-rule]');
+    installRootSurfaceLayoutRule(root);
+    const sheet = root.querySelector<HTMLStyleElement>('style[data-pui-root-layout-rule]')!;
+    lease = { count: 1, sheet, owned: existing === null };
+    rootLayoutLeases.set(root, lease);
+  }
+  const acquired = lease;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--acquired.count !== 0) return;
+    if (rootLayoutLeases.get(root) === acquired) rootLayoutLeases.delete(root);
+    if (acquired.owned) acquired.sheet.remove();
+  };
+}
+
 function installForSurface(element: Element | null): void {
   if (!element) return;
   const tree = element.getRootNode();
