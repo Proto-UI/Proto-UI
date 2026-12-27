@@ -105,6 +105,7 @@ import {
   unbindLogicalEventTarget,
 } from './platform/instance-tree';
 import { createWebEffectsPort } from './runtime/effects-port';
+import { observeWebComponentPendingFocus } from './runtime/focus-observation';
 import { getExperimentalVisualConsumer } from './runtime/experimental-visual-consumer';
 import {
   OWNED_MATERIAL_ID,
@@ -691,12 +692,40 @@ function createElementClass<TProto extends Prototype<any, any>>(
       let releaseRootLayout: (() => void) | null = null;
       let ownerResourcesReleased = false;
       const isOwnerActive = () => !ownerResourcesReleased && !this._terminalDisposing;
+      let focusIngressReady = false;
+      let currentEventGate: ReturnType<typeof createEventGate> | null = null;
+      let currentRouter: ReturnType<typeof createWebProtoEventRouter> | null = null;
+      const pendingFocus = observeWebComponentPendingFocus({
+        host: thisEl,
+        getTarget: () =>
+          rootSurface
+            ? this._surfaceProjection.getSurfaceTarget()
+            : (this._textControlTarget ?? nativeLinkTarget ?? thisEl),
+        isObserving: () => !!currentRouter && currentEventGate?.isEnabled() === true,
+        isReady: () =>
+          isOwnerActive() &&
+          this._instanceToken === instanceToken &&
+          focusIngressReady &&
+          currentEventGate?.isEnabled() === true &&
+          thisEl.isConnected &&
+          !thisEl.closest(`[${PUI_VIEW_DETACHED_ATTR}]`),
+        report: (target) => {
+          // Adapter-private physical observation, not a second public DOM event.
+          const sample = new FocusEvent('focus');
+          Object.defineProperty(sample, 'target', { value: target });
+          currentRouter?.dispatchHostRootEvent('focus', sample);
+        },
+      });
+      // Sample before readiness can replay another owner's retained focus intent.
+      this._focusTargetReadyListeners.add(pendingFocus.sample);
+
       const releaseOwnerResources = () => {
         if (ownerResourcesReleased) return;
         ownerResourcesReleased = true;
         this._documentChangeListeners.clear();
         this._pendingPresentationDocument = null;
         completeCleanup([
+          pendingFocus.dispose,
           () => {
             releasePortalColorScheme?.();
             releasePortalColorScheme = null;
@@ -880,10 +909,6 @@ function createElementClass<TProto extends Prototype<any, any>>(
       let portalAcquisition: PortalAcquisition | null = null;
       let completedMountAcquisition: PortalAcquisition | null = null;
       let currentMountPhase: Extract<RuntimeLifecycleEvent, { type: 'mount.phase' }> | undefined;
-      let focusIngressReady = false;
-      let currentEventGate: ReturnType<typeof createEventGate> | null = null;
-      let currentRouter: ReturnType<typeof createWebProtoEventRouter> | null = null;
-
       const releaseAcquisition = (acquisition: PortalAcquisition | null) => {
         if (!acquisition) return;
         if (completedMountAcquisition === acquisition) completedMountAcquisition = null;
