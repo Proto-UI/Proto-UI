@@ -1,23 +1,31 @@
 import {
   createControlLabelRef,
-  type AnatomyFamily,
   type ControlLabelAnatomyPair,
   type ControlLabelRef,
 } from '@proto.ui/core';
 /** Module-private identities. Domain lifetime is reference counted, never exposed through Context. */
 const families = new WeakMap<
-  AnatomyFamily,
+  object,
   Map<unknown, Map<string, { ref: ControlLabelRef; count: number }>>
 >();
 export function acquireAnatomyControlLabelPair(
   pair: ControlLabelAnatomyPair,
   scope: unknown
 ): { ref: ControlLabelRef; dispose(): void } {
-  let domains = families.get(pair.family);
-  if (!domains) families.set(pair.family, (domains = new Map()));
+  return acquireDomainPair(pair.family, scope, pair.labelRole, pair.targetRole);
+}
+
+export function acquireDomainPair(
+  family: object,
+  scope: unknown,
+  labelRole: string,
+  targetRole: string
+): { ref: ControlLabelRef; dispose(): void } {
+  let domains = families.get(family);
+  if (!domains) families.set(family, (domains = new Map()));
   let entries = domains.get(scope);
   if (!entries) domains.set(scope, (entries = new Map()));
-  const key = JSON.stringify([pair.labelRole, pair.targetRole]);
+  const key = JSON.stringify([labelRole, targetRole]);
   let entry = entries.get(key);
   if (!entry) entries.set(key, (entry = { ref: createControlLabelRef(), count: 0 }));
   entry.count++;

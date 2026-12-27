@@ -1,27 +1,25 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { fieldsetRow } from '../field-paint';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asFieldLabel } from '@proto.ui/prototypes-base/field/label/proto';
+import { FIELDSET_ROWS } from '../fieldset/rows-context';
 import { TYPE_BODY } from '../type-scale';
-import {
-  asFieldLabel,
-  type FieldLabelProps,
-  type FieldLabelExposes,
-} from '@proto.ui/prototypes-base/field';
-
-export default definePrototype<FieldLabelProps, FieldLabelExposes>({
+const fieldLabel = definePrototype({
   name: 'liquid-glass-field-label',
-  modules: asFieldLabel.modules,
   setup(def) {
-    const inherited = asFieldLabel();
-    def.feedback.style.use(tw(`block px-1 ${TYPE_BODY} font-normal select-none break-words`));
+    const { disabled } = asFieldLabel();
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed')),
+      when: () => true,
+      style: tw(`block px-1 ${TYPE_BODY} font-normal select-none break-words`),
     });
-    const row = fieldsetRow(def);
     def.rule({
-      when: (w) => w.state(row).eq(true),
-      intent: (i) => i.feedback.style.use(tw('px-0 mr-4')),
+      when: (read) => read.get(disabled),
+      style: tw('opacity-50 cursor-not-allowed'),
     });
-    return inherited.render;
+    const row = def.context.consumeOptional(FIELDSET_ROWS);
+    def.rule({
+      when: (read) => read.get(row).kind === 'some',
+      style: tw('px-0 mr-4'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+export default fieldLabel;

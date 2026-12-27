@@ -309,7 +309,12 @@ export interface CapabilityMetaByKind {
       mode?: 'replace' | 'append';
     }[];
   };
-  'control-label': { kind?: 'label'; naming?: boolean; activation?: boolean };
+  'control-label': {
+    kind?: 'label';
+    naming?: boolean;
+    activation?: boolean;
+    pair?: { family: string; labelRole: string; targetRole: string };
+  };
   focus: { publish?: string; command?: string; blurCommand?: string };
   preferences: { publish?: string; items?: { key: string }[] };
   'text-control': { reset?: string };

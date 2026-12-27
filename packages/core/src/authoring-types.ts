@@ -829,9 +829,17 @@ export interface Accessible {
   action(key: 'activate', action: ActionHandle<[], void>): void;
 }
 
+type LabelPair<R extends PartRoles> = {
+  family: AnatomyFamily<R>;
+  labelRole: keyof R & string;
+  targetRole: keyof R & string;
+};
 export interface ControlLabel {
-  label(options: { naming: BoolIn; activation: BoolIn }): void;
-  target(action: ActionHandle<[], void>): void;
+  label<R extends PartRoles>(
+    options: { naming: BoolIn; activation: BoolIn },
+    pair?: LabelPair<R>
+  ): void;
+  target<R extends PartRoles>(action: ActionHandle<[], void>, pair?: LabelPair<R>): void;
 }
 
 type AuthoringHookStateHandles<T> = {

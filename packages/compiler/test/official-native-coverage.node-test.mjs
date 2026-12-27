@@ -235,6 +235,9 @@ const alertDialogCommands = [
 const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/tooltip/trigger`
 );
+const fieldLabels = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+  (library) => `${library}/field/label`
+);
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
@@ -264,6 +267,7 @@ const targets = {
     compiles: gpui,
     rejects: {
       'host-lowering': [
+        ...fieldLabels,
         ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
@@ -345,6 +349,7 @@ const targets = {
     ],
     rejects: {
       'host-lowering': [
+        ...fieldLabels,
         ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
@@ -416,6 +421,7 @@ const targets = {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     rejects: {
       'host-lowering': [
+        ...fieldLabels,
         ...checkboxGroupParts,
         ...searchButtons,
         ...searchChips,
@@ -751,7 +757,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 649;
+const partCount = 654;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

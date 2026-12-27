@@ -1,11 +1,14 @@
+import fieldLabelProto from './label.proto';
 import fieldErrorProto from './error.proto';
 import fieldValidityProto from './validity.proto';
 import type {
+  ShadcnFieldLabelProps,
   ShadcnFieldDescriptionProps,
   ShadcnFieldErrorProps,
   ShadcnFieldValidityProps,
 } from './types';
 import type {
+  FieldLabelExposes,
   FieldDescriptionExposes,
   FieldErrorExposes,
   FieldValidityExposes,
@@ -14,7 +17,9 @@ import type { Prototype } from '@proto.ui/core';
 import fieldDescriptionProto from './description.proto';
 
 export { default as fieldRoot, default as shadcnFieldRoot } from './root.proto';
-export { default as fieldLabel, default as shadcnFieldLabel } from './label.proto';
+export const fieldLabel: Prototype<ShadcnFieldLabelProps, FieldLabelExposes> =
+  fieldLabelProto as Prototype<ShadcnFieldLabelProps, FieldLabelExposes>;
+export { fieldLabel as shadcnFieldLabel };
 export { default as fieldControl, default as shadcnFieldControl } from './control.proto';
 export const fieldDescription: Prototype<ShadcnFieldDescriptionProps, FieldDescriptionExposes> =
   fieldDescriptionProto as Prototype<ShadcnFieldDescriptionProps, FieldDescriptionExposes>;

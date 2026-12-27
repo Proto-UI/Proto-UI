@@ -7,7 +7,7 @@ import type {
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
-import type { ControlLabelFacade } from './control-label';
+import type { ControlLabelFacade, ControlLabelAnatomyPair } from './control-label';
 import type {
   FocusableHandle,
   FocusEntryHandle,
@@ -57,6 +57,8 @@ import {
   createAnatomyOrder,
   createAnatomyFamily,
   getAnatomyRoles,
+  labelOptions,
+  validateLabelPair,
   normalizeKeyFacts,
   normalizePointerFacts,
   normalizePreferenceValue,
@@ -1997,36 +1999,21 @@ function createAuthoringOwner(
     ensureSetup('asControlLabel');
     const facade = facades['control-label'] as ControlLabelFacade | undefined;
     return Object.freeze({
-      label(options: {
-        naming: boolean | ReadHandle<boolean>;
-        activation: boolean | ReadHandle<boolean>;
-      }) {
+      label(
+        options: {
+          naming: boolean | ReadHandle<boolean>;
+          activation: boolean | ReadHandle<boolean>;
+        },
+        pair?: ControlLabelAnatomyPair
+      ) {
         ensureSetup('asControlLabel.label');
+        validateLabelPair(pair, claimedRoles, 'label');
         if (declaredControlLabel) {
           throw new Error('[Authoring] duplicate asControlLabel().label declaration');
         }
-        if (
-          !options ||
-          (typeof options.naming !== 'boolean' && !isOwnedReadHandle(options.naming)) ||
-          (typeof options.activation !== 'boolean' && !isOwnedReadHandle(options.activation))
-        )
-          throw new TypeError(
-            '[Authoring] asControlLabel().label requires boolean or owned read handle naming and activation'
-          );
+        const compute = labelOptions(options, isOwnedReadHandle);
         declaredControlLabel = true;
-        const validateBool = (field: 'naming' | 'activation', raw: unknown): boolean => {
-          if (typeof raw !== 'boolean') {
-            throw new TypeError(
-              `[Authoring] asControlLabel().label ${field} requires a boolean value`
-            );
-          }
-          return raw;
-        };
-        const compute = (read: ReadContext) => ({
-          naming: validateBool('naming', resolveInput(read, options.naming)),
-          activation: validateBool('activation', resolveInput(read, options.activation)),
-        });
-        const handle = facade?.label();
+        const handle = facade?.label(pair);
         if (handle) {
           addSync(compute, (next) => {
             const resolved = next as { naming: boolean; activation: boolean };
@@ -2036,8 +2023,9 @@ function createAuthoringOwner(
           addSync(compute, () => undefined);
         }
       },
-      target(actionHandle: ActionHandle<[], void>) {
+      target(actionHandle: ActionHandle<[], void>, pair?: ControlLabelAnatomyPair) {
         ensureSetup('asControlLabel.target');
+        validateLabelPair(pair, claimedRoles, 'target');
         actions.get(actionHandle);
         facade?.target((_run, request) => {
           const isCurrent = () =>
@@ -2051,7 +2039,7 @@ function createAuthoringOwner(
           }
           if (!isCurrent()) return;
           observeDelivery(submitWithGuard(isCurrent, actionHandle));
-        });
+        }, pair);
       },
     });
   }

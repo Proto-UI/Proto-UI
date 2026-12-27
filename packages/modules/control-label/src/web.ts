@@ -1,3 +1,4 @@
+import { acquireDomainPair } from './anatomy-pair';
 import { runAllSteps } from '@proto.ui/core/internal';
 import {
   createA11ySemanticObjectRef,
@@ -613,6 +614,45 @@ export function createWebControlLabelParticipant() {
         subscription = new AbortController();
         route.subscribe(refresh, subscription.signal);
       } else refresh();
+    },
+  };
+}
+
+export function createWebAnatomyLabelParticipant(labelRole: string, targetRole: string) {
+  const participant = createWebControlLabelParticipant();
+  let current: ReturnType<typeof acquireDomainPair> | undefined;
+  return {
+    ...participant,
+    update(input?: InstanceAssociations) {
+      if (validateInstanceAssociations(input).controlLabel != null)
+        throw new TypeError(
+          '[ControlLabel] anatomy pairing conflicts with an explicit association'
+        );
+    },
+    join(domain: object) {
+      const lease = acquireDomainPair(domain, domain, labelRole, targetRole);
+      const previous = current;
+      current = lease;
+      try {
+        if (previous) participant.update();
+        participant.update({ controlLabel: lease.ref });
+      } catch (error) {
+        current = undefined;
+        lease.dispose();
+        throw error;
+      } finally {
+        previous?.dispose();
+      }
+      return () => {
+        try {
+          if (current === lease) {
+            current = undefined;
+            participant.update();
+          }
+        } finally {
+          lease.dispose();
+        }
+      };
     },
   };
 }

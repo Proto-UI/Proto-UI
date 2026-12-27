@@ -1,7 +1,10 @@
+import fieldLabelProto from './label.proto';
 import fieldErrorProto from './error.proto';
 import fieldValidityProto from './validity.proto';
 import type {
+  FieldLabelExposes,
   FieldDescriptionExposes,
+  FieldLabelProps,
   FieldDescriptionProps,
   FieldErrorExposes,
   FieldErrorProps,
@@ -12,7 +15,9 @@ import type { Prototype } from '@proto.ui/core';
 import fieldDescriptionProto from './description.proto';
 
 export { default as fieldRoot, default as liquidGlassFieldRoot } from './root.proto';
-export { default as fieldLabel, default as liquidGlassFieldLabel } from './label.proto';
+export const fieldLabel: Prototype<FieldLabelProps, FieldLabelExposes> =
+  fieldLabelProto as Prototype<FieldLabelProps, FieldLabelExposes>;
+export { fieldLabel as liquidGlassFieldLabel };
 export type { LiquidGlassFieldControlProps } from './control.proto';
 export { default as fieldControl, default as liquidGlassFieldControl } from './control.proto';
 export const fieldDescription: Prototype<FieldDescriptionProps, FieldDescriptionExposes> =

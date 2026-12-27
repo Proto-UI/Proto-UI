@@ -193,6 +193,24 @@ export function validateBodyCapabilities(
     ) {
       fail('type-mismatch', cap.source, 'Invalid image-view callback type.');
     }
+    if (cap.kind === 'control-label' && cap.meta?.pair !== undefined) {
+      const pair = cap.meta.pair;
+      if (
+        Object.keys(pair).length !== 3 ||
+        !['family', 'labelRole', 'targetRole'].every((key) => Object.hasOwn(pair, key)) ||
+        pair.labelRole === pair.targetRole ||
+        !hasRole(pair.family, pair.labelRole) ||
+        !hasRole(pair.family, pair.targetRole) ||
+        (cap.meta.kind === 'label') === (cap.callback !== undefined) ||
+        !body.capabilities.some(
+          (c) =>
+            c.kind === 'anatomy' &&
+            c.meta?.family === pair.family &&
+            c.meta.role === (cap.meta?.kind === 'label' ? pair.labelRole : pair.targetRole)
+        )
+      )
+        shapeFail('Invalid control label anatomy pair.');
+    }
     if (cap.kind === 'anatomy') {
       const famId = cap.meta?.family,
         fam = famId ? families.get(famId) : undefined,

@@ -1,22 +1,18 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asFieldLabel,
-  type FieldLabelProps,
-  type FieldLabelExposes,
-} from '@proto.ui/prototypes-base/field';
-
-export default definePrototype<FieldLabelProps, FieldLabelExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asFieldLabel } from '@proto.ui/prototypes-base/field/label/proto';
+const fieldLabel = definePrototype({
   name: 'brutalist-field-label',
-  modules: asFieldLabel.modules,
   setup(def) {
-    const inherited = asFieldLabel();
-    def.feedback.style.use(
-      tw('block font-sans text-sm font-medium leading-normal select-none break-words')
-    );
+    const { disabled } = asFieldLabel();
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed')),
+      when: () => true,
+      style: tw('block font-sans text-sm font-medium leading-normal select-none break-words'),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw('opacity-50 cursor-not-allowed'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+export default fieldLabel;
