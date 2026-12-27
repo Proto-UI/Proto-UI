@@ -78,7 +78,7 @@ test('a standalone root scroll capability lowers natively on React', () => {
   const ir = produce(scrollSource(), 'NativeScroll');
   assert.deepEqual(
     ir.capabilities.map((cap) => cap.kind),
-    ['scroll']
+    ['style-rule', 'scroll']
   );
   const unit = analyzeComponent(ir, 'react');
   assert.equal(localModuleBlocker(unit), undefined);
@@ -134,7 +134,7 @@ test('scroll shapes the printer lacks are rejected with a diagnostic', () => {
   );
   assert.deepEqual(
     sibling.capabilities.map((cap) => cap.kind),
-    ['scroll', 'geometry']
+    ['style-rule', 'scroll', 'geometry']
   );
   assert.equal(
     localModuleBlocker(analyzeComponent(sibling, 'react')),
@@ -167,31 +167,37 @@ test('scroll shapes the printer lacks are rejected with a diagnostic', () => {
   );
   assert.doesNotMatch(emitReact(composed), /\bbindInputView\b/);
 
-  assert.equal(
-    localModuleBlocker({ ...unit, ir: { ...unit.ir, view: { ...unit.ir.view, kind: 'slot' } } }),
-    'scroll on a root that is not an element',
-    'a non-element root is rejected even if realization data permits it'
-  );
+  const neutral = structuredClone(ir);
+  neutral.rootSurface.layout = { kind: 'neutral' };
+  assert.throws(() => analyzeComponent(neutral, 'react'), {
+    code: 'root-surface',
+    category: 'invalid-ir',
+    source: neutral.rootSurface.source,
+    message: `${neutral.rootSurface.source.file}:${neutral.rootSurface.source.start}-${neutral.rootSurface.source.end}: A non-neutral Root Surface must declare an explicit non-neutral layout/tag policy.`,
+  });
 
   const malformed = [
     [
       'wrong callback arity',
       (copy) => {
-        copy.behaviors.find((fn) => fn.binding.id === copy.capabilities[0].callback).params = [];
+        copy.behaviors.find(
+          (fn) => fn.binding.id === copy.capabilities.find((cap) => cap.kind === 'scroll').callback
+        ).params = [];
       },
     ],
     [
       'wrong callback result',
       (copy) => {
-        copy.behaviors.find((fn) => fn.binding.id === copy.capabilities[0].callback).binding.type =
-          'number';
+        copy.behaviors.find(
+          (fn) => fn.binding.id === copy.capabilities.find((cap) => cap.kind === 'scroll').callback
+        ).binding.type = 'number';
       },
     ],
     [
       'partial callback sample',
       (copy) => {
         const callback = copy.behaviors.find(
-          (fn) => fn.binding.id === copy.capabilities[0].callback
+          (fn) => fn.binding.id === copy.capabilities.find((cap) => cap.kind === 'scroll').callback
         );
         callback.params[0].type = 'bool';
       },
@@ -199,13 +205,15 @@ test('scroll shapes the printer lacks are rejected with a diagnostic', () => {
     [
       'unknown mode',
       (copy) => {
-        copy.capabilities[0].mode = 'both';
+        copy.capabilities.find((cap) => cap.kind === 'scroll').mode = 'both';
       },
     ],
     [
       'duplicate input',
       (copy) => {
-        copy.capabilities[0].inputs.push({ ...copy.capabilities[0].inputs[0] });
+        copy.capabilities
+          .find((cap) => cap.kind === 'scroll')
+          .inputs.push({ ...copy.capabilities.find((cap) => cap.kind === 'scroll').inputs[0] });
       },
     ],
   ];
@@ -381,7 +389,7 @@ test('Chromium runtime verifies scroll publication, callback sample, and view li
 
 test('root scroll with static keyed children lowers natively across web hosts', async (t) => {
   const { MANIFEST } = await import('./golden/manifest.mjs');
-  const { loadProgram } = await import('./golden/harness.mjs');
+  const { nativeBoxProgram: loadProgram } = await import('./fixtures/native-box-program.mjs');
   const ir = (
     await loadProgram(MANIFEST.find((entry) => entry.id === 'virtual/producer/Panel-aa0e9690'))
   ).component;
@@ -413,7 +421,7 @@ test('root scroll with static keyed children lowers natively across web hosts', 
     const ref = { current: null };
     flushSync(() => root.render(createElement(panel.Panel, { ref })));
     await settle();
-    const element = host.querySelector('span');
+    const element = host.querySelector('[data-pui-root-layout]');
     const mounted = {
       text: element.textContent,
       kid: Boolean(element.querySelector('i')),

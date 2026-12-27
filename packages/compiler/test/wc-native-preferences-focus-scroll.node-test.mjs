@@ -102,7 +102,7 @@ function installDom(t) {
   const rawCreateElement = win.document.createElement.bind(win.document);
   win.document.createElement = (tagName, options) => {
     const el = rawCreateElement(tagName, options);
-    if (String(tagName).toLowerCase() === 'section') {
+    if (['section', 'wc-scroll-probe'].includes(String(tagName).toLowerCase())) {
       let top = 0;
       let left = 0;
       Object.defineProperties(el, {
@@ -123,12 +123,12 @@ function installDom(t) {
         clientHeight: { configurable: true, get: () => 60 },
         scrollHeight: {
           configurable: true,
-          get: () => Math.max(60, el.children.length * 24),
+          get: () => Math.max(60, el.querySelectorAll('div').length * 24),
         },
         clientWidth: { configurable: true, get: () => 160 },
         scrollWidth: {
           configurable: true,
-          get: () => Math.max(160, el.children.length * 32),
+          get: () => Math.max(160, el.querySelectorAll('div').length * 32),
         },
         getClientRects: {
           configurable: true,
@@ -302,7 +302,8 @@ test('preferences, focus, and scroll lower natively on Web Components', async (t
     const el = win.document.createElement('wc-focus-probe');
     host.append(el);
     await flush();
-    const root = el.firstElementChild;
+    const root = el;
+    const child = root.firstElementChild;
     assert.equal(root.getAttribute('tabindex'), '0');
     assert.equal(el.focused, false);
 
@@ -315,7 +316,7 @@ test('preferences, focus, and scroll lower natively on Web Components', async (t
     aside.append(el);
     host.append(el);
     await flush();
-    assert.equal(el.firstElementChild, root);
+    assert.equal(root.firstElementChild, child);
 
     el.disabled = true;
     await flush();
@@ -342,7 +343,7 @@ test('preferences, focus, and scroll lower natively on Web Components', async (t
     host.append(el);
     await flush();
 
-    const root = el.firstElementChild;
+    const root = el;
     assert.equal(root.style.getPropertyValue('overflow-y'), 'auto');
     assert.equal(root.style.getPropertyValue('overflow-anchor'), 'none');
     assert.equal(events.length, 1);

@@ -547,13 +547,13 @@ test('native React accessible activation and control-label target lowering', asy
 
       assert.equal(
         renderToStaticMarkup(createElement(AccessibleActionButton)),
-        '<button type="button" role="button" aria-label="Mute" aria-pressed="false" aria-disabled="false" data-pui-a11y-actions="activate">Mute</button>'
+        '<button type="button" role="button" aria-label="Mute" aria-pressed="false" aria-disabled="false" data-pui-a11y-actions="activate" data-pui-root-layout="inline-block">Mute</button>'
       );
       assert.equal(
         renderToStaticMarkup(
           createElement(AccessibleActionButton, { disabled: true, label: 'Unmute' })
         ),
-        '<button type="button" role="button" aria-label="Unmute" aria-pressed="false" aria-disabled="true" data-pui-a11y-actions="activate">Mute</button>'
+        '<button type="button" role="button" aria-label="Unmute" aria-pressed="false" aria-disabled="true" data-pui-a11y-actions="activate" data-pui-root-layout="inline-block">Mute</button>'
       );
       for (const badDisabled of ['yes', 1, null]) {
         assert.throws(

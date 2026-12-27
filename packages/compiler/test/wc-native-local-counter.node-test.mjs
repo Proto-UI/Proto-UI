@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { nativeBoxProgram } from './fixtures/native-box-program.mjs';
+import { flutterArchiveProgram as archivedNativeProgram } from './fixtures/flutter-archive-program.mjs';
 import ts from 'typescript';
 
 test('the local counter compiles for Web Components', async (t) => {
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
   const { MANIFEST } = await import('./golden/manifest.mjs');
-  const { loadProgram, readBaseline, externBindings } = await import('./golden/harness.mjs');
+  const { readBaseline, externBindings } = await import('./golden/harness.mjs');
   const { analyzeComponent } = await import('../src/middle.ts');
   const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
@@ -13,14 +15,17 @@ test('the local counter compiles for Web Components', async (t) => {
     await import('../src/hosts/web-components.ts');
   // The single-button counter that local-only-web.node-test.mjs runs on every host.
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
-  const produced = await loadProgram(entry);
+  const produced = await nativeBoxProgram(entry);
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   const ir = produced.component;
 
   const output = emitWebComponents(ir);
   assert.match(output, /class \$Element extends HTMLElement \{/);
   assert.match(output, /export \{ \$Element as NativeLocal \};/);
-  assert.doesNotMatch(output, /customElements|@proto\.ui\/compiler\/support/);
+  assert.doesNotMatch(output, /customElements/);
+  assert.deepEqual(output.match(/^import .*;$/gm), [
+    'import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";',
+  ]);
   // The class keeps its local name, so a public name equal to a shell global stays the export only.
   assert.match(
     emitWebComponents(ir, { componentName: 'queueMicrotask' }),
@@ -47,6 +52,8 @@ test('the local counter compiles for Web Components', async (t) => {
   const childKey = 'childKey';
   const child = {
     ...counterBase,
+    rootSurface: { ...counterBase.rootSurface, resolution: { kind: 'host' } },
+    capabilities: [],
     id: 'native-child',
     name: 'NativeChild',
     props: [],
@@ -79,6 +86,8 @@ test('the local counter compiles for Web Components', async (t) => {
   };
   const composed = {
     ...counterBase,
+    rootSurface: { ...counterBase.rootSurface, resolution: { kind: 'host' } },
+    capabilities: [],
     id: 'native-parent',
     name: 'NativeParent',
     props: [],
@@ -132,7 +141,7 @@ test('the local counter compiles for Web Components', async (t) => {
   };
   for (const [file, text] of readBaseline()) {
     if (!file.endsWith('/ir.json.golden')) continue;
-    const program = JSON.parse(text);
+    const program = archivedNativeProgram(text);
     let analyzed;
     try {
       analyzed = analyzeComponent(program, 'web-components');
@@ -164,19 +173,19 @@ test('the local counter compiles for Web Components', async (t) => {
   t.diagnostic(JSON.stringify(admitted));
 
   // Non-button disabled elements stay on the native route with strict typing and zero casts.
-  const { connections: _omitConnections, ...irWithoutConnections } = ir;
   const nonButtonDisabled = {
-    ...irWithoutConnections,
-    view: { ...ir.view, tag: 'div', activate: ir.connections[0].fn },
+    ...ir,
+    rootSurface: { ...ir.rootSurface, resolution: { kind: 'declared', tag: 'div' } },
   };
   const divUnit = analyzeComponent(nonButtonDisabled, 'web-components');
   assert.equal(webComponentsBlocker(divUnit), undefined);
   const divOutput = emitWebComponents(nonButtonDisabled);
+  assert.match(divOutput, /const _root = this\.ownerDocument\.createElement\("div"\);/);
   assert.match(
     divOutput,
-    /const _root: HTMLElement & \{\s*disabled\?: boolean;\s*\} = this\.ownerDocument\.createElement\("div"\);/
+    /_root\.setAttribute\("aria-disabled", count >= 4 \? "true" : "false"\);/
   );
-  assert.match(divOutput, /_root\.disabled = count >= 4;/);
+  assert.doesNotMatch(divOutput, /_root\.disabled\s*=/);
   visit(lowerLocalModule(divUnit, webComponentsLocalBinding));
 
   // Control: unsupported capability shapes are rejected with a diagnostic.

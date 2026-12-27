@@ -3,7 +3,7 @@ import ts from 'typescript';
 import { loadProgram } from '../golden/harness.mjs';
 
 // The embedded programs predate Root Surface declarations. This replay authors
-// an explicit box for ordinary subjects and the two enumerated button owners.
+// an explicit box for ordinary subjects and the enumerated button owners.
 // No template shape selects a Root Surface.
 const declaration = `rootSurface: { resolution: { kind: 'materialized' }, layout: {
   kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block',
@@ -45,6 +45,7 @@ export async function nativeBoxProgram(entry) {
   const buttons = new Set([
     'override/local-only-web/NativeLocal-d16d9049',
     'virtual/local-only-react/LocalCounter-106ce5ad',
+    'override/producer-evaluation-provenance/Probe-05447789',
   ]);
   const root = buttons.has(entry.id)
     ? declaration.replace("kind: 'materialized'", "kind: 'declared', tag: 'button'")
@@ -69,6 +70,11 @@ export async function nativeBoxProgram(entry) {
       text = text
         .replace('import { definePrototype }', 'import { asAccessible, definePrototype }')
         .replace(disabled, disabled + "\n      asAccessible().state('disabled', disabled);");
+      const templateOwner =
+        "view.el('button', { disabled: view.get(disabled) }, [view.get(label)])";
+      assert.ok(text.includes(templateOwner), 'NativeLocal must retain its scalar caption');
+      // The old inferred owner is now declared(button); its caption remains TemplateChildren.
+      text = text.replace(templateOwner, 'view.get(label)');
     }
     return declareBoxes(text, root);
   };

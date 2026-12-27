@@ -31,7 +31,7 @@ const lifecyclePickerSource = `import {
   type FileSelectionFacts,
 } from '@proto.ui/core/authoring';
 export default definePrototype({
-  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{}}}, name: 'lifecycle-picker',
+  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'lifecycle-picker',
   setup(def) {
     const props = def.props.define({
       accept: { type: 'string', default: '' },
@@ -60,7 +60,7 @@ const singleEditorSource = `import {
   type TextEditFacts,
 } from '@proto.ui/core/authoring';
 export default definePrototype({
-  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{}}}, name: 'single-editor',
+  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'single-editor',
   setup(def) {
     const props = def.props.define({
       value: { type: 'string', optional: true, controlMode: 'dynamic' },
@@ -101,7 +101,7 @@ const multiEditorSource = `import {
   type TextEditFacts,
 } from '@proto.ui/core/authoring';
 export default definePrototype({
-  rootSurface: {resolution:{kind:'declared',tag:'textarea'},layout:{kind:'explicit',targets:{}}}, name: 'multi-editor',
+  rootSurface: {resolution:{kind:'declared',tag:'textarea'},layout:{kind:'explicit',targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'multi-editor',
   setup(def) {
     const props = def.props.define({
       value: { type: 'string', optional: true, controlMode: 'dynamic' },
@@ -129,7 +129,7 @@ export default definePrototype({
 
 const reservedRefPickerSource = `import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{}}}, name: 'reserved-ref-picker',
+  rootSurface: {resolution:{kind:'declared',tag:'input'},layout:{kind:'explicit',targets:{react:'inline-block',vue3:'inline-block',vue2:'inline-block','web-components':'inline-block',gpui:'box',flutter:'box'}}}, name: 'reserved-ref-picker',
   setup(def) {
     def.props.define({ ref: { type: 'string', default: 'bad' } });
     def.native.filePicker({});
@@ -260,7 +260,7 @@ test('native React file-picker and text-control lowering', async (t) => {
     );
     assert.match(
       pickerReact,
-      /createElement\("input", \{\n\s+ref: \$bindView,\n\s+type: "file",\n\s+className: props\.className\n\s+\}\)/
+      /createElement\("input", \{\n        ref: rootSurfaceLayoutRef\(\$bindView\),\n        className: props\.className,\n        type: "file",\n        "data-pui-root-layout": "inline-block"\n    \}\)/
     );
     assert.doesNotMatch(
       pickerReact,
@@ -421,7 +421,7 @@ test('native React file-picker and text-control lowering', async (t) => {
           'non-native-control root tag',
           pickerIr,
           (ir) => {
-            ir.view.tag = 'div';
+            ir.rootSurface.resolution = { kind: 'declared', tag: 'div' };
           },
           'ir-shape',
         ],
@@ -429,7 +429,11 @@ test('native React file-picker and text-control lowering', async (t) => {
           'non-empty native-control children',
           pickerIr,
           (ir) => {
-            ir.view.children.push({ kind: 'slot', source: ir.view.source });
+            ir.view = {
+              kind: 'fragment',
+              children: [{ kind: 'slot', source: ir.view.source }],
+              source: ir.view.source,
+            };
           },
           'ir-shape',
         ],

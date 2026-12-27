@@ -71,8 +71,16 @@ test('native geometry admission rejects unsupported capability shapes', () => {
 
   const slotRoot = authored('Exact');
   slotRoot.view = { kind: 'slot', source: slotRoot.view.source };
-  // HIR validation rejects a presentation capability on a slot root before admission runs.
-  assert.throws(() => reactUnit(slotRoot), /Presentation capability requires element root\./);
+  // A slot is template content; the explicit surface remains the measurement owner.
+  assert.equal(localModuleBlocker(reactUnit(slotRoot)), undefined);
+  const neutral = structuredClone(slotRoot);
+  neutral.rootSurface.layout = { kind: 'neutral' };
+  assert.throws(() => reactUnit(neutral), {
+    code: 'root-surface',
+    category: 'invalid-ir',
+    source: neutral.rootSurface.source,
+    message: `${neutral.rootSurface.source.file}:${neutral.rootSurface.source.start}-${neutral.rootSurface.source.end}: A non-neutral Root Surface must declare an explicit non-neutral layout/tag policy.`,
+  });
 
   const wideCallback = authored('Exact');
   const callback = wideCallback.behaviors.find(

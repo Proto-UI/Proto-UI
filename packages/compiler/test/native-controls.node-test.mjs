@@ -90,15 +90,20 @@ const cases = {
       return nc(u).source;
     },
     (u) => {
-      u.view.children.push({ kind: 'slot', source: u.view.source });
+      u.view = {
+        kind: 'fragment',
+        children: [{ kind: 'slot', source: u.view.source }],
+        source: u.view.source,
+      };
       return u.view.source;
     },
     (u) => {
       u.capabilities = u.capabilities.filter((c) => !NATIVE_KINDS.has(c.kind));
-      return u.view.source;
+      // Without its native mechanism, the dynamic value has no controlled publisher.
+      return u.props.find((prop) => prop.name === 'value').source;
     },
     (u) => {
-      u.view.tag = 'div';
+      u.rootSurface.resolution = { kind: 'declared', tag: 'div' };
       return u.view.source;
     },
   ],

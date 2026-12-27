@@ -24,7 +24,11 @@ function mountProbe(target, sdk, Component, props) {
   if (target === 'web-components') {
     customElements.define('pui-probe', Component);
     const element = host.appendChild(Object.assign(document.createElement('pui-probe'), props));
-    return [element.firstElementChild, () => element, () => element.remove()];
+    const surface = element.matches('[data-pui-root-layout]')
+      ? element
+      : element.querySelector('[data-pui-root-layout]');
+    if (!surface) throw new Error('Expected the explicitly marked Root Surface');
+    return [surface, () => element, () => element.remove()];
   }
   const app = sdk.createApp(Component, props),
     handle = app.mount(host);

@@ -6,11 +6,13 @@ import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { planMultiPartSharing } from '../src/multi-part.ts';
 import { partFile, repoRoot } from './fixtures/web-hosts.mjs';
+import { nativeBoxProgram } from './fixtures/native-box-program.mjs';
+import { flutterArchiveProgram as archivedNativeProgram } from './fixtures/flutter-archive-program.mjs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { MANIFEST } from './golden/manifest.mjs';
-import { loadProgram, readBaseline } from './golden/harness.mjs';
+import { readBaseline } from './golden/harness.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { analyzeComponent } from '../src/middle.ts';
 import { webComponentsBlocker } from '../src/hosts/web-components.ts';
@@ -75,7 +77,7 @@ const faulty = `
 
 test('a native custom element keeps state across a move, resets it after retirement and ignores its retired button', async (t) => {
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
-  const ir = (await loadProgram(entry)).component;
+  const ir = (await nativeBoxProgram(entry)).component;
   assert.equal(webComponentsBlocker(analyzeComponent(ir, 'web-components')), undefined);
   const generated = { native: emitWebComponents(ir), faulty };
   typecheckNativeModule(generated.native, 'web-components');
@@ -147,11 +149,10 @@ test('a native custom element keeps state across a move, resets it after retirem
 
 test('native custom elements suppress retired-enabled and disabled action entry on button and non-button roots', async (t) => {
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
-  const buttonIr = (await loadProgram(entry)).component;
-  const { connections: buttonConnections, ...buttonIrWithoutConnections } = buttonIr;
+  const buttonIr = (await nativeBoxProgram(entry)).component;
   const divIr = {
-    ...buttonIrWithoutConnections,
-    view: { ...buttonIr.view, tag: 'div', activate: buttonConnections[0].fn },
+    ...buttonIr,
+    rootSurface: { ...buttonIr.rootSurface, resolution: { kind: 'declared', tag: 'div' } },
   };
   assert.equal(webComponentsBlocker(analyzeComponent(divIr, 'web-components')), undefined);
   const buttonNative = emitWebComponents(buttonIr);
@@ -164,13 +165,12 @@ test('native custom elements suppress retired-enabled and disabled action entry 
     ''
   );
   const dropDisabled = buttonNative.replace(
-    /if \((?:disabled_2\(count\)|count >= 4)\)\s*return;/,
+    /if \((?:disabled(?:_2)?\(count\)|count >= 4)\)\s*return;/,
     ''
   );
-  const dropDivDisabled = divNative.replace(
-    /if \((?:disabled_2\(count\)|count >= 4)\)\s*return;/,
-    ''
-  );
+  const divEligibility = 'return !(count >= 4);';
+  assert.equal(divNative.split(divEligibility).length - 1, 1);
+  const dropDivDisabled = divNative.replace(divEligibility, 'return true;');
   assert.notEqual(dropInactive, buttonNative);
   assert.notEqual(dropDisabled, buttonNative);
   assert.notEqual(dropDivDisabled, divNative);
@@ -219,6 +219,7 @@ test('native custom elements suppress retired-enabled and disabled action entry 
       });
       await tick();
       const disabledProp = Boolean(second.disabled);
+      const ariaDisabled = second.getAttribute('aria-disabled');
       const disabledAttr = selector === 'button' ? second.hasAttribute('disabled') : null;
       const postRenderOverflow = countSteps((old, next) => old >= 4 && next === old + 1, () => {
         second.click();
@@ -230,6 +231,7 @@ test('native custom elements suppress retired-enabled and disabled action entry 
         retiredEntries,
         preRenderOverflow,
         disabledProp,
+        ariaDisabled,
         disabledAttr,
         postRenderOverflow,
       };
@@ -248,6 +250,7 @@ test('native custom elements suppress retired-enabled and disabled action entry 
     retiredEntries: 0,
     preRenderOverflow: 0,
     disabledProp: true,
+    ariaDisabled: 'true',
     disabledAttr: true,
     postRenderOverflow: 0,
   });
@@ -255,7 +258,8 @@ test('native custom elements suppress retired-enabled and disabled action entry 
     fresh: true,
     retiredEntries: 0,
     preRenderOverflow: 0,
-    disabledProp: true,
+    disabledProp: false,
+    ariaDisabled: 'true',
     disabledAttr: null,
     postRenderOverflow: 0,
   });
@@ -276,10 +280,12 @@ test('native custom elements suppress retired-enabled and disabled action entry 
 
 test('generated native Web Components button reconnection rejects stale closures, duplicate move listeners and superseded disconnects', async (t) => {
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
-  const ir = (await loadProgram(entry)).component;
+  const ir = (await nativeBoxProgram(entry)).component;
   assert.equal(webComponentsBlocker(analyzeComponent(ir, 'web-components')), undefined);
   const native = emitWebComponents(ir);
-  assert.doesNotMatch(native, /@proto\.ui\/compiler\/support/);
+  assert.deepEqual(native.match(/^import .*;$/gm), [
+    'import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";',
+  ]);
 
   const clickGuard =
     'button.addEventListener("click", () => {\n            if (button !== this.#root || !this.isConnected)\n                return;';
@@ -287,7 +293,7 @@ test('generated native Web Components button reconnection rejects stale closures
   const staleClosure = native.replace(clickGuard, 'button.addEventListener("click", () => {');
 
   const connectHeader =
-    '    #root?: HTMLButtonElement;\n    #epoch: number = 0;\n    connectedCallback() {\n        if (this.#root || !this.isConnected)\n            return;';
+    '    connectedCallback() {\n        if (!this.isConnected)\n            return;\n        if (this.#root) {\n            if (this.#rootRef)\n                this.#rootRef(this.#root);\n            return;\n        }';
   const clickListener =
     '        button.addEventListener("click", () => {\n            if (button !== this.#root || !this.isConnected)\n                return;\n            if (count >= 4)\n                return;\n            advance();\n        });';
   assert.ok(native.includes(connectHeader), 'generated native output guards connectedCallback');
@@ -295,7 +301,7 @@ test('generated native Web Components button reconnection rejects stale closures
   const duplicateListener = native
     .replace(
       connectHeader,
-      '    #root?: HTMLButtonElement;\n    #epoch: number = 0;\n    #bindClick?: () => void;\n    connectedCallback() {\n        if (!this.isConnected)\n            return;\n        if (this.#root) {\n            this.#bindClick?.();\n            return;\n        }'
+      '    #bindClick?: () => void;\n    connectedCallback() {\n        if (!this.isConnected)\n            return;\n        if (this.#root) {\n            if (this.#rootRef) this.#rootRef(this.#root);\n            this.#bindClick?.();\n            return;\n        }'
     )
     .replace(
       clickListener,
@@ -481,7 +487,7 @@ test('every admitted corpus program typechecks and preserves native Web Componen
   // The stored IR of each corpus program is the producer output the snapshot test verifies.
   for (const [file, text] of readBaseline()) {
     if (!file.endsWith('/ir.json.golden')) continue;
-    const ir = JSON.parse(text);
+    const ir = archivedNativeProgram(text);
     let unit;
     try {
       unit = analyzeComponent(ir, 'web-components');
