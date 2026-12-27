@@ -1,3 +1,4 @@
+import { confirmedLifecycleCounter } from './fixtures/native-lifecycle.mjs';
 // The native Flutter cohort is printed from the Dart syntax tree alone. With the SDK, every native
 // golden is `dart format` output and `dart analyze` clean, and native widgets behave as the old
 // emitter's widgets for the same programs.
@@ -1119,6 +1120,38 @@ test('native Flutter defines lifecycle calls and context reads used only by inpu
     obsDart,
     /final observerChanged =\s*!sameFlutterRecordObserverProbeData0\(\s*beforeCommit,\s*afterCommit,?\s*\);/
   );
+});
+
+test('Flutter emits one confirmed view action after creation and before cleanup', async (t) => {
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const generated = emitFlutter(confirmedLifecycleCounter());
+  const env = sdk(t);
+  if (!env) return;
+  writeFileSync(path.join(env.dir, 'lib/confirmed.dart'), generated);
+  writeFileSync(
+    path.join(env.dir, 'test/confirmed_test.dart'),
+    `
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/confirmed.dart';
+void main() {
+  testWidgets('attach, repaint, detach, new owner', (tester) async {
+    final log = <String>[];
+    Widget view() => Directionality(textDirection: TextDirection.ltr,
+      child: LifecycleCounter(onEnded: log.add));
+    await tester.pumpWidget(view());
+    await tester.pumpWidget(view());
+    await tester.pump();
+    expect(log, ['creation', 'confirmation']);
+    await tester.pumpWidget(const SizedBox());
+    expect(log, ['creation', 'confirmation', 'ended']);
+    await tester.pumpWidget(view());
+    expect(log, ['creation', 'confirmation', 'ended', 'creation', 'confirmation']);
+  });
+}
+`
+  );
+  env.ok(flutter, ['--suppress-analytics', 'test', '--no-pub', 'test/confirmed_test.dart']);
 });
 
 test('native transactional, observer, controlled and lifecycle widgets pass in the SDK', async (t) => {

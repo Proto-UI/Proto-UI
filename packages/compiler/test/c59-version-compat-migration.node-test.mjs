@@ -1181,13 +1181,13 @@ export default definePrototype({
 `,
     },
     {
-      name: 'legacy def.lifecycle.onMounted asserted via any',
+      name: 'unknown def.lifecycle.onMount asserted via any',
       source: `import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
   name: 'legacy-lifecycle',
   setup(def) {
     const act = def.action('mount', () => {});
-    (def.lifecycle as any).onMounted(act);
+    (def.lifecycle as any).onMount(act);
     return (r) => r.el('div');
   },
 });
@@ -5005,7 +5005,7 @@ test('C59 external invalid disk modules report located diagnostics on real exter
     "  name: 'bad-hook',",
     '  setup(def) {',
     "    const act = def.action('mount', () => {});",
-    '    (def.lifecycle as any).onMounted(act);',
+    '    (def.lifecycle as any).onMount(act);',
     "    return (r) => r.el('div');",
     '  },',
     '});',
@@ -5086,7 +5086,7 @@ test('C59 external invalid disk modules report located diagnostics on real exter
   assert.ok(
     hookLine
       .slice(hookDiag.location.column - 1, hookDiag.location.column - 1 + hookDiag.location.length)
-      .includes('onMounted')
+      .includes('onMount')
   );
 });
 test('C59 external migration derives defaults, tokens and thresholds from on-disk legacy source rather than fixed templates', async (t) => {

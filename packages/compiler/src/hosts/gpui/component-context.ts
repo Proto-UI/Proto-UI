@@ -163,9 +163,9 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
   // lifecycle hooks. Only a parent's retirement could end it before release, and a root has none.
   const rooted = mod.rooted;
   const keyed = !scoped && b.unit.ir.keys.length > 0;
-  const cleanup = b.unmounted.length > 0;
+  const cleanup = b.mounted.length > 0 || b.unmounted.length > 0;
   if (cleanup && !queued)
-    throw new Error(`GPUI internal error: ${N} has unmounted hooks outside a publication queue.`);
+    throw new Error(`GPUI internal error: ${N} has view hooks outside a publication queue.`);
 
   const releaseCaptures = (app: Expr): Stmt[] =>
     captures.map(({ name }) =>

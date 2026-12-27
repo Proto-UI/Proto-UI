@@ -182,7 +182,8 @@ function rustShape({ ir }: LoweredUnit, shares: boolean): 'plain' | 'rooted' | '
   )
     return 'scoped';
   if (ir.components.length || ir.tasks.length || shares) return 'scoped';
-  if (!ir.keys.length && !ir.created.length && !ir.unmounted?.length) return 'plain';
+  if (!ir.keys.length && !ir.created.length && !ir.mounted?.length && !ir.unmounted?.length)
+    return 'plain';
   return ir.capabilities.every((use) => ROOTED_CAPABILITIES.has(use.kind)) &&
     ![...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.style)
     ? 'rooted'
@@ -206,7 +207,7 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
       body.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
     const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
     if (
-      ![...body.created, ...(body.unmounted ?? [])].every(plainEntry) ||
+      ![...body.created, ...(body.mounted ?? []), ...(body.unmounted ?? [])].every(plainEntry) ||
       body.observers?.some(
         (o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)
       ) ||
@@ -280,6 +281,7 @@ export interface RustBody {
   readonly observerFields: readonly { name: string; type: Type }[];
   /** Hooks run once after mount, in declaration order; a repeated hook runs again. */
   readonly created: readonly RustEntry[];
+  readonly mounted: readonly RustEntry[];
   /** Created hooks and observers that look up parts. The host runs them after a frame. */
   readonly afterFrame: readonly { fn: string; index: number; created: boolean }[];
   /** Hooks run when the rendered view leaves its window, in declaration order. */
@@ -429,7 +431,7 @@ function lowerBody(
   );
   const flows = createBodyFlowContext({ ...storage, ...observers });
   const ctx: BodyLoweringContext = { ...storage, ...observers, ...flows };
-  const { entry, actions, created, unmounted, entries } = lowerBodyEntries(ctx);
+  const { entry, actions, created, mounted, unmounted, entries } = lowerBodyEntries(ctx);
   const tasks = lowerBodyTasks(ctx);
   const { helpers } = createBodyPureHelpers(ctx);
   const { fieldInits, observerInits, propsChanged, acceptInputs, observeInputs } =
@@ -478,6 +480,7 @@ function lowerBody(
       type: ty(beh(id).binding.type),
     })),
     created,
+    mounted,
     afterFrame,
     unmounted,
     contexts,

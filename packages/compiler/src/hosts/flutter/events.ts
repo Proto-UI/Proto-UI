@@ -281,6 +281,18 @@ export function wrapLocalEvents(
     tree = call(name(host.support('ProtoViewEpoch')), [
       named('key', name(viewKey)),
       named('onMounted', name(beginView)),
+      ...(ctx.body.mounted?.length
+        ? [
+            named('onCommitted', {
+              kind: 'closure',
+              body: ctx.body.mounted.map((fnId) => ({
+                kind: 'if',
+                cond: bin('&&', name('mounted'), name(ctx.viewMounted)),
+                then: [{ kind: 'expr', expr: lowered.actionCall(fnId) }],
+              })),
+            }),
+          ]
+        : []),
       named('onUnmounted', name(endView)),
       ...(detachInputs ? [named('onDetached', name(detachInputs))] : []),
       named('child', tree),
