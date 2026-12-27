@@ -11,6 +11,7 @@ import {
   type SvgView,
   type ViewNode,
 } from '../../ir.ts';
+import { isSingleTextChoice } from '../../semantic/conditional-text.ts';
 import { svgAttributeName } from '../../capabilities.ts';
 import {
   GPUI_GLOBAL_POINTER_EVENTS,
@@ -300,7 +301,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     const singleText = namedByContent || inButton || labelRoot;
     const named = labels.length;
     const buildChild = (child: ViewNode): GpuiChildDraw => {
-      if (child.kind === 'view-choice')
+      if (child.kind === 'view-choice' && !isSingleTextChoice(child))
         return {
           choice: true,
           selector: child.selector,
@@ -322,13 +323,27 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         };
       }
       if (child.kind === 'slot') return { multi: true, expr: content };
-      if (child.kind === 'text') {
+      if (child.kind === 'text' || isSingleTextChoice(child)) {
         const t = seq++;
         const name = `text_${t}`;
         texts.push({
           kind: 'let',
           pat: rIdent(name),
-          init: rCall('Str::from', [b.value(child.value, 'self').e]),
+          init:
+            child.kind === 'text'
+              ? rCall('Str::from', [b.value(child.value, 'self').e])
+              : {
+                  kind: 'if',
+                  cond: b.value(child.selector, 'self').e,
+                  then: {
+                    stmts: [],
+                    tail: rCall('Str::from', [b.value(child.whenTrue[0].value, 'self').e]),
+                  },
+                  else: {
+                    stmts: [],
+                    tail: rCall('Str::from', [b.value(child.whenFalse[0].value, 'self').e]),
+                  },
+                },
         });
         if (singleText) {
           labels.push(name);

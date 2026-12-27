@@ -16,6 +16,7 @@ import {
   type SourceSpan,
   type ValueType,
 } from '../ir.ts';
+import { isSingleTextChoice } from '../semantic/conditional-text.ts';
 import { affectedObservers } from '../middle/body-facts.ts';
 import type { BodyAnalysis, ContextRequirement, LoweredUnit } from '../middle.ts';
 import { withRustOrigin, type Expr, type Item, type Stmt, type Type } from './rust-ast.ts';
@@ -241,6 +242,7 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
       if (node.kind === 'svg' || node.kind === 'geometry-choice') continue;
       if (node.kind === 'view-choice') {
         if (
+          !isSingleTextChoice(node) &&
           [...node.whenTrue, ...node.whenFalse].some((branch) =>
             [...viewNodes(branch)].some((inner) => inner.kind === 'text')
           )

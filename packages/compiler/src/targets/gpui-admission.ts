@@ -34,6 +34,7 @@ import {
 } from './gpui-capabilities.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import { textChoices } from '../semantic/text-choices.ts';
+import { isSingleTextChoice } from '../semantic/conditional-text.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
 import {
   isOwnStyleVariable,
@@ -519,13 +520,17 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     for (const node of viewNodes(body.view)) {
       if (
         node.kind === 'view-choice' &&
+        !isSingleTextChoice(node) &&
         [...node.whenTrue, ...node.whenFalse].some((branch) =>
           [...viewNodes(branch)].some((inner) => inner.kind === 'text')
         )
       )
-        reject('host-lowering', node.source, 'GPUI: conditional text children are not supported.', [
-          body.id,
-        ]);
+        reject(
+          'host-lowering',
+          node.source,
+          'GPUI: conditional text children require exactly one text node in each branch.',
+          [body.id]
+        );
       if (node.kind === 'element' && node.tag === 'native-control' && !textControl)
         reject(
           'host-lowering',
