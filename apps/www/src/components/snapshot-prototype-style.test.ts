@@ -49,6 +49,13 @@ describe('finite snapshot isolated Context root', () => {
     const key = createContextKey<{ enabled: boolean }>('snapshot-isolation');
     let disposed = 0;
     const provider = definePrototype<{ enabled?: boolean }>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: 'snapshot-provider',
       setup(def) {
         def.props.define({ enabled: { type: 'boolean' } });
@@ -76,6 +83,18 @@ describe('finite snapshot isolated Context root', () => {
       },
     });
     const reader = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: {
+            react: 'inline-block',
+            vue3: 'inline-block',
+            vue2: 'inline-block',
+            'web-components': 'inline-block',
+          },
+        },
+      },
       name: 'snapshot-unrelated-reader',
       setup(def) {
         def.context.trySubscribe(key);
@@ -103,6 +122,7 @@ it('disposes a provided context when mounted snapshot evaluation fails', async (
   const key = createContextKey<{ value: number }>('snapshot-failure-cleanup');
   let disposed = 0;
   const failing = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'snapshot-failing-provider',
     setup(def) {
       def.context.provide(key, { value: 1 });
@@ -116,6 +136,13 @@ it('disposes a provided context when mounted snapshot evaluation fails', async (
     },
   });
   const reader = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name: 'snapshot-reader-after-failure',
     setup(def) {
       def.context.trySubscribe(key);

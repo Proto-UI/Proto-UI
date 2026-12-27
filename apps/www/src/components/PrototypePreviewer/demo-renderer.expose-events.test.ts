@@ -26,6 +26,7 @@ const prototypeId = 'test-demo-expose-events';
 registerPrototype(
   prototypeId,
   definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: prototypeId,
     setup(def) {
       let current: any;
@@ -415,6 +416,7 @@ it('stops old tree construction when a connected prototype replaces the host', a
   registerPrototype(
     'test-demo-reentry-first',
     definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'test-demo-reentry-first',
       setup(def) {
         def.lifecycle.onCreated(() => {
@@ -429,6 +431,7 @@ it('stops old tree construction when a connected prototype replaces the host', a
   registerPrototype(
     'test-demo-reentry-later',
     definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'test-demo-reentry-later',
       setup: laterSetup,
     })

@@ -18,6 +18,13 @@ if (params.has('unknown'))
 let mounts = 0;
 let updates = 0;
 const probe = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+    },
+  },
   name: 'reactive-preference-probe',
   setup(def) {
     asButton();

@@ -19,6 +19,13 @@ let phase = 'styled';
 let resolverInput: string | null = null;
 const protoFor = (runtime: string) =>
   definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name: `template-carrier-${runtime}`,
     setup(def) {
       def.feedback.style.use(tw('p-1'));

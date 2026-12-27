@@ -672,6 +672,7 @@ describe('WC dynamic children behavior guards', () => {
     let replacement: ReturnType<typeof renderDemo> | undefined;
     const reentered = vi.fn();
     const probe = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'test-demo-dynamic-wc-mounted-reentry',
       setup(def) {
         def.lifecycle.onMounted(() => {
@@ -908,6 +909,7 @@ it('WC fallback keyed reorder retains the actual Proto setup identity and intern
   let setupCount = 0,
     disposedCount = 0;
   const probe = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'test-demo-dynamic-wc-reorder-owner',
     setup(def) {
       const instanceIdentity = ++setupCount;
@@ -1031,6 +1033,7 @@ it('WC no-op suppression preserves changed children, scalar presence, Object.is 
   const watched: unknown[][] = [];
   let setupCount = 0;
   const probe = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'test-demo-dynamic-wc-noop-props',
     setup(def) {
       setupCount++;
@@ -1170,6 +1173,10 @@ it('WC retained updates preserve association and scalar surface changes without 
   const host = document.createElement('div');
   document.body.append(host);
   const probe = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'test-demo-dynamic-wc-noop-association',
     setup() {
       asControlLabel().target(() => {});
@@ -1236,6 +1243,10 @@ it('WC identical authored rows still render after public Adapter props or associ
   const host = document.createElement('div');
   document.body.append(host);
   const probe = definePrototype<{ value: string }>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'test-demo-dynamic-wc-noop-public-adapter',
     setup(def) {
       def.props.define({ value: { type: 'string' } });

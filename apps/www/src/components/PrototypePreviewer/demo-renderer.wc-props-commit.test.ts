@@ -30,6 +30,7 @@ async function mount(
   const watched = vi.fn();
   const disposed = vi.fn();
   const probe = definePrototype<Props>({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `test-demo-wc-props-single-commit-${++nextId}`,
     setup(def) {
       def.props.define({ value: { type: 'string' }, retained: { type: 'string' } });

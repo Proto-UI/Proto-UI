@@ -298,6 +298,7 @@ describe('shared Shadcn typography outside the Text prototype', () => {
       const order: string[] = [];
       const poison = document.createElement('aside');
       const probe = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `font-retirement-${runtime}`,
         setup(def) {
           def.lifecycle.onUnmounted(() => {

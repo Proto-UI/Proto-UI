@@ -104,6 +104,7 @@ requestAnimationFrame(observeInitialPaint);
 const stats = { probeSetups: 0, probeRenders: 0, probeWatches: 0, probeUpdated: 0 };
 // This private consumer delegates the actual Shadcn setup and adds only observation/lifecycle controls.
 const Probe = definePrototype<any, any>({
+  rootSurface: Button.rootSurface!,
   name: 'color-scheme-retained-button',
   setup(def) {
     stats.probeSetups++;

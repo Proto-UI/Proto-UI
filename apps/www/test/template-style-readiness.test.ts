@@ -16,6 +16,10 @@ import { captureTemplateOwnership } from './fixtures/template-style/ownership';
 describe('Template browser fixture initial ownership boundary', () => {
   it('wc retains its existing caller carrier alongside root feedback at the ready boundary', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'template-ready-wc',
       setup(def) {
         def.feedback.style.use(tw('p-1'));
@@ -51,6 +55,13 @@ describe('Template browser fixture initial ownership boundary', () => {
       const host = document.createElement('div');
       document.body.append(host);
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `template-ready-${runtime}`,
         setup(def) {
           def.feedback.style.use(tw('p-1'));

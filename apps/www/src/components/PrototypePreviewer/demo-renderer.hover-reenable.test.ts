@@ -213,6 +213,7 @@ const probeId = 'test-hover-authored-prop-removal';
 registerPrototype(
   probeId,
   definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: probeId,
     setup(def) {
       let current: any;

@@ -3,6 +3,7 @@ import { definePrototype } from '@proto.ui/core';
 import { renderDemo } from './demo-renderer';
 import { registerPrototype } from './registry';
 const prototype = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'test-wc-demo-props-patch',
   setup(def) {
     def.props.define({

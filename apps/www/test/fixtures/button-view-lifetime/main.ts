@@ -33,6 +33,7 @@ const stats = {
 };
 // The consumer adds only a public ViewIntent control and lifetime observations.
 const Probe = definePrototype<any, any>({
+  rootSurface: Source.rootSurface!,
   name: 'button-view-lifetime-probe',
   setup(def) {
     stats.setups++;

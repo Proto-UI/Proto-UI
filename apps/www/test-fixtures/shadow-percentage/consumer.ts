@@ -75,6 +75,10 @@ export function createPercentageLab(artifact: ShadowStyleArtifactV1) {
     if (!width) throw new Error('Unknown finite width');
     let setups = 0;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `percentage-native-${++serial}`,
       setup(def) {
         setups++;

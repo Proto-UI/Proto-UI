@@ -28,6 +28,13 @@ describe('startup paint comes from actual prototype style output', () => {
   it('cannot keep old paint when the source prototype changes, and disposes snapshots', async () => {
     let disposed = 0;
     const original = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: 'snapshot-control',
       setup(def) {
         def.feedback.style.use(tw('bg-muted border rounded-xl'));
@@ -36,7 +43,11 @@ describe('startup paint comes from actual prototype style output', () => {
         });
       },
     });
-    const changed = definePrototype({ name: 'snapshot-negative', setup() {} });
+    const changed = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'snapshot-negative',
+      setup() {},
+    });
     const snapshot = createStyleSnapshotter({ original, changed });
     const tokens = await snapshot('original', {});
     const red = await snapshot('changed', {});
