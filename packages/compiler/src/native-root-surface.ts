@@ -5,14 +5,14 @@ import { reject } from './targets/validate.ts';
 
 export function nativeRootView(
   body: ComponentBody,
-  root: ResolvedRootSurfaceIR | undefined,
+  root: ResolvedRootSurfaceIR,
   target: ProtoTarget
 ): HtmlView | undefined {
-  if (!root || (target !== 'gpui' && target !== 'flutter')) return undefined;
+  if (target !== 'gpui' && target !== 'flutter') return undefined;
   const fail = (why: string): never =>
     reject(
       'host-lowering',
-      body.rootSurface!.source,
+      body.rootSurface.source,
       `${target}: Root Surface ${why}; no faithful native carrier mapping is implemented.`,
       [body.id]
     );
@@ -20,7 +20,7 @@ export function nativeRootView(
   // Parent-dependent table, list and select mappings are not implemented by these
   // standalone native backends. Do not substitute a generic box or role alone.
   if (
-    body.rootSurface?.contentModel ||
+    body.rootSurface.contentModel ||
     (tag &&
       [
         'table',
@@ -37,7 +37,7 @@ export function nativeRootView(
         'option',
       ].includes(tag))
   )
-    fail(`content model ${JSON.stringify(body.rootSurface?.contentModel ?? tag)}`);
+    fail(`content model ${JSON.stringify(body.rootSurface.contentModel ?? tag)}`);
   if (!['boxless', 'carrier-neutral', 'box', 'row'].includes(root.layout))
     fail(`layout ${JSON.stringify(root.layout)}`);
   if (tag && !['div', 'section', 'span', 'i', 'button', 'input', 'textarea', 'img'].includes(tag))
@@ -76,6 +76,6 @@ export function nativeRootView(
         : body.view.kind === 'fragment'
           ? body.view.children
           : [body.view],
-    source: body.rootSurface!.source,
+    source: body.rootSurface.source,
   };
 }

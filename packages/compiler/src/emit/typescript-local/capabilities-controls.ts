@@ -1,7 +1,7 @@
 /** Shared capability state, public controllers (focus, scroll, window, preferences), native controls, and view lifecycle. */
 import ts from 'typescript';
 import { isNativeControl } from '../../capabilities.ts';
-import { capabilityOf, viewNodes, type CapabilityUse } from '../../ir.ts';
+import { capabilityOf, type CapabilityUse } from '../../ir.ts';
 import { reject } from '../../targets/validate.ts';
 import { call, factory as f, identifier as id, member, property } from '../typescript-ast.ts';
 import { tsBlock as block, tsParam as param, tsVariable as variable } from '../typescript-flow.ts';
@@ -28,17 +28,8 @@ export interface NativeControlState {
 }
 
 export function initSharedCapabilityState(ctx: LowerBodyContext): void {
-  const { ir, unit, host, names, imports, childBodies, hasTrigger, body } = ctx;
+  const { ir, unit, host, names, imports, hasTrigger, body } = ctx;
   const triggerRoute = hasTrigger ? id(names.take('$triggerRoute')) : undefined;
-  const triggerChild =
-    ir.rootSurface === undefined &&
-    [...viewNodes(ir.view)].some(
-      (node) =>
-        node.kind === 'child' &&
-        childBodies.get(node.component)?.capabilities.some((cap) => cap.kind === 'trigger')
-    );
-  const triggerLeaf = !triggerChild;
-  const hasTriggerChild = hasTrigger && triggerChild;
   if (triggerRoute)
     body.push(
       host.stable(
@@ -73,16 +64,12 @@ export function initSharedCapabilityState(ctx: LowerBodyContext): void {
     accessible && (accessible.meta?.parts?.length || accessible.meta?.relations?.length)
       ? names.take('$partRelations')
       : undefined;
-  // Root eligibility joins the element and its accessible state, as one press guard.
-  const rootDisabled = [
-    ir.rootSurface === undefined && ir.view.kind === 'element' ? ir.view.disabled : undefined,
-    capInputFn(accessible, 'disabled'),
-  ].filter((fn): fn is string => fn !== undefined);
+  // Only the resolved carrier's accessible state controls root press eligibility.
+  const rootDisabled = [capInputFn(accessible, 'disabled')].filter(
+    (fn): fn is string => fn !== undefined
+  );
 
   ctx.triggerRoute = triggerRoute;
-  ctx.triggerChild = triggerChild;
-  ctx.triggerLeaf = triggerLeaf;
-  ctx.hasTriggerChild = hasTriggerChild;
   ctx.nativeCap = nativeCap;
   ctx.resetCmd = resetCmd;
   ctx.textResetCmd = textResetCmd;

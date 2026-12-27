@@ -151,7 +151,7 @@ test('declared input and textarea select real native controls with empty Templat
   assert.equal(badTemplate.status, 'unavailable');
   assert.ok(
     badTemplate.diagnostics.some(
-      (d) => d.code === 'PUI_NATIVE_ROOT' && /TemplateChildren/.test(d.message)
+      (d) => d.code === 'PUI_TYPESCRIPT_2339' && /nativeControl.*does not exist/.test(d.message)
     )
   );
 });

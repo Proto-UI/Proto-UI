@@ -29,6 +29,21 @@ const read = (id: string, type: Binding['type'], value: Expr, dependencies: stri
 function base(name: string): ComponentIR {
   return {
     version: 6,
+    rootSurface: {
+      resolution: { kind: 'materialized' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    } as const,
     id: name,
     name,
     source,

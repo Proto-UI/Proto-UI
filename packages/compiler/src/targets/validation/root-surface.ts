@@ -9,7 +9,12 @@ export function validateBodyRootSurface(
   fail: BodyFail
 ): void {
   const raw = body.rootSurface;
-  if (raw === undefined) return; // Staged caller migration; the final migration makes this required.
+  if (raw === undefined)
+    fail(
+      'root-surface',
+      bodySource,
+      'Standalone components require explicit rootSurface metadata.'
+    );
   const source =
     raw !== null && typeof raw === 'object' && 'source' in raw
       ? ((raw as { source?: SourceSpan }).source ?? bodySource)

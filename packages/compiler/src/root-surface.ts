@@ -145,7 +145,7 @@ export function rootSurfaceCapabilityIssue(
   body: Pick<ComponentBody, 'capabilities' | 'connections' | 'rootSurface'>
 ): string | undefined {
   const ir = body.rootSurface;
-  if (!ir) return undefined;
+  if (!ir) return 'Standalone components require explicit rootSurface metadata.';
   const issue = rootSurfaceIssueOf(ir);
   if (issue) return issue;
   const contract = rootSurfaceContractOf(ir);
@@ -208,7 +208,7 @@ export function resolveRootSurface(
   };
 }
 
-export type RootSurfaceCarrierKind = 'slot' | 'element' | 'native-control';
+export type RootSurfaceCarrierKind = 'element' | 'native-control';
 
 /** The carrier kind used to admit capabilities against an explicitly resolved surface. */
 export function rootSurfaceCarrierKind(root: ResolvedRootSurfaceIR): RootSurfaceCarrierKind {

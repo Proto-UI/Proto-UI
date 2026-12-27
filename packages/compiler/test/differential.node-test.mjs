@@ -17,7 +17,7 @@ import { emitReact } from '@proto.ui/compiler/targets/react';
 // the compiler must decline the source. An exception is never a refusal.
 const head = `import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\n`;
 const proto = (setup, prelude = '') =>
-  `${head}${prelude}\nexport default definePrototype({ name: 'p', setup${setup} });\n`;
+  `${head}${prelude}\nexport default definePrototype({ name: 'p', rootSurface: {resolution: {kind: 'materialized'}, layout: {kind: 'neutral'}}, setup${setup} });\n`;
 const CASES = [
   {
     name: 'state, props and derive feed the first render',
@@ -198,6 +198,11 @@ async function workspace(t) {
   await symlink(
     fileURLToPath(new URL('../', import.meta.url)),
     path.join(modules, '@proto.ui', 'compiler'),
+    'dir'
+  );
+  await symlink(
+    fileURLToPath(new URL('../../modules/feedback/', import.meta.url)),
+    path.join(modules, '@proto.ui', 'module-feedback'),
     'dir'
   );
   await symlink(

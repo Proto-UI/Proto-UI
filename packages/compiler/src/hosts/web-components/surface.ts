@@ -83,11 +83,10 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
     projected = new Set(body.projections.map((p) => p.name));
   // These roots route selected inputs through setProps without declaring IDL accessors.
   const declaredTag =
-    body.rootSurface?.resolution.kind === 'declared' ? body.rootSurface.resolution.tag : undefined;
-  const nativeControlRoot = body.rootSurface
-    ? declaredTag !== undefined &&
-      body.capabilities.some((cap) => isNativeControl(cap) && capabilityTag(cap) === declaredTag)
-    : body.view.kind === 'element' && body.view.tag === 'native-control';
+    body.rootSurface.resolution.kind === 'declared' ? body.rootSurface.resolution.tag : undefined;
+  const nativeControlRoot =
+    declaredTag !== undefined &&
+    body.capabilities.some((cap) => isNativeControl(cap) && capabilityTag(cap) === declaredTag);
   const accessibleRoot = body.capabilities.some((capability) => capability.kind === 'accessible');
   for (const p of body.props)
     checkWebComponentsName(

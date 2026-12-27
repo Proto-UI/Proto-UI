@@ -8,15 +8,19 @@ export function lowerRootSurface(
   host: ProducerHost,
   decl: unknown,
   call: Parameters<ProducerHost['at']>[2]
-):
-  | {
-      readonly source: Parameters<ProducerHost['setupOptions']>[2];
-      readonly contract: IR.RootSurfaceIR;
-    }
-  | undefined {
+): {
+  readonly source: Parameters<ProducerHost['setupOptions']>[2];
+  readonly contract: IR.RootSurfaceIR;
+} {
   const raw = pick(decl, 'rootSurface');
-  if (raw === undefined) return undefined;
   const source = host.at(decl, 'rootSurface', call);
+  if (raw === undefined)
+    rejectSource(
+      DIAGNOSTIC_CODES.rootSurface,
+      'root-surface',
+      source,
+      'Standalone prototypes require explicit rootSurface metadata.'
+    );
   const issue = rootSurfaceIssue(raw);
   if (issue) rejectSource(DIAGNOSTIC_CODES.rootSurface, 'root-surface', source, issue);
   let contract;

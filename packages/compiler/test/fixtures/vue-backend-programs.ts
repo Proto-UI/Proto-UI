@@ -83,6 +83,21 @@ export function controlledSelection(): ComponentIR {
   const actualDeps = [mode, owner, localField];
   return {
     version: 6,
+    rootSurface: {
+      resolution: { kind: 'materialized' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    } as const,
     id: 'selection-control',
     name: 'SelectionControl',
     source,
@@ -182,6 +197,21 @@ export function orderedSignalLedger(): ComponentIR {
   const counted = set('count', bin('add', call('currentCount'), ONE));
   return {
     version: 6,
+    rootSurface: {
+      resolution: { kind: 'materialized' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    } as const,
     id: 'settled-ledger',
     name: 'Ledger',
     source,

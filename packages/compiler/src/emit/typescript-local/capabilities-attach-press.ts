@@ -17,7 +17,6 @@ export function emitPressAttachBindings(ctx: LowerBodyContext): void {
     accepted,
     viewGroups,
     triggerRoute,
-    triggerLeaf,
     root,
     signal,
     rootDisabled,
@@ -52,7 +51,7 @@ export function emitPressAttachBindings(ctx: LowerBodyContext): void {
               id(root),
               id(signal),
               member(readOwner(), 'puiTriggerParent'),
-              triggerLeaf ? f.createTrue() : f.createFalse(),
+              f.createTrue(),
               f.createObjectLiteralExpression(presses),
               ...enabled,
             ])

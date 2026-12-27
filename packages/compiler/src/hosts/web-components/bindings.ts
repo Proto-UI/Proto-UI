@@ -95,10 +95,9 @@ export function bindStyleProjection(
     : call(valuesSupport(state, 'readCallback'), [raw, f.createStringLiteral(origin)]);
 }
 
-export function bindSlot(state: WcHostState, attributes?: Attributes): ts.Identifier {
+export function bindSlot(state: WcHostState): ts.Identifier {
   const handle = f.createIdentifier('slot');
   state.slotNodes.add(handle);
-  if (attributes?.length) state.slotAttributes.set(handle, attributes);
   return handle;
 }
 

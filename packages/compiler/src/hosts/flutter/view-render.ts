@@ -374,8 +374,8 @@ export function createFlutterViewRenderer(
         ? renderNativeControlNode(ctx)
         : renderChildren(node.children, node.tag);
     let w: Expr = content;
-    if (root && ctx.info.nativeRootView) {
-      const layout = ctx.info.resolvedRootSurface!.layout;
+    if (root) {
+      const layout = ctx.info.resolvedRootSurface.layout;
       const key = named(
         'key',
         call(name(fw('ValueKey')), [{ kind: 'string', value: `${widget}-root` }])

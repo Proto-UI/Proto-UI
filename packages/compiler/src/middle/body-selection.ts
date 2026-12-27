@@ -103,7 +103,7 @@ export function selectBodyCapabilities(
   description: TargetDescription,
   byId: ReadonlyMap<string, ComponentBody['behaviors'][number]>,
   forwardsWindow: boolean,
-  resolvedRoot?: ResolvedRootSurfaceIR
+  resolvedRoot: ResolvedRootSurfaceIR
 ) {
   const realizations = new Map<CapabilityKind, CapabilityImplementation>();
   const reservedProps: ReservedHostProp[] = [];
@@ -125,12 +125,7 @@ export function selectBodyCapabilities(
         ...(cap.callback ? [cap.callback] : []),
       ]);
     if (binding.roots) {
-      const viewRoot = body.view;
-      const kind = root
-        ? rootSurfaceCarrierKind(root)
-        : viewRoot.kind === 'element' && viewRoot.tag === 'native-control'
-          ? viewRoot.tag
-          : viewRoot.kind;
+      const kind = rootSurfaceCarrierKind(root);
       if (!binding.roots.includes(kind))
         reject(
           'host-lowering',

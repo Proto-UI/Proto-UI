@@ -10,6 +10,21 @@ const ret = (value?: Expr): Stmt => ({ kind: 'return', ...(value ? { value } : {
 export function capturedPair(): ComponentIR {
   return {
     version: 6,
+    rootSurface: {
+      resolution: { kind: 'materialized' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'block',
+          vue3: 'block',
+          vue2: 'block',
+          'web-components': 'block',
+          gpui: 'box',
+          flutter: 'box',
+        },
+      },
+      source,
+    } as const,
     id: 'captured-pair',
     name: 'CapturedPair',
     source,

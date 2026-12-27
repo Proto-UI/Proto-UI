@@ -237,7 +237,7 @@ export interface LocalHost {
   /** Notify the subscribers of a provider, by `ContextPublication.index`, after a commit
    * changed what it reads. A host without it notifies on its own. */
   publishProvider?(index: number): ts.Statement;
-  slot(attributes?: readonly [string, ts.Expression][]): ts.Expression;
+  slot(): ts.Expression;
   /** Bind an embodied host carrier without replacing or adopting its template children. */
   rootSurfaceHost?(
     attributes: readonly [string, ts.Expression][],
@@ -325,13 +325,10 @@ export interface LocalHost {
   module(
     body: readonly ts.Statement[],
     view: ts.Expression,
-    /** The root is outside the rendered expression: a legacy slot or an explicit host carrier. */
+    /** The explicit host carrier lives outside the rendered TemplateChildren expression. */
     rootOutsideTemplate: boolean,
     handle?: LocalPublicHandle,
-    lifecycle?: NativeLifecycle,
-    /** The component has no input, handle or capability. If its root has no attribute either, a
-     * host writes nothing and needs no support. */
-    passThrough?: boolean
+    lifecycle?: NativeLifecycle
   ): readonly ts.Statement[];
 }
 
@@ -517,9 +514,6 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   lifecycle: NativeLifecycle | undefined;
   accepted: Environment;
   triggerRoute: ts.Identifier | undefined;
-  triggerChild: boolean;
-  triggerLeaf: boolean;
-  hasTriggerChild: boolean;
   focusTarget: ts.Identifier | undefined;
   focusRovingProvider: ts.Identifier | undefined;
   focusRovingMember: ts.Identifier | undefined;

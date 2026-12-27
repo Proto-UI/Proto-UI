@@ -67,6 +67,21 @@ const textView = (tag: HtmlView['tag'], value: string): HtmlView => ({
 });
 const base = (id: string, name: string) => ({
   version: 6 as const,
+  rootSurface: {
+    resolution: { kind: 'materialized' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+    source,
+  } as const,
   id,
   name,
   source,

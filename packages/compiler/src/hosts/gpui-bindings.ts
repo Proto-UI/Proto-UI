@@ -248,7 +248,7 @@ export const gpuiStorage: RustStorageBinding = {
 
 /** Resolved native GPUI capability declarations for one component body. */
 interface GpuiCapabilities {
-  readonly rootView?: HtmlView;
+  readonly rootView: HtmlView;
   readonly focus: boolean;
   /** The view holds the handle of a root that the author gave none. GPUI would keep that one with
    * the press, which an inactive window makes it forget. */
@@ -369,7 +369,6 @@ interface GpuiCapabilities {
 export const gpuiRootPresses = (body: ComponentBody): boolean =>
   Boolean(
     body.connections?.some((c) => !c.scope && c.event === 'press.commit') ||
-    (!body.rootSurface && body.view.kind === 'element' && body.view.activate) ||
     capabilityOf(body.capabilities, 'accessible')?.callback
   );
 
@@ -415,14 +414,14 @@ export function resolveGpuiCapabilities(
         (c) => !c.scope && (c.event === 'press.cancel' || c.event === 'pointer.cancel')
       )
     );
-  const rootDisabled =
-    (!body.rootSurface && body.view.kind === 'element' ? body.view.disabled : undefined) ??
-    capInput(accessible, 'disabled');
+  const rootView = info.nativeRootView;
+  if (!rootView) throw new TypeError('GPUI requires a planned explicit Root Surface carrier.');
+  const rootDisabled = capInput(accessible, 'disabled');
   const textDisabled = capInput(textControlCap, 'disabled');
   const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? textDisabled);
   const hidden = capInput(accessible, 'hidden');
   return {
-    rootView: info.nativeRootView,
+    rootView,
     focus: focusHeld || Boolean(textControlCap) || info.realizations.has('focus'),
     focusHeld,
     focusDisabled,
@@ -757,10 +756,8 @@ export const gpuiCaptures = (
   appearance: readonly Bound[],
   neutral = false
 ): HostCapture[] => [
-  // A slot root draws no element of its own to style.
-  ...(neutral || (!body.rootSurface && body.view.kind === 'slot')
-    ? []
-    : [{ name: 'style_projection' as const, param: 'style', bounds: appearance }]),
+  // A boxless native carrier does not own a painted box.
+  ...(neutral ? [] : [{ name: 'style_projection' as const, param: 'style', bounds: appearance }]),
   ...(hasSlot(body.view)
     ? [
         {
@@ -910,7 +907,7 @@ export const gpuiElementRole = (
 /** Whether the text a caller puts in the slot names an element around it. */
 export const gpuiSlotNames = (body: ComponentBody, caps: GpuiCapabilities): boolean => {
   const presses = (body.connections ?? []).filter((c) => !c.scope && c.event === 'press.commit');
-  const rootView = caps.rootView ?? body.view;
+  const rootView = caps.rootView;
   return [...viewNodes(rootView)].some((view) => {
     const root = view === rootView;
     return (
@@ -1029,10 +1026,10 @@ const gpuiElementStyles = (el: HtmlView, root: boolean, caps: GpuiCapabilities):
 
 /** Whether an element of the view moves between styles, which needs the window. */
 export const gpuiHasTransition = (body: ComponentBody, caps: GpuiCapabilities): boolean =>
-  [...viewNodes(caps.rootView ?? body.view)].some(
+  [...viewNodes(caps.rootView)].some(
     (el) =>
       el.kind === 'element' &&
-      gpuiDeclaresTransition(body, gpuiElementStyles(el, el === (caps.rootView ?? body.view), caps))
+      gpuiDeclaresTransition(body, gpuiElementStyles(el, el === caps.rootView, caps))
   );
 
 /** String token values of a literal token list block, which needs no ArcCow wrapper to apply. */

@@ -366,7 +366,7 @@ function lowerView(ctx: ViewLoweringContext, raw: ts.Expression, rEnv: StaticEnv
         helper ?? fail('producer/view', expr, 'This call is not bound to the renderer capability.')
       );
     }
-    if ((method === 'slot' || method === 'nativeControl') && expr.arguments.length)
+    if (method === 'slot' && expr.arguments.length)
       rejectSource(DIAGNOSTIC_CODES.viewArguments, 'view', expr, `${method} takes no arguments.`);
     if (method === 'slot') {
       if (++ctx.state.slotCount > 1)
@@ -378,14 +378,13 @@ function lowerView(ctx: ViewLoweringContext, raw: ts.Expression, rEnv: StaticEnv
         );
       return { kind: 'slot', source: host.spanOf(expr) };
     }
-    if (method === 'nativeControl') {
-      return {
-        kind: 'element',
-        tag: 'native-control',
-        children: [],
-        source: host.spanOf(expr),
-      };
-    }
+    if (method === 'nativeControl')
+      rejectSource(
+        DIAGNOSTIC_CODES.nativeRoot,
+        'native-control',
+        expr,
+        'Declare the native Root Surface tag and return null TemplateChildren; renderer.nativeControl() is retired.'
+      );
     if (method === 'child') return lowerChildView(ctx, expr, rEnv);
     if (method === 'el') return lowerElView(ctx, expr, rEnv);
   } else if (ts.isCallExpression(expr)) {
@@ -396,10 +395,7 @@ function lowerView(ctx: ViewLoweringContext, raw: ts.Expression, rEnv: StaticEnv
   fail('producer/view', expr, `Unsupported view ${expr.getText()}.`);
 }
 
-export function lowerRenderRoot(
-  ctx: ViewLoweringContext,
-  explicitRootSurface = false
-): {
+export function lowerRenderRoot(ctx: ViewLoweringContext): {
   rootExpr: ts.Expression;
   rootView: IR.RootView;
 } {
@@ -423,24 +419,12 @@ export function lowerRenderRoot(
   } else {
     rootExpr = renderBody;
   }
-  if (explicitRootSurface) {
-    const children = lowerViewChildren(ctx, rootExpr, topRenderEnv);
-    const only = children.length === 1 ? children[0] : undefined;
-    const rootView: IR.RootView = !children.length
-      ? { kind: 'empty', source: host.spanOf(rootExpr) }
-      : only && (only.kind === 'element' || only.kind === 'svg' || only.kind === 'slot')
-        ? only
-        : { kind: 'fragment', children, source: host.spanOf(rootExpr) };
-    return { rootExpr, rootView };
-  }
-  const rootView =
-    unwrap(rootExpr).kind === ts.SyntaxKind.NullKeyword
-      ? ({
-          kind: 'element',
-          tag: 'div',
-          children: [],
-          source: host.spanOf(rootExpr),
-        } satisfies IR.HtmlView)
-      : (lowerView(ctx, rootExpr, topRenderEnv) as IR.RootView);
+  const children = lowerViewChildren(ctx, rootExpr, topRenderEnv);
+  const only = children.length === 1 ? children[0] : undefined;
+  const rootView: IR.RootView = !children.length
+    ? { kind: 'empty', source: host.spanOf(rootExpr) }
+    : only && (only.kind === 'element' || only.kind === 'svg' || only.kind === 'slot')
+      ? only
+      : { kind: 'fragment', children, source: host.spanOf(rootExpr) };
   return { rootExpr, rootView };
 }

@@ -430,15 +430,8 @@ export function finishFlutterViewTree(
   root: Extract<ViewNode, { kind: 'element' }> | undefined,
   local: { readonly pressGroups: Parameters<typeof wrapFocusAndKeys>[3] }
 ): Expr {
-  const { body, overlayCtrl } = ctx;
-  const { admitted, fw, shrink } = ctx.lib;
-  if (
-    !ctx.info.nativeRootView &&
-    body.view.kind === 'svg' &&
-    admitted.drawings.get(body.view)!.hidden &&
-    ctx.capOf('accessible')
-  )
-    tree = call(name(fw('ExcludeSemantics')), [named('child', tree)]);
+  const { overlayCtrl } = ctx;
+  const { fw, shrink } = ctx.lib;
   tree = wrapFocusAndKeys(ctx, tree, root, local.pressGroups);
   // Focus, press and label of a tab belong to the one node its tab bar holds.
   if (ctx.capOf('accessible')?.meta?.role === 'tab')

@@ -166,7 +166,8 @@ function controlLabelFact(body: ComponentBody): ControlLabelFact | undefined {
     return fn ? { fn } : label && cap.meta?.[name] === true;
   };
   const nodes = [...viewNodes(body.view)];
-  const root = body.view.kind === 'element' ? body.view : undefined;
+  const declaredButton =
+    body.rootSurface.resolution.kind === 'declared' && body.rootSurface.resolution.tag === 'button';
   return {
     source: cap.source,
     role: label ? 'label' : 'target',
@@ -176,56 +177,20 @@ function controlLabelFact(body: ComponentBody): ControlLabelFact | undefined {
     authoredName: input(capabilityOf(body.capabilities, 'accessible'), 'name'),
     text: nodes.filter((node) => node.kind === 'text'),
     opaqueText: nodes.find((node) => node.kind === 'child' || node.kind === 'slot'),
-    ownPress:
-      root && (root.activate || root.tag === 'button')
-        ? root.source
-        : (
-            body.connections?.find((use) => !use.scope && use.event.startsWith('press.')) ??
-            body.capabilities?.find((use) => use.kind === 'accessible' && use.callback)
-          )?.source,
+    ownPress: declaredButton
+      ? body.rootSurface.source
+      : (
+          body.connections?.find((use) => !use.scope && use.event.startsWith('press.')) ??
+          body.capabilities?.find((use) => use.kind === 'accessible' && use.callback)
+        )?.source,
     nestedPress: nodes.find(
       (node) =>
-        node !== root &&
-        (node.kind === 'child' ||
-          node.kind === 'slot' ||
-          (node.kind === 'element' &&
-            (Boolean(node.activate) || node.tag === 'button' || node.tag === 'native-control')))
+        node.kind === 'child' ||
+        node.kind === 'slot' ||
+        (node.kind === 'element' &&
+          (Boolean(node.activate) || node.tag === 'button' || node.tag === 'native-control'))
     )?.source,
   };
-}
-
-/** Capabilities that need a root apart from its host. An overlay or positioned root leaves the
- * place of its owner, a window root draws rows of its own, and a presence root withholds its
- * content. */
-const DETACHED_ROOT_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set([
-  'overlay',
-  'positioning',
-  'window',
-  'presence',
-]);
-
-/**
- * The root adds nothing to the element that a host creates for the component: it is a slot, or a
- * plain div or span that draws no node of its own. A tag with meaning, a style, disabled or
- * tabIndex needs an element in the view. The authoring bridge (`renderWith` in @proto.ui/core)
- * applies the same element conditions for the Adapters. A root with nodes of its own is still
- * drawn, because a host that is also the root cannot tell those nodes from the caller's.
- *
- * An empty root on which nothing is set (no rule, role, attribute, event or other capability) is
- * drawn too. It shows nothing, so it is not worth the support code of a shared root.
- */
-function standsForHost({ view, capabilities, connections }: ComponentBody): boolean {
-  if (view.kind === 'slot') return true;
-  return (
-    view.kind === 'element' &&
-    (view.tag === 'div' || view.tag === 'span') &&
-    !view.style &&
-    !view.disabled &&
-    !view.tabIndex &&
-    view.children.every((child) => child.kind === 'slot') &&
-    Boolean(view.children.length || view.activate || connections?.length || capabilities.length) &&
-    !capabilities.some((use) => DETACHED_ROOT_CAPABILITIES.has(use.kind))
-  );
 }
 
 /** An accessible relation to the part that has `partKey` in one role of a family. */
@@ -294,8 +259,8 @@ export interface BodyAnalysis {
   hostRoot: boolean;
   /** Target-independent compiled style-rule plan for the root view, when present. */
   styleRulePlan?: StyleRulePlan;
-  /** One explicit target-resolved embodied Root Surface; absent only for staged legacy callers. */
-  resolvedRootSurface?: ResolvedRootSurfaceIR;
+  /** One explicit target-resolved embodied Root Surface. */
+  resolvedRootSurface: ResolvedRootSurfaceIR;
   /** Native target carrier with the original view as TemplateChildren. */
   nativeRootView?: import('./ir.ts').HtmlView;
   /** Nullary pure behaviors whose single-return expression inlines directly at call sites. */
@@ -699,11 +664,12 @@ function selectBody(
   expressionTypes: ReadonlyMap<Expr, ValueType>
 ): BodyAnalysis {
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
-  const resolvedRootSurface = body.rootSurface
-    ? resolveRootSurface(rootSurfaceContractOf(body.rootSurface), description.name)
-    : undefined;
+  const resolvedRootSurface = resolveRootSurface(
+    rootSurfaceContractOf(body.rootSurface),
+    description.name
+  );
   if (typeof resolvedRootSurface === 'string')
-    reject('host-lowering', body.rootSurface!.source, resolvedRootSurface, [body.id]);
+    reject('host-lowering', body.rootSurface.source, resolvedRootSurface, [body.id]);
   const nativeSurface = nativeRootView(body, resolvedRootSurface, description.name);
   const { realizations, reservedProps, needsCapabilityRecord } = selectBodyCapabilities(
     body,
@@ -803,15 +769,12 @@ function selectBody(
         : [],
     observers,
     partActions: planPartActions(behaviors, observers),
-    controlLabel: controlLabelFact(nativeSurface ? { ...body, view: nativeSurface } : body),
+    controlLabel: controlLabelFact(body),
     partRelations: partRelations(body),
-    hostRoot:
-      body.rootSurface === undefined
-        ? description.hostRoot === true && standsForHost(body)
-        : description.hostRoot === true && resolvedRootSurface?.resolution.kind === 'host',
+    hostRoot: description.hostRoot === true && resolvedRootSurface.resolution.kind === 'host',
     ...(styleRulePlan ? { styleRulePlan } : {}),
     inlinedPureBehaviors,
-    ...(resolvedRootSurface === undefined ? {} : { resolvedRootSurface }),
+    resolvedRootSurface,
     ...(nativeSurface ? { nativeRootView: nativeSurface } : {}),
   };
 }

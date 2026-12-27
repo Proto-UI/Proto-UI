@@ -116,7 +116,6 @@ export interface WcHostState {
   readonly synchronizer: ts.Expression;
   // Children are lowered before their parent, so names wait for the known root.
   readonly slotNodes: Set<ts.Expression>;
-  readonly slotAttributes: Map<ts.Expression, Attributes>;
   /** Explicit host carrier writes, independent of the rendered template. */
   rootSurfaceAttributes?: Attributes;
   rootSurfaceChildrenGate?: ts.Expression;
@@ -200,7 +199,6 @@ export function createWcHostState(
     scheduler: priv('#invalidate'),
     synchronizer: priv('#sync'),
     slotNodes: new Set(),
-    slotAttributes: new Map(),
     viewChoices: new WeakSet(),
     elements: new Map(),
     childNodes: new Map(),

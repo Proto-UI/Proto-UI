@@ -80,8 +80,6 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     rendered,
     lifecycle,
     accepted,
-    triggerRoute,
-    hasTriggerChild,
     publicAppearance,
     presenceGate,
     nativeCap,
@@ -90,12 +88,9 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     overlayOpen,
   } = ctx;
 
-  // Explicit Root Surface contracts own root attributes outside TemplateChildren. Legacy callers
-  // retain the old root-node behavior only while they have no contract metadata.
+  // Root attributes belong exclusively to the resolved carrier, never to a template node.
   const explicitWebHost =
-    unit.target === 'web-components' && info.resolvedRootSurface?.resolution.kind === 'host';
-  const rootSurfaceOwner = info.resolvedRootSurface === undefined;
-  const isRootOwner = (node: ViewNode): boolean => node === ir.view && rootSurfaceOwner;
+    unit.target === 'web-components' && info.resolvedRootSurface.resolution.kind === 'host';
 
   const rootSurfaceAttributes = (): [string, ts.Expression][] => {
     const attributes: [string, ts.Expression][] = [];
@@ -133,7 +128,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     attributes.push(...lowerStyleVariables(ctx));
     if (nativeInputType) attributes.push(['type', f.createStringLiteral(nativeInputType)]);
     else if (
-      info.resolvedRootSurface?.resolution.kind === 'declared' &&
+      info.resolvedRootSurface.resolution.kind === 'declared' &&
       info.resolvedRootSurface.resolution.tag === 'button'
     )
       attributes.push(['type', f.createStringLiteral('button')]);
@@ -143,10 +138,10 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         attributes.push(['defaultValue', readBehavior(ctx, initialValue.fn, rendered)]);
     }
     const resolvedTag =
-      info.resolvedRootSurface?.resolution.kind === 'declared'
+      info.resolvedRootSurface.resolution.kind === 'declared'
         ? info.resolvedRootSurface.resolution.tag
         : undefined;
-    if (focus && !hasTriggerChild && (resolvedTag !== 'button' || capInputFn(focus, 'disabled'))) {
+    if (focus && (resolvedTag !== 'button' || capInputFn(focus, 'disabled'))) {
       const disabled = capInputFn(focus, 'disabled');
       attributes.push([
         'tabIndex',
@@ -161,7 +156,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
           : f.createNumericLiteral(0),
       ]);
     }
-    if (!hasTriggerChild) attributes.push(...lowerRootA11yAttributes(ctx));
+    attributes.push(...lowerRootA11yAttributes(ctx));
     if (click?.fn) {
       const steps: ts.Statement[] = [];
       if (host.inactive) steps.push(f.createIfStatement(host.inactive, f.createReturnStatement()));
@@ -259,21 +254,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     if (node.kind === 'text') return readBehavior(ctx, node.value);
     if (node.kind === 'fragment')
       return f.createArrayLiteralExpression(renderChildren(node.children));
-    if (node.kind === 'slot') {
-      if (isRootOwner(node)) {
-        const slotAttrs: [string, ts.Expression][] = [];
-        const rules = ir.capabilities.filter((cap) => cap.kind === 'style-rule');
-        if (rules.length) {
-          slotAttrs.push(['className', lowerStyleRuleClassName(ctx, undefined, rules)]);
-        }
-        if (!hasTriggerChild) {
-          slotAttrs.push(...lowerRootA11yAttributes(ctx));
-        }
-        slotAttrs.push(...lowerStyleVariables(ctx));
-        if (slotAttrs.length) return host.slot(slotAttrs);
-      }
-      return host.slot();
-    }
+    if (node.kind === 'slot') return host.slot();
     if (node.kind === 'child') {
       const name = componentNames.get(node.component);
       const key = staticChildKey(trivialPureValue(functions.get(node.key)));
@@ -298,12 +279,6 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         if (!windowRenderItem) throw new TypeError('Expected an admitted window renderer prop.');
         props.push(['renderItem', windowRenderItem]);
       }
-      if (
-        hasTriggerChild &&
-        triggerRoute &&
-        childBody.capabilities.some((cap) => cap.kind === 'trigger')
-      )
-        props.push(['puiTriggerParent', triggerRoute]);
       if (key !== undefined && host.keyedChild) return host.keyedChild(id(name), key, props);
       if (!node.props.length && host.keyedChild)
         return host.keyedChild(id(name), key ?? readBehavior(ctx, node.key));
@@ -350,13 +325,6 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     }
     if (node.kind === 'empty') return f.createNull();
     const attributes: [string, ts.Expression][] = [];
-    if (isRootOwner(node) && lifecycle?.bind) {
-      const epoch = id(lifecycle.bind.name);
-      attributes.push([
-        'ref',
-        lifecycle.bind.cleanup ? (host.reattachableRoot?.(epoch) ?? epoch) : epoch,
-      ]);
-    }
     if (node.kind === 'svg') {
       attributes.push(
         ...node.attributes.map((attr): [string, ts.Expression] => [
@@ -366,97 +334,10 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       );
     } else {
       if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
-      if (isRootOwner(node) && nativeInputType)
-        attributes.push(['type', f.createStringLiteral(nativeInputType)]);
-      if (
-        isRootOwner(node) &&
-        nativeControlTag === 'textarea' &&
-        host.textareaDefaultValue &&
-        nativeCap
-      ) {
-        const defaultValueInput = nativeCap.inputs.find((input) => input.name === 'defaultValue');
-        if (defaultValueInput)
-          attributes.push(['defaultValue', readBehavior(ctx, defaultValueInput.fn, rendered)]);
-      }
-    }
-    // Rules contribute to the root in authored order; a withdrawn rule restores earlier tokens.
-    const rules = isRootOwner(node)
-      ? ir.capabilities.filter((cap) => cap.kind === 'style-rule')
-      : [];
-    const style = node.kind === 'svg' ? undefined : node.style;
-    const authored = style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : undefined;
-    const className =
-      isRootOwner(node) && ctx.materialClassName ? ctx.materialClassName(authored) : authored;
-    if (isRootOwner(node) && host.rootClassName)
-      attributes.push(['className', host.rootClassName(className)]);
-    else if (className) attributes.push(['className', className]);
-    if (node.kind === 'svg') {
-      if (isRootOwner(node)) attributes.push(...lowerStyleVariables(ctx));
-    } else {
-      if (isRootOwner(node) && publicAppearance)
-        attributes.push([
-          'style',
-          f.createCallChain(
-            publicAppearance,
-            f.createToken(ts.SyntaxKind.QuestionDotToken),
-            undefined,
-            [
-              call(member(id('Object'), 'freeze'), [
-                f.createObjectLiteralExpression(
-                  ir.projections.map((item) =>
-                    property(item.name, invokeBehavior(ctx, item.fn, [], rendered))
-                  ),
-                  true
-                ),
-              ]),
-            ]
-          ),
-        ]);
-      if (isRootOwner(node)) attributes.push(...lowerStyleVariables(ctx));
+      if (node.style) attributes.push(['className', lowerStyleRuleClassName(ctx, node.style, [])]);
       if (node.disabled) attributes.push(['disabled', readBehavior(ctx, node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', readBehavior(ctx, node.tabIndex)]);
-      else if (isRootOwner(node) && focus && node.tag !== 'button' && !hasTriggerChild) {
-        const focusDisabled = capInputFn(focus, 'disabled');
-        const disabled = [node.disabled, focusDisabled]
-          .filter((fn): fn is string => fn !== undefined)
-          .map((fn) => readBehavior(ctx, fn))
-          .filter((expr) => expr.kind !== ts.SyntaxKind.FalseKeyword);
-        attributes.push([
-          'tabIndex',
-          disabled.some((expr) => expr.kind === ts.SyntaxKind.TrueKeyword)
-            ? f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1))
-            : disabled.length
-              ? f.createConditionalExpression(
-                  disabled.reduce((left, right) => f.createLogicalOr(left, right)),
-                  undefined,
-                  f.createPrefixUnaryExpression(
-                    ts.SyntaxKind.MinusToken,
-                    f.createNumericLiteral(1)
-                  ),
-                  undefined,
-                  f.createNumericLiteral(0)
-                )
-              : f.createNumericLiteral(0),
-        ]);
-      } else if (
-        isRootOwner(node) &&
-        focus &&
-        node.tag === 'button' &&
-        !hasTriggerChild &&
-        capInputFn(focus, 'disabled')
-      )
-        attributes.push([
-          'tabIndex',
-          f.createConditionalExpression(
-            readBehavior(ctx, capInputFn(focus, 'disabled')!),
-            undefined,
-            f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1)),
-            undefined,
-            f.createNumericLiteral(0)
-          ),
-        ]);
-      if (isRootOwner(node) && !hasTriggerChild) attributes.push(...lowerRootA11yAttributes(ctx));
-      const action = node.activate ?? (isRootOwner(node) ? click?.fn : undefined);
+      const action = node.activate;
       if (action) {
         const steps: ts.Statement[] = [];
         if (host.inactive)
@@ -492,44 +373,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         attributes.push(['onClick', arrow(block(steps))]);
       }
     }
-    const children = isRootOwner(node)
-      ? rootContent(renderChildren(node.children))
-      : renderChildren(node.children);
-    if (isRootOwner(node) && info.hostRoot) return host.slot(attributes);
-    return host.element(
-      isRootOwner(node) && nativeControlTag ? nativeControlTag : node.tag,
-      node.kind === 'svg',
-      attributes,
-      isRootOwner(node) && presenceGate && children.length
-        ? [
-            f.createSpreadElement(
-              f.createParenthesizedExpression(
-                f.createConditionalExpression(
-                  presenceGate,
-                  undefined,
-                  f.createArrayLiteralExpression(children),
-                  undefined,
-                  f.createArrayLiteralExpression([])
-                )
-              )
-            ),
-          ]
-        : isRootOwner(node) && overlayOpen && children.length
-          ? [
-              f.createSpreadElement(
-                f.createParenthesizedExpression(
-                  f.createConditionalExpression(
-                    overlayOpen(),
-                    undefined,
-                    f.createArrayLiteralExpression(children),
-                    undefined,
-                    f.createArrayLiteralExpression([])
-                  )
-                )
-              ),
-            ]
-          : children
-    );
+    return host.element(node.tag, node.kind === 'svg', attributes, renderChildren(node.children));
   };
 
   function renderChildren(nodes: readonly ViewNode[]): ts.Expression[] {
@@ -545,12 +389,13 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
 
   const templateChildren = view(ir.view);
   const resolved = info.resolvedRootSurface;
-  if (resolved === undefined) return templateChildren;
   if (explicitWebHost) {
     const attributes = rootSurfaceAttributes();
     addRootLayout(attributes, resolved.layout);
     host.rootSurfaceHost!(attributes, presenceGate ?? overlayOpen?.());
-    return ir.view.kind === 'empty' ? host.slot() : rootContent([templateChildren])[0]!;
+    return ir.view.kind === 'empty'
+      ? f.createArrayLiteralExpression(rootContent([]))
+      : rootContent([templateChildren])[0]!;
   }
   const carrierTag =
     nativeControlTag ?? (resolved.resolution.kind === 'declared' ? resolved.resolution.tag : 'div');
@@ -723,12 +568,9 @@ export function assembleComponentModule(
   const components = host.module(
     body,
     result,
-    info.resolvedRootSurface === undefined
-      ? ir.view.kind === 'slot' || info.hostRoot
-      : info.resolvedRootSurface.resolution.kind === 'host' && unit.target === 'web-components',
+    info.resolvedRootSurface.resolution.kind === 'host' && unit.target === 'web-components',
     publicHandle,
-    lifecycle,
-    info.localOnly
+    lifecycle
   );
   if (components.length > 0) withOrigin(components[0]!, ir.source, publicName);
   const exports = f.createExportDeclaration(

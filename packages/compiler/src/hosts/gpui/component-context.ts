@@ -121,8 +121,8 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
   const captures = gpuiCaptures(
     body,
     appearance.bounds,
-    b.info.resolvedRootSurface?.layout === 'boxless' ||
-      b.info.resolvedRootSurface?.layout === 'carrier-neutral'
+    b.info.resolvedRootSurface.layout === 'boxless' ||
+      b.info.resolvedRootSurface.layout === 'carrier-neutral'
   );
   const caps = resolveGpuiCapabilities(body, b.info, b.unit.styleVariables.get(body.id) ?? []);
   const focus = caps.focus;

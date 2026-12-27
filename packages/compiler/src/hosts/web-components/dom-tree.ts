@@ -49,7 +49,7 @@ function writeChildProps(child: ts.Identifier, props: readonly [string, ts.Expre
 
 /** Template shape and capability ownership are independent, including host + element template. */
 export interface WcRootView {
-  readonly kind: 'slot' | 'host' | 'inner';
+  readonly kind: 'host' | 'inner';
   readonly hasTemplate: boolean;
   readonly fragment?: boolean;
 }
@@ -87,8 +87,7 @@ export function hoistRenderInputs(
 export function lowerDomView(
   state: WcHostState,
   view: ts.Expression,
-  rootView: WcRootView,
-  passThrough?: boolean
+  rootView: WcRootView
 ): LoweredDomView {
   const {
     names,
@@ -97,7 +96,6 @@ export function lowerDomView(
     document,
     hasOwner,
     slotNodes,
-    slotAttributes,
     viewChoices,
     elements,
     childNodes,
@@ -689,11 +687,8 @@ export function lowerDomView(
 
   const schedules = inputs.length > 0 || readers.length > 0;
   const hostRoot = priv('#hostRoot');
-  const hostWrites = withStyleVariables([
-    ...(state.rootSurfaceAttributes ?? []),
-    ...(slotAttributes.get(view) ?? []),
-  ]);
-  const writesHost = hostWrites.length > 0 || (rootView.kind === 'slot' && !passThrough);
+  const hostWrites = withStyleVariables(state.rootSurfaceAttributes ?? []);
+  const writesHost = hostWrites.length > 0;
   const releaseHost = writesHost ? [stmt(call(member(hostRoot, 'release')))] : [];
   if (
     hostWrites.some(([key]) => key === 'data-pui-root-layout') ||
@@ -743,6 +738,21 @@ export function lowerDomView(
     // Without a class rule, the root still needs its default display.
     const className = hostWrites.find(([key]) => key === 'className')?.[1];
     patch.unshift(write('classes', [className ?? f.createStringLiteral('')]));
+  }
+  // Caller nodes are content inputs, not implicit TemplateChildren. A template
+  // without a slot parks them off-document using the same reversible projection
+  // lifetime as a visible slot; no layout node or second surface is created.
+  if (rootView.hasTemplate && !slotMarkers) {
+    const parked = names.take('$unprojected');
+    const start = names.take('contentStart');
+    const end = names.take('contentEnd');
+    build.push(
+      variable(parked, call(member(document, 'createDocumentFragment'))),
+      variable(start, call(member(document, 'createTextNode'), [f.createStringLiteral('')])),
+      variable(end, call(member(document, 'createTextNode'), [f.createStringLiteral('')])),
+      stmt(call(member(id(parked), 'append'), [id(start), id(end)]))
+    );
+    slotMarkers = [start, end];
   }
   const gate = state.rootSurfaceChildrenGate;
   if (gate) {

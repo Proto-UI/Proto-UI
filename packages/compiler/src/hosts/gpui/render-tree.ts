@@ -362,8 +362,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (!inButton) labels.length = named;
     const before: Stmt[] = [];
     let base: Expr = rCall('g::div');
-    const rootLayout = root ? b.info.resolvedRootSurface?.layout : undefined;
-    if (rootLayout === 'row' || (rootLayout === undefined && (el.tag === 'span' || el.tag === 'i')))
+    const rootLayout = root ? b.info.resolvedRootSurface.layout : undefined;
+    if (rootLayout === 'row' || (!root && (el.tag === 'span' || el.tag === 'i')))
       base = rMethod(rMethod(base, 'flex'), 'flex_row');
     if (gpuiNeedsStatefulId(el, root, presses, caps) || pointerConnections.length > 0 || wrapped) {
       base = rMethod(base, 'id', [
@@ -779,10 +779,9 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     return { stmts: lines, tail: gpuiPortal(b, root, caps, tail) };
   };
 
-  const renderRoot = b.info.nativeRootView ?? body.view;
-  const neutral =
-    b.info.nativeRootView &&
-    ['boxless', 'carrier-neutral'].includes(b.info.resolvedRootSurface!.layout);
+  const renderRoot = b.info.nativeRootView;
+  if (!renderRoot) throw new TypeError('GPUI requires a planned explicit Root Surface carrier.');
+  const neutral = ['boxless', 'carrier-neutral'].includes(b.info.resolvedRootSurface.layout);
   const slotRoot: Block = {
     stmts: [],
     tail: rMethod(content, 'unwrap_or_else', [
@@ -819,9 +818,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             : neutralContent.tail!,
         ]),
       }
-    : renderRoot.kind === 'slot'
-      ? slotRoot
-      : element(renderRoot, true, false);
+    : element(renderRoot, true, false);
 
   const renderGeometryStmts: Stmt[] = caps.geometry
     ? [

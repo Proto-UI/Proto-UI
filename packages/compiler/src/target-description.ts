@@ -404,9 +404,7 @@ export interface TargetDescription {
   readonly ownership: LanguageFacts['ownership'];
   /** Root input routing when a view composes another logical component. */
   readonly composedRootInput: 'verified-trigger' | 'declared-trigger' | 'isolated-press' | 'native';
-  /** A component whose root is its slot can still own actions, tasks and a view lifetime. */
-  readonly slotRootOwner?: true;
-  /** The component is an element of its own, which a root that adds nothing to it becomes. */
+  /** The target can resolve an explicit host Root Surface to its own component element. */
   readonly hostRoot?: true;
   /** Host-level props accepted on every element-rooted component and merged into its root. */
   readonly rootProps?: readonly RootHostProp[];
@@ -441,7 +439,6 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   vue3: describe({
     name: 'vue3',
     composedRootInput: 'declared-trigger',
-    slotRootOwner: true,
     realizations: web,
     language: 'typescript',
     publication: 'synchronous',
@@ -450,7 +447,6 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   vue2: describe({
     name: 'vue2',
     composedRootInput: 'declared-trigger',
-    slotRootOwner: true,
     realizations: web,
     language: 'typescript',
     publication: 'synchronous',
@@ -459,7 +455,6 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   'web-components': describe({
     name: 'web-components',
     composedRootInput: 'isolated-press',
-    slotRootOwner: true,
     hostRoot: true,
     realizations: {
       ...webWithRenderer,

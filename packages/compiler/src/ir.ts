@@ -512,8 +512,8 @@ export interface ComponentBody extends WithSource {
   connections?: readonly EventConnection[];
   projections: readonly NamedBehavior[];
   actions: readonly NamedBehavior[];
-  /** Explicit embodied Root Surface contract; omitted only while callers are being migrated. */
-  rootSurface?: RootSurfaceIR;
+  /** Explicit embodied Root Surface contract, required for every standalone component. */
+  rootSurface: RootSurfaceIR;
   /** TemplateChildren rendered inside the resolved Root Surface. Never the Root Surface itself. */
   view: RootView;
 }

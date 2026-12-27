@@ -20,6 +20,7 @@ const read = (id, type, dependencies, value, phase = 'pure') =>
 const emptyBase = {
   version: 6,
   source,
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' }, source },
   props: [],
   consumes: [],
   provides: [],
@@ -36,7 +37,7 @@ const emptyBase = {
   components: [],
 };
 
-// A projection needs an owner, and a root slot has no element to hold one.
+// A projection belongs to the explicit carrier; a slot is only its template content.
 function slotRootComponent() {
   return {
     ...emptyBase,
@@ -50,21 +51,15 @@ function slotRootComponent() {
       read('projectedLabel', 'text', [], ref('prop', 'label')),
     ],
     projections: [{ ...bind('projectedLabel', 'text'), fn: 'projectedLabel' }],
-    view: {
-      kind: 'slot',
-      source,
-      children: [{ kind: 'text', value: 'labelText', source }],
-    },
+    view: { kind: 'slot', source },
   };
 }
 
-test('only a target whose slot root can own a view admits a projection there', () => {
+test('an explicit surface owns projections independently of a slot template on every DOM target', () => {
   const ir = slotRootComponent();
-  for (const [target, admitted] of [
-    ['react', false],
-    ['vue3', true],
-    ['vue2', true],
-    ['web-components', true],
-  ])
-    assert.equal(localModuleBlocker(analyzeComponent(ir, target)) === undefined, admitted, target);
+  for (const target of ['react', 'vue3', 'vue2', 'web-components']) {
+    const unit = analyzeComponent(ir, target);
+    assert.equal(localModuleBlocker(unit), undefined, target);
+    assert.equal(unit.bodies.get(ir.id).resolvedRootSurface.owner, 'root-surface');
+  }
 });

@@ -305,13 +305,8 @@ export function validateBodyCapabilities(
       );
     }
   }
-  const firstPres = body.capabilities.find(
-    (c) => CAPABILITY_REGISTRY[c.kind]?.category === 'presentation'
-  );
-  if (firstPres && body.rootSurface === undefined && body.view.kind === 'slot')
-    fail('ir-shape', firstPres.source, 'Presentation capability requires element root.');
   const nodes = [...viewNodes(body.view)];
-  const controlIssue = nativeControlIssue(body.capabilities, body.view, nodes, body.rootSurface);
+  const controlIssue = nativeControlIssue(body.capabilities, body.view, body.rootSurface, nodes);
   if (controlIssue) fail('ir-shape', body.view.source, controlIssue);
   return { privatePublishers, nodes };
 }

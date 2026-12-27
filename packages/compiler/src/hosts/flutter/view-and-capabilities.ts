@@ -19,11 +19,11 @@ export interface FlutterViewResult {
 }
 
 export function buildViewAndMethod(ctx: FlutterBodyContext): FlutterViewResult {
-  const { body } = ctx;
   const painters: Class[] = [];
   const render = createFlutterViewRenderer(ctx, painters);
-  const renderRoot = ctx.info.nativeRootView ?? body.view;
-  const root = renderRoot.kind === 'element' ? renderRoot : undefined;
+  const renderRoot = ctx.info.nativeRootView;
+  if (!renderRoot) throw new TypeError('Flutter requires a planned explicit Root Surface carrier.');
+  const root = renderRoot;
   const local = wrapLocalEvents(ctx, render(renderRoot, true), root);
   const state: FlutterWrapState = {
     tree: local.tree,

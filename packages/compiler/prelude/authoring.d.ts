@@ -1012,7 +1012,7 @@ export interface RootSurfaceContract {
 }
 
 export interface Prototype extends Identity<'prototype'> {
-  readonly rootSurface?: RootSurfaceContract;
+  readonly rootSurface: RootSurfaceContract;
 }
 export interface TemplateNode extends Identity<'template-node'> {}
 export interface SvgNode extends TemplateNode {
@@ -1061,7 +1061,6 @@ export interface SvgFactories {
 }
 export type TemplateChildren = TemplateNode | string | number | null | readonly TemplateChildren[];
 export interface Renderer extends ReadContext {
-  nativeControl(): TemplateNode;
   svg: SvgFactories;
   slot(): TemplateNode;
   el(
@@ -1076,7 +1075,7 @@ export interface Renderer extends ReadContext {
 }
 export declare function definePrototype(decl: {
   name: string;
-  /** Explicit embodied Root Surface contract; staged migration keeps this optional. */
-  rootSurface?: RootSurfaceContract;
+  /** Explicit embodied Root Surface contract, required for every standalone prototype. */
+  rootSurface: RootSurfaceContract;
   setup: (def: Definition) => (render: Renderer) => TemplateChildren;
 }): Prototype;

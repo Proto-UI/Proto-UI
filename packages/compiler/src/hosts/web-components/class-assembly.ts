@@ -159,8 +159,7 @@ export function assembleWebComponentModule(
   view: WcModuleParams[1],
   hostCarrier: WcModuleParams[2],
   handle: WcModuleParams[3],
-  lifecycle: WcModuleParams[4],
-  passThrough: WcModuleParams[5]
+  lifecycle: WcModuleParams[4]
 ): ts.Statement[] {
   const {
     imports,
@@ -175,12 +174,10 @@ export function assembleWebComponentModule(
     anatomyBindings,
     syncs,
   } = state;
+  if (hostCarrier && state.rootSurfaceAttributes === undefined)
+    refuseWc('a host carrier without explicit Root Surface attributes');
   const rootView = {
-    kind: hostCarrier
-      ? state.rootSurfaceAttributes === undefined
-        ? ('slot' as const)
-        : ('host' as const)
-      : ('inner' as const),
+    kind: hostCarrier ? ('host' as const) : ('inner' as const),
     hasTemplate:
       elements.has(view) || state.windowTracks.has(view) || ts.isArrayLiteralExpression(view),
     fragment: ts.isArrayLiteralExpression(view),
@@ -189,7 +186,7 @@ export function assembleWebComponentModule(
     refuseWc('this module shell');
 
   const scopedBody = hoistRenderInputs(state, body);
-  const lowered = lowerDomView(state, view, rootView, passThrough);
+  const lowered = lowerDomView(state, view, rootView);
   const { schedules, reconnectRender, rootType, ownerChildren } = lowered;
   const {
     shell,

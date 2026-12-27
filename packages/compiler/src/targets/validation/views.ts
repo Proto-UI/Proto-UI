@@ -20,10 +20,7 @@ export function validateBodyViewNodes(
 ): void {
   const { isText } = unit;
   const { body, bodySource, fail, pureRef, actionRef } = ctx;
-  if (
-    !(body.rootSurface && ['empty', 'fragment'].includes(body.view.kind)) &&
-    !['element', 'svg', 'slot'].includes(body.view.kind)
-  )
+  if (!['empty', 'fragment', 'element', 'svg', 'slot'].includes(body.view.kind))
     fail('ir-shape', body.view.source ?? bodySource, 'Invalid root view kind.');
   const duplicateSlot = (
     node: ViewNode,
@@ -60,11 +57,12 @@ export function validateBodyViewNodes(
     fail('ir-shape', duplicate.source ?? body.view.source ?? bodySource, 'Duplicate slot node.');
   for (const node of nodes) {
     const nodeSource = node.source ?? bodySource;
-    if (
-      (node.kind === 'empty' || node.kind === 'fragment') &&
-      (!body.rootSurface || node !== body.view)
-    )
-      fail('ir-shape', nodeSource, 'Empty TemplateChildren require an explicit Root Surface.');
+    if ((node.kind === 'empty' || node.kind === 'fragment') && node !== body.view)
+      fail(
+        'ir-shape',
+        nodeSource,
+        'Empty/fragment TemplateChildren must be the outer template result.'
+      );
     if (
       ![
         'empty',

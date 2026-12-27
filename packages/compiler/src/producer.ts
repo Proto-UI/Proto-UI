@@ -608,21 +608,18 @@ class ModuleProducer implements ProducerHost {
       for (const [symbol, value] of renderer.env) merged.set(symbol, value);
       this.staticEnv = merged;
       validateAnatomyClaims(this, comp, call);
-      const rootView = lowerPrototypeView(this, comp, renderer.decl, declaredRootSurface?.contract);
-      const rootSurface = declaredRootSurface?.contract;
-      const rootIssue =
-        rootSurface === undefined
-          ? undefined
-          : rootSurfaceCapabilityIssue({
-              capabilities: comp.capabilities,
-              connections: comp.connections,
-              rootSurface,
-            });
+      const rootView = lowerPrototypeView(this, comp, renderer.decl, declaredRootSurface.contract);
+      const rootSurface = declaredRootSurface.contract;
+      const rootIssue = rootSurfaceCapabilityIssue({
+        capabilities: comp.capabilities,
+        connections: comp.connections,
+        rootSurface,
+      });
       if (rootIssue !== undefined)
         rejectSource(
           DIAGNOSTIC_CODES.rootSurface,
           'root-surface',
-          declaredRootSurface!.source,
+          declaredRootSurface.source,
           rootIssue
         );
       return {
@@ -645,7 +642,7 @@ class ModuleProducer implements ProducerHost {
         ...(comp.connections.length ? { connections: comp.connections } : {}),
         projections: comp.projections,
         actions: comp.actions,
-        ...(rootSurface === undefined ? {} : { rootSurface }),
+        rootSurface,
         view: rootView,
       };
     } finally {

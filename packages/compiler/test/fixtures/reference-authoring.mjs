@@ -34,7 +34,7 @@ function definition(values) {
 const node = (tag, attrs = {}, children = []) => ({
   tag,
   attrs,
-  children: [children].flat(Infinity),
+  children: [children].flat(Infinity).filter((child) => child !== null),
 });
 const svgTag = { root: 'svg' };
 const renderer = {
@@ -65,7 +65,12 @@ export function renderReference(proto, values = {}) {
   const outer = current;
   current = definition(values);
   try {
-    return proto.setup(current)(renderer);
+    const contract = proto.rootSurface;
+    if (!contract) throw new TypeError('The reference prototype requires a Root Surface.');
+    const tag = contract.resolution.kind === 'declared' ? contract.resolution.tag : 'div';
+    const layout = contract.layout.kind === 'neutral' ? 'contents' : contract.layout.targets.react;
+    if (!layout) throw new TypeError('The reference prototype requires React layout.');
+    return node(tag, { 'data-pui-root-layout': layout }, proto.setup(current)(renderer));
   } finally {
     current = outer;
   }

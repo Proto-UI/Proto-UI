@@ -65,14 +65,14 @@ export function lowerPrototypeView(
   host: ProducerHost,
   comp: CompBuilder,
   renderFn: ts.FunctionLikeDeclaration,
-  rootSurface?: IR.RootSurfaceIR
+  rootSurface: IR.RootSurfaceIR
 ): IR.RootView {
   const renderer = paramsOf(renderFn)[0]?.name;
   const renderSym = renderer && ts.isIdentifier(renderer) ? host.symOf(renderer) : undefined;
   const ctx = createViewLoweringContext(host, comp, renderFn, renderSym);
   const childExprs = ctx.childExprs;
-  const { rootExpr, rootView } = lowerRenderRoot(ctx, rootSurface !== undefined);
-  const controlIssue = nativeControlIssue(comp.capabilities, rootView, undefined, rootSurface);
+  const { rootExpr, rootView } = lowerRenderRoot(ctx);
+  const controlIssue = nativeControlIssue(comp.capabilities, rootView, rootSurface);
   if (controlIssue)
     rejectSource(DIAGNOSTIC_CODES.nativeRoot, 'native-control', rootExpr, controlIssue);
   if (comp.capabilities.some((c) => c.kind === 'trigger')) {

@@ -372,37 +372,28 @@ test('standalone overlay binds and gates the explicit carrier rather than its te
   }
 });
 
-test('legacy div-with-slot fixture keeps its staged host folding only without rootSurface', async () => {
-  const { root, result } = await produce(`
-    import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'legacy-slot', setup: () => r => r.el('div', {}, [r.slot()]) });
-  `);
-  try {
-    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
-    assert.equal(result.component.rootSurface, undefined);
-    const legacy = emitWebComponents(result.component);
-    assert.equal(
-      analyzeComponent(result.component, 'web-components').bodies.get(result.component.id).hostRoot,
-      true
-    );
-    assert.doesNotMatch(legacy, /createElement\(|part|display/);
-    const react = emitReact(result.component);
-    assert.equal(react.match(/createElement\("div"/g).length, 1);
-    assert.doesNotMatch(react, /display:|part:/);
-    const explicit = {
-      ...result.component,
-      rootSurface: {
-        source: result.component.source,
-        resolution: { kind: 'host' },
-        layout: { kind: 'neutral' },
-      },
-    };
-    const hostWithTemplate = emitWebComponents(explicit);
-    assert.match(hostWithTemplate, /createElement\("div"\)/);
-    assert.match(hostWithTemplate, /data-pui-root-layout["\w\s,:()]*"contents"/);
-    typecheckNativeModule([legacy, hostWithTemplate], 'web-components');
-  } finally {
-    await rm(root, { recursive: true, force: true });
+test('missing Root Surface metadata fails before any template shape can select a carrier', async () => {
+  for (const template of [
+    "r.el('div', {}, [r.slot()])",
+    'r.slot()',
+    'null',
+    "r.el('button', {}, ['Action'])",
+  ]) {
+    const { root, result } = await produce(`
+      import {definePrototype} from '@proto.ui/core/authoring';
+      export default definePrototype({name:'missing-surface',setup:()=>r=>${template}});
+    `);
+    try {
+      assert.equal(result.status, 'unavailable');
+      assert.ok(
+        result.diagnostics.some(
+          (d) =>
+            d.code === 'PUI_TYPESCRIPT_2345' && /Property 'rootSurface' is missing/.test(d.message)
+        )
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   }
 });
 

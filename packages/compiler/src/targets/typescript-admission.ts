@@ -3,14 +3,12 @@
 import { CAPABILITY_REGISTRY, isNativeControl, type CapabilityKind } from '../capabilities.ts';
 import { hasTsOperation } from '../emit/typescript-ast.ts';
 import {
-  hasSlot,
   inputShape,
   lookupDataType,
   viewNodes,
   type CapabilityUse,
   type ComponentBody,
   type ValueType,
-  type ViewNode,
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
 import { rootSurfaceCarrierKind } from '../root-surface.ts';
@@ -235,44 +233,24 @@ function callbackBlocker(
     return 'the scroll callback does not take a complete ScrollSample';
 }
 
-/** A slot root draws no element, so it carries only what the target attaches without one. */
-function carriedBySlotRoot(unit: LoweredUnit, view: ViewNode, use: CapabilityUse): boolean {
-  if (use.kind === 'anatomy') return true;
-  if (view.kind !== 'slot') return false;
-  const host = unit.description.hostRoot === true;
-  if (use.callback && !host) return false;
-  if (use.kind === 'preferences') return unit.description.slotRootOwner === true || host;
-  return Boolean(rootsOf(unit, use.kind)?.includes('slot'));
-}
-
-function rootsOf(unit: LoweredUnit, kind: CapabilityKind): readonly string[] | undefined {
-  const realization = unit.description.realizations[kind];
-  return realization.role === 'unsupported' ? undefined : realization.roots;
-}
-
 /** The first capability, or pair of capabilities, this root cannot carry. */
 function capabilityBlocker(
   unit: LoweredUnit,
   body: ComponentBody,
   composedChild: boolean
 ): string | undefined {
-  const { capabilities, view } = body;
+  const { capabilities } = body;
   const kinds = new Set(capabilities.map((use) => use.kind));
   const surface = kinds.has('overlay') && SURFACE.some((kind) => kinds.has(kind));
   const activates = capabilities.some(
     (use) => (use.kind === 'accessible' || use.kind === 'control-label') && use.callback
   );
   const root = unit.bodies.get(body.id)!.resolvedRootSurface;
-  const element = root === undefined && view.kind === 'element' ? view : undefined;
-  const nativeControl = root
-    ? rootSurfaceCarrierKind(root) === 'native-control'
-    : view.kind === 'element' && view.tag === 'native-control';
+  const nativeControl = rootSurfaceCarrierKind(root) === 'native-control';
   for (const use of capabilities) {
     const { kind } = use;
     if (kind === 'style-rule') continue;
     const rule = RULES[kind];
-    if (!root && !element && !carriedBySlotRoot(unit, view, use))
-      return `${kind} on a root that is not an element`;
     if (
       ((rule.drawnRoot && !rule.nativeControl) ||
         (kind === 'accessible' && Boolean(use.callback))) &&
@@ -325,8 +303,6 @@ function capabilityBlocker(
             regions?.travelRole)
         )
           return 'an axis policy for one axis on both';
-        if (activation === 'directional' && element?.activate)
-          return 'a directional axis with its own element activation';
         if (!regions) break;
         const claim = capabilities.find(
           (cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family
@@ -347,22 +323,13 @@ function capabilityBlocker(
         break;
       case 'focusEntry':
         // Both would decide the same tab stop.
-        if (kinds.has('focus') || element?.tabIndex)
-          return 'focusEntry on a root that is already a tab stop';
+        if (kinds.has('focus')) return 'focusEntry on a root that is already a tab stop';
         break;
       case 'preferences':
         if (!use.meta?.publish) return 'preferences without a publisher';
         break;
-      case 'trigger':
-      case 'text-control':
-      case 'image-view':
-      case 'file-picker':
-        if (element?.activate) return `${kind} with its own element activation`;
-        break;
       case 'accessible':
       case 'control-label':
-        // One click would run both the element's own activation and this callback.
-        if (activates && element?.activate) return 'two activations of one root';
         if (activates && kind === 'control-label' && (!use.callback || use.meta?.kind === 'label'))
           return 'a label beside an activation target';
         break;
@@ -387,13 +354,6 @@ function compositionBlocker(unit: LoweredUnit): string | undefined {
       const child = children.get(node.component)!;
       if (joinsFamily && unit.bodies.get(child.id)!.rendersWindow)
         return `a window in a composed anatomy family (${child.name})`;
-      if (
-        !joinsFamily &&
-        child.rootSurface === undefined &&
-        node.props.length &&
-        hasSlot(child.view)
-      )
-        return `inputs for a child with a slot (${child.name})`;
       const supplied = new Set(node.props.map((item) => item.name));
       for (const prop of child.props) {
         const { presence } = inputShape(ir, prop);
@@ -459,7 +419,6 @@ function bodyBlocker(
   composedChild: boolean
 ): string | undefined {
   const info = unit.bodies.get(body.id)!;
-  const { view } = body;
   for (const facts of info.behaviors.values())
     for (const op of facts.capOps) if (!loweredOp(op)) return `the operation ${op}`;
   if (info.localOnly) return;
@@ -474,27 +433,6 @@ function bodyBlocker(
     return 'one input controls two values';
   if (!ownsInstance(body))
     return onlyReadsInputs(body, info) ? undefined : 'an effect without an owner';
-  if (info.resolvedRootSurface === undefined && view.kind !== 'element') {
-    if (body.connections?.length && !(view.kind === 'slot' && unit.description.hostRoot))
-      return 'an event connection on a root that is not an element';
-    if (
-      view.kind === 'slot'
-        ? !unit.description.slotRootOwner &&
-          (body.unmounted?.length ||
-            body.projections.length ||
-            body.tasks.some((task) => task.lifetime === 'view'))
-        : view.kind !== 'svg' || body.capabilities.length
-    )
-      return `an owner on a ${view.kind} root`;
-  }
-  const [variable] = unit.styleVariables.get(body.id)!;
-  if (
-    info.resolvedRootSurface === undefined &&
-    variable &&
-    view.kind === 'slot' &&
-    !rootsOf(unit, 'style-rule')?.includes('slot')
-  )
-    return `the style variable ${variable.name} on a slot root`;
   for (const { fn } of body.tasks) {
     const facts = info.behaviors.get(fn)!;
     if (!facts.task) return 'a task without a resolved plan';

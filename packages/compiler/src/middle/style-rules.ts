@@ -606,27 +606,8 @@ export function analyzeBodyStyleRules(
   );
   if (!rules.length) return undefined;
 
-  const nodeStyleFn =
-    body.rootSurface === undefined && body.view.kind === 'element' ? body.view.style : undefined;
   const consumedFns = new Set<string>();
   const entries: RawStyleEntry[] = [];
-
-  if (nodeStyleFn) {
-    const expr = pureReturnExpr(byId.get(nodeStyleFn));
-    if (expr?.kind === 'lit' && expr.value.kind === 'tokens') {
-      const merged = mergeTwTokensV0([...expr.value.values]).tokens;
-      if (merged.length) {
-        entries.push({
-          alwaysTrue: true,
-          dnf: [[]],
-          tokens: merged,
-          groups: new Set(merged.map(getSemanticGroupKeyV0)),
-        });
-      }
-    } else {
-      entries.push({ alwaysTrue: true, dnf: [[]], dynamicFn: nodeStyleFn });
-    }
-  }
 
   const propOptions = new Map<string, ReadonlySet<string>>();
   for (const prop of body.props) {

@@ -14,9 +14,9 @@ import type { ComponentBody, RootSurfaceIR } from '../src/ir.ts';
 const source = { file: 'root-surface.test.ts', start: 0, end: 1 };
 
 function body(
-  rootSurface?: RootSurfaceIR
+  rootSurface: RootSurfaceIR
 ): Pick<ComponentBody, 'capabilities' | 'connections' | 'rootSurface'> {
-  return { capabilities: [], ...(rootSurface === undefined ? {} : { rootSurface }) };
+  return { capabilities: [], rootSurface };
 }
 
 function contract(value: RootSurfaceContract): RootSurfaceIR {

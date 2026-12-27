@@ -73,7 +73,7 @@ export function webComponentsLocalBinding(context: LocalHostContext): LocalHost 
       bindContextRead(state, key, type, debugName, origin, optional),
     contextProvide: (key, _rendered, read, meta) => bindContextProvide(state, key, read, meta),
     styleProjection: (type, origin) => bindStyleProjection(state, type, origin),
-    slot: (attributes) => bindSlot(state, attributes),
+    slot: () => bindSlot(state),
     rootSurfaceHost: (attributes, childrenGate) => {
       state.rootSurfaceAttributes = [...attributes];
       state.rootSurfaceChildrenGate = childrenGate;
@@ -97,7 +97,7 @@ export function webComponentsLocalBinding(context: LocalHostContext): LocalHost 
     element: (tag, svg, attributes, children) => bindElement(state, tag, svg, attributes, children),
     keyedChild: (component, key, props = []) => bindKeyedChild(state, component, key, props),
     child: (component, key, props = []) => bindChild(state, component, key, props),
-    module: (body, view, hostCarrier, handle, lifecycle, passThrough) =>
-      assembleWebComponentModule(state, body, view, hostCarrier, handle, lifecycle, passThrough),
+    module: (body, view, hostCarrier, handle, lifecycle) =>
+      assembleWebComponentModule(state, body, view, hostCarrier, handle, lifecycle),
   };
 }
