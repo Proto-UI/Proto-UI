@@ -143,8 +143,10 @@ export const Choice = definePrototype({ rootSurface: { resolution: { kind: 'decl
     });
     def.event.on('key.down', keydown);
     const focus = asFocusable();
-    focus.configure({ disabled: props.disabled });
-    focus.roving({ active: def.derive('isActive', read => read.get(active) === read.get(props.label)) });
+    const navParticipation = def.derive<'auto' | 'none'>('navigation', (read) =>
+      read.get(active) === read.get(props.label) ? 'auto' : 'none'
+    );
+    focus.configure({ disabled: props.disabled, navParticipation });
     return (view) => view.get(props.label);
   },
 });
@@ -683,7 +685,11 @@ window.anatomy = {
     const chosen = (name) => page.locator(`#${name}-value`).innerText();
     const button = (label) => page.getByRole('button', { name: label, exact: true });
     const changes = () =>
-      page.locator('#outer-rows').evaluate((el) => Number(el.closest('section').style.zIndex));
+      page.locator('#outer-rows').evaluate((el) => {
+        const carrier = el.closest('[data-pui-root-layout]');
+        if (!carrier) throw new Error('expected a resolved Root Surface carrier');
+        return Number(carrier.style.zIndex);
+      });
     const rows = () =>
       page
         .locator('#outer-rows button')
