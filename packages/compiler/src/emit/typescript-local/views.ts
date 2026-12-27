@@ -141,13 +141,22 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       info.resolvedRootSurface.resolution.kind === 'declared'
         ? info.resolvedRootSurface.resolution.tag
         : undefined;
-    if (focus && (resolvedTag !== 'button' || capInputFn(focus, 'disabled'))) {
+    const navParticipation = capInputFn(focus, 'navParticipation');
+    if (focus && (resolvedTag !== 'button' || capInputFn(focus, 'disabled') || navParticipation)) {
       const disabled = capInputFn(focus, 'disabled');
+      const noNavigation = navParticipation
+        ? f.createStrictEquality(readBehavior(ctx, navParticipation), f.createStringLiteral('none'))
+        : undefined;
+      const noTabStop = disabled
+        ? noNavigation
+          ? f.createLogicalOr(readBehavior(ctx, disabled), noNavigation)
+          : readBehavior(ctx, disabled)
+        : noNavigation;
       attributes.push([
         'tabIndex',
-        disabled
+        noTabStop
           ? f.createConditionalExpression(
-              readBehavior(ctx, disabled),
+              noTabStop,
               undefined,
               f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1)),
               undefined,

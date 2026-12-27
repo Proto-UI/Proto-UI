@@ -245,7 +245,7 @@ const CAPABILITY_ROWS = {
   },
   focus: {
     category: 'trait',
-    inputs: { disabled: 'bool', selected: 'bool', active: 'bool' },
+    inputs: { disabled: 'bool', selected: 'bool', active: 'bool', navParticipation: 'text' },
     metadata: { publish: 'text', command: 'text', blurCommand: 'text' },
   },
   focusRoving: {

@@ -247,10 +247,32 @@ function traitFocus(
     focusSelf: host.handle({ kind: 'focus-cmd', cap }),
     blurSelf: host.handle({ kind: 'blur-cmd', cap }),
     configure: m('configure', 1, (s, o) => {
-      host.setupOptions(o, ['disabled'], s.arguments[0] ?? s, 'focus.configure', false);
-      const at = init(host.at(o, 'disabled', s));
-      const disabled = input(pick(o, 'disabled'), 'bool', at, 'focus.configure.disabled');
-      add('disabled', 'focus_disabled', disabled, 'bool', at);
+      host.setupOptions(
+        o,
+        ['disabled', 'navParticipation'],
+        s.arguments[0] ?? s,
+        'focus.configure',
+        false
+      );
+      let declared = false;
+      for (const key of ['disabled', 'navParticipation'] as const) {
+        const value = pick(o, key);
+        if (value === undefined) continue;
+        declared = true;
+        const at = init(host.at(o, key, s));
+        const type = key === 'disabled' ? 'bool' : 'text';
+        const handle = input(value, type, at, `focus.configure.${key}`);
+        if (
+          key === 'navParticipation' &&
+          (handle.kind === 'value'
+            ? handle.value !== 'auto' && handle.value !== 'none'
+            : !host.valuesIn(handle, ['auto', 'none']))
+        )
+          badTrait(at, 'focus.configure.navParticipation must be auto or none.');
+        add(key, `focus_${key}`, handle, type, at);
+      }
+      if (!declared)
+        badTrait(s.arguments[0] ?? s, 'focus.configure requires disabled or navParticipation.');
     }),
     roving: m('roving', 1, (s, o) => {
       host.setupOptions(o, ['selected', 'active'], s.arguments[0] ?? s, 'focus.roving', false);

@@ -207,3 +207,27 @@ describe('module-focus/web: roving eligibility and options', () => {
     }
   });
 });
+
+it('navigation participation does not remove roving or explicit focus eligibility', () => {
+  const f = mountRoving({ navigation: 'arrow', orientation: 'horizontal', entry: 'active' }, [
+    { status: { active: true, navParticipation: 'none' } },
+    { status: { navParticipation: 'auto' } },
+  ]);
+  try {
+    expect(f.elements.map((e) => e.tabIndex)).toEqual([-1, -1]);
+    expect(f.provider.focusFirst()).toBe(true);
+    expect(document.activeElement).toBe(f.elements[0]);
+    f.elements[0]!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+    );
+    expect(document.activeElement).toBe(f.elements[1]);
+    f.elements[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(document.activeElement).toBe(f.elements[0]);
+    expect(f.elements[0]!.tabIndex).toBe(-1);
+    f.statuses[0]!.navParticipation = 'auto';
+    f.setConfig({});
+    expect(f.elements[0]!.tabIndex).toBe(0);
+  } finally {
+    f.cleanup();
+  }
+});

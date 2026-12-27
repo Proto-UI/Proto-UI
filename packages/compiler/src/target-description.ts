@@ -180,7 +180,7 @@ const gpui = {
   'file-picker': missing('There is no native file selection binding.'),
   focus: {
     ...native,
-    inputs: ['disabled', 'selected', 'active'],
+    inputs: ['disabled', 'selected', 'active', 'navParticipation'],
     metadata: ['publish', 'command', 'blurCommand'],
   },
   focusRoving: {

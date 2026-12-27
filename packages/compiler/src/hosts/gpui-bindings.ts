@@ -255,6 +255,8 @@ interface GpuiCapabilities {
   readonly focusHeld: boolean;
   /** While this value holds, the root is neither a tab stop nor focusable. */
   readonly focusDisabled: string | undefined;
+  /** Sequential navigation is independent of programmatic focus eligibility. */
+  readonly focusNavigation: string | undefined;
   /** The action that receives each focus change. */
   readonly focusPublish: string | undefined;
   /** The declared preferences and the action that receives them. */
@@ -425,6 +427,7 @@ export function resolveGpuiCapabilities(
     focus: focusHeld || Boolean(textControlCap) || info.realizations.has('focus'),
     focusHeld,
     focusDisabled,
+    focusNavigation: capInput(focus, 'navParticipation'),
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
     focusBlurCommand: focus?.meta?.blurCommand,
@@ -1556,11 +1559,18 @@ export function applyGpuiPreChildCapabilities(
   if (root && caps.focus) {
     // GPUI reads the tab order of a tracked handle from the handle and not from the element.
     const handle = rField(self, 'focus_handle');
-    const focusable = setNode(
-      rMethod(node, 'track_focus', [
-        rBorrow(managed && el.tabIndex ? tabStop(rMethod(handle, 'clone')) : handle),
-      ])
-    );
+    let tracked = managed && el.tabIndex ? tabStop(rMethod(handle, 'clone')) : handle;
+    if (caps.focusNavigation) {
+      const value = b.value(caps.focusNavigation, 'self');
+      const navigation =
+        value.owned || b.types.data(value.t)?.kind === 'text-literal'
+          ? rMethod(value.e, 'as_str')
+          : value.e;
+      tracked = rMethod(rMethod(handle, 'clone'), 'tab_stop', [
+        rBin('==', navigation, rStr('auto')),
+      ]);
+    }
+    const focusable = setNode(rMethod(node, 'track_focus', [rBorrow(tracked)]));
     lines.push(
       caps.focusDisabled
         ? gpuiStmt({

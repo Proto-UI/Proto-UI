@@ -277,6 +277,17 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           [body.id, roving.callback]
         );
     }
+    const navigation = focus?.inputs.find((input) => input.name === 'navParticipation');
+    if (
+      navigation &&
+      focus?.inputs.some((input) => input.name === 'selected' || input.name === 'active')
+    )
+      reject(
+        'host-lowering',
+        navigation.source,
+        'GPUI does not yet combine explicit navParticipation with focus-roving member status.',
+        [body.id, navigation.fn]
+      );
     // Without its own handle, a view cannot tell its own key from one that goes elsewhere.
     const keys =
       !focus && body.connections?.find((c) => c.scope && c.response && c.event === 'key.down');

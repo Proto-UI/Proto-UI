@@ -669,7 +669,7 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Identity<'focus-command'>;
   readonly blurSelf: Identity<'blur-command'>;
-  configure(options: { disabled: BoolIn }): void;
+  configure(options: { disabled?: BoolIn; navParticipation?: InputVal<'auto' | 'none'> }): void;
   roving(options: { selected?: BoolIn; active?: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;

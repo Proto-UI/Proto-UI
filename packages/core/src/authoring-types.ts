@@ -729,7 +729,7 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Handle<'focus-command'>;
   readonly blurSelf: Handle<'blur-command'>;
-  configure(options: { disabled: BoolIn }): void;
+  configure(options: { disabled?: BoolIn; navParticipation?: InputVal<'auto' | 'none'> }): void;
   roving(options: {
     selected?: boolean | ReadHandle<boolean>;
     active?: boolean | ReadHandle<boolean>;

@@ -13,6 +13,7 @@ export interface RovingConfig {
 }
 
 export interface RovingMemberStatus {
+  navParticipation?: 'auto' | 'none';
   selected?: boolean;
   active?: boolean;
 }
@@ -99,7 +100,8 @@ export function createFocusRovingProvider() {
     if (lastFocused && !eligible.includes(lastFocused)) lastFocused = undefined;
     const tabStop = resolveTabStop(eligible);
     for (const member of list) {
-      member.root.tabIndex = member === tabStop ? 0 : -1;
+      member.root.tabIndex =
+        member === tabStop && member.read().navParticipation !== 'none' ? 0 : -1;
     }
   };
 

@@ -1748,14 +1748,19 @@ function createAuthoringOwner(
     commands.set(blurSelf, () => {
       focusable?.blur();
     });
+    let navParticipation: 'auto' | 'none' = 'auto';
     let rovingConfigured = false;
     let rovingSelected: boolean | undefined;
     let rovingActive: boolean | undefined;
     const applyRoving = () => {
-      if (!rovingConfigured || !focusable) return;
+      if (!focusable) return;
+      if (!rovingConfigured) {
+        focusable.setNavParticipation(navParticipation);
+        return;
+      }
       const participates =
         (rovingActive !== undefined ? rovingActive : Boolean(rovingSelected)) && !focusDisabled;
-      focusable.setNavParticipation(participates ? 'auto' : 'none');
+      focusable.setNavParticipation(navParticipation === 'auto' && participates ? 'auto' : 'none');
       focusable.setRovingStatus({
         selected: rovingSelected,
         active: rovingActive !== undefined ? participates : undefined,
@@ -1766,15 +1771,39 @@ function createAuthoringOwner(
       focusVisible,
       focusSelf,
       blurSelf,
-      configure(options: { disabled: boolean | ReadHandle<boolean> }) {
+      configure(options: {
+        disabled?: boolean | ReadHandle<boolean>;
+        navParticipation?: 'auto' | 'none' | ReadHandle<'auto' | 'none'>;
+      }) {
         ensureSetup('asFocusable.configure');
-        if (!options || !Object.hasOwn(options, 'disabled'))
-          throw new TypeError('[Authoring] asFocusable().configure requires { disabled }');
+        if (
+          !options ||
+          (options.disabled === undefined && options.navParticipation === undefined) ||
+          Object.keys(options).some((key) => key !== 'disabled' && key !== 'navParticipation')
+        )
+          throw new TypeError(
+            '[Authoring] asFocusable().configure requires disabled or navParticipation'
+          );
         addSync(
-          (read) => Boolean(resolveInput(read, options.disabled)),
-          (disabled) => {
-            focusDisabled = Boolean(disabled);
-            focusable?.setDisabled(focusDisabled);
+          (read) => ({
+            ...(options.disabled === undefined
+              ? {}
+              : { disabled: Boolean(resolveInput(read, options.disabled)) }),
+            ...(options.navParticipation === undefined
+              ? {}
+              : { navParticipation: resolveInput(read, options.navParticipation) }),
+          }),
+          (value) => {
+            const patch = value as { disabled?: boolean; navParticipation?: unknown };
+            if (patch.navParticipation !== undefined) {
+              if (patch.navParticipation !== 'auto' && patch.navParticipation !== 'none')
+                throw new TypeError('[Authoring] focus navParticipation must be auto or none');
+              navParticipation = patch.navParticipation;
+            }
+            if (patch.disabled !== undefined) {
+              focusDisabled = patch.disabled;
+              focusable?.setDisabled(focusDisabled);
+            }
             applyRoving();
           }
         );
