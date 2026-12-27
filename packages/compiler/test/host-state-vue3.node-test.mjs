@@ -152,6 +152,7 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
             [true, false],
           ],
           disabledView: ['Off', true],
+          updatesWhileDisabled: [],
           enabledView: ['On', false],
           request: 'committed',
           updates: [[false, true]],

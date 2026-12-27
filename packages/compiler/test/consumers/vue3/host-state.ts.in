@@ -202,15 +202,19 @@ const trace = {
         modelControlledInputs.value = { active: false, disabled: true };
         await nextTick();
         const button = document.querySelector<HTMLButtonElement>('#model-switch-controlled button')!;
-        const disabledView = [button.textContent, button.disabled];
+        const ariaDisabled = () => button.getAttribute('aria-disabled') === 'true';
+        const disabledView = [button.textContent, ariaDisabled()];
         saved.activate();
+        const updatesWhileDisabled = modelControlledUpdates.slice(start);
         modelControlledInputs.value = { active: true, disabled: false };
         await nextTick();
         const request = saved.activate().status;
         await nextTick();
         return {
-          seen, disabledView, enabledView: [button.textContent, button.disabled],
-          request, updates: modelControlledUpdates.slice(start), same: saved === modelSwitchControlled.value && button.isConnected,
+          seen, disabledView, updatesWhileDisabled,
+          enabledView: [button.textContent, ariaDisabled()], request,
+          updates: modelControlledUpdates.slice(start),
+          same: saved === modelSwitchControlled.value && button.isConnected,
         };
       } finally {
         stop();
