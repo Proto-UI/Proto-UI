@@ -754,7 +754,15 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
       ],
       [
         FOCUS_ROOT_TARGET_CAP,
-        () => (args.rootSurface ? getTriggerSurface() : (physicalControl() ?? getTriggerSurface())),
+        () => {
+          const groupSurface = getLogicalTriggerSurfaceRoot(instanceToken);
+          // Native editors remain programmatic targets during unmount callbacks.
+          // Native/entry requests retain their independent readiness gates, and
+          // a composed trigger may still select another member's carrier.
+          return physicalControl() && (!groupSurface || groupSurface === el)
+            ? physicalControl()
+            : getTriggerSurface();
+        },
       ],
       [FOCUS_IS_NATIVELY_FOCUSABLE_CAP, isNativelyFocusable],
       [FOCUS_ORDER_CAP, orderFocusTargetsByDocument],
