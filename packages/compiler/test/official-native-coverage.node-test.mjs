@@ -43,6 +43,8 @@ const both = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/autocomplete/empty`,
     `${library}/combobox/empty`,
+    `${library}/combobox/label`,
+    `${library}/combobox/separator`,
     `${library}/command/empty`,
   ]),
   'liquid-glass/fieldset/rows',
@@ -745,7 +747,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 617;
+const partCount = 627;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
