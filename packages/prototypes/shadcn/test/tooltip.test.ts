@@ -191,17 +191,26 @@ describe('prototypes/shadcn: tooltip', () => {
     trigger.dispatchEvent(new Event('pointerenter'));
     await advance(0);
     expect(root.getExposes().open.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[hovered]:opacity-70')).toBe(true);
+    expect(styleContains(trigger, 'opacity-70')).toBe(true);
+    expect(styleContains(trigger, 'data-[hovered]:opacity-70')).toBe(false);
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(0);
+    expect(styleContains(trigger, 'opacity-70')).toBe(false);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     const matchesSpy = vi.spyOn(trigger, 'matches').mockReturnValue(true);
     trigger.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
     await advance(0);
     expect(trigger.getExposes().focusVisible.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-2')).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-ring')).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-offset-2')).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-offset-background')).toBe(true);
+    for (const token of ['ring-2', 'ring-ring', 'ring-offset-2', 'ring-offset-background']) {
+      expect(styleContains(trigger, token), token).toBe(true);
+      expect(styleContains(trigger, `data-[focus-visible]:${token}`), token).toBe(false);
+    }
+    trigger.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
+    await advance(0);
+    for (const token of ['ring-2', 'ring-ring', 'ring-offset-2', 'ring-offset-background']) {
+      expect(styleContains(trigger, token), `withdrawn ${token}`).toBe(false);
+    }
     matchesSpy.mockRestore();
 
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));

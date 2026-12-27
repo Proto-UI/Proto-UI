@@ -24,6 +24,45 @@ export const TOAST_DESCRIPTION_RECIPES = [
   ['new-york-v4', 'text-[13px] leading-[1.4] text-muted-foreground'],
 ] as const;
 
+export const TOAST_ACTION_RECIPES = [
+  [
+    'vega',
+    'rounded-md h-6 px-2.5 text-xs font-medium text-primary-foreground border border-transparent',
+  ],
+  [
+    'nova',
+    'rounded-md h-6 px-2.5 text-xs font-medium text-primary-foreground border border-transparent',
+  ],
+  [
+    'maia',
+    'rounded-md h-6 px-2.5 text-xs font-medium text-primary-foreground border border-transparent',
+  ],
+  [
+    'lyra',
+    'rounded-none h-6 px-2 text-xs font-medium text-primary-foreground border border-transparent',
+  ],
+  [
+    'mira',
+    'rounded-md h-6 px-2 text-xs font-medium text-primary-foreground border border-transparent',
+  ],
+  [
+    'luma',
+    'rounded-md h-6 px-2.5 text-xs font-medium text-primary-foreground border border-transparent',
+  ],
+  [
+    'sera',
+    'rounded-none h-6 px-2 text-xs font-medium text-primary-foreground border border-transparent',
+  ],
+  [
+    'rhea',
+    'rounded-md h-6 px-2.5 text-xs font-medium text-primary-foreground border border-transparent',
+  ],
+  [
+    'new-york-v4',
+    'rounded-md h-6 px-2.5 text-xs font-medium text-primary-foreground border border-transparent',
+  ],
+] as const;
+
 export const TOAST_CLOSE_RECIPES = [
   ['vega', 'rounded-md h-6 px-2 text-xs font-medium border border-border'],
   ['nova', 'rounded-md h-6 px-2 text-xs font-medium border border-border'],

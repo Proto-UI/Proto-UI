@@ -1637,7 +1637,10 @@ function createAuthoringOwner(
         }
       }
       const args = impl.length > 1 ? factArgs : [];
-      observeDelivery(submit(action, ...args));
+      const eventEpoch = epoch;
+      observeDelivery(
+        submitWith(() => !eventEpoch.signal.aborted && epoch === eventEpoch, action, args)
+      );
     };
   }
 

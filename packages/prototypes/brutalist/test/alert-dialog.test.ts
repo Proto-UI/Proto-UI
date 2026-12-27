@@ -180,21 +180,25 @@ describe('Neo-Brutalist AlertDialog source-aligned passive projection', () => {
     p.trigger.dispatchEvent(new Event('pointerenter'));
     await flush();
     expect(p.trigger.getExposes().hovered.get()).toBe(true);
+    expect(styleContains(p.trigger, 'translate-x-0.5')).toBe(true);
+    expect(styleContains(p.trigger, 'shadow-[2px_2px_0_0_#000]')).toBe(true);
     expect(styleContains(p.trigger, 'data-[hovered]:not-[data-disabled]:translate-x-0.5')).toBe(
-      true
+      false
     );
-    expect(
-      styleContains(p.trigger, 'data-[hovered]:not-[data-disabled]:shadow-[2px_2px_0_0_#000]')
-    ).toBe(true);
     p.trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(p.trigger.getExposes().pressed.get()).toBe(true);
+    expect(styleContains(p.trigger, 'shadow-[0_0_0_0_#000]')).toBe(true);
     expect(
       styleContains(p.trigger, 'data-[pressed]:not-[data-disabled]:shadow-[0_0_0_0_#000]')
-    ).toBe(true);
+    ).toBe(false);
     p.trigger.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
     await flush();
     expect(p.trigger.getExposes().pressed.get()).toBe(false);
+    expect(styleContains(p.trigger, 'shadow-[0_0_0_0_#000]')).toBe(false);
+    p.trigger.dispatchEvent(new Event('pointerleave'));
+    await flush();
+    expect(styleContains(p.trigger, 'translate-x-0.5')).toBe(false);
     expect(p.root.getExposes().open.get()).toBe(false);
     const requests: unknown[] = [];
     p.root.addEventListener('openChange', (event: CustomEvent) => requests.push(event.detail));
