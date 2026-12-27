@@ -98,8 +98,8 @@ const requireStrings = (
   key: string,
   source: SourceSpan | undefined,
   optional = false
-): void =>
-  void requireArray(owner, key, source, optional, 'a string', (item) => typeof item === 'string');
+): readonly unknown[] =>
+  requireArray(owner, key, source, optional, 'a string', (item) => typeof item === 'string');
 
 const requireObjects = (
   owner: Raw,
@@ -231,6 +231,10 @@ function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
     reject('ir-shape', source, 'Component IR field view must be an object.');
 }
 
+function isPartScalar(value: unknown): boolean {
+  return value === 'bool' || value === 'number' || value === 'text';
+}
+
 function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
   requireText(family, 'debugName', at, 'Anatomy family requires a debugName.');
   const roleNames = new Set<unknown>();
@@ -261,16 +265,14 @@ function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
     }
     for (const [action, actionAt] of requireRecords(role, 'actions', roleAt)) {
       requireText(action, 'name', actionAt, 'Anatomy role action requires a name.');
-      requireStrings(action, 'params', actionAt);
+      const params = requireStrings(action, 'params', actionAt);
       if ((action.result !== undefined && members.has(action.name)) || requests.has(action.name))
         reject('ir-shape', actionAt, 'Duplicate anatomy member.');
       members.add(action.name);
       if (action.result !== undefined) requests.add(action.name);
       if (
         action.result !== undefined &&
-        ![action.result, ...(action.params as unknown[])].every(
-          (t) => t === 'bool' || t === 'number' || t === 'text'
-        )
+        (!isPartScalar(action.result) || !params.every(isPartScalar))
       )
         reject('ir-shape', actionAt, 'Anatomy requests require scalar parameters and result.');
     }
