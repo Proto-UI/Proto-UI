@@ -49,6 +49,24 @@ const component = createParts([], {
       },
     });
   `,
+  'base/live-participation': `
+    import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'focus-participation',
+      setup(def) {
+        const props = def.props.define({
+          disabled: { type: 'boolean', default: false },
+          participates: { type: 'boolean', default: false },
+        });
+        const focus = asFocusable();
+        focus.configure({ disabled: props.disabled, participates: props.participates });
+        def.expose.method('focusSelf', focus.focusSelf);
+        def.expose.method('blurSelf', focus.blurSelf);
+        def.expose.state('focused', focus.focused);
+        return r => r.el('div', {}, [r.slot()]);
+      },
+    });
+  `,
   'base/live-void-event': `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
@@ -108,6 +126,34 @@ test('focusSelf and blurSelf move focus on the Web and are rejected on native ta
       assert.deepEqual(isFocused(), [false, false], `${target} blurSelf`);
     }
     await mounted.dispose();
+  }
+});
+
+test('sequential participation changes keep explicit focus and respect disabled', async () => {
+  const ir = component('base/live-participation');
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(emit(ir), target);
+    const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part, props: {participates:false,disabled:false} });
+    try {
+      const root = mounted.host.querySelector('[tabindex]');
+      const handle = mounted.handle('part');
+      assert.equal(root.tabIndex, -1, target);
+      await mounted.run(() => handle.focusSelf());
+      assert.equal(window.document.activeElement === root && handle.focused, true, target);
+      for (const participates of [true,false]) {
+        await mounted.setProps({participates,disabled:false});
+        assert.equal(root.tabIndex, participates ? 0 : -1, target);
+        assert.equal(window.document.activeElement === root && handle.focused, true, target);
+      }
+      await mounted.run(() => handle.blurSelf());
+      await mounted.setProps({participates:true,disabled:true});
+      await mounted.run(() => handle.focusSelf());
+      assert.equal(handle.focused, false, target);
+      assert.equal(root.tabIndex, -1, target);
+      await mounted.setProps({participates:true,disabled:false});
+      assert.equal(root.tabIndex, 0, target);
+      assert.equal(handle.focused,false,target);
+    } finally { await mounted.dispose(); }
   }
 });
 

@@ -78,7 +78,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   geometry: { beside: ['presence'], drawnRoot: true, composes: true },
   presence: { drawnRoot: true, composes: true },
   axis: { drawnRoot: true },
-  scroll: { beside: ['window'], drawnRoot: true, composes: true },
+  scroll: { beside: ['window', 'focus', 'anatomy', 'preferences', 'style-rule'], drawnRoot: true, composes: true },
   window: { beside: ['scroll'], drawnRoot: true },
   material: {
     beside: [
@@ -111,6 +111,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   trigger: {},
   focus: {
     beside: [
+      'scroll',
       'preferences',
       'accessible',
       'control-label',
@@ -131,6 +132,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   focusEntry: { composes: true },
   preferences: {
     beside: [
+      'scroll',
       'focus',
       'accessible',
       'control-label',
@@ -151,6 +153,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   },
   anatomy: {
     beside: [
+      'scroll',
       'focus',
       'accessible',
       'hitParticipation',

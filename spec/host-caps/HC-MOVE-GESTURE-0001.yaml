@@ -78,7 +78,7 @@ verifies:
   tests: [T-MOVE-GESTURE-0001]
 sources:
   - path: packages/core/src/move.ts
-  - path: packages/adapters/base/src/gestures/web-move-gesture-host.ts
+  - path: packages/modules/axis-input/src/web/web-move-gesture-host.ts
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/src/gpui-native-move.ts
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/src/gpui-native-sdk.ts
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/test/fixtures/gpui-ordinary-values/consumer.rs

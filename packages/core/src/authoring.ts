@@ -31,6 +31,7 @@ import {
   type Prototype,
   type PrototypeModuleDeclaration,
 } from './prototype.ts';
+import type { ObservedStateHandle } from './state';
 import type { ScrollSurfaceHandle } from './scroll';
 import type { StyleHandle } from './spec/feedback/style';
 import type { TemplateChildrenInput } from './spec/template';
@@ -145,6 +146,9 @@ import type {
   ReadHandle,
   Renderer,
   ScrollSample,
+  ScrollAxisFacts,
+  ScrollSurfaceFacts,
+  DualAxisScrollOptions,
   StateDefinition,
   StateHandle,
   StyleTokens,
@@ -282,6 +286,9 @@ export type {
   ReadHandle,
   Renderer,
   ScrollSample,
+  ScrollAxisFacts,
+  ScrollSurfaceFacts,
+  DualAxisScrollOptions,
   StateDefinition,
   StateHandle,
   StyleTokens,
@@ -861,7 +868,7 @@ function createAuthoringOwner(
   const commands = new Map<object, (...args: unknown[]) => unknown>();
   const exposedCommands = new Set<object>();
   const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
-  const focusFacts: { handle: object; read: () => boolean }[] = [];
+  const hostFacts: { handle: object; read: () => unknown }[] = [];
   const coreFocusStates = new Map<object, unknown>();
   const bridgedStates = new Map<object, unknown>();
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
@@ -947,9 +954,9 @@ function createAuthoringOwner(
     for (const pref of preferences.values()) {
       if (pref === target) return { known: true, value: 'unknown' };
     }
-    if (focusFacts.some((fact) => fact.handle === target)) {
-      return { known: true, value: false };
-    }
+    if (coreFocusStates.has(target)) return { known: true, value: false };
+    const fact = hostFacts.find((item) => item.handle === target);
+    if (fact) return { known: true, value: fact.read() };
     for (const [field, entry] of consumed) {
       if (field === target) {
         return entry.optional ? { known: true, value: OPTION_NONE } : { known: false };
@@ -1168,7 +1175,7 @@ function createAuthoringOwner(
     if (initializers.has(value) || derivations.has(value) || consumed.has(value)) return true;
     for (const entry of inputs.values()) if (entry.key === value) return true;
     for (const pref of preferences.values()) if (pref === value) return true;
-    return focusFacts.some((fact) => fact.handle === value);
+    return hostFacts.some((fact) => fact.handle === value);
   }
   function projectAccessibleStateValue(key: AuthoringAccessibleStateKey, raw: unknown): unknown {
     const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[key];
@@ -1722,7 +1729,7 @@ function createAuthoringOwner(
       coreFocusStates.set(focused, focusable.focused);
       coreFocusStates.set(focusVisible, focusable.focusVisible);
     }
-    focusFacts.push(
+    hostFacts.push(
       { handle: focused, read: () => Boolean(focusable?.focused.get()) },
       { handle: focusVisible, read: () => Boolean(focusable?.focusVisible.get()) }
     );
@@ -1743,13 +1750,19 @@ function createAuthoringOwner(
     commands.set(blurSelf, () => {
       focusable?.blur();
     });
+    let participatesInNavigation: boolean | undefined;
     let rovingConfigured = false;
     let rovingSelected: boolean | undefined;
     let rovingActive: boolean | undefined;
-    const applyRoving = () => {
-      if (!rovingConfigured || !focusable) return;
+    const syncNavigation = () => {
+      if (!focusable) return;
+      if (!rovingConfigured) {
+        if (participatesInNavigation !== undefined)
+          focusable.setNavParticipation(participatesInNavigation && !focusDisabled ? 'auto' : 'none');
+        return;
+      }
       const participates =
-        (rovingActive !== undefined ? rovingActive : Boolean(rovingSelected)) && !focusDisabled;
+        participatesInNavigation !== false && (rovingActive !== undefined ? rovingActive : Boolean(rovingSelected)) && !focusDisabled;
       focusable.setNavParticipation(participates ? 'auto' : 'none');
       focusable.setRovingStatus({
         selected: rovingSelected,
@@ -1761,16 +1774,23 @@ function createAuthoringOwner(
       focusVisible,
       focusSelf,
       blurSelf,
-      configure(options: { disabled: boolean | ReadHandle<boolean> }) {
+      configure(options: { disabled: boolean | ReadHandle<boolean>; participates?: boolean | ReadHandle<boolean> }) {
         ensureSetup('asFocusable.configure');
         if (!options || !Object.hasOwn(options, 'disabled'))
           throw new TypeError('[Authoring] asFocusable().configure requires { disabled }');
+        const participation = options.participates;
+        if (participation !== undefined) {
+          addSync((read) => Boolean(resolveInput(read, participation)), (next) => {
+            participatesInNavigation = Boolean(next);
+            syncNavigation();
+          });
+        }
         addSync(
           (read) => Boolean(resolveInput(read, options.disabled)),
           (disabled) => {
             focusDisabled = Boolean(disabled);
             focusable?.setDisabled(focusDisabled);
-            applyRoving();
+            syncNavigation();
           }
         );
       },
@@ -1788,7 +1808,7 @@ function createAuthoringOwner(
             (read) => Boolean(resolveInput(read, options.selected!)),
             (next) => {
               rovingSelected = Boolean(next);
-              applyRoving();
+              syncNavigation();
             }
           );
         }
@@ -1797,7 +1817,7 @@ function createAuthoringOwner(
             (read) => Boolean(resolveInput(read, options.active!)),
             (next) => {
               rovingActive = Boolean(next);
-              applyRoving();
+              syncNavigation();
             }
           );
         }
@@ -2119,6 +2139,49 @@ function createAuthoringOwner(
       deliver: (action, value) => observeDelivery(submit(action, value)),
     }));
   };
+  type SingleAxisOptions = Parameters<ViewDefinition['scroll']>[0];
+  function declareScroll<R extends PartRoles, T>(options: DualAxisScrollOptions<R, T>): ScrollSurfaceFacts;
+  function declareScroll(options: SingleAxisOptions): void;
+  function declareScroll<R extends PartRoles, T>(options: SingleAxisOptions | DualAxisScrollOptions<R, T>): ScrollSurfaceFacts | void {
+    claimSingletonCap('scroll');
+    const surface = (facades.scroll as ScrollRuntimeFacade | undefined)?.getSurface();
+    if (options?.mode !== 'both') {
+      if (options?.onSample !== undefined) actions.get(options.onSample);
+      if (surface && options?.mode) surface.configure({ axes: options.mode });
+      return;
+    }
+    if (!surface) throw new Error('[Authoring] scroll surface unavailable');
+    if ('onSample' in options || 'position' in options || 'preserveAnchor' in options)
+      throw new TypeError('[Authoring] a dual-axis surface requires axis-specific facts');
+    surface.configure({axes: 'both', projection: options.projection ?? 'auto'});
+    if (options.chrome) {
+      const binding = options.chrome;
+      assertContextKey(binding.scope, 'scroll.chrome.scope');
+      const roles = getAnatomyRoles(binding.anatomy);
+      if (!roles || !claimedRoles.has(binding.anatomy) ||
+          ![...consumed.values()].some(({ key }) => key === binding.scope) ||
+          !Object.hasOwn(roles, binding.scrollbarRole) || !Object.hasOwn(roles, binding.thumbRole) ||
+          roles[binding.scrollbarRole]?.states?.[binding.orientationExpose] !== 'string')
+        throw new TypeError('[Authoring] invalid scroll chrome scope, family or orientation');
+      surface.bindComposedChrome(binding);
+    }
+    function fact<V>(state: ObservedStateHandle<V, PropsBaseType>): ReadHandle<V> {
+      const handle = make<ReadHandle<V>>();
+      bridgedStates.set(handle, state);
+      hostFacts.push({handle, read: () => state.get()});
+      disposers.push(state.watch((_run, event) => {
+        if (alive && event.type === 'next')
+          observeDelivery(dispatch(() => publish(new Map([[handle, event.next]]), [])));
+      }));
+      return handle;
+    }
+    const axis = (source: ScrollSurfaceHandle['horizontal']): ScrollAxisFacts => Object.freeze({
+      position: fact(source.position), visibleRatio: fact(source.visibleRatio),
+      canScrollBefore: fact(source.canScrollBefore), canScrollAfter: fact(source.canScrollAfter),
+    });
+    return Object.freeze({axes: fact(surface.axes), projection: fact(surface.projection), scrolling: fact(surface.scrolling),
+      horizontal: axis(surface.horizontal), vertical: axis(surface.vertical)});
+  }
   const definition: Definition = {
     view: {
       overlay(options) {
@@ -2284,12 +2347,7 @@ function createAuthoringOwner(
           }
         );
       },
-      scroll(options) {
-        claimSingletonCap('scroll');
-        if (options?.onSample !== undefined) actions.get(options.onSample);
-        const surface = (facades.scroll as ScrollRuntimeFacade | undefined)?.getSurface();
-        if (surface && options?.mode) surface.configure({ axes: options.mode });
-      },
+      scroll: declareScroll,
       window(options) {
         claimSingletonCap('window');
         if (!options || !isCoreHandle(options.keys) || options.itemExtent === undefined)
@@ -2982,7 +3040,7 @@ function createAuthoringOwner(
       for (const [key, handle] of preferences) {
         writes.set(handle, readPreferenceValue(key, run));
       }
-      for (const fact of focusFacts) writes.set(fact.handle, fact.read());
+      for (const fact of hostFacts) writes.set(fact.handle, fact.read());
       let initializing = true;
       const read = readView(writes, () => initializing);
       try {

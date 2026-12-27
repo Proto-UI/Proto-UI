@@ -264,6 +264,8 @@ const targets = {
     compiles: gpui,
     rejects: {
       'host-lowering': [
+        'base/scroll-area/viewport',
+        'shadcn/scroll-area/viewport',
         ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
@@ -345,6 +347,8 @@ const targets = {
     ],
     rejects: {
       'host-lowering': [
+        'base/scroll-area/viewport',
+        'shadcn/scroll-area/viewport',
         ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
@@ -416,6 +420,8 @@ const targets = {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     rejects: {
       'host-lowering': [
+        'base/scroll-area/viewport',
+        'shadcn/scroll-area/viewport',
         ...checkboxGroupParts,
         ...searchButtons,
         ...searchChips,
@@ -751,7 +757,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 649;
+const partCount = 651;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

@@ -1,4 +1,4 @@
-import { readPointerSampleField } from '../events/pointer-sample';
+import { readPointerSampleField } from './pointer-sample';
 import type {
   MoveGestureCancelReason,
   MoveGestureHost,
@@ -17,12 +17,12 @@ import {
   withPointerCapture,
   type PointerOwnership,
 } from '@proto.ui/module-base/web/pointer-ownership';
-import { recognizeAxisDirection } from '@proto.ui/module-axis-input/web';
+import { recognizeAxisDirection } from './geometry';
 import {
   beginDirectionalClickContact,
   observeDirectionalPointerUp,
 } from './web-move-click-arbitration';
-import { isHtmlElement, observeDomDetach } from '../platform/dom';
+import { isHtmlElement, observeDomDetach } from './dom';
 
 type ActiveMove = {
   pointerId: number;

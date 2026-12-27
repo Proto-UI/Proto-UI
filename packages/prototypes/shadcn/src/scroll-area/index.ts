@@ -27,10 +27,8 @@ export const ShadcnScrollAreaThumb: Prototype<
 > = thumbProto as Prototype<ShadcnScrollAreaThumbProps, ShadcnScrollAreaThumbExposes>;
 
 export { ShadcnScrollAreaRoot as shadcnScrollAreaRoot };
-export {
-  default as ShadcnScrollAreaViewport,
-  default as shadcnScrollAreaViewport,
-} from './viewport.proto';
+export const ShadcnScrollAreaViewport = viewportProto as Prototype<ShadcnScrollAreaViewportProps, ShadcnScrollAreaViewportExposes>;
+export {ShadcnScrollAreaViewport as shadcnScrollAreaViewport};
 export { ShadcnScrollAreaScrollbar as shadcnScrollAreaScrollbar };
 export { ShadcnScrollAreaThumb as shadcnScrollAreaThumb };
 export type {

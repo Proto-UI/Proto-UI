@@ -46,7 +46,7 @@ async function inspectBundle(consumer, isSplit) {
   const adapterRoot = await realpath(path.join(modules, '@proto.ui/adapter-base'));
   const axisRoot = await realpath(path.join(modules, '@proto.ui/module-axis-input'));
   const baseRoot = await realpath(path.join(modules, '@proto.ui/module-base'));
-  let nestedBase;
+  let nestedBase, nestedAxis;
   for (const name of ['compiler', 'adapter-base', 'module-axis-input', 'module-base']) {
     assert.ok(
       (await lstat(path.join(modules, '@proto.ui', name))).isDirectory(),
@@ -57,6 +57,8 @@ async function inspectBundle(consumer, isSplit) {
     const nested = path.join(adapterRoot, 'node_modules/@proto.ui/module-base');
     assert.ok((await lstat(nested)).isDirectory(), 'split module-base must be a copied package');
     nestedBase = await realpath(nested);
+    nestedAxis = await realpath(path.join(adapterRoot, 'node_modules/@proto.ui/module-axis-input'));
+    assert.ok(inside(adapterRoot, nestedAxis));
     assert.ok(inside(adapterRoot, nestedBase));
   }
 
@@ -83,19 +85,17 @@ async function inspectBundle(consumer, isSplit) {
   assert.ok(inside(adapterRoot, await physical(adapter)), 'Move escaped adapter-base');
   assert.ok(used.has(axisBinding), 'Axis binding did not enter the bundle');
 
+  const moveRoot = nestedAxis ?? axisRoot;
   const moveCandidates = [];
   for (const input of used) {
     const entry = metafile.inputs[input];
-    if (!entry || !entry.imports.some((item) => item.original === ownershipImport)) continue;
-    if (inside(adapterRoot, await physical(input))) moveCandidates.push(input);
+    if (!entry?.imports.some((item) => item.original === ownershipImport)) continue;
+    if (inside(moveRoot, await physical(input))) moveCandidates.push(input);
   }
-  assert.equal(
-    moveCandidates.length,
-    1,
-    'the bundled adapter must have one Move ownership importer'
-  );
   const axisPointer = importFrom(metafile, axisBinding, ownershipImport);
-  const movePointer = importFrom(metafile, moveCandidates[0], ownershipImport);
+  const movePointers = new Set(moveCandidates.map(input => importFrom(metafile, input, ownershipImport)));
+  assert.equal(movePointers.size, 1, 'Move must resolve one pointer owner in its axis package');
+  const [movePointer] = movePointers;
   assert.ok(
     inside(baseRoot, await physical(axisPointer)),
     'Axis did not resolve its installed base'
@@ -110,9 +110,9 @@ async function inspectBundle(consumer, isSplit) {
     .filter((input) => /(?:^|\/)pointer-ownership\.[cm]?[jt]s$/.test(input))
     .sort();
   assert.deepEqual(pointerInputs, [...new Set([axisPointer, movePointer])].sort());
-  for (const input of [support, axisBinding, adapter, moveCandidates[0], axisPointer, movePointer])
+  for (const input of [support, axisBinding, adapter, ...moveCandidates, axisPointer, movePointer])
     assert.ok(inside(modules, await physical(input)), `${input} escaped the installed consumer`);
-  return { metafile, directory: await realpath(directory), modules, used, nestedBase, movePointer };
+  return { metafile, directory: await realpath(directory), modules, used, nestedBase, nestedAxis, movePointer };
 }
 
 async function usedSourceBytes(proof) {
@@ -122,6 +122,9 @@ async function usedSourceBytes(proof) {
     else result.set(key, bytes);
   };
   const sourceKey = (file) => {
+    if (proof.nestedAxis && inside(proof.nestedAxis, file)) {
+      return path.join('node_modules/@proto.ui/module-axis-input', path.relative(proof.nestedAxis, file));
+    }
     if (proof.nestedBase && inside(proof.nestedBase, file)) {
       return path.join('node_modules/@proto.ui/module-base', path.relative(proof.nestedBase, file));
     }
@@ -241,8 +244,8 @@ async function usedSourceBytes(proof) {
   for (const input of proof.used) {
     if (input.startsWith('(disabled):')) continue;
     const file = await realpath(path.resolve(process.cwd(), input));
-    if (proof.nestedBase && inside(proof.nestedBase, file))
-      assert.equal(input, proof.movePointer, 'only the adapter pointer module may be split');
+    if (proof.nestedBase && inside(proof.nestedBase, file) && /pointer-ownership\.[cm]?[jt]s$/.test(file))
+      assert.equal(input, proof.movePointer, 'only the Move pointer owner may be split');
     record(sourceKey(file), await readFile(file));
   }
   return result;
@@ -543,7 +546,7 @@ test('Vue Axis and the public Move host share native pointer ownership', async (
   await t.test('installed consumer', (t) => exercise(t, normal, false));
   await t.test('split installed consumer', async (t) => {
     const split = await installPackages(t, packages, {
-      '@proto.ui/adapter-base': ['@proto.ui/module-base'],
+      '@proto.ui/adapter-base': ['@proto.ui/module-axis-input', '@proto.ui/module-base'],
     });
     const control = await openVueConsumer(t, 'vue3', { ...options, nodeModules: split });
     const splitProof = await inspectBundle(control, true);

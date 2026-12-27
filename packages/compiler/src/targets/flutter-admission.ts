@@ -553,6 +553,9 @@ export function admitFlutter(
       }
     }
 
+    const scrollSurface = capabilityOf(body.capabilities, 'scroll');
+    if (scrollSurface?.mode === 'both')
+      reject('host-lowering',scrollSurface.source,'Flutter does not bind a dual-axis scroll surface.', [body.id]);
     const focusCap = capabilityOf(body.capabilities, 'focus');
     const focusCommand =
       typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;

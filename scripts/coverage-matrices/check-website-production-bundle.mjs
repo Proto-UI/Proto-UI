@@ -115,9 +115,7 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   'packages/adapters/base/src/events/pointer-contact.ts',
   // Exact input helpers reached by the existing router, instance tree and move gesture host.
   'packages/adapters/base/src/events/keyboard-press-owner.ts',
-  'packages/adapters/base/src/events/pointer-sample.ts',
   'packages/adapters/base/src/gate/event-gate.ts',
-  'packages/adapters/base/src/gestures/web-move-gesture-host.ts',
   'packages/adapters/base/src/host/adapter-host.ts',
   'packages/adapters/base/src/host/effects-port.ts',
   'packages/adapters/base/src/host/exposes.ts',
@@ -138,7 +136,6 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   // isDomNode/isHtmlElement/isShadowRoot only inspect nodeType, namespaceURI,
   // ownerDocument and getRootNode; observeDomDetach creates a MutationObserver
   // only when available and observes childList/subtree without writing DOM.
-  'packages/adapters/base/src/platform/dom.ts',
   'packages/adapters/base/src/platform/focus-entry.ts',
   'packages/adapters/base/src/platform/focus-order.ts',
   'packages/adapters/base/src/platform/instance-tree.ts',
@@ -198,7 +195,6 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   'packages/adapters/web-component/src/shadow-text-control-surface.ts',
   // Reviewed leaves of the existing Base/WC control-bridge entries.
   'packages/adapters/base/src/gestures/web-axis-input-host.ts',
-  'packages/adapters/base/src/gestures/web-move-click-arbitration.ts',
   'packages/adapters/base/src/motion/web-presence-presentation.ts',
   'packages/adapters/base/src/motion/web-resident-motion.ts',
   // Value ownership and physical ancestry shared by those two motion hosts.

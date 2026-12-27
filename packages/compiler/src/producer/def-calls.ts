@@ -17,7 +17,7 @@ import {
 } from '@proto.ui/core/internal';
 import { CAPABILITY_REGISTRY, materialError, PREFERENCE_KEYS } from '../capabilities.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
-import { INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
+import { SCROLL_FACTS, INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   DEF_FNS,
@@ -722,6 +722,35 @@ function defMetaPreference(
   return host.handle({ kind: 'state', id: entry.binding.id, type: 'text' });
 }
 
+function defScrollSurface(host: ProducerHost, comp: CompBuilder, site: ts.CallExpression, options: unknown) {
+  const source = host.spanOf(site);
+  const chrome = pick(options, 'chrome');
+  let meta: IR.CapabilityMetaByKind['scroll'] | undefined;
+  if (chrome !== undefined) {
+    const at = host.at(options, 'chrome', site);
+    host.setupOptions(chrome, ['scope', 'anatomy', 'scrollbarRole', 'thumbRole', 'orientationExpose'], at, 'scroll.chrome', false);
+    const name = (key: string) => host.declName(pick(chrome,key), host.at(chrome,key,at), key);
+    meta = {chrome:{scope: host.ctxKeyOf(pick(chrome, 'scope'), at).binding.id,
+      family: host.familyOf(pick(chrome, 'anatomy'), at).id,
+      scrollbarRole:name('scrollbarRole'), thumbRole:name('thumbRole'), orientationExpose:name('orientationExpose')}};
+  }
+  host.lowerCap(comp, 'scroll', site, options, meta);
+  const result: Record<string,unknown> = {};
+  const horizontal: Record<string,unknown> = {};
+  const vertical: Record<string,unknown> = {};
+  const entries = SCROLL_FACTS.map(([key,type]) => {
+    const name = key.replace('.', '_');
+    const binding = {id:comp.nextId(`scroll_${name}`),name,type,source};
+    const handle = host.handle({kind:'state',id:binding.id,type});
+    const [axis,field] = key.split('.');
+    if (field) (axis === 'horizontal' ? horizontal : vertical)[field] = handle;
+    else result[key] = handle;
+    return {key,binding};
+  });
+  comp.domains.push({kind:'scroll',entries,source});
+  return host.run.obj({...result, horizontal:host.run.obj(horizontal),vertical:host.run.obj(vertical)});
+}
+
 function defViewCapability(
   host: ProducerHost,
   comp: CompBuilder,
@@ -922,6 +951,7 @@ function defCall(
   if (ns === 'lifecycle') return defLifecycle(host, comp, method, a, site);
   if (ns === 'context') return defContext(host, comp, method, a, site);
   if (path === 'meta.preference') return defMetaPreference(host, comp, a, site);
+  if (ns === 'view' && method === 'scroll' && pick(a[0], 'mode') === 'both') return defScrollSurface(host,comp,site,a[0]);
   if (ns === 'view' && method === 'focusRoving') {
     const cap = host.lowerCap(comp, 'focusRoving', site, a[0]);
     const roving = host.run.obj(

@@ -161,7 +161,10 @@ const CAPABILITY_ROWS = {
   scroll: {
     category: 'presentation',
     inputs: { preserveAnchor: 'bool', position: 'number' },
-    modes: ['vertical', 'horizontal'],
+    modes: ['vertical', 'horizontal', 'both'],
+    sourceOptions: ['chrome'],
+    metadata: {publish: 'text', chrome: 'record'},
+    policies: {projection: ['auto', 'system', 'composed']},
     callbackKey: 'onSample',
   },
   window: {
@@ -244,7 +247,7 @@ const CAPABILITY_ROWS = {
   },
   focus: {
     category: 'trait',
-    inputs: { disabled: 'bool', selected: 'bool', active: 'bool' },
+    inputs: { disabled: 'bool', participates: 'bool', selected: 'bool', active: 'bool' },
     metadata: { publish: 'text', command: 'text', blurCommand: 'text' },
   },
   focusRoving: {

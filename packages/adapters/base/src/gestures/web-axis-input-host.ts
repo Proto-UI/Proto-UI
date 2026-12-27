@@ -1,3 +1,4 @@
+import { axisGeometry, sameExtent, type AxisGeometry as Geometry, createWebMoveGestureHost, isHtmlElement, observeDomDetach } from '@proto.ui/module-axis-input/web';
 import type {
   AxisInputCancelReason,
   AxisInputConfig,
@@ -9,14 +10,7 @@ import type {
   MoveGestureHostLease,
   MoveGestureSample,
 } from '@proto.ui/core';
-import {
-  axisGeometry,
-  sameExtent,
-  type AxisGeometry as Geometry,
-} from '@proto.ui/module-axis-input/web';
 import { readWebLayoutProgress } from '@proto.ui/module-positioning';
-import { createWebMoveGestureHost } from './web-move-gesture-host';
-import { isHtmlElement, observeDomDetach } from '../platform/dom';
 
 type Session = { geometry: Geometry; onSample: AxisInputHostBinding['onSample']; started: boolean };
 

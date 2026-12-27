@@ -10,7 +10,7 @@ export * from './host/view-visibility';
 export * from './host/surface-projection';
 export * from './events/web-event-router';
 export * from './events/web-default-action';
-export * from './gestures/web-move-gesture-host';
+export { createWebMoveGestureHost } from '@proto.ui/module-axis-input/web';
 export * from './platform/instance-tree';
 export * from './platform/layout-ready';
 export * from './platform/web-preferences';

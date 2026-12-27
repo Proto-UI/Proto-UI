@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MoveGestureHostBinding } from '@proto.ui/core';
-import { createWebMoveGestureHost } from '../src/gestures/web-move-gesture-host';
+import { createWebMoveGestureHost } from '@proto.ui/module-axis-input/web';
 import { createWebProtoEventRouter } from '../src/events/web-event-router';
 
 // Explicit nonbrowser host/router evidence. Native touch scrolling needs a browser.

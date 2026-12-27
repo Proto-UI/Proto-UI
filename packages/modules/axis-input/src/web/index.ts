@@ -11,6 +11,10 @@ import {
 import { axisGeometry, recognizeAxisDirection, sameExtent, type AxisGeometry } from './geometry';
 
 export * from './geometry';
+export * from './web-move-gesture-host';
+export * from './web-move-click-arbitration';
+export * from './pointer-sample';
+export * from './dom';
 
 export interface AxisSample {
   readonly generation: number;

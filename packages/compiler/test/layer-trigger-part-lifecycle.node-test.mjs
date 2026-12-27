@@ -269,6 +269,26 @@ test('TriggerRoute tracks participating routes per gesture and ignores already-a
   acC.abort();
 });
 
+test('PartDomain pairs each connected surface with its own current lease across gaps and reordering', (t) => {
+  const { document } = installDom(t);
+  const domain = new PartDomain();
+  const nodes = ['horizontal', 'pending', 'vertical'].map(() => document.createElement('div'));
+  const [x, gap, y] = nodes;
+  document.body.append(...nodes);
+  const leaveX = domain.join('axis', x, () => 'horizontal');
+  domain.join('axis', gap, () => 'pending', () => null);
+  domain.join('axis', y, () => 'vertical');
+  const entries = () => domain.surfaceEntriesOf('axis').map(({ read, surface }) => [read(), surface]);
+  assert.deepEqual(entries(), [['horizontal', x], ['vertical', y]]);
+  assert.equal(domain.partsOf('axis').length, 3);
+  document.body.prepend(y);
+  assert.deepEqual(entries(), [['vertical', y], ['horizontal', x]]);
+  leaveX();
+  assert.deepEqual(entries(), [['vertical', y]]);
+  domain.join('axis', x, () => 'new');
+  assert.deepEqual(entries(), [['vertical', y], ['new', x]]);
+});
+
 test('PartDomain observes ownerDocument for disconnected parts and PartParticipant ignores aborted attach', async (t) => {
   const win = installDom(t);
   const doc = win.document;

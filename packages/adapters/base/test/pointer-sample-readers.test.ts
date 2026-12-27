@@ -1,13 +1,7 @@
 // @vitest-environment happy-dom
+import { readPointerSampleField, createWebMoveGestureHost, beginDirectionalClickContact, observeDirectionalPointerUp, suppressDirectionalClick } from '@proto.ui/module-axis-input/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readPointerSampleField } from '../src/events/pointer-sample';
 import { createWebProtoEventRouter } from '../src/events/web-event-router';
-import { createWebMoveGestureHost } from '../src/gestures/web-move-gesture-host';
-import {
-  beginDirectionalClickContact,
-  observeDirectionalPointerUp,
-  suppressDirectionalClick,
-} from '../src/gestures/web-move-click-arbitration';
 import type { MoveGestureSample } from '@proto.ui/core';
 
 const cleanup: (() => void)[] = [];

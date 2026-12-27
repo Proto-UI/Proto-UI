@@ -402,6 +402,12 @@
       "import": "./dist/scroll-area/thumb.proto.js",
       "default": "./dist/scroll-area/thumb.proto.js"
     },
+    "./scroll-area/viewport/proto": {
+      "proto": "./src/scroll-area/viewport.proto.ts",
+      "types": "./dist/scroll-area/viewport.proto.d.ts",
+      "import": "./dist/scroll-area/viewport.proto.js",
+      "default": "./dist/scroll-area/viewport.proto.js"
+    },
     "./input": {
       "proto": "./src/input/index.ts",
       "types": "./dist/input/index.d.ts",

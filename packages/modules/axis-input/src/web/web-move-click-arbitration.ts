@@ -1,7 +1,7 @@
-import { readPointerSampleField, type PointerSampleFieldRead } from '../events/pointer-sample';
+import { readPointerSampleField, type PointerSampleFieldRead } from './pointer-sample';
 
 /**
- * Adapter-private correlation between an accepted directional contact and its
+ * Host-private correlation between an accepted directional contact and its
  * trailing semantic click. No new DOM listener or author-visible flag is used.
  * Weak per-target, per-pointer records are bounded by native contact lifetimes;
  * a same-pointer down or the end of its release task retires each record. Keyboard/AT detail=0 activation never consumes the record.

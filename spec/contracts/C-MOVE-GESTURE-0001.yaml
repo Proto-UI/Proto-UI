@@ -36,7 +36,7 @@ criteria:
       en: Axis and activation are host-recognition hints only; Move must not derive Scroll, Slider, Resize, Drop, or accessibility semantics from them.
 sources:
   - path: packages/core/src/move.ts
-  - path: packages/adapters/base/src/gestures/web-move-gesture-host.ts
+  - path: packages/modules/axis-input/src/web/web-move-gesture-host.ts
 dependsOn:
   knowledge: [K-MOVE-GESTURE-0001]
   decisions: [D-MOVE-GESTURE-0001]

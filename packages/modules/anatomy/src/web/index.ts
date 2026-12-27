@@ -43,11 +43,17 @@ export class PartDomain<Roles> {
   partsOf<K extends keyof Roles>(role: K): readonly Lease<Roles[K]>[] {
     return this.#ordered(role).map((e) => e.read as Lease<Roles[K]>);
   }
-  surfacesOf<K extends keyof Roles>(role: K) {
-    return this.#ordered(role).flatMap((e) => {
-      const s = e.surface ? e.surface() : e.node;
-      return s instanceof HTMLElement && s.isConnected ? [s] : [];
+  surfaceEntriesOf<K extends keyof Roles>(role: K) {
+    return this.#ordered(role).flatMap((entry) => {
+      if (entry.node === null) return [];
+      const surface = entry.surface ? entry.surface() : entry.node;
+      return surface instanceof HTMLElement && surface.isConnected
+        ? [{ read: entry.read as Lease<Roles[K]>, surface }]
+        : [];
     });
+  }
+  surfacesOf<K extends keyof Roles>(role: K) {
+    return this.surfaceEntriesOf(role).map((entry) => entry.surface);
   }
   #changed = () => {
     if (this.#pending) return;

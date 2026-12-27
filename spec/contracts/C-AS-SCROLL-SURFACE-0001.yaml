@@ -46,6 +46,10 @@ criteria:
     text:
       en: The existing request entry may accept the typed vertical reveal request defined by C-SCROLL-TARGET-REVEAL-0001. The author supplies only a family and Anatomy part; unsupported or unavailable delivery is explicitly rejected and does not introduce a second hook or raw-host authority.
       zh-CN: 既有 request 入口可以接受 C-SCROLL-TARGET-REVEAL-0001 定义的 typed vertical reveal 请求。作者只提供 family 与 Anatomy part；不支持或不可用的交付明确拒绝，不引入第二个 hook 或 raw-host 权限。
+  - id: C-AS-SCROLL-SURFACE-0001-AUTHORING
+    text:
+      zh-CN: 0.4 的 def.view.scroll 在 mode 为 both 时声明单个双轴表面，返回只读的轴、已解析投影、滚动中状态及两轴各自的归一化位置、可见比例和前后可滚事实。可选的 chrome 绑定由作者显式指定上下文、Anatomy 家族、轨道与滑块角色和方向字段，随当前表面的挂载和卸载生效与失效。单轴采样和位置请求保持原语义。
+      en: In 0.4, def.view.scroll with mode both declares one surface with read-only axes, resolved projection, scrolling status and independent normalized position, visible ratio and directional availability for each axis. Optional chrome binds the declared context, Anatomy family, track and thumb roles and orientation field for the current surface lifetime. Single-axis samples and position requests retain their existing behavior.
 sources:
   - path: internal/records/2026-07-29-scroll-area-boundary-and-host-projection.zh-CN.md
 dependsOn:

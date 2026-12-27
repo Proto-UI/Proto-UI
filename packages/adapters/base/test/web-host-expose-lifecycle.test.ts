@@ -5,7 +5,7 @@ import {
   beginDirectionalClickContact,
   observeDirectionalPointerUp,
   suppressDirectionalClick,
-} from '../src/gestures/web-move-click-arbitration';
+} from '@proto.ui/module-axis-input/web';
 import { createScopedExposesReader } from '../src/host/exposes';
 import { createAdapterHost, createWebHostSession } from '../src/host/adapter-host';
 import {

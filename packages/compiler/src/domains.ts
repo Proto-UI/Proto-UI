@@ -1,6 +1,8 @@
 /** Lower declared host-domain handles into ordinary state and publishing actions. */
 import {
   walkStmts,
+  SCROLL_FACTS,
+  numberBits,
   type Behavior,
   type Binding,
   type CapabilityUse,
@@ -180,7 +182,7 @@ function lowerBody<T extends ComponentBody>(body: T): Omit<T, 'domains'> {
     behaviors.push({
       binding: {
         id,
-        name: kind === 'focus' ? 'publishFocus' : 'publishPreferences',
+        name: kind === 'focus' ? 'publishFocus' : kind === 'scroll' ? 'publishScroll' : 'publishPreferences',
         type: 'unit',
         source,
       },
@@ -211,6 +213,14 @@ function lowerBody<T extends ComponentBody>(body: T): Omit<T, 'domains'> {
         ...focus,
         meta: { ...meta, publish: publisher('focus', bindings, domain.source) },
       };
+    } else if (domain.kind === 'scroll') {
+      const scroll = cap as CapabilityUse<'scroll'>;
+      const bindings = domain.entries.map(entry => entry.binding);
+      bindings.forEach((binding,index) => {
+        const value = SCROLL_FACTS[index]![2];
+        addState(binding, typeof value === 'number' ? {kind:'number',bits:numberBits(value)} : typeof value === 'boolean' ? {kind:'bool',value} : {kind:'text',value});
+      });
+      capabilities[index] = {...scroll, meta:{...scroll.meta, publish:publisher('scroll',bindings,domain.source)}};
     } else {
       const bindings = domain.entries.map((entry) => entry.binding);
       bindings.forEach((binding) => addState(binding, { kind: 'text', value: 'unknown' }));
