@@ -243,6 +243,7 @@ it.each(['unmount', 'dispose', 'remount', 'owner', 'owner-round-trip'] as const)
     const item = h.make(
       definePrototype({
         name: 'test-owned-radio-focus-fact',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'item' });
           const focused = def.state.bool('focused', false);
@@ -986,6 +987,7 @@ for (const test of cases)
       if (test.family) {
         const part = definePrototype({
           name: 'notification-' + test.name,
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           setup(def) {
             def.anatomy.claim(test.family, { role: test.role! });
             test.part?.(def);
@@ -998,6 +1000,7 @@ for (const test of cases)
           make(
             definePrototype({
               name: 'notification-observer',
+              rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
               setup(def) {
                 def.context.subscribe(test.context as any, retire);
               },
@@ -1042,6 +1045,7 @@ it.each(['normal', 'unmount', 'dispose', 'remount'] as const)(
       retired = false;
     const contentProto = definePrototype({
       name: 'notification-menu-content',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.anatomy.claim(MENUBAR_FAMILY, { role: 'content' });
         def.expose.state('open', def.state.bool('open', true));
@@ -1116,6 +1120,7 @@ it.each(['normal', 'unmount', 'remount'] as const)(
     const reader = make(
       definePrototype({
         name: 'retained-toast-context',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           let current: any;
           def.context.subscribe(TOAST_CONTEXT);
@@ -1177,6 +1182,7 @@ for (const test of cases.filter((test) =>
         ? make(
             definePrototype({
               name: 'created-request-observer',
+              rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
               setup(def) {
                 def.context.subscribe(test.context as any, retire);
               },
@@ -1232,6 +1238,7 @@ for (const boundary of ['State', 'Context'] as const)
           make(
             definePrototype({
               name: 'field-pending-context-observer',
+              rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
               setup(def) {
                 def.context.subscribe(FIELD_CONTEXT, (_run, next) => {
                   if (next.pending) retire();
@@ -1381,6 +1388,7 @@ it.each(['normal', 'unmount', 'dispose', 'nested', 'remount'] as const)(
     const observer = make(
       definePrototype({
         name: 'toggle-group-retirement-observer',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
             const snapshot = toggleGroupSnapshot(next);
@@ -1473,6 +1481,7 @@ it('Field Root retains newer validation entered during Context and pending publi
   const observer = make(
     definePrototype({
       name: 'field-context-nested-pending-observer',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.context.subscribe(FIELD_CONTEXT, (_run, next) => {
           if (!armed || contextCalls || !next.dirty) return;
@@ -1547,6 +1556,7 @@ it.each(['normal', 'nested', 'unmount', 'dispose', 'remount'] as const)(
     const observer = make(
       definePrototype({
         name: 'toggle-group-queued-retirement-observer',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
             const snapshot = toggleGroupSnapshot(next);
@@ -1641,6 +1651,7 @@ it('Toggle Group queues Context and valueChange reentry in FIFO order with atomi
   const observer = make(
     definePrototype({
       name: 'toggle-group-notification-reentry-observer',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
           const snapshot = toggleGroupSnapshot(next);
@@ -1684,6 +1695,7 @@ it.each(['normal', 'dispose'] as const)(
     const observer = make(
       definePrototype({
         name: 'toggle-group-detached-disposal-observer',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
             const snapshot = toggleGroupSnapshot(next);
@@ -1750,6 +1762,7 @@ it('Toggle Group reports effect-failed Outcome with original errors while queued
   const observer = make(
     definePrototype({
       name: 'toggle-group-accepted-before-context-error-observer',
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       setup(def) {
         def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
           const snapshot = toggleGroupSnapshot(next);
@@ -1807,6 +1820,7 @@ it.each(['normal', 'error'] as const)(
     const early = make(
       definePrototype({
         name: 'field-context-early-validation',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(FIELD_CONTEXT, (_run, next) => {
             if (!armed || !next.dirty) return;
@@ -1824,6 +1838,7 @@ it.each(['normal', 'error'] as const)(
     const late = make(
       definePrototype({
         name: 'field-context-late-error',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(FIELD_CONTEXT, (_run, next) => {
             if (!armed || !next.dirty) return;
@@ -1898,6 +1913,7 @@ it.each(['normal', 'error'] as const)(
     const observer = make(
       definePrototype({
         name: 'field-top-level-pending-error',
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         setup(def) {
           def.context.subscribe(FIELD_CONTEXT, (_run, next) => {
             if (!armed || !next.pending || observed) return;
