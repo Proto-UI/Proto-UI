@@ -20,16 +20,16 @@ export class PartDomain<Roles> {
     const parts: Entry<Roles[keyof Roles]>[] = [];
     const trees = new Map<Node, Entry<Roles[keyof Roles]>[]>();
     for (const entry of this.#members.get(role) ?? []) {
-      if (entry.node === null) {
-        parts.push(entry);
-        continue;
-      }
-      if (!entry.node.isConnected) continue;
+      if (entry.node && !entry.node.isConnected) continue;
+      parts.push(entry);
+      if (entry.node === null) continue;
       const tree = entry.node.getRootNode();
       const group = trees.get(tree);
       if (group) group.push(entry);
       else trees.set(tree, [entry]);
     }
+    // 无实体的成员保留注册位置，只在实体位置之间应用宿主顺序。
+    let index = 0;
     for (const entries of trees.values()) {
       entries.sort((a, b) => {
         const pos = a.node!.compareDocumentPosition(b.node!);
@@ -39,7 +39,10 @@ export class PartDomain<Roles> {
             ? 1
             : 0;
       });
-      parts.push(...entries);
+      for (const entry of entries) {
+        while (parts[index]!.node === null) index++;
+        parts[index++] = entry;
+      }
     }
     return parts;
   }
