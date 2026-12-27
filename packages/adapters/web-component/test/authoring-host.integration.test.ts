@@ -64,6 +64,7 @@ it.each([undefined, false, true, splitProfile] as const)(
   'inherits the parent profile and updates keyed child props (case %#)',
   async (shadow) => {
     const leaf = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'profile-leaf',
       setup(def) {
         const { label } = def.props.define({ label: { type: 'string', default: 'empty' } });
@@ -71,6 +72,7 @@ it.each([undefined, false, true, splitProfile] as const)(
       },
     });
     const parent = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'profile-parent',
       setup(def) {
         const { label } = def.props.define({ label: { type: 'string', default: 'first' } });
@@ -99,9 +101,10 @@ it.each([undefined, false, true, splitProfile] as const)(
         expect(content.querySelector('[part="surface"]')).toBeNull();
       } else {
         expect(first.shadowRoot?.querySelector('[part="surface"] section')).not.toBeNull();
-        expect(content.querySelector('style')?.textContent === shadow.styleArtifact.cssText).toBe(
-          true
-        );
+        expect(
+          content.querySelector('style[data-pui-shadow-stylesheet]')?.textContent ===
+            shadow.styleArtifact.cssText
+        ).toBe(true);
       }
       setElementProps(host, { label: 'next' });
       await expect.poll(() => content.querySelector('section')?.textContent).toBe('next');
@@ -117,6 +120,7 @@ it.each([undefined, false, true, splitProfile] as const)(
 it('keeps a focused descendant and the same keyed child across split commits', () => {
   let mounts = 0;
   const leaf = legacy({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'split-focus-leaf',
     setup(def) {
       def.lifecycle.onCreated(() => {
@@ -126,6 +130,7 @@ it('keeps a focused descendant and the same keyed child across split commits', (
     },
   });
   const parent = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'split-focus-parent',
     setup() {
       return (r) => r.el('section', {}, [r.child(leaf, { key: 'stable', props: {} })]);

@@ -20,6 +20,13 @@ export function triggerAdapterConformance(
       const local = [0, 0, 0];
       const protos = semantic.map((_, index) =>
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `trigger-${name}-catalog-${index}`,
           setup(def) {
             asTrigger();

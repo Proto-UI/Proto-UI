@@ -7,6 +7,10 @@ describe('contract: adapter-web-component / event disabled after unmount (v0)', 
     const calls: string[] = [];
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-wc-event-after-unmount',
       setup(def: any) {
         def.event.on('press.commit', () => calls.push('press.commit'));

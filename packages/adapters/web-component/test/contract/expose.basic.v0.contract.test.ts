@@ -5,6 +5,7 @@ import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 describe('expose contract (adapter-web-component)', () => {
   it('getExposes returns a record snapshot', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-expose-basic',
       setup(def) {
         def.expose('api', { ping: () => 'pong' });
@@ -32,6 +33,7 @@ describe('expose contract (adapter-web-component)', () => {
 
   it('getExposes includes classified value and method entries', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-expose-classified',
       setup(def) {
         def.expose.value('version', '1.0.0');
@@ -52,6 +54,7 @@ describe('expose contract (adapter-web-component)', () => {
 
   it('dispose clears exposes snapshot', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-expose-dispose',
       setup(def) {
         def.expose('api', { version: 1 });
@@ -74,6 +77,7 @@ describe('expose contract (adapter-web-component)', () => {
   it('invalidates an App Maker-held expose method after terminal disposal', async () => {
     let calls = 0;
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-expose-terminal-invalidation',
       setup(def) {
         def.expose.method('ping', () => ++calls);
@@ -99,6 +103,7 @@ describe('expose contract (adapter-web-component)', () => {
     const events: any[] = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-expose-state-basic',
       setup(def) {
         const s = def.state.bool('ready', false);

@@ -6,6 +6,10 @@ import { AdaptToWebComponent } from '../../src/adapt';
 describe('adapter-web-component: feedback.style.apply-to-host v0', () => {
   it('applies setup-time feedback tokens onto custom element host and preserves user classes', () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'test-feedback-apply-to-host-v0',
       setup(def: any) {
         def.feedback.style.use(tw('opacity-50 bg-red-500'));

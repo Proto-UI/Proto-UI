@@ -12,6 +12,13 @@ for (const prototype of [tableRoot, tableCaption, tableRow, tableHeaderCell, tab
   AdaptToWebComponent(prototype);
 }
 
+// Table semantics belong to the declared native carrier, not its custom-element shell.
+const carriers = new WeakMap<HTMLElement, HTMLElement>();
+function surface(host: HTMLElement): HTMLElement {
+  const carrier = carriers.get(host) ?? host.querySelector<HTMLElement>('[part="surface"]')!;
+  carriers.set(host, carrier);
+  return carrier;
+}
 async function flush(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
@@ -45,40 +52,42 @@ describe('web-component Table A11y projection', () => {
 
     try {
       await flush();
-      expect(root.getAttribute('role')).toBe('table');
-      expect(root.getAttribute('aria-rowcount')).toBe('2');
-      expect(root.getAttribute('aria-colcount')).toBe('2');
-      expect(root.getAttribute('aria-labelledby')).toBe(caption.id);
-      expect(headerRow.getAttribute('role')).toBe('row');
-      expect(headerRow.getAttribute('aria-rowindex')).toBe('1');
-      expect(dataRow.getAttribute('role')).toBe('row');
-      expect(dataRow.getAttribute('aria-rowindex')).toBe('2');
-      expect(quarter.getAttribute('role')).toBe('columnheader');
-      expect(quarter.getAttribute('aria-rowindex')).toBe('1');
-      expect(quarter.getAttribute('aria-colindex')).toBe('1');
-      expect(owner.getAttribute('role')).toBe('rowheader');
-      expect(owner.getAttribute('aria-rowindex')).toBe('2');
-      expect(owner.getAttribute('aria-colindex')).toBe('1');
-      expect(cell.getAttribute('role')).toBe('cell');
-      expect(cell.getAttribute('aria-rowindex')).toBe('2');
-      expect(cell.getAttribute('aria-colindex')).toBe('2');
-      expect(cell.getAttribute('aria-rowspan')).toBe('1');
-      expect(cell.getAttribute('aria-colspan')).toBe('1');
-      expect(cell.id).not.toBe('');
-      expect(cell.getAttribute('aria-labelledby')).toBe(`${owner.id} ${quarter.id} ${cell.id}`);
+      expect(surface(root).getAttribute('role')).toBe('table');
+      expect(surface(root).getAttribute('aria-rowcount')).toBe('2');
+      expect(surface(root).getAttribute('aria-colcount')).toBe('2');
+      expect(surface(root).getAttribute('aria-labelledby')).toBe(surface(caption).id);
+      expect(surface(headerRow).getAttribute('role')).toBe('row');
+      expect(surface(headerRow).getAttribute('aria-rowindex')).toBe('1');
+      expect(surface(dataRow).getAttribute('role')).toBe('row');
+      expect(surface(dataRow).getAttribute('aria-rowindex')).toBe('2');
+      expect(surface(quarter).getAttribute('role')).toBe('columnheader');
+      expect(surface(quarter).getAttribute('aria-rowindex')).toBe('1');
+      expect(surface(quarter).getAttribute('aria-colindex')).toBe('1');
+      expect(surface(owner).getAttribute('role')).toBe('rowheader');
+      expect(surface(owner).getAttribute('aria-rowindex')).toBe('2');
+      expect(surface(owner).getAttribute('aria-colindex')).toBe('1');
+      expect(surface(cell).getAttribute('role')).toBe('cell');
+      expect(surface(cell).getAttribute('aria-rowindex')).toBe('2');
+      expect(surface(cell).getAttribute('aria-colindex')).toBe('2');
+      expect(surface(cell).getAttribute('aria-rowspan')).toBe('1');
+      expect(surface(cell).getAttribute('aria-colspan')).toBe('1');
+      expect(surface(cell).id).not.toBe('');
+      expect(surface(cell).getAttribute('aria-labelledby')).toBe(
+        `${surface(owner).id} ${surface(quarter).id} ${surface(cell).id}`
+      );
 
       const orphan = element('base-table-cell');
       setElementProps(orphan, { headers: ['quarter'] });
       root.append(orphan);
       await flush();
       for (const part of [root, caption, headerRow, dataRow, quarter, owner, cell, orphan]) {
-        expect(part.getAttribute('role')).toBeNull();
+        expect(surface(part).getAttribute('role')).toBeNull();
       }
-      expect(root.hasAttribute('aria-rowcount')).toBe(false);
-      expect(root.hasAttribute('aria-colcount')).toBe(false);
-      expect(cell.hasAttribute('aria-rowindex')).toBe(false);
-      expect(cell.hasAttribute('aria-colindex')).toBe(false);
-      expect(cell.hasAttribute('aria-labelledby')).toBe(false);
+      expect(surface(root).hasAttribute('aria-rowcount')).toBe(false);
+      expect(surface(root).hasAttribute('aria-colcount')).toBe(false);
+      expect(surface(cell).hasAttribute('aria-rowindex')).toBe(false);
+      expect(surface(cell).hasAttribute('aria-colindex')).toBe(false);
+      expect(surface(cell).hasAttribute('aria-labelledby')).toBe(false);
     } finally {
       root.remove();
       await flush();

@@ -23,6 +23,7 @@ export function axisInputConformance(
     });
     const samples: AxisInputSample[] = [];
     const root = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: `axis-origin-root-${name}`,
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
@@ -30,6 +31,13 @@ export function axisInputConformance(
       },
     });
     const track = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `axis-origin-track-${name}`,
       setup(def) {
         def.anatomy.claim(family, { role: 'track' });
@@ -47,6 +55,7 @@ export function axisInputConformance(
     });
     const origins = ['first', 'second'].map((key) =>
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `axis-origin-${key}-${name}`,
         setup(def) {
           def.anatomy.claim(family, { role: 'origin' });
@@ -108,6 +117,13 @@ export function axisInputConformance(
     const samples: (readonly [string, string, number, number])[] = [];
     const family = createAuthoredFamily(`axis-mode-${name}`, { roles: { root: {} } });
     const proto = defineAuthored({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `axis-mode-${name}`,
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
@@ -174,12 +190,20 @@ export function axisInputConformance(
     const values: number[] = [];
     let commits = 0;
     const root = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: `axis-root-${name}`,
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
       },
     });
     const track = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `axis-track-${name}`,
       setup(def) {
         def.anatomy.claim(family, { role: 'track' });
@@ -263,12 +287,20 @@ export function axisInputConformance(
     let preview = accepted;
     let requests = 0;
     const root = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: `basis-root-${name}`,
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });
       },
     });
     const track = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `basis-track-${name}`,
       setup(def) {
         def.anatomy.claim(family, { role: 'track' });

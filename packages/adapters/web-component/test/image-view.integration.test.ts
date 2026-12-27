@@ -49,7 +49,7 @@ describe('adapter-web-component image view', () => {
     const image = element.querySelector('img');
     expect(element.tagName.toLowerCase()).toBe('x-wc-image-view');
     expect(element.querySelectorAll('img')).toHaveLength(1);
-    expect(image?.getAttribute('part')).toBe('image');
+    expect(image?.getAttribute('part')).toBe('surface');
     expect(image?.getAttribute('src')).toBe('image:a');
     expect(image?.alt).toBe('Image A');
     expect(image?.style.objectFit).toBe('cover');
@@ -126,6 +126,10 @@ describe('adapter-web-component image view', () => {
     const decodes = controlImageDecodes();
     let run!: RunHandle<any>;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'img' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+      },
       name: 'x-wc-image-view-presence',
       modules: [
         declareImageView({

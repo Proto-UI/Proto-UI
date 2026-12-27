@@ -11,6 +11,10 @@ function create() {
   let changed = false;
   let renders = 0;
   const proto = definePrototype<{ active: boolean }>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: `owned-reuse-${++id}`,
     setup(def) {
       def.props.define({ active: { type: 'boolean', default: false } });
@@ -98,6 +102,7 @@ it('caller A to B remains live through the original slot projector', async () =>
 it('ordinary no-decoration template still accepts structure changes', () => {
   let changed = false;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `ordinary-reuse-control-${++id}`,
     setup() {
       return (r) => r.el(changed ? 'article' : 'section', r.slot());
@@ -113,6 +118,7 @@ it('ordinary no-decoration template still accepts structure changes', () => {
 it('acknowledgment-triggered update reuses the committed record without duplicate binding', async () => {
   let updates = 0;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `owned-reentrant-ack-${++id}`,
     setup(def) {
       const target = def.feedback.style.declareDecoration();
@@ -134,6 +140,7 @@ it('snapshot getter removing the view cannot authorize stale equal reuse', () =>
   let remove = false;
   let host: HTMLElement & { update(): void };
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `owned-getter-retire-${++id}`,
     setup(def) {
       const target = def.feedback.style.declareDecoration();
@@ -197,6 +204,7 @@ it('ordinary author whole-host reparent still executes the normal owner update, 
 it('internal template authority bridges are absent from author def and run', async () => {
   let mounted = false;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `owned-private-bridge-${++id}`,
     setup(def) {
       for (const key of [

@@ -42,6 +42,7 @@ function createRecipe(
   const lifecycle = { created: 0, mounted: 0, unmounted: 0, disposed: 0 };
   let rootRun!: RunHandle<any>;
   const root = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `${prefix}-root`,
     setup(def) {
       const inner = projection ? projection.collapsibleRoot.setup(def) : undefined;
@@ -62,6 +63,13 @@ function createRecipe(
     },
   });
   const trigger = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name: `${prefix}-trigger`,
     setup(def) {
       const inner = projection ? projection.collapsibleTrigger.setup(def) : undefined;
@@ -73,6 +81,13 @@ function createRecipe(
     },
   });
   const content = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name: `${prefix}-content`,
     setup(def) {
       const inner = projection ? projection.collapsibleContent.setup(def) : undefined;

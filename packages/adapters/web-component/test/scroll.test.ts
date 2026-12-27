@@ -16,6 +16,10 @@ describe('adapter-web-component: privileged scroll surface', () => {
     let first: ScrollSurfaceHandle | undefined;
     let second: ScrollSurfaceHandle | undefined;
     const proto = definePrototype<any, any>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-scroll-module-contract-20260729',
       setup(def) {
         first = asScrollSurface();

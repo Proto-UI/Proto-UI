@@ -38,6 +38,10 @@ async function fixture(initialOpen = false) {
     oldRemoval = vi.spyOn(document, 'removeEventListener');
   const events: string[] = [];
   const P = definePrototype<TransitionProps>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: `x-presence-adoption-${++id}`,
     setup(def) {
       const transition = asTransition();

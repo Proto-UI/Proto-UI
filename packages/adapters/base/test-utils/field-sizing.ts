@@ -10,6 +10,13 @@ export function describeFieldSizingIntegration(
   describe(`${name} finite field sizing projection`, () => {
     it('replaces sizing intent in place without retaining the other choice', async () => {
       const proto = definePrototype<{ enabled?: boolean }>({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `test-${name}-field-sizing`,
         setup(def) {
           def.props.define({ enabled: { type: 'boolean', default: false } });

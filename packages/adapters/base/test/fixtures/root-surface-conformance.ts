@@ -31,7 +31,7 @@ export function rootSurfaceConformance(
     target === 'web-components' && surface.resolution.kind !== 'host'
       ? (view.root().querySelector('[part="surface"]') as HTMLElement)
       : view.root();
-  it('explicit neutral roots preserve the node and the plain template wrapper; legacy unwrapping is isolated', async () => {
+  it('explicit neutral roots preserve the node and the plain template wrapper', async () => {
     for (const kind of ['host', 'materialized'] as const) {
       const surface = { resolution: { kind }, layout: { kind: 'neutral' } } as const;
       const proto = definePrototype({
@@ -52,19 +52,6 @@ export function rootSurfaceConformance(
       } finally {
         await view.dispose();
       }
-    }
-    const legacy = await mount(
-      definePrototype({
-        name: 'legacy-root',
-        setup: () => (r) => r.el('div', {}, [r.el('span', {}, ['child'])]),
-      }),
-      {},
-      {}
-    );
-    try {
-      expect(legacy.root().firstElementChild?.localName).toBe('span');
-    } finally {
-      await legacy.dispose();
     }
   });
 

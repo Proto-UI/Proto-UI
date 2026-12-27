@@ -17,6 +17,7 @@ describe('adapter-web-component: Props normalization contract', () => {
     let rendered = 0;
 
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: tagName,
       setup(def) {
         def.props.define({ value: { type: 'number', default: 1 } });
@@ -80,6 +81,7 @@ it.each([false, true])(
     let readResolved: () => Readonly<Record<string, unknown>> = () => ({});
     let watched = 0;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: tagName,
       setup(def) {
         def.props.define(declared ? { dir: { type: 'string', default: 'ltr' } } : {});

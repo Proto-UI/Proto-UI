@@ -46,6 +46,7 @@ describe('portal rebind, surface lifecycle, and focus selector behavior', () => 
     const ownerTag = nextTag('portal-owner');
     AdaptToWebComponent(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: ownerTag,
         setup() {
           return (r) => r.slot();

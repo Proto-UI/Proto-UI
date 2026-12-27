@@ -35,6 +35,10 @@ describe('adapter-web-component Shadow owner shell', () => {
   it('keeps direct shadow replacement semantics across update, detach, and remount', async () => {
     let run!: RunHandle<any>;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-shadow-owner-view-epochs',
       setup(def) {
         def.feedback.style.use(tw('bg-owner-shell-test'));

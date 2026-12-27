@@ -321,6 +321,10 @@ describe('adapter-base: exceptional view cleanup', () => {
     } = await import('@proto.ui/module-focus');
     let target: any;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'exceptional-view-caps',
       setup() {
         target = asFocusable();
@@ -583,6 +587,10 @@ describe('adapter-base: ViewEpochOwner with real EventModule during HostWiring.r
 
     const observed: string[] = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-live-event-replace',
       setup(def) {
         def.event.on('press.commit', () => observed.push('press'));
@@ -665,6 +673,10 @@ describe('adapter-base: ViewEpochOwner with real EventModule during HostWiring.r
     });
     const observed: string[] = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-async-presence-event-detach',
       setup(def) {
         bindPresence();

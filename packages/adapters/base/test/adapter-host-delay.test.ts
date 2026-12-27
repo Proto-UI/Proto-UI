@@ -12,6 +12,7 @@ describe('adapter-base: adapter host delay scheduler', () => {
     const calls: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-adapter-base-delay-default',
       setup(def) {
         def.lifecycle.onCreated(() => {

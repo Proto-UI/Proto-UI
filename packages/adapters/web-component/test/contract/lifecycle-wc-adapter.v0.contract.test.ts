@@ -8,6 +8,7 @@ describe('contract: adapter-web-component / lifecycle (v0)', () => {
     const calls: string[] = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-wc-life-contract-1',
       setup(def) {
         def.lifecycle.onCreated(() => calls.push('created'));
@@ -32,6 +33,7 @@ describe('contract: adapter-web-component / lifecycle (v0)', () => {
     const calls: string[] = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-wc-life-contract-2',
       setup(def) {
         def.lifecycle.onMounted(() => calls.push('mounted'));
@@ -57,6 +59,10 @@ describe('contract: adapter-web-component / lifecycle (v0)', () => {
     const calls: string[] = [];
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-wc-life-contract-3',
       setup(def) {
         def.feedback.style.use({ kind: 'tw', tokens: ['inline-flex'] } as any);
@@ -125,6 +131,7 @@ describe('contract: adapter-web-component / lifecycle (v0)', () => {
 
   it('register=false returns a usable custom element class without auto-defining it', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-wc-life-contract-4',
       setup() {
         return (r) => [r.el('div', 'ok')];
@@ -152,6 +159,7 @@ describe('contract: adapter-web-component / lifecycle (v0)', () => {
   it('confirmed disconnect disposes the Proto instance and reconnect materializes a new one', async () => {
     const calls = { setup: 0, created: 0, disposed: 0 };
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-wc-life-contract-terminal-reconnect',
       setup(def) {
         calls.setup += 1;

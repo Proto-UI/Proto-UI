@@ -126,6 +126,10 @@ describe('gpui peer: projection cycle', () => {
 
   it('preserves explicit false when accessibility tree visibility changes after install', async () => {
     const prototype = definePrototype<{ hidden?: boolean }>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { gpui: 'box' } },
+      },
       name: 'test-a11y-tree',
       setup(def) {
         const hidden = def.state.bool('hidden', true);
@@ -568,6 +572,7 @@ describe('gpui peer: instances composed into one another', () => {
   it('ends the other parts and reports each failure when one part fails to end', async () => {
     // A part whose teardown throws.
     const failing = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'failing-part',
       setup(def) {
         def.lifecycle.onBeforeDispose(() => {
@@ -616,6 +621,10 @@ describe('gpui peer: feedback style', () => {
   // A Prototype of the test's own, hidden while it is off, as an inactive
   // Tabs panel is.
   const panel = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { gpui: 'box' } },
+    },
     name: 'test-feedback-panel',
     setup(def) {
       const on = def.state.bool('on', false);
@@ -660,6 +669,10 @@ describe('gpui peer: feedback style', () => {
   it('sends nothing for a Prototype with no feedback style', async () => {
     const activated = vi.fn();
     const unstyled = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { gpui: 'box' } },
+      },
       name: 'test-unstyled-peer',
       setup(def) {
         def.event.on('press.commit', activated);
@@ -758,6 +771,7 @@ describe('gpui peer: view intent', () => {
 
   it('does not make live a view whose intent went while it attached', async () => {
     const leaving = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'test-view-leaving',
       setup(def) {
         def.lifecycle.onMounted((run) => run.lifecycle.setPresent(false));
@@ -787,6 +801,7 @@ describe('gpui peer: view intent', () => {
   it('does not report a detach that a newer intent superseded while it ran', async () => {
     let returned = false;
     const returning = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'test-view-returning',
       setup(def) {
         def.props.define({ open: { type: 'boolean', empty: 'fallback' } });
@@ -815,6 +830,7 @@ describe('gpui peer: view intent', () => {
   it('reports the detach when the intent came back and went again while it ran', async () => {
     let wavered = false;
     const wavering = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'test-view-wavering',
       setup(def) {
         def.props.define({ open: { type: 'boolean', empty: 'fallback' } });
@@ -849,6 +865,7 @@ describe('gpui peer: view intent', () => {
   it('keeps reconciling after an attach fails', async () => {
     let failing = true;
     const fragile = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'test-view-fragile',
       setup(def) {
         def.props.define({ open: { type: 'boolean', empty: 'fallback' } });
@@ -879,6 +896,10 @@ describe('gpui peer: view intent', () => {
 
   it('does nothing for an intent that a newer one replaced', async () => {
     const flicker = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { gpui: 'box' } },
+      },
       name: 'test-view-flicker',
       setup(def) {
         def.event.on('press.commit', (run) => {

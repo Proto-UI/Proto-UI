@@ -32,6 +32,7 @@ for (const [runtime, createMount, tree] of [
   describe(`${runtime} Portal direction ownership`, () => {
     it('projects from author source through reparent, replacement, explicit override and detach', async () => {
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `${runtime}-portal-direction-probe`,
         setup: () => (r) => r.slot(),
       });
@@ -92,6 +93,13 @@ for (const [runtime, createMount, tree] of [
 
 it('Web Component portal tracks its original physical wrapper and releases on close/remove/reparent', async () => {
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name: 'wc-portal-direction-probe',
     setup(def) {
       const overlay = asOverlay();

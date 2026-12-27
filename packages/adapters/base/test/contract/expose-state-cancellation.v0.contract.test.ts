@@ -58,6 +58,7 @@ async function runtime(cancelFailures: Partial<Record<Fact, Failure>> = {}) {
     return 'ordinary';
   };
   const prototype: Prototype = {
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'external-state-cancellation',
     setup(def) {
       for (const name of ['focusVisible', 'disabled'] as const) {

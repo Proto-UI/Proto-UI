@@ -12,6 +12,13 @@ export const RESIDENT_FIXTURE_TOKENS = [
 /** Repository-owned fixture shared by runtime and official browser evidence. */
 export function createResidentMotionFixture(name: string) {
   return definePrototype<{ active?: boolean }, { readResolved: () => unknown }>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name,
     setup(def) {
       def.props.define({ active: { type: 'boolean', empty: 'fallback' } });

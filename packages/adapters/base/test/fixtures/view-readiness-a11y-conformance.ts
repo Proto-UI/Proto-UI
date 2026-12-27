@@ -16,6 +16,13 @@ export function viewReadinessA11yConformance(
 ) {
   it(`${adapter}: committed A11y updates ignore pending reveal but respect detached views`, async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `view-readiness-a11y-${adapter}`,
       setup(def) {
         const level = def.state.numberDiscrete('heading.level', 2);

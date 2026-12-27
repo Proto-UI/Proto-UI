@@ -35,8 +35,12 @@ exposeStateWebAdapterConformance('wc', async (tree, options) => {
 import { expect, it } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
 import { declareTextControl } from '@proto.ui/module-text-control';
-it('T-EXPOSE-STATE-WEB-0001-CASE-SURFACE: mirrors current state to a physical textarea without copying boundary identity', async () => {
+it('T-EXPOSE-STATE-WEB-0001-CASE-SURFACE: projects current state only to its declared textarea without copying boundary identity', async () => {
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'declared', tag: 'textarea' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+    },
     name: 'esw-wc-split-surface',
     modules: [declareTextControl({ content: 'plain-text', lineMode: 'multiline', engine: 'host' })],
     setup(def) {
@@ -62,17 +66,19 @@ it('T-EXPOSE-STATE-WEB-0001-CASE-SURFACE: mirrors current state to a physical te
     const surface = host.querySelector('textarea')!;
     expect(surface).not.toBeNull();
     expect(surface.hasAttribute('data-pui-root')).toBe(false);
-    for (const el of [host, surface]) {
+    for (const el of [surface]) {
       expect(el.hasAttribute('data-selected')).toBe(false);
       expect(el.style.getPropertyValue('--pui-count')).toBe('1');
     }
     surface.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await flush();
-    for (const el of [host, surface]) {
+    for (const el of [surface]) {
       expect(el.getAttribute('data-selected')).toBe('');
       expect(el.style.getPropertyValue('--pui-count')).toBe('2');
       expect(el.hasAttribute('aria-selected')).toBe(false);
     }
+    expect(host.hasAttribute('data-selected')).toBe(false);
+    expect(host.style.getPropertyValue('--pui-count')).toBe('');
     expect(host.hasAttribute('data-pui-root')).toBe(true);
     expect(surface.hasAttribute('data-pui-root')).toBe(false);
   } finally {

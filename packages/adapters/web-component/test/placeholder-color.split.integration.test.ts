@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asTextareaRoot,
-  type TextareaRootProps,
-} from '../../../prototypes/base/src/textarea';
+import { asTextareaRoot, type TextareaRootProps } from '../../../prototypes/base/src/textarea';
 import { renderProtoShadowSplitStyleArtifact } from '../../../cli/src/services/proto-style-css';
 import { AdaptToWebComponent, setElementProps } from '../src';
 import {
@@ -30,6 +27,10 @@ describe('private Shadow split placeholder color on the actual editor', () => {
   it('admits placeholder paint on the surfaced editor and withdraws it', async () => {
     const artifact = renderProtoShadowSplitStyleArtifact([...TOKENS]);
     const proto = definePrototype<TextareaRootProps & { enabled?: boolean }>({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'textarea' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+      },
       name: 'test-wc-split-placeholder-color',
       modules: asTextareaRoot.modules,
       setup(def) {

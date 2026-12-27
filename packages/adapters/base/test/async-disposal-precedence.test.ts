@@ -34,6 +34,7 @@ function createReentrantFixture(options: {
     if (options.primary) throw options.primary.value;
   };
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: 'sprint1-async-disposal-precedence',
     setup(def) {
       state = def.state.bool('alive', true);
@@ -151,6 +152,7 @@ describe('adapter-base: synchronous reentrant terminal completion', () => {
         const nested: Promise<void>[] = [];
         let host: ReturnType<typeof createAdapterHost>;
         const proto = definePrototype({
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: 'sprint1-sync-disposal-completion',
           setup(def) {
             def.lifecycle.onBeforeDispose(() => {
@@ -198,7 +200,11 @@ describe('adapter-base: synchronous reentrant terminal completion', () => {
     const calls: string[] = [];
     let nested: Promise<void> | undefined;
     let host: ReturnType<typeof createAdapterHost>;
-    const proto = definePrototype({ name: 'sprint1-cleanup-returns-completion', setup() {} });
+    const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'sprint1-cleanup-returns-completion',
+      setup() {},
+    });
     host = createAdapterHost(
       proto,
       {

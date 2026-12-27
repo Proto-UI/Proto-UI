@@ -74,6 +74,10 @@ describe('WC portal first rendering across mounted ownership reentry', () => {
       },
     });
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `portal-handoff-${name}`,
       setup(def) {
         capturePresence();
@@ -268,6 +272,10 @@ describe('WC portal first rendering across mounted ownership reentry', () => {
         },
       });
       const proto: Prototype = {
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `portal-mounted-reentry-${scenario}`,
         setup(def) {
           capturePresence();
@@ -395,6 +403,10 @@ describe('WC portal first rendering across mounted ownership reentry', () => {
         },
       });
       const proto: Prototype = {
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `portal-mounted-reentry-${reentryPoint}-${replacementGate}`,
         setup(def) {
           capturePresence();

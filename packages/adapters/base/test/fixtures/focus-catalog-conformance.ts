@@ -18,6 +18,13 @@ export function focusCatalogAdapterConformance(
     it('T-FOCUS-0002-CASE-ENTRY: delegates to a descendant and uses self only as fallback', async () => {
       let entry!: ReturnType<typeof asFocusEntry>;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `focus-entry-${name}-catalog`,
         setup() {
           entry = asFocusEntry();
@@ -53,6 +60,13 @@ export function focusCatalogAdapterConformance(
       async (fallback) => {
         let entry!: ReturnType<typeof asFocusEntry>;
         const proto = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `focus-summary-${name}-${fallback}`,
           setup() {
             entry = asFocusEntry();
@@ -96,6 +110,13 @@ export function focusCatalogAdapterConformance(
       async (kind) => {
         let entry!: ReturnType<typeof asFocusEntry>;
         const proto = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `focus-invalid-summary-${name}-${kind}`,
           setup() {
             entry = asFocusEntry();
@@ -137,6 +158,18 @@ export function focusCatalogAdapterConformance(
         async (fallback) => {
           let entry!: ReturnType<typeof asFocusEntry>;
           const proto = definePrototype({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: {
+                kind: 'explicit',
+                targets: {
+                  react: 'block',
+                  vue3: 'block',
+                  vue2: 'block',
+                  'web-components': 'block',
+                },
+              },
+            },
             name: `focus-unusable-${name}-${kind}-${fallback}`,
             setup() {
               entry = asFocusEntry();
@@ -192,6 +225,13 @@ export function focusCatalogAdapterConformance(
       async (tag) => {
         let entry!: ReturnType<typeof asFocusEntry>;
         const proto = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `focus-native-${tag}-${name}`,
           setup() {
             entry = asFocusEntry();
@@ -243,6 +283,13 @@ export function focusCatalogAdapterConformance(
       let roving!: ReturnType<typeof asFocusRoving>;
       const members: Array<ReturnType<typeof asFocusable>> = [];
       const parent = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `focus-roving-${name}-catalog`,
         setup() {
           roving = asFocusRoving();
@@ -252,6 +299,13 @@ export function focusCatalogAdapterConformance(
       });
       const children = [0, 1].map((index) =>
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `focus-item-${name}-catalog-${index}`,
           setup() {
             members[index] = asFocusable();
@@ -291,6 +345,13 @@ export function focusCatalogAdapterConformance(
       let roving!: ReturnType<typeof asFocusRoving>;
       const members: Array<ReturnType<typeof asFocusable>> = [];
       const parent = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `focus-order-${name}-catalog`,
         setup() {
           roving = asFocusRoving();
@@ -300,6 +361,13 @@ export function focusCatalogAdapterConformance(
       });
       const children = [0, 1].map((index) =>
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `focus-order-item-${name}-catalog-${index}`,
           setup() {
             members[index] = asFocusable();

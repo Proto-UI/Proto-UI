@@ -28,6 +28,13 @@ export function describeViewportWidthIntegration(
         let renders = 0,
           setups = 0;
         const proto = definePrototype<Props>({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `viewport-${adapter}-${++serial}`,
           setup(def) {
             setups++;

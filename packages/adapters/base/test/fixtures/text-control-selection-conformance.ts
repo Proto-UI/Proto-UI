@@ -22,6 +22,18 @@ export function textControlSelectionConformance(
         const callbackSnapshots: unknown[] = [];
         let control!: TextControlHandle;
         const prototype = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'declared', tag: 'input' },
+            layout: {
+              kind: 'explicit',
+              targets: {
+                react: 'inline-block',
+                vue3: 'inline-block',
+                vue2: 'inline-block',
+                'web-components': 'inline-block',
+              },
+            },
+          },
           name: `selection-${name}-${++serial}`,
           modules: [
             declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' }),

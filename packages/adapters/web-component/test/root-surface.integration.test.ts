@@ -204,7 +204,11 @@ it('only the governed split profile retains shell hit testing and portal placeme
   const { createHostSurfaceProjection } = await import('@proto.ui/adapter-base');
   const { HOST_ELEMENT_CAP } = await import('@proto.ui/core');
   const { OVERLAY_GLOBAL_MOUNT_CAP } = await import('@proto.ui/module-overlay');
-  const proto = definePrototype({ name: 'scope-mapping', setup: () => () => null });
+  const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+    name: 'scope-mapping',
+    setup: () => () => null,
+  });
   for (const splitSurface of [false, true]) {
     const el = document.createElement('x-boundary');
     const rootSurface = document.createElement('section');

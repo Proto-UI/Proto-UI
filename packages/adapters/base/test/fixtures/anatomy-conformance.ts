@@ -29,6 +29,13 @@ export function anatomyAdapterConformance(
       const calls: string[] = [];
       const proto = (label: string, role: 'root' | 'item') =>
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `anatomy-${name}-${label}`,
           setup(def) {
             def.anatomy.claim(family, { role });

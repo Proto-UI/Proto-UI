@@ -11,6 +11,10 @@ describe('native text Root layout transport', () => {
       const name = `x-native-layout-${lineMode}`;
       AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'declared', tag: lineMode === 'single' ? 'input' : 'textarea' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+          },
           name,
           modules: [declareTextControl({ content: 'plain-text', lineMode, engine: 'host' })],
           setup(def) {
@@ -45,6 +49,10 @@ describe('native width updates preserve editing ownership', () => {
     let run!: RunHandle<any>;
     const Component = AdaptToWebComponent(
       definePrototype<{ wide?: boolean; disabled?: boolean }>({
+        rootSurface: {
+          resolution: { kind: 'declared', tag: 'input' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+        },
         name: 'x-native-width-withdrawal',
         modules: [
           declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' }),

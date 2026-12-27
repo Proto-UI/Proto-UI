@@ -357,6 +357,10 @@ describe('private material through real WC and Feedback', () => {
     });
     const releases: ReturnType<typeof vi.fn>[] = [];
     const prototype = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `material-healthy-lease-${++id}`,
       setup(def) {
         def.feedback.style.use(tw('rounded-full'));
@@ -433,6 +437,10 @@ describe('private material through real WC and Feedback', () => {
       const beforeDispose = vi.fn();
       const states: Array<{ get(): boolean }> = [];
       const prototype = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `material-preframe-failure-${++id}`,
         modules: [
           declareModule(moduleDeclaration('experimental/feedback-material-v1'), { version: 0 }),
@@ -509,6 +517,10 @@ describe('private material through real WC and Feedback', () => {
     const beforeDispose = vi.fn();
     const states: Array<{ get(): boolean }> = [];
     const prototype = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+      },
       name: `material-construction-failure-${++id}`,
       modules: [declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' })],
       setup(def) {
@@ -592,6 +604,10 @@ describe('private material through real WC and Feedback', () => {
     const releases: ReturnType<typeof vi.fn>[] = [];
     let created = 0;
     const prototype = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `material-remount-failure-${++id}`,
       setup(def) {
         alive = def.state.bool('alive', true);
@@ -814,6 +830,10 @@ describe('private material through real WC and Feedback', () => {
   for (const shadow of [false, true])
     it(`owns its visual surface across nested slot commits (shadow=${shadow})`, async () => {
       const probe = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `material-surface-${++id}`,
         modules: button.modules,
         setup() {
@@ -840,7 +860,8 @@ describe('private material through real WC and Feedback', () => {
       el.append(label);
       document.body.append(el);
       await settle();
-      const root = el.shadowRoot ?? el;
+      // The host contract owns material even when TemplateChildren live in Shadow DOM.
+      const root = el;
       expect(canvas!.parentNode).toBe(root);
       expect(root.querySelector('div canvas')).toBeNull();
       el.update();
@@ -933,6 +954,10 @@ describe('private material through real WC and Feedback', () => {
   });
   it('retains material-relevant Rule evaluation while unrelated selectors can still lower', async () => {
     const probe = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `material-rule-${++id}`,
       modules: button.modules,
       setup(def) {

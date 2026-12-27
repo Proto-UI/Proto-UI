@@ -36,6 +36,13 @@ export function focusIntentRetryConformance(
       'keep pending',
     ] as const)('releases a cancelled entry owner lease: %s', async (action) => {
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `cancel-entry-owner-${adapter}-${action.replaceAll(' ', '-')}`,
         setup(def) {
           const target = asFocusable();
@@ -58,6 +65,18 @@ export function focusIntentRetryConformance(
         action === 'scope-rejected target'
           ? await mount(
               definePrototype({
+                rootSurface: {
+                  resolution: { kind: 'host' },
+                  layout: {
+                    kind: 'explicit',
+                    targets: {
+                      react: 'block',
+                      vue3: 'block',
+                      vue2: 'block',
+                      'web-components': 'block',
+                    },
+                  },
+                },
                 name: `cancel-entry-blocker-${adapter}`,
                 setup(def) {
                   const scope = asFocusScope();
@@ -116,6 +135,18 @@ export function focusIntentRetryConformance(
           const sharedOptions =
             optionsMode === 'reused' ? Object.freeze({ preventScroll: true }) : undefined;
           const proto = definePrototype({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: {
+                kind: 'explicit',
+                targets: {
+                  react: 'block',
+                  vue3: 'block',
+                  vue2: 'block',
+                  'web-components': 'block',
+                },
+              },
+            },
             name: `retry-${adapter}-${kind}-${optionsMode}`,
             setup(def) {
               const target = asFocusable();
@@ -211,6 +242,18 @@ export function focusIntentRetryConformance(
           const options =
             optionsMode === 'reused' ? Object.freeze({ preventScroll: true }) : undefined;
           const proto = definePrototype({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: {
+                kind: 'explicit',
+                targets: {
+                  react: 'block',
+                  vue3: 'block',
+                  vue2: 'block',
+                  'web-components': 'block',
+                },
+              },
+            },
             name: `retry-${adapter}-completed-${kind}-${optionsMode}`,
             setup(def) {
               const target = asFocusable();
@@ -304,6 +347,13 @@ export function focusIntentRetryConformance(
       async (kind) => {
         let run: any;
         const proto = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `retry-${adapter}-ordinary-commit-${kind}`,
           setup(def) {
             const target = asFocusable();
@@ -382,6 +432,13 @@ export function focusIntentRetryConformance(
       async (kind) => {
         let run: any;
         const proto = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `retry-${adapter}-retained-${kind}`,
           setup(def) {
             const target = asFocusable();
@@ -449,6 +506,18 @@ export function focusIntentRetryConformance(
             optionsMode === 'reused' ? Object.freeze({ preventScroll: true }) : undefined;
           let run: any;
           const proto = definePrototype({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: {
+                kind: 'explicit',
+                targets: {
+                  react: 'block',
+                  vue3: 'block',
+                  vue2: 'block',
+                  'web-components': 'block',
+                },
+              },
+            },
             name: `retry-${adapter}-same-retained-${kind}-${optionsMode}`,
             setup(def) {
               const target = asFocusable();
@@ -531,6 +600,13 @@ export function focusIntentRetryConformance(
       async (kind) => {
         let setups = 0;
         const proto = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `retry-${adapter}-new-owner-${kind}`,
           setup(def) {
             const identity = ++setups,
@@ -576,6 +652,13 @@ export function focusIntentRetryConformance(
     for (const outcome of ['older-accepted', 'older-rejected'] as const)
       it(`${adapter}: ${outcome} does not mutate newer request budget`, async () => {
         const proto = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `review-postfocus-${adapter}-${outcome}`,
           setup(def) {
             const f = asFocusable(),
@@ -634,6 +717,13 @@ export function focusIntentRetryConformance(
       });
     it('keeps descendant rejection bounded while the independent root stays focused', async () => {
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `retry-${adapter}-dual-role-root`,
         setup(def) {
           const target = asFocusable();
@@ -678,6 +768,18 @@ export function focusIntentRetryConformance(
         it(`preserves queued ${kind} layout retry through a readiness burst; cancel=${cancel}`, async () => {
           const options = Object.freeze({ reason: 'keyboard' as const, preventScroll: true });
           const proto = definePrototype({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: {
+                kind: 'explicit',
+                targets: {
+                  react: 'block',
+                  vue3: 'block',
+                  vue2: 'block',
+                  'web-components': 'block',
+                },
+              },
+            },
             name: `retry-burst-${adapter}-${kind}-${cancel}`,
             setup(def) {
               const target = asFocusable();

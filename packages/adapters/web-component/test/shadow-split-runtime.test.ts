@@ -10,6 +10,10 @@ describe('private split WC Runtime integration', () => {
     let scheme: 'light' | 'dark' = 'light';
     const listeners = new Set<() => void>();
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'split-runtime-pilot',
       setup(def) {
         setupCount++;

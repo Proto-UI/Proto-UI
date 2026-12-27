@@ -11,6 +11,10 @@ describe('sampled scope requests acquire ordinary descendant owners', () => {
     'moves focus through real raw buttons for Shift=%s Tab',
     async (shiftKey) => {
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `raw-sampled-scope-${shiftKey}`,
         setup(def) {
           const scope = asFocusScope();

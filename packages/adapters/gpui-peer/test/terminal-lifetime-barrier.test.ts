@@ -3,7 +3,11 @@ import { definePrototype } from '@proto.ui/core';
 import { createPeerSession, type PeerSession } from '../src/session';
 import { ScriptedHost } from './scripted-host';
 
-const neutral = definePrototype({ name: 'review-lifetime-neutral', setup: () => (r) => r.slot() });
+const neutral = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  name: 'review-lifetime-neutral',
+  setup: () => (r) => r.slot(),
+});
 
 function open(id: string, prototype = neutral, parent?: PeerSession) {
   const host = new ScriptedHost(id);
@@ -35,6 +39,7 @@ describe('gpui peer: actual terminal disposal barriers', () => {
     let enteredCallback = false;
     let completedCallback = false;
     const prototype = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'review-unawaited-before-dispose',
       setup(def) {
         def.lifecycle.onBeforeDispose(async () => {

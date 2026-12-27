@@ -24,6 +24,13 @@ export function focusReadinessFanoutConformance(
     `${adapter} readiness completes fan-out after first %s throw`,
     async (kind) => {
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `fanout-${adapter}-${kind}`,
         setup(def) {
           const target = asFocusable();

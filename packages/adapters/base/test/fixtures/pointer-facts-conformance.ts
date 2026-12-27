@@ -65,6 +65,13 @@ export function pointerFactsConformance(
     callback: (payload: ProtoEventPayload) => void
   ) =>
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `pointer-facts-${name}-${++serial}`,
       setup(def) {
         const handler = (_run: unknown, event: ProtoEventPayload) => callback(event);
@@ -90,6 +97,13 @@ export function pointerFactsConformance(
           options !== true &&
           !(typeof options === 'object' && options.capture);
         const prototype = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `keydown-demand-${name}-${++serial}`,
           setup(def) {
             def.event.on('host:keydown', () => calls.push('host-root'));
@@ -150,6 +164,13 @@ export function pointerFactsConformance(
         const calls: string[] = [];
         const nativeListeners = vi.spyOn(window, 'addEventListener');
         const prototype = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `keyup-demand-${name}-${++serial}`,
           setup(def) {
             def.event.onGlobal('host:keyup', () => calls.push('host'));
@@ -200,6 +221,13 @@ export function pointerFactsConformance(
         const calls: string[] = [];
         const nativeListeners = vi.spyOn(HTMLElement.prototype, 'addEventListener');
         const prototype = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `pointer-boundary-${name}-${++serial}`,
           setup(def) {
             def.event.on('host:pointerenter', () => calls.push('host enter'));

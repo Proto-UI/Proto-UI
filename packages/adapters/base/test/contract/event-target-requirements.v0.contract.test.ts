@@ -49,6 +49,13 @@ describe('runtime contract: event target requirements (v0)', () => {
     const protoName = `t-runtime-event-root-missing-${Math.random().toString(16).slice(2)}`;
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: protoName,
       setup(def: any) {
         def.event.on('press.commit', () => {});
@@ -68,6 +75,13 @@ describe('runtime contract: event target requirements (v0)', () => {
     const protoName = `t-runtime-event-global-not-needed-${Math.random().toString(16).slice(2)}`;
 
     const P: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: protoName,
       setup(def: any) {
         def.event.on('press.commit', () => {});
@@ -87,6 +101,7 @@ describe('runtime contract: event target requirements (v0)', () => {
     const protoName = `t-runtime-event-global-missing-${Math.random().toString(16).slice(2)}`;
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: protoName,
       setup(def: any) {
         def.event.onGlobal('key.down', () => {});

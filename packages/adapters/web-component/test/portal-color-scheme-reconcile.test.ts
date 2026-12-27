@@ -36,6 +36,10 @@ it.each(['default', 'custom'] as const)(
     const calls = { renders: 0, watches: 0, updated: 0 };
     const Reader = AdaptToWebComponent(
       definePrototype<{ enabled?: boolean }>({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `portal-reveal-color-${reader}`,
         setup(def) {
           def.props.define({ enabled: { type: 'boolean', default: true } });

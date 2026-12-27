@@ -10,6 +10,10 @@ describe('custom visual provider acquisition transaction', () => {
     const factory = vi.fn();
     const Constructor = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `visual-acquisition-render-failure-${++id}`,
         setup(def) {
           def.feedback.style.use(tw('bg-background'));
@@ -42,6 +46,10 @@ describe('custom visual provider acquisition transaction', () => {
       const factory = vi.fn(() => ({ commit, release }));
       const Constructor = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `visual-acquisition-commit-failure-${++id}`,
           setup(def) {
             def.feedback.style.use(tw('bg-background'));
@@ -75,6 +83,10 @@ it('commits one synchronous acquisition frame and immediately forwards a later e
   const release = vi.fn();
   const Constructor = AdaptToWebComponent(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `visual-acquisition-later-empty-${++id}`,
       setup(def) {
         def.props.define({ active: { type: 'boolean', default: true } });
@@ -111,6 +123,10 @@ it('preserves a falsy provider factory failure', () => {
   });
   const Constructor = AdaptToWebComponent(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `visual-acquisition-factory-failure-${++id}`,
       setup(def) {
         def.feedback.style.use(tw('bg-background'));
@@ -138,6 +154,10 @@ it('applies ordinary style synchronously when the provider returns null', () => 
   const factory = vi.fn(() => null);
   const Constructor = AdaptToWebComponent(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `visual-acquisition-null-provider-${++id}`,
       setup(def) {
         def.feedback.style.use(tw('bg-background'));

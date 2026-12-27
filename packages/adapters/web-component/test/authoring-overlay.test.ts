@@ -19,6 +19,7 @@ const asked: DismissReason[] = [];
 const phases: PresenceSample['phase'][] = [];
 
 const root = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'authoring-overlay-root',
   setup(def) {
     def.anatomy.claim(FAMILY, { role: 'root' });
@@ -26,6 +27,7 @@ const root = definePrototype({
   },
 });
 const anchor = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'authoring-overlay-anchor',
   setup(def) {
     def.anatomy.claim(FAMILY, { role: 'anchor' });
@@ -33,6 +35,10 @@ const anchor = definePrototype({
   },
 });
 const layer = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+  },
   name: 'authoring-overlay-layer',
   setup(def) {
     def.anatomy.claim(FAMILY, { role: 'layer' });
@@ -87,6 +93,10 @@ const layer = definePrototype({
 });
 
 const fading = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+  },
   name: 'authoring-overlay-fading',
   setup(def) {
     const props = def.props.define({ open: { type: 'boolean', default: false } });

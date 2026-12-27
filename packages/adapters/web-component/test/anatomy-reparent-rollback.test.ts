@@ -32,6 +32,7 @@ async function fixture() {
   const make = (name: string, role: 'root' | 'item') => {
     let run!: RunHandle<Record<string, unknown>>;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: `x-reparent-${suffix}-${name}`,
       setup(def) {
         def.anatomy.claim(family, { role });

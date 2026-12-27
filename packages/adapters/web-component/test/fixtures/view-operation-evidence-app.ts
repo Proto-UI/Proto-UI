@@ -22,6 +22,7 @@ for (const [index, name] of cases.entries()) {
   let disposals = 0;
   let captured: ViewOperation | null = null;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `view-operation-native-${index}`,
     setup(def) {
       def.lifecycle.onCreated((value) => {

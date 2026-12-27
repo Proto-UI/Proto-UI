@@ -15,6 +15,7 @@ describe('contract: adapter-web-component / lifecycle checkpoints (v0)', () => {
     const callbacks: string[] = [];
 
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-wc-lifecycle-checkpoints',
       setup(def) {
         def.lifecycle.onCreated(() => callbacks.push('created'));

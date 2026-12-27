@@ -16,6 +16,7 @@ describe('contract: adapter-web-component / anatomy runtime access (v0)', () => 
     const calls: string[] = [];
 
     const Root: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-anatomy-root-1',
       setup(def) {
         def.anatomy.claim(FAMILY, { role: 'root' });
@@ -24,6 +25,7 @@ describe('contract: adapter-web-component / anatomy runtime access (v0)', () => 
     };
 
     const Content: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-anatomy-content-1',
       setup(def) {
         def.anatomy.claim(FAMILY, { role: 'content' });
@@ -33,6 +35,7 @@ describe('contract: adapter-web-component / anatomy runtime access (v0)', () => 
     };
 
     const Item: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-anatomy-item-1',
       setup(def) {
         def.anatomy.claim(FAMILY, { role: 'item' });

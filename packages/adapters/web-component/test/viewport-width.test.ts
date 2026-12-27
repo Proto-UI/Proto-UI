@@ -43,6 +43,10 @@ it('rebinds viewport width to adopted Document and leaves the old realm inert', 
     value: 900,
   });
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'viewport-width-adopted-document',
     setup(def) {
       def.feedback.style.use(tw('text-base'));

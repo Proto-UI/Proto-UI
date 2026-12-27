@@ -10,6 +10,18 @@ export function describePlaceholderColorIntegration(
   describe(`${name} placeholder color on the actual editor`, () => {
     it('changes and withdraws paint without replacing the editor or its text/selection', async () => {
       const proto = definePrototype<TextareaRootProps & { enabled?: boolean }>({
+        rootSurface: {
+          resolution: { kind: 'declared', tag: 'textarea' },
+          layout: {
+            kind: 'explicit',
+            targets: {
+              react: 'inline-block',
+              vue3: 'inline-block',
+              vue2: 'inline-block',
+              'web-components': 'inline-block',
+            },
+          },
+        },
         name: `test-${name}-placeholder-color`,
         modules: asTextareaRoot.modules,
         setup(def) {

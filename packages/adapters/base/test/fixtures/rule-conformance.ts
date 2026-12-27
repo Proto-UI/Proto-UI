@@ -18,6 +18,13 @@ export function ruleAdapterConformance(
       let renders = 0,
         setups = 0;
       const proto = definePrototype<RuleProps>({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `rule-${name}-catalog`,
         setup(def) {
           setups++;

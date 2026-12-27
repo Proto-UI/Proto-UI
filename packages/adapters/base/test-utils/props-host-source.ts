@@ -22,6 +22,7 @@ export function describeAdapterPropsHostSourceConformance(harness: AdapterPropsH
     it('keeps invalidation separate from render and dispatches only at a runtime sync point', async () => {
       const watched: unknown[] = [];
       const proto = definePrototype<{ value: number }>({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `${harness.adapterName}-props-host-source`,
         setup(def) {
           def.props.define({

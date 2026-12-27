@@ -11,7 +11,11 @@ describe('adapter-base: adapter host', () => {
     { name: 'empty string', value: '' },
     { name: 'Error', value: new Error('afterUnmount failure') },
   ])('rejects a synchronous terminal afterUnmount throw: $name', async ({ value }) => {
-    const proto = definePrototype({ name: 'x-after-unmount-failure', setup() {} });
+    const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'x-after-unmount-failure',
+      setup() {},
+    });
     let calls = 0;
     const host = createAdapterHost(
       proto,
@@ -48,6 +52,7 @@ describe('adapter-base: adapter host', () => {
     const primary = new Error('runtime disposal failure');
     const secondary = new Error('afterUnmount failure');
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-after-unmount-primary',
       setup(def) {
         def.lifecycle.onBeforeDispose(() => {
@@ -78,6 +83,7 @@ describe('adapter-base: adapter host', () => {
   it('can create an alive detached session without performing the first mount', async () => {
     const commit = vi.fn((_children, signal) => signal?.done());
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-manual-adapter-host',
       setup(def) {
         def.lifecycle.onCreated((run) => run.lifecycle.setPresent(false));

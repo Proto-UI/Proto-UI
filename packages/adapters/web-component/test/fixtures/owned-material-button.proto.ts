@@ -4,6 +4,10 @@ import { declareMaterial } from '@proto.ui/module-feedback/internal/owned-slot';
 
 // Private owned-material prototype fixture for adapter sink and integration tests.
 export default definePrototype<ButtonProps, ButtonExposes>({
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+  },
   name: 'experimental-owned-material-button',
   modules: [
     declareMaterial({

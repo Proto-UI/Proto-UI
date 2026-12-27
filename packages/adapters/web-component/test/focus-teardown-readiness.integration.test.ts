@@ -15,6 +15,10 @@ it('does not focus the departing nested Trigger owner through an otherwise-ready
   let inner: any;
   const during: Array<{ connected: boolean; active: boolean; focused: boolean }> = [];
   const outerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'wc-teardown-requester',
     setup() {
       asButton();
@@ -22,6 +26,10 @@ it('does not focus the departing nested Trigger owner through an otherwise-ready
     },
   });
   const innerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'wc-teardown-target-owner',
     setup(def) {
       asButton();
@@ -103,6 +111,10 @@ it.each(['apply', 'pending-apply', 'disable', 'blur', 'empty'] as const)(
       });
 
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-entry-requester-${completion}`,
       setup(def) {
         const entry = asFocusEntry();
@@ -115,6 +127,10 @@ it.each(['apply', 'pending-apply', 'disable', 'blur', 'empty'] as const)(
       },
     });
     const innerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-entry-owner-${completion}`,
       setup(def) {
         const target = asFocusable();
@@ -141,6 +157,10 @@ it.each(['apply', 'pending-apply', 'disable', 'blur', 'empty'] as const)(
       },
     });
     const fallbackProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-entry-fallback-${completion}`,
       setup(def) {
         const target = asFocusable();
@@ -212,6 +232,10 @@ it.each(['apply', 'disable', 'blur', 'empty'] as const)(
       targetConnected: boolean;
     }> = [];
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-entry-visible-requester-${completion}`,
       setup(def) {
         const entry = asFocusEntry();
@@ -224,6 +248,10 @@ it.each(['apply', 'disable', 'blur', 'empty'] as const)(
       },
     });
     const innerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-entry-visible-owner-${completion}`,
       setup(def) {
         const target = asFocusable();
@@ -254,6 +282,10 @@ it.each(['apply', 'disable', 'blur', 'empty'] as const)(
       },
     });
     const fallbackProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-entry-visible-fallback-${completion}`,
       setup(def) {
         const target = asFocusable();
@@ -321,6 +353,10 @@ it.each(['programmatic', 'native', 'entry'] as const)(
     let control: HTMLElement;
     const during: Array<{ connected: boolean; active: boolean; focused: boolean }> = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'textarea' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+      },
       name: `wc-text-root-teardown-${kind}`,
       modules: [
         declareTextControl({ content: 'plain-text', lineMode: 'multiline', engine: 'host' }),
@@ -380,6 +416,10 @@ it.each(['programmatic', 'native', 'entry'] as const)(
 it('releases owned children and restores the next view when source replay throws', async () => {
   let run: any;
   const outerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'wc-exception-release-outer',
     setup(def) {
       asButton();
@@ -389,6 +429,10 @@ it('releases owned children and restores the next view when source replay throws
     },
   });
   const innerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'wc-exception-release-inner',
     setup(def) {
       asButton();
@@ -451,6 +495,10 @@ it('publishes mounted diagnostics before a ready-triggered reentrant update', as
     updated = false;
   const trace: string[] = [];
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'web-component-mounted-diagnostics',
     setup(def) {
       const target = asFocusable();
@@ -490,7 +538,11 @@ it('publishes mounted diagnostics before a ready-triggered reentrant update', as
 import * as readiness from '../src/platform/instance-tree';
 
 function sourceLeaseFixture() {
-  const proto = definePrototype({ name: 'focus-source-lease', setup() {} });
+  const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+    name: 'focus-source-lease',
+    setup() {},
+  });
   const token = readiness.createLogicalInstance(proto),
     root = document.createElement('div');
   readiness.markProtoInstance(root, proto, token);
@@ -558,6 +610,10 @@ it('ignores stale publication and release after a source is replaced or disposed
 it('does not strand a remount when source registration replays a throwing pending requester', async () => {
   let run: any;
   const outerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'review-wc-register-outer',
     setup(def) {
       asButton();
@@ -567,6 +623,10 @@ it('does not strand a remount when source registration replays a throwing pendin
     },
   });
   const innerProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'review-wc-register-inner',
     setup(def) {
       asButton();

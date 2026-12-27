@@ -93,6 +93,10 @@ describe('public WC Shadow split profile', () => {
         html.dataset.theme = 'light';
         for (const index of [0, 1]) {
           const proto = definePrototype<{ enabled?: boolean }>({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+            },
             name: name(),
             setup(def) {
               def.props.define({ enabled: { type: 'boolean', default: true } });
@@ -213,6 +217,10 @@ describe('public WC Shadow split profile', () => {
       const disposed: number[] = [];
       const listeners = new Set<() => void>();
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: name(),
         setup(def) {
           const generation = ++setups;
@@ -289,6 +297,10 @@ describe('public WC Shadow split profile', () => {
       const allListeners: (() => void)[] = [];
       const C = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: name(),
           setup(def) {
             setups++;
@@ -373,6 +385,7 @@ describe('public WC Shadow split profile', () => {
     const events: string[] = [];
     let generation = 0;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: name(),
       setup(def) {
         const id = ++generation;
@@ -421,6 +434,10 @@ describe('public WC Shadow split profile', () => {
     };
     const baseMeta = vi.fn(() => 'base');
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: name(),
       setup(def) {
         setup++;
@@ -524,7 +541,11 @@ describe('public WC Shadow split profile', () => {
     { ...shadow, styleArtifact: Promise.resolve(artifact) },
     { ...shadow, colorSchemeSource: { get: (): string => 'dark' } },
   ])('rejects invalid configuration before registration: %j', (invalid) => {
-    const proto = definePrototype({ name: name(), setup() {} });
+    const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: name(),
+      setup() {},
+    });
     expect(() => AdaptToWebComponent(proto, { shadow: invalid as any })).toThrow(/shadow|Shadow/);
     expect(customElements.get(proto.name)).toBeUndefined();
   });
@@ -538,7 +559,15 @@ describe('public WC Shadow split profile', () => {
         fit: 'contain',
       }),
     ]) {
-      const proto = definePrototype({ name: name(), modules: [declaration], setup() {} });
+      const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'declared', tag: 'img' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+        },
+        name: name(),
+        modules: [declaration],
+        setup() {},
+      });
       expect(() => AdaptToWebComponent(proto, { shadow })).toThrow(/image-view/);
       expect(customElements.get(proto.name)).toBeUndefined();
     }
@@ -550,6 +579,10 @@ describe('public WC Shadow split profile', () => {
       let fail = true;
       const listeners = new Set<() => void>();
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: name(),
         setup(def) {
           if (fail && failure === 'setup') throw new Error('setup canary');
@@ -611,27 +644,29 @@ describe('public WC Shadow split profile', () => {
     await flush();
     const change = vi.fn();
     root.addEventListener('checkedChange', change);
-    expect(root.getAttribute('role')).toBe('checkbox');
+    const surface = root.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!;
+    expect(surface.getAttribute('role')).toBe('checkbox');
+    expect(root.hasAttribute('role')).toBe(false);
     expect(indicator.shadowRoot!.querySelector('svg path')).toBeNull();
-    root.click();
+    surface.click();
     await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(root.getAttribute('aria-checked')).toBe('true');
+    expect(surface.getAttribute('aria-checked')).toBe('true');
     expect(indicator.shadowRoot!.querySelector('path')?.getAttribute('d')).toBe('m20 6-11 11-5-5');
     expect(change).toHaveBeenCalledTimes(1);
     expect(indicator.hasAttribute('tabindex')).toBe(false);
-    expect(root.shadowRoot!.querySelector('[part="surface"]')!.hasAttribute('role')).toBe(false);
+    expect(root.hasAttribute('role')).toBe(false);
     setElementProps(root, { indeterminate: true });
     root.update();
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(indicator.shadowRoot!.querySelector('path')?.getAttribute('d')).toBe('M5 12h14');
     setElementProps(root, { disabled: true });
     root.update();
-    root.click();
+    surface.click();
     await flush();
     expect(change).toHaveBeenCalledTimes(1);
     root.remove();
     await flush();
-    root.click();
+    surface.click();
     expect(change).toHaveBeenCalledTimes(1);
     expect(root.shadowRoot!.childNodes).toHaveLength(0);
     expect(indicator.shadowRoot!.childNodes).toHaveLength(0);
@@ -641,6 +676,10 @@ describe('public WC Shadow split profile', () => {
     let run!: RunHandle<any>;
     let clicks = 0;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: name(),
       setup(def) {
         def.feedback.style.use(tw('p-2'));
@@ -668,6 +707,8 @@ describe('public WC Shadow split profile', () => {
     expect(el.shadowRoot!.innerHTML).toBe(before);
     expect(el.getAttribute('data-pui-split-root-style')).toBe(rootStyle);
     el.click();
+    expect(clicks).toBe(0);
+    el.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!.click();
     expect(clicks).toBe(1);
     el.remove();
     await flush();
@@ -702,10 +743,13 @@ describe('public WC Shadow split profile', () => {
         root.update();
       });
       try {
-        root.click();
+        const surface = split
+          ? root.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!
+          : root;
+        surface.click();
         await flush();
         expect(errors).toEqual([]);
-        expect(root.getAttribute('aria-checked')).toBe('true');
+        expect(surface.getAttribute('aria-checked')).toBe('true');
       } finally {
         window.removeEventListener('error', capture);
       }

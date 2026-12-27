@@ -5,6 +5,7 @@ import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 describe('adapter-web-component light DOM slot (v0)', () => {
   it('projects initial light children into slot position; <slot> must not exist in DOM', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-light-slot-1',
       setup() {
         return (r) => [r.el('div', [r.slot()])];
@@ -29,6 +30,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
 
   it('keeps correct order around slot (prefix/suffix siblings remain in place)', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-light-slot-2',
       setup() {
         return (r) => [r.el('div', [r.el('span', 'prefix'), r.slot(), r.el('span', 'suffix')])];
@@ -49,6 +51,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
 
   it('supports text nodes in light children pool (not only elements)', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-light-slot-3',
       setup() {
         return (r) => [r.el('div', [r.slot()])];
@@ -72,6 +75,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
 
   it('update() must not duplicate or drop projected light children', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-light-slot-4',
       setup(def) {
         // no props needed; we only test update semantics
@@ -98,6 +102,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
 
   it('projects new children appended after connected', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-light-slot-mo',
       setup() {
         return (r) => [r.el('div', [r.slot()])];
@@ -124,6 +129,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
 
   it('does not re-project endlessly when template has slot plus owned siblings', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-light-slot-with-sibling',
       setup() {
         return (r) => [r.slot(), r.el('i', 'owned')];
@@ -148,6 +154,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
   it('clears owned nodes and the old observer while preserving pending and later caller mutations', async () => {
     let decorated = true;
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-light-slot-cleanup-transition',
       setup() {
         return (r) =>
@@ -213,6 +220,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
 
   it('initial and repeated slot-only commits do not mutate caller children', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-light-slot-only-no-owned',
       setup() {
         return (r) => r.slot();
@@ -243,6 +251,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
     async (action) => {
       let decorated = true;
       const P: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `x-light-slot-pending-${action}`,
         setup() {
           return (r) =>
@@ -284,6 +293,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
     async (action) => {
       let decorated = true;
       const P: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `x-light-slot-order-${action}`,
         setup() {
           return (r) => (decorated ? [r.slot(), r.el('span', 'owned')] : r.slot());
@@ -313,6 +323,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
   it('retains intentionally parked callers without reclaiming a parked caller moved elsewhere', async () => {
     let showSlot = true;
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-light-slot-parked-ownership',
       setup() {
         return (r) => (showSlot ? r.el('div', r.slot()) : r.el('span', 'owned'));
@@ -349,6 +360,7 @@ describe('adapter-web-component light DOM slot (v0)', () => {
   it('keeps caller nesting instead of promoting a reparented caller to a second slot root', async () => {
     let decorated = true;
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-light-slot-caller-nesting',
       setup() {
         return (r) => (decorated ? [r.slot(), r.el('span', 'owned')] : r.slot());

@@ -49,6 +49,7 @@ function recipe(
       props,
       children,
       proto: definePrototype({
+        rootSurface: proto.rootSurface!,
         name: key,
         modules: proto.modules,
         setup(def) {
@@ -74,7 +75,10 @@ function recipe(
 }
 function element(view: FieldMount, node: FieldTree): HTMLElement | null {
   const marker = [...view.host.querySelectorAll('span')].find((n) => n.textContent === node.key);
-  return marker?.closest<HTMLElement>('[data-pui-root]') ?? null;
+  const root = marker?.closest<HTMLElement>('[data-pui-root]');
+  return root && root.localName.includes('-') && node.proto.rootSurface?.resolution.kind !== 'host'
+    ? root.querySelector<HTMLElement>('[part="surface"]')
+    : (root ?? null);
 }
 function editor(view: FieldMount): HTMLInputElement {
   return view.host.querySelector('input')!;

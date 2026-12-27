@@ -10,6 +10,7 @@ describe('contract: adapter-web-component / context basic (v0)', () => {
     let mounted = false;
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-context-basic-1',
       setup(def) {
         def.context.provide(KEY, { value: 0 });

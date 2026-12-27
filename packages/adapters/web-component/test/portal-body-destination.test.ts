@@ -77,6 +77,10 @@ it('the real WC Adapter binds a direct body overlay and retires it without leaki
   const counts = { setup: 0, disposed: 0 };
   const Content = AdaptToWebComponent(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'direct-body-destination-integration',
       setup(def) {
         counts.setup++;

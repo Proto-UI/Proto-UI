@@ -28,6 +28,10 @@ describe('contract: adapter-web-component / a11y projection (v0)', () => {
     // T-A11Y-0001-CASE-WEB-PROJECTION
     const P: Prototype<{ disabled?: boolean; label?: string; orientation?: string }> =
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: 'x-a11y-wc-projection',
         setup(def) {
           def.props.define({
@@ -116,6 +120,10 @@ describe('contract: adapter-web-component / a11y projection (v0)', () => {
   it('A11Y-WC-0150: projects valid heading levels, omits invalid updates, and clears stale levels', () => {
     // T-A11Y-0001-CASE-HEADING-LEVEL
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-a11y-wc-heading-level',
       setup(def) {
         const role = def.state.string('heading.role', 'heading');
@@ -176,6 +184,10 @@ describe('contract: adapter-web-component / a11y projection (v0)', () => {
   it('A11Y-WC-0200: projects dynamic tree state without changing layout visibility', () => {
     // T-A11Y-0001-CASE-DYNAMIC-TREE
     const P: Prototype<{ decorative?: boolean }> = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-a11y-wc-dynamic-tree',
       setup(def) {
         def.props.define({ decorative: { type: 'boolean', empty: 'fallback' } });
@@ -219,6 +231,10 @@ describe('contract: adapter-web-component / a11y projection (v0)', () => {
   it('A11Y-WC-0200: append relations preserve host-authored IDREF tokens', () => {
     // T-A11Y-0001-CASE-ADDITIVE-RELATION
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-a11y-wc-additive-relation',
       setup(def) {
         const describedBy = def.state.string('describedBy', 'tooltip-a');
@@ -250,6 +266,10 @@ describe('contract: adapter-web-component / a11y projection (v0)', () => {
   it('A11Y-WC-0300: projects live, atomic, and busy a11y states to host attributes', () => {
     // T-A11Y-0001-CASE-LIVE-ATOMIC-BUSY
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-a11y-wc-live-atomic-busy',
       setup(def) {
         const live = def.state.string('live', 'polite');
@@ -312,6 +332,10 @@ function createPartElements(targetId?: string, baseline?: string, explicitTarget
   });
   const make = (role: 'root' | 'source' | 'target') => {
     const proto = definePrototype<{ match?: string; present?: boolean }>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `x-wc-part-${suffix}-${role}`,
       setup(def) {
         def.anatomy.claim(family, { role });
@@ -467,7 +491,11 @@ describe('contract: adapter-web-component / same-domain part relationships', () 
   });
 
   it('T-A11Y-PART-RELATIONSHIP-0001-CASE-SAME-EPOCH-REPLACEMENT: synchronously reconciles the actual WC surface provider', async () => {
-    const proto = definePrototype({ name: 'wc-part-binding-provider', setup() {} });
+    const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'wc-part-binding-provider',
+      setup() {},
+    });
     const boundary = document.createElement('x-wc-binding-provider');
     const source = document.createElement('button');
     const first = document.createElement('input');

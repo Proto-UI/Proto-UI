@@ -5,6 +5,10 @@ import { definePrototype, tw } from '@proto.ui/core';
 describe('adapter-web-component: intra-document move', () => {
   it('does not dispose a mounted custom element when it is synchronously moved within the document', async () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-move-stable-style',
       setup(def) {
         def.feedback.style.use(tw('inline-flex rounded-lg'));

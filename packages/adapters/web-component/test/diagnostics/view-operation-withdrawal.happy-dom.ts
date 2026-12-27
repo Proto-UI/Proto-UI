@@ -13,6 +13,7 @@ function fixture() {
   let run!: RunHandle<any>;
   let disposed = 0;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `view-operation-source-${++sequence}`,
     setup(def) {
       def.lifecycle.onCreated((value) => {

@@ -17,6 +17,10 @@ it.each([false, true])('WC initial publication cleanup after focus throw=%s', as
   const failure = new Error('initial-publish-focus');
   const Outer = AdaptToWebComponent(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-startup-publication-publish-outer-${throws}`,
       setup(def) {
         asButton();
@@ -28,6 +32,10 @@ it.each([false, true])('WC initial publication cleanup after focus throw=%s', as
   );
   const Inner = AdaptToWebComponent(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-startup-publication-publish-inner-${throws}`,
       setup(def) {
         setups++;
@@ -152,6 +160,10 @@ it.each([false, true])(
     const failure = new Error('initial-publish-focus');
     const Outer = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `wc-startup-controller-publish-outer-${throws}`,
         setup(def) {
           asButton();
@@ -163,6 +175,10 @@ it.each([false, true])(
     );
     const Inner = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `wc-startup-controller-publish-inner-${throws}`,
         setup(def) {
           setups++;
@@ -287,6 +303,10 @@ for (const mode of ['remove', 'reappend'] as const)
     const failure = new Error('initial-reentrant-focus');
     const Outer = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `wc-startup-reentry-reentry-outer-${mode}-${throws}`,
         setup(def) {
           asButton();
@@ -298,6 +318,10 @@ for (const mode of ['remove', 'reappend'] as const)
     );
     const Inner = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `wc-startup-reentry-reentry-inner-${mode}-${throws}`,
         setup(def) {
           setups++;
@@ -401,6 +425,10 @@ for (const point of ['get-props', 'mounted-diagnostics'] as const)
       trace: string[] = [];
     const Ctor = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `wc-startup-callbacks-startup-${point}-${throws}`,
         setup(def) {
           setups++;
@@ -497,6 +525,10 @@ for (const move of ['stay-connected', 'reappend-during-cleanup'] as const)
         second = new Error('cleanup failure');
       const Outer = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `wc-startup-priority-outer-${move}-${cleanupThrows}`,
           setup(def) {
             asButton();
@@ -508,6 +540,10 @@ for (const move of ['stay-connected', 'reappend-during-cleanup'] as const)
       );
       const Inner = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `wc-startup-priority-inner-${move}-${cleanupThrows}`,
           setup(def) {
             const generation = ++setups;
@@ -600,6 +636,10 @@ it.each([false, true])(
       failure = new Error('retained first-show focus');
     const Outer = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `wc-startup-hidden-outer-${throws}`,
         setup(def) {
           asButton();
@@ -611,6 +651,10 @@ it.each([false, true])(
     );
     const Inner = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `wc-startup-hidden-inner-${throws}`,
         setup(def) {
           setups++;

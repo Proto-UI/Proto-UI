@@ -8,6 +8,10 @@ import { AdaptToWebComponent } from '../../src/adapt';
 describe('adapter-web-component: rule state -> style (v0)', () => {
   it('applies rule style on state change and removes it on deactivate', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'rule-state-style-wc',
       setup(def: DefHandle<any>) {
         const pressed = def.state.bool('pressed', false);

@@ -61,6 +61,10 @@ describe('failed initial split caller projection recovery', () => {
       const { promise: disposed, resolve: finishDisposal } = Promise.withResolvers<void>();
       const C = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `pui-caller-recovery-${suffix}`,
           setup(def) {
             const target = def.feedback.style.declareDecoration();

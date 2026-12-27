@@ -18,6 +18,13 @@ export function feedbackAdapterConformance(
       let renders = 0;
       let setups = 0;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `feedback-${name}-catalog`,
         setup(def) {
           setups++;

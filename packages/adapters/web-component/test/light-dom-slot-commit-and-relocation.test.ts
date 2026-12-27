@@ -41,6 +41,7 @@ describe('adapter-web-component: Light-DOM slot validation & staging relocation'
       const initTag = nextTag('init');
       AdaptToWebComponent(
         definePrototype({
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: initTag,
           setup() {
             return () => make();
@@ -64,6 +65,7 @@ describe('adapter-web-component: Light-DOM slot validation & staging relocation'
       const updTag = nextTag('upd');
       AdaptToWebComponent(
         definePrototype({
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: updTag,
           setup() {
             return (r) => (emitInvalid ? make() : r.el('section', r.slot()));

@@ -23,6 +23,7 @@ describe('WC stale connected reactions', () => {
       let setups = 0;
       const C = AdaptToWebComponent(
         definePrototype({
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: `stale-first-${++serial}`,
           setup() {
             setups++;
@@ -45,6 +46,7 @@ describe('WC stale connected reactions', () => {
   it('preserves an existing logical parent through stale delivery and resolves a real reparent', async () => {
     const C = AdaptToWebComponent(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `stale-owner-${++serial}`,
         setup() {
           return (r) => r.slot();
@@ -77,6 +79,7 @@ describe('WC stale connected reactions', () => {
     let host: any;
     const C = AdaptToWebComponent(
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `stale-terminal-${++serial}`,
         setup(def) {
           setups++;

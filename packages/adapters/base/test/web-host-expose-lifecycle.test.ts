@@ -117,7 +117,11 @@ describe('web host events and expose lifecycle', () => {
   });
 
   it('runs all createWebHostSession afterUnmount cleanup steps even when router.dispose throws', async () => {
-    const proto = definePrototype({ name: 'x-web-host-teardown', setup() {} });
+    const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'x-web-host-teardown',
+      setup() {},
+    });
     const routerError = new Error('router dispose failed');
     const calls: string[] = [];
 
@@ -156,7 +160,11 @@ describe('web host events and expose lifecycle', () => {
 
   it('runs afterUnmount when runtime session dispose fails synchronously via onUnmountBegin', async () => {
     const unmountError = new Error('sync unmount begin failure');
-    const proto = definePrototype({ name: 'x-sync-dispose-cleanup', setup() {} });
+    const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+      name: 'x-sync-dispose-cleanup',
+      setup() {},
+    });
     const afterUnmount = vi.fn();
 
     const host = createAdapterHost(
@@ -245,7 +253,10 @@ describe('web host events and expose lifecycle', () => {
       }
     });
     const later = observeWebPointerContact(host, (sample) => seenLater.push(sample.reason));
-    disposers.push(() => first.dispose(), () => later.dispose());
+    disposers.push(
+      () => first.dispose(),
+      () => later.dispose()
+    );
 
     writer.publish(base);
 

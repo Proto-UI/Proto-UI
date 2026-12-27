@@ -19,6 +19,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
   it('merges and withdraws independent leaf paint without rerender or caller reset', async () => {
     let renders = 0;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `owned-decoration-live-${++id}`,
       setup(def) {
         const first = def.feedback.style.declareDecoration();
@@ -89,6 +93,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
     let run!: RunHandle<PropsBaseType>;
     let renders = 0;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `owned-decoration-split-${++id}`,
       setup(def) {
         const decoration = def.feedback.style.declareDecoration();
@@ -189,6 +197,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
   ] as const)('rejects invalid split decoration reuse after %s', (mutation) => {
     const C = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `owned-decoration-split-reuse-${++id}`,
         setup(def) {
           const target = def.feedback.style.declareDecoration();
@@ -291,6 +303,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
     (selector) => {
       const C = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `owned-decoration-hidden-slot-${++id}`,
           setup(def) {
             const target = def.feedback.style.declareDecoration();
@@ -342,6 +358,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
     (selector) => {
       const C = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `owned-decoration-hidden-leaf-${++id}`,
           setup(def) {
             const target = def.feedback.style.declareDecoration();
@@ -387,6 +407,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
   it('allows owned Root opacity-0 and preserves later caller replacement on reuse', () => {
     const C = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `owned-root-zero-opacity-${++id}`,
         setup(def) {
           def.feedback.style.use(tw('opacity-0'));
@@ -442,6 +466,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
     try {
       const C = AdaptToWebComponent(
         definePrototype<TransitionProps>({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `owned-presence-zero-opacity-${++id}`,
           setup(def) {
             const transition = asTransition();
@@ -560,6 +588,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
     );
     const C = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `owned-decoration-caller-state-${id}`,
         setup(def) {
           const target = def.feedback.style.declareDecoration();
@@ -731,6 +763,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
       );
       const C = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `owned-decoration-caller-boundary-${id}`,
           setup(def) {
             const target = def.feedback.style.declareDecoration();
@@ -771,6 +807,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
       );
       const C = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `owned-decoration-split-reaction-${id}`,
           setup(def) {
             const target = def.feedback.style.declareDecoration();
@@ -813,6 +853,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
       );
       const C = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `owned-decoration-split-constructor-${id}`,
           setup(def) {
             const target = def.feedback.style.declareDecoration();
@@ -866,6 +910,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
       );
       const C = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `owned-decoration-staged-constructor-${id}`,
           setup(def) {
             const target = def.feedback.style.declareDecoration();
@@ -893,6 +941,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
   it('rejects a duplicate split decoration before publishing the new view', () => {
     const C = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `owned-decoration-invalid-split-${++id}`,
         setup(def) {
           const target = def.feedback.style.declareDecoration();
@@ -919,6 +971,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
     expect(() =>
       createRuntimeSession(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `owned-decoration-unsupported-${++id}`,
           setup(def) {
             def.feedback.style.declareDecoration();
@@ -938,6 +994,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
     'rejects %s decoration blueprint before moving caller nodes',
     async (kind) => {
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `owned-decoration-reject-${++id}`,
         setup(def) {
           const target = def.feedback.style.declareDecoration();
@@ -974,6 +1034,10 @@ describe('draft owned decoration through actual WC / Rule / feedback', () => {
 
   it('rejects the unsupported Shadow profile without installing leaf paint', () => {
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `owned-decoration-shadow-${++id}`,
       setup(def) {
         const target = def.feedback.style.declareDecoration();
@@ -1000,6 +1064,10 @@ it.each([
     let setups = 0,
       renders = 0;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `owned-decoration-portal-${++id}`,
       setup(def) {
         setups++;

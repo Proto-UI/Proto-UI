@@ -17,6 +17,10 @@ for (const moves of ['move-twice', 'append-remove'] as const)
       const errors: unknown[] = [],
         failure = new Error('reentrant fallback failure');
       const outerProto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `review-wc-reconnect-outer-${moves}-${throws}`,
         setup(def) {
           asButton();
@@ -26,6 +30,10 @@ for (const moves of ['move-twice', 'append-remove'] as const)
         },
       });
       const innerProto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `review-wc-reconnect-inner-${moves}-${throws}`,
         setup(def) {
           setup++;

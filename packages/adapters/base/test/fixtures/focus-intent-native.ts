@@ -81,6 +81,13 @@ async function mount(runtime: Runtime, proto: Prototype<any, any>, shadow = fals
 export async function observeIntentBudget(runtime: Runtime, kind: Kind) {
   const reusedOptions = Object.freeze({ preventScroll: true });
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name: `native-intent-${runtime}-${kind}`,
     setup(def) {
       if (kind === 'entry') {
@@ -153,6 +160,13 @@ export async function observeFocusedRootBudget(runtime: Runtime) {
   let run: any;
   let descendantPresent = false;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name: `native-intent-${runtime}-focused-root`,
     setup(def) {
       const target = asFocusable();
@@ -212,6 +226,13 @@ export async function observeFocusedRootBudget(runtime: Runtime) {
 export async function observeSameViewCommitBudget(runtime: Runtime, kind: Kind) {
   let run: any;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name: `native-same-view-budget-${runtime}-${kind}`,
     setup(def) {
       def.lifecycle.onCreated((value) => {
@@ -284,6 +305,10 @@ export async function observeNewTeardownRequest(runtime: 'vue2' | 'wc', kind: Ki
   let oldTarget: HTMLElement;
   const during: Array<{ connected: boolean; active: boolean; focused: boolean }> = [];
   const proto = definePrototype({
+    rootSurface: {
+      resolution: runtime === 'wc' ? { kind: 'declared', tag: 'textarea' } : { kind: 'host' },
+      layout: { kind: 'explicit', targets: { vue2: 'block', 'web-components': 'inline-block' } },
+    },
     name: `native-new-teardown-${runtime}-${kind}`,
     modules:
       runtime === 'wc'
@@ -351,6 +376,13 @@ export async function observeNewTeardownRequest(runtime: 'vue2' | 'wc', kind: Ki
 // issued synchronously by an actual DOM listener, through public test exposes.
 export async function observeBlurReentry(runtime: Runtime) {
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name: `native-blur-reentry-${runtime}`,
     setup(def) {
       const target = asFocusable();
@@ -402,6 +434,13 @@ export async function observeBlurReentry(runtime: Runtime) {
 export async function observeRetainedViewBudget(runtime: Runtime, kind: Kind) {
   let run: any;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name: `native-retained-view-budget-${runtime}-${kind}`,
     setup(def) {
       def.lifecycle.onCreated((value) => {
@@ -489,6 +528,18 @@ export async function observeShadowAcquisition(
 ) {
   const ownControl = mode === 'own-control';
   const proto = definePrototype({
+    rootSurface: {
+      resolution: ownControl ? { kind: 'declared', tag: 'input' } : { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: {
+          react: 'inline-block',
+          vue3: 'inline-block',
+          vue2: 'inline-block',
+          'web-components': 'inline-block',
+        },
+      },
+    },
     name: `native-shadow-focus-${runtime}-${mode}-${kind}`,
     ...(ownControl
       ? {
@@ -584,7 +635,11 @@ export function observeDelegatedShadowFocus() {
 
 export function mountLateTriggerClick(timing: 'before-click' | 'during-capture') {
   const tree = createInstanceTreeMarkers('@proto.ui/adapter-web-component/__proto_instance');
-  const proto = definePrototype({ name: 'late-trigger-click', setup() {} });
+  const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+    name: 'late-trigger-click',
+    setup() {},
+  });
   const anchor = document.createElement('div');
   const surface = document.createElement('button');
   const portal = document.createElement('button');

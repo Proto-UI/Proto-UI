@@ -13,6 +13,7 @@ function getVar(el: HTMLElement, name: string) {
 describe('expose-state web extension', () => {
   it('maps bool to data-attr only', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-esw-bool',
       setup(def) {
         const s = def.state.bool('btn.disabled', false);
@@ -35,6 +36,7 @@ describe('expose-state web extension', () => {
 
   it('maps enum to data-attr only', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-esw-enum',
       setup(def) {
         const s = def.state.enum('btn.size', 'md', { options: ['sm', 'md', 'lg'] });
@@ -54,6 +56,7 @@ describe('expose-state web extension', () => {
 
   it('maps number.discrete to attr + css var', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-esw-disc',
       setup(def) {
         const s = def.state.numberDiscrete('list.index', 3);
@@ -73,6 +76,7 @@ describe('expose-state web extension', () => {
 
   it('maps number.range to css var only', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-esw-range',
       setup(def) {
         const s = def.state.numberRange('slider.value', 0.5, { min: 0, max: 1 });
@@ -92,6 +96,7 @@ describe('expose-state web extension', () => {
 
   it('allows mode overrides for string var + continuous attr', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-esw-mode',
       setup(def) {
         const s1 = def.state.string('mode.label', 'hi');
@@ -121,6 +126,7 @@ describe('expose-state web extension', () => {
 
   it('sanitizes official semantic state names into stable data attributes', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-esw-interaction-semantic',
       setup(def) {
         const s = def.state.fromInteraction('hovered');
@@ -144,6 +150,7 @@ describe('expose-state web extension', () => {
 
   it('sanitizes official accessibility semantic names without reflecting aria attributes', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-esw-official-aria',
       setup(def) {
         const checked = def.state.fromAccessibility('checked');

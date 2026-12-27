@@ -13,6 +13,10 @@ const moduleInputValues: string[] = [];
 type ControlProps = { defaultValue?: string; placeholder?: string; rows?: number };
 
 const textareaPrototype = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+  },
   name: 'x-wc-text-control',
   modules: [declareTextControl({ content: 'plain-text', lineMode: 'multiline', engine: 'host' })],
   setup(def: DefHandle<ControlProps>) {
@@ -41,6 +45,10 @@ const textareaPrototype = definePrototype({
 AdaptToWebComponent(textareaPrototype);
 
 const focusTextareaPrototype = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'textarea' },
+    layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+  },
   name: 'x-wc-text-control-focus',
   modules: [declareTextControl({ content: 'plain-text', lineMode: 'multiline', engine: 'host' })],
   setup(def: DefHandle<ControlProps>) {
@@ -77,6 +85,10 @@ const singleLineValues: string[] = [];
 type SingleLineProps = { defaultValue?: string; placeholder?: string };
 
 const singleLinePrototype = definePrototype({
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'input' },
+    layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+  },
   name: 'x-wc-text-control-input',
   modules: [declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' })],
   setup(def: DefHandle<SingleLineProps>) {
@@ -129,7 +141,7 @@ describe('adapter-web-component text control', () => {
     expect(shell.classList.contains('boundary-only')).toBe(true);
     expect(shell.classList.contains('surface-control')).toBe(false);
     expect(shell.querySelectorAll('textarea')).toHaveLength(1);
-    expect(textarea?.getAttribute('part')).toBe('control');
+    expect(textarea?.getAttribute('part')).toBe('surface');
     expect(textarea?.classList.contains('surface-control')).toBe(true);
     expect(textarea?.classList.contains('w-full')).toBe(true);
     expect(textarea?.classList.contains('outline-none')).toBe(true);
@@ -198,7 +210,7 @@ describe('adapter-web-component text control', () => {
     expect(projectedFocusCount).toBe(0);
     expect(exposes.focused.get()).toBe(true);
     expect(exposes.focusVisible.get()).toBe(true);
-    expect(shell.hasAttribute('data-focus-visible')).toBe(true);
+    expect(shell.hasAttribute('data-focus-visible')).toBe(false);
     expect(textarea.hasAttribute('data-focus-visible')).toBe(true);
 
     textarea.blur();
@@ -215,7 +227,7 @@ describe('adapter-web-component text control', () => {
     expect(projectedFocusCount).toBe(0);
     expect(exposes.focused.get()).toBe(true);
     expect(exposes.focusVisible.get()).toBe(true);
-    expect(shell.hasAttribute('data-focus-visible')).toBe(true);
+    expect(shell.hasAttribute('data-focus-visible')).toBe(false);
     expect(textarea.hasAttribute('data-focus-visible')).toBe(true);
 
     // Same-target modality input resamples the current physical target even
@@ -365,7 +377,7 @@ describe('adapter-web-component text control', () => {
     const input = shell.querySelector('input');
     expect(shell.querySelectorAll('textarea')).toHaveLength(0);
     expect(input?.tagName.toLowerCase()).toBe('input');
-    expect(input?.getAttribute('part')).toBe('control');
+    expect(input?.getAttribute('part')).toBe('surface');
     expect(input?.classList.contains('surface-input')).toBe(true);
     expect(input?.classList.contains('outline-none')).toBe(true);
     expect(input?.value).toBe('initial');

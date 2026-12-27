@@ -23,6 +23,7 @@ type DemoExposes = {
 };
 
 const proto = definePrototype<DemoProps, DemoExposes>({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
   name: 'web-component-type-demo',
   setup() {
     return (renderer) => [renderer.el('div', 'ok')];

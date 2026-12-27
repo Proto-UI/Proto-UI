@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   tableCaption,
   tableCell,
@@ -16,6 +16,7 @@ for (const prototype of [tableRoot, tableCaption, tableRow, tableHeaderCell, tab
 // Table's State withdrawal from an earlier Adapter target-rebinding callback.
 AdaptToWebComponent(
   definePrototype({
+    rootSurface: tableCell.rootSurface!,
     name: 'test-inspected-table-cell',
     setup(def) {
       const render = tableCell.setup(def as any);
@@ -25,6 +26,13 @@ AdaptToWebComponent(
     },
   })
 );
+// Table semantics belong to the declared native carrier, not its custom-element shell.
+const carriers = new WeakMap<HTMLElement, HTMLElement>();
+function surface(host: HTMLElement): HTMLElement {
+  const carrier = carriers.get(host) ?? host.querySelector<HTMLElement>('[part="surface"]')!;
+  carriers.set(host, carrier);
+  return carrier;
+}
 const flush = async () => {
   for (let i = 0; i < 16; i++) await Promise.resolve();
 };
@@ -56,14 +64,7 @@ function observed(tag: string) {
     observedAttributes?: readonly string[];
   };
   class ReentrantPart extends Base {
-    static get observedAttributes() {
-      return [...(Base.observedAttributes ?? []), ...attributes];
-    }
     changed: ReactiveElement['changed'] = null;
-    attributeChangedCallback(name: string, before: string | null, after: string | null) {
-      if (attributes.includes(name)) this.changed?.(name, after);
-      else super.attributeChangedCallback?.(name, before, after);
-    }
   }
   customElements.define(`test-reentrant-table-${tag}`, ReentrantPart);
 }
@@ -93,7 +94,25 @@ async function fixture() {
   root.append(caption, heading, row, spareRow);
   document.body.append(root);
   await flush();
-  expect(root.getAttribute('role')).toBe('table');
+  for (const host of [root, caption, heading, first, second, row, cell, peer, spareRow, spare])
+    surface(host);
+  // Reentry must observe the physical projection target. The shell is no longer
+  // an ARIA owner, so custom-element attribute callbacks are not that boundary.
+  for (const host of [root, cell]) {
+    const carrier = surface(host);
+    const set = carrier.setAttribute.bind(carrier);
+    const remove = carrier.removeAttribute.bind(carrier);
+    vi.spyOn(carrier, 'setAttribute').mockImplementation((name, value) => {
+      set(name, value);
+      if (attributes.includes(name)) host.changed?.(name, value);
+    });
+    vi.spyOn(carrier, 'removeAttribute').mockImplementation((name) => {
+      const before = carrier.getAttribute(name);
+      remove(name);
+      if (attributes.includes(name) && before !== null) host.changed?.(name, null);
+    });
+  }
+  expect(surface(root).getAttribute('role')).toBe('table');
   const configure = (span: number) =>
     cell.setProps({
       headers: span === 1 ? ['first', 'second'] : ['second', 'first'],
@@ -113,7 +132,7 @@ describe('Table synchronous host projection reentry', () => {
           called ||
           name !== attribute ||
           value === null ||
-          (attribute === 'aria-colcount' && f.root.getAttribute('aria-colcount') !== '3')
+          (attribute === 'aria-colcount' && surface(f.root).getAttribute('aria-colcount') !== '3')
         )
           return;
         called = true;
@@ -122,11 +141,11 @@ describe('Table synchronous host projection reentry', () => {
       f.configure(2);
       await flush();
       expect(called).toBe(true);
-      expect(f.root.getAttribute('aria-colcount')).toBe('2');
-      expect(f.cell.getAttribute('aria-colspan')).toBe('1');
-      expect(f.peer.getAttribute('aria-colindex')).toBe('2');
-      expect(f.cell.getAttribute('aria-labelledby')).toBe(
-        `${f.first.id} ${f.second.id} ${f.cell.id}`
+      expect(surface(f.root).getAttribute('aria-colcount')).toBe('2');
+      expect(surface(f.cell).getAttribute('aria-colspan')).toBe('1');
+      expect(surface(f.peer).getAttribute('aria-colindex')).toBe('2');
+      expect(surface(f.cell).getAttribute('aria-labelledby')).toBe(
+        `${surface(f.first).id} ${surface(f.second).id} ${surface(f.cell).id}`
       );
     }
   );
@@ -145,7 +164,7 @@ describe('Table synchronous host projection reentry', () => {
         called ||
         name !== attribute ||
         value === null ||
-        f.root.getAttribute('aria-colcount') !== '3'
+        surface(f.root).getAttribute('aria-colcount') !== '3'
       )
         return;
       called = true;
@@ -154,11 +173,11 @@ describe('Table synchronous host projection reentry', () => {
     f.configure(2);
     await flush();
     expect(called).toBe(true);
-    expect(f.root.getAttribute('aria-colcount')).toBe('2');
-    expect(f.cell.getAttribute('aria-colspan')).toBe('1');
-    expect(f.peer.getAttribute('aria-colindex')).toBe('2');
-    expect(f.cell.getAttribute('aria-labelledby')).toBe(
-      `${f.first.id} ${f.second.id} ${f.cell.id}`
+    expect(surface(f.root).getAttribute('aria-colcount')).toBe('2');
+    expect(surface(f.cell).getAttribute('aria-colspan')).toBe('1');
+    expect(surface(f.peer).getAttribute('aria-colindex')).toBe('2');
+    expect(surface(f.cell).getAttribute('aria-labelledby')).toBe(
+      `${surface(f.first).id} ${surface(f.second).id} ${surface(f.cell).id}`
     );
   });
   it('does not resume a superseded destination after its root callback moves the row back', async () => {
@@ -175,12 +194,12 @@ describe('Table synchronous host projection reentry', () => {
     expect(called).toBe(true);
     expect(source.spareRow.parentNode).toBe(source.root);
     expect(source.spareRow.isConnected).toBe(true);
-    expect(source.root.getAttribute('aria-rowcount')).toBe('3');
-    expect(destination.root.getAttribute('aria-rowcount')).toBe('3');
-    expect(source.spareRow.getAttribute('aria-rowindex')).toBe('3');
-    expect(source.spare.getAttribute('aria-rowindex')).toBe('3');
-    expect(source.spare.getAttribute('aria-labelledby')).toBe(
-      `${source.first.id} ${source.spare.id}`
+    expect(surface(source.root).getAttribute('aria-rowcount')).toBe('3');
+    expect(surface(destination.root).getAttribute('aria-rowcount')).toBe('3');
+    expect(surface(source.spareRow).getAttribute('aria-rowindex')).toBe('3');
+    expect(surface(source.spare).getAttribute('aria-rowindex')).toBe('3');
+    expect(surface(source.spare).getAttribute('aria-labelledby')).toBe(
+      `${surface(source.first).id} ${surface(source.spare).id}`
     );
   });
   it('withdraws a newly published caption when its root IDREF callback removes it', async () => {
@@ -196,9 +215,9 @@ describe('Table synchronous host projection reentry', () => {
     f.root.prepend(f.caption);
     await flush();
     expect(called).toBe(true);
-    expect(f.root.getAttribute('role')).toBe('table');
-    expect(f.root.hasAttribute('aria-labelledby')).toBe(false);
-    expect(f.caption.hasAttribute('role')).toBe(false);
+    expect(surface(f.root).getAttribute('role')).toBe('table');
+    expect(surface(f.root).hasAttribute('aria-labelledby')).toBe(false);
+    expect(surface(f.caption).hasAttribute('role')).toBe(false);
   });
   it('does not restore a terminally removed cell after its attribute callback', async () => {
     const f = await fixture();
@@ -212,7 +231,7 @@ describe('Table synchronous host projection reentry', () => {
     await flush();
     expect(called).toBe(true);
     expect(f.cell.isConnected).toBe(false);
-    expect(f.root.getAttribute('role')).toBe('table');
+    expect(surface(f.root).getAttribute('role')).toBe('table');
     for (const attribute of [
       'role',
       'aria-rowindex',
@@ -222,7 +241,7 @@ describe('Table synchronous host projection reentry', () => {
       'aria-labelledby',
       'id',
     ])
-      expect(f.cell.getAttribute(attribute), attribute).toBeNull();
+      expect(surface(f.cell).getAttribute(attribute), attribute).toBeNull();
   });
   it('does not let departure cleanup overwrite a synchronous destination rebind', async () => {
     const left = await fixture(),
@@ -245,12 +264,12 @@ describe('Table synchronous host projection reentry', () => {
     await flush();
     expect(called).toBe(true);
     expect(left.cell.parentNode).toBe(right.row);
-    expect(left.cell.getAttribute('role')).toBe('cell');
-    expect(left.cell.getAttribute('aria-colindex')).toBe('3');
-    expect(left.cell.getAttribute('aria-labelledby')).toBe(
-      `${right.first.id} ${right.second.id} ${left.cell.id}`
+    expect(surface(left.cell).getAttribute('role')).toBe('cell');
+    expect(surface(left.cell).getAttribute('aria-colindex')).toBe('3');
+    expect(surface(left.cell).getAttribute('aria-labelledby')).toBe(
+      `${surface(right.first).id} ${surface(right.second).id} ${surface(left.cell).id}`
     );
-    expect(left.root.getAttribute('role')).toBe('table');
-    expect(right.root.getAttribute('role')).toBe('table');
+    expect(surface(left.root).getAttribute('role')).toBe('table');
+    expect(surface(right.root).getAttribute('role')).toBe('table');
   });
 });

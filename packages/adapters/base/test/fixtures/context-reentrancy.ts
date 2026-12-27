@@ -21,6 +21,7 @@ export function contextReentrancyConformance(
       const key = createContextKey<{ value: number }>(`j1-${name}`);
       const transitions: number[] = [];
       const root = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `j1-${name}-root`,
         setup(def) {
           def.context.provide(key, { value: 0 });
@@ -28,6 +29,13 @@ export function contextReentrancyConformance(
         },
       });
       const first = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `j1-${name}-first`,
         setup(def) {
           def.context.subscribe(key, (run, next) => {
@@ -38,6 +46,7 @@ export function contextReentrancyConformance(
         },
       });
       const last = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `j1-${name}-last`,
         setup(def) {
           let observed = 0;

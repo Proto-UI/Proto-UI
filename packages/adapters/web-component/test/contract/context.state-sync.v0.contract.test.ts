@@ -9,6 +9,7 @@ describe('contract: adapter-web-component / context callback may set local state
     const seen: number[] = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-context-state-sync-1',
       setup(def) {
         const local = def.state.numberDiscrete('local', 0);

@@ -30,6 +30,10 @@ for (const mode of [
       errors: unknown[] = [],
       calls: any[] = [];
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `review-wc-terminal-outer-${mode}`,
       setup(def) {
         asButton();
@@ -39,6 +43,10 @@ for (const mode of [
       },
     });
     const innerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `review-wc-terminal-inner-${mode}`,
       setup(def) {
         setup++;
@@ -153,6 +161,10 @@ it.each([false, true])(
     const errors: unknown[] = [],
       failure = new Error('reentrant fallback failure');
     const outerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `review-wc-reconnect-outer-${throws}`,
       setup(def) {
         asButton();
@@ -162,6 +174,10 @@ it.each([false, true])(
       },
     });
     const innerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `review-wc-reconnect-inner-${throws}`,
       setup(def) {
         setup++;
@@ -255,6 +271,10 @@ it.each(['close', 'external-remove', 'close-to-detached-parent'] as const)(
       completeUnmount = resolve;
     });
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-terminal-portal-${mode}`,
       setup(def) {
         setups++;
@@ -319,6 +339,10 @@ it('keeps newer owner cleanup locked when controlled old error transport settles
     disposed = 0;
   const errors: unknown[] = [];
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'wc-terminal-once-release',
     setup(def) {
       setups++;

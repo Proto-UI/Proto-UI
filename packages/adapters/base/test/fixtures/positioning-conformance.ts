@@ -62,6 +62,13 @@ export function positioningAdapterConformance(
       const floating = document.createElement('div');
       document.body.append(floating);
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `available-space-${name}-catalog`,
         setup(def) {
           const overlay = asOverlay();
@@ -141,6 +148,13 @@ export function positioningAdapterConformance(
       floating.style.transform = 'scale(0.9)';
       document.body.append(anchor, floating);
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `positioning-${name}-catalog`,
         setup(def) {
           const overlay = asOverlay();

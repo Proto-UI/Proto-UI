@@ -9,6 +9,7 @@ describe('WC session failed blueprint preserves projected caller content', () =>
   it('rejects an invalid update without detaching the existing caller slot pool', async () => {
     let invalid = false;
     const prototype: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: `x-slot-reject-update-${nextName++}`,
       setup() {
         return (r) => [

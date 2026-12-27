@@ -29,6 +29,10 @@ let serial = 0;
 function panel(composed: boolean) {
   const C = AdaptToWebComponent(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `entry-observer-${++serial}`,
       setup() {
         asFocusEntry().configure({ strategy: 'descendant-first', fallback: 'self' });

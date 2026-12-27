@@ -176,6 +176,7 @@ describe('Web Component parser, material fallback, color-scheme, and debug hooks
 
     // End-to-end Web Component retirement also removes debug hook properties.
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-wave9-debug-hook-cleanup',
       setup() {
         return (r) => r.r.slot();

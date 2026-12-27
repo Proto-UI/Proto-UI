@@ -15,6 +15,7 @@ export const LIGHT_SLOT_V0_CASES: LightSlotCase[] = [
     name: 'G1: projects initial light children into slot; no <slot> in DOM',
     run: () => {
       const P: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'x-contract-light-slot-1',
         setup() {
           return (r) => [r.el('div', [r.slot()])];
@@ -43,6 +44,7 @@ export const LIGHT_SLOT_V0_CASES: LightSlotCase[] = [
     name: 'G2: keeps correct order around slot (prefix/suffix)',
     run: () => {
       const P: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'x-contract-light-slot-2',
         setup() {
           return (r) => [r.el('div', [r.el('span', 'prefix'), r.slot(), r.el('span', 'suffix')])];
@@ -68,6 +70,7 @@ export const LIGHT_SLOT_V0_CASES: LightSlotCase[] = [
     name: 'G3: supports text nodes in light children pool',
     run: () => {
       const P: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'x-contract-light-slot-3',
         setup() {
           return (r) => [r.el('div', [r.slot()])];
@@ -95,6 +98,7 @@ export const LIGHT_SLOT_V0_CASES: LightSlotCase[] = [
     name: 'G4: update() must not duplicate or drop projected children',
     run: async () => {
       const P: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'x-contract-light-slot-4',
         setup() {
           return (r) => [r.el('div', [r.slot()])];
@@ -126,6 +130,7 @@ export const LIGHT_SLOT_V0_CASES: LightSlotCase[] = [
     name: 'G5: projects new direct children appended after connected (MO; macro task)',
     run: async () => {
       const P: Prototype = {
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'x-contract-light-slot-5',
         setup() {
           return (r) => [r.el('div', [r.slot()])];

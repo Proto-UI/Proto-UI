@@ -5,6 +5,7 @@ import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 describe('adapter-web-component v0', () => {
   it('renders basic string element and text', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-basic',
       setup(def) {
         return (r) => [r.el('div', 'hello')];
@@ -24,6 +25,7 @@ describe('adapter-web-component v0', () => {
 
   it('supports array expansion', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-array',
       setup() {
         return (r) => [r.el('span', 'a'), r.el('span', 'b')];
@@ -41,6 +43,7 @@ describe('adapter-web-component v0', () => {
 
   it('supports slot node', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-slot',
       setup() {
         return (r) => [r.slot()];
@@ -61,6 +64,7 @@ describe('adapter-web-component v0', () => {
 
   it('renders svg nodes from renderer.svg namespace', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-svg',
       setup() {
         return (r) => [
@@ -89,6 +93,7 @@ describe('adapter-web-component v0', () => {
     const calls: string[] = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-life',
       setup(def) {
         def.lifecycle.onCreated(() => calls.push('created'));

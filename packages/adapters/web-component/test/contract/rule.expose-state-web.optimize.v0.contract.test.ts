@@ -6,6 +6,10 @@ import { AdaptToWebComponent } from '../../src/adapt';
 describe('adapter-web-component: rule expose-state-web optimization (v0)', () => {
   it('short-circuits to selector token when state is exposed and non-continuous', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-rule-esw-opt',
       setup(def: DefHandle<any>) {
         const disabled = def.state.bool('btn.disabled', false);
@@ -44,6 +48,10 @@ describe('adapter-web-component: rule expose-state-web optimization (v0)', () =>
 
   it('collapses a condition that lowers to the same variant twice', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-rule-esw-duplicate-lowering',
       setup(def: DefHandle<any>) {
         const hovered = def.state.bool('hovered', false);
@@ -79,6 +87,10 @@ describe('adapter-web-component: rule expose-state-web optimization (v0)', () =>
 
   it('optimizes false bool state conditions to internal not-[data-*] selector tokens', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-rule-esw-negative-bool-opt',
       setup(def: DefHandle<any>) {
         const hovered = def.state.bool('hovered', false);
@@ -119,6 +131,10 @@ describe('adapter-web-component: rule expose-state-web optimization (v0)', () =>
 
   it('does not optimize a standalone false bool state condition', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-rule-esw-standalone-negative-bool',
       setup(def: DefHandle<any>) {
         const open = def.state.bool('open', false);
@@ -149,6 +165,10 @@ describe('adapter-web-component: rule expose-state-web optimization (v0)', () =>
 
   it('does not optimize when state is continuous number (number.range)', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-rule-esw-range',
       setup(def: DefHandle<any>) {
         const value = def.state.numberRange('slider.value', 0.5, {
@@ -184,6 +204,10 @@ describe('adapter-web-component: rule expose-state-web optimization (v0)', () =>
 
   it('optimizes state+meta(colorScheme=dark) rule into dark:* selector tokens', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-rule-meta-dark-opt',
       setup(def: DefHandle<any>) {
         const disabled = def.state.bool('btn.disabled', false);
@@ -220,6 +244,10 @@ describe('adapter-web-component: rule expose-state-web optimization (v0)', () =>
 
   it('optimizes a pure meta(colorScheme=dark) rule on a Prototype with no exposed state', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-rule-meta-only-dark-opt',
       setup(def: DefHandle<any>) {
         // No def.state, no def.expose: the exposed-state map stays empty, and a
@@ -250,6 +278,10 @@ describe('adapter-web-component: rule expose-state-web optimization (v0)', () =>
 
   it('maps supported official semantics to standard web variants', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-rule-esw-semantic-opt',
       setup(def: DefHandle<any>) {
         const hovered = def.state.fromInteraction('hovered');
@@ -302,6 +334,10 @@ describe('adapter-web-component: rule expose-state-web optimization (v0)', () =>
 
   it('can fall back to data-* selectors when host policy disallows native variants', async () => {
     const proto: Prototype = {
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-rule-esw-semantic-fallback',
       setup(def: DefHandle<any>) {
         const disabled = def.state.fromInteraction('disabled');

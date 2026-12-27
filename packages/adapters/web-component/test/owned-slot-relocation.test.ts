@@ -22,6 +22,10 @@ it('parent Template recommit retains the live caller child decoration owner', as
   let setups = 0,
     renders = 0;
   const child = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: `owned-slot-child-${++sequence}`,
     setup(def) {
       setups++;
@@ -34,6 +38,7 @@ it('parent Template recommit retains the live caller child decoration owner', as
     },
   });
   const parent = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `owned-slot-parent-${++sequence}`,
     setup() {
       return (r) => r.el('section', r.slot());
@@ -72,6 +77,7 @@ it('parent Template recommit retains the live caller child decoration owner', as
 it('changed child blueprints remain rejected rather than silently reusing a structural view', async () => {
   let changed = false;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `owned-slot-explicit-${++sequence}`,
     setup(def) {
       const target = def.feedback.style.declareDecoration();
@@ -213,6 +219,7 @@ it('cleans up partially acquired authority when a caller descendant accessor thr
 it('a queued disconnected connect reaction consumes rather than preserves its move allowance', async () => {
   let renders = 0;
   const proto = definePrototype({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name: `owned-slot-disconnected-${++sequence}`,
     setup() {
       return (r) => {
@@ -321,6 +328,10 @@ it('does not restore focus into a retired, replaced or revoked logical owner', (
     origin.append(host);
     document.body.append(origin, destination);
     const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `focus-owner-${++sequence}`,
         setup() {
           return (r) => r.slot();

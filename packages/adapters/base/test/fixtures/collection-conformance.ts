@@ -32,6 +32,7 @@ export function collectionAdapterConformance(
       runs = new Map<string, RunHandle<Record<string, unknown>>>();
     const root = (label: string) =>
       definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `collection-${name}-${label}`,
         setup(def) {
           const c = asCollection();
@@ -54,6 +55,13 @@ export function collectionAdapterConformance(
       });
     const item = (label: string) =>
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `collection-${name}-${label}`,
         setup(def) {
           const selected = def.state.bool('selected', false);

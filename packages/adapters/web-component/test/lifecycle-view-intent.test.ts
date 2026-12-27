@@ -12,6 +12,7 @@ describe('adapter-web-component: L1 view intent', () => {
     const calls = { setup: 0, created: 0, render: 0, mounted: 0, unmounted: 0, disposed: 0 };
     let run!: RunHandle<any>;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-wc-view-intent',
       setup(def) {
         calls.setup += 1;
@@ -91,6 +92,7 @@ describe('adapter-web-component: L1 view intent', () => {
   it('preserves consumer light-DOM children while their projected view is detached', async () => {
     let run!: RunHandle<any>;
     const proto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-wc-view-intent-slot',
       setup(def) {
         def.lifecycle.onCreated((nextRun) => {
@@ -134,6 +136,10 @@ describe('adapter-web-component: L1 view intent', () => {
   it('projects the latest a11y state before revealing a rematerialized view', async () => {
     let run!: RunHandle<any>;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-wc-view-intent-a11y-replay',
       setup(def) {
         const hidden = def.state.bool('hidden', true);

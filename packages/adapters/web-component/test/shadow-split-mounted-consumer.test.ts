@@ -14,6 +14,10 @@ function createConsumer(delivery: Delivery) {
   const { promise: disposed, resolve: finishDisposal } = Promise.withResolvers<void>();
   const C = AdaptToWebComponent(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `split-mounted-consumer-${++serial}`,
       setup(def) {
         def.feedback.style.use(tw('p-2'));
@@ -118,7 +122,10 @@ describe('split mounted consumer delivery', () => {
         const exposes = f.host.getExposes();
         if (typeof exposes.ping !== 'function') throw new Error('Missing public ping method.');
         expect(exposes.ping()).toBe('live');
+        const surface = f.host.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!;
         f.host.click();
+        expect(f.actions).toEqual([]);
+        surface.click();
         expect(f.actions).toEqual([{ source: 'host' }]);
         expect(f.environmentListeners.size).toBe(1);
         f.host.remove();
@@ -149,7 +156,10 @@ describe('split mounted consumer delivery', () => {
       expect(f.host.shadowRoot?.childNodes).toHaveLength(0);
       expect(f.environmentListeners.size).toBe(0);
       f.flushScheduled();
+      const surface = f.host.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!;
       f.host.click();
+      expect(f.actions).toEqual([]);
+      surface.click();
       expect(f.ready).toEqual([]);
       expect(f.actions).toEqual([]);
       expect(f.caller.value).toBe('Caller');

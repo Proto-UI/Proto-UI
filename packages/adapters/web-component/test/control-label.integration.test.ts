@@ -22,7 +22,11 @@ afterEach(async () => {
   document.body.replaceChildren();
   await flush();
 });
+function labelSurface(el: HTMLElement): HTMLElement {
+  return el.querySelector<HTMLElement>('span[part="surface"]')!;
+}
 function pointerClick(el: HTMLElement) {
+  if (el.localName === 'base-label-root') el = labelSurface(el);
   el.dispatchEvent(
     new PointerEvent('pointerdown', {
       bubbles: true,
@@ -116,7 +120,7 @@ describe('Web Component independent Control Label association', () => {
       const signals: unknown[] = [];
       f.control.addEventListener('valueChange', (e) => signals.push(e));
       expect(f.control.querySelector('input,textarea')?.getAttribute('aria-labelledby')).toBe(
-        f.label.id
+        labelSurface(f.label).id
       );
       pointerClick(f.label);
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -139,7 +143,7 @@ describe('Web Component independent Control Label association', () => {
     shadow.append(f.label);
     await flush();
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    expect(editor.getAttribute('aria-labelledby')).toBe(f.label.id);
+    expect(editor.getAttribute('aria-labelledby')).toBe(labelSurface(f.label).id);
     pointerClick(f.label);
     expect(shadow.activeElement).toBe(editor);
     editor.blur();
@@ -192,7 +196,7 @@ describe('Web Component independent Control Label association', () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     expect(group.getExposes().value.get()).toBe('b');
     expect(changes).toEqual([{ value: 'b' }]);
-    expect(second.getAttribute('aria-labelledby')).toBe(label.id);
+    expect(second.getAttribute('aria-labelledby')).toBe(labelSurface(label).id);
     expect(document.activeElement).toBe(second);
     pointerClick(label);
     expect(changes).toEqual([{ value: 'b' }]);
@@ -206,7 +210,7 @@ describe('Web Component independent Control Label association', () => {
     expect(group.getExposes().value.get()).toBe('a');
     expect(document.activeElement).toBe(first);
     expect(changes).toHaveLength(1);
-    expect(second.getAttribute('aria-labelledby')).toBe(label.id);
+    expect(second.getAttribute('aria-labelledby')).toBe(labelSurface(label).id);
     setElementProps(label, {});
     (label as HTMLElement & { update(): void }).update();
     await flush();
@@ -228,10 +232,10 @@ describe('Web Component independent Control Label association', () => {
       f.control.addEventListener('checkedChange', (event) =>
         changes.push((event as CustomEvent).detail)
       );
-      expect(f.label.id).not.toBe('');
-      expect(f.control.getAttribute('aria-labelledby')).toBe(f.label.id);
-      expect(f.label.hasAttribute('tabindex')).toBe(false);
-      expect(f.label.hasAttribute('role')).toBe(false);
+      expect(labelSurface(f.label).id).not.toBe('');
+      expect(f.control.getAttribute('aria-labelledby')).toBe(labelSurface(f.label).id);
+      expect(labelSurface(f.label).hasAttribute('tabindex')).toBe(false);
+      expect(labelSurface(f.label).hasAttribute('role')).toBe(false);
       pointerClick(f.label);
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       expect(f.exposes.checked.get()).toBe(true);
@@ -246,7 +250,7 @@ describe('Web Component independent Control Label association', () => {
     pointerClick(f.label);
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     expect(f.exposes.checked.get()).toBe(false);
-    expect(f.control.getAttribute('aria-labelledby')).toBe(f.label.id);
+    expect(f.control.getAttribute('aria-labelledby')).toBe(labelSurface(f.label).id);
   });
   it('proposes a controlled change without taking value ownership', async () => {
     const f = await pair('base-checkbox-root', { checked: false });
@@ -292,7 +296,7 @@ describe('Web Component independent Control Label association', () => {
       const editor = f.control.querySelector('input,textarea')!;
       pointerClick(f.label);
       expect(document.activeElement).not.toBe(editor);
-      expect(editor.getAttribute('aria-labelledby')).toBe(f.label.id);
+      expect(editor.getAttribute('aria-labelledby')).toBe(labelSurface(f.label).id);
       expect(f.exposes.value.get()).toBe('Preserved');
     }
   );
@@ -320,8 +324,10 @@ describe('Web Component independent Control Label association', () => {
       pointerClick(f.label);
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       expect(f.exposes.checked.get()).toBe(false);
-      expect(f.label.getAttribute('data-pui-style') ?? '').not.toContain('select-none');
-      expect(f.control.getAttribute('aria-labelledby')).toBe(f.label.id);
+      expect(labelSurface(f.label).getAttribute('data-pui-style') ?? '').not.toContain(
+        'select-none'
+      );
+      expect(f.control.getAttribute('aria-labelledby')).toBe(labelSurface(f.label).id);
     }
   );
   it.each(['base-input-root', 'base-textarea-root'])(
@@ -335,7 +341,7 @@ describe('Web Component independent Control Label association', () => {
       try {
         pointerClick(f.label);
         expect(focus).not.toHaveBeenCalled();
-        expect(editor.getAttribute('aria-labelledby')).toBe(f.label.id);
+        expect(editor.getAttribute('aria-labelledby')).toBe(labelSurface(f.label).id);
         expect(f.exposes.value.get()).toBe('Preserved');
       } finally {
         focus.mockRestore();
@@ -369,7 +375,7 @@ describe('Web Component independent Control Label association', () => {
       expect(group.getExposes().value.get()).toBe('a');
       expect(document.activeElement).toBe(sentinel);
       expect(changes).toEqual([]);
-      expect(second.getAttribute('aria-labelledby')).toBe(label.id);
+      expect(second.getAttribute('aria-labelledby')).toBe(labelSurface(label).id);
     }
   );
   it('withdraws naming on Label detach and restores the current association on remount', async () => {
@@ -379,7 +385,7 @@ describe('Web Component independent Control Label association', () => {
     expect(f.control.hasAttribute('aria-labelledby')).toBe(false);
     document.body.append(f.label);
     await flush();
-    expect(f.control.getAttribute('aria-labelledby')).toBe(f.label.id);
+    expect(f.control.getAttribute('aria-labelledby')).toBe(labelSurface(f.label).id);
     pointerClick(f.label);
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     expect(f.exposes.checked.get()).toBe(true);

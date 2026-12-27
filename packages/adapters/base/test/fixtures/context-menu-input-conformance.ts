@@ -16,6 +16,13 @@ export function contextMenuInputConformance(
       const rootListeners = vi.spyOn(HTMLElement.prototype, 'addEventListener');
       const globalListeners = vi.spyOn(window, 'addEventListener');
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `context-demand-${name}-${semantic}`,
         setup(def) {
           def.event.on('host:contextmenu', () => calls.push('host'));
@@ -51,6 +58,7 @@ export function contextMenuInputConformance(
   it(`${name}: retains redirected context-menu demand on the active Trigger surface`, async () => {
     let calls = 0;
     const owner = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: `context-demand-owner-${name}`,
       setup(def) {
         asTrigger();
@@ -59,6 +67,13 @@ export function contextMenuInputConformance(
       },
     });
     const surface = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `context-demand-surface-${name}`,
       setup() {
         asTrigger();
@@ -82,6 +97,13 @@ export function contextMenuInputConformance(
     });
     const intents: ContextMenuInputIntent[] = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `context-input-${name}`,
       setup(def) {
         def.anatomy.claim(family, { role: 'root' });

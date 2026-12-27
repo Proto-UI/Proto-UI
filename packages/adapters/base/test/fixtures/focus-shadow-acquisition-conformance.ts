@@ -26,6 +26,13 @@ export function focusShadowAcquisitionConformance(
         const container = document.createElement('div');
         shadow.append(container);
         const proto = definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `shadow-acquisition-${adapter}-${mode}-${kind}`,
           setup(def) {
             const target = asFocusable();

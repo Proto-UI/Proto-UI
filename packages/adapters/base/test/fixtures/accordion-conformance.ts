@@ -54,6 +54,13 @@ function recipe(props: Record<string, unknown> = {}, keepMounted = false, family
     props,
     children,
     proto: definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `${key}-${role}`,
       setup(def) {
         const partName = `accordion${role[0].toUpperCase()}${role.slice(1)}`;

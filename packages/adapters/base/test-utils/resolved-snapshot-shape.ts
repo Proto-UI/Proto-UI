@@ -60,6 +60,7 @@ function createObservedPrototype(args: {
   const { name, props, providedKeys, observations } = args;
 
   return definePrototype<any>({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name,
     setup(def) {
       def.props.define(props as any);

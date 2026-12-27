@@ -6,6 +6,10 @@ import { asButton } from '../../../prototypes/base/src/button';
 describe('adapter-web-component focus wiring', () => {
   it('makes asButton host focusable and syncs focus/blur to exposes', () => {
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-focusable-button',
       setup() {
         asButton();
@@ -34,6 +38,10 @@ describe('adapter-web-component focus wiring', () => {
     let focusable!: FocusableHandle;
     const frames: Array<FrameRequestCallback> = [];
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-focus-retry-bound',
       setup() {
         focusable = asFocusable();
@@ -71,6 +79,10 @@ describe('adapter-web-component focus wiring', () => {
 
   it('does not make focus-scope-only host focusable', () => {
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-focus-scope-only',
       setup() {
         const scope = asFocusScope();
@@ -91,6 +103,10 @@ describe('adapter-web-component focus wiring', () => {
 
   it('makes focus entry host focusable only when descendant-first needs self fallback', async () => {
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-focus-entry-panel',
       setup() {
         const entry = asFocusEntry();
@@ -126,6 +142,10 @@ describe('adapter-web-component focus wiring', () => {
   it('delegates programmatic focus entry to the first tabbable descendant', async () => {
     let capturedEntry!: ReturnType<typeof asFocusEntry>;
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-focus-entry-delegate',
       setup() {
         capturedEntry = asFocusEntry();
@@ -156,6 +176,10 @@ describe('adapter-web-component focus wiring', () => {
   it('does not let live entry fallback override an explicitly enabled focus target', async () => {
     let focusable!: FocusableHandle;
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-focus-entry-explicit-target',
       setup() {
         asFocusEntry().configure({ strategy: 'descendant-first', fallback: 'self' });
@@ -183,6 +207,10 @@ describe('adapter-web-component focus wiring', () => {
   it('refreshes entry fallback as descendant focusability changes and cleans up on removal', async () => {
     let entry!: ReturnType<typeof asFocusEntry>;
     const P = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-focus-entry-live-descendants',
       setup() {
         entry = asFocusEntry();

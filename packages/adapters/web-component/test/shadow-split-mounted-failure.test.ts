@@ -34,6 +34,10 @@ describe('split synchronous mounted failure consumer', () => {
       const { promise: disposed, resolve: finishDisposal } = Promise.withResolvers<void>();
       const C = AdaptToWebComponent(
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+          },
           name: `split-mounted-failure-${++serial}`,
           setup(def) {
             def.feedback.style.use(tw('p-2'));

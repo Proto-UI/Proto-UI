@@ -20,6 +20,18 @@ export function overlayCatalogConformance(
         const requests = [0, 0, 0];
         const protos = [0, 1, 2].map((index) =>
           definePrototype({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: {
+                kind: 'explicit',
+                targets: {
+                  react: 'block',
+                  vue3: 'block',
+                  vue2: 'block',
+                  'web-components': 'block',
+                },
+              },
+            },
             name: `overlay-${name}-${controlled ? 'controlled' : 'ordinary'}-${index}`,
             setup() {
               const overlay = (handles[index] = asOverlay());
@@ -72,6 +84,18 @@ export function overlayCatalogConformance(
         document.body.style.setProperty('overflow', 'scroll', 'important');
         const protos = [0, 1].map((index) =>
           definePrototype({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: {
+                kind: 'explicit',
+                targets: {
+                  react: 'block',
+                  vue3: 'block',
+                  vue2: 'block',
+                  'web-components': 'block',
+                },
+              },
+            },
             name: `overlay-modal-${name}-${first}-${index}`,
             setup(def) {
               const overlay = asOverlay();

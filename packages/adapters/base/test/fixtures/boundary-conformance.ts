@@ -21,6 +21,13 @@ export function boundaryAdapterConformance(
       const extra = document.createElement('button');
       document.body.append(extra);
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `boundary-regions-${name}-catalog`,
         setup() {
           boundary = asBoundary();
@@ -65,6 +72,18 @@ export function boundaryAdapterConformance(
         const outside = [0, 0];
         const protos = [0, 1].map((index) =>
           definePrototype({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: {
+                kind: 'explicit',
+                targets: {
+                  react: 'block',
+                  vue3: 'block',
+                  vue2: 'block',
+                  'web-components': 'block',
+                },
+              },
+            },
             name: `boundary-stack-${name}-catalog-${Number(reverse)}-${index}`,
             setup() {
               const boundary = (handles[index] = asBoundary());

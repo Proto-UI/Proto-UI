@@ -89,7 +89,7 @@ describe('PrototypePreviewer demo-renderer / wc', () => {
       expect(boundary?.classList.contains('w-full')).toBe(false);
       expect(boundary?.classList.contains('border-2')).toBe(false);
       expect(textarea).not.toBeNull();
-      expect(textarea?.getAttribute('part')).toBe('control');
+      expect(textarea?.getAttribute('part')).toBe('surface');
       expect(textarea?.classList.contains('block')).toBe(true);
       expect(textarea?.classList.contains('w-full')).toBe(true);
       expect(textarea?.classList.contains('border-2')).toBe(true);

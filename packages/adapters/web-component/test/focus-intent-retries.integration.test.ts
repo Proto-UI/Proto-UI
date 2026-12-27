@@ -31,6 +31,10 @@ it.each(['entry', 'native', 'programmatic'] as const)(
   async (kind) => {
     let setups = 0;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-move-budget-${kind}`,
       setup(def) {
         setups++;

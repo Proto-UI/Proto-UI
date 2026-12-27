@@ -16,6 +16,13 @@ export function scrollCatalogConformance(
     let surface!: ScrollSurfaceHandle;
     let changes = 0;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `scroll-catalog-${name}`,
       setup(def) {
         surface = asScrollSurface();

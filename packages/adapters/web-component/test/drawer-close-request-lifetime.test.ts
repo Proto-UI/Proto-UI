@@ -41,6 +41,10 @@ function fixture(controlled = false, withContent = true) {
   let mounts = 0;
   let run!: RunHandle<any>;
   const contentProto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: `lifetime-drawer-content-${id}`,
     setup(def) {
       const behavior = asDrawerContent();

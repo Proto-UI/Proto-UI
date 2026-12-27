@@ -7,6 +7,7 @@ import type { TestSysPort } from '@proto.ui/module-test-sys';
 describe('contract: adapter-web-component / disposal boundary (v0)', () => {
   it('during unmounted: disposed=false; after unmounted returns: disposed=true', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-wc-disposal-boundary',
       setup(def) {
         def.lifecycle.onUnmounted((run: any) => {

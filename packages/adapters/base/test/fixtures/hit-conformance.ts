@@ -8,6 +8,13 @@ export function hitAdapterConformance(name: string, mount: (tree: HitTree[]) => 
     it('leases and releases only its own root on the normal adapter path', async () => {
       let hit!: HitParticipationHandle;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `self-hit-${name}-lease`,
         setup() {
           hit = asHitParticipation();
@@ -68,6 +75,13 @@ export function hitAdapterConformance(name: string, mount: (tree: HitTree[]) => 
       const release: Array<() => void> = [];
       const protos = [0, 1].map((index) =>
         definePrototype({
+          rootSurface: {
+            resolution: { kind: 'host' },
+            layout: {
+              kind: 'explicit',
+              targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+            },
+          },
           name: `hit-${name}-catalog-${index}`,
           setup() {
             const hit = (handles[index] = asHitParticipation({ mode: 'disabled' }));
@@ -110,6 +124,13 @@ export function hitAdapterConformance(name: string, mount: (tree: HitTree[]) => 
       let removeOverride!: () => void;
       let removeSecond!: () => void;
       const a = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `hit-release-${name}-first`,
         setup() {
           first = asHitParticipation();
@@ -119,6 +140,13 @@ export function hitAdapterConformance(name: string, mount: (tree: HitTree[]) => 
         },
       });
       const b = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `hit-release-${name}-second`,
         setup() {
           removeSecond = asHitParticipation().registerRegion(target, { mode: 'disabled' });

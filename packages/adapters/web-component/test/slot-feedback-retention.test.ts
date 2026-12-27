@@ -16,6 +16,10 @@ for (const update of ['unchanged', 'replacement', 'empty'] as const) {
     // callback scheduling is injected. Native provenance remains a separate gate.
     const reactions: (() => void)[] = [];
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `slot-feedback-queued-${++sequence}`,
       setup(def) {
         def.feedback.style.use(tw('relative h-full w-full rounded-full bg-black'));
@@ -72,6 +76,10 @@ it('retires a disconnected snapshot before a fresh owner is acquired', async () 
   let setups = 0;
   let unmounts = 0;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: `slot-feedback-terminal-${++sequence}`,
     setup(def) {
       setups++;
@@ -101,6 +109,10 @@ for (const shape of ['slot', 'sibling', 'wrapper'] as const) {
   it(`retains caller feedback through ${shape} template commits`, async () => {
     let setups = 0;
     const child = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `slot-feedback-child-${++sequence}`,
       setup(def) {
         setups++;
@@ -109,6 +121,10 @@ for (const shape of ['slot', 'sibling', 'wrapper'] as const) {
       },
     });
     const parent = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `slot-feedback-parent-${++sequence}`,
       setup() {
         return (r) =>

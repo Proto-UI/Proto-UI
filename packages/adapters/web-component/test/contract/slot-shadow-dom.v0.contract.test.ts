@@ -5,6 +5,7 @@ import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 describe('contract: adapter-web-component / slot shadow-dom (v0)', () => {
   it('shadow=true: slot renders as real <slot>', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-contract-shadow-slot-1',
       setup() {
         return (r) => [r.slot()];

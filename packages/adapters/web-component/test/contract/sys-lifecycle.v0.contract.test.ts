@@ -15,6 +15,7 @@ type SysPortLike = {
 describe('contract: adapter-web-component / sys lifecycle debug hook (v0)', () => {
   it('exposes test-sys port on element via __WC_DEBUG_SYS; domain is runtime after connected', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-sys-hook-1',
       setup() {
         return (r) => [r.el('div', 'ok')];
@@ -40,6 +41,7 @@ describe('contract: adapter-web-component / sys lifecycle debug hook (v0)', () =
 
   it('disposed becomes true after disconnected/unmounted completes', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-sys-hook-2',
       setup(def) {
         // minimal lifecycle registration to ensure unmount path runs
@@ -75,6 +77,7 @@ describe('contract: adapter-web-component / sys lifecycle debug hook (v0)', () =
     const seen: Array<{ disposed: boolean | undefined; domain: any }> = [];
 
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-sys-hook-3',
       setup(def) {
         def.lifecycle.onUnmounted(() => {

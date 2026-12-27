@@ -36,6 +36,7 @@ function createBoundaryPrototype(args: {
   const { name, acceptNull, observations } = args;
 
   return definePrototype<{ value: unknown }>({
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     name,
     setup(def) {
       def.props.define({

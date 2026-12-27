@@ -10,6 +10,13 @@ import { AdaptToWebComponent, setElementProps } from '../src';
 
 for (const prototype of [tableRoot, tableCaption, tableRow, tableHeaderCell, tableCell])
   AdaptToWebComponent(prototype);
+// Table semantics belong to the declared native carrier, not its custom-element shell.
+const carriers = new WeakMap<HTMLElement, HTMLElement>();
+function surface(host: HTMLElement): HTMLElement {
+  const carrier = carriers.get(host) ?? host.querySelector<HTMLElement>('[part="surface"]')!;
+  carriers.set(host, carrier);
+  return carrier;
+}
 const flush = async () => {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 };
@@ -40,7 +47,9 @@ async function fixture() {
   root.append(caption, heading, row, spareRow);
   document.body.append(root, parking);
   await flush();
-  expect(root.getAttribute('role')).toBe('table');
+  for (const host of [root, caption, heading, h1, h2, row, c1, c2, spareRow, spareCell])
+    surface(host);
+  expect(surface(root).getAttribute('role')).toBe('table');
   return { root, caption, h1, h2, row, c1, c2, spareRow, spareCell, parking };
 }
 const expectCleared = (element: HTMLElement) => {
@@ -53,15 +62,15 @@ const expectCleared = (element: HTMLElement) => {
     'aria-colspan',
     'aria-labelledby',
   ])
-    expect(element.getAttribute(attribute), attribute).toBeNull();
+    expect(surface(element).getAttribute(attribute), attribute).toBeNull();
 };
 describe('Table valid-to-valid retained membership', () => {
   it('releases a row and its cells moved outside the domain while still connected', async () => {
     const { root, spareRow, spareCell, parking } = await fixture();
     parking.append(spareRow);
     await flush();
-    expect(root.getAttribute('role')).toBe('table');
-    expect(root.getAttribute('aria-rowcount')).toBe('2');
+    expect(surface(root).getAttribute('role')).toBe('table');
+    expect(surface(root).getAttribute('aria-rowcount')).toBe('2');
     expectCleared(spareRow);
     expectCleared(spareCell);
   });
@@ -69,43 +78,47 @@ describe('Table valid-to-valid retained membership', () => {
     const { root, c2, parking } = await fixture();
     parking.append(c2);
     await flush();
-    expect(root.getAttribute('role')).toBe('table');
+    expect(surface(root).getAttribute('role')).toBe('table');
     expectCleared(c2);
   });
   it('withdraws removed headers and captions without retaining old IDREFs', async () => {
     const { root, caption, h1, h2, c1, parking } = await fixture();
-    const oldHeaderId = h2.id,
-      oldCaptionId = caption.id;
+    const oldHeaderId = surface(h2).id,
+      oldCaptionId = surface(caption).id;
     (c1 as HTMLElement & { setProps(props: unknown): void }).setProps({ headers: ['one'] });
     await flush();
-    expect(c1.getAttribute('aria-labelledby')).toBe(`${h1.id} ${c1.id}`);
-    expect(c1.getAttribute('aria-labelledby')).not.toContain(oldHeaderId);
+    expect(surface(c1).getAttribute('aria-labelledby')).toBe(`${surface(h1).id} ${surface(c1).id}`);
+    expect(surface(c1).getAttribute('aria-labelledby')).not.toContain(oldHeaderId);
     parking.append(h2, caption);
     await flush();
-    expect(root.getAttribute('role')).toBe('table');
-    expect(root.hasAttribute('aria-labelledby')).toBe(false);
-    expect(root.getAttribute('aria-labelledby')).not.toBe(oldCaptionId);
+    expect(surface(root).getAttribute('role')).toBe('table');
+    expect(surface(root).hasAttribute('aria-labelledby')).toBe(false);
+    expect(surface(root).getAttribute('aria-labelledby')).not.toBe(oldCaptionId);
     expectCleared(h2);
     expectCleared(caption);
   });
   it('rebinds a retained row to another valid Table and restores current facts when moved back', async () => {
     const left = await fixture();
     const right = await fixture();
-    const cellId = left.spareCell.id;
+    const cellId = surface(left.spareCell).id;
     right.root.append(left.spareRow);
     await flush();
-    expect(left.root.getAttribute('aria-rowcount')).toBe('2');
-    expect(right.root.getAttribute('aria-rowcount')).toBe('4');
-    expect(left.spareRow.getAttribute('role')).toBe('row');
-    expect(left.spareRow.getAttribute('aria-rowindex')).toBe('4');
-    expect(left.spareCell.getAttribute('role')).toBe('cell');
-    expect(left.spareCell.getAttribute('aria-rowindex')).toBe('4');
-    expect(left.spareCell.getAttribute('aria-labelledby')).toBe(`${right.h1.id} ${cellId}`);
+    expect(surface(left.root).getAttribute('aria-rowcount')).toBe('2');
+    expect(surface(right.root).getAttribute('aria-rowcount')).toBe('4');
+    expect(surface(left.spareRow).getAttribute('role')).toBe('row');
+    expect(surface(left.spareRow).getAttribute('aria-rowindex')).toBe('4');
+    expect(surface(left.spareCell).getAttribute('role')).toBe('cell');
+    expect(surface(left.spareCell).getAttribute('aria-rowindex')).toBe('4');
+    expect(surface(left.spareCell).getAttribute('aria-labelledby')).toBe(
+      `${surface(right.h1).id} ${cellId}`
+    );
     left.root.append(left.spareRow);
     await flush();
-    expect(left.root.getAttribute('aria-rowcount')).toBe('3');
-    expect(right.root.getAttribute('aria-rowcount')).toBe('3');
-    expect(left.spareCell.getAttribute('aria-rowindex')).toBe('3');
-    expect(left.spareCell.getAttribute('aria-labelledby')).toBe(`${left.h1.id} ${cellId}`);
+    expect(surface(left.root).getAttribute('aria-rowcount')).toBe('3');
+    expect(surface(right.root).getAttribute('aria-rowcount')).toBe('3');
+    expect(surface(left.spareCell).getAttribute('aria-rowindex')).toBe('3');
+    expect(surface(left.spareCell).getAttribute('aria-labelledby')).toBe(
+      `${surface(left.h1).id} ${cellId}`
+    );
   });
 });

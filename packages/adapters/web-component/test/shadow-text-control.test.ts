@@ -32,6 +32,10 @@ describe('Native Shadow text surface', () => {
       let run!: RunHandle<any>;
       let mounts = 0;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'declared', tag: lineMode === 'single' ? 'input' : 'textarea' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+        },
         name: name(),
         modules: [declareTextControl({ content: 'plain-text', engine: 'host', lineMode })],
         setup(def) {
@@ -69,6 +73,10 @@ describe('Native Shadow text surface', () => {
   );
   it('refreshes entry fallback when an editor inside an open root changes eligibility', async () => {
     const panel = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: name(),
       setup() {
         asFocusEntry().configure({ strategy: 'descendant-first', fallback: 'self' });
@@ -93,7 +101,9 @@ describe('Native Shadow text surface', () => {
       ).happyDOM.waitUntilComplete();
     };
     await settle();
+    const surface = parent.shadowRoot!.querySelector<HTMLElement>('[part="surface"]')!;
     expect(parent.hasAttribute('tabindex')).toBe(false);
+    expect(surface.hasAttribute('tabindex')).toBe(false);
     const editor = child.shadowRoot!.querySelector('input')!;
     setElementProps(child, { disabled: true });
     child.update();
@@ -101,29 +111,33 @@ describe('Native Shadow text surface', () => {
     // Capture the boundary: the scheduled native projection is complete, but
     // the observer has not yet delivered the parent's fallback refresh.
     expect(editor.disabled).toBe(true);
-    expect(parent.hasAttribute('tabindex')).toBe(false);
+    expect(surface.hasAttribute('tabindex')).toBe(false);
     await settle();
-    expect(parent.tabIndex).toBe(0);
+    expect(surface.tabIndex).toBe(0);
     setElementProps(child, { disabled: false });
     child.update();
     await settle();
-    expect(parent.hasAttribute('tabindex')).toBe(false);
+    expect(surface.hasAttribute('tabindex')).toBe(false);
     editor.remove();
     await settle();
-    expect(parent.tabIndex).toBe(0);
+    expect(surface.tabIndex).toBe(0);
     child.shadowRoot!.append(editor);
     await settle();
-    expect(parent.hasAttribute('tabindex')).toBe(false);
+    expect(surface.hasAttribute('tabindex')).toBe(false);
     parent.remove();
     await settle();
-    const previous = parent.getAttribute('tabindex');
+    const previous = surface.getAttribute('tabindex');
     editor.disabled = true;
     await settle();
-    expect(parent.getAttribute('tabindex')).toBe(previous);
+    expect(surface.getAttribute('tabindex')).toBe(previous);
   });
   it('rejects unsupported native dimensions without changing either target', async () => {
     let run!: RunHandle<any>;
     const proto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+      },
       name: name(),
       modules: [declareTextControl({ content: 'plain-text', engine: 'host', lineMode: 'single' })],
       setup(def) {
@@ -154,6 +168,10 @@ describe('Native Shadow text surface', () => {
       let run!: RunHandle<any>;
       const values: string[] = [];
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'declared', tag: lineMode === 'single' ? 'input' : 'textarea' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+        },
         name: name(),
         modules: [declareTextControl({ content: 'plain-text', engine: 'host', lineMode })],
         setup(def) {
@@ -180,7 +198,7 @@ describe('Native Shadow text surface', () => {
       const sheet = root.querySelector('style');
       expect(editor).not.toBeNull();
       expect(editor.parentNode).toBe(root);
-      expect(editor.getAttribute('part')).toBe('control surface');
+      expect(editor.getAttribute('part')).toBe('surface');
       expect(root.querySelector('div')).toBeNull();
       expect(editor.className).toBe('owned');
       editor.focus();

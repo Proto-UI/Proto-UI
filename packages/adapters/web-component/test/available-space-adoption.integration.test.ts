@@ -66,6 +66,10 @@ it('adoption refreshes the active available-space lease without an old-document 
   geometry(other, 430);
   let host: HTMLElement & { adoptedCallback(): void };
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: 'available-space-document-adoption-catalog',
     setup(def) {
       const overlay = asOverlay();

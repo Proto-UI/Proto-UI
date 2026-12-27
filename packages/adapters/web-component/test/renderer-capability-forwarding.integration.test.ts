@@ -16,6 +16,10 @@ afterEach(() => {
 describe('BF-2: Web Component adapter renderer & capability forwarding', () => {
   it('applies disabled and tabIndex on rendered elements and updates cleanly on prop changes', async () => {
     const ButtonProto = defineAuthoredPrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: 'x-bf2-wc-disabled-tabindex',
       setup(def) {
         const props = def.props.define({
@@ -54,15 +58,23 @@ describe('BF-2: Web Component adapter renderer & capability forwarding', () => {
     expect(button.getAttribute('tabindex')).toBe('0');
   });
 
-  it('supports renderer.nativeControl() for text-control, image-view, and file-picker and fails closed without capability', async () => {
+  it('supports declared native surfaces for text-control, image-view, and file-picker and fails closed without capability', async () => {
     const textProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+      },
       name: 'x-bf2-wc-native-text',
       modules: [declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' })],
       setup() {
-        return (r) => r.nativeControl();
+        return () => null;
       },
     });
     const imageProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'img' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+      },
       name: 'x-bf2-wc-native-image',
       modules: [
         declareImageView({
@@ -73,14 +85,18 @@ describe('BF-2: Web Component adapter renderer & capability forwarding', () => {
         }),
       ],
       setup() {
-        return (r) => r.nativeControl();
+        return () => null;
       },
     });
     const pickerProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'declared', tag: 'input' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+      },
       name: 'x-bf2-wc-native-picker',
       modules: [declareFilePicker()],
       setup() {
-        return (r) => r.nativeControl();
+        return () => null;
       },
     });
 
@@ -94,10 +110,10 @@ describe('BF-2: Web Component adapter renderer & capability forwarding', () => {
     document.body.append(textEl, imageEl, pickerEl);
     await Promise.resolve();
 
-    expect(textEl.shadowRoot?.querySelector('input[part="control"]')).not.toBeNull();
-    expect(imageEl.shadowRoot?.querySelector('img[part="image"]')).not.toBeNull();
+    expect(textEl.shadowRoot?.querySelector('input[part="surface"]')).not.toBeNull();
+    expect(imageEl.shadowRoot?.querySelector('img[part="surface"]')).not.toBeNull();
     const pickerInput = pickerEl.shadowRoot?.querySelector(
-      'input[part="control"]'
+      'input[part="surface"]'
     ) as HTMLInputElement | null;
     expect(pickerInput).not.toBeNull();
     expect(pickerInput?.type).toBe('file');

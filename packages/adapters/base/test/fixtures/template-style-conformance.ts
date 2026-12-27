@@ -17,6 +17,13 @@ export function templateStyleConformance(
     it('merges tokens, preserves caller/slot ownership and clears on update and disposal', async () => {
       let step = 0;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `template-style-${adapter}`,
         setup(def) {
           def.feedback.style.use(tw('opacity-75'));

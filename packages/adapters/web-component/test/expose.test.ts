@@ -5,6 +5,7 @@ import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 describe('adapter-web-component expose wiring', () => {
   it('provides getExposes() for App Maker and wires expose sink', () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-expose',
       setup(def) {
         def.expose('api', {
@@ -30,6 +31,7 @@ describe('adapter-web-component expose wiring', () => {
 
   it('maps outward signals to CustomEvent without leaking declaration metadata', async () => {
     const P: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-expose-event-surface',
       setup(def) {
         def.expose.event('ready', { payload: 'json' });

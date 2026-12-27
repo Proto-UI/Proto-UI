@@ -43,6 +43,10 @@ it.each(['null', 'provider'] as const)(
     );
     const C = AdaptToWebComponent(
       definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `wc-split-finf-${++serial}`,
         setup(def) {
           setups++;
@@ -90,6 +94,10 @@ it.each(['null', 'provider'] as const)(
 it('routes the private final optical sink through split effects without losing its owned node on commits', async () => {
   let run!: RunHandle<any>;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: `wc-split-finf-final-${++serial}`,
     setup(def) {
       def.feedback.style.use(tw('p-2 bg-primary'));
@@ -126,18 +134,18 @@ it('routes the private final optical sink through split effects without losing i
     expect(presentation.getAttribute('data-pui-style')).toContain('bg-primary');
     expect(host.getAttribute('data-pui-split-root-style')).toContain('p-2');
     expect(host.getAttribute('data-pui-style')).toBeNull();
-    expect(canvases[0].parentNode).toBe(host.shadowRoot);
+    expect(canvases[0].parentNode).toBe(presentation);
     host.update();
     await flush();
     expect(presentation.querySelector('slot')).toBe(slot);
-    expect(canvases[0].parentNode).toBe(host.shadowRoot);
+    expect(canvases[0].parentNode).toBe(presentation);
     (host.getExposes() as { present(value: boolean): void }).present(false);
     await flush();
     expect(canvases[0].isConnected).toBe(false);
     (host.getExposes() as { present(value: boolean): void }).present(true);
     await flush();
     expect(canvases).toHaveLength(2);
-    expect(canvases[1].parentNode).toBe(host.shadowRoot);
+    expect(canvases[1].parentNode).toBe(host.shadowRoot!.querySelector('[part="surface"]'));
     host.remove();
     await flush();
     expect(host.shadowRoot!.childNodes).toHaveLength(0);
@@ -170,6 +178,10 @@ it('finishes a split optical teardown after a throwing release reconnects the sa
   );
   const C = AdaptToWebComponent(
     definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-split-finf-release-${++serial}`,
       setup(def) {
         setups++;

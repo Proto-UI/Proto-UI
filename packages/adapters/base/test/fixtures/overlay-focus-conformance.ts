@@ -36,6 +36,7 @@ export function overlayFocusConformance(
   describe(`${name}: current focus outside`, () => {
     it('T-BASE-DIALOG-CONTENT-ENTRY-POLICY: enters Content without a new Tab stop and preserves close/restoration across reopen', async () => {
       const content = definePrototype<DialogContentProps>({
+        rootSurface: dialogContent.rootSurface!,
         name: `dialog-content-entry-${name}`,
         setup(def) {
           dialogContent.setup(def);
@@ -109,6 +110,13 @@ export function overlayFocusConformance(
       let boundary!: BoundaryHandle;
       const reasons: unknown[] = [];
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `overlay-focus-regions-${name}`,
         setup() {
           overlay = asOverlay();
@@ -156,6 +164,13 @@ export function overlayFocusConformance(
       const [trigger, outside, spare] = buttons();
       let overlay!: OverlayHandle;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `overlay-focus-optout-${name}`,
         setup() {
           overlay = asOverlay();
@@ -198,6 +213,18 @@ export function overlayFocusConformance(
         const reasons: string[][] = [[], []];
         const protos = [0, 1].map((i) =>
           definePrototype({
+            rootSurface: {
+              resolution: { kind: 'host' },
+              layout: {
+                kind: 'explicit',
+                targets: {
+                  react: 'block',
+                  vue3: 'block',
+                  vue2: 'block',
+                  'web-components': 'block',
+                },
+              },
+            },
             name: `overlay-focus-stack-${name}-${reverse}-${reentrant}-${i}`,
             setup() {
               const overlay = (handles[i] = asOverlay());
@@ -253,6 +280,13 @@ export function overlayFocusConformance(
       let overlay!: OverlayHandle;
       let lowerCloses = 0;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `overlay-focus-controlled-${name}`,
         setup() {
           overlay = asOverlay();
@@ -272,6 +306,13 @@ export function overlayFocusConformance(
         },
       });
       const lower = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `overlay-focus-controlled-lower-${name}`,
         setup() {
           const lowerOverlay = asOverlay();

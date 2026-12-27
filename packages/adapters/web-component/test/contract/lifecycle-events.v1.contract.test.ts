@@ -13,6 +13,7 @@ describe('contract: adapter-web-component / lifecycle events (v1)', () => {
   it('exposes the structured instance, mount, update, and disposal event trace', async () => {
     const trace: RuntimeLifecycleEvent[] = [];
     const proto: Prototype = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'x-wc-lifecycle-events',
       setup() {
         return (r) => [r.el('div', 'ok')];

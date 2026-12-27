@@ -15,6 +15,13 @@ export function ruleWebAdapterConformance(
   it('T-RULE-EXPOSE-STATE-WEB-0001-CASE-ADAPTER: selector and default paths follow transitions on real framework owners', async () => {
     let renders = 0;
     const proto = definePrototype<RuleWebProps>({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: {
+          kind: 'explicit',
+          targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+        },
+      },
       name: `rule-web-${name}`,
       setup(def) {
         def.props.define({ active: { type: 'boolean', default: false } });

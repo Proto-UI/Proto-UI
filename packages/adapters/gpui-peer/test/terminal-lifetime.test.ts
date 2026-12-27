@@ -7,7 +7,11 @@ import { createPeerProcess } from '../src/stdio';
 import { createFrameDecoder, encodeFrame } from '../src/transport';
 import { ScriptedHost } from './scripted-host';
 
-const neutral = definePrototype({ name: 'lifetime-neutral', setup: () => (r) => r.slot() });
+const neutral = definePrototype({
+  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  name: 'lifetime-neutral',
+  setup: () => (r) => r.slot(),
+});
 function open(id: string, prototype = neutral, parent?: PeerSession) {
   const host = new ScriptedHost(id);
   const peer = createPeerSession({
@@ -53,6 +57,7 @@ describe('gpui peer: composed terminal lifetime', () => {
     const entered = latch(),
       finish = latch();
     const waiting = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifetime-waiting',
       setup(def) {
         def.lifecycle.onBeforeDispose(async () => {
@@ -88,6 +93,7 @@ describe('gpui peer: composed terminal lifetime', () => {
     const entered = latch(),
       finish = latch();
     const waiting = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'ancestor-waiting',
       setup(def) {
         def.lifecycle.onBeforeDispose(async () => {
@@ -122,6 +128,7 @@ describe('gpui peer: composed terminal lifetime', () => {
 
   it('keeps failed owners closed to children without affecting unrelated roots', async () => {
     const failing = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'lifetime-failing',
       setup(def) {
         def.lifecycle.onBeforeDispose(() => {
@@ -151,6 +158,7 @@ describe('gpui peer: composed terminal lifetime', () => {
 
   it('retains failed parent and child IDs in the serialized stdio registry', async () => {
     const failing = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: 'stdio-failing-child',
       setup(def) {
         def.lifecycle.onBeforeDispose(() => {

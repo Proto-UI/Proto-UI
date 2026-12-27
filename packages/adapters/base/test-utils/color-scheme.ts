@@ -26,6 +26,13 @@ function fixture(name: string, detached = false) {
   };
   let run!: RunHandle<ColorSchemeProps>;
   const proto = definePrototype<ColorSchemeProps>({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: {
+        kind: 'explicit',
+        targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+      },
+    },
     name,
     setup(def) {
       calls.setup++;

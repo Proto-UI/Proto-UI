@@ -18,6 +18,13 @@ export function exposeStateWebAdapterConformance(
     it(`T-EXPOSE-STATE-WEB-0001-CASE-ADAPTER: ${override ? 'overridden' : 'default'} projection follows live State without structural rendering`, async () => {
       let renders = 0;
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `esw-${name}-${override ? 'mode' : 'default'}`,
         setup(def) {
           const flag = def.state.bool('@accessibility/checked', false);

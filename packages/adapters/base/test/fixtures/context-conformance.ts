@@ -37,6 +37,7 @@ export function contextAdapterConformance(
       let parentRun!: RunHandle<any>;
       let parentMounted = 0;
       const outer = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `retained-${name}-outer`,
         setup(def) {
           def.context.provide(key, { value: -1 });
@@ -48,6 +49,13 @@ export function contextAdapterConformance(
         },
       });
       const parent = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: `retained-${name}-provider`,
         setup(def) {
           def.context.provide(key, { value: 10 });
@@ -71,6 +79,7 @@ export function contextAdapterConformance(
         },
       });
       const child = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: `retained-${name}-consumer`,
         setup(def) {
           def.anatomy.claim(family, { role: 'item' });
@@ -107,6 +116,7 @@ export function contextAdapterConformance(
       let setupCount = 0;
       const proto = (label: string, initial?: number, optional = false) =>
         definePrototype({
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: `context-${name}-${label}`,
           setup(def) {
             setupCount++;

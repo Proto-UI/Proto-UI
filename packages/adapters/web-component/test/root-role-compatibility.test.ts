@@ -51,6 +51,10 @@ describe('collapsed Root role compatibility', () => {
     'keeps WC shadow=%s Root projection separate from authored child style',
     async (shadow) => {
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+        },
         name: `root-role-compat-${String(shadow)}`,
         setup(def) {
           def.feedback.style.use(tw('w-full bg-white flex translate-x-2'));

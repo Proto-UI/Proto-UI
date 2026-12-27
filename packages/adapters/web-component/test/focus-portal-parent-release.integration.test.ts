@@ -23,12 +23,17 @@ it.each(
         completeUnmount = resolve;
       });
     const parentProto = definePrototype({
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
       name: `wc-portal-parent-release-host-${mode}-${property}`,
       setup() {
         return (r) => r.slot();
       },
     });
     const contentProto = definePrototype({
+      rootSurface: {
+        resolution: { kind: 'host' },
+        layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+      },
       name: `wc-portal-parent-release-content-${mode}-${property}`,
       setup(def) {
         setups++;

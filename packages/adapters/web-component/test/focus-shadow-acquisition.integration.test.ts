@@ -27,6 +27,10 @@ for (const lineMode of ['single', 'multiline'] as const) {
   for (const kind of ['programmatic', 'native', 'entry'] as const) {
     it(`accepts WC shadow text-control ${lineMode} ${kind} focus without pending retries`, async () => {
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'declared', tag: lineMode === 'single' ? 'input' : 'textarea' },
+          layout: { kind: 'explicit', targets: { 'web-components': 'inline-block' } },
+        },
         name: `wc-shadow-control-${lineMode}-${kind}`,
         modules: [declareTextControl({ content: 'plain-text', lineMode, engine: 'host' })],
         setup(def) {

@@ -475,6 +475,10 @@ it('uses actual independent authored State through public WC mount, updates and 
   let setups = 0;
   const token = dynamic[0]!;
   const proto = definePrototype({
+    rootSurface: {
+      resolution: { kind: 'host' },
+      layout: { kind: 'explicit', targets: { 'web-components': 'block' } },
+    },
     name: `percentage-state-public-${++serial}`,
     setup(def) {
       setups++;

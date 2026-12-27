@@ -60,6 +60,7 @@ export function authoringConformance(target: Target, mount: Mount) {
     it('recovers invalid mount and change inputs and preserves Presence and action results', async () => {
       const rejected: InputRejection[] = [];
       const proto = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'authoring-props',
         setup(def) {
           const { n } = def.props.define({
@@ -113,6 +114,7 @@ export function authoringConformance(target: Target, mount: Mount) {
         const errors: unknown[] = [];
         const failure = new Error('load failed');
         const proto = definePrototype({
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: 'authoring-tasks',
           setup(def) {
             const native = async (task: TaskContext) => {
@@ -191,6 +193,7 @@ export function authoringConformance(target: Target, mount: Mount) {
       } as const;
       function makeChild(load: typeof own) {
         return definePrototype({
+          rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
           name: 'authoring-leaf',
           setup(def) {
             const { label } = def.props.define({ label: { type: 'string', default: 'root' } });
@@ -208,6 +211,7 @@ export function authoringConformance(target: Target, mount: Mount) {
       }
       const leaf = makeChild(own);
       const child = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'authoring-branch',
         setup(def) {
           const { label } = def.props.define({ label: { type: 'string', default: 'branch' } });
@@ -217,6 +221,7 @@ export function authoringConformance(target: Target, mount: Mount) {
       const pinned = bindAuthoring(makeChild(external), explicit);
       let legacyMounts = 0;
       const old = legacy({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'authoring-legacy',
         setup(def) {
           def.lifecycle.onCreated(() => {
@@ -228,6 +233,7 @@ export function authoringConformance(target: Target, mount: Mount) {
       expect(resolveAdapterAuthoringPrototype(old, target, options)).toBe(old);
       expect(resolveAdapterAuthoringPrototype(pinned, target, options)).toBe(pinned);
       const parent = definePrototype({
+        rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
         name: 'authoring-parent',
         setup(def) {
           const { label } = def.props.define({ label: { type: 'string', default: 'first' } });
@@ -261,6 +267,13 @@ export function authoringConformance(target: Target, mount: Mount) {
 
     it('reads document preferences and projects the active style with motion and material', async () => {
       const proto = definePrototype({
+        rootSurface: {
+          resolution: { kind: 'host' },
+          layout: {
+            kind: 'explicit',
+            targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block' },
+          },
+        },
         name: 'authoring-view',
         setup(def) {
           const scheme = def.meta.preference('preference.colorScheme');
