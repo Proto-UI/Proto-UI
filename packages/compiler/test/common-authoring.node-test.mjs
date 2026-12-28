@@ -508,7 +508,16 @@ async function exercise(t, page, route, pending, requests) {
     const state = await badge.evaluate((span) => ({
       projection: window.trace.badgeState(),
       label: span.innerText,
-      tokens: [...span.classList].sort(),
+      // The React Adapter realizes root rule tokens on `data-pui-style` (see
+      // rule-props-style.test.ts), while the compiler-generated component puts
+      // them on `className`; read both so the same logical tokens are observed
+      // across the adapter, installed and generated routes.
+      tokens: [
+        ...new Set([
+          ...span.classList,
+          ...(span.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean),
+        ]),
+      ].sort(),
       dot: [...span.querySelector(':scope > i').classList],
     }));
     assert.deepEqual(state, {
@@ -528,7 +537,11 @@ async function exercise(t, page, route, pending, requests) {
     await page.getByRole('button', { name: label, exact: true }).waitFor();
     assert.equal(await button.innerText(), label);
     assert.equal(
-      await button.evaluate((node) => node.classList.contains('authoring-toggle')),
+      await button.evaluate(
+        (node) =>
+          node.classList.contains('authoring-toggle') ||
+          (node.getAttribute('data-pui-style') ?? '').split(/\s+/).includes('authoring-toggle')
+      ),
       true
     );
     const state = await page.evaluate(() => window.trace.toggleState());
