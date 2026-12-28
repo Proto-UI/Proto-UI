@@ -8,10 +8,11 @@ const PROFILES = [
   { id: 'sera', label: 'Sera', value: 64, valueText: '64%' },
 ] as const;
 
-function profileMeter(profile: (typeof PROFILES)[number]): DemoNode {
+function profileMeter(profile: (typeof PROFILES)[number], index: number): DemoNode {
   return {
     kind: 'proto',
     prototypeId: 'shadcn-style-scope',
+    ref: index === 0 ? 'selectedScope' : undefined,
     className: 'contents',
     props: { styleProfile: profile.id },
     children: [
@@ -32,7 +33,21 @@ function profileMeter(profile: (typeof PROFILES)[number]): DemoNode {
             kind: 'box',
             className: 'flex w-full items-center justify-between gap-2',
             children: [
-              { kind: 'proto', prototypeId: 'shadcn-meter-label', children: [profile.label] },
+              {
+                kind: 'proto',
+                prototypeId: 'shadcn-meter-label',
+                children:
+                  index === 0
+                    ? [
+                        {
+                          kind: 'box',
+                          tag: 'span',
+                          ref: 'selectedLabel',
+                          children: [profile.label],
+                        },
+                      ]
+                    : [profile.label],
+              },
               { kind: 'proto', prototypeId: 'shadcn-meter-value' },
             ],
           },
@@ -53,6 +68,12 @@ const demo: DemoSpec = {
     kind: 'box',
     className: 'mx-auto grid w-full max-w-md min-w-0 gap-5 p-4',
     children: PROFILES.map(profileMeter),
+  },
+  setup({ refs, api, onStyleProfile }) {
+    onStyleProfile?.((styleProfile) => {
+      api.setProps('selectedScope', { styleProfile });
+      refs.selectedLabel.textContent = styleProfile;
+    });
   },
 };
 

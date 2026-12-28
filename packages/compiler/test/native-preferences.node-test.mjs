@@ -231,8 +231,24 @@ test('preference shapes outside the bounded native slice are not admitted', () =
   assert.equal(localModuleBlocker(withIR(sibling)), 'preferences without a publisher');
 
   const slotRoot = analyzeComponent(
-    produceProgram(preferenceSource({ view: 'view.slot()' })),
+    produceProgram(
+      focusPreferenceSource().replace("view.el('div', {}, [view.get(contrast)])", 'view.slot()')
+    ),
     'react'
   );
-  assert.equal(localModuleBlocker(slotRoot), 'preferences on a root that is not an element');
+  assert.equal(localModuleBlocker(slotRoot), 'focus on a root that is not an element');
+});
+
+test('a slot owner can publish preferences without borrowing a child element', () => {
+  const ir = produceProgram(preferenceSource({ view: 'view.slot()' }));
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue2', emitVue2],
+    ['vue3', emitVue3],
+  ]) {
+    assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, target);
+    const generated = emit(ir);
+    assert.match(generated, /bindOwnerEpoch\(/, target);
+    assert.match(generated, /\$preferences\.attach\(/, target);
+  }
 });

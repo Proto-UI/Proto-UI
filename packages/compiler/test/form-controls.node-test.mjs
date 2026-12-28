@@ -12,6 +12,19 @@ const { window } = openDom();
 test.after(() => window.happyDOM.close());
 
 const sources = {
+  'projected': `
+import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'form-projected',
+  setup(def) {
+    const props = def.props.define({ display: { type: 'string', default: '' } });
+    const value = def.derive<string>('value', (read) => read.get(props.display));
+    const control = def.native.textControl({ lineMode: 'multiline', value, defaultValue: 'seed' });
+    def.expose.method('resetValue', control.resetValue);
+    return (r) => r.nativeControl();
+  },
+});
+`,
   'single': `
 import {
   asAccessible,
@@ -222,6 +235,8 @@ test('the native targets compile a form control or refuse it as not lowered', ()
     'flutter compiles this part without its accessible describedBy. Flutter Semantics has no describedBy relation.',
     'flutter compiles this part without its accessible labelledBy. Flutter Semantics has no labelledBy relation.',
   ]);
+  assert.match(emitGpui(irs.projected), /ProtoTextControl::new/);
+  assert.match(emitFlutter(irs.projected), /TextField\b/);
   const gpuiMultiline = emitGpui(irs.multiline);
   assert.match(gpuiMultiline, /ProtoTextControl::new/);
   assert.match(gpuiMultiline, /pub fn resetValue/);
@@ -326,6 +341,29 @@ for (const target of Object.keys(webEmitters)) {
     assert.equal(reset('explicit\r\nline'), true);
     assert.equal(input.value, 'explicitline');
     await mounted.dispose();
+  });
+
+  test(`${target}: a projected editor remains controlled across empty values, composition and reset`, async () => {
+    const mounted = await mountPart('projected');
+    try {
+      const editor = mounted.host.querySelector('textarea');
+      assert.equal(editor.value, '');
+      await mounted.setProps({ display: 'owner' });
+      assert.equal(editor.value, 'owner');
+      editor.dispatchEvent(new window.CompositionEvent('compositionstart', { bubbles: true }));
+      editor.value = '候';
+      await mounted.setProps({ display: 'next' });
+      assert.equal(editor.value, '候');
+      editor.dispatchEvent(new window.CompositionEvent('compositionend', { bubbles: true }));
+      await Promise.resolve();
+      assert.equal(editor.value, 'next');
+      await mounted.setProps({ display: '' });
+      editor.value = 'candidate';
+      assert.equal(mounted.handle('Part').resetValue('attempt'), false);
+      assert.equal(editor.value, '');
+    } finally {
+      await mounted.dispose();
+    }
   });
 
   test(`${target}: a controlled value stays with its owner on reset`, async () => {

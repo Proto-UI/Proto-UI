@@ -186,7 +186,7 @@ class BaseSelectableRow extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "role", "aria-disabled", "aria-selected", "data-pui-a11y-actions"];
+    static observedAttributes = ["class", "style", "role", "aria-disabled", "aria-selected", "data-pui-a11y-actions"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -381,8 +381,14 @@ class BaseSelectableRow extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            readCallback(this.#in_styleProjection, "BaseSelectableRow.styleProjection");
             this.#hostRoot.classes("");
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseSelectableRow.styleProjection")?.(Object.freeze({
+                selected: selected,
+                disabled: disabled,
+                focused: focused,
+                focusVisible: focusVisible
+            })));
+            this.#hostRoot.attribute("tabindex", focusDisabled ? -1 : 0);
             this.#hostRoot.attribute("role", "row");
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
             this.#hostRoot.attribute("aria-selected", selected ? "true" : "false");

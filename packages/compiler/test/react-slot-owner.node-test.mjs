@@ -93,6 +93,9 @@ const slotOwnerSource = `
     const count = def.state.define<number>('count', { initialize: () => 0 });
     const bump = def.action('bump', run => { run.set(count, increment(run.get(count))); });
     def.context.provide(COUNT, read => read.get(count));
+    def.expose.state("count", count);
+    const closed = def.expose.event<number>("closed");
+    def.lifecycle.onUnmounted(def.action("retire", run => run.emit(closed, run.get(count))));
     def.expose.action('bump', bump);
     return view => view.slot();
   } });
@@ -110,12 +113,14 @@ const clientSource = `
     bump(): void;
     mounts(): number;
     unmounts(): number;
+    dispose(): number[];
   }
   declare global {
     interface Window { slotTrace?: SlotTrace; }
   }
 
   let handle: SlotOwnerHandle | null = null;
+  const retired: number[] = [];
   let mounts = 0;
   let unmounts = 0;
 
@@ -134,6 +139,7 @@ const clientSource = `
     mount(key: string) {
       flushSync(() => {
         root.render(createElement(SlotOwner, {
+          onClosed: (count: number) => retired.push(count),
           ref: (value: SlotOwnerHandle | null) => { handle = value; },
         }, createElement(Read, { key })));
       });
@@ -141,6 +147,7 @@ const clientSource = `
     bump() {
       flushSync(() => { handle?.bump(); });
     },
+    dispose() { flushSync(() => root.unmount()); return retired; },
     mounts: () => mounts,
     unmounts: () => unmounts,
   };
@@ -151,7 +158,7 @@ test('owned slot-root React modules retain the slot identity and owner lifetime'
   const generated = emitReact(component);
   assert.match(generated, /useRetainedHandle/);
   assert.match(generated, /props\.children/);
-  assert.match(generated, /createElement\(Fragment, null, createElement\(COUNT\.Provider/);
+  assert.match(generated, /createElement\(Fragment, null,[\s\S]*createElement\(COUNT\.Provider/);
   assert.doesNotMatch(generated, /FieldStore/);
 
   const { page, errors } = await openReactCode(t, generated, 'SlotOwner', clientSource);
@@ -169,5 +176,70 @@ test('owned slot-root React modules retain the slot identity and owner lifetime'
   await page.evaluate(() => window.slotTrace.mount('replacement'));
   await page.waitForFunction(() => window.slotTrace.mounts() === 2);
   assert.equal(await page.evaluate(() => window.slotTrace.unmounts()), 1);
+  assert.deepEqual(await page.evaluate(() => window.slotTrace.dispose()), [1]);
+  assert.deepEqual(errors, []);
+});
+
+test('逻辑根在 StrictMode 重放和同步重显时保留视图，持续隐藏时释放偏好订阅并结束视图', async (t) => {
+  const source = slotOwnerSource.replace(
+    'return view => view.slot();',
+    `
+    const contrast = def.meta.preference("preference.contrast");
+    def.expose.state("contrast", contrast);
+    return view => view.slot();`
+  );
+  const generated = emitReact(await authored(t, source, 'SlotOwner'));
+  const { page, errors } = await openReactCode(
+    t,
+    generated,
+    'SlotOwner',
+    `
+    import { Activity, StrictMode, createRef } from "react";
+    import { flushSync } from "react-dom";
+    import { createRoot } from "react-dom/client";
+    import { SlotOwner, type SlotOwnerHandle } from "./SlotOwner";
+    const root = createRoot(document.getElementById("app")!);
+    const ref = createRef<SlotOwnerHandle>();
+    const closed: number[] = [];
+    const live = new Set<() => void>();
+    const preferenceSource = {
+      get: () => "unknown" as const,
+      subscribe(_keys: readonly string[], notify: () => void) {
+        live.add(notify);
+        return () => { live.delete(notify); };
+      },
+    };
+    const render = (mode: "hidden" | "visible") => flushSync(() => root.render(
+      <StrictMode><Activity mode={mode}>
+        <SlotOwner ref={ref} preferenceSource={preferenceSource} onClosed={n => closed.push(n)}>
+          <span/><span/>
+        </SlotOwner>
+      </Activity></StrictMode>
+    ));
+    Object.assign(window, { trace: async () => {
+      const snapshots: unknown[] = [];
+      const sample = () => snapshots.push([live.size, [...closed]]);
+      render("visible");
+      flushSync(() => { ref.current!.bump(); });
+      await Promise.resolve(); sample();
+      render("hidden"); sample(); render("visible");
+      await Promise.resolve(); sample();
+      render("hidden"); await Promise.resolve(); sample();
+      render("visible"); await Promise.resolve(); sample();
+      flushSync(() => root.unmount()); sample();
+      await Promise.resolve(); sample();
+      return snapshots;
+    }});
+  `
+  );
+  assert.deepEqual(await page.evaluate(() => window.trace()), [
+    [1, []],
+    [0, []],
+    [1, []],
+    [0, [1]],
+    [1, [1]],
+    [0, [1, 1]],
+    [0, [1, 1]],
+  ]);
   assert.deepEqual(errors, []);
 });

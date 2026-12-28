@@ -12,6 +12,32 @@ const reducedMotion = (value: 'reduce' | 'no-preference'): WebPreferenceSource =
 });
 
 describe('PreferenceObserver lifecycle', () => {
+  it('无元素根更新偏好来源，旧信号不能终止新订阅', () => {
+    for (const observer of [
+      new PreferenceObserver(['preference.colorScheme']),
+      colorSchemeObserver(),
+    ]) {
+      const values: string[] = [];
+      const first = new AbortController();
+      const next = new AbortController();
+      const off = vi.fn();
+      const source = (value: 'dark' | 'light'): WebPreferenceSource => ({
+        get: () => value,
+        subscribe: () => off,
+      });
+      const publish = (snapshot: readonly string[]) => values.push(snapshot[0]!);
+      observer.attach(null, first.signal, publish, source('dark'));
+      observer.update(source('light'));
+      observer.attach(null, next.signal, publish, source('dark'));
+      first.abort();
+      observer.update(source('light'));
+      next.abort();
+      observer.update(source('dark'));
+      expect(values).toEqual(['dark', 'light', 'dark', 'light']);
+      expect(off).toHaveBeenCalledTimes(4);
+    }
+  });
+
   it('derives default preference.viewport from layout width and follows resize', async () => {
     const listeners = new Set<() => void>();
     const view = {

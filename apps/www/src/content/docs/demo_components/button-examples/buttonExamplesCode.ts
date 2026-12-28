@@ -346,10 +346,11 @@ export function ButtonWrapDemo() {
 import { useState } from 'react';
 import { ShadcnButton, ShadcnStyleScope } from '../proto-ui/components/react';
 
-const profiles = ['rhea', 'nova', 'vega', 'maia', 'lyra', 'luma', 'new-york-v4'] as const;
+const profiles = ['rhea', 'nova', 'vega', 'maia', 'lyra', 'mira', 'luma', 'sera', 'new-york-v4'] as const;
 
 export function ButtonStyleProfilesDemo() {
-  const [profile, setProfile] = useState<(typeof profiles)[number]>('rhea');
+  const styleProfile = 'rhea';
+  const [profile, setProfile] = useState<(typeof profiles)[number]>(styleProfile);
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap gap-2">
@@ -696,8 +697,9 @@ import { ShadcnButton } from '../proto-ui/components/vue';
 import { ref } from 'vue';
 import { ShadcnButton, ShadcnStyleScope } from '../proto-ui/components/vue';
 
-const profiles = ['rhea', 'nova', 'vega', 'maia', 'lyra', 'luma', 'new-york-v4'] as const;
-const profile = ref<(typeof profiles)[number]>('rhea');
+const profiles = ['rhea', 'nova', 'vega', 'maia', 'lyra', 'mira', 'luma', 'sera', 'new-york-v4'] as const;
+const styleProfile = 'rhea';
+const profile = ref<(typeof profiles)[number]>(styleProfile);
 </script>
 
 <template>
@@ -1097,9 +1099,10 @@ import { ShadcnButton, ShadcnStyleScope } from '../proto-ui/components/vue2';
 export default {
   components: { ShadcnButton, ShadcnStyleScope },
   data() {
+    const styleProfile = 'rhea';
     return {
-      profiles: ['rhea', 'nova', 'vega', 'maia', 'lyra', 'luma', 'new-york-v4'],
-      profile: 'rhea',
+      profiles: ['rhea', 'nova', 'vega', 'maia', 'lyra', 'mira', 'luma', 'sera', 'new-york-v4'],
+      profile: styleProfile,
     };
   },
 };

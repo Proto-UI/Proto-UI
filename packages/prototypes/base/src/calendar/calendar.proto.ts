@@ -6,14 +6,12 @@ import {
   type State,
 } from '@proto.ui/core';
 import { setupDay } from './day-setup';
-import {
-  setupCalendarNavigation,
-  setupGrid,
-  setupHeading,
-  setupRow,
-  setupWeekday,
-} from './parts-setup';
+import { setupGrid, setupHeading, setupRow, setupWeekday } from './parts-setup';
 import { setupRoot } from './root-setup';
+import calendarPreviousProto, {
+  asCalendarPrevious as asCalendarPreviousProto,
+} from './previous.proto';
+import calendarNextProto, { asCalendarNext as asCalendarNextProto } from './next.proto';
 import calendarCaptionProto, { asCalendarCaption as asCalendarCaptionProto } from './caption.proto';
 import calendarWeekdaysProto, {
   asCalendarWeekdays as asCalendarWeekdaysProto,
@@ -91,24 +89,28 @@ export const calendarHeading = definePrototype({
   setup: setupHeading,
 });
 
-export const asCalendarPrevious = defineAsHook<
+export const asCalendarPrevious: AsHookCaller<
   CalendarPreviousProps,
   CalendarPreviousExposes,
   CalendarNavigationAsHookContract
->({ name: 'as-calendar-previous', setup: (def) => setupCalendarNavigation(def, -1) });
-export const asCalendarNext = defineAsHook<
+> = asCalendarPreviousProto as unknown as AsHookCaller<
   CalendarPreviousProps,
   CalendarPreviousExposes,
   CalendarNavigationAsHookContract
->({ name: 'as-calendar-next', setup: (def) => setupCalendarNavigation(def, 1) });
-export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarPreviousExposes>({
-  name: 'base-calendar-previous',
-  setup: (def) => setupCalendarNavigation(def, -1),
-});
-export const calendarNext = definePrototype<CalendarPreviousProps, CalendarPreviousExposes>({
-  name: 'base-calendar-next',
-  setup: (def) => setupCalendarNavigation(def, 1),
-});
+>;
+export const asCalendarNext: AsHookCaller<
+  CalendarPreviousProps,
+  CalendarPreviousExposes,
+  CalendarNavigationAsHookContract
+> = asCalendarNextProto as unknown as AsHookCaller<
+  CalendarPreviousProps,
+  CalendarPreviousExposes,
+  CalendarNavigationAsHookContract
+>;
+export const calendarPrevious: Prototype<CalendarPreviousProps, CalendarPreviousExposes> =
+  calendarPreviousProto as unknown as Prototype<CalendarPreviousProps, CalendarPreviousExposes>;
+export const calendarNext: Prototype<CalendarPreviousProps, CalendarPreviousExposes> =
+  calendarNextProto as unknown as Prototype<CalendarPreviousProps, CalendarPreviousExposes>;
 
 export const asCalendarCaption: AsHookCaller<
   CalendarCaptionProps,

@@ -195,7 +195,7 @@ function closeSelectAfterValueChange(root: SiteSelectRoot): void {
   });
 }
 
-function registerSiteSelects(family?: SiteLibraryFamily): void {
+export function registerSiteSelects(family?: SiteLibraryFamily): void {
   for (const [tagName, prototype] of siteSelectProjections) {
     if (family && !tagName.startsWith(`wc-${family}-`)) continue;
     if (customElements.get(tagName)) continue;

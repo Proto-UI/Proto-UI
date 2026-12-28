@@ -1,7 +1,7 @@
 import { withShadcnRheaDemo } from '../../shadcn-demo-style';
 import type { DemoSpec, DemoNode } from '@/components/PrototypePreviewer/demo-types';
 
-function presetRow(label: string, styleProfile: string): DemoNode {
+function presetRow(label: string, styleProfile: string, selected = false): DemoNode {
   return {
     kind: 'box',
     className: 'grid justify-items-start gap-1.5',
@@ -9,12 +9,14 @@ function presetRow(label: string, styleProfile: string): DemoNode {
       {
         kind: 'box',
         tag: 'span',
+        ref: selected ? 'selectedLabel' : undefined,
         className: 'text-xs font-medium text-muted-foreground',
         children: [label],
       },
       {
         kind: 'proto',
         prototypeId: 'shadcn-menubar-root',
+        ref: selected ? 'selectedMenu' : undefined,
         props: { styleProfile, a11yLabel: `${label} menubar` },
         children: [
           {
@@ -79,12 +81,18 @@ export default withShadcnRheaDemo({
     kind: 'box',
     className: 'min-w-0 grid gap-4 p-4 sm:grid-cols-2',
     children: [
-      presetRow('rhea', 'rhea'),
+      presetRow('rhea', 'rhea', true),
       presetRow('new-york-v4', 'new-york-v4'),
       presetRow('nova', 'nova'),
       presetRow('maia', 'maia'),
       presetRow('lyra', 'lyra'),
       presetRow('mira', 'mira'),
     ],
+  },
+  setup({ refs, api, onStyleProfile }) {
+    onStyleProfile?.((styleProfile) => {
+      api.setProps('selectedMenu', { styleProfile, a11yLabel: `${styleProfile} menubar` });
+      refs.selectedLabel.textContent = styleProfile;
+    });
   },
 } satisfies DemoSpec);

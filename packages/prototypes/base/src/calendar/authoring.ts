@@ -6,7 +6,11 @@ import {
 
 export const CALENDAR_FAMILY = createAnatomyFamily('base-calendar', {
   roles: {
-    root: {},
+    root: {
+      actions: {
+        requestMonth: ['string'],
+      },
+    },
     grid: {},
     row: {},
     day: {},
@@ -44,4 +48,7 @@ export type CalendarFamily = typeof CALENDAR_FAMILY extends AnatomyFamily<infer 
 // 只读取叶部件所需的 Calendar Root 字段，与完整的上下文共用同一把键。
 export const CALENDAR_CONTEXT = createContextKey<{
   weekCount: number;
+  disabled: boolean;
+  previousMonth: string;
+  nextMonth: string;
 }>('base-calendar');

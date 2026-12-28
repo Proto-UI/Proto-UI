@@ -1,10 +1,11 @@
-import { withShadcnRheaDemo } from '../../shadcn-demo-style';
+import { CARD_PROFILES, withShadcnRheaDemo } from '../../shadcn-demo-style';
 import type { DemoSpec } from '../../../../components/PrototypePreviewer/demo-types';
 
 const arabicNumbers = ['١', '٢', '٣', '٤', '٥'];
 
 export default withShadcnRheaDemo({
   type: 'demo',
+  shadcnProfiles: CARD_PROFILES,
   root: {
     kind: 'box',
     attrs: { dir: 'rtl' },

@@ -379,7 +379,12 @@ interface Installation {
   def: Definition;
   hooks: Map<object, unknown>;
   active: Set<object>;
-  traits: Map<string, unknown>;
+  traits: {
+    focusable?: Focusable;
+    accessible?: Accessible;
+    trigger?: boolean;
+    controlLabel?: ControlLabel;
+  };
   sourceName: string;
   focusable(): Focusable;
   accessible(): Accessible;
@@ -405,33 +410,24 @@ function requireSetup(name: string): Installation {
 }
 export function asFocusable(): Focusable {
   const owner = requireSetup('asFocusable');
-  if (owner.traits.has('asFocusable')) return owner.traits.get('asFocusable') as Focusable;
-  const facade = owner.focusable();
-  owner.traits.set('asFocusable', facade);
-  return facade;
+  return (owner.traits.focusable ??= owner.focusable());
 }
 
 export function asAccessible(): Accessible {
   const owner = requireSetup('asAccessible');
-  if (owner.traits.has('asAccessible')) return owner.traits.get('asAccessible') as Accessible;
-  const facade = owner.accessible();
-  owner.traits.set('asAccessible', facade);
-  return facade;
+  return (owner.traits.accessible ??= owner.accessible());
 }
 
 export function asTrigger(): void {
   const owner = requireSetup('asTrigger');
-  if (owner.traits.has('asTrigger')) return;
+  if (owner.traits.trigger) return;
   owner.trigger();
-  owner.traits.set('asTrigger', true);
+  owner.traits.trigger = true;
 }
 
 export function asControlLabel(): ControlLabel {
   const owner = requireSetup('asControlLabel');
-  if (owner.traits.has('asControlLabel')) return owner.traits.get('asControlLabel') as ControlLabel;
-  const facade = owner.controlLabel();
-  owner.traits.set('asControlLabel', facade);
-  return facade;
+  return (owner.traits.controlLabel ??= owner.controlLabel());
 }
 
 export function asFocusScope(options: FocusScopeOptions): void {
@@ -521,7 +517,7 @@ function discoverAuthoringModules(
     def: probeDef,
     hooks: new Map(),
     active: new Set(),
-    traits: new Map(),
+    traits: {},
     sourceName: '<module-probe>',
     focusable: () => probeStub as unknown as Focusable,
     accessible: () => probeStub as unknown as Accessible,
@@ -859,7 +855,7 @@ function createAuthoringOwner(
   const commands = new Map<object, (...args: unknown[]) => unknown>();
   const exposedCommands = new Set<object>();
   const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
-  const focusFacts = new Map<object, FocusableHandle['focused'] | undefined>();
+  const focusFacts = new Map<object, FocusableHandle<PropsBaseType>['focused'] | undefined>();
   const bridgedStates = new Map<object, unknown>();
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
   let focusDisabled = false;
@@ -1246,7 +1242,7 @@ function createAuthoringOwner(
         // exposed fact updates at once, while authored reactions wait for the
         // mount so a pre-mount observation cannot leak across an unmount/remount.
         const focusObservation =
-          !viewMounted && observer.keys.some((key) => focusFacts.get(key as object));
+          !viewMounted && observer.keys.some((key) => focusFacts.get(key as object) !== undefined);
         if (focusObservation) {
           if (!deferredFocusObservers.includes(observer.signal))
             deferredFocusObservers.push(observer.signal);
@@ -1649,13 +1645,13 @@ function createAuthoringOwner(
       [focusVisible, focusable?.focusVisible],
     ] as const) {
       focusFacts.set(handle, state);
-      if (state)
-        disposers.push(
-          state.watch((_run, ev) => {
-            if (ev.type === 'next' && alive)
-              observeDelivery(dispatch(() => publish(new Map([[handle, Boolean(ev.next)]]), [])));
-          })
-        );
+      if (!state) continue;
+      disposers.push(
+        state.watch((_run, ev) => {
+          if (ev.type === 'next' && alive)
+            observeDelivery(dispatch(() => publish(new Map([[handle, Boolean(ev.next)]]), [])));
+        })
+      );
     }
     commands.set(focusSelf, (options?: unknown) => {
       focusable?.focusSelf(options as FocusRequestOptions | undefined);
@@ -1858,49 +1854,25 @@ function createAuthoringOwner(
         const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[stateKey];
         const compute = (read: ReadContext) =>
           projectAccessibleStateValue(stateKey, read.get(value));
-        if (spec.kind === 'boolean') {
-          if (a11y && def.state?.bool) {
-            const bridge = def.state.bool(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, false);
-            a11y.state(stateKey, bridge);
-            addSync(compute, (next) => {
-              setCoreState(bridge, next);
-            });
-            return;
-          }
-        } else if (spec.kind === 'enum' || spec.kind === 'bool-or-enum') {
-          if (a11y && def.state?.string) {
+        const createBridge = () => {
+          if (!a11y) return;
+          const name = () => `__authoring_a11y_${stateKey}_${bridgeSeq++}`;
+          if (spec.kind === 'boolean') return def.state?.bool?.(name(), false);
+          if (spec.kind === 'enum' || spec.kind === 'bool-or-enum') {
             const allowEmpty = spec.kind === 'enum' && 'allowEmpty' in spec && spec.allowEmpty;
             const fallback = allowEmpty ? '' : spec.kind === 'enum' ? spec.values[0] : 'false';
             const options = allowEmpty ? [...spec.values, ''] : [...spec.values];
-            const bridge = def.state.string(
-              `__authoring_a11y_${stateKey}_${bridgeSeq++}`,
-              fallback,
-              { options }
-            );
-            a11y.state(stateKey, bridge);
-            addSync(compute, (next) => {
-              setCoreState(bridge, next);
-            });
-            return;
+            return def.state?.string?.(name(), fallback, { options });
           }
-        } else if (spec.kind === 'text' || spec.kind === 'finite-number') {
-          if (a11y && def.state?.string) {
-            const bridge = def.state.string(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, '');
-            a11y.state(stateKey, bridge);
-            addSync(compute, (next) => {
-              setCoreState(bridge, next);
-            });
-            return;
-          }
-        } else if (a11y && def.state?.numberDiscrete) {
-          const bridge = def.state.numberDiscrete(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, 0);
-          a11y.state(stateKey, bridge);
-          addSync(compute, (next) => {
-            setCoreState(bridge, next);
-          });
-          return;
-        }
-        addSync(compute, () => undefined);
+          if (spec.kind === 'text' || spec.kind === 'finite-number')
+            return def.state?.string?.(name(), '');
+          return def.state?.numberDiscrete?.(name(), 0);
+        };
+        const bridge = createBridge();
+        if (bridge) a11y?.state<boolean | string | number>(stateKey, bridge);
+        addSync(compute, (next) => {
+          if (bridge) setCoreState(bridge, next);
+        });
       },
       tree(options: { hidden: boolean | ReadHandle<boolean> }) {
         ensureSetup('asAccessible.tree');
@@ -2365,12 +2337,16 @@ function createAuthoringOwner(
         }
         addSync(
           (read) => {
-            const val = options.value ? read.get(options.value) : undefined;
-            const patch: Record<string, unknown> = val
-              ? val.kind === 'present'
-                ? { valueMode: 'controlled', value: val.value }
-                : { valueMode: 'uncontrolled' }
-              : {};
+            const val = options.value
+              ? read.get<string | Presence<string>>(options.value)
+              : undefined;
+            const patch: Record<string, unknown> = {};
+            if (val !== undefined) {
+              if (typeof val === 'string' || val.kind === 'present') {
+                patch.valueMode = 'controlled';
+                patch.value = typeof val === 'string' ? val : val.value;
+              } else patch.valueMode = 'uncontrolled';
+            }
             for (const [key, mode] of TEXT_CONTROL_SYNC_FIELDS) {
               const raw = (options as Record<string, unknown>)[key];
               if (raw === undefined) continue;
@@ -2801,9 +2777,9 @@ function createAuthoringOwner(
       },
       state(name, handle) {
         claimExposeName(name);
-        const bound = focusFacts.get(handle) ?? bridgedStates.get(handle);
-        if (bound && def.expose?.state) {
-          def.expose.state(name, bound as never);
+        const existing = focusFacts.get(handle) ?? bridgedStates.get(handle);
+        if (existing && def.expose?.state) {
+          def.expose.state(name, existing as never);
           return;
         }
         if (statePort && typeof def.state?.bool === 'function' && def.expose?.state) {
@@ -2872,7 +2848,7 @@ function createAuthoringOwner(
     def: definition,
     hooks: new Map(),
     active: new Set(),
-    traits: new Map(),
+    traits: {},
     sourceName: ownerName,
     focusable: installFocusable,
     accessible: installAccessible,

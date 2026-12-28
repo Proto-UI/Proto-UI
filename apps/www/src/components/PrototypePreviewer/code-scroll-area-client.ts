@@ -1,3 +1,4 @@
+import { highlightVisibleSource } from './load-highlight';
 import { observePreviewerRemoval } from './previewer-removal';
 import { getPreviewWcName } from './wc-name';
 
@@ -46,6 +47,10 @@ export async function enhanceCodeScrollArea(
   const container = shell.querySelector<HTMLElement>('[data-code-scroll-root]');
   const content = container?.querySelector<HTMLElement>('[data-code-content]');
   if (!container || !content || container.hasAttribute('data-code-scroll-ready')) return;
+
+  void highlightVisibleSource(content, signal).catch(() => {
+    // Syntax colors are optional. The initial source and Copy stay usable.
+  });
 
   // Reuse the Previewer WC adapter and lazy public-family registry rather
   // than establishing a new raw adapter or prototype admission boundary.

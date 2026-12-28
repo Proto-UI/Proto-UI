@@ -2,5 +2,13 @@
   "version": 2,
   "buildCommand": "corepack pnpm@10.32.1 --filter apps-www build",
   "outputDirectory": "apps/www/dist",
-  "installCommand": "corepack pnpm@10.32.1 install --frozen-lockfile"
+  "installCommand": "corepack pnpm@10.32.1 --filter apps-www... --filter proto-ui... --filter @proto.ui/cli install --frozen-lockfile",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "preview/**": true
+    }
+  },
+  "ignoreCommand": "node scripts/build/ignore-vercel-build.mjs"
 }

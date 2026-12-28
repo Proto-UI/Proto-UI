@@ -414,7 +414,8 @@ export const NativeControlsSurface = definePrototype({
     const onEdit = def.action<[TextEditFacts], void>('edit', () => undefined);
     const onStatus = def.action<[ImageStatus], void>('status', () => undefined);
     const onSelection = def.action<[FileSelectionFacts], void>('sel', () => undefined);
-    def.native.textControl({ lineMode: 'single', onEdit });
+    const display = def.derive<string>('display', () => '');
+    def.native.textControl({ lineMode: 'single', value: display, onEdit });
     def.native.imageView({ src: 'a.png', onStatus });
     const picker = def.native.filePicker({ accept: '.txt', onSelection });
     def.expose.method('reset', picker.reset);
@@ -443,6 +444,17 @@ const NEGATIVE_TYPE_CASES = [
         const moved = def.action<[string], void>('moved', () => {});
         def.view.boundary({onFocusOutside: moved});
         return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects a non-text reader as a controlled editor value',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-editor', setup(def) {
+        const value = def.derive<number>('amount', () => 1);
+        def.native.textControl({ lineMode: 'single', value });
+        return (r) => r.nativeControl();
       } });
     `,
   },

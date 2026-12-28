@@ -576,3 +576,88 @@ test('无关闭策略的焦点观察跟随同一所有者实时注册的触发�
       });
   }
 });
+
+test('focus observation keeps the original stack owner in both the mounting and parent realm', async (t) => {
+  const { outputFiles } = await build({
+    stdin: {
+      resolveDir: fileURLToPath(new URL('../', import.meta.url)),
+      contents: `import { OverlaySurface, observeFocusOutside } from './src/support/overlay.ts';
+        import { ViewGeometry } from '@proto.ui/module-positioning/web';
+        window.support = { OverlaySurface, observeFocusOutside, ViewGeometry };`,
+    },
+    write: false,
+    bundle: true,
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.addScriptTag({ content: outputFiles[0].text });
+  for (const frame of [false, true]) {
+    const trace = await page.evaluate((frame) => {
+      const { OverlaySurface, observeFocusOutside, ViewGeometry } = window.support;
+      const iframe = frame && document.body.appendChild(document.createElement('iframe'));
+      const doc = frame ? iframe.contentDocument : document;
+      const add = (tag) => doc.body.appendChild(doc.createElement(tag));
+      const steps = [];
+      const observe = (name, stacked) => {
+        const life = new AbortController();
+        const root = add('div');
+        const inside = root.appendChild(doc.createElement('button'));
+        const trigger = add('button');
+        const regions = { trigger: () => [trigger] };
+        observeFocusOutside(
+          root,
+          life.signal,
+          () => {
+            steps.push(name);
+            if (name === 'top') life.abort();
+          },
+          regions
+        );
+        return {
+          inside,
+          trigger,
+          life,
+          open() {
+            if (!stacked) return;
+            const geometry = new ViewGeometry();
+            geometry.attach(root, life.signal);
+            const surface = new OverlaySurface();
+            surface.attach(
+              geometry,
+              root,
+              add('div'),
+              life.signal,
+              () => ({ open: true, shown: true }),
+              regions
+            );
+            geometry.publish(1);
+            geometry.commit(1);
+          },
+        };
+      };
+      // Mount listeners in reverse stack order. A synchronous unmount must
+      // not transfer the same focusin sample to the newly exposed owner.
+      const top = observe('top', true);
+      const lower = observe('lower', true);
+      const standalone = observe('standalone', false);
+      lower.open();
+      top.open();
+      top.inside.focus();
+      top.trigger.focus();
+      add('button').focus();
+      lower.inside.focus();
+      add('button').focus();
+      lower.life.abort();
+      standalone.life.abort();
+      add('button').focus();
+      if (iframe) iframe.remove();
+      return steps;
+    }, frame);
+    assert.deepEqual(
+      trace,
+      ['standalone', 'standalone', 'top', 'standalone', 'standalone', 'lower', 'standalone'],
+      frame ? 'same-origin iframe' : 'parent document'
+    );
+  }
+});

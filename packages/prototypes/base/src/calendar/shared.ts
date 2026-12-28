@@ -12,6 +12,8 @@ export type CalendarContext = {
   selectionRequestId: number;
   selectionCommit: { id: number; complete: boolean; reason: CalendarSelectionReason } | null;
   month: string;
+  previousMonth: string;
+  nextMonth: string;
   min: string;
   max: string;
   unavailable: string[];
@@ -39,6 +41,8 @@ export const initial: CalendarContext = {
   selectionRequestId: 0,
   selectionCommit: null,
   month: '1970-01',
+  previousMonth: '1969-12',
+  nextMonth: '1970-02',
   min: '',
   max: '',
   unavailable: [],

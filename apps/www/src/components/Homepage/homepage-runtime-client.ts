@@ -35,7 +35,7 @@ import {
   type ProjectionFamilyId,
   type SharedBaseFamilyId,
 } from '../PrototypePreviewer/projection-families';
-import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from '../adapter-preference';
+import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from '../adapter-preference-key';
 import {
   collectPrototypeIds,
   type DemoNode,

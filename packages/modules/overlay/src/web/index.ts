@@ -13,11 +13,13 @@ export function observeFocusOutside(
   report: () => void,
   registered: OverlayRegions = {}
 ) {
-  const bridge = createWebBoundaryHostBridge();
-  root.ownerDocument.addEventListener(
+  const doc: LayerDocument = root.ownerDocument;
+  const bridge = createWebBoundaryHostBridge(doc);
+  doc.addEventListener(
     'focusin',
     (event) => {
-      if (signal.aborted || !root.isConnected) return;
+      if (signal.aborted || !root.isConnected || root.ownerDocument !== doc) return;
+      if (doc[stackKey]?.acceptsFocus(root, event) === false) return;
       const sample = bridge.sampleFocus?.(event);
       if (!sample) return;
       const regions = [root, ...targets(registered)].map((target) => ({ target }));
@@ -171,6 +173,8 @@ class LayerStack {
   readonly life = new AbortController();
   readonly doc: LayerDocument;
   #press?: { owner?: HTMLElement; dismissed: boolean };
+  #byRoot = new Map<HTMLElement, Layer>();
+  #focusOwners = new WeakMap<FocusEvent, Layer | null>();
 
   constructor(doc: LayerDocument) {
     this.doc = doc;
@@ -224,8 +228,8 @@ class LayerStack {
     doc.addEventListener(
       'focusin',
       (e) => {
-        const top = this.top();
-        if (!top || e.target !== doc.activeElement) return;
+        const top = this.#focusOwner(e);
+        if (!top || this.#byRoot.get(top.root) !== top || e.target !== doc.activeElement) return;
         const path = e.composedPath();
         const press = this.#press;
         if (
@@ -254,11 +258,36 @@ class LayerStack {
     l.owner.isConnected &&
     l.root.isConnected &&
     l.read().open;
+  // Independent focus listeners may run before or after this stack's own
+  // listener. Never transfer the same native sample on a synchronous close.
+  #focusOwner(event: FocusEvent) {
+    let owner = this.#focusOwners.get(event);
+    if (owner === undefined) {
+      owner = this.top() ?? null;
+      this.#focusOwners.set(event, owner);
+    }
+    return owner;
+  }
+  acceptsFocus(root: HTMLElement, event: FocusEvent) {
+    const layer = this.#byRoot.get(root);
+    if (!layer) return true;
+    return (
+      this.#focusOwner(event) === layer &&
+      (!this.#press || (this.#press.owner === root && !this.#press.dismissed))
+    );
+  }
+  #last(matches: (layer: Layer) => unknown) {
+    for (let index = this.layers.length - 1; index >= 0; index--) {
+      const layer = this.layers[index]!;
+      if (matches(layer)) return layer;
+    }
+    return undefined;
+  }
   top() {
-    return [...this.layers].reverse().find(this.#isLive);
+    return this.#last(this.#isLive);
   }
   focusScope() {
-    return [...this.layers].reverse().find((l) => this.#isLive(l) && l.read().scope);
+    return this.#last((l) => this.#isLive(l) && l.read().scope);
   }
   contains(layer: Layer, path: EventTarget[], regions = true) {
     for (const item of this.layers) {
@@ -276,7 +305,8 @@ class LayerStack {
   add(layer: Layer) {
     const owns = (p: Layer, c: Layer) =>
       p.root.contains(c.owner) || targets(c.regions).some((n) => p.root.contains(n));
-    layer.parent = [...this.layers].reverse().find((p) => owns(p, layer));
+    this.#byRoot.set(layer.root, layer);
+    layer.parent = this.#last((p) => owns(p, layer));
     const child = this.layers.findIndex((c) => owns(layer, c));
     if (child < 0) this.layers.push(layer);
     else {
@@ -290,6 +320,7 @@ class LayerStack {
     if (idx < 0) return;
     const wasTop = restore && !this.layers.slice(idx + 1).some(this.#isLive);
     this.layers.splice(idx, 1);
+    this.#byRoot.delete(layer.root);
     if (this.#press?.owner === layer.root) this.#press.owner = undefined;
     for (const c of this.layers) if (c.parent === layer) c.parent = layer.parent;
     if (!this.layers.length) {

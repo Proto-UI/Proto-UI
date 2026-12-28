@@ -186,6 +186,13 @@ type ModuleBindingCache = Map<string, ModuleBindingMap>;
 type FiniteRowLifetimeProof = ReturnType<typeof createFiniteRowLifetimeProof>;
 type IterationScalarProof = ReturnType<typeof createClosedRuleIterationScalarProof>;
 
+interface DecorationHelperUses {
+  files: readonly ts.SourceFile[];
+  byHelper: WeakMap<ts.FunctionLikeDeclaration, ts.Node[]>;
+  // A namespace escape can expose any exported helper, regardless of origin.
+  imports: WeakMap<ts.SourceFile, Map<string | null, ts.Node[]>>;
+}
+
 interface CollectorScope {
   parent: CollectorScope | null;
   bindings: Map<string, ValueBinding>;
@@ -194,8 +201,7 @@ interface CollectorScope {
   iterationScalar: IterationScalarProof;
   finiteRowsStayClosed: FiniteRowLifetimeProof | undefined;
   tokenRowArgumentOrigins: Map<ts.ParameterDeclaration, ts.Expression>;
-  decorationSourceFiles: ts.SourceFile[] | undefined;
-  decorationHelperUses: WeakMap<ts.FunctionLikeDeclaration, ts.Node[]> | undefined;
+  decorationHelperUses: DecorationHelperUses | undefined;
   functionSummary: HookSourceSummaryContext | null;
   activeSourceFunctions: Set<ts.FunctionLikeDeclaration>;
   sourceExposures: WeakMap<ts.SourceFile, ExposureMap>;
@@ -312,11 +318,14 @@ export async function collectProtoShadowStyleTokenUsage(
       sourceSummary.dynamicImportVariableInitializers(source).map(styleHandleOrigin)
     )
   );
-  const decorationHelperUses = new WeakMap<ts.FunctionLikeDeclaration, ts.Node[]>();
+  const decorationHelperUses: DecorationHelperUses = {
+    files: sourceFiles,
+    byHelper: new WeakMap(),
+    imports: new WeakMap(),
+  };
   for (const sourceFile of sourceFiles) {
     const file = sourceFile.fileName;
     const scope = createScope(null, null, sourceSummary);
-    scope.decorationSourceFiles = sourceFiles;
     scope.decorationHelperUses = decorationHelperUses;
     await applyImportBindings(file, sourceFile, scope, moduleCache, []);
     walk(sourceFile, scope, tokens, collectExposures(sourceFile), {
@@ -449,7 +458,7 @@ async function applyImportBindings(
       });
     }
     if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
-      if (scope.decorationSourceFiles)
+      if (scope.decorationHelperUses)
         scope.bindings.set(clause.namedBindings.name.text, {
           ...emptyValue(),
           importedBinding: true,
@@ -610,7 +619,6 @@ function createScope(
     iterationScalar: parent?.iterationScalar ?? createClosedRuleIterationScalarProof(),
     finiteRowsStayClosed: parent?.finiteRowsStayClosed,
     tokenRowArgumentOrigins: parent?.tokenRowArgumentOrigins ?? new Map(),
-    decorationSourceFiles: parent?.decorationSourceFiles,
     decorationHelperUses: parent?.decorationHelperUses,
     functionSummary: parent?.functionSummary ?? sourceSummary,
     activeSourceFunctions: parent?.activeSourceFunctions ?? new Set(),
@@ -1141,7 +1149,6 @@ function collectSourceFunctionCall(
   )
     return;
   const nextScope = createScope(resolvedHelper.scope, resolvedHelper.node, scope.sourceSummary);
-  nextScope.decorationSourceFiles = scope.decorationSourceFiles;
   nextScope.decorationHelperUses = scope.decorationHelperUses;
   nextScope.versions = scope.versions;
   nextScope.activeSourceFunctions = scope.activeSourceFunctions;
@@ -1811,35 +1818,34 @@ function walk(
     node.expression.text === 'tw'
   ) {
     for (const arg of node.arguments) {
-      const value = resolveExpression(arg, scope);
-      for (const token of value.strings.flatMap(splitTokens)) {
-        tokens.add(token);
-        if (rootInventory?.templateTokens) {
-          const expression = outerTransparent(node);
-          const parent = expression.parent;
-          if (
-            isTemplateStyleCall(node, scope) ||
-            (isCanonicalStyleHandle(node, scope) &&
-              isOwnedDecorationStyleArgument(expression, scope))
-          ) {
-            rootInventory.templateTokens.add(token);
-          } else if (
-            rootInventory.styleHandleUsage &&
-            (isConstStyleBinding(parent, expression) ||
-              isLocalStyleMember(parent, scope) ||
-              isLocalStyleTuple(parent)) &&
-            isCanonicalStyleHandle(node, scope)
-          ) {
-            const usage = decorationStyleUsage(
-              rootInventory.styleHandleUsage,
-              styleHandleOrigin(node)
-            );
-            usage.declarationSeen = true;
-            usage.tokens.add(token);
-          } else {
-            rootInventory.nonTemplateTokens?.add(token);
-            if (!isFeedbackStyleTwCall(node)) rootInventory.unclassifiedTokens?.add(token);
-          }
+      const values = resolveExpression(arg, scope).strings.flatMap(splitTokens);
+      for (const token of values) tokens.add(token);
+      if (!values.length || !rootInventory?.templateTokens) continue;
+
+      // Every token in this argument has the same target in this invocation.
+      const expression = outerTransparent(node);
+      const parent = expression.parent;
+      const canonical = isCanonicalStyleHandle(node, scope);
+      if (
+        isTemplateStyleCall(node, scope) ||
+        (canonical && isOwnedDecorationStyleArgument(expression, scope))
+      ) {
+        for (const token of values) rootInventory.templateTokens.add(token);
+      } else if (
+        canonical &&
+        rootInventory.styleHandleUsage &&
+        (isConstStyleBinding(parent, expression) ||
+          isLocalStyleMember(parent, scope) ||
+          isLocalStyleTuple(parent))
+      ) {
+        const usage = decorationStyleUsage(rootInventory.styleHandleUsage, styleHandleOrigin(node));
+        usage.declarationSeen = true;
+        for (const token of values) usage.tokens.add(token);
+      } else {
+        const unclassified = !isFeedbackStyleTwCall(node);
+        for (const token of values) {
+          rootInventory.nonTemplateTokens?.add(token);
+          if (unclassified) rootInventory.unclassifiedTokens?.add(token);
         }
       }
     }
@@ -2282,7 +2288,7 @@ function inspectedHelperReferences(
   const summary = scope.sourceSummary;
   if (!summary) return [];
   const cache = scope.decorationHelperUses;
-  const cached = cache?.get(helper);
+  const cached = cache?.byHelper.get(helper);
   if (cached) return cached;
   const source = helper.getSourceFile();
   const localName = binding.name?.text;
@@ -2306,22 +2312,32 @@ function inspectedHelperReferences(
           )
         );
       }));
-  const files = exported ? scope.decorationSourceFiles : [source];
+  const files = exported ? cache?.files : [source];
   const helperOrigin = styleHandleOrigin(helper);
   if (!files?.some((file) => file.fileName === source.fileName)) return [];
   const references: ts.Node[] = [];
   for (const file of files) {
-    const names = new Set<string>(
-      file.fileName === source.fileName && binding.name ? [binding.name.text] : []
-    );
+    if (exported && summary.hasDynamicImportOfFunction(file, helper)) {
+      // The import can expose the helper without a statically known call site.
+      const unverified: ts.Node[] = [];
+      cache?.byHelper.set(helper, unverified);
+      return unverified;
+    }
+    // Only the defining file also needs the helper's local binding. Elsewhere
+    // the same imported names are resolved for every export in this collection.
+    const name = file.fileName === source.fileName ? localName : undefined;
+    const imports = exported && !name ? cache?.imports : undefined;
+    const indexed = imports?.get(file);
+    if (indexed) {
+      for (const reference of indexed.get(helperOrigin) ?? []) references.push(reference);
+      for (const escape of indexed.get(null) ?? []) references.push(escape);
+      continue;
+    }
+    const index = imports && new Map<string | null, ts.Node[]>();
+    if (index) imports?.set(file, index);
+    const names = new Set<string>(name ? [name] : []);
     const namespaces = new Set<string>();
     if (exported) {
-      if (summary.hasDynamicImportOfFunction(file, helper)) {
-        // The import can expose the helper without a statically known call site.
-        const unverified: ts.Node[] = [];
-        cache?.set(helper, unverified);
-        return unverified;
-      }
       for (const declaration of file.statements) {
         if (
           !ts.isImportDeclaration(declaration) ||
@@ -2341,6 +2357,13 @@ function inspectedHelperReferences(
       }
     }
     if (!names.size && !namespaces.size) continue;
+    function record(node: ts.Node, origin: string | null): void {
+      if (origin === null || origin === helperOrigin) references.push(node);
+      if (!index) return;
+      const entries = index.get(origin);
+      if (entries) entries.push(node);
+      else index.set(origin, [node]);
+    }
     function find(node: ts.Node): void {
       if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isTypeNode(node))
         return;
@@ -2359,21 +2382,21 @@ function inspectedHelperReferences(
           ts.isElementAccessExpression(node) &&
           !ts.isStringLiteralLike(node.argumentExpression)
         ) {
-          references.push(node.expression);
+          record(node.expression, null);
           return;
         }
         const resolved = summary!.resolveSourceFunction(node, file);
-        if (resolved && styleHandleOrigin(resolved) === helperOrigin) references.push(node);
+        if (resolved) record(node, styleHandleOrigin(resolved));
         return;
       }
       if (ts.isIdentifier(node) && (names.has(node.text) || namespaces.has(node.text))) {
         const parent = node.parent;
         if (!isDeclarationName(node) || ts.isShorthandPropertyAssignment(parent)) {
           // An escaped namespace can expose the helper to unverified calls.
-          if (namespaces.has(node.text)) references.push(node);
+          if (namespaces.has(node.text)) record(node, null);
           else {
             const resolved = summary!.resolveSourceFunction(node, file);
-            if (resolved && styleHandleOrigin(resolved) === helperOrigin) references.push(node);
+            if (resolved) record(node, styleHandleOrigin(resolved));
           }
         }
       }
@@ -2381,7 +2404,7 @@ function inspectedHelperReferences(
     }
     find(file);
   }
-  cache?.set(helper, references);
+  cache?.byHelper.set(helper, references);
   return references;
 }
 
