@@ -70,6 +70,16 @@ describe('authoring input and publication boundaries', () => {
     expect(invalidReads).toBe(1);
   });
 
+  it('preserves scalar text at native UTF-16 selection boundaries', () => {
+    const value = 'a🦀b';
+    expect(text.utf16Length(value)).toBe(4);
+    expect(text.sliceUtf16(value, 1.5, -1)).toBe('🦀');
+    expect(text.sliceUtf16(value, 2, Infinity)).toBe('\uFFFDb');
+    expect(text.sliceUtf16(value, NaN, 2)).toBe('a\uFFFD');
+    expect(text.sliceUtf16(value, 3, 1)).toBe('');
+    expect(text.trim('\uFEFF\t\u0085\n')).toBe('\u0085');
+  });
+
   it('disambiguates nominal keys from equal records and folds text by Unicode decomposition', () => {
     const key = createContextKey<string>('query');
     expect(equals(key, createContextKey<string>('query'))).toBe(false);

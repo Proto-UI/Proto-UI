@@ -80,6 +80,20 @@ export function storedCapabilityOp(
   const a = e.args.map((x) => expr(x, env));
   if (e.cap === 'text' && e.op === 'contains')
     return { e: rMethod(str(a[0]!), 'contains', [str(a[1]!)]), t: 'bool', owned: true };
+  if (e.cap === 'text' && e.op === 'utf16Length')
+    return {
+      e: {
+        kind: 'cast',
+        expr: rMethod(rMethod(str(a[0]!), 'encode_utf16'), 'count'),
+        to: rType('f64'),
+      },
+      t: 'number',
+      owned: true,
+    };
+  if (e.cap === 'text' && e.op === 'sliceUtf16')
+    return { e: rCall('p::slice_utf16', [str(a[0]!), a[1]!.e, a[2]!.e]), t: 'text', owned: true };
+  if (e.cap === 'text' && e.op === 'trim')
+    return { e: rCall('p::trim_text', [str(a[0]!)]), t: 'text', owned: true };
   if (e.cap === 'text' && e.op === 'fromNumber')
     return { e: rCall('p::format_number', [a[0]!.e]), t: 'text', owned: true };
   if (e.cap === 'list') {
