@@ -14,6 +14,13 @@ lifecycleRationale:
 
 summary: Validate authoring phases, readonly props, controlled ownership, typed public projections and Context/owned-async composition without using current implementation as an oracle.
 cases:
+  - id: T-COMPILER-AUTHORING-0001-CASE-TARGET-ALIGNMENT
+    title: Target alignment follows the submitting view and current anatomy members
+    covers: [C-COMPILER-AUTHORING-0001-POSITIONING, C-COMPILER-AUTHORING-0001-OVERLAY]
+    expectation: >-
+      The same committed request positions a portal frame and matches all requested sizes on each Web host. Changing the target replaces the lease. Withdrawal restores row sizes. Retired or foreign references cannot apply geometry and stale reports cannot enter an action.
+
+
   - id: T-COMPILER-AUTHORING-0001-CASE-HOOK-IDENTITY
     title: Keep declaration identity through aliases and diagnose public-name ambiguity
     covers: [C-COMPILER-AUTHORING-0001-HOOK-IDENTITY]
@@ -129,6 +136,12 @@ cases:
 
 
 implementations:
+  - id: compiler-target-alignment
+    kind: adapter-test
+    status: active
+    required: false
+    path: packages/compiler/test/target-alignment-hosts.node-test.mjs
+    consumesCases: [T-COMPILER-AUTHORING-0001-CASE-TARGET-ALIGNMENT]
   - id: compiler-hook-identity
     kind: runtime-test
     status: active

@@ -259,6 +259,14 @@ export function setupOverlayAndComposite(
           overlayRegions,
           reporter(boundaryCap?.callback),
           reporter(positioningCap?.callback),
+          ...(ctx.targetAlignment
+            ? [
+                ctx.targetAlignment,
+                bodyParts.get(regions!.family)!,
+                reporter(positioningCap?.meta?.targetAlignment),
+                ...(host.anatomy?.connectionEpoch ? [arrow(host.anatomy.connectionEpoch)] : []),
+              ]
+            : []),
         ])
       ),
       ...(presence && presenceCap && refresh

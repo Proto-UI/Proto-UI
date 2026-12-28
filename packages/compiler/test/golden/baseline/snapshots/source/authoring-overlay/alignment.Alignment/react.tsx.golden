@@ -1,0 +1,280 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface, WebTargetAlignment } from "@proto.ui/compiler/support/overlay";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readBool, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { Fragment, type ReactNode, createContext, createElement, useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+interface Floating_geometryParts {
+    readonly root: {};
+    readonly reference: {};
+    readonly frame: {};
+    readonly surface: {};
+    readonly scroll: {};
+    readonly row: {};
+}
+const Floating_geometryDomain = createContext<PartDomain<Floating_geometryParts> | undefined>(undefined);
+export interface AlignmentProps {
+    readonly className?: string;
+}
+export interface GroupProps {
+    readonly className?: string;
+    readonly children?: ReactNode;
+}
+export interface ReferenceProps {
+    readonly className?: string;
+    readonly children?: ReactNode;
+}
+export interface FrameProps {
+    readonly className?: string;
+    readonly children?: ReactNode;
+}
+export interface SurfaceProps {
+    readonly className?: string;
+    readonly children?: ReactNode;
+}
+export interface ScrollProps {
+    readonly className?: string;
+    readonly children?: ReactNode;
+}
+export interface RowProps {
+    readonly className?: string;
+    readonly children?: ReactNode;
+}
+type Data2 = {
+    readonly status: "applied";
+} | {
+    readonly status: "pending-target";
+    readonly reason: string;
+} | {
+    readonly status: "unavailable";
+    readonly reason: string;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => {
+        switch (readEnum(ownMember(o, "status", $o), ["applied", "pending-target", "unavailable"], $o)) {
+            case "applied": return Object.freeze({ status: "applied" as const });
+            case "pending-target": return Object.freeze({ status: "pending-target" as const, reason: readText(ownMember(o, "reason", $o), $o + ".reason") });
+            case "unavailable": return Object.freeze({ status: "unavailable" as const, reason: readText(ownMember(o, "reason", $o), $o + ".reason") });
+        }
+    })(readObject($v, $o));
+}
+type Data3 = {
+    readonly altKey: boolean;
+    readonly code: string;
+    readonly ctrlKey: boolean;
+    readonly key: string;
+    readonly metaKey: boolean;
+    readonly repeat: boolean;
+    readonly shiftKey: boolean;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
+}
+type Data5 = Lease<Floating_geometryParts["reference"]>;
+type Data6 = readonly Lease<Floating_geometryParts["row"]>[];
+type Data7 = Lease<Floating_geometryParts["row"]>;
+type Data9 = Lease<Floating_geometryParts["surface"]>;
+type Data11 = Lease<Floating_geometryParts["scroll"]>;
+function Alignment(props: AlignmentProps) {
+    return createElement("div", {
+        className: props.className
+    }, createElement(Group, { key: "Group" }), createElement(Reference, { key: "Reference" }), createElement(Frame, { key: "Frame" }), createElement(Surface, { key: "Surface" }), createElement(Scroll, { key: "Scroll" }), createElement(Row, { key: "Row" }));
+}
+export { Alignment };
+function Group(props_2: GroupProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
+        $part_fam_0.attach(_root_2, $signal_2, {});
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<Floating_geometryParts, "root">("root", true));
+    usePublishedInputs(undefined);
+    return createElement(Floating_geometryDomain.Provider, {
+        value: $part_fam_0.domain
+    }, createElement("div", {
+        ref: $bindView,
+        className: ["geo-root", props_2.className].filter(Boolean).join(" ")
+    }, props_2.children));
+}
+export { Group };
+function Reference(props_3: ReferenceProps) {
+    const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
+        $part_fam_0_2.attach(_root_3, $signal_3, {});
+    }));
+    useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
+    const [$part_fam_0_2] = useState(() => new PartParticipant<Floating_geometryParts, "reference">("reference", false));
+    const $inj_part_fam_0 = useContext(Floating_geometryDomain);
+    useLayoutEffect(() => $part_fam_0_2.bind($inj_part_fam_0), [$inj_part_fam_0]);
+    usePublishedInputs(undefined);
+    return createElement("button", {
+        ref: $bindView_2,
+        type: "button",
+        className: ["geo-reference", props_3.className].filter(Boolean).join(" ")
+    }, props_3.children);
+}
+export { Reference };
+function Frame(props_4: FrameProps) {
+    const [$bindView_3] = useState(() => bindViewEpoch((_root_4, $signal_4) => {
+        $geometry.attach(_root_4, $signal_4, undefined);
+        $overlay.attach($geometry, _root_4, $overlay.owner as HTMLElement, $signal_4, () => {
+            return {
+                open: true,
+                portal: true,
+                shown: true,
+                position: {}
+            };
+        }, {
+            trigger: () => {
+                return $part_fam_0_3.domain ? $part_fam_0_3.domain.surfacesOf("reference") : [];
+            }
+        }, undefined, undefined, $alignment, $part_fam_0_3, $sample => {
+            observeNativeAction(aligned($sample));
+        });
+        _root_4.addEventListener("keydown", sample => {
+            const facts = keyFacts(sample);
+            if ($signal_4.aborted)
+                return;
+            observeNativeAction(position(facts));
+        }, { signal: $signal_4 });
+        $part_fam_0_3.attach(_root_4, $signal_4, {});
+    }));
+    useInsertionEffect(() => () => $bindView_3(null), [$bindView_3]);
+    const [$part_fam_0_3] = useState(() => new PartParticipant<Floating_geometryParts, "frame">("frame", false));
+    const $inj_part_fam_0_2 = useContext(Floating_geometryDomain);
+    useLayoutEffect(() => $part_fam_0_3.bind($inj_part_fam_0_2), [$inj_part_fam_0_2]);
+    const $owner_4 = usePublishedInputs(undefined);
+    const [result, set_result] = useState<string>(() => "idle");
+    const resultRef = useRef(result);
+    const [$alignment] = useState(() => new WebTargetAlignment());
+    const [$geometry] = useState(() => new ViewGeometry());
+    const [$overlay] = useState(() => new OverlaySurface());
+    const [$portalOwner, $setPortalOwner] = useState<HTMLElement | null>(null);
+    function $publishView(): void {
+        $geometry.publishInputs(true, true);
+    }
+    const $rendered: readonly unknown[] = [true, true];
+    useInsertionEffect(() => {
+        $geometry.land();
+    });
+    useLayoutEffect(() => {
+        $overlay.project();
+        $geometry.commitRender($rendered, $publishView);
+    });
+    function aligned(s: Data2): ActionDispatch<void> {
+        if (!$owner_4.active())
+            return disposed;
+        s = readData2(s, "Frame.aligned.s");
+        const $run = (): ActionResult<void> => {
+            set_result(resultRef.current = s.status);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner_4, $run);
+        return $run();
+    }
+    function position(key: Data3): ActionDispatch<void> {
+        if (!$owner_4.active())
+            return disposed;
+        key = readData3(key, "Frame.position.key");
+        return dispatchAction($owner_4, () => {
+            let pendingEffect: [
+            ] | undefined;
+            let pendingEffect_2: [
+                Data9,
+                Data11,
+                Data5,
+                Data5,
+                Data7,
+                Data7,
+                boolean,
+                boolean,
+                Data5,
+                Data6
+            ] | undefined;
+            if (key.key === "Escape") {
+                pendingEffect = [];
+                const sourceView = $part_fam_0_3.viewGeneration;
+                return sendSignals($owner_4, pendingEffect === undefined ? undefined : () => {
+                    sourceView === $part_fam_0_3.viewGeneration && $alignment.submit(null);
+                });
+            }
+            const reference = $part_fam_0_3.partsOf("reference")[0]!;
+            const rows = $part_fam_0_3.partsOf("row");
+            const last = key.key === "End";
+            const row = rows[last ? 1 : 0]!;
+            pendingEffect_2 = [$part_fam_0_3.partsOf("surface")[0]!, $part_fam_0_3.partsOf("scroll")[0]!, reference, reference, row, row, !last, last, reference, rows];
+            const sourceView = $part_fam_0_3.viewGeneration;
+            return sendSignals($owner_4, pendingEffect_2 === undefined ? undefined : () => {
+                sourceView === $part_fam_0_3.viewGeneration && $alignment.submit({
+                    surface: pendingEffect_2![0],
+                    scrollport: pendingEffect_2![1],
+                    blockReference: pendingEffect_2![2],
+                    inlineReference: pendingEffect_2![3],
+                    blockTarget: pendingEffect_2![4],
+                    inlineTarget: pendingEffect_2![5],
+                    atStart: pendingEffect_2![6],
+                    atEnd: pendingEffect_2![7],
+                    constraints: { boundary: "layout-viewport", margin: 8, minimumTargetSpanCount: 1, inlineOverflow: "preserve-start", expandOnScroll: true },
+                    sizeMatch: { reference: pendingEffect_2![8], targets: pendingEffect_2![9] }
+                });
+            });
+        });
+    }
+    return createElement(Fragment, null, createElement("span", {
+        ref: $setPortalOwner,
+        style: {
+            display: "contents"
+        }
+    }), $portalOwner ? createPortal(createElement("section", {
+        ref: $bindView_3,
+        className: ["geo-frame", props_4.className].filter(Boolean).join(" ")
+    }, ...(true ? [createElement("span", null, result), props_4.children] : [])), $overlay.target($portalOwner)) : null);
+}
+export { Frame };
+function Surface(props_5: SurfaceProps) {
+    const [$bindView_4] = useState(() => bindViewEpoch((_root_5, $signal_5) => {
+        $part_fam_0_4.attach(_root_5, $signal_5, {});
+    }));
+    useInsertionEffect(() => () => $bindView_4(null), [$bindView_4]);
+    const [$part_fam_0_4] = useState(() => new PartParticipant<Floating_geometryParts, "surface">("surface", false));
+    const $inj_part_fam_0_3 = useContext(Floating_geometryDomain);
+    useLayoutEffect(() => $part_fam_0_4.bind($inj_part_fam_0_3), [$inj_part_fam_0_3]);
+    usePublishedInputs(undefined);
+    return createElement("div", {
+        ref: $bindView_4,
+        className: ["geo-surface", props_5.className].filter(Boolean).join(" ")
+    }, props_5.children);
+}
+export { Surface };
+function Scroll(props_6: ScrollProps) {
+    const [$bindView_5] = useState(() => bindViewEpoch((_root_6, $signal_6) => {
+        $part_fam_0_5.attach(_root_6, $signal_6, {});
+    }));
+    useInsertionEffect(() => () => $bindView_5(null), [$bindView_5]);
+    const [$part_fam_0_5] = useState(() => new PartParticipant<Floating_geometryParts, "scroll">("scroll", false));
+    const $inj_part_fam_0_4 = useContext(Floating_geometryDomain);
+    useLayoutEffect(() => $part_fam_0_5.bind($inj_part_fam_0_4), [$inj_part_fam_0_4]);
+    usePublishedInputs(undefined);
+    return createElement("section", {
+        ref: $bindView_5,
+        className: ["geo-scroll", props_6.className].filter(Boolean).join(" ")
+    }, props_6.children);
+}
+export { Scroll };
+function Row(props_7: RowProps) {
+    const [$bindView_6] = useState(() => bindViewEpoch((_root_7, $signal_7) => {
+        $part_fam_0_6.attach(_root_7, $signal_7, {});
+    }));
+    useInsertionEffect(() => () => $bindView_6(null), [$bindView_6]);
+    const [$part_fam_0_6] = useState(() => new PartParticipant<Floating_geometryParts, "row">("row", false));
+    const $inj_part_fam_0_5 = useContext(Floating_geometryDomain);
+    useLayoutEffect(() => $part_fam_0_6.bind($inj_part_fam_0_5), [$inj_part_fam_0_5]);
+    usePublishedInputs(undefined);
+    return createElement("div", {
+        ref: $bindView_6,
+        className: ["geo-row", props_7.className].filter(Boolean).join(" ")
+    }, props_7.children);
+}
+export { Row };

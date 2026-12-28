@@ -1,0 +1,105 @@
+import {
+  createAnatomyFamily,
+  definePrototype,
+  tw,
+  type KeyFacts,
+  type TargetAlignmentStatus,
+} from '@proto.ui/core/authoring';
+const family = createAnatomyFamily('floating geometry', {
+  roles: { root: {}, reference: {}, frame: {}, surface: {}, scroll: {}, row: {} },
+});
+export const Group = definePrototype({
+  name: 'floating-root',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'root' });
+    return (v) => v.el('div', { style: tw('geo-root') }, [v.slot()]);
+  },
+});
+export const Reference = definePrototype({
+  name: 'floating-reference',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'reference' });
+    return (v) => v.el('button', { style: tw('geo-reference') }, [v.slot()]);
+  },
+});
+export const Surface = definePrototype({
+  name: 'floating-surface',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'surface' });
+    return (v) => v.el('div', { style: tw('geo-surface') }, [v.slot()]);
+  },
+});
+export const Scroll = definePrototype({
+  name: 'floating-scroll',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'scroll' });
+    return (v) => v.el('section', { style: tw('geo-scroll') }, [v.slot()]);
+  },
+});
+export const Row = definePrototype({
+  name: 'floating-row',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'row' });
+    return (v) => v.el('div', { style: tw('geo-row') }, [v.slot()]);
+  },
+});
+export const Frame = definePrototype({
+  name: 'floating-frame',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'frame' });
+    const result = def.state.define<string>('result', { initialize: () => 'idle' });
+    def.view.overlay({ open: true, family, trigger: 'reference', portal: true });
+    def.view.positioning({
+      targetAlignment: def.action<[TargetAlignmentStatus], void>('aligned', (run, s) => {
+        run.set(result, s.status);
+      }),
+    });
+    def.event.on(
+      'key.down',
+      def.action<[KeyFacts], void>('position', (run, key) => {
+        if (key.key === 'Escape') {
+          run.targetAlignment(null);
+          return;
+        }
+        const reference = run.anatomy.order.partsOf(family, 'reference').at(0);
+        const rows = run.anatomy.order.partsOf(family, 'row');
+        const last = key.key === 'End';
+        const row = rows.at(last ? 1 : 0);
+        run.targetAlignment({
+          surface: run.anatomy.order.partsOf(family, 'surface').at(0),
+          scrollport: run.anatomy.order.partsOf(family, 'scroll').at(0),
+          blockReference: reference,
+          inlineReference: reference,
+          blockTarget: row,
+          inlineTarget: row,
+          atStart: !last,
+          atEnd: last,
+          constraints: {
+            boundary: 'layout-viewport',
+            margin: 8,
+            minimumTargetSpanCount: 1,
+            inlineOverflow: 'preserve-start',
+            expandOnScroll: true,
+          },
+          sizeMatch: { reference, targets: rows },
+        });
+      })
+    );
+    return (v) =>
+      v.el('section', { style: tw('geo-frame') }, [v.el('span', {}, [v.get(result)]), v.slot()]);
+  },
+});
+export default definePrototype({
+  name: 'floating-example',
+  setup() {
+    return (v) =>
+      v.el('div', {}, [
+        v.child(Group, { key: 'Group', props: {} }),
+        v.child(Reference, { key: 'Reference', props: {} }),
+        v.child(Frame, { key: 'Frame', props: {} }),
+        v.child(Surface, { key: 'Surface', props: {} }),
+        v.child(Scroll, { key: 'Scroll', props: {} }),
+        v.child(Row, { key: 'Row', props: {} }),
+      ]);
+  },
+});

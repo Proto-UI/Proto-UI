@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createOverlaySurface } from '../../modules/overlay/src/authoring-surface';
-import type { AnatomyPartView, DefHandle, Prototype, RunHandle } from '@proto.ui/core';
+import type {
+  OverlayTargetAlignmentBinding,
+  TargetAlignmentStatus,
+  AnatomyPartView,
+  DefHandle,
+  Prototype,
+  RunHandle,
+} from '@proto.ui/core';
 import {
   asAccessible,
   asControlLabel,
@@ -652,6 +659,130 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     expect(harness.events.get('press.commit')).toHaveLength(1);
     mounted.dispose();
   });
+
+  it.each([true, false])(
+    'scopes alignment to the current action and view (host support %s)',
+    (supported) => {
+      const family = createAnatomyFamily('geometry', { roles: { root: {}, part: {} } });
+      const foreign = createAnatomyFamily('other', { roles: { root: {}, part: {} } });
+      const row: AnatomyPartView = {
+        role: 'part',
+        hasExpose: () => false,
+        hasHook: () => false,
+        getExpose: () => null,
+      };
+      const bindings: (OverlayTargetAlignmentBinding | null)[] = [];
+      const reports: TargetAlignmentStatus[] = [];
+      const harness = createTestHarness({
+        anatomyParts: { part: [row] },
+        facades: {
+          overlay: overlayFacade({
+            configure: vi.fn(),
+            updatePosition: vi.fn(),
+            openOverlay: vi.fn(),
+            close: vi.fn(),
+            ...(supported && {
+              registerTargetAlignment(binding: OverlayTargetAlignmentBinding | null) {
+                bindings.push(binding);
+                binding?.onAlignment({ status: 'pending-target', reason: 'missing-target' });
+              },
+            }),
+          }),
+        },
+      });
+      let retired: import('@proto.ui/core/authoring').PartView<{}>;
+      const mounted = harness.mount(
+        definePrototype({
+          name: 'geometry-owner',
+          setup(def) {
+            def.anatomy.claim(family, { role: 'root' });
+            def.anatomy.claim(foreign, { role: 'root' });
+            def.view.overlay({ open: true, family });
+            def.view.positioning({
+              targetAlignment: def.action<[TargetAlignmentStatus], void>(
+                'report',
+                (run, status) => {
+                  reports.push(status);
+                  if (status.status === 'applied') run.targetAlignment(null);
+                }
+              ),
+            });
+            def.expose.action(
+              'send',
+              def.action('send', (run, mode: string) => {
+                const parts = run.anatomy.order.partsOf(
+                  mode === 'foreign' ? foreign : family,
+                  'part'
+                );
+                const part = mode === 'retired' ? retired : parts.at(0);
+                retired = part;
+                const request = {
+                  surface: mode === 'forged' ? { ...part } : part,
+                  scrollport: part,
+                  blockReference: part,
+                  inlineReference: part,
+                  blockTarget: part,
+                  inlineTarget: part,
+                  atStart: true,
+                  atEnd: true,
+                  constraints: {
+                    boundary: 'layout-viewport' as const,
+                    margin: 4,
+                    minimumTargetSpanCount: 1,
+                    inlineOverflow: 'preserve-start' as const,
+                    expandOnScroll: true,
+                  },
+                  sizeMatch: { reference: part, targets: parts },
+                };
+                run.targetAlignment(request);
+                request.constraints.margin = 42;
+                if (mode === 'withdraw') run.targetAlignment(null);
+                if (mode === 'abort') throw new Error('rollback');
+              })
+            );
+            return (v) => v.el('div');
+          },
+        })
+      );
+      const send = harness.exposes.get('send') as (mode: string) => void;
+      send('withdraw');
+      expect(reports).toEqual([]);
+      send('first');
+      if (!supported) {
+        expect(reports).toEqual([{ status: 'unavailable', reason: 'unsupported-host' }]);
+        mounted.dispose();
+        return;
+      }
+      expect(reports).toEqual([{ status: 'pending-target', reason: 'missing-target' }]);
+      const first = bindings.at(-1)!;
+      expect(first.constraints.margin).toBe(4);
+      expect(first.sizeMatch?.targets[0]).toBe(row);
+      for (const mode of ['retired', 'foreign', 'forged', 'abort'])
+        expect(() => send(mode)).toThrow();
+      expect(bindings.at(-1)).toBe(first);
+      send('replace');
+      const next = bindings.at(-1)!;
+      first.onAlignment({ status: 'applied' });
+      expect(reports).toHaveLength(2);
+      next.onAlignment({ status: 'applied' });
+      expect(bindings.at(-1)).toBeNull();
+      next.onAlignment({ status: 'applied' });
+      expect(reports).toHaveLength(3);
+      send('renew');
+      const prior = bindings.at(-1)!;
+      mounted.unmount();
+      send('detached');
+      expect(bindings.at(-1)).toBeNull();
+      prior.onAlignment({ status: 'applied' });
+      mounted.remount();
+      prior.onAlignment({ status: 'applied' });
+      expect(reports).toHaveLength(4);
+      send('fresh');
+      bindings.at(-1)!.onAlignment({ status: 'applied' });
+      expect(reports).toHaveLength(6);
+      mounted.dispose();
+    }
+  );
 
   it('asFocusable and def.expose.method bridge focus facts, disabled sync, and focusSelf', () => {
     expect(() => asFocusable()).toThrow(/requires setup/);

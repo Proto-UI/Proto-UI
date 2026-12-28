@@ -6,6 +6,9 @@ import {
 } from '@proto.ui/module-positioning/web';
 
 import { createWebBoundaryHostBridge } from '@proto.ui/module-boundary';
+import type { TargetAlignmentStatus } from '@proto.ui/core';
+import { portalOwners, type AlignmentOwner, type WebTargetAlignment } from './target-alignment';
+export { WebTargetAlignment } from './target-alignment';
 
 const focusBindings = new WeakMap<HTMLElement, () => void>();
 const logicalParent = Symbol.for('@proto.ui/adapter-base/__proto_parent_instance');
@@ -21,10 +24,12 @@ export function observeFocusOutside(
   let bridge: ReturnType<typeof createWebBoundaryHostBridge>;
   const focus = (event: FocusEvent) => {
     if (signal.aborted || !root.isConnected || root.ownerDocument !== doc) return;
-    if (doc[stackKey]?.acceptsFocus(root, event) === false) return;
+    const stack = doc[stackKey];
+    const region = stack ? stack.focusRegion(root, event) : root;
+    if (!region) return;
     const sample = bridge.sampleFocus?.(event);
     if (!sample) return;
-    const regions = [root, ...targets(registered)].map((target) => ({ target }));
+    const regions = [region, ...targets(registered)].map((target) => ({ target }));
     if (bridge.classify({ regions, sample }) === 'outside') report();
   };
   // 独立观察没有几何提交。只监听祖先链上的直接移除，包括 ShadowRoot 的宿主。
@@ -98,6 +103,7 @@ export interface OverlayRegions {
   anchor?: () => readonly HTMLElement[];
 }
 interface Layer {
+  alignment?: WebTargetAlignment;
   root: HTMLElement;
   owner: HTMLElement;
   regions: OverlayRegions;
@@ -109,6 +115,8 @@ interface Layer {
 
 const stackKey = Symbol.for('@proto.ui/compiler/overlay-stack');
 type LayerDocument = Document & { [stackKey]?: LayerStack };
+const contentRegion = (layer: Layer) =>
+  layer.alignment?.active ? layer.alignment.surface : layer.root;
 const targets = (regions: OverlayRegions) => [
   ...(regions.trigger?.() ?? []),
   ...(regions.anchor?.() ?? []),
@@ -309,13 +317,15 @@ class LayerStack {
     }
     return owner;
   }
-  acceptsFocus(root: HTMLElement, event: FocusEvent) {
+  focusRegion(root: HTMLElement, event: FocusEvent) {
     const layer = this.#byRoot.get(root);
-    if (!layer) return true;
-    return (
-      this.#focusOwner(event) === layer &&
-      (!this.#press || (this.#press.owner === root && !this.#press.dismissed))
-    );
+    if (!layer) return root;
+    if (
+      this.#focusOwner(event) !== layer ||
+      (this.#press && (this.#press.owner !== root || this.#press.dismissed))
+    )
+      return;
+    return contentRegion(layer);
   }
   #last(matches: (layer: Layer) => unknown) {
     for (let index = this.layers.length - 1; index >= 0; index--) {
@@ -334,9 +344,10 @@ class LayerStack {
     for (const item of this.layers) {
       let cur: Layer | undefined = item;
       while (cur && cur !== layer) cur = cur.parent;
+      const region = contentRegion(item);
       if (
         cur &&
-        (path.some((n) => inside(item.root, n)) ||
+        ((region && path.some((n) => inside(region, n))) ||
           (regions && targets(item.regions).some((r) => path.some((n) => inside(r, n)))))
       )
         return true;
@@ -402,6 +413,7 @@ export class OverlaySurface {
   owner?: HTMLElement;
   #project?: () => void;
   #stop?: (restore: boolean) => void;
+  #alignment?: WebTargetAlignment;
 
   target(owner: HTMLElement) {
     this.owner = owner;
@@ -416,6 +428,7 @@ export class OverlaySurface {
   }
   close() {
     this.#adoptedFocus = undefined;
+    this.#alignment?.clear();
     this.#stop?.(true);
   }
   attach(
@@ -426,11 +439,17 @@ export class OverlaySurface {
     read: () => OverlayLayerInputs,
     regions: OverlayRegions,
     dismiss?: (reason: DismissReason) => void,
-    report?: (sample: PositionSample) => void
+    report?: (sample: PositionSample) => void,
+    alignment?: WebTargetAlignment,
+    participant?: AlignmentOwner,
+    onAlignment?: (status: TargetAlignmentStatus) => void,
+    connectionEpoch?: () => number
   ) {
     if (signal.aborted) return;
     const holder = this.#holder;
     const moved = holder ?? root;
+    this.#alignment = alignment;
+    portalOwners.set(root, owner);
     // portal 移走的节点保留通往声明位置的逻辑路径，尊重宿主已有的父链。
     const linked = moved as HTMLElement & Record<symbol, unknown>;
     let ownsLink = false;
@@ -452,6 +471,7 @@ export class OverlaySurface {
     signal.addEventListener(
       'abort',
       () => {
+        portalOwners.delete(root);
         unlink();
         this.#project = undefined;
         this.#adoptedFocus = undefined;
@@ -529,6 +549,7 @@ export class OverlaySurface {
         this.#stop?.(false);
         if (signal.aborted) return;
       }
+      alignment?.refresh();
       if (!frame.measurable || !owner.isConnected) return;
       // Supersede any queued scroll frame because position is measured synchronously below.
       cancelScrollFrame();
@@ -541,6 +562,7 @@ export class OverlaySurface {
           root,
           owner,
           regions,
+          alignment,
           read,
           dismiss,
           previous: this.#adoptedFocus === undefined ? activeEl(doc) : this.#adoptedFocus,
@@ -570,6 +592,7 @@ export class OverlaySurface {
         }
         this.#stop = (restore) => {
           this.#stop = this.#layer = undefined;
+          alignment?.clear();
           cancelScrollFrame();
           life!.abort();
           life = undefined;
@@ -582,7 +605,9 @@ export class OverlaySurface {
           stack.remove(layer, restore);
         };
       }
-      if (inputs.position) {
+      if (alignment?.active) {
+        last = undefined;
+      } else if (inputs.position) {
         const target = regions.anchor?.()[0] ?? regions.trigger?.()[0];
         if (anchor !== target) {
           if (anchor) observer?.unobserve(anchor);
@@ -609,6 +634,16 @@ export class OverlaySurface {
           enter(this.#layer, inputs.scope.entry === 'container', false, inputs.scope.reason);
       }
     };
+    if (alignment && participant && onAlignment)
+      alignment.attach(
+        root,
+        participant,
+        signal,
+        () => read().open,
+        update,
+        onAlignment,
+        connectionEpoch
+      );
     geometry.listen(signal, update);
     signal.addEventListener('abort', () => this.#stop?.(false), { once: true });
   }

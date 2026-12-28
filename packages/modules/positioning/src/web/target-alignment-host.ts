@@ -87,7 +87,11 @@ export function sameSizeMatch(
   );
 }
 
-function sameGeometry(a: AnchoredPositionConnection, b: AnchoredPositionConnection): boolean {
+type AlignmentInput = Pick<
+  AnchoredPositionConnection,
+  'floating' | 'targetAlignment' | 'onAlignment'
+>;
+function sameGeometry(a: AlignmentInput, b: AlignmentInput): boolean {
   const x = a.targetAlignment,
     y = b.targetAlignment;
   if (!x || !y || a.floating !== b.floating) return false;
@@ -100,9 +104,7 @@ function sameGeometry(a: AnchoredPositionConnection, b: AnchoredPositionConnecti
   );
 }
 
-export function createTargetAlignmentLease(
-  initial: AnchoredPositionConnection
-): AnchoredPositionHostLease {
+export function createTargetAlignmentLease(initial: AlignmentInput): AnchoredPositionHostLease {
   let connection = initial;
   let disposed = false;
   let version = 0;

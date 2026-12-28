@@ -14,6 +14,26 @@ export type { CapabilityKind } from './capabilities.ts';
 import type { ProtoTarget } from '../../core/src/targets.ts';
 export { PROTO_TARGETS, type ProtoTarget } from '../../core/src/targets.ts';
 
+/** Ordered operands of positioning.targetAlignment. No operands means withdrawal. */
+export const alignmentFields = [
+  'surface',
+  'scrollport',
+  'blockReference',
+  'inlineReference',
+  'blockTarget',
+  'inlineTarget',
+  'atStart',
+  'atEnd',
+] as const;
+export const alignmentConstraints = [
+  'boundary',
+  'margin',
+  'minimumTargetSpanCount',
+  'inlineOverflow',
+  'expandOnScroll',
+] as const;
+export const alignmentSize = ['reference', 'targets'] as const;
+
 export type ScalarType = 'bool' | 'number' | 'text' | 'unit' | 'tokens';
 export type DataRef = `data:${number}`;
 export type ValueType = ScalarType | DataRef;
@@ -314,6 +334,7 @@ export interface CapabilityMetaByKind {
   preferences: { publish?: string; items?: { key: string }[] };
   'text-control': { reset?: string };
   'file-picker': { reset?: string };
+  positioning: { targetAlignment?: string };
   boundary: { observation?: 'focus.move' };
   overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
   axis: {
@@ -346,6 +367,7 @@ export const capabilityOf = <K extends CapabilityKind>(
 /** The behaviors a capability calls: its callback, a publisher and any part subscriptions. */
 export function capabilityActionIds(cap: CapabilityUse): string[] {
   const out = cap.callback ? [cap.callback] : [];
+  if (cap.kind === 'positioning' && cap.meta?.targetAlignment) out.push(cap.meta.targetAlignment);
   if ((cap.kind === 'focus' || cap.kind === 'preferences') && cap.meta?.publish)
     out.push(cap.meta.publish);
   if (cap.kind === 'anatomy') for (const sub of cap.meta?.subscriptions ?? []) out.push(sub.fn);

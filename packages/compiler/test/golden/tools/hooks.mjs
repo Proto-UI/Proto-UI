@@ -115,7 +115,7 @@ globalThis.__goldenInventory = {
 };
 
 const WRAPPED = {
-  '/src/frontend.ts': ['createProtoProgram', 'program'],
+  '/src/frontend/program.ts': ['createProtoProgram', 'program'],
   '/src/producer.ts': ['produceComponentIR', 'produce'],
   '/src/targets/react.ts': ['emitReact', 'react'],
   '/src/targets/gpui.ts': ['emitGpui', 'gpui'],

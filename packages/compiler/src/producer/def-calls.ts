@@ -750,7 +750,12 @@ function defViewCapability(
 ): void {
   const o = a[0],
     val = (k: string) => host.dataOf(pick(o, k), `The ${k}`, host.at(o, k, site));
-  if (method === 'overlay' || method === 'axis') {
+  if (method === 'positioning' && pick(o, 'targetAlignment') !== undefined) {
+    const report = host.asHandle(pick(o, 'targetAlignment'));
+    if (report.kind !== 'action')
+      fail('producer/positioning', site, 'targetAlignment requires an action.');
+    host.lowerCap(comp, method, site, o, { targetAlignment: report.id });
+  } else if (method === 'overlay' || method === 'axis') {
     const regions =
       method === 'overlay' ? ['trigger', 'anchor'] : ['inputRole', 'geometryRole', 'travelRole'];
     const fv = pick(o, 'family');

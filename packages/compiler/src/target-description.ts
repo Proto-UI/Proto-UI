@@ -122,7 +122,7 @@ const webWithRenderer = {
 
 const gpui = {
   overlay: { ...native, inputs: ['open', 'portal'], metadata: [] },
-  positioning: { ...native, inputs: ['x', 'y'], policies: {}, callback: 'none' },
+  positioning: { ...native, inputs: ['x', 'y'], policies: {}, metadata: [], callback: 'none' },
   boundary: { ...native, inputs: ['closeOnEscape'], metadata: [], callback: 'nullary' },
   focusScope: missing('Focus tracking does not implement scoped entry or restoration.'),
   geometry: {

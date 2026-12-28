@@ -1,3 +1,5 @@
+import type { OverlayModuleHandle, OverlayTargetAlignmentBinding } from './overlay';
+import type { TargetAlignmentStatus } from './positioning';
 import type { PropsBaseType } from '@proto.ui/types';
 import type { AnatomyFamily } from './anatomy';
 import type {
@@ -33,6 +35,7 @@ export type AuthoringLayerHost = {
   sync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void;
   preference?<K extends PreferenceKey>(key: K): PreferenceHandle<K>;
   run(): RunHandle<PropsBaseType> | undefined;
+  withdrawAlignment(): void;
   deliver<T extends DismissReason | PresenceSample>(
     action: ActionHandle<[T], void>,
     value: T
@@ -41,4 +44,36 @@ export type AuthoringLayerHost = {
 
 export type AuthoringLayer = {
   [K in ViewInput]: (options: AuthoringLayerOptions<K>) => void;
-} & { focusScope(options: FocusScopeOptions): void };
+} & {
+  readonly alignmentHost?: OverlayModuleHandle<PropsBaseType>;
+  focusScope(options: FocusScopeOptions): void;
+};
+
+/** Invalidate before releasing so even synchronous host callbacks see the new owner. */
+export function createAuthoringAlignment(
+  layer: AuthoringLayer,
+  family: AnatomyFamily,
+  report: (current: () => boolean, value: TargetAlignmentStatus) => void
+) {
+  let active: object | undefined;
+  let host: AuthoringLayer['alignmentHost'];
+  function withdraw() {
+    if (!active) return;
+    active = undefined;
+    host?.registerTargetAlignment?.(null);
+  }
+  function submit(request: Omit<OverlayTargetAlignmentBinding, 'family' | 'onAlignment'> | null) {
+    if (!request) return withdraw();
+    host = layer.alignmentHost;
+    if (!host && 'alignmentHost' in layer) return;
+    const ticket = (active = {});
+    const current = () => active === ticket;
+    const onAlignment = (value: TargetAlignmentStatus) => {
+      if (current()) report(current, value);
+    };
+    if (!host?.registerTargetAlignment)
+      return onAlignment({ status: 'unavailable', reason: 'unsupported-host' });
+    host.registerTargetAlignment({ ...request, family, onAlignment });
+  }
+  return { submit, withdraw };
+}

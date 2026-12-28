@@ -45,6 +45,32 @@ export abstract class OverlaySurfaceBindingBase<
     }
   }
 
+  protected isDescendant(binding: T, parent: AnatomyPartView, child: AnatomyPartView): boolean {
+    if (
+      !this.anatomy.isCurrentPart(binding.family, parent) ||
+      !this.anatomy.isCurrentPart(binding.family, child)
+    )
+      return false;
+    const instance = this.anatomy.resolvePartInstance(child);
+    return this.anatomy
+      .descendantsOf(binding.family, parent, child.role)
+      .some((part) => this.anatomy.resolvePartInstance(part) === instance);
+  }
+
+  protected validTargets(binding: T, parent: AnatomyPartView, targets: readonly AnatomyPartView[]) {
+    const seen = new Set<unknown>();
+    return (
+      targets.length > 0 &&
+      targets.every((part) => {
+        if (!this.isDescendant(binding, parent, part)) return false;
+        const instance = this.anatomy.resolvePartInstance(part);
+        if (instance === null || seen.has(instance)) return false;
+        seen.add(instance);
+        return true;
+      })
+    );
+  }
+
   protected ownsSurface(binding: T): boolean {
     const role = this.anatomy.resolveSelfRole(binding.family);
     return (
