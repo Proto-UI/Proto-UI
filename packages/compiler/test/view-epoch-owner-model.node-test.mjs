@@ -11,7 +11,11 @@ import { validateComponent } from '../src/targets/validate.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { webComponentsBlocker } from '../src/hosts/web-components.ts';
-import { bindReattachableViewEpoch, bindViewEpoch } from '../src/support/elements.ts';
+import {
+  bindReattachableViewEpoch,
+  bindViewEpoch,
+  withMountConfirmation,
+} from '../src/support/elements.ts';
 import { ViewGeometry } from '@proto.ui/compiler/support/view-geometry';
 import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 
@@ -40,6 +44,7 @@ export default definePrototype({
     const created = def.action('created', run => { run.emit(entry, 'created'); });
     const unmounted = def.action('unmounted', run => { run.emit(entry, 'unmounted'); });
     def.lifecycle.onCreated(created);
+    def.lifecycle.onMounted(def.action('mounted', run => { run.emit(entry, 'mounted'); }));
     def.lifecycle.onUnmounted(unmounted);
     def.event.on('press.commit', startTask);
     def.expose.state('label', label);
@@ -97,6 +102,129 @@ function opLabel(op) {
   if (op.type === 'resolve') return `resolve:${op.value}`;
   return op.type;
 }
+
+test('reattachment before retirement confirms a pending view exactly once', async () => {
+  const log = [];
+  const binding = withMountConfirmation(bindReattachableViewEpoch)(
+    undefined,
+    () => log.push('ended'),
+    [() => log.push('mounted')]
+  );
+  const node = { isConnected: true };
+  binding.view(node);
+  queueMicrotask(() => binding.view(node));
+  binding.view(null);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(log, ['mounted']);
+  binding.view(node);
+  binding.view(null);
+  queueMicrotask(() => binding.view(node));
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(log, ['mounted', 'ended', 'mounted']);
+  binding(null);
+  assert.deepEqual(log, ['mounted', 'ended', 'mounted', 'ended']);
+});
+
+test('pending reattachment only resumes unfinished confirmation actions', async () => {
+  const log = [],
+    node = { isConnected: true };
+  const binding = withMountConfirmation(bindReattachableViewEpoch)(
+    undefined,
+    () => log.push('ended'),
+    [
+      () => {
+        log.push('first');
+        queueMicrotask(() => binding.view(node));
+        binding.view(null);
+      },
+      () => log.push('second'),
+    ]
+  );
+  binding.view(node);
+  await Promise.resolve();
+  assert.deepEqual(log, ['first']);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(log, ['first', 'second']);
+  binding(null);
+  assert.deepEqual(log, ['first', 'second', 'ended']);
+});
+
+test('a stale confirmation cannot commit a replacement on the same node', async () => {
+  for (const make of [bindViewEpoch, bindReattachableViewEpoch].map(withMountConfirmation)) {
+    let calls = 0;
+    const bind = make(undefined, undefined, [() => calls++]);
+    const ref = bind.view ?? bind;
+    const node = { isConnected: true };
+    ref(node);
+    bind(null);
+    queueMicrotask(() => bind(null));
+    ref(node);
+    await Promise.resolve();
+    assert.equal(calls, 0);
+    ref(node);
+    await Promise.resolve();
+    assert.equal(calls, 1);
+    bind(null);
+  }
+});
+
+test('replacement during confirmation stops the remaining actions of that view', async () => {
+  for (const make of [bindViewEpoch, bindReattachableViewEpoch].map(withMountConfirmation)) {
+    const log = [];
+    const node = { isConnected: true };
+    const binding = make(undefined, undefined, [
+      () => {
+        log.push('first');
+        if (log.length === 1) {
+          binding(null);
+          ref(node);
+        }
+      },
+      () => log.push('last'),
+    ]);
+    const ref = binding.view ?? binding;
+    ref(node);
+    await Promise.resolve();
+    assert.deepEqual(log, ['first']);
+    await Promise.resolve();
+    assert.deepEqual(log, ['first', 'first', 'last']);
+    binding(null);
+  }
+});
+
+test('mount confirmation skips withdrawn views and synchronous ref replay', async () => {
+  for (const make of [bindViewEpoch, bindReattachableViewEpoch].map(withMountConfirmation)) {
+    const log = [];
+    const binding = make(undefined, undefined, [() => log.push('mounted')], true);
+    const ref = binding.view ?? binding;
+    const node = { isConnected: true };
+    ref(node);
+    ref(null);
+    await Promise.resolve();
+    binding.created();
+    await Promise.resolve();
+    assert.deepEqual(log, []);
+    ref(node);
+    ref(node);
+    await Promise.resolve();
+    assert.deepEqual(log, ['mounted']);
+    if (binding.view) {
+      ref(null);
+      ref(node);
+      await Promise.resolve();
+      assert.equal(log.length, 1);
+    }
+    ref(null);
+    await Promise.resolve();
+    ref(node);
+    await Promise.resolve();
+    assert.deepEqual(log, ['mounted', 'mounted']);
+    binding(null);
+  }
+});
 
 test('view epoch binding retires a live epoch before a synchronous re-entrant successor and releases it once', () => {
   const log = [];
@@ -210,7 +338,7 @@ function initialLifecycleState() {
     rootCounter: 1,
     rootId: 1,
     label: 'idle',
-    events: ['created'],
+    events: ['created', 'mounted'],
     requests: [],
     activeRequest: null,
   };
@@ -294,7 +422,7 @@ function applyLifecycleModel(state, op) {
       state.label = 'idle';
       state.rootCounter += 1;
       state.rootId = state.rootCounter;
-      state.events.push('created');
+      state.events.push('created', 'mounted');
       state.activeRequest = null;
       break;
     }
@@ -539,6 +667,20 @@ test('bounded lifecycle owner and physical view epoch model matches generated We
   });
   const tag = 'epoch-probe-model';
   window.customElements.define(tag, EpochProbe);
+  const withdrawn = window.document.createElement(tag);
+  const trace = [];
+  withdrawn.addEventListener('entry', (event) => trace.push(event.detail));
+  await Promise.resolve();
+  assert.deepEqual(trace, []);
+  window.document.body.append(withdrawn);
+  withdrawn.remove();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(trace.includes('mounted'), false);
+  window.document.body.append(withdrawn);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(trace.slice(-2), ['created', 'mounted']);
+  withdrawn.remove();
+  await new Promise((resolve) => setImmediate(resolve));
 
   const alphabet = [
     { type: 'click' },
@@ -583,14 +725,21 @@ test('bounded lifecycle owner and physical view epoch model matches generated We
   const afterFirstDetach = actual[7];
   assert.equal(afterFirstDetach.label, 'disposed');
   assert.equal(afterFirstDetach.rootId, null);
-  assert.deepEqual(afterFirstDetach.events, ['created', 'unmounted']);
+  assert.deepEqual(afterFirstDetach.events, ['created', 'mounted', 'unmounted']);
   assert.deepEqual(afterFirstDetach.requests[1], ['click', true, 'owner-ended', false, 1]);
   const afterLateResolve = actual[10];
   assert.equal(afterLateResolve.label, 'idle');
   assert.equal(afterLateResolve.rootText, 'idle');
   assert.equal(afterLateResolve.requests[1][3], true);
   const final = actual.at(-1);
-  assert.deepEqual(final.events, ['created', 'unmounted', 'created', 'unmounted']);
+  assert.deepEqual(final.events, [
+    'created',
+    'mounted',
+    'unmounted',
+    'created',
+    'mounted',
+    'unmounted',
+  ]);
   assert.equal(final.label, 'disposed');
   assert.equal(final.requests.length, 3);
   assert.deepEqual(final.requests[2], ['click', false, null, true, 0]);

@@ -483,6 +483,7 @@ export interface ComponentBody extends WithSource {
   behaviors: readonly Behavior[];
   tasks: readonly TaskIR[];
   created: readonly string[];
+  mounted?: readonly string[];
   unmounted?: readonly string[];
   observers?: readonly ChangeObserver[];
   connections?: readonly EventConnection[];
@@ -611,6 +612,7 @@ export const accessibleKeys = (body: ComponentBody): string[] =>
 export function rootBehaviorIds(body: ComponentBody): string[] {
   const out: string[] = [
     ...body.created,
+    ...(body.mounted ?? []),
     ...(body.unmounted ?? []),
     ...body.actions.map((a) => a.fn),
     ...body.projections.map((p) => p.fn),

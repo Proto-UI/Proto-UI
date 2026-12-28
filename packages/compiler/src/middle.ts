@@ -729,6 +729,7 @@ function selectBody(
   const serialized = [
     ...body.actions.map((a) => a.fn),
     ...body.created,
+    ...(body.mounted ?? []),
     ...(body.unmounted ?? []),
     ...obsList.map((o) => o.fn),
     ...(body.connections?.map((c) => c.fn) ?? []),
@@ -750,6 +751,7 @@ function selectBody(
     !body.consumes.length &&
     !body.provides.length &&
     !body.created.length &&
+    !body.mounted?.length &&
     !body.unmounted?.length &&
     !obsList.length &&
     !body.tasks.length &&
@@ -1163,6 +1165,13 @@ const lowerForTarget = planComponentPasses<LoweringContext>([
       const children = new Map<string, string[]>();
       const windows = new Set<string>();
       for (const body of all) {
+        if (body.mounted?.length && body.view.kind === 'slot' && !description.hostRoot)
+          reject(
+            'host-lowering',
+            body.view.source ?? body.source,
+            `The ${description.name} target cannot confirm a mounted action without a physical root.`,
+            [body.id]
+          );
         children.set(body.id, childIds(body));
         if (capabilityOf(body.capabilities, 'window')) windows.add(body.id);
       }

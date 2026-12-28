@@ -789,7 +789,8 @@ function createAuthoringOwner(
   const controlled = new Map<object, { request: object; local?: object }>();
   const observers: { keys: readonly AnyRead[]; signal: Signal; last?: readonly unknown[] }[] = [];
   const created: ActionHandle<any, any>[] = [];
-  const cleanup: Signal[] = [];
+  const mounted: Signal[] = [];
+  const cleanup = new Set<object>();
   const tasks = new Map<Handle<'task'>, TaskLifetime>();
   const groups = bindings('task', tasks);
   const exposedNames = new Set<string>();
@@ -926,13 +927,13 @@ function createAuthoringOwner(
   let runtime: RunHandle<PropsBaseType>;
   let alive = false;
   let epoch: AbortController | undefined;
-  let viewMounted = false;
+  let viewPhase: 'detached' | 'mounting' | 'mounted' = 'detached';
   let viewGeneration = 0;
   let localPressActions: Set<object> | undefined;
   const deferredFocusObservers: Signal[] = [];
   function releaseView() {
-    if (viewMounted) viewGeneration++;
-    viewMounted = false;
+    if (viewPhase !== 'detached') viewGeneration++;
+    viewPhase = 'detached';
     deferredFocusObservers.length = 0;
     epoch?.abort();
     epoch = undefined;
@@ -1117,10 +1118,11 @@ function createAuthoringOwner(
   function runSegment<A extends readonly unknown[], R>(
     shouldEmit: (() => boolean) | undefined,
     action: ActionHandle<A, R>,
-    args: A
+    args: A,
+    generation = viewGeneration
   ): Outcome {
-    if (!alive) return { status: 'disposed' };
-    const isLifecycleCleanup = cleanup.some((signal) => (signal as unknown) === action);
+    if (!alive || generation !== viewGeneration) return { status: 'disposed' };
+    const isLifecycleCleanup = cleanup.has(action);
     const tx = segment();
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
@@ -1185,7 +1187,8 @@ function createAuthoringOwner(
         // exposed fact updates at once, while authored reactions wait for the
         // mount so a pre-mount observation cannot leak across an unmount/remount.
         const focusObservation =
-          !viewMounted && observer.keys.some((key) => focusFacts.get(key as object) !== undefined);
+          viewPhase !== 'mounted' &&
+          observer.keys.some((key) => focusFacts.get(key as object) !== undefined);
         if (focusObservation) {
           if (!deferredFocusObservers.includes(observer.signal))
             deferredFocusObservers.push(observer.signal);
@@ -1457,34 +1460,32 @@ function createAuthoringOwner(
     consumed.set(field, { key, optional });
     const off = def.context.trySubscribeAncestor(key, (run) => {
       if (!alive) return;
-      const next = optional ? consumeOptionalValue(key, run) : consumeRequired(key, run);
+      const next = readConsumed(key, optional, run);
       observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
     });
     if (typeof off === 'function') disposers.push(off);
     return field;
   }
-  function consumeRequired(key: HostKey, run: RunHandle<PropsBaseType>) {
+  function readConsumed(key: HostKey, optional: boolean, run: RunHandle<PropsBaseType>) {
     const next = providedContextValue(run.context.tryReadAncestor(key));
+    if (optional)
+      return next === CONTEXT_MISSING
+        ? OPTION_NONE
+        : Object.freeze({ kind: 'some' as const, value: snapshot(next) });
     if (next === CONTEXT_MISSING)
       throw new Error(
         `[Authoring] required Context unavailable: ${key.debugName} (provider missing)`
       );
     return snapshot(next);
   }
-  function consumeOptionalValue(key: HostKey, run: RunHandle<PropsBaseType>) {
-    const next = providedContextValue(run.context.tryReadAncestor(key));
-    if (next === CONTEXT_MISSING) return OPTION_NONE;
-    return Object.freeze({ kind: 'some' as const, value: snapshot(next) });
+  function collectConsumed(run: RunHandle<PropsBaseType>, writes: Changes) {
+    for (const [field, { key, optional }] of consumed)
+      writes.set(field, readConsumed(key, optional, run));
   }
   function syncConsumed(run: RunHandle<PropsBaseType>) {
     if (!alive || !consumed.size) return;
     const writes: Changes = new Map();
-    for (const [field, entry] of consumed) {
-      writes.set(
-        field,
-        entry.optional ? consumeOptionalValue(entry.key, run) : consumeRequired(entry.key, run)
-      );
-    }
+    collectConsumed(run, writes);
     observeDelivery(dispatch(() => publish(writes, [])));
   }
   function listen(
@@ -2033,7 +2034,7 @@ function createAuthoringOwner(
           boundary.observe('focus.move');
           disposers.push(
             boundary.subscribeOutside((event) => {
-              if (viewMounted && event.observation === 'focus.move')
+              if (viewPhase === 'mounted' && event.observation === 'focus.move')
                 observeDelivery(submit(action));
             })
           );
@@ -2833,10 +2834,15 @@ function createAuthoringOwner(
         actions.get(action);
         created.push(action);
       },
+      onMounted(action) {
+        ensureSetup('lifecycle.onMounted');
+        actions.get(action);
+        mounted.push(action);
+      },
       onUnmounted(action) {
         ensureSetup('lifecycle.onUnmounted');
         actions.get(action);
-        cleanup.push(action);
+        cleanup.add(action);
         def.lifecycle.onUnmounted(() => {
           releaseView();
           if (alive) observeDelivery(submit(action));
@@ -2894,11 +2900,7 @@ function createAuthoringOwner(
         reportInputRejection(error);
         writes = fallback;
       }
-      for (const [field, entry] of consumed)
-        writes.set(
-          field,
-          entry.optional ? consumeOptionalValue(entry.key, run) : consumeRequired(entry.key, run)
-        );
+      collectConsumed(run, writes);
       for (const [key, handle] of preferences) {
         writes.set(handle, readPreferenceValue(key, run));
       }
@@ -2926,24 +2928,24 @@ function createAuthoringOwner(
       }
     });
     def.lifecycle.onMounted?.((run) => {
-      if (consumed.size) syncConsumed(run);
-      viewMounted = true;
+      if (!alive || viewPhase !== 'detached') return;
+      const generation = viewGeneration;
+      viewPhase = 'mounting';
+      syncConsumed(run);
+      if (!alive || generation !== viewGeneration) return;
+      viewPhase = 'mounted';
       if (tasks.size) {
         epoch?.abort();
         epoch = new AbortController();
         for (const task of tasks.values()) task.bindView(epoch.signal);
       }
-      if (deferredFocusObservers.length > 0) {
-        const signals = deferredFocusObservers.splice(0);
-        for (const signal of signals) if (alive) observeDelivery(submit(signal));
+      // 先取出本代的焦点观察者，避免同步重挂时消费新视图的通知。
+      for (const signal of mounted.concat(deferredFocusObservers.splice(0))) {
+        observeDelivery(dispatch(() => runSegment<[], void>(undefined, signal, [], generation)));
       }
     });
-    def.lifecycle.onUpdated?.((run) => {
-      if (consumed.size) syncConsumed(run);
-    });
-    def.lifecycle.onUnmounted(() => {
-      releaseView();
-    });
+    def.lifecycle.onUpdated?.(syncConsumed);
+    def.lifecycle.onUnmounted(releaseView);
     if (preferences.size > 0 && typeof rulePort?.registerExtension === 'function') {
       let samplingPreferences = false;
       rulePort.registerExtension({
@@ -2967,7 +2969,7 @@ function createAuthoringOwner(
     }
     def.lifecycle.onBeforeDispose(() => {
       alive = false;
-      viewMounted = false;
+      viewPhase = 'detached';
       deferredFocusObservers.length = 0;
       const effects: Effect[] = [...disposers];
       disposers.length = 0;

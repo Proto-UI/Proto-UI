@@ -146,3 +146,31 @@ fn created_and_unmounted_hooks_bracket_the_view_and_outlive_the_last_handle(cx: 
     assert_eq!(&*log.borrow(), &["ended"], "the last view reference keeps the owner alive for cleanup");
     assert!(weak.upgrade().is_none(), "the owner is released after its cleanup");
 }
+
+#[gpui::test]
+fn mounted_after_paint_once_per_epoch(cx: &mut TestAppContext) {
+    use generated_gpui_consumer::confirmed_counter::{
+        ContextScope, LifecycleCounter, LifecycleCounterProps, LifecycleCounterSignal,
+    };
+    let owner = cx
+        .update(|app| LifecycleCounter::mount(LifecycleCounterProps::default(), &ContextScope::default(), app))
+        .unwrap();
+    cx.run_until_parked();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let out = log.clone();
+    let _watch = cx.update(|app| {
+        app.subscribe(&owner, move |_, event, _| {
+            let LifecycleCounterSignal::ended(value) = event;
+            out.borrow_mut().push(value.clone());
+        })
+    });
+    let window = cx.add_window(|_, _| Surface { view: None });
+    cx.run_until_parked();
+    assert!(log.borrow().is_empty());
+    present(window, cx, Some(owner.clone().into()));
+    present(window, cx, Some(owner.clone().into()));
+    assert_eq!(&*log.borrow(), &["confirmation"]);
+    present(window, cx, None);
+    present(window, cx, Some(owner.clone().into()));
+    assert_eq!(&*log.borrow(), &["confirmation", "ended", "confirmation"]);
+}

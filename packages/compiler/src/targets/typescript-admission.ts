@@ -34,6 +34,7 @@ function coreOwnsInstance(body: ComponentBody): boolean {
     body.actions.length ||
     body.projections.length ||
     body.created.length ||
+    body.mounted?.length ||
     body.unmounted?.length ||
     body.tasks.length ||
     hasElementActivate(body)
@@ -465,7 +466,8 @@ function bodyBlocker(
     if (
       view.kind === 'slot'
         ? !unit.description.slotRootOwner &&
-          (body.unmounted?.length ||
+          (body.mounted?.length ||
+            body.unmounted?.length ||
             body.projections.length ||
             body.tasks.some((task) => task.lifetime === 'view'))
         : view.kind !== 'svg' || body.capabilities.length

@@ -1289,6 +1289,24 @@ test('cleanup remains reachable when immediate presence drops its duration input
   }
 });
 
+test('hidden mount declarations survive immediate presence trimming and domain lowering', () => {
+  for (const ir of [immediatePresenceFixture(), { ...fixture(), actions: [], domains: [] }]) {
+    const mounted = ['run'];
+    const own = analyzeComponent({ ...ir, mounted });
+    const expected = own.bodies.get(ir.id).reachedBehaviors;
+    assert.ok(expected.has('run'));
+    for (const input of [
+      Object.setPrototypeOf({ ...ir }, { mounted }),
+      Object.defineProperty({ ...ir }, 'mounted', { value: mounted }),
+    ]) {
+      const unit = analyzeComponent(input);
+      assert.deepEqual(unit.ir.mounted, mounted);
+      assert.deepEqual(unit.bodies.get(ir.id).reachedBehaviors, expected);
+      assert.equal(Object.prototype.propertyIsEnumerable.call(input, 'mounted'), false);
+    }
+  }
+});
+
 test('copying inherited cleanup preserves hidden required body and module declarations', () => {
   const ir = immediatePresenceFixture();
   const { view } = ir;
@@ -1374,7 +1392,7 @@ test('domain lowering preserves hidden child cleanup and inherited module declar
   child.actions = [];
   const { domains } = child;
   delete child.domains;
-  Object.setPrototypeOf(child, { domains });
+  Object.setPrototypeOf(child, { domains, mounted: ['run'] });
   Object.defineProperty(child, 'unmounted', { value: ['run'] });
   Object.defineProperty(child.capabilities[0], 'kind', { enumerable: false });
   ir.components.push(child);
@@ -1384,6 +1402,7 @@ test('domain lowering preserves hidden child cleanup and inherited module declar
   assert.equal(direct.components[0].fields[0].binding, domains[0].focused);
   assert.equal(direct.components[0].capabilities[0].kind, 'focus');
   assert.deepEqual(direct.components[0].unmounted, ['run']);
+  assert.deepEqual(direct.components[0].mounted, ['run']);
   const unit = analyzeComponent(ir);
   assert.ok(unit.bodies.get(child.id).reachedBehaviors.has('run'));
   assert.equal(unit.ir.families, families);

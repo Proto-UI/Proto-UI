@@ -613,7 +613,7 @@ function defLifecycle(
   a: unknown[],
   site: ts.CallExpression
 ): void {
-  if (method !== 'onCreated' && method !== 'onUnmounted')
+  if (method !== 'onCreated' && method !== 'onMounted' && method !== 'onUnmounted')
     rejectSource(
       DIAGNOSTIC_CODES.lifecycleMethod,
       'lifecycle',
@@ -628,7 +628,17 @@ function defLifecycle(
       site,
       `${method} requires an action handle.`
     );
-  (method === 'onCreated' ? comp.created : comp.unmounted).push(action.id);
+  if (method === 'onMounted') {
+    const fn = comp.behaviors.find((b) => b.binding.id === action.id);
+    if (a.length !== 1 || !fn || fn.params.length || fn.binding.type !== 'unit')
+      rejectSource(
+        DIAGNOSTIC_CODES.lifecycleAction,
+        'lifecycle',
+        site,
+        'onMounted requires a nullary unit action.'
+      );
+    comp.mounted.push(action.id);
+  } else (method === 'onCreated' ? comp.created : comp.unmounted).push(action.id);
 }
 
 function defContext(
