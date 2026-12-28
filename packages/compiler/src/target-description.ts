@@ -123,7 +123,7 @@ const webWithRenderer = {
 const gpui = {
   overlay: { ...native, inputs: ['open', 'portal'], metadata: [] },
   positioning: { ...native, inputs: ['x', 'y'], policies: {}, callback: 'none' },
-  boundary: { ...native, inputs: ['closeOnEscape'], callback: 'nullary' },
+  boundary: { ...native, inputs: ['closeOnEscape'], metadata: [], callback: 'nullary' },
   focusScope: missing('Focus tracking does not implement scoped entry or restoration.'),
   geometry: {
     ...native,
@@ -243,7 +243,7 @@ const FLUTTER_NO_LABELLED_BY = 'Flutter Semantics has no labelledBy relation.';
 const flutter = {
   overlay: { ...native, inputs: ['open'], metadata: [] },
   positioning: missing('OverlayPortal does not resolve the authored coordinates or placement.'),
-  boundary: { ...native, inputs: ['closeOnOutsidePress'], callback: 'declared' },
+  boundary: { ...native, inputs: ['closeOnOutsidePress'], metadata: [], callback: 'declared' },
   focusScope: { ...native, inputs: [], policies: {} },
   geometry: missing('There is no revision-bound measurement binding.'),
   axis: {

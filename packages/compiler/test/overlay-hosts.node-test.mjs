@@ -1,3 +1,9 @@
+import { createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { validateComponent } from '../src/targets/validate.ts';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -7,7 +13,7 @@ import { chromium } from 'playwright-core';
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { authoredSource } from './fixtures/authoring-source.mjs';
-import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
+import { bundleInputConsumer, emitters, inputTraces } from './fixtures/input-consumer.mjs';
 
 const source = new URL('./fixtures/authoring-overlay/overlay.proto.ts.txt', import.meta.url);
 const settle = (page) =>
@@ -261,4 +267,143 @@ test('focus policies, absolute point placement and opt-in dismissal follow the c
     assert.equal(trace.restored, index === 2 ? 'trigger' : 'previous');
     assert.deepEqual(trace.reasons, []);
   }
+});
+
+test('独立焦点观察只接受当前外部目标并在卸载时释放监听器', async (t) => {
+  const fileName = fileURLToPath(source);
+  const probe = `import {definePrototype,text} from "@proto.ui/core/authoring";
+    export default definePrototype({name:"focus-probe",setup(def){
+      const count = def.state.define<number>("count",{ initialize:()=>0 });
+      def.view.boundary({onFocusOutside:def.action("left",run=>{run.set(count,run.get(count)+1);})});
+      return r=>r.el("section",{},[r.el("button",{},["one"]),r.el("button",{},["two"]),r.el("span",{},[text.fromNumber(r.get(count))])]);
+    }});`;
+  const produce = (text) => {
+    const program = createProtoProgram({
+      rootNames: [fileName],
+      project: fileURLToPath(new URL('tsconfig.json', source)),
+      sourceOverrides: { [fileName]: text },
+    });
+    const result = produceComponentIR(program, { fileName, publicName: 'FocusProbe' });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    return result.component;
+  };
+  const ir = produce(probe);
+  const cap = ir.capabilities.find((c) => c.kind === 'boundary');
+  assert.equal(cap.meta.observation, 'focus.move');
+  for (const emit of [emitGpui, emitFlutter])
+    assert.throws(() => emit(ir), /boundary metadata observation/);
+  const invalid = structuredClone(ir);
+  invalid.capabilities
+    .find((c) => c.kind === 'boundary')
+    .inputs.push({ name: 'closeOnEscape', fn: 'bad', source: cap.source });
+  assert.throws(() => validateComponent(invalid), /excludes dismissal inputs/);
+  const slot = { ...ir, view: { kind: 'slot', children: [], source: ir.view.source } };
+  assert.throws(() => validateComponent(slot), /Presentation capability requires element root/);
+  const payload = structuredClone(ir);
+  payload.behaviors
+    .find((fn) => fn.binding.id === cap.callback)
+    .params.push({
+      id: 'unexpected',
+      name: 'unexpected',
+      type: 'text',
+      source: cap.source,
+    });
+  assert.throws(() => validateComponent(payload), /takes no arguments here/);
+  const composite = produce(
+    probe
+      .replace(
+        'definePrototype,text',
+        'definePrototype,text,asFocusable,asAccessible,createAnatomyFamily'
+      )
+      .replace(
+        'export default',
+        `const family = createAnatomyFamily("focus-probe", {roles:{root:{}}}); export default`
+      )
+      .replace(
+        'const count',
+        `def.anatomy.claim(family, {role:"root"}); asFocusable(); asAccessible().role("group"); const count`
+      )
+  );
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(emitters))
+    await t.test(target, async () => {
+      typecheckNativeModule([emit(ir)], target);
+      const authored = emit(composite);
+      typecheckNativeModule([authored], target);
+      const { authored: steps } = await inputTraces(
+        browser,
+        target,
+        'FocusProbe',
+        { authored },
+        async ({ target }) => {
+          const {
+            authored: Probe,
+            createElement,
+            createRoot,
+            flushSync,
+            createApp,
+            Vue,
+          } = window.consumer;
+          const signals = [];
+          const listen = document.addEventListener.bind(document);
+          document.addEventListener = (type, listener, options) => {
+            if (type === 'focusin' && options?.signal) signals.push(options.signal);
+            listen(type, listener, options);
+          };
+          const host = document.body.appendChild(document.createElement('main'));
+          const outside = document.body.appendChild(document.createElement('button'));
+          const settle = () =>
+            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          let dispose;
+          if (target === 'react') {
+            const root = createRoot(host);
+            flushSync(() => root.render(createElement(Probe)));
+            dispose = () => flushSync(() => root.unmount());
+          } else if (target === 'vue3') {
+            const app = createApp(Probe);
+            app.mount(host);
+            dispose = () => app.unmount();
+          } else if (target === 'vue2') {
+            const app = new Vue({ render: (h) => h(Probe) }).$mount(
+              host.appendChild(document.createElement('div'))
+            );
+            dispose = () => app.$destroy();
+          } else {
+            customElements.define('focus-probe', Probe);
+            host.append(document.createElement('focus-probe'));
+            dispose = () => host.remove();
+          }
+          await settle();
+          const [one, two] = host.querySelectorAll('button');
+          const read = () => host.querySelector('span').textContent;
+          one.focus();
+          two.focus();
+          outside.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
+          await settle();
+          const counts = [read()];
+          outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+          outside.focus();
+          await settle();
+          counts.push(read());
+          outside.focus();
+          await settle();
+          counts.push(read());
+          one.focus();
+          outside.focus();
+          await settle();
+          counts.push(read());
+          dispose();
+          host.remove();
+          await settle();
+          document.body.appendChild(document.createElement('button')).focus();
+          await settle();
+          return {
+            counts,
+            released: signals.length > 0 && signals.every((signal) => signal.aborted),
+          };
+        }
+      );
+      assert.deepEqual(steps, { counts: ['0', '1', '1', '2'], released: true });
+    });
 });
