@@ -826,7 +826,11 @@ export interface Accessible {
     }
   ): void;
   tree(options: { hidden: BoolIn }): void;
-  action(key: 'activate', action: ActionHandle<[], void>): void;
+  action(
+    key: 'activate',
+    action: ActionHandle<[], void>,
+    route?: { readonly event: 'press.commit' }
+  ): void;
 }
 
 export interface ControlLabel {

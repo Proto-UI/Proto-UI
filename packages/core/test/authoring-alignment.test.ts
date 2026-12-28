@@ -475,6 +475,56 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     }
   );
 
+  it('uses the first exposed event when activation omits the explicit press route', () => {
+    const routes: unknown[] = [];
+    const harness = createTestHarness({
+      facades: { a11y: { action: (_key: string, route: unknown) => routes.push(route) } },
+    });
+    const mounted = harness.mount(
+      definePrototype({
+        name: 'implicit-route',
+        setup(def) {
+          const accessible = asAccessible();
+          def.expose.event<void>('first');
+          def.expose.event<void>('second');
+          accessible.action(
+            'activate',
+            def.action('activate', () => {})
+          );
+          return (r) => r.el('div');
+        },
+      })
+    );
+    expect(routes).toEqual([{ event: 'first' }]);
+    mounted.dispose();
+  });
+
+  it('requires a local activation connection with the same handle and adds no listener', () => {
+    const routes: unknown[] = [];
+    const harness = createTestHarness({
+      facades: { a11y: { action: (_key: string, route: unknown) => routes.push(route) } },
+    });
+    const mounted = harness.mount(
+      definePrototype({
+        name: 'local-route',
+        setup(def) {
+          const accessible = asAccessible();
+          const activate = def.action('activate', () => {});
+          const other = def.action('other', () => {});
+          const route = { event: 'press.commit' } as const;
+          expect(() => accessible.action('activate', activate, route)).toThrow(/matching local/);
+          def.event.on('press.commit', activate);
+          expect(() => accessible.action('activate', other, route)).toThrow(/matching local/);
+          accessible.action('activate', activate, route);
+          return (r) => r.el('div');
+        },
+      })
+    );
+    expect(routes).toEqual([{ event: 'press.commit' }]);
+    expect(harness.events.get('press.commit')).toHaveLength(1);
+    mounted.dispose();
+  });
+
   it('asFocusable and def.expose.method bridge focus facts, disabled sync, and focusSelf', () => {
     expect(() => asFocusable()).toThrow(/requires setup/);
 

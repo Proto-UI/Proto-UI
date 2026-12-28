@@ -285,9 +285,10 @@ const targets = {
           `${library}/accordion/trigger`,
         ]),
         ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/toast/close`
-        ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/toast/action`,
+          `${library}/toast/close`,
+        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
           `${library}/calendar/previous`,
           `${library}/calendar/next`,
@@ -368,9 +369,10 @@ const targets = {
           `${library}/accordion/trigger`,
         ]),
         ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/toast/close`
-        ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/toast/action`,
+          `${library}/toast/close`,
+        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
           `${library}/calendar/previous`,
           `${library}/calendar/next`,
@@ -431,6 +433,9 @@ const targets = {
         ...searchButtons,
         ...searchChips,
         ...virtualListContents,
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toast/action`
+        ),
         ...tooltipTriggers,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
           `${library}/hover-card/content`,
@@ -675,7 +680,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 670;
+const partCount = 675;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
