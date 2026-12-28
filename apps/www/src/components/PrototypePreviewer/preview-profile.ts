@@ -1,14 +1,6 @@
 import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '@proto.ui/prototypes-shadcn/style-scope';
 import { withShadcnRheaDemo } from '../../content/docs/shadcn-demo-style';
 import { deferUntilFirstPreviewPaint } from '../docs-preview-startup';
-import { siteControlTags } from '../site-library-family';
-import { closeSiteSelects } from '../site-select-dismissal';
-import {
-  initSiteShadcnControls,
-  registerSiteSelects,
-  setSelectValue,
-  setSiteSelectDisabled,
-} from '../site-shadcn-controls';
 import type { DemoRuntimeApi, DemoSpec } from './demo-types';
 import { normalizeStyleChoice04 } from './shadcn-style-scope-bridge';
 
@@ -80,45 +72,25 @@ function profileLabel(id: ShadcnStyleId) {
   return id === 'new-york-v4' ? 'New York v4' : id[0]!.toUpperCase() + id.slice(1);
 }
 
-/** Use the same complete Proto UI Select composition and portal theme as the
- * docs header, without binding this independent value to the runtime preference. */
+/** The compiled shadcn Select graph lacks its Root/Trigger/Content/Item hosts, and
+ * mounting site-shadcn-controls here pulls adapter-web-component onto the default
+ * preview path. Use a native, keyboard-complete select until the compiled Select
+ * owners land; it needs no Adapter, portal or module fetch. */
 function mountSelect(mount: HTMLElement, presets: readonly ShadcnStyleId[], value: ShadcnStyleId) {
-  registerSiteSelects('shadcn');
-  const tags = siteControlTags('shadcn');
-  const part = (tag: string) => mount.ownerDocument.createElement(tag);
-  const root = part(tags.SelectRoot);
-  root.dataset.siteSelectRoot = '';
-  root.dataset.siteInitialValue = value;
-  root.dataset.siteControlFamily = 'shadcn';
-  const trigger = part(tags.SelectTrigger);
-  trigger.dataset.siteSelectTrigger = '';
-  trigger.dataset.size = 'sm';
-  trigger.setAttribute('aria-labelledby', mount.firstElementChild!.id);
-  const display = part(tags.SelectValue);
-  display.dataset.placeholder = profileLabel(value);
-  trigger.append(display);
-  const content = part(tags.SelectContent);
-  content.dataset.siteSelectContent = '';
-  content.dataset.position = 'popper';
-  content.dataset.align = 'end';
-  const surface = part(tags.SelectSurface);
-  const viewport = part(tags.SelectViewport);
-  const group = part(tags.SelectGroup);
+  const doc = mount.ownerDocument;
+  const select = doc.createElement('select');
+  select.dataset.previewProfileSelect = '';
+  select.className = 'proto-previewer__profile-select';
+  select.setAttribute('aria-labelledby', mount.firstElementChild!.id);
   for (const preset of presets) {
-    const item = part(tags.SelectItem);
-    item.dataset.value = preset;
-    const text = part(tags.SelectItemText);
-    text.textContent = item.dataset.textValue = profileLabel(preset);
-    item.append(text);
-    group.append(item);
+    const option = doc.createElement('option');
+    option.value = preset;
+    option.textContent = profileLabel(preset);
+    select.append(option);
   }
-  viewport.append(group);
-  surface.append(viewport);
-  content.append(surface);
-  root.append(trigger, content);
-  mount.append(root);
-  initSiteShadcnControls(root);
-  return { root, content };
+  select.value = value;
+  mount.append(select);
+  return select;
 }
 
 type ProfileDemo = NonNullable<ReturnType<typeof prepareProfileDemo>>;
@@ -127,7 +99,7 @@ export function createPreviewProfile(root: HTMLElement) {
   const mount = root.querySelector<HTMLElement>('[data-preview-profile]');
   if (!mount) return;
   let current: ProfileDemo | undefined;
-  let control: ReturnType<typeof mountSelect> | undefined;
+  let control: HTMLSelectElement | undefined;
   let busy = false;
   let selected: ShadcnStyleId | undefined;
   let animation: Animation | undefined;
@@ -152,16 +124,17 @@ export function createPreviewProfile(root: HTMLElement) {
     code.closest('[data-code-shell]')?.prepend(scopeNote);
   }
 
-  function change(event: Event) {
-    if (busy || !control || event.target !== control.root || !current) return;
-    const next = (event as CustomEvent<{ value?: ShadcnStyleId }>).detail?.value;
-    if (next) choose(next);
+  function change() {
+    if (!control) return;
+    const next = control.value as ShadcnStyleId;
+    if (busy || !choose(next)) control.value = selected ?? current?.value ?? '';
   }
 
   function choose(next: ShadcnStyleId) {
-    if (busy || selected === next || !current?.select(next)) return;
+    if (busy || !current) return false;
+    if (selected !== next && !current.select(next)) return false;
     selected = next;
-    if (control) setSelectValue(control.root, next);
+    if (control) control.value = next;
     syncCode();
     // Animate only the app-owned viewport. Avoid any layout or focus changes
     // inside the mounted recipe, including native editors and open overlays.
@@ -174,6 +147,7 @@ export function createPreviewProfile(root: HTMLElement) {
         duration: 160,
         easing: 'ease-out',
       });
+    return true;
   }
 
   function suspend() {
@@ -181,12 +155,8 @@ export function createPreviewProfile(root: HTMLElement) {
     animation?.cancel();
     scopeNote?.remove();
     if (control) {
-      closeSiteSelects(mount!, 'preview.suspend');
-      control.root.removeEventListener('valueChange', change);
-      // Open Content is portaled beyond its logical owner. Disconnect both
-      // owned elements on retirement, even during an exit transition.
-      control.content.remove();
-      control.root.remove();
+      control.removeEventListener('change', change);
+      control.parentNode?.removeChild(control);
       control = undefined;
     }
     mount!.hidden = true;
@@ -208,7 +178,8 @@ export function createPreviewProfile(root: HTMLElement) {
           const enhance = () => {
             if (current !== session || control || !mount.isConnected) return;
             control = mountSelect(mount, session.presets, selected ?? session.value);
-            control.root.addEventListener('valueChange', change);
+            control.disabled = busy;
+            control.addEventListener('change', change);
             mount.hidden = false;
           };
           if (!deferUntilFirstPreviewPaint(root.ownerDocument, enhance)) enhance();
@@ -218,11 +189,11 @@ export function createPreviewProfile(root: HTMLElement) {
     syncCode,
     setBusy(next: boolean) {
       busy = next;
-      if (next) {
-        current = undefined;
-        closeSiteSelects(mount, 'preview.switch');
+      if (next) current = undefined;
+      if (control) {
+        control.disabled = next || !current;
+        if (selected) control.value = selected;
       }
-      if (control) setSiteSelectDisabled(control.root, next || !current);
     },
     suspend,
     dispose: suspend,

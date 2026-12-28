@@ -235,9 +235,15 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       color: var(--color-muted-foreground);
       font-size: 0.8125rem;
     }
-    .proto-previewer__profile :global([data-site-select-trigger]) {
+    .proto-previewer__profile :global(.proto-previewer__profile-select) {
       min-inline-size: min(8.75rem, 100%);
+      block-size: 2rem;
+      padding-inline: 0.5rem;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md, 0.5rem);
+      background: var(--color-background);
       color: var(--color-foreground);
+      font: inherit;
     }
     .proto-previewer :global([data-preview-scope-note]) {
       margin: 0;
