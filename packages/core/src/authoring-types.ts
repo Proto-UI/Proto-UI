@@ -1,3 +1,4 @@
+import type { TargetAlignmentConstraints, TargetAlignmentStatus } from './positioning';
 import type { ContextKey as HostKey, EmptyBehavior, JsonObject } from '@proto.ui/types';
 import type { A11yRelationKey } from './a11y';
 import type { AnatomyFamily as CoreAnatomyFamily } from './anatomy';
@@ -454,7 +455,23 @@ export interface StateDefinition {
   ): StateHandle<T>;
 }
 
+export type { TargetAlignmentConstraints, TargetAlignmentStatus };
+
+export type TargetAlignmentRequest = Readonly<{
+  surface: PartView<{}>;
+  scrollport: PartView<{}>;
+  blockReference: PartView<{}>;
+  inlineReference: PartView<{}>;
+  blockTarget: PartView<{}>;
+  inlineTarget: PartView<{}>;
+  atStart: boolean;
+  atEnd: boolean;
+  constraints: TargetAlignmentConstraints;
+  sizeMatch?: Readonly<{ reference: PartView<{}>; targets: OrderedParts<{}> }>;
+}>;
+
 export interface ActionContext extends ReadContext {
+  targetAlignment(request: TargetAlignmentRequest | null): void;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
   set<T>(state: StateHandle<T>, next: T): void;
@@ -582,6 +599,7 @@ export interface ViewDefinition {
     x?: NumIn;
     y?: NumIn;
     onSample?: Handler<PositionSample>;
+    targetAlignment?: Handler<TargetAlignmentStatus>;
   }): void;
   boundary(
     options:

@@ -1493,7 +1493,6 @@
     "src/search-primitives/identities.ts",
     "src/search-primitives/item-setup.ts",
     "src/search-primitives/membership.ts",
-    "src/search-primitives/parts-setup.ts",
     "src/search-primitives/root-setup.ts",
     "src/search-primitives/text-target-setup.ts",
     "src/search-primitives/types.ts",

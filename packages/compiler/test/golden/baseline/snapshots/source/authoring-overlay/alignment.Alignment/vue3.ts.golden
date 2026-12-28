@@ -1,0 +1,401 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface, WebTargetAlignment } from "@proto.ui/compiler/support/overlay";
+import { ownMember, readBool, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { type InjectionKey, Teleport, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
+interface Floating_geometryParts {
+    readonly root: {};
+    readonly reference: {};
+    readonly frame: {};
+    readonly surface: {};
+    readonly scroll: {};
+    readonly row: {};
+}
+const Floating_geometryDomain: InjectionKey<PartDomain<Floating_geometryParts> | undefined> = Symbol("Floating_geometryDomain");
+type Data2 = {
+    readonly status: "applied";
+} | {
+    readonly status: "pending-target";
+    readonly reason: string;
+} | {
+    readonly status: "unavailable";
+    readonly reason: string;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => {
+        switch (readEnum(ownMember(o, "status", $o), ["applied", "pending-target", "unavailable"], $o)) {
+            case "applied": return Object.freeze({ status: "applied" as const });
+            case "pending-target": return Object.freeze({ status: "pending-target" as const, reason: readText(ownMember(o, "reason", $o), $o + ".reason") });
+            case "unavailable": return Object.freeze({ status: "unavailable" as const, reason: readText(ownMember(o, "reason", $o), $o + ".reason") });
+        }
+    })(readObject($v, $o));
+}
+type Data3 = {
+    readonly altKey: boolean;
+    readonly code: string;
+    readonly ctrlKey: boolean;
+    readonly key: string;
+    readonly metaKey: boolean;
+    readonly repeat: boolean;
+    readonly shiftKey: boolean;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
+}
+type Data5 = Lease<Floating_geometryParts["reference"]>;
+type Data6 = readonly Lease<Floating_geometryParts["row"]>[];
+type Data7 = Lease<Floating_geometryParts["row"]>;
+type Data9 = Lease<Floating_geometryParts["surface"]>;
+type Data11 = Lease<Floating_geometryParts["scroll"]>;
+const Alignment = defineComponent({
+    name: "Alignment",
+    setup(_props) {
+        return () => h("div", null, [h(Group, { key: "Group" }), h(Reference, { key: "Reference" }), h(Frame, { key: "Frame" }), h(Surface, { key: "Surface" }), h(Scroll, { key: "Scroll" }), h(Row, { key: "Row" })]);
+    }
+});
+export { Alignment };
+const Group = defineComponent({
+    name: "Group",
+    setup(props, { slots: $slots_2 }) {
+        const $part_fam_0 = new PartParticipant<Floating_geometryParts, "root">("root", true);
+        const $owner_2 = new LiveInputs(() => undefined);
+        provide(Floating_geometryDomain, $part_fam_0.domain);
+        const $viewEpoch = bindViewEpoch((_root_2, $signal_2) => {
+            $part_fam_0.attach(_root_2, $signal_2, {});
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner_2.release();
+        });
+        return () => h("div", {
+            ref: $bindView,
+            class: "geo-root"
+        }, [...$slots_2.default?.() ?? []]);
+    }
+});
+export { Group };
+const Reference = defineComponent({
+    name: "Reference",
+    setup(props_2, { slots: $slots_3 }) {
+        const $part_fam_0_2 = new PartParticipant<Floating_geometryParts, "reference">("reference", false);
+        const $inj_part_fam_0 = inject(Floating_geometryDomain, undefined);
+        $part_fam_0_2.bind($inj_part_fam_0);
+        const $owner_3 = new LiveInputs(() => undefined);
+        const $viewEpoch_2 = bindViewEpoch((_root_3, $signal_3) => {
+            $part_fam_0_2.attach(_root_3, $signal_3, {});
+        });
+        const $bindView_2 = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch_2($bindView_2.value);
+        });
+        onActivated(() => {
+            $viewEpoch_2($bindView_2.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch_2(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch_2(null);
+            $owner_3.release();
+        });
+        return () => h("button", {
+            ref: $bindView_2,
+            type: "button",
+            class: "geo-reference"
+        }, [...$slots_3.default?.() ?? []]);
+    }
+});
+export { Reference };
+const Frame = defineComponent({
+    name: "Frame",
+    setup(props_3, { slots: $slots_4 }) {
+        let $rendered: readonly unknown[];
+        const $part_fam_0_3 = new PartParticipant<Floating_geometryParts, "frame">("frame", false);
+        const $inj_part_fam_0_2 = inject(Floating_geometryDomain, undefined);
+        $part_fam_0_3.bind($inj_part_fam_0_2);
+        const $owner_4 = new LiveInputs(() => undefined);
+        const result = shallowRef<string>("idle");
+        const $alignment = new WebTargetAlignment();
+        const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
+        const $portalOwner = shallowRef<HTMLElement>();
+        function $publishView(): void {
+            $geometry.publishInputs(true, true);
+        }
+        const $commitView = () => {
+            $overlay.project();
+            $geometry.commitRender($rendered, $publishView);
+        };
+        $geometry.publishInputs(true, true);
+        function aligned(s: Data2): ActionDispatch<void> {
+            if (!$owner_4.active())
+                return disposed;
+            s = readData2(s, "Frame.aligned.s");
+            const $run = (): ActionResult<void> => {
+                result.value = s.status;
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner_4, $run);
+            return $run();
+        }
+        function position(key: Data3): ActionDispatch<void> {
+            if (!$owner_4.active())
+                return disposed;
+            key = readData3(key, "Frame.position.key");
+            return dispatchAction($owner_4, () => {
+                let pendingEffect: [
+                ] | undefined;
+                let pendingEffect_2: [
+                    Data9,
+                    Data11,
+                    Data5,
+                    Data5,
+                    Data7,
+                    Data7,
+                    boolean,
+                    boolean,
+                    Data5,
+                    Data6
+                ] | undefined;
+                if (key.key === "Escape") {
+                    pendingEffect = [];
+                    const sourceView = $part_fam_0_3.viewGeneration;
+                    return sendSignals($owner_4, pendingEffect === undefined ? undefined : () => {
+                        sourceView === $part_fam_0_3.viewGeneration && $alignment.submit(null);
+                    });
+                }
+                const reference = $part_fam_0_3.partsOf("reference")[0]!;
+                const rows = $part_fam_0_3.partsOf("row");
+                const last = key.key === "End";
+                const row = rows[last ? 1 : 0]!;
+                pendingEffect_2 = [$part_fam_0_3.partsOf("surface")[0]!, $part_fam_0_3.partsOf("scroll")[0]!, reference, reference, row, row, !last, last, reference, rows];
+                const sourceView = $part_fam_0_3.viewGeneration;
+                return sendSignals($owner_4, pendingEffect_2 === undefined ? undefined : () => {
+                    sourceView === $part_fam_0_3.viewGeneration && $alignment.submit({
+                        surface: pendingEffect_2![0],
+                        scrollport: pendingEffect_2![1],
+                        blockReference: pendingEffect_2![2],
+                        inlineReference: pendingEffect_2![3],
+                        blockTarget: pendingEffect_2![4],
+                        inlineTarget: pendingEffect_2![5],
+                        atStart: pendingEffect_2![6],
+                        atEnd: pendingEffect_2![7],
+                        constraints: { boundary: "layout-viewport", margin: 8, minimumTargetSpanCount: 1, inlineOverflow: "preserve-start", expandOnScroll: true },
+                        sizeMatch: { reference: pendingEffect_2![8], targets: pendingEffect_2![9] }
+                    });
+                });
+            });
+        }
+        let $needsNativeCommit = false;
+        let $mountedRoot: HTMLElement | null = null;
+        let $mountedOwner: HTMLElement | null = null;
+        const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
+            $geometry.attach(_root_4, $signal_4, undefined);
+            $overlay.attach($geometry, _root_4, $portalOwner.value as HTMLElement, $signal_4, () => {
+                return {
+                    open: true,
+                    portal: true,
+                    shown: true,
+                    position: {}
+                };
+            }, {
+                trigger: () => {
+                    return $part_fam_0_3.domain ? $part_fam_0_3.domain.surfacesOf("reference") : [];
+                }
+            }, undefined, undefined, $alignment, $part_fam_0_3, $sample => {
+                observeNativeAction(aligned($sample));
+            });
+            _root_4.addEventListener("keydown", sample => {
+                const facts = keyFacts(sample);
+                if ($signal_4.aborted)
+                    return;
+                observeNativeAction(position(facts));
+            }, { signal: $signal_4 });
+            $part_fam_0_3.attach(_root_4, $signal_4, {});
+        });
+        const $bindView_3 = shallowRef<HTMLElement | null>(null);
+        watch($bindView_3, ($el, $prev) => {
+            if ($el && (!$prev || $el !== $prev)) {
+                if ($el && $portalOwner.value && ($el !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
+                    $needsNativeCommit = false;
+                    $viewEpoch_3($el);
+                    $commitView();
+                    $mountedRoot = $el;
+                    $mountedOwner = $portalOwner.value;
+                }
+            }
+        }, {
+            flush: "post"
+        });
+        watch($portalOwner, ($owner_8, $previousOwner) => {
+            if ($owner_8 && $owner_8 !== $previousOwner) {
+                if ($bindView_3.value && $owner_8 && ($bindView_3.value !== $mountedRoot || $owner_8 !== $mountedOwner)) {
+                    $needsNativeCommit = false;
+                    $viewEpoch_3($bindView_3.value);
+                    $commitView();
+                    $mountedRoot = $bindView_3.value;
+                    $mountedOwner = $owner_8;
+                }
+            }
+        }, {
+            flush: "post"
+        });
+        onMounted(() => {
+            ;
+        });
+        onUpdated(() => {
+            if ($needsNativeCommit && $mountedRoot && $bindView_3.value === $mountedRoot && $mountedOwner && $portalOwner.value === $mountedOwner) {
+                $needsNativeCommit = false;
+                $commitView();
+            }
+        });
+        onActivated(() => {
+            if ($bindView_3.value && $portalOwner.value && ($bindView_3.value !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
+                $needsNativeCommit = false;
+                $viewEpoch_3($bindView_3.value);
+                $commitView();
+                $mountedRoot = $bindView_3.value;
+                $mountedOwner = $portalOwner.value;
+            }
+        });
+        onDeactivated(() => {
+            $viewEpoch_3(null);
+            $mountedRoot = null;
+            $mountedOwner = null;
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch_3(null);
+            $owner_4.release();
+            $mountedRoot = null;
+            $mountedOwner = null;
+        });
+        return () => {
+            $needsNativeCommit = true;
+            $rendered = [true, true];
+            $geometry.land();
+            return h("span", {
+                ref: $portalOwner,
+                style: {
+                    display: "contents"
+                }
+            }, $portalOwner.value ? [(() => {
+                    const $portalTarget = $overlay.target($portalOwner.value);
+                    if (!$portalTarget.parentNode)
+                        $portalOwner.value.append($portalTarget);
+                    return h(Teleport, {
+                        to: $portalTarget
+                    }, [h("section", {
+                            ref: $bindView_3,
+                            class: "geo-frame"
+                        }, [...(true ? [h("span", null, [result.value]), ...$slots_4.default?.() ?? []] : [])])]);
+                })()] : []);
+        };
+    }
+});
+export { Frame };
+const Surface = defineComponent({
+    name: "Surface",
+    setup(props_4, { slots: $slots_5 }) {
+        const $part_fam_0_4 = new PartParticipant<Floating_geometryParts, "surface">("surface", false);
+        const $inj_part_fam_0_3 = inject(Floating_geometryDomain, undefined);
+        $part_fam_0_4.bind($inj_part_fam_0_3);
+        const $owner_5 = new LiveInputs(() => undefined);
+        const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
+            $part_fam_0_4.attach(_root_5, $signal_5, {});
+        });
+        const $bindView_4 = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch_4($bindView_4.value);
+        });
+        onActivated(() => {
+            $viewEpoch_4($bindView_4.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch_4(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch_4(null);
+            $owner_5.release();
+        });
+        return () => h("div", {
+            ref: $bindView_4,
+            class: "geo-surface"
+        }, [...$slots_5.default?.() ?? []]);
+    }
+});
+export { Surface };
+const Scroll = defineComponent({
+    name: "Scroll",
+    setup(props_5, { slots: $slots_6 }) {
+        const $part_fam_0_5 = new PartParticipant<Floating_geometryParts, "scroll">("scroll", false);
+        const $inj_part_fam_0_4 = inject(Floating_geometryDomain, undefined);
+        $part_fam_0_5.bind($inj_part_fam_0_4);
+        const $owner_6 = new LiveInputs(() => undefined);
+        const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
+            $part_fam_0_5.attach(_root_6, $signal_6, {});
+        });
+        const $bindView_5 = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch_5($bindView_5.value);
+        });
+        onActivated(() => {
+            $viewEpoch_5($bindView_5.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch_5(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch_5(null);
+            $owner_6.release();
+        });
+        return () => h("section", {
+            ref: $bindView_5,
+            class: "geo-scroll"
+        }, [...$slots_6.default?.() ?? []]);
+    }
+});
+export { Scroll };
+const Row = defineComponent({
+    name: "Row",
+    setup(props_6, { slots: $slots_7 }) {
+        const $part_fam_0_6 = new PartParticipant<Floating_geometryParts, "row">("row", false);
+        const $inj_part_fam_0_5 = inject(Floating_geometryDomain, undefined);
+        $part_fam_0_6.bind($inj_part_fam_0_5);
+        const $owner_7 = new LiveInputs(() => undefined);
+        const $viewEpoch_6 = bindViewEpoch((_root_7, $signal_7) => {
+            $part_fam_0_6.attach(_root_7, $signal_7, {});
+        });
+        const $bindView_6 = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch_6($bindView_6.value);
+        });
+        onActivated(() => {
+            $viewEpoch_6($bindView_6.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch_6(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch_6(null);
+            $owner_7.release();
+        });
+        return () => h("div", {
+            ref: $bindView_6,
+            class: "geo-row"
+        }, [...$slots_7.default?.() ?? []]);
+    }
+});
+export { Row };

@@ -20,19 +20,7 @@ export class OverlaySizeMatch extends OverlaySurfaceBindingBase<OverlaySizeMatch
       !this.anatomy.isCurrentPart(binding.family, binding.reference)
     )
       return false;
-    if (binding.targets.length === 0) return false;
-    const identities = new Set<unknown>();
-    for (const target of binding.targets) {
-      if (!this.anatomy.isCurrentPart(binding.family, target)) return false;
-      const instance = this.anatomy.resolvePartInstance(target);
-      if (instance === null || identities.has(instance)) return false;
-      identities.add(instance);
-      const contained = this.anatomy
-        .descendantsOf(binding.family, binding.surface, target.role)
-        .some((part) => this.anatomy.resolvePartInstance(part) === instance);
-      if (!contained) return false;
-    }
-    return true;
+    return this.validTargets(binding, binding.surface, binding.targets);
   }
 
   resolve(anchor: unknown): {

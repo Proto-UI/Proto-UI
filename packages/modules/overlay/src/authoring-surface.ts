@@ -86,6 +86,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     if (open === next) return;
     open = next;
     if (!next) {
+      host.withdrawAlignment();
       entered = false;
       entry?.setDisabled(true);
       // The scope hands the focus back before the closing view goes away.
@@ -123,12 +124,16 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       });
       def.lifecycle.onUnmounted(() => {
         mounted = false;
+        host.withdrawAlignment();
       });
       joinScope();
       host.sync(
         (read) => Boolean(host.resolve(read, options.open)),
         (next) => setOpen(next as boolean)
       );
+    },
+    get alignmentHost() {
+      return open && mounted ? overlay : undefined;
     },
     positioning(options: Options<'positioning'>) {
       overlay.configure({

@@ -116,6 +116,8 @@ const CAPABILITY_ROWS = {
       strategy: ['fixed', 'absolute'],
     },
     callbackKey: 'onSample',
+    sourceOptions: ['targetAlignment'],
+    metadata: { targetAlignment: 'text' },
   },
   boundary: {
     category: 'presentation',

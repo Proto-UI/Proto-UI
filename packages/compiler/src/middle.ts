@@ -676,7 +676,8 @@ function planPartActions(
     if (
       ops.includes('anatomy.call') ||
       ops.includes('anatomy.request') ||
-      ops.includes('anatomy.focusSelf')
+      ops.includes('anatomy.focusSelf') ||
+      ops.includes('positioning.targetAlignment')
     )
       actions.set(id, 'calls');
     else if (ops.some((op) => /^(anatomy|focusRoving)\./.test(op))) actions.set(id, 'reads');

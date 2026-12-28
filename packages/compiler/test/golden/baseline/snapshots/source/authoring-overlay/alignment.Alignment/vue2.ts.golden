@@ -1,0 +1,592 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface, WebTargetAlignment } from "@proto.ui/compiler/support/overlay";
+import { ownMember, readBool, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
+interface Floating_geometryParts {
+    readonly root: {};
+    readonly reference: {};
+    readonly frame: {};
+    readonly surface: {};
+    readonly scroll: {};
+    readonly row: {};
+}
+const Floating_geometryDomain = Symbol("Floating_geometryDomain");
+type Data2 = {
+    readonly status: "applied";
+} | {
+    readonly status: "pending-target";
+    readonly reason: string;
+} | {
+    readonly status: "unavailable";
+    readonly reason: string;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => {
+        switch (readEnum(ownMember(o, "status", $o), ["applied", "pending-target", "unavailable"], $o)) {
+            case "applied": return Object.freeze({ status: "applied" as const });
+            case "pending-target": return Object.freeze({ status: "pending-target" as const, reason: readText(ownMember(o, "reason", $o), $o + ".reason") });
+            case "unavailable": return Object.freeze({ status: "unavailable" as const, reason: readText(ownMember(o, "reason", $o), $o + ".reason") });
+        }
+    })(readObject($v, $o));
+}
+type Data3 = {
+    readonly altKey: boolean;
+    readonly code: string;
+    readonly ctrlKey: boolean;
+    readonly key: string;
+    readonly metaKey: boolean;
+    readonly repeat: boolean;
+    readonly shiftKey: boolean;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
+}
+type Data5 = Lease<Floating_geometryParts["reference"]>;
+type Data6 = readonly Lease<Floating_geometryParts["row"]>[];
+type Data7 = Lease<Floating_geometryParts["row"]>;
+type Data9 = Lease<Floating_geometryParts["surface"]>;
+type Data11 = Lease<Floating_geometryParts["scroll"]>;
+const AlignmentKey = Symbol();
+const readAlignmentOwner = (vm: object) => (vm as {
+    [AlignmentKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[AlignmentKey];
+const Alignment = Vue.extend({
+    name: "Alignment",
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, AlignmentKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, [h(Group, { key: ":Group" }), h(Reference, { key: ":Reference" }), h(Frame, { key: ":Frame" }), h(Surface, { key: ":Surface" }), h(Scroll, { key: ":Scroll" }), h(Row, { key: ":Row" })])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readAlignmentOwner(this).render(h);
+    }
+});
+export { Alignment };
+const GroupKey = Symbol();
+const readGroupOwner = (vm: object) => (vm as {
+    [GroupKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[GroupKey];
+const Group = Vue.extend({
+    name: "Group",
+    data() {
+        const $vm_2 = this;
+        const $part_fam_0 = new PartParticipant<Floating_geometryParts, "root">("root", true);
+        const $owner_2 = new LiveInputs(() => undefined);
+        const $viewEpoch = bindViewEpoch((_root_2, $signal_2) => {
+            $part_fam_0.attach(_root_2, $signal_2, {});
+        });
+        Object.defineProperty($vm_2, GroupKey, {
+            value: {
+                render: (h_2: CreateElement): VNode => h_2("div", {
+                    class: "geo-root"
+                }, [...$vm_2.$slots.default ?? []]),
+                provide() {
+                    return {
+                        [Floating_geometryDomain]: $part_fam_0.domain
+                    };
+                },
+                mounted() {
+                    $viewEpoch($vm_2.$el);
+                },
+                activated() {
+                    $viewEpoch($vm_2.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner_2.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readGroupOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readGroupOwner(this).provide();
+    },
+    mounted() {
+        readGroupOwner(this).mounted();
+    },
+    activated() {
+        readGroupOwner(this).activated();
+    },
+    deactivated() {
+        readGroupOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readGroupOwner(this).beforeDestroy();
+    }
+});
+export { Group };
+const ReferenceKey = Symbol();
+const readReferenceOwner = (vm: object) => (vm as {
+    [ReferenceKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ReferenceKey];
+const Reference = (Vue as VueConstructor<Vue & {
+    readonly $inj_part_fam_0?: PartDomain<Floating_geometryParts>;
+}>).extend({
+    name: "Reference",
+    inject: {
+        $inj_part_fam_0: {
+            from: Floating_geometryDomain,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm_3 = this;
+        const $part_fam_0_2 = new PartParticipant<Floating_geometryParts, "reference">("reference", false);
+        $part_fam_0_2.bind($vm_3.$inj_part_fam_0);
+        const $owner_3 = new LiveInputs(() => undefined);
+        const $viewEpoch_2 = bindViewEpoch((_root_3, $signal_3) => {
+            $part_fam_0_2.attach(_root_3, $signal_3, {});
+        });
+        Object.defineProperty($vm_3, ReferenceKey, {
+            value: {
+                render: (h_3: CreateElement): VNode => h_3("button", {
+                    class: "geo-reference",
+                    attrs: {
+                        type: "button"
+                    }
+                }, [...$vm_3.$slots.default ?? []]),
+                mounted() {
+                    $viewEpoch_2($vm_3.$el);
+                },
+                activated() {
+                    $viewEpoch_2($vm_3.$el);
+                },
+                deactivated() {
+                    $viewEpoch_2(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch_2(null);
+                    $owner_3.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readReferenceOwner(this).render(h);
+    },
+    mounted() {
+        readReferenceOwner(this).mounted();
+    },
+    activated() {
+        readReferenceOwner(this).activated();
+    },
+    deactivated() {
+        readReferenceOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readReferenceOwner(this).beforeDestroy();
+    }
+});
+export { Reference };
+const FrameKey = Symbol();
+const readFrameOwner = (vm: object) => (vm as {
+    [FrameKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[FrameKey];
+const Frame = (Vue as VueConstructor<Vue & {
+    readonly $inj_part_fam_0_2?: PartDomain<Floating_geometryParts>;
+}>).extend({
+    name: "Frame",
+    inject: {
+        $inj_part_fam_0_2: {
+            from: Floating_geometryDomain,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm_4 = this;
+        let $rendered: readonly unknown[];
+        const $part_fam_0_3 = new PartParticipant<Floating_geometryParts, "frame">("frame", false);
+        $part_fam_0_3.bind($vm_4.$inj_part_fam_0_2);
+        const $owner_4 = new LiveInputs(() => undefined);
+        const result = Vue.observable({
+            value: "idle" as string
+        });
+        const $alignment = new WebTargetAlignment();
+        const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
+        function $publishView(): void {
+            $geometry.publishInputs(true, true);
+        }
+        const $commitView = () => {
+            $overlay.project();
+            $geometry.commitRender($rendered, $publishView);
+        };
+        $geometry.publishInputs(true, true);
+        function aligned(s: Data2): ActionDispatch<void> {
+            if (!$owner_4.active())
+                return disposed;
+            s = readData2(s, "Frame.aligned.s");
+            const $run = (): ActionResult<void> => {
+                result.value = s.status;
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner_4, $run);
+            return $run();
+        }
+        function position(key: Data3): ActionDispatch<void> {
+            if (!$owner_4.active())
+                return disposed;
+            key = readData3(key, "Frame.position.key");
+            return dispatchAction($owner_4, () => {
+                let pendingEffect: [
+                ] | undefined;
+                let pendingEffect_2: [
+                    Data9,
+                    Data11,
+                    Data5,
+                    Data5,
+                    Data7,
+                    Data7,
+                    boolean,
+                    boolean,
+                    Data5,
+                    Data6
+                ] | undefined;
+                if (key.key === "Escape") {
+                    pendingEffect = [];
+                    const sourceView = $part_fam_0_3.viewGeneration;
+                    return sendSignals($owner_4, pendingEffect === undefined ? undefined : () => {
+                        sourceView === $part_fam_0_3.viewGeneration && $alignment.submit(null);
+                    });
+                }
+                const reference = $part_fam_0_3.partsOf("reference")[0]!;
+                const rows = $part_fam_0_3.partsOf("row");
+                const last = key.key === "End";
+                const row = rows[last ? 1 : 0]!;
+                pendingEffect_2 = [$part_fam_0_3.partsOf("surface")[0]!, $part_fam_0_3.partsOf("scroll")[0]!, reference, reference, row, row, !last, last, reference, rows];
+                const sourceView = $part_fam_0_3.viewGeneration;
+                return sendSignals($owner_4, pendingEffect_2 === undefined ? undefined : () => {
+                    sourceView === $part_fam_0_3.viewGeneration && $alignment.submit({
+                        surface: pendingEffect_2![0],
+                        scrollport: pendingEffect_2![1],
+                        blockReference: pendingEffect_2![2],
+                        inlineReference: pendingEffect_2![3],
+                        blockTarget: pendingEffect_2![4],
+                        inlineTarget: pendingEffect_2![5],
+                        atStart: pendingEffect_2![6],
+                        atEnd: pendingEffect_2![7],
+                        constraints: { boundary: "layout-viewport", margin: 8, minimumTargetSpanCount: 1, inlineOverflow: "preserve-start", expandOnScroll: true },
+                        sizeMatch: { reference: pendingEffect_2![8], targets: pendingEffect_2![9] }
+                    });
+                });
+            });
+        }
+        const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
+            $geometry.attach(_root_4, $signal_4, undefined);
+            $overlay.attach($geometry, _root_4, $vm_4.$el as HTMLElement, $signal_4, () => {
+                return {
+                    open: true,
+                    portal: true,
+                    shown: true,
+                    position: {}
+                };
+            }, {
+                trigger: () => {
+                    return $part_fam_0_3.domain ? $part_fam_0_3.domain.surfacesOf("reference") : [];
+                }
+            }, undefined, undefined, $alignment, $part_fam_0_3, $sample => {
+                observeNativeAction(aligned($sample));
+            });
+            _root_4.addEventListener("keydown", sample => {
+                const facts = keyFacts(sample);
+                if ($signal_4.aborted)
+                    return;
+                observeNativeAction(position(facts));
+            }, { signal: $signal_4 });
+            $part_fam_0_3.attach(_root_4, $signal_4, {});
+        });
+        Object.defineProperty($vm_4, FrameKey, {
+            value: {
+                render: (h_4: CreateElement): VNode => {
+                    $rendered = [true, true];
+                    $geometry.land();
+                    return h_4("span", {
+                        style: {
+                            display: "contents"
+                        }
+                    }, [h_4("section", {
+                            ref: "overlaySurface",
+                            class: "geo-frame"
+                        }, [...(true ? [h_4("span", {}, [result.value]), ...$vm_4.$slots.default ?? []] : [])])]);
+                },
+                mounted() {
+                    $viewEpoch_3($vm_4.$refs.overlaySurface as HTMLElement);
+                    $commitView();
+                },
+                updated() {
+                    $commitView();
+                },
+                activated() {
+                    $viewEpoch_3($vm_4.$refs.overlaySurface as HTMLElement);
+                    $commitView();
+                },
+                deactivated() {
+                    $viewEpoch_3(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch_3(null);
+                    $owner_4.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readFrameOwner(this).render(h);
+    },
+    mounted() {
+        readFrameOwner(this).mounted();
+    },
+    updated() {
+        readFrameOwner(this).updated();
+    },
+    activated() {
+        readFrameOwner(this).activated();
+    },
+    deactivated() {
+        readFrameOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readFrameOwner(this).beforeDestroy();
+    }
+});
+export { Frame };
+const SurfaceKey = Symbol();
+const readSurfaceOwner = (vm: object) => (vm as {
+    [SurfaceKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[SurfaceKey];
+const Surface = (Vue as VueConstructor<Vue & {
+    readonly $inj_part_fam_0_3?: PartDomain<Floating_geometryParts>;
+}>).extend({
+    name: "Surface",
+    inject: {
+        $inj_part_fam_0_3: {
+            from: Floating_geometryDomain,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm_5 = this;
+        const $part_fam_0_4 = new PartParticipant<Floating_geometryParts, "surface">("surface", false);
+        $part_fam_0_4.bind($vm_5.$inj_part_fam_0_3);
+        const $owner_5 = new LiveInputs(() => undefined);
+        const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
+            $part_fam_0_4.attach(_root_5, $signal_5, {});
+        });
+        Object.defineProperty($vm_5, SurfaceKey, {
+            value: {
+                render: (h_5: CreateElement): VNode => h_5("div", {
+                    class: "geo-surface"
+                }, [...$vm_5.$slots.default ?? []]),
+                mounted() {
+                    $viewEpoch_4($vm_5.$el);
+                },
+                activated() {
+                    $viewEpoch_4($vm_5.$el);
+                },
+                deactivated() {
+                    $viewEpoch_4(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch_4(null);
+                    $owner_5.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readSurfaceOwner(this).render(h);
+    },
+    mounted() {
+        readSurfaceOwner(this).mounted();
+    },
+    activated() {
+        readSurfaceOwner(this).activated();
+    },
+    deactivated() {
+        readSurfaceOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readSurfaceOwner(this).beforeDestroy();
+    }
+});
+export { Surface };
+const ScrollKey = Symbol();
+const readScrollOwner = (vm: object) => (vm as {
+    [ScrollKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ScrollKey];
+const Scroll = (Vue as VueConstructor<Vue & {
+    readonly $inj_part_fam_0_4?: PartDomain<Floating_geometryParts>;
+}>).extend({
+    name: "Scroll",
+    inject: {
+        $inj_part_fam_0_4: {
+            from: Floating_geometryDomain,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm_6 = this;
+        const $part_fam_0_5 = new PartParticipant<Floating_geometryParts, "scroll">("scroll", false);
+        $part_fam_0_5.bind($vm_6.$inj_part_fam_0_4);
+        const $owner_6 = new LiveInputs(() => undefined);
+        const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
+            $part_fam_0_5.attach(_root_6, $signal_6, {});
+        });
+        Object.defineProperty($vm_6, ScrollKey, {
+            value: {
+                render: (h_6: CreateElement): VNode => h_6("section", {
+                    class: "geo-scroll"
+                }, [...$vm_6.$slots.default ?? []]),
+                mounted() {
+                    $viewEpoch_5($vm_6.$el);
+                },
+                activated() {
+                    $viewEpoch_5($vm_6.$el);
+                },
+                deactivated() {
+                    $viewEpoch_5(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch_5(null);
+                    $owner_6.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readScrollOwner(this).render(h);
+    },
+    mounted() {
+        readScrollOwner(this).mounted();
+    },
+    activated() {
+        readScrollOwner(this).activated();
+    },
+    deactivated() {
+        readScrollOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readScrollOwner(this).beforeDestroy();
+    }
+});
+export { Scroll };
+const RowKey = Symbol();
+const readRowOwner = (vm: object) => (vm as {
+    [RowKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[RowKey];
+const Row = (Vue as VueConstructor<Vue & {
+    readonly $inj_part_fam_0_5?: PartDomain<Floating_geometryParts>;
+}>).extend({
+    name: "Row",
+    inject: {
+        $inj_part_fam_0_5: {
+            from: Floating_geometryDomain,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm_7 = this;
+        const $part_fam_0_6 = new PartParticipant<Floating_geometryParts, "row">("row", false);
+        $part_fam_0_6.bind($vm_7.$inj_part_fam_0_5);
+        const $owner_7 = new LiveInputs(() => undefined);
+        const $viewEpoch_6 = bindViewEpoch((_root_7, $signal_7) => {
+            $part_fam_0_6.attach(_root_7, $signal_7, {});
+        });
+        Object.defineProperty($vm_7, RowKey, {
+            value: {
+                render: (h_7: CreateElement): VNode => h_7("div", {
+                    class: "geo-row"
+                }, [...$vm_7.$slots.default ?? []]),
+                mounted() {
+                    $viewEpoch_6($vm_7.$el);
+                },
+                activated() {
+                    $viewEpoch_6($vm_7.$el);
+                },
+                deactivated() {
+                    $viewEpoch_6(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch_6(null);
+                    $owner_7.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readRowOwner(this).render(h);
+    },
+    mounted() {
+        readRowOwner(this).mounted();
+    },
+    activated() {
+        readRowOwner(this).activated();
+    },
+    deactivated() {
+        readRowOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readRowOwner(this).beforeDestroy();
+    }
+});
+export { Row };

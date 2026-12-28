@@ -31,7 +31,13 @@ import type { TextControlEvent } from './text-control.ts';
 
 const PART_SCALARS = new Set<string>(['boolean', 'number', 'string']);
 type RoleSpec = PartRole & { wrapOrderedParts: typeof wrapOrderedParts };
-const anatomySpecs = new WeakMap<object, Record<string, RoleSpec>>();
+const anatomySpecs = new WeakMap<
+  object,
+  {
+    roles: Record<string, RoleSpec>;
+    captureAlignment: typeof captureParts;
+  }
+>();
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -142,12 +148,15 @@ export function createAnatomyFamily<const R extends PartRoles>(
     ...(spec.relations ? { relations: spec.relations } : {}),
     ...(spec.profiles ? { profiles: spec.profiles } : {}),
   }) as AnatomyFamily<R>;
-  anatomySpecs.set(family, Object.freeze(normalized));
+  // Keep part capture with the family so entries that never define anatomy can omit it.
+  anatomySpecs.set(family, { roles: Object.freeze(normalized), captureAlignment: captureParts });
   return family;
 }
 
 export function getAnatomyRoles(family: unknown) {
-  return typeof family === 'object' && family !== null ? anatomySpecs.get(family) : undefined;
+  return typeof family === 'object' && family !== null
+    ? anatomySpecs.get(family)?.roles
+    : undefined;
 }
 
 const fallbackPartIds = new WeakMap<object, string>();
@@ -389,7 +398,51 @@ function deliverRequest(
   else finish(out);
 }
 
+type PartMap = WeakMap<object, AnatomyPartView | readonly AnatomyPartView[]>;
+export type AlignmentParts = { family: object; parts: PartMap };
+
+export const captureAlignment: typeof captureParts = (request, scope, snapshot) =>
+  anatomySpecs.get(scope.family)!.captureAlignment(request, scope, snapshot);
+
+function captureParts(
+  request: import('./authoring-types').TargetAlignmentRequest | null,
+  scope: AlignmentParts,
+  snapshot: (value: unknown) => unknown
+) {
+  const refs = scope.parts;
+  const part = (view: object) => {
+    const raw = refs.get(view);
+    if (!raw || Array.isArray(raw)) throw new TypeError('[Authoring] expected current PartView');
+    return raw as AnatomyPartView;
+  };
+  if (request === null) return null;
+  const size = request.sizeMatch;
+  const targets = size && refs.get(size.targets);
+  if (size && !Array.isArray(targets))
+    throw new TypeError('[Authoring] expected current OrderedParts');
+  return {
+    surface: part(request.surface),
+    scrollport: part(request.scrollport),
+    blockReference: part(request.blockReference),
+    inlineReference: part(request.inlineReference),
+    blockTarget: part(request.blockTarget),
+    inlineTarget: part(request.inlineTarget),
+    atStart: request.atStart,
+    atEnd: request.atEnd,
+    constraints: snapshot(
+      request.constraints
+    ) as import('./positioning').TargetAlignmentConstraints,
+    ...(size && {
+      sizeMatch: {
+        reference: part(size.reference),
+        targets: [...(targets as readonly AnatomyPartView[])],
+      },
+    }),
+  };
+}
+
 export function createAnatomyOrder({
+  refs,
   bindReply,
   getOrder,
   isCleanup,
@@ -398,6 +451,7 @@ export function createAnatomyOrder({
   snapshot,
   check,
 }: {
+  refs?: AlignmentParts;
   bindReply: BindReply;
   getOrder: () => AnatomyOrderView | undefined;
   isCleanup: () => boolean;
@@ -425,7 +479,14 @@ export function createAnatomyOrder({
         | undefined;
       const rawParts =
         order?.partsOf(family, role, isCleanup() ? { missing: 'empty' } : undefined) ?? [];
-      return roles[role]!.wrapOrderedParts<R[K]>(rawParts, stage, snapshot, check, bindReply);
+      return roles[role]!.wrapOrderedParts<R[K]>(
+        rawParts,
+        stage,
+        snapshot,
+        check,
+        bindReply,
+        refs?.family === family ? refs.parts : undefined
+      );
     },
     indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
       check();
@@ -502,12 +563,13 @@ function wrapOrderedParts<R extends PartRole>(
   stage: (effect: () => void) => void,
   snapshot: (value: unknown) => unknown,
   check: () => void,
-  bindReply: BindReply
+  bindReply: BindReply,
+  refs?: PartMap
 ): OrderedParts<R> {
   const role = this;
   function wrapView(part: AnatomyPartView): PartView<R> {
     const partId = partIdOf(part);
-    return Object.freeze({
+    const view = Object.freeze({
       id() {
         check();
         return partId;
@@ -547,6 +609,8 @@ function wrapOrderedParts<R extends PartRole>(
         });
       },
     }) as PartView<R>;
+    refs?.set(view, part);
+    return view;
   }
 
   function makeList(entries: readonly AnatomyPartView[]): OrderedParts<R> {
@@ -557,7 +621,7 @@ function wrapOrderedParts<R extends PartRole>(
       check();
       return readExpose(part, state);
     }
-    return Object.freeze({
+    const list = Object.freeze({
       get length() {
         check();
         return entries.length;
@@ -604,6 +668,8 @@ function wrapOrderedParts<R extends PartRole>(
         );
       },
     }) as OrderedParts<R>;
+    refs?.set(list, entries);
+    return list;
   }
 
   return makeList(rawParts.slice());

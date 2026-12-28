@@ -521,6 +521,12 @@ function lowerLocalBody(input: LowerLocalBodyInput): readonly ts.Statement[] {
       geometryResult.viewPublisher,
       geometryResult.publishRoot
     );
+    if (geometryResult.positioningCap?.meta?.targetAlignment)
+      ctx.targetAlignment = geometryResult.helpers.controller(
+        '$alignment',
+        'overlay',
+        'WebTargetAlignment'
+      );
     const delivery = emitOwnedTasks(ctx, publishSegment);
     setupOverlayAndComposite(ctx, geometryResult);
     emitViewAttachBindings(

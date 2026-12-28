@@ -107,10 +107,43 @@ export function validateBodyCapabilities(
       const reg: unknown = cap.meta.regions;
       if (
         !isObjectRecord(reg) ||
-        !hasRole(reg.family, reg.trigger) ||
+        !families.has(reg.family as string) ||
+        (!hasRole(reg.family, reg.trigger) &&
+          (reg.trigger !== undefined ||
+            !body.capabilities.some((c) => c.kind === 'positioning' && c.meta?.targetAlignment))) ||
         (reg.anchor !== undefined && !hasRole(reg.family, reg.anchor))
       )
         shapeFail('Invalid overlay region declaration.');
+    }
+    if (cap.kind === 'positioning' && cap.meta?.targetAlignment !== undefined) {
+      const family = body.capabilities.find((c) => c.kind === 'overlay')?.meta?.regions?.family;
+      if (
+        !family ||
+        !body.capabilities.some((c) => c.kind === 'anatomy' && c.meta?.family === family)
+      )
+        shapeFail('targetAlignment requires a claimed overlay family.');
+      const report = actionRef(cap.meta.targetAlignment, cap.source);
+      const status = dtOf(report.params[0]?.type);
+      if (
+        report.params.length &&
+        (report.params.length !== 1 ||
+          status?.kind !== 'tagged' ||
+          status.discriminant !== 'status' ||
+          status.cases.length !== 3 ||
+          !['applied', 'pending-target', 'unavailable'].every((tag) => {
+            const arm = status.cases.find((c) => c.tag === tag);
+            const payload = arm && dtOf(arm.payload);
+            return (
+              payload?.kind === 'record' &&
+              (tag === 'applied'
+                ? !payload.fields.length
+                : payload.fields.length === 1 &&
+                  payload.fields[0]?.name === 'reason' &&
+                  payload.fields[0].type === 'text')
+            );
+          }))
+      )
+        fail('type-mismatch', cap.source, 'Expected TargetAlignmentStatus.');
     }
     if (cap.kind === 'axis' && cap.meta?.regions !== undefined) {
       const { regions } = cap.meta;
@@ -303,7 +336,11 @@ export function validateBodyCapabilities(
   for (const [id, publisher] of privatePublishers) {
     if (
       body.actions.some((action) => action.fn === id) ||
-      body.capabilities.some((capability) => capability.callback === id) ||
+      body.capabilities.some(
+        (capability) =>
+          capability.callback === id ||
+          (capability.kind === 'positioning' && capability.meta?.targetAlignment === id)
+      ) ||
       body.connections?.some((connection) => connection.fn === id)
     ) {
       fail(

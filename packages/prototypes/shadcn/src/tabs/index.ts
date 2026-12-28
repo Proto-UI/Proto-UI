@@ -3,8 +3,11 @@ import tabsContentProto from './content.proto';
 import tabsIndicatorProto from './indicator.proto';
 import tabsListProto from './list.proto';
 import tabsRootProto from './root.proto';
-import tabsTrigger from './trigger.proto';
+import tabsTriggerProto from './trigger.proto';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 import type {
+  ShadcnTabsTriggerProps,
+  ShadcnTabsTriggerExposes,
   ShadcnTabsContentExposes,
   ShadcnTabsContentProps,
   ShadcnTabsIndicatorExposes,
@@ -24,6 +27,7 @@ const tabsList: Prototype<ShadcnTabsListProps, ShadcnTabsListExposes> = tabsList
   ShadcnTabsListExposes
 >;
 
+const tabsTrigger = tabsTriggerProto as Prototype<ShadcnTabsTriggerProps, ShadcnTabsTriggerExposes>;
 const tabsContent: Prototype<ShadcnTabsContentProps, ShadcnTabsContentExposes> =
   tabsContentProto as Prototype<ShadcnTabsContentProps, ShadcnTabsContentExposes>;
 const tabsIndicator: Prototype<ShadcnTabsIndicatorProps, ShadcnTabsIndicatorExposes> =
@@ -62,4 +66,4 @@ export {
 };
 
 /** Source-projected text/default styles; not a native or cross-adapter acceptance claim. */
-export { TABS_PROJECTED_STYLES as SHADCN_TABS_TEXT_DEFAULT_STYLES } from './visual';
+export const SHADCN_TABS_TEXT_DEFAULT_STYLES = Object.freeze([...SHADCN_STYLE_IDS]);

@@ -1,5 +1,5 @@
 import { type ContextRequestEvent, createContextRequestEvent } from './elements.ts';
-export { OverlaySurface, observeFocusOutside } from '@proto.ui/module-overlay/web';
+export { OverlaySurface, WebTargetAlignment, observeFocusOutside } from '@proto.ui/module-overlay/web';
 
 export function bridgePortal(root: HTMLElement, owner: HTMLElement, signal: AbortSignal) {
   root.addEventListener(

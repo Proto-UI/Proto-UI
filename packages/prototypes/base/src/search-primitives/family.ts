@@ -1,5 +1,6 @@
 import {
-  createContextKey,
+  type createContextKey,
+  type RenderFn,
   defineAsHook,
   definePrototype,
   type AnatomyFamily,
@@ -10,6 +11,7 @@ import {
 } from '@proto.ui/core';
 import {
   createAnatomyFamily,
+  type Definition,
   createContextKey as createAuthoringKey,
   defineAsHook as defineAuthoringHook,
   definePrototype as defineAuthoringPrototype,
@@ -17,7 +19,12 @@ import {
 import {
   SEARCH_GROUP_SCOPE_SPEC,
   setupGroup,
-  projectGroup,
+  setupLabel,
+  setupSeparator,
+  setupTrigger,
+  setupEmpty,
+  setupChips,
+  setupChipRemove,
   type SearchFamily,
   type SearchGroupScopeFamily,
   SEARCH_SPEC,
@@ -25,15 +32,9 @@ import {
   type SearchChipContext,
 } from './authoring';
 import { declareTextControl } from '@proto.ui/module-text-control';
-import { setupSearchChip, setupSearchChipRemove, setupSearchChips } from './chips-setup';
+import { setupSearchChip } from './chips-setup';
 import { setupSearchContent } from './content-setup';
 import { setupSearchItem } from './item-setup';
-import {
-  setupSearchEmpty,
-  setupSearchLabel,
-  setupSearchSeparator,
-  setupSearchTrigger,
-} from './parts-setup';
 import { setupSearchRoot } from './root-setup';
 import { setupTextTarget } from './text-target-setup';
 import type * as T from './types';
@@ -198,9 +199,9 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     createAnatomyFamily(`base-${slug}-group-scope`, SEARCH_GROUP_SCOPE_SPEC);
   const key = identity?.context ?? createAuthoringKey<SearchContext>(`base-${slug}`);
   const context = key as unknown as SearchFamilyEnv['context'];
-  const chipContext = identity?.chipContext
-    ? (identity.chipContext as unknown as SearchFamilyEnv['chipContext'])
-    : createContextKey<SearchChipContext>(`base-${slug}-chip`);
+  const chipKey =
+    identity?.chipContext ?? createAuthoringKey<SearchChipContext>(`base-${slug}-chip`);
+  const chipContext = chipKey as unknown as SearchFamilyEnv['chipContext'];
 
   const env: SearchFamilyEnv = Object.freeze({
     slug,
@@ -345,78 +346,37 @@ export function createSearchFamily<M extends SearchFamilyMode>(
   };
   if (identity) return parts;
 
-  const groupHook = defineAuthoringHook({
-    name: `as-${slug}-group`,
-    setup: (def) => setupGroup(def, family, groupScopeFamily, key),
-    projectHandle: projectGroup,
-  });
-  const group = defineAuthoringPrototype({
-    name: `base-${slug}-group`,
-    setup() {
-      groupHook();
-      return (r) => r.el('div', {}, [r.slot()]);
-    },
-  });
-  const setupLabel = (def: DefHandle<T.SearchLabelProps, T.SearchLabelExposes>) =>
-    setupSearchLabel(def, env);
-  const setupSeparator = (def: DefHandle<T.SearchSeparatorProps, T.SearchSeparatorExposes>) =>
-    setupSearchSeparator(def, env);
-  const setupChips = (def: DefHandle<T.ComboboxChipsProps, T.ComboboxChipsExposes>) =>
-    setupSearchChips(def, env);
-  const setupChipRemove = (
-    def: DefHandle<T.ComboboxChipRemoveProps, T.ComboboxChipRemoveExposes>
-  ) => setupSearchChipRemove(def, env);
-  const setupEmpty = (def: DefHandle<T.SearchEmptyProps, T.SearchEmptyExposes>) =>
-    setupSearchEmpty(def, env);
-  const setupTrigger = (def: DefHandle<T.SearchTriggerProps, T.SearchTriggerExposes>) =>
-    setupSearchTrigger(def, env);
-
-  const labelHook = defineAsHook<
-    T.SearchLabelProps,
-    T.SearchLabelExposes,
-    T.SearchLabelAsHookContract
-  >({ name: `as-${slug}-label`, setup: setupLabel });
-  const separatorHook = defineAsHook<
-    T.SearchSeparatorProps,
-    T.SearchSeparatorExposes,
-    T.SearchSeparatorAsHookContract
-  >({ name: `as-${slug}-separator`, setup: setupSeparator });
-  const emptyHook = defineAsHook<
-    T.SearchEmptyProps,
-    T.SearchEmptyExposes,
-    T.SearchEmptyAsHookContract
-  >({ name: `as-${slug}-empty`, setup: setupEmpty });
-  const triggerHook = defineAsHook<
-    T.SearchTriggerProps,
-    T.SearchTriggerExposes,
-    T.SearchTriggerAsHookContract
-  >({ name: `as-${slug}-trigger`, setup: setupTrigger });
-  const chipsHook = defineAsHook<
-    T.ComboboxChipsProps,
-    T.ComboboxChipsExposes,
-    T.ComboboxChipsAsHookContract
-  >({ name: `as-${slug}-chips`, setup: setupChips });
-  const chipRemoveHook = defineAsHook<
-    T.ComboboxChipRemoveProps,
-    T.ComboboxChipRemoveExposes,
-    T.ComboboxChipRemoveAsHookContract
-  >({ name: `as-${slug}-chip-remove`, setup: setupChipRemove });
+  function leaf<
+    K extends 'group' | 'label' | 'separator' | 'trigger' | 'empty' | 'chips' | 'chipRemove',
+  >(name: K, setup: (def: Definition) => object | void, suffix: string = name) {
+    const render: RenderFn = name === 'separator' ? () => null : (r) => [r.slot()];
+    const hook = defineAuthoringHook({
+      name: `as-${slug}-${suffix}`,
+      setup(def) {
+        return { ...setup(def), render };
+      },
+    });
+    const prototype = defineAuthoringPrototype({
+      name: `base-${slug}-${suffix}`,
+      setup() {
+        hook();
+        return name === 'separator' ? () => null : (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    return { [name]: prototype, [`${name}Hook`]: hook } as unknown as Pick<
+      SearchFamilyProtocol<M>,
+      K | `${K}Hook`
+    >;
+  }
 
   return {
     ...parts,
-    groupHook: groupHook as unknown as SearchFamilyProtocol<M>['groupHook'],
-    group: group as SearchFamilyProtocol<M>['group'],
-    labelHook,
-    separatorHook,
-    emptyHook,
-    triggerHook,
-    chipsHook,
-    chipRemoveHook,
-    label: definePrototype({ name: `base-${slug}-label`, setup: setupLabel }),
-    separator: definePrototype({ name: `base-${slug}-separator`, setup: setupSeparator }),
-    empty: definePrototype({ name: `base-${slug}-empty`, setup: setupEmpty }),
-    trigger: definePrototype({ name: `base-${slug}-trigger`, setup: setupTrigger }),
-    chips: definePrototype({ name: `base-${slug}-chips`, setup: setupChips }),
-    chipRemove: definePrototype({ name: `base-${slug}-chip-remove`, setup: setupChipRemove }),
+    ...leaf('group', (def) => setupGroup(def, family, groupScopeFamily, key)),
+    ...leaf('label', (def) => setupLabel(def, family, groupScopeFamily)),
+    ...leaf('separator', (def) => setupSeparator(def, family)),
+    ...leaf('empty', (def) => setupEmpty(def, family, key)),
+    ...leaf('trigger', (def) => setupTrigger(def, family, key)),
+    ...leaf('chips', (def) => setupChips(def, family, key)),
+    ...leaf('chipRemove', (def) => setupChipRemove(def, family, key, chipKey), 'chip-remove'),
   };
 }

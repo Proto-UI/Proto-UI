@@ -1022,6 +1022,10 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
+      "file": "packages/compiler/test/target-alignment-hosts.node-test.mjs",
+      "reason": "Runs the generated React, Vue 3, Vue 2 and Web Components modules in Chromium during the full compiler suite."
+    },
+    {
       "file": "packages/compiler/test/target-representation.node-test.mjs",
       "reason": "Requires Chromium/Playwright bundling and rustc execution; covered by full test:compiler-analysis and compiler-04-consumers."
     },

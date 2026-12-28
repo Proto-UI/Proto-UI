@@ -503,6 +503,10 @@ export function lowerDomView(
           ts.isArrayLiteralExpression(unwrapped.whenFalse) &&
           unwrapped.whenFalse.elements.length === 0
         ) {
+          if (unwrapped.condition.kind === ts.SyntaxKind.TrueKeyword) {
+            visitChildren(unwrapped.whenTrue.elements);
+            return;
+          }
           const park = names.take('$park');
           build.push(variable(park, undefined, optional(global('DocumentFragment')), true));
           retireExtras.push(

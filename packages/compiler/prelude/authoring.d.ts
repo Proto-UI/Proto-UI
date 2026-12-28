@@ -391,7 +391,43 @@ export interface StateDefinition {
     }
   ): StateHandle<V>;
 }
+type Readonly<T> = { readonly [K in keyof T]: T[K] };
+export type TargetAlignmentConstraints = Readonly<{
+  boundary: 'layout-viewport';
+  margin: number;
+  minimumTargetSpanCount: number;
+  inlineOverflow: 'preserve-start';
+  expandOnScroll: boolean;
+}>;
+
+export type TargetAlignmentStatus =
+  | Readonly<{ status: 'applied' }>
+  | Readonly<{ status: 'pending-target'; reason: 'missing-target' | 'detached-target' }>
+  | Readonly<{
+      status: 'unavailable';
+      reason:
+        | 'unsupported-host'
+        | 'invalid-association'
+        | 'invalid-geometry'
+        | 'ownership-lost'
+        | 'size-conflict';
+    }>;
+
+export type TargetAlignmentRequest = Readonly<{
+  surface: PartView<{}>;
+  scrollport: PartView<{}>;
+  blockReference: PartView<{}>;
+  inlineReference: PartView<{}>;
+  blockTarget: PartView<{}>;
+  inlineTarget: PartView<{}>;
+  atStart: boolean;
+  atEnd: boolean;
+  constraints: TargetAlignmentConstraints;
+  sizeMatch?: Readonly<{ reference: PartView<{}>; targets: OrderedParts<{}> }>;
+}>;
+
 export interface ActionContext extends ReadContext {
+  targetAlignment(request: TargetAlignmentRequest | null): void;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
   set<V>(state: StateHandle<V>, value: V): void;
@@ -557,6 +593,7 @@ export interface ViewDefinition {
     x?: NumIn;
     y?: NumIn;
     onSample?: Handler<PositionSample>;
+    targetAlignment?: Handler<TargetAlignmentStatus>;
   }): void;
   boundary(
     options:

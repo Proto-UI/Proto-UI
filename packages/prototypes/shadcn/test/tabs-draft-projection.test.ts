@@ -88,6 +88,35 @@ describe('Shadcn Tabs draft source projection', () => {
     expect(selected.get()).toBe('b');
   });
 
+  it('keeps the line on the accepted tab while keyboard focus moves and orientation changes', async () => {
+    const { root, a, b } = make('nova', { variant: 'line' });
+    await flush();
+    const first = decoration(a);
+    const second = decoration(b);
+    a.focus();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await flush();
+    expect(document.activeElement).toBe(b);
+    expect(a.getAttribute('aria-selected')).toBe('true');
+    expect(b.getAttribute('aria-selected')).toBe('false');
+    expect(styleContains(first, 'opacity-100')).toBe(true);
+    expect(styleContains(second, 'opacity-100')).toBe(false);
+
+    setElementProps(root, { defaultValue: 'a', activationMode: 'manual', orientation: 'vertical' });
+    await flush();
+    expect(document.activeElement).toBe(b);
+    expect(decoration(a)).toBe(first);
+    expect(decoration(b)).toBe(second);
+    expect(styleContains(first, 'h-0.5')).toBe(false);
+    expect(styleContains(first, 'w-0.5')).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+    await flush();
+    expect(root.getExposes().value.get()).toBe('b');
+    expect(styleContains(first, 'opacity-100')).toBe(false);
+    expect(styleContains(second, 'opacity-100')).toBe(true);
+  });
+
   for (const orientation of ['horizontal', 'vertical'] as const)
     it(`updates the owned line indication without replacing leaves or caller content (${orientation})`, async () => {
       const { list, a, b } = make('nova', { orientation });
@@ -265,7 +294,7 @@ describe('Shadcn Tabs draft source projection', () => {
     expect(styleContains(a, 'border-b-2')).toBe(true);
     expect(styleContains(decoration(a), 'opacity-100')).toBe(false);
     expect(() => setElementProps(a, { value: 'a', styleProfile: 'future' })).toThrow(
-      'Unknown style'
+      'styleProfile: expected enum'
     );
   });
 });

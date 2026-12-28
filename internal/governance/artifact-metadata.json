@@ -4,6 +4,21 @@
     {
       "committed": true,
       "manualEdit": false,
+      "id": "compiler-golden-manifest",
+      "paths": ["packages/compiler/test/golden/manifest.mjs"],
+      "command": "node packages/compiler/test/golden/tools/inventory.mjs generate \"$GOLDEN_INVENTORY\"",
+      "inputs": [
+        "GOLDEN_INVENTORY JSONL from node packages/compiler/test/golden/tools/inventory.mjs record \"$GOLDEN_INVENTORY\" over packages/compiler/test/*.node-test.mjs",
+        "packages/compiler/test/golden/tools/hooks.mjs and packages/compiler/test/golden/tools/inventory.mjs",
+        "IR_MODULES fixture exports and explicitly retained IR entries in packages/compiler/test/golden/manifest.mjs"
+      ],
+      "version": "git revision of compiler tests, fixtures, inventory tools, compiler and pnpm-lock.yaml",
+      "checkCommand": "corepack pnpm@10.32.1 -s test:compiler",
+      "checkKind": "invariant-test"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
       "id": "lucide-icons-artifacts",
       "pathPrefixes": [
         "packages/prototypes/lucide/data/icons/",

@@ -914,7 +914,9 @@ export class OverlayModuleImpl extends ModuleBase {
       this.anchoredPosition.disconnect();
       return;
     }
-    const anchor = this.inputAnchor ?? this.resolveAnchorTarget();
+    const alignment = this.targetAlignment.resolve();
+    const anchor =
+      this.inputAnchor ?? this.resolveAnchorTarget() ?? alignment?.targetAlignment.blockReference;
     if (!current()) return;
     const openRevision = this.openRevision;
     const sizing = this.sizeMatch.resolve(anchor);
@@ -925,9 +927,10 @@ export class OverlayModuleImpl extends ModuleBase {
       this.anchoredPosition.disconnect();
       if (currentSizing())
         sizing?.onSizeMatch({ status: 'pending-target', reason: 'missing-target' });
+      if (currentSizing())
+        alignment?.onAlignment({ status: 'pending-target', reason: 'missing-target' });
       return;
     }
-    const alignment = this.targetAlignment.resolve();
     if (!current()) return;
     this.anchoredPosition.connect({
       anchor,
