@@ -58,3 +58,9 @@ node apps/www/scripts/native-preview/verify.mjs http://127.0.0.1:4321
 ```
 
 The smoke test opens the four-column homepage, checks its painted bounds and follows the native preview link. It checks zero native downloads on Web mount, engine-specific Wasm bytes, the first rendered frame, material changes, pointer and keyboard input, a narrow viewport and disposal. Set `PUI_SWIFTSHADER=1` for software rendering. A server with compression enabled is required to measure transfer savings. The host scene supplies the image sampled by the glass material. Neither engine reads pixels from the surrounding document. Flutter uses its fragment shader with Skwasm and requires WasmGC. GPUI Web uses WebGPU or WebGL2 and currently lacks held-button size animation. Test sustained frame rates on a physical high-refresh display with hardware acceleration.
+
+## Vercel builds
+
+Automatic Git deployments are limited to `main` and branches under `preview/`. Push the revision you want to share to a dedicated branch such as `preview/tabs`. Ordinary working branches still run pull request checks. Use `corepack pnpm@10.32.1 --filter apps-www build` for a local production build.
+
+Before installation, `scripts/build/ignore-vercel-build.mjs` compares the proposed tree with the branch's last successful deployment. Changes confined to listed test, governance and CI paths skip the build. Missing history, errors, new paths and changes to any website or compiler source keep the build enabled. The filtered, frozen install includes the root tools, website workspace and CLI needed for real init extraction.
