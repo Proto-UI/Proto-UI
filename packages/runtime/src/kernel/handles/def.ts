@@ -8,6 +8,7 @@ import { getAsHookRuntime } from '@proto.ui/core/internal';
 import { illegalPhase } from '../guard';
 import type { RuleSpec, RuleFacade } from '@proto.ui/module-rule';
 import type {
+  EventListenerToken,
   EventTypeV0,
   ExposeEventSpec,
   HostEventListenerOptions,
@@ -58,19 +59,19 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
   eventSink?: EventCallbacksSink<P>
 ): DefHandle<P, E> => {
   const recordCaptured = (
-    def: DefHandle<P, E>,
     kind: 'props' | 'state' | 'context' | 'event' | 'feedback',
     entry: unknown
   ) => {
     const rt = getAsHookRuntime(def as object);
     rt?.recordCaptured(kind, entry);
   };
-  const registerStateHandle = (def: DefHandle<P, E>, handle: unknown) => {
+  const registerStateHandle = <H extends object>(handle: H): H => {
     const rt = getAsHookRuntime(def as object);
-    const name = (handle as any)?.__stateName;
-    rt?.registerStateName(name, (handle as any)?.__stateId);
-    feedback.presence.registerSource(handle as object);
-    feedback.motion.registerSource(handle as object);
+    rt?.registerStateName((handle as any)?.__stateName, (handle as any)?.__stateId);
+    feedback.presence.registerSource(handle);
+    feedback.motion.registerSource(handle);
+    recordCaptured('state', handle);
+    return handle;
   };
 
   const facades = modules.getFacades();
@@ -90,7 +91,7 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
   const eventCallbacks = new RuntimeEventCallbacks<P>();
   eventSink?.setEventCallbacks(eventCallbacks);
 
-  const unregisterEvent = (token: any) => {
+  const unregisterEvent = (token: EventListenerToken) => {
     const id = token?.id;
     if (typeof id === 'string' && id) {
       eventCallbacks.remove(id);
@@ -105,73 +106,92 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
     }
   };
 
+  const captureFeedback = (off: () => void, disposeOp: string) => {
+    recordCaptured('feedback', off);
+    return () => {
+      ensureSetup(disposeOp);
+      off();
+    };
+  };
+
+  const eventListener = (op: 'on' | 'onGlobal') =>
+    ((
+      type: EventTypeV0,
+      cb: ProtoEventCallback<P, unknown>,
+      options?: HostEventListenerOptions
+    ) => {
+      ensureSetup(`def.event.${op}`);
+      const token = eventFacade[op](type as `host:${string}`, options);
+      eventCallbacks.register(token.id, cb);
+      recordCaptured('event', { token, off: () => unregisterEvent(token) });
+      return token;
+    }) as DefHandle<P>['event']['on'];
+
+  const optionalSubscription =
+    (op: 'trySubscribe' | 'trySubscribeAncestor'): DefHandle<P>['context']['trySubscribe'] =>
+    (key, cb) => {
+      ensureSetup(`def.context.${op}`);
+      const off = cb
+        ? context[op](key, (ctx, next, prev) => cb(ctx as RunHandle<P>, next, prev))
+        : context[op](key);
+      recordCaptured('context', cb ? { op, key, hasCallback: true, off } : { op, key, off });
+      return off;
+    };
+
+  const lifecycle = (kind: LifecycleKind, op: string) => (cb: (run: RunHandle<P>) => void) => {
+    ensureSetup(op);
+    life[kind].push(cb);
+  };
+
+  const watchCallback =
+    <V, I>(cb: (run: RunHandle<P>, next: V, prev: V, info: I) => void) =>
+    (ctx: unknown, next: V, prev: V, info: I) =>
+      cb(ctx as RunHandle<P>, next, prev, info);
+
   const def: DefHandle<P, E> = {
     lifecycle: {
-      onCreated(cb) {
-        ensureSetup(`def.lifecycle.onCreated`);
-        life.created.push(cb);
-      },
-      onMounted(cb) {
-        ensureSetup(`def.lifecycle.onMounted`);
-        life.mounted.push(cb);
-      },
-      onUpdated(cb) {
-        ensureSetup(`def.lifecycle.onUpdated`);
-        life.updated.push(cb);
-      },
-      onUnmounted(cb) {
-        ensureSetup(`def.lifecycle.onUnmounted`);
-        life.unmounted.push(cb);
-      },
-      onBeforeDispose(cb) {
-        ensureSetup(`def.lifecycle.onBeforeDispose`);
-        life.beforeDispose.push(cb);
-      },
+      onCreated: lifecycle('created', 'def.lifecycle.onCreated'),
+      onMounted: lifecycle('mounted', 'def.lifecycle.onMounted'),
+      onUpdated: lifecycle('updated', 'def.lifecycle.onUpdated'),
+      onUnmounted: lifecycle('unmounted', 'def.lifecycle.onUnmounted'),
+      onBeforeDispose: lifecycle('beforeDispose', 'def.lifecycle.onBeforeDispose'),
     },
 
     props: {
       define(specMap) {
         ensureSetup(`def.props.define`);
         props.define(specMap);
-        recordCaptured(def, 'props', { op: 'define', specMap });
+        recordCaptured('props', { op: 'define', specMap });
       },
       setDefaults(partial) {
         ensureSetup(`def.props.setDefaults`);
         props.setDefaults(partial);
-        recordCaptured(def, 'props', { op: 'setDefaults', partial });
+        recordCaptured('props', { op: 'setDefaults', partial });
       },
 
       // Wrap user callback so module-props does NOT depend on RunHandle type.
       watch(keys, cb) {
         ensureSetup(`def.props.watch`);
-        const off = props.watch(keys as any, (ctx, next, prev, info) =>
-          (cb as any)(ctx as RunHandle<P>, next, prev, info)
-        );
-        recordCaptured(def, 'props', { op: 'watch', keys: [...keys], off });
+        const off = props.watch(keys, watchCallback(cb));
+        recordCaptured('props', { op: 'watch', keys: [...keys], off });
         return off;
       },
       watchAll(cb) {
         ensureSetup(`def.props.watchAll`);
-        const off = props.watchAll((ctx, next, prev, info) =>
-          (cb as any)(ctx as RunHandle<P>, next, prev, info)
-        );
-        recordCaptured(def, 'props', { op: 'watchAll', off });
+        const off = props.watchAll(watchCallback(cb));
+        recordCaptured('props', { op: 'watchAll', off });
         return off;
       },
       watchRaw(keys, cb) {
         ensureSetup(`def.props.watchRaw`);
-        const off = props.watchRaw(keys as any, (ctx, next, prev, info) =>
-          (cb as any)(ctx as RunHandle<P>, next, prev, info)
-        );
-        recordCaptured(def, 'props', { op: 'watchRaw', keys: [...keys], off });
+        const off = props.watchRaw(keys, watchCallback(cb));
+        recordCaptured('props', { op: 'watchRaw', keys: [...keys], off });
         return off;
       },
       watchRawAll(cb) {
         ensureSetup(`def.props.watchRawAll`);
-        const off = props.watchRawAll((ctx, next, prev, info) =>
-          (cb as any)(ctx as RunHandle<P>, next, prev, info)
-        );
-        recordCaptured(def, 'props', { op: 'watchRawAll', off });
+        const off = props.watchRawAll(watchCallback(cb));
+        recordCaptured('props', { op: 'watchRawAll', off });
         return off;
       },
     },
@@ -186,30 +206,24 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
       material: {
         shader(declaration) {
           ensureSetup('def.feedback.material.shader');
-          const off = feedback.material.shader(declaration);
-          recordCaptured(def, 'feedback', off);
-          return () => {
-            ensureSetup('def.feedback.material.shader:dispose');
-            off();
-          };
+          return captureFeedback(
+            feedback.material.shader(declaration),
+            'def.feedback.material.shader:dispose'
+          );
         },
         declare(slot) {
           ensureSetup('def.feedback.material.declare');
-          const off = feedback.material.declare(slot);
-          recordCaptured(def, 'feedback', off);
-          return () => {
-            ensureSetup('def.feedback.material.declare:dispose');
-            off();
-          };
+          return captureFeedback(
+            feedback.material.declare(slot),
+            'def.feedback.material.declare:dispose'
+          );
         },
         use(candidate) {
           ensureSetup('def.feedback.material.use');
-          const off = feedback.material.use(candidate);
-          recordCaptured(def, 'feedback', off);
-          return () => {
-            ensureSetup('def.feedback.material.use:dispose');
-            off();
-          };
+          return captureFeedback(
+            feedback.material.use(candidate),
+            'def.feedback.material.use:dispose'
+          );
         },
       },
       motion: {
@@ -225,41 +239,30 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
           return {
             use: (...handles) => {
               ensureSetup('def.feedback.style.to.use');
-              const off = feedback.style.to(target).use(...handles);
-              recordCaptured(def, 'feedback', off);
-              return () => {
-                ensureSetup('def.feedback.style.to.use:dispose');
-                off();
-              };
+              return captureFeedback(
+                feedback.style.to(target).use(...handles),
+                'def.feedback.style.to.use:dispose'
+              );
             },
           };
         },
         presence(declaration) {
           ensureSetup('def.feedback.style.presence');
-          const off = feedback.style.presence(declaration);
-          recordCaptured(def, 'feedback', off);
-          return () => {
-            ensureSetup('def.feedback.style.presence:dispose');
-            off();
-          };
+          return captureFeedback(
+            feedback.style.presence(declaration),
+            'def.feedback.style.presence:dispose'
+          );
         },
         transition(declaration) {
           ensureSetup('def.feedback.style.transition');
-          const off = feedback.style.transition(declaration);
-          recordCaptured(def, 'feedback', off);
-          return () => {
-            ensureSetup('def.feedback.style.transition:dispose');
-            off();
-          };
+          return captureFeedback(
+            feedback.style.transition(declaration),
+            'def.feedback.style.transition:dispose'
+          );
         },
         use: (...handles: StyleHandle[]) => {
           ensureSetup(`def.feedback.style.use`);
-          const unUse = feedback.style.use(...handles);
-          recordCaptured(def, 'feedback', unUse);
-          return () => {
-            ensureSetup(`def.feedback.style.use:unUse`);
-            unUse();
-          };
+          return captureFeedback(feedback.style.use(...handles), `def.feedback.style.use:unUse`);
         },
       },
     },
@@ -268,32 +271,32 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
       const fn = (key: any, value: any) => {
         ensureSetup('def.expose');
         expose.expose(key as any, value as any);
-        recordCaptured(def, 'context', { op: 'expose', key, value });
+        recordCaptured('context', { op: 'expose', key, value });
       };
 
       fn.event = (key: string, spec?: ExposeEventSpec) => {
         ensureSetup('def.expose.event');
         expose.expose(key, createExposeEventDeclaration(spec));
         exposeEventFacade.registerExposeEvent(key, spec);
-        recordCaptured(def, 'event', { op: 'expose.event', key, spec });
+        recordCaptured('event', { op: 'expose.event', key, spec });
       };
 
       fn.state = (key: string, handle: any) => {
         ensureSetup('def.expose.state');
         expose.expose(key, handle);
-        recordCaptured(def, 'state', { op: 'expose.state', key, handle });
+        recordCaptured('state', { op: 'expose.state', key, handle });
       };
 
       fn.value = (key: string, value: any) => {
         ensureSetup('def.expose.value');
         expose.expose(key, value);
-        recordCaptured(def, 'context', { op: 'expose.value', key, value });
+        recordCaptured('context', { op: 'expose.value', key, value });
       };
 
       fn.method = (key: string, fnValue: any) => {
         ensureSetup('def.expose.method');
         expose.expose(key, fnValue);
-        recordCaptured(def, 'context', { op: 'expose.method', key, fn: fnValue });
+        recordCaptured('context', { op: 'expose.method', key, fn: fnValue });
       };
 
       return fn;
@@ -302,104 +305,58 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
     rule: (spec: RuleSpec<P>) => {
       ensureSetup('def.rule');
       const handle = rules.rule(spec);
-      recordCaptured(def, 'context', { op: 'rule', handle, off: () => handle.dispose() });
+      recordCaptured('context', { op: 'rule', handle, off: () => handle.dispose() });
       return handle;
     },
 
     event: {
-      on: ((
-        type: EventTypeV0,
-        cb: ProtoEventCallback<P, unknown>,
-        options?: HostEventListenerOptions
-      ) => {
-        ensureSetup(`def.event.on`);
-        const token = eventFacade.on(type as `host:${string}`, options);
-        eventCallbacks.register((token as any).id, cb);
-        recordCaptured(def, 'event', { token, off: () => unregisterEvent(token) });
-        return token;
-      }) as DefHandle<P>['event']['on'],
-
-      onGlobal: ((
-        type: EventTypeV0,
-        cb: ProtoEventCallback<P, unknown>,
-        options?: HostEventListenerOptions
-      ) => {
-        ensureSetup(`def.event.onGlobal`);
-        const token = eventFacade.onGlobal(type as `host:${string}`, options);
-        eventCallbacks.register((token as any).id, cb);
-        recordCaptured(def, 'event', { token, off: () => unregisterEvent(token) });
-        return token;
-      }) as DefHandle<P>['event']['onGlobal'],
-
+      on: eventListener('on'),
+      onGlobal: eventListener('onGlobal'),
       off: (token) => {
         ensureSetup(`def.event.off`);
         unregisterEvent(token);
-        recordCaptured(def, 'event', { op: 'off', token });
+        recordCaptured('event', { op: 'off', token });
       },
     },
 
     state: {
       bool(semantic, defaultValue) {
         ensureSetup('def.state.bool');
-        const handle = state.bool(semantic, defaultValue);
-        registerStateHandle(def, handle);
-        recordCaptured(def, 'state', handle);
-        return handle;
+        return registerStateHandle(state.bool(semantic, defaultValue));
       },
       fromInteraction(name) {
         ensureSetup('def.state.fromInteraction');
         if (!stateInteraction) {
           throw new Error(`[StateInteraction] module unavailable for state: ${String(name)}`);
         }
-        const handle = stateInteraction.get(name as any) as any;
-        registerStateHandle(def, handle);
-        recordCaptured(def, 'state', handle);
-        return handle;
+        return registerStateHandle(stateInteraction.get(name as any) as any);
       },
       fromAccessibility(name) {
         ensureSetup('def.state.fromAccessibility');
         if (!stateAccessibility) {
           throw new Error(`[StateAccessibility] module unavailable for state: ${String(name)}`);
         }
-        const handle = stateAccessibility.get(name as any) as any;
-        registerStateHandle(def, handle);
-        recordCaptured(def, 'state', handle);
-        return handle;
+        return registerStateHandle(stateAccessibility.get(name as any) as any);
       },
       enum(semantic, defaultValue, spec) {
         ensureSetup('def.state.enum');
-        const handle = state.enum(semantic, defaultValue, spec);
-        registerStateHandle(def, handle);
-        recordCaptured(def, 'state', handle);
-        return handle;
+        return registerStateHandle(state.enum(semantic, defaultValue, spec));
       },
       string(semantic, defaultValue, spec) {
         ensureSetup('def.state.string');
-        const handle = state.string(semantic, defaultValue, spec);
-        registerStateHandle(def, handle);
-        recordCaptured(def, 'state', handle);
-        return handle;
+        return registerStateHandle(state.string(semantic, defaultValue, spec));
       },
       numberRange(semantic, defaultValue, spec) {
         ensureSetup('def.state.numberRange');
-        const handle = state.numberRange(semantic, defaultValue, spec);
-        registerStateHandle(def, handle);
-        recordCaptured(def, 'state', handle);
-        return handle;
+        return registerStateHandle(state.numberRange(semantic, defaultValue, spec));
       },
       numberList(semantic, defaultValue) {
         ensureSetup('def.state.numberList');
-        const handle = state.numberList(semantic, defaultValue);
-        registerStateHandle(def, handle);
-        recordCaptured(def, 'state', handle);
-        return handle;
+        return registerStateHandle(state.numberList(semantic, defaultValue));
       },
       numberDiscrete(semantic, defaultValue, spec) {
         ensureSetup('def.state.numberDiscrete');
-        const handle = state.numberDiscrete(semantic, defaultValue, spec);
-        registerStateHandle(def, handle);
-        recordCaptured(def, 'state', handle);
-        return handle;
+        return registerStateHandle(state.numberDiscrete(semantic, defaultValue, spec));
       },
     },
 
@@ -407,47 +364,23 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
       provide(key, defaultValue) {
         ensureSetup('def.context.provide');
         context.provide(key, defaultValue);
-        recordCaptured(def, 'context', { op: 'provide', key });
+        recordCaptured('context', { op: 'provide', key });
       },
       subscribe(key, cb) {
         ensureSetup('def.context.subscribe');
         if (!cb) {
           const off = context.subscribe(key);
-          recordCaptured(def, 'context', { op: 'subscribe', key, off });
+          recordCaptured('context', { op: 'subscribe', key, off });
           return off;
         }
         const off = context.subscribe(key, (ctx, next, prev) =>
           cb(ctx as RunHandle<P>, next, prev)
         );
-        recordCaptured(def, 'context', { op: 'subscribe', key, hasCallback: true, off });
+        recordCaptured('context', { op: 'subscribe', key, hasCallback: true, off });
         return off;
       },
-      trySubscribe(key, cb) {
-        ensureSetup('def.context.trySubscribe');
-        if (!cb) {
-          const off = context.trySubscribe(key);
-          recordCaptured(def, 'context', { op: 'trySubscribe', key, off });
-          return off;
-        }
-        const off = context.trySubscribe(key, (ctx, next, prev) =>
-          cb(ctx as RunHandle<P>, next, prev)
-        );
-        recordCaptured(def, 'context', { op: 'trySubscribe', key, hasCallback: true, off });
-        return off;
-      },
-      trySubscribeAncestor(key, cb) {
-        ensureSetup('def.context.trySubscribeAncestor');
-        if (!cb) {
-          const off = context.trySubscribeAncestor(key);
-          recordCaptured(def, 'context', { op: 'trySubscribeAncestor', key, off });
-          return off;
-        }
-        const off = context.trySubscribeAncestor(key, (ctx, next, prev) =>
-          cb(ctx as RunHandle<P>, next, prev)
-        );
-        recordCaptured(def, 'context', { op: 'trySubscribeAncestor', key, hasCallback: true, off });
-        return off;
-      },
+      trySubscribe: optionalSubscription('trySubscribe'),
+      trySubscribeAncestor: optionalSubscription('trySubscribeAncestor'),
     },
 
     anatomy: {

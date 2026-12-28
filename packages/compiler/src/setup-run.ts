@@ -12,8 +12,7 @@ import {
   isTrustedRuntimeImplementationSource,
   unwrap,
 } from './frontend.ts';
-import { programRecords } from './frontend/program.ts';
-import type { ProgramRecord } from './frontend/types.ts';
+import { targetSymbol } from './frontend/ast-utils.ts';
 import {
   containsAccessor,
   moduleSites,
@@ -90,8 +89,14 @@ console = new Proxy({}, { get: () => () => undefined });
   code.prototype = Object.getPrototypeOf(code); Function = eval = code; }
 `;
 
+// Only the module text and its checker-owned tags may cross runs of one Program.
+// Never retain a context, a module instance or a captured value here.
+const programs = new WeakMap<ts.Program, WeakMap<ts.SourceFile, CompiledModule>>();
 interface CompiledModule {
-  readonly fn: unknown;
+  readonly js: string;
+  readonly first: number;
+  readonly nodes: readonly ts.Node[];
+  readonly free: readonly ts.Symbol[][];
   readonly specifiers: ReadonlyMap<string, ts.StringLiteral>;
   readonly sites: readonly ts.StringLiteral[];
 }
@@ -118,7 +123,7 @@ export class SetupRun {
     ts.SourceFile,
     { exports: Record<string, unknown>; done?: boolean }
   >();
-  private readonly transpiled: NonNullable<ProgramRecord['commonJsEs2022']>;
+  private readonly modules: WeakMap<ts.SourceFile, CompiledModule>;
   private readonly compiled = new Map<ts.SourceFile, CompiledModule>();
   private readonly ctx: vm.Context;
   private readonly globals: Set<string>;
@@ -144,14 +149,13 @@ export class SetupRun {
   /** A member read in setup's realm, so a primitive's method is that realm's. */
   private readonly member: (o: unknown, k: unknown) => unknown;
   private readonly checker: ts.TypeChecker;
-  private readonly symOf: (n: ts.Node) => ts.Symbol | undefined;
   /** The authoring library setup imports. */
   library: object = {};
 
-  constructor(program: ts.Program, symOf: (n: ts.Node) => ts.Symbol | undefined) {
+  constructor(program: ts.Program) {
     this.checker = program.getTypeChecker();
-    this.transpiled = programRecords.get(program)!.commonJsEs2022 ??= new WeakMap();
-    this.symOf = symOf;
+    this.modules = programs.get(program) ?? new WeakMap();
+    programs.set(program, this.modules);
     this.ctx = vm.createContext({}, { microtaskMode: 'afterEvaluate' });
     [this.fn, this.obj, this.list, this.member] = vm.runInContext(
       `((O, E, apply) => (fault) => [
@@ -352,17 +356,27 @@ export class SetupRun {
   private compileModule(sf: ts.SourceFile): CompiledModule {
     const existing = this.compiled.get(sf);
     if (existing) return existing;
-    const bindings: SetupBindings = { specifiers: new Map() };
-    const sites = moduleSites(sf, bindings);
-    const js = transpileSetupModule(sf, this.tagger(bindings.aliases), this.transpiled);
-    const fn: unknown = vm.runInContext(
-      `(function (exports, require, module) {${js}\n})`,
-      this.ctx,
-      {
-        filename: sf.fileName,
-      }
-    );
-    const entry = { fn, specifiers: bindings.specifiers, sites };
+    // A different entry may load the same dependency after a different number
+    // of tags. Keep only the last layout and never replay it at another offset.
+    const first = this.nodes.length;
+    let entry = this.modules.get(sf);
+    if (entry?.first === first) {
+      for (const node of entry.nodes) this.nodes.push(node);
+      for (const free of entry.free) this.free.push(free);
+    } else {
+      const bindings: SetupBindings = { specifiers: new Map() };
+      const sites = moduleSites(sf, bindings);
+      const js = transpileSetupModule(sf, this.tagger(bindings.aliases));
+      entry = {
+        js,
+        first,
+        nodes: this.nodes.slice(first),
+        free: this.free.slice(first),
+        specifiers: bindings.specifiers,
+        sites,
+      };
+      this.modules.set(sf, entry);
+    }
     this.compiled.set(sf, entry);
     return entry;
   }
@@ -386,7 +400,11 @@ export class SetupRun {
   private loadModule(sf: ts.SourceFile): Record<string, unknown> {
     const done = this.mods.get(sf);
     if (done) return done.exports;
-    const { fn, specifiers } = this.compileModule(sf);
+    const { js, specifiers } = this.compileModule(sf);
+    const fn = vm.compileFunction(js, ['exports', 'require', 'module'], {
+      filename: sf.fileName,
+      parsingContext: this.ctx,
+    });
     const mod: { exports: Record<string, unknown>; done?: boolean } = vm.runInContext(
       '__pui_m()',
       this.ctx
@@ -477,7 +495,7 @@ export class SetupRun {
           ? this.checker.getShorthandAssignmentValueSymbol(p)
           : this.checker.getSymbolAtLocation(n);
         const d = raw?.valueDeclaration ?? raw?.declarations?.[0],
-          sym = this.symOf(n);
+          sym = targetSymbol(this.checker, n);
         if (
           d &&
           sym &&

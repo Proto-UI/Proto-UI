@@ -47,10 +47,27 @@ test('setup member calls retain their receiver through parentheses and type wrap
   }
 });
 
+test('setup list.unique preserves first occurrences and leaves the source unchanged', () => {
+  const program = programFor(`
+    import { definePrototype, list } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'unique-signals', setup(def) {
+      const names = ['saved', 'changed', 'saved', 'opened', 'changed'];
+      for (const name of list.unique(names)) def.expose.event<string>(name);
+      if (names.length === 5) def.expose.event<string>('intact');
+      return view => view.el('div', {}, []);
+    } });
+  `);
+  const result = produceComponentIR(program, { fileName, publicName: 'Panel' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.deepEqual(
+    result.component.signals.map((signal) => signal.name),
+    ['saved', 'changed', 'opened', 'intact']
+  );
+});
+
 function runnable(source) {
-  const program = programFor(source),
-    checker = program.getTypeChecker();
-  const run = new SetupRun(program, (node) => checker.getSymbolAtLocation(node));
+  const program = programFor(source);
+  const run = new SetupRun(program);
   return { run, invoke: run.exportsOf(program.getSourceFile(fileName)).invoke };
 }
 
@@ -382,5 +399,36 @@ test('restoring setup data cannot hide a different captured read', () => {
       ),
       JSON.stringify(result.diagnostics)
     );
+  }
+});
+
+test('shared source trees keep the captures and module bindings of their own Program', () => {
+  const dep = fileURLToPath(new URL('./fixtures/title.ts', import.meta.url));
+  const make = (name) =>
+    createProtoProgram({
+      rootNames: [fileName, dep],
+      sourceOverrides: {
+        [fileName]: `import { definePrototype } from '@proto.ui/core/authoring';
+        import { title } from './title';
+        export default definePrototype({ name: 'caption', setup(def) {
+          const label = title;
+          def.expose.event<string>(label);
+          return view => view.el('div', {}, [label]);
+        } });`,
+        [dep]: `export const title: string = '${name}';`,
+      },
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    });
+  const first = make('first'),
+    second = make('second');
+  assert.equal(first.getSourceFile(fileName), second.getSourceFile(fileName));
+  for (const program of [first, second, second, first]) {
+    const result = produceComponentIR(program, { fileName, publicName: 'Caption' });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    const label = program === first ? 'first' : 'second';
+    assert.equal(result.component.signals[0].name, label);
+    const text = result.component.view.children[0];
+    const render = result.component.behaviors.find((fn) => fn.binding.id === text.value);
+    assert.deepEqual(render.body[0].value, { kind: 'lit', value: { kind: 'text', value: label } });
   }
 });

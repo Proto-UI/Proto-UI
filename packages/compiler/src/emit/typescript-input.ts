@@ -283,17 +283,15 @@ export function lowerInputRead(
     const present = own ?? f.createStrictInequality(check, id('undefined'));
     const last = prev ? call(support('prevProp'), [prev, str(input.name)]) : id('undefined');
     const kind = lookupDataType(ir.types, inner)?.kind;
-    const reader = input.options
-      ? 'readFallbackEnum'
-      : inner === 'bool'
-        ? 'readFallbackBool'
-        : inner === 'number'
-          ? 'readFallbackNumber'
-          : kind === 'text-list'
-            ? 'readFallbackTextList'
-            : kind === 'number-list'
-              ? 'readFallbackNumberList'
-              : 'readFallbackText';
+    // The schema is static. Keep range, step and ordering checks out of unconstrained bundles.
+    let reader = 'readFallbackText';
+    if (input.options) reader = 'readFallbackEnum';
+    else if (inner === 'bool') reader = 'readFallbackBool';
+    else if (inner === 'number')
+      reader = input.constraints ? 'readFallbackNumber' : 'readFallbackFinite';
+    else if (kind === 'text-list') reader = 'readFallbackTextList';
+    else if (kind === 'number-list')
+      reader = input.constraints ? 'readFallbackNumberList' : 'readFallbackFiniteList';
     const value = call(support(reader), [
       present,
       raw,

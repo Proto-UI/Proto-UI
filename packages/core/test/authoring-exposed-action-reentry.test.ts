@@ -141,3 +141,88 @@ it('snapshots exposed action arguments before a queued reentrant call executes',
     node.dispose();
   }
 });
+
+it('shares pure derivations within a read view and invalidates every pending write', () => {
+  let evaluations = 0;
+  let escaped!: () => number;
+  const node = mount(
+    definePrototype({
+      name: 'shared-read-view',
+      setup(def) {
+        const value = def.state.define<number>('value', { initialize: () => 1 });
+        const first = def.derive('first', (read) => {
+          evaluations++;
+          return read.get(value);
+        });
+        const doubled = def.derive('doubled', (read) => read.get(first) + read.get(first));
+        const total = def.derive('total', (read) => read.get(doubled) + read.get(doubled));
+        def.expose.state('first', first);
+        def.expose.state('total', total);
+        def.expose.action(
+          'set',
+          def.action<[number], number[]>('set', (run, next) => {
+            const before = run.get(total);
+            run.set(value, 0);
+            const zero = run.get(total);
+            run.set(value, next);
+            escaped = () => run.get(total);
+            return [before, zero, run.get(total)];
+          })
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  try {
+    expect(evaluations).toBe(1);
+    expect(node.exposedMethods.set(-0)).toEqual([4, 0, -0]);
+    expect(evaluations).toBe(5); // Three action views and the new publication.
+    expect(() => escaped()).toThrow(/expired read context/);
+    expect(node.exposedValues.total.get()).toBe(-0);
+    const seen: unknown[] = [];
+    node.exposedValues.total.subscribe((event) => {
+      if (event.type !== 'next') return;
+      seen.push(event.next);
+      if (event.next === 8) node.exposedMethods.set(3);
+    });
+    expect(node.exposedMethods.set(2)).toEqual([-0, 0, 8]);
+    expect(seen).toEqual([8, 12]);
+    expect(node.exposedValues.total.get()).toBe(12);
+  } finally {
+    node.dispose();
+  }
+});
+
+it('retires a failed derived read without publishing a partial value or hiding a cycle', () => {
+  const node = mount(
+    definePrototype({
+      name: 'failed-read-view',
+      setup(def) {
+        const value = def.state.define<number>('value', { initialize: () => 1 });
+        const checked = def.derive('checked', (read): number => {
+          const n = read.get(value);
+          if (n === 0) throw new Error('zero');
+          if (n < 0) return read.get(checked);
+          return n * 2;
+        });
+        def.expose.state('value', value);
+        def.expose.state('checked', checked);
+        def.expose.action(
+          'set',
+          def.action<[number], void>('set', (run, n) => run.set(value, n))
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  try {
+    expect(() => node.exposedMethods.set(0)).toThrow('zero');
+    expect(() => node.exposedMethods.set(-1)).toThrow(/cyclic read/);
+    expect(node.exposedValues.value.get()).toBe(1);
+    expect(node.exposedValues.checked.get()).toBe(2);
+    node.exposedMethods.set(2);
+    expect(node.exposedValues.checked.get()).toBe(4);
+  } finally {
+    node.dispose();
+  }
+});
