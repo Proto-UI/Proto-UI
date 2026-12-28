@@ -6,9 +6,12 @@ import { createContextKey, definePrototype, type ContextKey } from '../src/autho
 // Mirrors the private 0.4 authoring envelope used by transitional 0.3 primitive providers.
 const LEGACY_ENVELOPE = '__proto_ui_authoring_context_envelope__';
 
+type SubscriptionMode = 'required' | 'optional';
+
 type Subscription = {
   key: HostKey;
   resolution: 'self' | 'ancestor';
+  mode: SubscriptionMode;
   callback?: (run: RunHandle<any>, next: JsonObject | null, prev: JsonObject | null) => void;
   active: boolean;
 };
@@ -18,6 +21,10 @@ type OwnerNode = {
   parent: OwnerNode | null;
   providers: Map<HostKey, JsonObject>;
   subscriptions: Set<Subscription>;
+  subscriptionModes: {
+    self: Map<HostKey, SubscriptionMode>;
+    ancestor: Map<HostKey, SubscriptionMode>;
+  };
   exposedValues: Record<string, { get(): unknown }>;
   exposedMethods: Record<string, (...args: any[]) => unknown>;
   render: () => unknown;
@@ -88,16 +95,50 @@ function createContextTree() {
     updateProvider(target, key, resolved);
   }
 
+  function hasSubscription(
+    node: OwnerNode,
+    key: HostKey,
+    mode?: SubscriptionMode,
+    resolution: 'self' | 'ancestor' = 'self'
+  ): boolean {
+    const recorded = node.subscriptionModes[resolution].get(key);
+    return recorded !== undefined && (mode === undefined || recorded === mode);
+  }
+
+  function requireSubscription(
+    node: OwnerNode,
+    key: HostKey,
+    mode: SubscriptionMode,
+    resolution: 'self' | 'ancestor' = 'self'
+  ) {
+    if (!hasSubscription(node, key, mode, resolution)) {
+      const error = new Error(
+        `[Context] ${mode} subscription required for key: ${key.debugName ?? '(unknown)'}`
+      ) as Error & { code?: string };
+      error.code = 'CONTEXT_SUBSCRIPTION_REQUIRED';
+      throw error;
+    }
+  }
+
   function addSubscription(
     node: OwnerNode,
     key: HostKey,
     resolution: 'self' | 'ancestor',
+    mode: SubscriptionMode,
     callback?: Subscription['callback']
   ) {
-    if (!callback) return () => undefined;
+    const modes = node.subscriptionModes[resolution];
+    const recorded = modes.get(key);
+    if (recorded !== undefined && recorded !== mode) {
+      throw new Error(
+        `[Context] subscription mode mismatch for key: ${key.debugName ?? '(unknown)'}`
+      );
+    }
+    modes.set(key, mode);
     const subscription: Subscription = {
       key,
       resolution,
+      mode,
       callback,
       active: true,
     };
@@ -118,6 +159,7 @@ function createContextTree() {
       parent: options.parent ?? null,
       providers: new Map(),
       subscriptions: new Set(),
+      subscriptionModes: { self: new Map(), ancestor: new Map() },
       exposedValues: Object.create(null),
       exposedMethods: Object.create(null),
       render: () => null,
@@ -154,6 +196,7 @@ function createContextTree() {
       },
       context: {
         read(key: HostKey) {
+          requireSubscription(node, key, 'required');
           const value = readValue(node, key);
           if (value === null) {
             throw new Error(`[Context] provider missing for key: ${key.debugName}`);
@@ -161,15 +204,46 @@ function createContextTree() {
           return value;
         },
         tryRead(key: HostKey) {
+          requireSubscription(node, key, 'optional');
           return readValue(node, key);
         },
         tryReadAncestor(key: HostKey) {
+          requireSubscription(node, key, 'optional', 'ancestor');
           return readValue(node, key, 'ancestor');
         },
         update(key: HostKey, next: JsonObject | ((prev: JsonObject) => JsonObject)) {
+          if (!node.providers.has(key) && !hasSubscription(node, key)) {
+            const error = new Error(
+              `[Context] update requires prior subscription: ${key.debugName}`
+            ) as Error & { code?: string };
+            error.code = 'CONTEXT_SUBSCRIPTION_REQUIRED';
+            throw error;
+          }
           updateFrom(node, key, next);
         },
         tryUpdate(key: HostKey, next: JsonObject | ((prev: JsonObject) => JsonObject)) {
+          requireSubscription(node, key, 'optional');
+          if (!resolveProvider(node, key)) return false;
+          updateFrom(node, key, next);
+          return true;
+        },
+        readProvider(key: HostKey) {
+          const value = readValue(node, key);
+          if (value === null) {
+            throw new Error(`[Context] provider missing for key: ${key.debugName}`);
+          }
+          return value;
+        },
+        tryReadProvider(key: HostKey) {
+          return readValue(node, key);
+        },
+        updateProvider(key: HostKey, next: JsonObject | ((prev: JsonObject) => JsonObject)) {
+          if (!resolveProvider(node, key)) {
+            throw new Error(`[Context] provider missing for key: ${key.debugName}`);
+          }
+          updateFrom(node, key, next);
+        },
+        tryUpdateProvider(key: HostKey, next: JsonObject | ((prev: JsonObject) => JsonObject)) {
           if (!resolveProvider(node, key)) return false;
           updateFrom(node, key, next);
           return true;
@@ -195,13 +269,13 @@ function createContextTree() {
           node.providers.set(key, defaultValue);
         },
         subscribe(key: HostKey, cb?: Subscription['callback']) {
-          return addSubscription(node, key, 'self', cb);
+          return addSubscription(node, key, 'self', 'required', cb);
         },
         trySubscribe(key: HostKey, cb?: Subscription['callback']) {
-          return addSubscription(node, key, 'self', cb);
+          return addSubscription(node, key, 'self', 'optional', cb);
         },
         trySubscribeAncestor(key: HostKey, cb?: Subscription['callback']) {
-          return addSubscription(node, key, 'ancestor', cb);
+          return addSubscription(node, key, 'ancestor', 'optional', cb);
         },
       },
       expose: {
@@ -265,6 +339,8 @@ function createContextTree() {
       for (const cb of [...onBeforeDisposeCbs]) cb(run);
       for (const subscription of node.subscriptions) subscription.active = false;
       node.subscriptions.clear();
+      node.subscriptionModes.self.clear();
+      node.subscriptionModes.ancestor.clear();
       node.providers.clear();
       nodes.delete(node);
     };

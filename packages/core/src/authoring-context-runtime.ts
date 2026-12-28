@@ -2,7 +2,6 @@
 import type { ContextKey as HostKey, JsonObject } from '@proto.ui/types';
 import type { ActionContextContext, ContextKey } from './authoring-types.ts';
 import { snapshot } from './authoring-values.ts';
-import type { Effect } from './authoring-publication.ts';
 
 // Private envelope for 0.4 Context values that are not records (primitives, arrays, null).
 // Records travel unchanged so 0.3 consumers read their fields directly and own `value` stays intact.
@@ -29,44 +28,46 @@ type ContextRuntimeBridge = {
   tryRead(key: HostKey): JsonObject | null;
   update(key: HostKey, next: JsonObject): void;
   tryUpdate(key: HostKey, next: JsonObject): boolean;
+  readProvider?(key: HostKey): JsonObject;
+  tryReadProvider?(key: HostKey): JsonObject | null;
+  updateProvider?(key: HostKey, next: JsonObject): void;
+  tryUpdateProvider?(key: HostKey, next: JsonObject): boolean;
 };
 
-export function ensureContextSubscription(
-  context: unknown,
-  subscribed: Set<HostKey>,
-  disposers: Effect[],
-  key: HostKey
-): void {
-  if (subscribed.has(key)) return;
-  subscribed.add(key);
-  const bridge = context as Record<string, unknown> | undefined;
-  const subscribe =
-    typeof bridge?.trySubscribe === 'function' ? bridge.trySubscribe : bridge?.subscribe;
-  if (typeof subscribe !== 'function') return;
-  const off = (subscribe as (key: HostKey, cb: () => void) => unknown).call(
-    context,
-    key,
-    () => undefined
-  );
-  if (typeof off === 'function') disposers.push(off as Effect);
-}
-
-export function createContextSubscriptionTracker(def: unknown, disposers: Effect[]) {
-  const subscribed = new Set<HostKey>();
+/**
+ * Declares authoring Context keys without registering a 0.3 self subscription.
+ * Provider/consumer keys are accessed through the mode-agnostic provider bridge so a
+ * bridged 0.3 prototype may keep its own required/optional subscription on the same key.
+ */
+export function createContextSubscriptionTracker() {
   const declared = new Set<HostKey>();
-  const ensure = (key: HostKey): void => {
-    ensureContextSubscription(def, subscribed, disposers, key);
-  };
   return {
     declared,
     track(key: HostKey): void {
       declared.add(key);
-      ensure(key);
     },
     actionContext(runtime: () => ContextRuntimeBridge, check: () => void): ActionContextContext {
       return createActionContextContext(runtime, (key) => declared.has(key), check);
     },
   };
+}
+
+function rawTryRead(bridge: ContextRuntimeBridge, key: HostKey): JsonObject | null {
+  if (typeof bridge.tryReadProvider === 'function') return bridge.tryReadProvider(key);
+  if (typeof bridge.readProvider === 'function') {
+    try {
+      return bridge.readProvider(key);
+    } catch {
+      return null;
+    }
+  }
+  return bridge.tryRead(key);
+}
+
+function rawRead(bridge: ContextRuntimeBridge, key: HostKey): JsonObject | null {
+  if (typeof bridge.tryReadProvider === 'function') return bridge.tryReadProvider(key);
+  if (typeof bridge.readProvider === 'function') return bridge.readProvider(key);
+  return bridge.read(key);
 }
 
 export function createActionContextContext(
@@ -77,43 +78,60 @@ export function createActionContextContext(
   const requireKey = (key: HostKey) => {
     if (!declared(key)) throw new TypeError('[Authoring] context key is not declared');
   };
-  const unwrap = <T>(raw: JsonObject | null): T | null => {
-    if (raw === null) return null;
-    const value = providedContextValue(raw);
-    return value === CONTEXT_MISSING ? null : (value as T);
-  };
+  const readValue = (raw: JsonObject | null): unknown =>
+    raw === null ? CONTEXT_MISSING : providedContextValue(raw);
   return {
     read<T>(key: ContextKey<T>): T {
       check();
       requireKey(key);
-      const value = unwrap<T>(bridge().read(key));
-      if (value === null) throw new Error('[Authoring] required Context unavailable');
-      return value;
+      const value = readValue(rawRead(bridge(), key));
+      if (value === CONTEXT_MISSING) throw new Error('[Authoring] required Context unavailable');
+      return value as T;
     },
     tryRead<T>(key: ContextKey<T>): T | null {
       check();
       requireKey(key);
-      return unwrap<T>(bridge().tryRead(key));
+      const value = readValue(rawTryRead(bridge(), key));
+      return value === CONTEXT_MISSING ? null : (value as T);
     },
     update<T>(key: ContextKey<T>, next: T | ((prev: T) => T)): void {
       check();
       requireKey(key);
-      const prev = unwrap<T>(bridge().read(key));
-      if (prev === null) throw new Error('[Authoring] required Context unavailable');
-      const resolved = snapshot(typeof next === 'function' ? (next as (prev: T) => T)(prev) : next);
+      const current = bridge();
+      const prev = readValue(rawRead(current, key));
+      if (prev === CONTEXT_MISSING) throw new Error('[Authoring] required Context unavailable');
+      const resolved = snapshot(
+        typeof next === 'function' ? (next as (prev: T) => T)(prev as T) : next
+      );
       if (resolved === undefined)
         throw new TypeError('[Authoring] context update value cannot be undefined');
-      bridge().update(key, wrapProvidedContext(resolved));
+      const wrapped = wrapProvidedContext(resolved);
+      if (typeof current.updateProvider === 'function') current.updateProvider(key, wrapped);
+      else current.update(key, wrapped);
     },
     tryUpdate<T>(key: ContextKey<T>, next: T | ((prev: T) => T)): boolean {
       check();
       requireKey(key);
-      const prev = unwrap<T>(bridge().tryRead(key));
-      if (prev === null) return false;
-      const resolved = snapshot(typeof next === 'function' ? (next as (prev: T) => T)(prev) : next);
+      const current = bridge();
+      const prev = readValue(rawTryRead(current, key));
+      if (prev === CONTEXT_MISSING) return false;
+      const resolved = snapshot(
+        typeof next === 'function' ? (next as (prev: T) => T)(prev as T) : next
+      );
       if (resolved === undefined)
         throw new TypeError('[Authoring] context update value cannot be undefined');
-      return bridge().tryUpdate(key, wrapProvidedContext(resolved));
+      const wrapped = wrapProvidedContext(resolved);
+      if (typeof current.tryUpdateProvider === 'function')
+        return current.tryUpdateProvider(key, wrapped);
+      if (typeof current.updateProvider === 'function') {
+        try {
+          current.updateProvider(key, wrapped);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      return current.tryUpdate(key, wrapped);
     },
   };
 }

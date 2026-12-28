@@ -772,7 +772,7 @@ function createAuthoringOwner(
   let declaredAccessibleTree = false;
   let declaredControlLabel = false;
   const disposers: Effect[] = [];
-  const contextTracker = createContextSubscriptionTracker(def.context, disposers);
+  const contextTracker = createContextSubscriptionTracker();
   let nativeControlKind: 'text-control' | 'image-view' | 'file-picker' | undefined;
   let textControlMultiline = false;
   let nativeControlHosted = false;

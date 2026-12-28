@@ -42,6 +42,9 @@ export type ContextFacade = {
   tryRead<T extends JsonObject>(key: ContextKey<T>): T | null;
   /** Requires trySubscribeAncestor; excludes this instance's provider. */
   tryReadAncestor<T extends JsonObject>(key: ContextKey<T>): T | null;
+  /** Mode-agnostic provider access for authoring bridges; requires no prior subscription. */
+  readProvider<T extends JsonObject>(key: ContextKey<T>): T;
+  tryReadProvider<T extends JsonObject>(key: ContextKey<T>): T | null;
 
   update<T extends JsonObject>(
     key: ContextKey<T>,
@@ -49,6 +52,15 @@ export type ContextFacade = {
   ): void;
 
   tryUpdate<T extends JsonObject>(
+    key: ContextKey<T>,
+    next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+  ): boolean;
+  /** Mode-agnostic provider update for authoring bridges; requires no prior subscription. */
+  updateProvider<T extends JsonObject>(
+    key: ContextKey<T>,
+    next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+  ): void;
+  tryUpdateProvider<T extends JsonObject>(
     key: ContextKey<T>,
     next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
   ): boolean;

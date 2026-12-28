@@ -48,8 +48,12 @@ export const createRunHandle = <P extends PropsBaseType>(
       read: (key) => context.read(key),
       tryRead: (key) => context.tryRead(key),
       tryReadAncestor: (key) => context.tryReadAncestor(key),
+      readProvider: (key) => context.readProvider(key),
+      tryReadProvider: (key) => context.tryReadProvider(key),
       update: (key, next) => context.update(key, next),
       tryUpdate: (key, next) => context.tryUpdate(key, next),
+      updateProvider: (key, next) => context.updateProvider(key, next),
+      tryUpdateProvider: (key, next) => context.tryUpdateProvider(key, next),
     },
     expose: {
       emit: (key, payload, options) => exposeEvent.emit(key, payload, options),
