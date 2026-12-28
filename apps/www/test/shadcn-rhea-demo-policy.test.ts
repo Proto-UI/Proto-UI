@@ -409,6 +409,7 @@ const demos: ReadonlyArray<readonly [string, DemoSpec]> = [
   ['demo-shadcn-navigation-menu', demo40],
   ['demo-shadcn-number-field', demo41],
   ['demo-shadcn-popover', demo42],
+  ['demo-shadcn-popover-navigation', navigationPopoverDemo],
   ['demo-shadcn-progress', demo43],
   ['demo-shadcn-radio-group', demo44],
   ['demo-shadcn-resizable', demo45],
@@ -755,12 +756,6 @@ const profileExamples = [
       ['shadcn-style-scope', 'rhea'],
       ['shadcn-style-scope', 'rhea'],
     ],
-  },
-  {
-    id: 'demo-shadcn-popover-navigation',
-    page: 'popover.mdx',
-    demo: navigationPopoverDemo,
-    profiles: [['shadcn-popover-root', 'rhea']],
   },
   {
     id: 'demo-shadcn-tabs-preset-nova',

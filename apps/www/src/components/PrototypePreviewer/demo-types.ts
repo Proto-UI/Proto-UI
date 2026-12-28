@@ -1,4 +1,5 @@
 import { normalizeStyleChoice04 } from './shadcn-style-scope-bridge';
+import type { ShadcnStyleId } from '@proto.ui/prototypes-shadcn/style-scope';
 import type { RuntimeId } from './runtimes/ids';
 
 export type DemoTextNode = {
@@ -113,11 +114,18 @@ export type DemoSetupContext = {
   host: HTMLElement;
   refs: Record<string, HTMLElement>;
   api: DemoRuntimeApi;
+  /** Register the nested scope writer. When a toolbar owns this preview, its
+   * returned selector also handles preset buttons and shortcuts in the demo. */
+  onStyleProfile?(
+    apply: (profile: ShadcnStyleId) => void
+  ): ((profile: ShadcnStyleId) => void) | undefined;
 };
 
 export type DemoSpec = {
   type: 'demo';
   root: DemoNode;
+  /** Narrow the previewer's choices to the intersection supported by this composition. */
+  shadcnProfiles?: readonly ShadcnStyleId[];
   setup?: (ctx: DemoSetupContext) => void | (() => void);
 };
 

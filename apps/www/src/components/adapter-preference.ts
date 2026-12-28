@@ -6,10 +6,9 @@ import {
   type SiteSelectRoot,
 } from './site-shadcn-controls';
 
-import { PREFERRED_ADAPTER_KEY } from './adapter-preference-key';
-export { PREFERRED_ADAPTER_KEY } from './adapter-preference-key';
+import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference-key';
+export { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY };
 export const DEFAULT_ADAPTER: PublicRuntimeId = 'wc';
-export const PREFERRED_ADAPTER_EVENT = 'proto-adapter:change';
 
 export type PreferredAdapterChangeDetail = Readonly<{
   adapter: PublicRuntimeId;

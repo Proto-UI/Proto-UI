@@ -1028,6 +1028,60 @@ describe('source-scanned Shadow Template/Root separation', () => {
     expect(artifact.cssText).not.toContain('[data-pui-split-root-style~="p-[10%]"]');
   });
 
+  it('keeps exported helpers distinct across aliases and checks escapes on every scan', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'pui-shadow-helpers-'));
+    directories.push(dir);
+    for (const [side, tokens] of [
+      ['left', 'p-2 m-2'],
+      ['right', 'p-4 m-4'],
+    ]) {
+      await writeFile(
+        path.join(dir, `${side}.ts`),
+        `
+          import { tw } from '@proto.ui/core';
+          export function paint(def) {
+            const target = def.feedback.style.declareDecoration();
+            def.feedback.style.to(target).use(tw('${tokens}'));
+            return target;
+          }
+        `
+      );
+    }
+    await writeFile(
+      path.join(dir, 'palette.ts'),
+      "export { paint as left } from './left'; export { paint as right } from './right';"
+    );
+    await writeFile(
+      path.join(dir, 'fixture.proto.ts'),
+      `
+        import { definePrototype } from '@proto.ui/core';
+        import { left as one, right as two } from './palette';
+        definePrototype({ name: 'first', setup(def) {
+          const target = one(def);
+          return r => r.decoration(target);
+        }});
+        definePrototype({ name: 'second', setup(def) {
+          const target = two(def);
+          return r => r.decoration(target);
+        }});
+      `
+    );
+    const both = ['m-2', 'm-4', 'p-2', 'p-4'];
+    for (const [consumer, rootTokens] of [
+      ["import { right as paint } from './palette'; paint(opaque);", ['m-4', 'p-4']],
+      ["import * as p from './left'; p.paint(opaque);", ['m-2', 'p-2']],
+      ["import * as p from './palette'; consume(p);", both],
+      ["import * as p from './palette'; p[key](opaque);", both],
+      ["const mod = await import('./right'); mod.paint(opaque);", ['m-4', 'p-4']],
+      ["import { left } from './palette'; function shadow(left) { left(opaque); }", []],
+    ] as const) {
+      await writeFile(path.join(dir, 'consumer.ts'), consumer);
+      const usage = await collectProtoShadowStyleTokenUsage(dir);
+      expect(usage.tokens, consumer).toEqual(both);
+      expect(usage.rootTokens, consumer).toEqual(rootTokens);
+    }
+  });
+
   it('retains preflight for an exported helper with an opaque caller elsewhere', async () => {
     await expect(
       generate(

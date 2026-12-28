@@ -378,15 +378,15 @@ it('keeps the Text tab strip and updates the highlighted source through repeated
     vue: '<script setup>',
     vue2: 'Vue.component("Text")',
   };
-  root.dataset.codeMap = JSON.stringify(code);
-  root.dataset.codeHighlights = JSON.stringify(
-    Object.fromEntries(
-      runtimes.map((id) => [id, `<pre><code>${code[id].replaceAll('<', '&lt;')}</code></pre>`])
-    )
-  );
+  const highlight = (id: (typeof runtimes)[number]) =>
+    `<pre><code>${code[id].replaceAll('<', '&lt;')}</code></pre>`;
+  root.dataset.codeSources = JSON.stringify({ react: 'react', vue: 'vue', vue2: 'vue2' });
+  const request = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (url) => Response.json(highlight(url as (typeof runtimes)[number])));
   root.insertAdjacentHTML(
     'beforeend',
-    '<figure data-code-shell><div data-code-inner><div data-code-content></div><button data-code-toggle hidden></button></div></figure>'
+    `<figure data-code-shell data-code-expanded="false"><div data-code-inner><div data-code-content>${highlight('wc')}</div><button data-code-toggle></button></div></figure>`
   );
   document.body.append(root);
   roots.push(root);
@@ -437,6 +437,8 @@ it('keeps the Text tab strip and updates the highlighted source through repeated
       expect(mount.querySelector('[role=tablist]')).toBe(list);
     }
   }
+  expect(request).toHaveBeenCalledTimes(3);
+  request.mockRestore();
   expect(changed).toHaveBeenCalledTimes(13);
   expect(cleanup).toHaveBeenCalledTimes(12);
   const api = (root as any).__previewer__;

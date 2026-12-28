@@ -3,6 +3,10 @@ import type { DemoSpec } from '../../components/PrototypePreviewer/demo-types';
 /** Website example policy, not a change to any public component default. */
 export const SHADCN_DEMO_STYLE_PROFILE = 'rhea' as const;
 
+/** P-SHADCN-CARD. The New York recipe only supports default density. */
+export const COMPACT_CARD_PROFILES = ['rhea', 'luma'] as const;
+export const CARD_PROFILES = [...COMPACT_CARD_PROFILES, 'new-york-v4'] as const;
+
 export type ShadcnRheaDemo<T extends DemoSpec> = Omit<T, 'root'> & {
   root: {
     kind: 'proto';

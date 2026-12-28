@@ -7,13 +7,6 @@ export const WIDE_GALLERY_COLUMNS = [
   ['workspace-command', 'highlights', 'overlays', 'choices'],
 ] as const;
 export const HOMEPAGE_GALLERY_IDS = WIDE_GALLERY_COLUMNS.flat();
-const FOUR_GALLERY_COLUMNS = [
-  ['controls', 'shortcuts', 'workspace-analytics', 'workspace-help'],
-  ['milestones', 'workspace-command', 'ecosystem', 'highlights'],
-  ['preferences', 'workspace-progress', 'protocol', 'hover'],
-  ['editor', 'overlays', 'spark', 'choices', 'throughput'],
-] as const;
-
 export type GalleryRect = {
   left: number;
   right: number;
@@ -27,9 +20,7 @@ export type GalleryFlowFacts = {
   viewportWidth: number;
   gapRem: number;
   wideMedia: boolean;
-  enhancedMedia: boolean;
   queryContainerWidth: number;
-  readingFlowSupported: boolean;
   flowDisplay: string;
   flowReadingFlow: string;
   rootFontSize: number;
@@ -169,23 +160,12 @@ export function galleryFlowEvidence(facts: GalleryFlowFacts) {
   }
   if (!Number.isFinite(facts.queryContainerWidth) || facts.queryContainerWidth <= 0)
     issues.push('invalid gallery query container width');
-  const enhancedExpected =
-    facts.enhancedMedia &&
-    facts.readingFlowSupported &&
-    facts.queryContainerWidth >= 75.75 * facts.rootFontSize;
-  const enhancedActive = facts.flowDisplay === 'flex' && facts.flowReadingFlow === 'flex-visual';
-  if (enhancedExpected && !enhancedActive)
-    issues.push('eligible gallery lacks its visual reading flow');
-  const ordinaryReadingFlow = facts.flowReadingFlow === '' || facts.flowReadingFlow === 'normal';
-  if (!enhancedExpected && (facts.flowDisplay !== 'contents' || !ordinaryReadingFlow))
-    issues.push('ordinary gallery lacks its authored contents flow');
-  if (enhancedExpected) {
-    if (
-      JSON.stringify(columns.map((column) => column.cards.map((card) => card.id))) !==
-      JSON.stringify(FOUR_GALLERY_COLUMNS)
-    )
-      issues.push('painted four-column gallery differs from its authored reading order');
-  } else if (
+  if (
+    facts.flowDisplay !== 'contents' ||
+    (facts.flowReadingFlow && facts.flowReadingFlow !== 'normal')
+  )
+    issues.push('gallery lacks its authored contents flow');
+  if (
     JSON.stringify(columns.flatMap((column) => column.cards.map((card) => card.id))) !==
     JSON.stringify(facts.cards.map((card) => card.id))
   )
@@ -244,8 +224,6 @@ export function galleryFlowEvidence(facts: GalleryFlowFacts) {
         issues.push('painted gallery column gap differs from the responsive spacing contract');
   }
   return {
-    enhancedExpected,
-    enhancedActive,
     issues: [...new Set(issues)],
     expectedGap,
     columns: paintedColumns,
