@@ -64,8 +64,8 @@ export default definePrototype({
     const accessible = asAccessible();
     accessible.role('button');
     accessible.state('disabled', props.disabled);
-    accessible.action('activate', flip);
     def.event.on('press.commit', flip);
+    accessible.action('activate', flip, { event: 'press.commit' });
     def.expose.state('count', count);
     return (view) => view.el('button', {}, ['Flip']);
   },

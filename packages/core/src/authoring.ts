@@ -988,6 +988,7 @@ function createAuthoringOwner(
   let epoch: AbortController | undefined;
   let viewMounted = false;
   let viewGeneration = 0;
+  let localPressActions: Set<object> | undefined;
   const deferredFocusObservers: Signal[] = [];
   function releaseView() {
     if (viewMounted) viewGeneration++;
@@ -1922,12 +1923,28 @@ function createAuthoringOwner(
         }
         addSync(compute, () => undefined);
       },
-      action(key: 'activate', actionHandle: ActionHandle<[], void>) {
+      action(
+        key: 'activate',
+        actionHandle: ActionHandle<[], void>,
+        route?: { readonly event: 'press.commit' }
+      ) {
         ensureSetup('asAccessible.action');
         if (key !== 'activate')
           throw new TypeError('[Authoring] asAccessible().action requires activate');
         actions.get(actionHandle);
-        const eventName = events.size >= 1 ? [...events.values()][0] : undefined;
+        if (route !== undefined) {
+          if (
+            route?.event !== 'press.commit' ||
+            Object.keys(route).length !== 1 ||
+            !localPressActions?.has(actionHandle)
+          )
+            throw new TypeError(
+              '[Authoring] accessible.action requires a matching local press.commit binding'
+            );
+          a11y?.action('activate', { event: route.event });
+          return;
+        }
+        const eventName = events.values().next().value;
         a11y?.action('activate', eventName ? { event: eventName } : {});
       },
     });
@@ -2818,6 +2835,7 @@ function createAuthoringOwner(
       on(type: string, action: ActionHandle<any, any>, response?: InputResponse<any>) {
         ensureSetup('event.on');
         def.event.on(type as SemanticEventType, listen(type, action, response, owner.sourceName));
+        if (type === 'press.commit') (localPressActions ??= new Set()).add(action);
       },
       onGlobal(type: string, action: ActionHandle<any, any>, response?: InputResponse<any>) {
         ensureSetup('event.onGlobal');
