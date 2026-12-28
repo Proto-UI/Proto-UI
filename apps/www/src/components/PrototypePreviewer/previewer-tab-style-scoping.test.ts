@@ -1,79 +1,57 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Runtime chrome may style its own tabs list, but a mounted demo's Tabs also
-// uses role="tablist"/role="tab". Match styles against the previewer DOM to
-// guarantee chrome rules never reach into the demo subtree.
-describe('previewer tab chrome style scoping', () => {
-  function buildPreviewerDom() {
+const components = 'apps/www/src/components/PrototypePreviewer';
+const previewer = `${components}/PrototypePreviewer.astro`;
+
+function selectorsWith(file: string, property: string) {
+  const source = readFileSync(file, 'utf8');
+  const css = file.endsWith('.astro') ? source.split('<style>')[1]!.split('</style>')[0]! : source;
+  return [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*?)\}/g)]
+    .filter(([, , body]) => body!.includes(property))
+    .flatMap(([, selectors]) => selectors!.split(','))
+    .map((s) => s.trim().replace(/:global\((.*?)\)/g, '$1'));
+}
+
+// Runtime Tabs owns its active panel. A demo's own tablist therefore shares
+// the runtime root, including on pages that also offer native WebAssembly.
+describe.each([false, true])('runtime tab styles with profile toolbar %s', (toolbar) => {
+  function fixture() {
     const root = document.createElement('div');
-    root.className = 'proto-previewer';
+    root.id = 'wasm-preview';
+    const list = '<div data-runtime-tablist role="tablist"><button role="tab">React</button></div>';
     root.innerHTML = `
-      <div data-runtime-tabs-root="">
-        <div class="runtime-tablist" role="tablist">
-          <div class="runtime-trigger-wrap"><button role="tab">React</button></div>
-        </div>
-      </div>
-      <div class="proto-previewer__preview">
-        <div class="host">
-          <div role="tablist" aria-label="Demo tabs">
-            <div class="demo-tab-wrapper"><div role="tab">Panel A</div></div>
+      <div class="proto-previewer" data-native-targets="gpui flutter">
+        <div data-runtime-tabs-root>
+          ${toolbar ? `<div data-runtime-toolbar>${list}<select></select></div>` : list}
+          <div role="tabpanel">
+            <div class="host">
+              <div role="tablist"><div><button role="tab">Demo</button></div></div>
+            </div>
           </div>
         </div>
       </div>`;
-    document.body.appendChild(root);
     return root;
   }
 
-  function rulesWithBody(file: string, prop: string) {
-    const css = readFileSync(file, 'utf8');
-    return [...css.matchAll(/([^{}]+)\{([^{}]*?)\}/g)]
-      .filter(([, , body]) => body.includes(prop))
-      .flatMap(([, selectors]) =>
-        selectors
-          .split(',')
-          .map((s) =>
-            s
-              .trim()
-              .replace(/^:global\(/, '')
-              .replace(/\)$/, '')
-          )
-          .filter((s) => s.includes('data-runtime-tabs-root'))
-      );
-  }
-
-  it('never applies display: contents to nodes inside demo tablists', () => {
-    const root = buildPreviewerDom();
-    const demoTab = root.querySelector('.host [role="tab"]')!;
-    const demoWrapper = root.querySelector('.demo-tab-wrapper')!;
-    const demoTablist = root.querySelector('.host [role="tablist"]')!;
-    const selectors = rulesWithBody(
-      'apps/www/src/components/PrototypePreviewer/PrototypePreviewer.astro',
-      'display: contents'
-    );
-    for (const selector of selectors) {
-      for (const node of root.querySelectorAll(selector)) {
-        expect(node).not.toBe(demoTab);
-        expect(node).not.toBe(demoWrapper);
-        expect(node).not.toBe(demoTablist);
-      }
-    }
-    expect(demoWrapper).toBeTruthy();
+  it('preserves the layout of demo tab wrappers', () => {
+    const root = fixture();
+    const wrapper = root.querySelector('.host [role="tablist"] > div')!;
+    expect(wrapper).toBeTruthy();
+    for (const selector of selectorsWith(previewer, 'display: contents'))
+      expect(wrapper.matches(selector)).toBe(false);
   });
 
-  it('hides scrollbar only on the top-level runtime tablist, not demo tablists', () => {
-    const root = buildPreviewerDom();
-    const selectors = rulesWithBody(
-      'apps/www/src/styles/code-surfaces.css',
-      'scrollbar-width: none'
-    ).filter((s) => !s.includes('::-webkit-scrollbar'));
-    expect(selectors.length).toBeGreaterThan(0);
-    const runtimeList = root.querySelector('[data-runtime-tabs-root] [role="tablist"]')!;
+  it.each([
+    ['apps/www/src/styles/code-surfaces.css', 'scrollbar-width: none'],
+    [previewer, 'scrollbar-width: thin'],
+    [`${components}/NativeToggle.astro`, 'flex-wrap: wrap'],
+  ])('limits %s (%s) to the runtime strip', (file, property) => {
+    const root = fixture();
+    const list = root.querySelector('[data-runtime-tablist]')!;
     const demoList = root.querySelector('.host [role="tablist"]')!;
-    for (const selector of selectors) {
-      const matched = Array.from(root.querySelectorAll(selector));
-      expect(matched).toContain(runtimeList);
-      expect(matched).not.toContain(demoList);
-    }
+    const selectors = selectorsWith(file, property);
+    expect(selectors.some((selector) => list.matches(selector))).toBe(true);
+    for (const selector of selectors) expect(demoList.matches(selector), selector).toBe(false);
   });
 });

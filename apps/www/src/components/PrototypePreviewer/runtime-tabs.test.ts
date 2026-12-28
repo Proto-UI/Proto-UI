@@ -73,6 +73,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       expect(p.shell.textContent?.match(/One real runtime host/g)).toHaveLength(1);
       expect(p.shell.querySelectorAll('[role=tabpanel]:not([hidden])')).toHaveLength(1);
       const tablist = p.shell.querySelector<HTMLElement>('[role=tablist]')!;
+      expect(tablist.hasAttribute('data-runtime-tablist')).toBe(true);
       expect(tablist.style.maxWidth).toBe('100%');
       expect(tablist.style.overflowX).toBe('auto');
       expect(tablist.style.overflowY).toBe('hidden');

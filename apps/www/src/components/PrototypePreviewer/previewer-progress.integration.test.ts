@@ -24,7 +24,9 @@ const gates = vi.hoisted(() => ({
   protoLoadImpl: undefined as undefined | ((ids: string[]) => Promise<void>),
   reactMountImpl: undefined as undefined | ((host: HTMLElement) => Promise<void>),
   surfaceReadyImpl: undefined as undefined | (() => Promise<unknown>),
-  compiledEpoch: 0,
+  compiledLoad: vi.fn(),
+  demoLoad: vi.fn(),
+  nativeMount: vi.fn(),
 }));
 
 const loadPrototypesSpy = vi.hoisted(() =>
@@ -44,21 +46,16 @@ vi.mock('./runtimes/react-runtime', () => ({
 vi.mock('./preview-material-sink', () => ({ createPreviewMaterialSink: () => ({}) }));
 vi.mock('../../generated/compiled/react/index.mjs', () => {
   const makeEntry = (id: string) => {
-    let moduleEpoch = -1;
-    let modulePromise: Promise<unknown> | undefined;
     return {
       trigger: false,
       facts: [],
       events: [],
       associations: false,
       load: () => {
-        if (moduleEpoch !== gates.compiledEpoch || !modulePromise) {
-          moduleEpoch = gates.compiledEpoch;
-          modulePromise = gates.compiledLoadImpl
-            ? gates.compiledLoadImpl(id)
-            : Promise.resolve({ default: () => function FakeCompiledHost() {} });
-        }
-        return modulePromise;
+        gates.compiledLoad(id);
+        return gates.compiledLoadImpl
+          ? gates.compiledLoadImpl(id)
+          : Promise.resolve({ default: () => function FakeCompiledHost() {} });
       },
     };
   };
@@ -73,10 +70,12 @@ vi.mock('./preview-prototype-loader', () => ({
   loadPrototype: vi.fn(async () => true),
   loadPrototypes: (ids: string[]) => loadPrototypesSpy(ids),
 }));
+vi.mock('./native-frame', () => ({ mountNativeFrame: gates.nativeMount }));
 vi.mock('./demo-modules', () => ({
   demoModuleCount: () => 3,
   warmDemoModules: vi.fn(),
   loadDemo: async (id: string) => {
+    gates.demoLoad(id);
     if (id === 'box-demo') {
       return {
         type: 'demo',
@@ -201,7 +200,9 @@ describe('previewer progress stage alignment integration', () => {
     gates.protoLoadImpl = undefined;
     gates.reactMountImpl = undefined;
     gates.surfaceReadyImpl = undefined;
-    gates.compiledEpoch++;
+    gates.compiledLoad.mockClear();
+    gates.demoLoad.mockClear();
+    gates.nativeMount.mockReset();
     loadPrototypesSpy.mockClear();
   });
 
@@ -215,6 +216,7 @@ describe('previewer progress stage alignment integration', () => {
 
   function mountPreviewer(options: { initialRuntime: 'react' | 'wc'; demoId: string }) {
     const root = document.createElement('div');
+    root.dataset.nativeTargets = 'gpui flutter';
     root.innerHTML = '<select></select><div class="host"></div>';
     document.body.appendChild(root);
     created.push(root);
@@ -282,6 +284,7 @@ describe('previewer progress stage alignment integration', () => {
     await waitForLabel(root, '正在渲染组件');
     expect(progressCount(root)).toBe('2/2');
     expect(root.querySelector('[data-test-react-mounted]')).toBeTruthy();
+    expect(gates.compiledLoad.mock.calls).toEqual([['test-compiled-leaf']]);
     readyGate.resolve();
     await vi.waitFor(() => expect(progressRoot(root)).toBeNull());
     expect(loadPrototypesSpy).not.toHaveBeenCalled();
@@ -323,6 +326,26 @@ describe('previewer progress stage alignment integration', () => {
     await sleep(160);
     expect(progressRoot(root)).toBeNull();
     expect((root as any).__previewer__.getCurrentRuntime()).toBe('wc');
+  });
+
+  it('hands progress to native startup without requesting the web recipe again', async () => {
+    const slow = deferred();
+    gates.protoLoadImpl = () => slow.promise;
+    const root = mountPreviewer({ initialRuntime: 'react', demoId: 'adapter-demo' });
+    await waitForLabel(root, '正在加载组件');
+
+    const frame = deferred();
+    gates.nativeMount.mockReturnValue(frame.promise);
+    const preview = (root as any).__previewer__;
+    const switching = preview.switchRuntime('gpui');
+    await vi.waitFor(() => expect(gates.nativeMount).toHaveBeenCalledOnce());
+    slow.resolve();
+    await sleep(150);
+    expect(progressRoot(root)).toBeNull();
+    expect(gates.demoLoad).toHaveBeenCalledOnce();
+    frame.resolve();
+    await switching;
+    expect(preview.getCurrentRuntime()).toBe('gpui');
   });
 
   it('clears progress and surfaces the original error when a gated stage rejects', async () => {

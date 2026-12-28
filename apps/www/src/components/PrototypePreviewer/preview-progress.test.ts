@@ -28,13 +28,15 @@ describe('preview progress', () => {
 
   it('never renders for work finishing within the 120ms fast path', () => {
     const progress = createPreviewProgress(container);
-    progress.begin({ generation: 1, family: 'shadcn', language: 'zh', runtime: 'react' });
+    const theme = vi.fn(() => ({}));
+    progress.begin({ generation: 1, family: 'shadcn', language: 'zh', runtime: 'react', theme });
     progress.update(1, { plan: ['load', 'render'], stage: 'render' });
     vi.advanceTimersByTime(119);
     expect(progress.element()).toBeNull();
     progress.done(1);
     vi.advanceTimersByTime(500);
     expect(container.querySelector('[data-preview-progress]')).toBeNull();
+    expect(theme).not.toHaveBeenCalled();
   });
 
   it('shows only stage text before the plan is known and adds denominator once planned', () => {
@@ -69,12 +71,13 @@ describe('preview progress', () => {
 
   it('uses English copy and skips adaptation for compiled-only plans', () => {
     const progress = createPreviewProgress(container);
+    const theme = vi.fn(() => ({ '--pui-card': '#111' }));
     progress.begin({
       generation: 7,
       family: 'brutalist',
       language: 'en',
       runtime: 'vue2',
-      theme: { '--pui-card': '#111' },
+      theme,
     });
     vi.advanceTimersByTime(121);
     const el = progress.element()!;
@@ -90,6 +93,7 @@ describe('preview progress', () => {
     expect(countOf(el)).toBe('2/2');
     progress.update(7, { plan: ['load', 'adapt', 'render'], stage: 'adapt' });
     expect(labelOf(el)).toBe('Adapting to Vue 2');
+    expect(theme).toHaveBeenCalledOnce();
   });
 
   it('ignores stale updates and stale done calls for newer generations', () => {

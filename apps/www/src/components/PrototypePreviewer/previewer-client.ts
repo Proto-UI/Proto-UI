@@ -341,34 +341,32 @@ export function initPreviewer(options: PreviewerOptions) {
     activeFocusLease = focusLease;
     let committed = false;
     requestedRuntime = runtime;
+    // Native scenes own their startup status and do not need the web recipe.
+    const native = isNativeTarget(runtime);
+    if (native) progress.done(version);
     const myVersion = ++version;
-    const initialFamily = runtimePreviewFamily(root);
-    const initialTheme =
-      initialFamily === 'shadcn' ||
-      initialFamily === 'brutalist' ||
-      initialFamily === 'duostrap' ||
-      initialFamily === 'liquid-glass'
-        ? resolveProjectionThemeSurfaceStyle(initialFamily, root)
-        : undefined;
-    progress.begin({
-      generation: myVersion,
-      family: initialFamily,
-      language: progressLanguage,
-      runtime,
-      theme: initialTheme,
-    });
+    if (!native) {
+      const family = runtimePreviewFamily(root);
+      progress.begin({
+        generation: myVersion,
+        family,
+        language: progressLanguage,
+        runtime,
+        theme: () => resolveProjectionThemeSurfaceStyle(family, root),
+      });
+    }
     // Invalidate a runtime that is still awaiting its loader before this
     // switch reaches the next runtime's mount() call.
     releaseHostMount(host);
     nativeOwner?.abort();
     nativeOwner = undefined;
     sourcePanel?.cancel();
-    setPreviewerSelectDisabled(!isNativeTarget(runtime));
+    setPreviewerSelectDisabled(!native);
     profile?.setBusy(true);
 
     // Recipe acquisition is pure module work; overlap it with tearing down the
     // previous runtime tree instead of serializing network/chunk latency.
-    const demoRequest = !isNativeTarget(runtime) && demoId ? loadDemo(demoId) : null;
+    const demoRequest = !native && demoId ? loadDemo(demoId) : null;
     void demoRequest?.catch(() => {});
     try {
       stopThemeWatcher?.();
@@ -386,7 +384,7 @@ export function initPreviewer(options: PreviewerOptions) {
       if (destroyed || myVersion !== version) return;
       runtimeTabs?.select(runtime);
 
-      if (isNativeTarget(runtime)) {
+      if (native) {
         profile?.suspend();
         const owner = new AbortController();
         nativeOwner = owner;
@@ -416,8 +414,6 @@ export function initPreviewer(options: PreviewerOptions) {
         );
         const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime);
         if (destroyed || myVersion !== version) return;
-        // Prototype module downloads stay in the load stage. Adaptation and render
-        // are reported from renderDemo's real adapter and mount boundaries.
         const stagePlan = compiledOnly
           ? (['load', 'render'] as const)
           : (['load', 'adapt', 'render'] as const);
@@ -436,12 +432,11 @@ export function initPreviewer(options: PreviewerOptions) {
           demo: surface.demo,
           host,
           isCurrent: () => !destroyed && myVersion === version,
-          onProgress: (update) => {
-            const rank = stageRank[update.stage];
-            // Material-scene re-entry can restart renderDemo; keep stages forward-only.
-            if (rank < maxStageRank) return;
-            maxStageRank = rank;
-            progress.update(myVersion, { plan: stagePlan, stage: update.stage });
+          onProgress: ({ stage }) => {
+            // Material-scene re-entry can restart renderDemo. Advance only once per stage.
+            if (stageRank[stage] <= maxStageRank) return;
+            maxStageRank = stageRank[stage];
+            progress.update(myVersion, { plan: stagePlan, stage });
           },
         });
         const themeWatch: {
@@ -534,8 +529,8 @@ export function initPreviewer(options: PreviewerOptions) {
       // 旧的重试逻辑已被更可靠的动态加载机制取代
 
       // 显示错误信息
-      progress.done(myVersion);
       nativeOwner?.abort();
+      progress.done(myVersion);
       reportSwitchError(err);
     } finally {
       progress.done(myVersion);

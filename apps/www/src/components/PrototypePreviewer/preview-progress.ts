@@ -44,7 +44,7 @@ export type PreviewProgressHandle = {
     family: string;
     language: PreviewProgressLanguage;
     runtime: RuntimeId;
-    theme?: Readonly<Record<string, string>>;
+    theme?: () => Readonly<Record<string, string>>;
   }): void;
   /** Advance along real boundaries; `plan === null` keeps the stage text without a denominator. */
   update(
@@ -90,7 +90,7 @@ export function createPreviewProgress(
     family: PreviewProgressFamily;
     language: PreviewProgressLanguage;
     runtime: RuntimeId;
-    theme: Readonly<Record<string, string>>;
+    theme?: () => Readonly<Record<string, string>>;
     plan: readonly PreviewProgressStage[] | null;
     stage: PreviewProgressStage;
   } | null = null;
@@ -104,12 +104,10 @@ export function createPreviewProgress(
 
   const render = () => {
     if (!root || !card || !label || !count || !track || !state) return;
-    const { family, language, runtime, plan, stage, theme } = state;
+    const { language, runtime, plan, stage } = state;
     const text = stageLabel(stage, language, runtime);
-    root.dataset.projection = family;
     label.textContent = text;
     track.setAttribute('aria-label', text);
-    for (const [name, value] of Object.entries(theme)) card.style.setProperty(name, value);
 
     const index = plan ? plan.indexOf(stage) : -1;
     if (plan && plan.length > 0 && index >= 0) {
@@ -151,15 +149,21 @@ export function createPreviewProgress(
   const show = () => {
     timer = null;
     if (disposed || !state || root) return;
+    // Resolve theme tokens just once and only for an overlay that will be shown.
+    const theme = state.theme?.();
     const view = container.ownerDocument.defaultView;
     if (view && view.getComputedStyle(container).position === 'static') {
       container.style.position = 'relative';
     }
     root = doc.createElement('div');
+    root.dataset.projection = state.family;
     root.className = 'pui-preview-progress';
     root.setAttribute('data-preview-progress', '');
     card = doc.createElement('div');
     card.className = 'pui-preview-progress__card';
+    if (theme) {
+      for (const [name, value] of Object.entries(theme)) card.style.setProperty(name, value);
+    }
     const header = doc.createElement('div');
     header.className = 'pui-preview-progress__header';
     label = doc.createElement('span');
@@ -196,7 +200,7 @@ export function createPreviewProgress(
         family: normalizeProgressFamily(init.family),
         language: init.language,
         runtime: init.runtime,
-        theme: init.theme ?? {},
+        theme: init.theme,
         plan: null,
         stage: 'load',
       };
