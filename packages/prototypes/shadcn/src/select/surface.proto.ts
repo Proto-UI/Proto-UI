@@ -1,17 +1,13 @@
-import type { ShadcnSelectSurfaceProps } from './types';
-import { definePrototype } from '@proto.ui/core';
-import { asSelectSurface } from '@proto.ui/prototypes-base/select';
-
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asSelectSurface } from '@proto.ui/prototypes-base/select/surface/proto';
 import { setupSelectPaint } from './visual';
 
-export default definePrototype<ShadcnSelectSurfaceProps>({
+const selectSurface = definePrototype({
   name: 'shadcn-select-surface',
   setup(def) {
-    const inherited = asSelectSurface();
+    asSelectSurface();
     const backdrop = setupSelectPaint(def);
-    return (r) => {
-      const body = inherited.render?.(r) ?? r.r.slot();
-      return [r.decoration(backdrop), ...(Array.isArray(body) ? body : [body])];
-    };
+    return (r) => r.el('div', {}, [r.decoration(backdrop), r.slot()]);
   },
 });
+export default selectSurface;
