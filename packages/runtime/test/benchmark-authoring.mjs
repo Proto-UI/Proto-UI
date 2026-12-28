@@ -90,3 +90,57 @@ try {
 } finally {
   await session.dispose();
 }
+
+// A read followed by a write to the same input must invalidate. A write to an
+// independent counter can reuse the entire graph throughout the action.
+for (const related of [false, true]) {
+  const workload = definePrototype({
+    name: 'interleaved-reads',
+    setup(def) {
+      const value = def.state.define('value', { initialize: () => 1 });
+      const scratch = def.state.define('scratch', { initialize: () => 0 });
+      let total = value;
+      for (let i = 0; i < 8; i++) {
+        const prior = total;
+        total = def.derive('double' + i, (read) => read.get(prior) + read.get(prior));
+      }
+      const counter = related ? value : scratch;
+      def.expose.action(
+        'step',
+        def.action('step', (run) => {
+          let sum = run.get(total);
+          for (let i = 0; i < 16; i++) {
+            run.set(counter, run.get(counter) + 1);
+            sum += run.get(total);
+          }
+          return String(sum);
+        })
+      );
+      return (view) => view.el('div', {}, []);
+    },
+  });
+  const mounted = createRuntimeSession(bindAuthoring(workload, { target: 'react' }), {
+    prototypeName: workload.name,
+    getRawProps: () => ({}),
+    schedule: queueMicrotask,
+    commit: (_, signal) => signal?.done(),
+  });
+  try {
+    await mounted.mount();
+    const step = mounted.caps.getPort('expose').get('step');
+    let result;
+    const invoke = () => {
+      result = step();
+    };
+    measure(
+      related ? 'related writes' : 'unrelated writes',
+      () => {
+        mounted.invokeInCallbackScope(invoke);
+        return result;
+      },
+      (calls) => 256 * 17 * (related ? 16 * calls - 7 : 1)
+    );
+  } finally {
+    await mounted.dispose();
+  }
+}

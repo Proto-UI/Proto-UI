@@ -1127,8 +1127,8 @@ function createAuthoringOwner(
     if (spec.kind === 'finite-number') return Number.isFinite(raw) ? String(raw) : '';
     return Number.isSafeInteger(raw) ? raw : 0;
   }
-  // A read view owns its derived values. A staged write (even to the same key)
-  // or a publication invalidates any view still open on this owner.
+  // A read view owns its derived values. Publication invalidates all views
+  // still open on this owner, including any suspended action.
   let readRevision = 0;
   function readView(
     writes?: Changes,
@@ -1137,11 +1137,16 @@ function createAuthoringOwner(
   ): ReadContext {
     let revision = readRevision;
     let derived: Map<object, unknown> | undefined;
-    const get = (key: object): unknown => {
+    const get = (key: object, reads?: Set<object>): unknown => {
       if (!valid()) throw new Error('[Authoring] expired read context');
-      if (track) track.add(key);
-      if (writes?.has(key)) return writes.get(key);
-      if (cells.has(key)) return cells.get(key);
+      if (writes?.has(key)) {
+        if (reads) reads.add(key);
+        return writes.get(key);
+      }
+      if (cells.has(key)) {
+        if (reads) reads.add(key);
+        return cells.get(key);
+      }
       const compute = derivations.get(key) ?? (inferDefaults && initializers.get(key));
       if (!compute && inferDefaults) return defaultInput(key);
       if (!compute) throw new TypeError('[Authoring] foreign or uninitialized handle');
@@ -1166,8 +1171,12 @@ function createAuthoringOwner(
         throw error;
       }
     };
-    const view: ReadContext = { get: get as ReadContext['get'] };
-    return view;
+    const read = (reads?: Set<object>): ReadContext => ({
+      get: ((key: object) => get(key, reads)) as ReadContext['get'],
+    });
+    const view = read(track);
+    // Action reads outside a derivation do not contribute to its cached value.
+    return writes && track ? read() : view;
   }
   function runSegment<A extends readonly unknown[], R>(
     shouldEmit: (() => boolean) | undefined,
@@ -1294,7 +1303,10 @@ function createAuthoringOwner(
       check();
       effects.push(effect);
     };
-    const read = readView(writes, () => open && alive);
+    // One union covers the whole action, including the dependencies of
+    // children served from cache. No per-derivation transitive copies.
+    const dependencies = derivations.size ? new Set<object>() : undefined;
+    const read = readView(writes, () => open && alive, { track: dependencies });
     // Only part commands depend on the initiating view. An earlier public
     // listener may synchronously detach and reattach the same instance.
     const generation = viewGeneration;
@@ -1324,7 +1336,7 @@ function createAuthoringOwner(
         const nextValue = snapshot(next);
         checkConstrainedStateValue(state, nextValue);
         writes.set(state, nextValue);
-        readRevision++;
+        if (dependencies?.has(state)) readRevision++;
       },
       emit(event, data) {
         check();

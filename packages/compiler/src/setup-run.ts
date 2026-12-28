@@ -91,12 +91,14 @@ console = new Proxy({}, { get: () => () => undefined });
 
 // Only the module text and its checker-owned tags may cross runs of one Program.
 // Never retain a context, a module instance or a captured value here.
-const programs = new WeakMap<ts.Program, WeakMap<ts.SourceFile, CompiledModule>>();
+interface SetupSources {
+  readonly modules: WeakMap<ts.SourceFile, CompiledModule>;
+  readonly nodes: ts.Node[];
+  readonly free: ts.Symbol[][];
+}
+const programs = new WeakMap<ts.Program, SetupSources>();
 interface CompiledModule {
   readonly js: string;
-  readonly first: number;
-  readonly nodes: readonly ts.Node[];
-  readonly free: readonly ts.Symbol[][];
   readonly specifiers: ReadonlyMap<string, ts.StringLiteral>;
   readonly sites: readonly ts.StringLiteral[];
 }
@@ -113,8 +115,8 @@ export class SetupRun {
   unset?: { error: Error; at?: ts.Node };
   /** Promise jobs run after the setup call returns. */
   ended = false;
-  private readonly nodes: ts.Node[] = [];
-  private readonly free: ts.Symbol[][] = [];
+  private readonly nodes: ts.Node[];
+  private readonly free: ts.Symbol[][];
   private readonly fns = new WeakMap<object, { id: number; reads: (() => unknown)[] }>();
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
   private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] }>();
@@ -124,7 +126,6 @@ export class SetupRun {
     { exports: Record<string, unknown>; done?: boolean }
   >();
   private readonly modules: WeakMap<ts.SourceFile, CompiledModule>;
-  private readonly compiled = new Map<ts.SourceFile, CompiledModule>();
   private readonly ctx: vm.Context;
   private readonly globals: Set<string>;
   /** Realm-local errors distinguish author failures from compiler faults. */
@@ -154,8 +155,12 @@ export class SetupRun {
 
   constructor(program: ts.Program) {
     this.checker = program.getTypeChecker();
-    this.modules = programs.get(program) ?? new WeakMap();
-    programs.set(program, this.modules);
+    let sources = programs.get(program);
+    if (!sources) {
+      sources = { modules: new WeakMap(), nodes: [], free: [] };
+      programs.set(program, sources);
+    }
+    ({ modules: this.modules, nodes: this.nodes, free: this.free } = sources);
     this.ctx = vm.createContext({}, { microtaskMode: 'afterEvaluate' });
     [this.fn, this.obj, this.list, this.member] = vm.runInContext(
       `((O, E, apply) => (fault) => [
@@ -337,7 +342,7 @@ export class SetupRun {
     const visit = (sf: ts.SourceFile): void => {
       if (seen.has(sf)) return;
       seen.add(sf);
-      let entry = this.compiled.get(sf);
+      let entry = this.modules.get(sf);
       if (!entry && !isTrustedRuntimeImplementationSource(sf) && containsAccessor(sf))
         entry = this.compileModule(sf);
       for (const ms of entry?.sites ?? moduleSites(sf)) {
@@ -354,31 +359,23 @@ export class SetupRun {
   }
 
   private compileModule(sf: ts.SourceFile): CompiledModule {
-    const existing = this.compiled.get(sf);
+    const existing = this.modules.get(sf);
     if (existing) return existing;
-    // A different entry may load the same dependency after a different number
-    // of tags. Keep only the last layout and never replay it at another offset.
+    // Tags address immutable source metadata in this Program. Compiling the
+    // same file through another entry cannot shift any of its capture sites.
+    const bindings: SetupBindings = { specifiers: new Map() };
+    const sites = moduleSites(sf, bindings);
     const first = this.nodes.length;
-    let entry = this.modules.get(sf);
-    if (entry?.first === first) {
-      for (const node of entry.nodes) this.nodes.push(node);
-      for (const free of entry.free) this.free.push(free);
-    } else {
-      const bindings: SetupBindings = { specifiers: new Map() };
-      const sites = moduleSites(sf, bindings);
+    try {
       const js = transpileSetupModule(sf, this.tagger(bindings.aliases));
-      entry = {
-        js,
-        first,
-        nodes: this.nodes.slice(first),
-        free: this.free.slice(first),
-        specifiers: bindings.specifiers,
-        sites,
-      };
+      const entry = { js, specifiers: bindings.specifiers, sites };
       this.modules.set(sf, entry);
+      return entry;
+    } catch (error) {
+      // A refused transform must leave no partial tags behind on retry.
+      this.nodes.length = this.free.length = first;
+      throw error;
     }
-    this.compiled.set(sf, entry);
-    return entry;
   }
 
   exportValue(exports: Record<string, unknown>, name: string): unknown {

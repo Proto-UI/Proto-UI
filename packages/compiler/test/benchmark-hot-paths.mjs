@@ -76,6 +76,20 @@ const program = createProtoProgram({
   sourceOverrides: { [entry]: authoring },
 });
 
+// The forwarder contributes an extra tag before the shared module. Alternate
+// entry order inside a single Program so an offset-keyed cache misses each time.
+const direct = path.join(fixture, 'wide.proto.ts');
+const forwarded = path.join(fixture, 'via.proto.ts');
+const alternating = createProtoProgram({
+  rootNames: [direct, forwarded],
+  currentDirectory: checkout,
+  project: path.join(fixture, 'tsconfig.json'),
+  sourceOverrides: {
+    [direct]: authoring,
+    [forwarded]: "export function other() { return 1; } export { default } from './wide.proto.ts';",
+  },
+});
+
 // Eighteen binary levels share each preceding type instead of copying its subtree.
 const dagTypes = [record(field('value', 'number'))];
 for (let i = 0; i < 18; i++) {
@@ -154,6 +168,22 @@ const workloads = [
       if (result.status !== 'produced') throw new Error(JSON.stringify(result.diagnostics));
       return JSON.stringify(result.component);
     },
+  },
+  {
+    name: 'producer-alternating-entries',
+    size: { fields: 512, entries: 2 },
+    prepare: () => alternating,
+    run: (input) =>
+      [direct, forwarded].map((fileName) =>
+        produceComponentIR(input, { fileName, publicName: 'Wide' })
+      ),
+    output: (results) =>
+      JSON.stringify(
+        results.map((result) => {
+          if (result.status !== 'produced') throw new Error(JSON.stringify(result.diagnostics));
+          return result.component;
+        })
+      ),
   },
   {
     name: 'emit-data-chain',

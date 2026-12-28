@@ -255,7 +255,7 @@ test('a shared setup module keeps its own capture sites after a different entry 
     },
     compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
   });
-  for (const source of [entry, fileName, fileName, entry]) {
+  for (const source of [entry, fileName, entry, fileName, fileName, entry]) {
     const result = produceComponentIR(program, { fileName: source, publicName: 'Panel' });
     assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
     assert.deepEqual(

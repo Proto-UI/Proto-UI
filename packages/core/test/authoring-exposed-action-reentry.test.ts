@@ -142,7 +142,7 @@ it('snapshots exposed action arguments before a queued reentrant call executes',
   }
 });
 
-it('shares pure derivations within a read view and invalidates every pending write', () => {
+it('shares derivations across unrelated writes and invalidates transitive reads', () => {
   let evaluations = 0;
   let escaped!: () => number;
   const node = mount(
@@ -150,6 +150,7 @@ it('shares pure derivations within a read view and invalidates every pending wri
       name: 'shared-read-view',
       setup(def) {
         const value = def.state.define<number>('value', { initialize: () => 1 });
+        const scratch = def.state.define<number>('scratch', { initialize: () => 0 });
         const first = def.derive('first', (read) => {
           evaluations++;
           return read.get(value);
@@ -161,12 +162,15 @@ it('shares pure derivations within a read view and invalidates every pending wri
         def.expose.action(
           'set',
           def.action<[number], number[]>('set', (run, next) => {
+            run.get(first); // total will consume a cached child.
             const before = run.get(total);
+            run.set(scratch, run.get(scratch) + 1);
+            const unchanged = run.get(total);
             run.set(value, 0);
             const zero = run.get(total);
             run.set(value, next);
             escaped = () => run.get(total);
-            return [before, zero, run.get(total)];
+            return [before, unchanged, zero, run.get(total)];
           })
         );
         return (r) => r.el('div');
@@ -175,7 +179,7 @@ it('shares pure derivations within a read view and invalidates every pending wri
   );
   try {
     expect(evaluations).toBe(1);
-    expect(node.exposedMethods.set(-0)).toEqual([4, 0, -0]);
+    expect(node.exposedMethods.set(-0)).toEqual([4, 4, 0, -0]);
     expect(evaluations).toBe(5); // Three action views and the new publication.
     expect(() => escaped()).toThrow(/expired read context/);
     expect(node.exposedValues.total.get()).toBe(-0);
@@ -185,7 +189,7 @@ it('shares pure derivations within a read view and invalidates every pending wri
       seen.push(event.next);
       if (event.next === 8) node.exposedMethods.set(3);
     });
-    expect(node.exposedMethods.set(2)).toEqual([-0, 0, 8]);
+    expect(node.exposedMethods.set(2)).toEqual([-0, -0, 0, 8]);
     expect(seen).toEqual([8, 12]);
     expect(node.exposedValues.total.get()).toBe(12);
   } finally {
