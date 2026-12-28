@@ -335,16 +335,20 @@ export class SetupRun {
     throw error;
   }
 
-  // An elided import never executes, but its authored accessors must still refuse setup.
-  // Walk static dependencies in source order and let the tagger report the original site.
-  private checkUnloaded(root: ts.SourceFile): void {
-    const seen = new Set<ts.SourceFile>();
-    const visit = (sf: ts.SourceFile): void => {
-      if (seen.has(sf)) return;
-      seen.add(sf);
+  // Transform value imports before starting the execution clock. Otherwise a
+  // large barrel charges the first caller for transpiling every dependency.
+  // Only loadModule executes the JS, in the original require order. Even
+  // elided imports must still refuse authored accessors at their source site.
+  private prepareModules(root: ts.SourceFile): void {
+    const seen = new Map<ts.SourceFile, boolean>();
+    const visit = (sf: ts.SourceFile, runtime: boolean): void => {
+      // A type-only edge may visit a module before its first value import.
+      if (seen.get(sf) || (!runtime && seen.has(sf))) return;
+      seen.set(sf, runtime);
       let entry = this.modules.get(sf);
-      if (!entry && !isTrustedRuntimeImplementationSource(sf) && containsAccessor(sf))
+      if (!entry && !isTrustedRuntimeImplementationSource(sf) && (runtime || containsAccessor(sf)))
         entry = this.compileModule(sf);
+      const values = runtime && entry ? new Set(entry.specifiers.values()) : undefined;
       for (const ms of entry?.sites ?? moduleSites(sf)) {
         const dep = this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
         if (
@@ -352,10 +356,10 @@ export class SetupRun {
           !dep.isDeclarationFile &&
           !isCanonicalTsPath(dep.fileName, AUTHORING_DECLARATIONS)
         )
-          visit(dep);
+          visit(dep, values?.has(ms) ?? false);
       }
     };
-    visit(root);
+    visit(root, true);
   }
 
   private compileModule(sf: ts.SourceFile): CompiledModule {
@@ -386,12 +390,8 @@ export class SetupRun {
   }
 
   exportsOf(sf: ts.SourceFile): Record<string, unknown> {
-    try {
-      return this.loadModule(sf);
-    } finally {
-      // A refused accessor also takes precedence when evaluation failed.
-      this.checkUnloaded(sf);
-    }
+    this.prepareModules(sf);
+    return this.loadModule(sf);
   }
 
   private loadModule(sf: ts.SourceFile): Record<string, unknown> {

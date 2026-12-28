@@ -173,6 +173,41 @@ test('an erased external import still rejects authored accessors in its dependen
   assert.match(result.diagnostics[0].message, /cannot run a getter/);
 });
 
+test('a type edge before a value re-export still prepares the whole barrel before execution', (t) => {
+  const dep = fileURLToPath(new URL('./fixtures/setup-counter.ts', import.meta.url));
+  const leaf = fileURLToPath(new URL('./fixtures/setup-leaf.ts', import.meta.url));
+  const erased = fileURLToPath(new URL('./fixtures/setup-type.ts', import.meta.url));
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    sourceOverrides: {
+      [fileName]: `
+        import type { Count } from './setup-counter';
+        import type { Label } from './setup-type';
+        export { first, second } from './setup-counter';
+      `,
+      [dep]: `
+        import { next } from './setup-leaf';
+        export type Count = number;
+        export const first = next(), second = next();
+      `,
+      [leaf]: 'let count = 0; export function next() { return ++count; }',
+      [erased]: 'throw new Error("type import executed"); export type Label = string;',
+    },
+  });
+  const run = new SetupRun(program);
+  const call = run.call.bind(run);
+  // Observe the boundary directly. Loading JS still happens lazily and in
+  // require order. No sleep, machine-dependent timing or larger VM budget.
+  let prepared;
+  t.mock.method(run, 'call', (...args) => {
+    prepared ??= [dep, leaf, erased].map((file) => run.modules.has(program.getSourceFile(file)));
+    return call(...args);
+  });
+  const entry = run.exportsOf(program.getSourceFile(fileName));
+  assert.deepEqual(prepared, [true, true, false]);
+  assert.deepEqual([entry.first, entry.second], [1, 2]);
+});
+
 test('each compilation gets fresh module state while imports within one run share it', () => {
   const dep = fileURLToPath(new URL('./fixtures/setup-counter.ts', import.meta.url));
   const entrySource = `
