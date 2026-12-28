@@ -272,7 +272,7 @@ class ShadcnTabsRoot extends HTMLElement {
     #view: ShadcnTabsRootView | undefined;
     #open(): ShadcnTabsRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true, [TABS_AUTHORING_CONTEXT, TABS_LIST_VARIANT, SHADCN_STYLE_SCOPE_04]);
         const $ctx = () => {
             return this.#ctx0.read();
         };

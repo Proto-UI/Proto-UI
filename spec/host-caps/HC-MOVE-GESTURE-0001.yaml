@@ -46,6 +46,8 @@ criteria:
       zh-CN: 已 claim 的会话必须恰好终止一次：end 与 cancel 对同一会话互斥；失去平台 ownership 的 claim 必须以明确 reason 恰好 cancel 一次，已因 release、cancel、replacement、detach、ownership loss 或 dispose 终止的会话不得再发出 sample 或第二个终止结果。本条不规定 recognizer handover，也不证明一般 multi-recognizer conformance。
       en: >-
         A claimed session must terminate exactly once: end and cancel remain mutually exclusive for the same session; a claim that loses platform ownership must be cancelled exactly once with an explicit reason, and a session already terminated by release, cancel, replacement, detach, ownership loss, or disposal must emit no later sample and no second terminal outcome. This does not prescribe recognizer handover or establish general multi-recognizer conformance.
+
+
     references:
       contracts:
         - id: C-MOVE-GESTURE-0001
@@ -78,7 +80,7 @@ verifies:
   tests: [T-MOVE-GESTURE-0001]
 sources:
   - path: packages/core/src/move.ts
-  - path: packages/adapters/base/src/gestures/web-move-gesture-host.ts
+  - path: packages/modules/axis-input/src/web/web-move-gesture-host.ts
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/src/gpui-native-move.ts
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/src/gpui-native-sdk.ts
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/test/fixtures/gpui-ordinary-values/consumer.rs
@@ -97,4 +99,5 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Retire deleted compiler evidence and retain commit-bound historical sources without changing independent behavior.
-tags: [host-capability, move, gesture, pointer-capture, gesture-arena, direct-touch-claim, native-gpui]
+tags:
+  [host-capability, move, gesture, pointer-capture, gesture-arena, direct-touch-claim, native-gpui]

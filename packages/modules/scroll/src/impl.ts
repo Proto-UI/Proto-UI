@@ -218,15 +218,7 @@ export class ScrollModuleImpl extends ModuleBase {
     }
     this.composedChromeBinding = binding;
     if (!this.offAnatomyOrder) {
-      const refresh = () => {
-        if (
-          !this.mounted ||
-          !this.lease ||
-          (this.availabilitySession && !this.bindingIsCurrent(this.leaseEpoch, this.currentBinding))
-        )
-          return;
-        this.lease.update(this.createHostAttachment());
-      };
+      const refresh = () => this.refreshAttachment();
       this.offAnatomyOrder = this.anatomyPort.subscribeOrder(binding.anatomy, refresh);
       this.offAnatomyTargets = this.anatomyPort.subscribeTargets(binding.anatomy, refresh);
     }
@@ -242,6 +234,10 @@ export class ScrollModuleImpl extends ModuleBase {
     if (axes === this.config.axes) return;
     this.config = Object.freeze({ ...this.config, axes });
     this.snapshotEpoch++;
+    this.refreshAttachment();
+  }
+
+  private refreshAttachment(): void {
     if (
       this.mounted &&
       this.lease &&
@@ -492,14 +488,8 @@ export class ScrollModuleImpl extends ModuleBase {
       (this.lease || this.attachingLease || this.acquiringEpoch === this.leaseEpoch)
     )
       return;
-    const epoch = ++this.leaseEpoch;
-    this.snapshotEpoch++;
-    this.attachingLease = null;
-    this.currentBinding = null;
-    this.acquiringEpoch = null;
     const previous = this.lease;
-    this.lease = null;
-    this.resolvedProjection = null;
+    const epoch = this.revokeLease();
     this.retire([() => this.resetFacts(epoch, true), () => previous?.dispose()]);
     if (
       epoch !== this.leaseEpoch ||
@@ -558,14 +548,7 @@ export class ScrollModuleImpl extends ModuleBase {
       this.drainAttaching(attaching, returned, () => this.bindingIsCurrent(epoch, binding));
     } catch (error) {
       if (epoch === this.leaseEpoch) {
-        ++this.leaseEpoch;
-        this.snapshotEpoch++;
-        this.currentBinding = null;
-        this.acquiringEpoch = null;
-        this.lease = null;
-        this.resolvedProjection = null;
-        this.attachingLease = null;
-        const failedEpoch = this.leaseEpoch;
+        const failedEpoch = this.revokeLease();
         const failedLease = returned;
         returned = null;
         try {
@@ -591,20 +574,17 @@ export class ScrollModuleImpl extends ModuleBase {
   }
 
   private attachStatic(): void {
-    const epoch = ++this.leaseEpoch;
-    this.snapshotEpoch++;
-    this.attachingLease = null;
     const previous = this.lease;
-    this.lease = null;
-    this.resolvedProjection = null;
+    const epoch = this.revokeLease();
+    const current = () => epoch === this.leaseEpoch && this.mounted;
     previous?.dispose();
-    if (epoch !== this.leaseEpoch || !this.mounted) return;
+    if (!current()) return;
     const host = this.getHost();
     if (!host) {
       this.set(this.projectionOwned, 'unresolved');
-      if (epoch !== this.leaseEpoch || !this.mounted) return;
+      if (!current()) return;
       this.set(this.endFollowStateOwned, 'off');
-      if (epoch !== this.leaseEpoch || !this.mounted) return;
+      if (!current()) return;
       this.set(this.endFollowRequestStatusOwned, 'idle');
       return;
     }
@@ -614,10 +594,10 @@ export class ScrollModuleImpl extends ModuleBase {
     try {
       this.resolvedProjection = projection;
       this.set(this.projectionOwned, projection);
-      if (epoch !== this.leaseEpoch || !this.mounted) return;
+      if (!current()) return;
       const attachment = this.createHostAttachment(epoch);
       const lease = host.attach(attachment);
-      if (epoch !== this.leaseEpoch || !this.mounted) {
+      if (!current()) {
         lease.dispose();
         return;
       }
@@ -722,8 +702,8 @@ export class ScrollModuleImpl extends ModuleBase {
     const epoch = ++this.snapshotEpoch;
     if (
       this.writeStep(this.axesOwned, snapshot.axes, epoch) &&
-      this.applyAxis('horizontal', snapshot.horizontal, epoch) &&
-      this.applyAxis('vertical', snapshot.vertical, epoch) &&
+      this.applyAxis(this.horizontalOwned, snapshot.horizontal, epoch) &&
+      this.applyAxis(this.verticalOwned, snapshot.vertical, epoch) &&
       this.writeStep(this.scrollingOwned, snapshot.scrolling, epoch) &&
       this.writeStep(this.projectionOwned, snapshot.projection, epoch) &&
       this.writeStep(this.endFollowStateOwned, snapshot.endFollow.state, epoch)
@@ -731,13 +711,8 @@ export class ScrollModuleImpl extends ModuleBase {
       this.writeStep(this.endFollowRequestStatusOwned, snapshot.endFollow.requestStatus, epoch);
   }
 
-  private applyAxis(
-    axis: 'horizontal' | 'vertical',
-    snapshot: ScrollAxisSnapshot,
-    epoch: number
-  ): boolean {
+  private applyAxis(h: AxisOwnedHandles, snapshot: ScrollAxisSnapshot, epoch: number): boolean {
     const value = snapshot ?? EMPTY_AXIS;
-    const h = axis === 'horizontal' ? this.horizontalOwned : this.verticalOwned;
     return (
       this.writeStep(h.position, clampRatio(value.position), epoch) &&
       this.writeStep(h.visibleRatio, clampRatio(value.visibleRatio), epoch) &&
@@ -762,42 +737,32 @@ export class ScrollModuleImpl extends ModuleBase {
 
   private retire(cleanups: readonly (() => void)[]): void {
     this.retirementDepth++;
-    const steps: (() => void)[] = [...cleanups];
-    let error: unknown;
-    let failed = false;
-    try {
-      runAllSteps(steps);
-    } catch (caught) {
-      failed = true;
-      error = caught;
-    } finally {
-      this.retirementDepth--;
-    }
-    if (!this.retirementDepth && this.refreshAfterRetirement) {
-      this.refreshAfterRetirement = false;
-      if (this.mounted) {
-        try {
-          this.attach();
-        } catch (caught) {
-          if (!failed) {
-            failed = true;
-            error = caught;
-          }
+    runAllSteps([
+      ...cleanups,
+      () => {
+        this.retirementDepth--;
+        if (!this.retirementDepth && this.refreshAfterRetirement) {
+          this.refreshAfterRetirement = false;
+          if (this.mounted) this.attach();
         }
-      }
-    }
-    if (failed) throw error;
+      },
+    ]);
   }
 
-  disconnect(terminal = false): void {
+  private revokeLease(): number {
     const epoch = ++this.leaseEpoch;
     this.snapshotEpoch++;
     this.attachingLease = null;
     this.currentBinding = null;
     this.acquiringEpoch = null;
-    const previous = this.lease;
     this.lease = null;
     this.resolvedProjection = null;
+    return epoch;
+  }
+
+  disconnect(terminal = false): void {
+    const previous = this.lease;
+    const epoch = this.revokeLease();
     const session = this.availabilitySession;
     this.availabilitySession = null;
     this.retire([

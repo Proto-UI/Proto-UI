@@ -188,6 +188,14 @@ const SURFACE_ROOT: readonly CapabilityKind[] = [
   'material-rule',
 ];
 
+const DUAL_AXIS_ROOT: readonly CapabilityKind[] = [
+  'scroll',
+  'focus',
+  'anatomy',
+  'preferences',
+  'style-rule',
+];
+
 const SCROLL_SAMPLE_FIELDS = [
   ['generation', 'number'],
   ['revision', 'number'],
@@ -257,6 +265,7 @@ function capabilityBlocker(
   const kinds = new Set(capabilities.map((use) => use.kind));
   const surface = kinds.has('overlay') && SURFACE.some((kind) => kinds.has(kind));
   if (!surface && capabilities.some(observing)) kinds.delete('boundary');
+  const dualAxis = capabilities.some((use) => use.kind === 'scroll' && use.mode === 'both');
   const activates = capabilities.some(
     (use) => (use.kind === 'accessible' || use.kind === 'control-label') && use.callback
   );
@@ -273,7 +282,7 @@ function capabilityBlocker(
       element?.tag === 'native-control'
     )
       return `${kind} on a native control`;
-    const beside = surface ? SURFACE_ROOT : rule.beside;
+    const beside = surface ? SURFACE_ROOT : dualAxis ? DUAL_AXIS_ROOT : rule.beside;
     const other = beside && [...kinds].find((item) => item !== kind && !beside.includes(item));
     if (other) return `${kind} with ${other} on one root`;
     if (!surface && !rule.composes && unit.ir.components.length && !composedChild)

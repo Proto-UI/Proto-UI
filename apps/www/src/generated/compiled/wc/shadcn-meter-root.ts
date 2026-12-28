@@ -353,7 +353,7 @@ class ShadcnMeterRoot extends HTMLElement {
     #view: ShadcnMeterRootView | undefined;
     #open(): ShadcnMeterRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_meterParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_meterParts, "root">("root", true, [METER_CONTEXT, SHADCN_STYLE_SCOPE_04]);
         const $ctx = () => {
             return this.#ctx0.read();
         };

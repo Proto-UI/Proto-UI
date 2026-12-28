@@ -96,7 +96,7 @@ const Group = Vue.extend({
     },
     data() {
         const $vm_2 = this;
-        const $part_fam_0 = new PartParticipant<SelectorParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<SelectorParts, "root">("root", true, [selection]);
         const $owner_2 = new LiveInputs(() => ({
             wrap: $vm_2.wrap as unknown === undefined ? true : readBool($vm_2.wrap, "Group.wrap")
         }));

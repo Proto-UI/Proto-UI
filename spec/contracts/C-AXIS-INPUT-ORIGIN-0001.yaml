@@ -21,7 +21,7 @@ sources:
   - path: packages/core/src/axis-input.ts
   - path: packages/modules/axis-input/src/create.ts
   - path: packages/adapters/base/src/gestures/web-axis-input-host.ts
-  - path: packages/adapters/base/src/gestures/web-move-gesture-host.ts
+  - path: packages/modules/axis-input/src/web/web-move-gesture-host.ts
 openQuestions:
   - id: C-AXIS-INPUT-ORIGIN-0001-Q-ADMISSION
     question: Which independent native and compiler results admit this bounded shared origin capability?

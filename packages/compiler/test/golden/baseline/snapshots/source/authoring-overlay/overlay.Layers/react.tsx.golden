@@ -127,7 +127,7 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_3, ref) => {
         $part_fam_0_2.attach(_root_3, $signal_3, { open: () => observeNativeAction(open()), close: (a0: string) => observeNativeAction(close(a0)) });
     }));
     useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
-    const [$part_fam_0_2] = useState(() => new PartParticipant<Floating_partsParts, "root">("root", true));
+    const [$part_fam_0_2] = useState(() => new PartParticipant<Floating_partsParts, "root">("root", true, [Open, Caption]));
     const label_2 = Object.hasOwn(props_3, "label") ? readText(props_3.label, "Group.label") : "outer";
     const $owner_3 = useRetainedInputs({
         label: label_2

@@ -1,7 +1,7 @@
 import type { Prototype } from '@proto.ui/core';
 import { retainBridgedKeyboardReset } from '../events/keyboard-press-owner';
 import { runAllSteps } from '../host/synchronous-steps';
-import { isDomNode, isHtmlElement, isShadowRoot } from './dom';
+import { isDomNode, isHtmlElement, isShadowRoot } from '@proto.ui/module-axis-input/web';
 
 export type NativeFocusReadiness = {
   isReady(): boolean;

@@ -1,3 +1,4 @@
+export { bindScrollSurface } from './bind-scroll-surface';
 export type StyleEntry = readonly [value: string, priority: string];
 export const clampRatio = (value: number) =>
   Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;

@@ -1,9 +1,57 @@
 import { describe, expect, it, vi } from 'vitest';
 import { definePrototype, type FocusableHandle } from '@proto.ui/core';
 import { asFocusable, asFocusEntry, asFocusScope } from '@proto.ui/hooks';
-import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
+import {
+  asFocusable as authoringFocus,
+  definePrototype as authoringPrototype,
+} from '@proto.ui/core/authoring';
+import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { asButton } from '../../../prototypes/base/src/button';
 describe('adapter-web-component focus wiring', () => {
+  it('keeps explicit focus while sequential participation changes', async () => {
+    const proto = authoringPrototype({
+      name: 'authoring-focus-participation',
+      setup(def) {
+        const props = def.props.define({
+          disabled: { type: 'boolean', default: false },
+          participates: { type: 'boolean', default: false },
+        });
+        const focus = authoringFocus();
+        focus.configure({ disabled: props.disabled, participates: props.participates });
+        def.expose.method('focusSelf', focus.focusSelf);
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    AdaptToWebComponent(proto);
+    const el = document.createElement(proto.name) as HTMLElement & {
+      getExposes(): { focusSelf(): void };
+    };
+    document.body.append(el);
+    try {
+      await Promise.resolve();
+      expect(el.tabIndex).toBe(-1);
+      el.getExposes().focusSelf();
+      for (const participates of [true, false]) {
+        setElementProps(el, { participates, disabled: false });
+        await Promise.resolve();
+        expect(el.tabIndex).toBe(participates ? 0 : -1);
+        expect(document.activeElement).toBe(el);
+      }
+      el.blur();
+      setElementProps(el, { participates: true, disabled: true });
+      await Promise.resolve();
+      el.getExposes().focusSelf();
+      expect(document.activeElement).not.toBe(el);
+      expect(el.tabIndex).toBe(-1);
+      setElementProps(el, { participates: true, disabled: false });
+      await Promise.resolve();
+      expect(el.tabIndex).toBe(0);
+      expect(document.activeElement).not.toBe(el);
+    } finally {
+      el.remove();
+    }
+  });
+
   it('makes asButton host focusable and syncs focus/blur to exposes', () => {
     const P = definePrototype({
       name: 'x-focusable-button',

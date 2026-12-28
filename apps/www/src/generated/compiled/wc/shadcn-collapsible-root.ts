@@ -217,7 +217,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
     #view: ShadcnCollapsibleRootView | undefined;
     #open(): ShadcnCollapsibleRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "root">("root", true, [COLLAPSIBLE_CONTEXT, SHADCN_STYLE_SCOPE_04]);
         const $ctx = () => {
             return this.#ctx0.read();
         };

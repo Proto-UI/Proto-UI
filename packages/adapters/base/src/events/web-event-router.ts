@@ -1,3 +1,13 @@
+import {
+  normalizePointerType,
+  readPointerSampleField,
+  observeDirectionalPointerDown,
+  observeDirectionalPointerUp,
+  suppressDirectionalClick,
+  isDomNode,
+  isHtmlElement,
+  isShadowRoot,
+} from '@proto.ui/module-axis-input/web';
 import type { SemanticEventType } from '@proto.ui/types';
 import {
   clearKeyboardPressOwner,
@@ -6,16 +16,9 @@ import {
   markBridgedKeyboardReset,
   retainNativeKeyboardReset,
 } from './keyboard-press-owner';
-import { readPointerSampleField } from './pointer-sample';
 import { settleTouchPressFocus } from '@proto.ui/module-focus/web/touch-press-focus';
 import { createWebPointerContactWriter, type WebPointerContact } from './pointer-contact';
-import {
-  observeDirectionalPointerDown,
-  observeDirectionalPointerUp,
-  suppressDirectionalClick,
-} from '../gestures/web-move-click-arbitration';
 import { runAllSteps } from '../host/synchronous-steps';
-import { isDomNode, isHtmlElement, isShadowRoot } from '../platform/dom';
 
 type Unsub = () => void;
 const PRESS_COMMIT_EMITTED_ROOTS = Symbol.for('@proto.ui/router/press-commit-emitted-roots');
@@ -1058,7 +1061,7 @@ function createProtoEventPayload(type: string, native: any) {
   if (Object.hasOwn(POINTER_SAMPLE_NATIVE_TYPES, type)) {
     const kind = readPointerSampleField(native, 'pointerType').value;
     const buttons = readPointerSampleField(native, 'buttons').value;
-    target.pointerType = kind === 'mouse' || kind === 'touch' || kind === 'pen' ? kind : 'unknown';
+    target.pointerType = normalizePointerType(kind);
     target.pointerButtons =
       typeof buttons === 'number' && Number.isInteger(buttons) && buttons >= 0
         ? buttons === 0

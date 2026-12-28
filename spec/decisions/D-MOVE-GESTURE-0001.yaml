@@ -33,7 +33,7 @@ criteria:
 sources:
   - path: internal/records/2026-07-29-move-gesture-first-consumer.zh-CN.md
   - path: packages/core/src/move.ts
-  - path: packages/adapters/base/src/gestures/web-move-gesture-host.ts
+  - path: packages/modules/axis-input/src/web/web-move-gesture-host.ts
 dependsOn:
   knowledge: [K-MOVE-GESTURE-0001]
 relates:

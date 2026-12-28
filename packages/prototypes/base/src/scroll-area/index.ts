@@ -12,7 +12,11 @@ import scrollAreaThumbProto, {
   asScrollAreaThumb as asScrollAreaThumbProto,
   type ScrollAreaThumbHookResult,
 } from './thumb.proto';
+import viewportProto, { asScrollAreaViewport as viewportHook } from './viewport.proto';
 import type {
+  ScrollAreaViewportProps,
+  ScrollAreaViewportExposes,
+  ScrollAreaViewportAsHookContract,
   ScrollAreaRootAsHookContract,
   ScrollAreaRootExposes,
   ScrollAreaRootProps,
@@ -79,7 +83,15 @@ export type {
 
 export { SCROLL_AREA_FAMILY } from './shared';
 export { asScrollAreaRoot, scrollAreaRoot };
-export { asScrollAreaViewport, default as scrollAreaViewport } from './viewport.proto';
+export const scrollAreaViewport = viewportProto as Prototype<
+  ScrollAreaViewportProps,
+  ScrollAreaViewportExposes
+>;
+export const asScrollAreaViewport = viewportHook as unknown as AsHookCaller<
+  ScrollAreaViewportProps,
+  ScrollAreaViewportExposes,
+  ScrollAreaViewportAsHookContract
+>;
 export { asScrollAreaScrollbar, scrollAreaScrollbar };
 export { asScrollAreaThumb, scrollAreaThumb };
 

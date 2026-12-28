@@ -307,7 +307,11 @@ const flutter = {
   },
   'image-view': translated('Report the request of the shown image through its stream.'),
   'file-picker': missing('There is no native file selection binding.'),
-  focus: { ...native, metadata: ['publish', 'command', 'blurCommand'] },
+  focus: {
+    ...native,
+    inputs: ['disabled', 'selected', 'active'],
+    metadata: ['publish', 'command', 'blurCommand'],
+  },
   focusRoving: {
     ...translated('Compute the tab stop of a group from the focus tree.'),
     inputs: ['loop', 'orientation'],

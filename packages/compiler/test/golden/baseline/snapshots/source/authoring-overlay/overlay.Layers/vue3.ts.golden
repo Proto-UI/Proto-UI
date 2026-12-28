@@ -118,7 +118,7 @@ const Group = defineComponent({
         }
     },
     setup(props_2, { slots: $slots_3, expose: $expose }) {
-        const $part_fam_0_2 = new PartParticipant<Floating_partsParts, "root">("root", true);
+        const $part_fam_0_2 = new PartParticipant<Floating_partsParts, "root">("root", true, [Open, Caption]);
         const $publishedInputs = () => ({
             label: props_2.label as unknown === undefined ? "outer" : readText(props_2.label, "Group.label")
         });

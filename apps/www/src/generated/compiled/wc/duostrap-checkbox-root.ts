@@ -309,7 +309,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
     #view: DuostrapCheckboxRootView | undefined;
     #open(): DuostrapCheckboxRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true, [CHECKBOX_CONTEXT]);
         const $readInputs = retainInputs(($prev?: unknown) => ({
             checked: this.#in_checked as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_checked, "DuostrapCheckboxRoot.checked")),
             defaultChecked: readFallbackBool(this.#has_defaultChecked, this.#in_defaultChecked, prevProp($prev, "defaultChecked"), false),

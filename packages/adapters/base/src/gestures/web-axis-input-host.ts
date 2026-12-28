@@ -1,3 +1,13 @@
+import {
+  axisGeometry,
+  sameExtent,
+  sameAxisTargets,
+  validateAxisPolicy,
+  type AxisGeometry as Geometry,
+  createWebMoveGestureHost,
+  isHtmlElement,
+  observeDomDetach,
+} from '@proto.ui/module-axis-input/web';
 import type {
   AxisInputCancelReason,
   AxisInputConfig,
@@ -9,14 +19,7 @@ import type {
   MoveGestureHostLease,
   MoveGestureSample,
 } from '@proto.ui/core';
-import {
-  axisGeometry,
-  sameExtent,
-  type AxisGeometry as Geometry,
-} from '@proto.ui/module-axis-input/web';
 import { readWebLayoutProgress } from '@proto.ui/module-positioning';
-import { createWebMoveGestureHost } from './web-move-gesture-host';
-import { isHtmlElement, observeDomDetach } from '../platform/dom';
 
 type Session = { geometry: Geometry; onSample: AxisInputHostBinding['onSample']; started: boolean };
 
@@ -56,20 +59,15 @@ function sameConfig(a: AxisInputConfig, b: AxisInputConfig): boolean {
   );
 }
 
-function validateContactBasis(config: AxisInputConfig): void {
-  if (
-    config.activation !== undefined &&
-    config.activation !== 'immediate' &&
-    config.activation !== 'directional'
-  )
-    throw new TypeError('[AxisInput] Invalid activation policy.');
-  if (
-    config.contactBasis !== undefined &&
-    config.contactBasis !== 'preserve-start' &&
-    config.contactBasis !== 'cancel-on-extent-change'
-  ) {
-    throw new TypeError('[AxisInput] Invalid contactBasis policy.');
-  }
+function readTargets(binding: AxisInputHostBinding) {
+  validateAxisPolicy(binding.config);
+  return {
+    input: webTarget(binding.inputTarget),
+    geometryTarget: webTarget(binding.geometryTarget),
+    travelTarget: binding.travelTarget === undefined ? undefined : webTarget(binding.travelTarget),
+    deltaBasis: binding.deltaBasisTargets?.map(webTarget),
+    originTargets: binding.originTargets?.map(webTarget),
+  };
 }
 
 /** Web-only conversion. DOM geometry and Move samples never leave this host. */
@@ -78,14 +76,8 @@ export function createWebAxisInputHost(
 ): AxisInputHost {
   return {
     attach(initial): AxisInputHostLease {
-      validateContactBasis(initial.config);
       let binding = initial;
-      let input = webTarget(binding.inputTarget);
-      let geometryTarget = webTarget(binding.geometryTarget);
-      let travelTarget =
-        binding.travelTarget === undefined ? undefined : webTarget(binding.travelTarget);
-      let deltaBasis = binding.deltaBasisTargets?.map(webTarget);
-      let originTargets = binding.originTargets?.map(webTarget);
+      let { input, geometryTarget, travelTarget, deltaBasis, originTargets } = readTargets(initial);
       let moveLease: MoveGestureHostLease | null = null;
       let session: Session | null = null;
       let pending: Geometry | null = null;
@@ -114,6 +106,18 @@ export function createWebAxisInputHost(
         stopObserver();
         if (old?.started) old.onSample(Object.freeze({ phase: 'cancel', reason }));
       };
+      const frameWindow = () => {
+        const win = geometryTarget.ownerDocument.defaultView;
+        return win &&
+          typeof win.requestAnimationFrame === 'function' &&
+          typeof win.cancelAnimationFrame === 'function'
+          ? win
+          : null;
+      };
+      const readGeometry = () =>
+        axisGeometry(geometryTarget, binding.config, travelTarget, deltaBasis);
+      const isCurrent = (current: Session, currentEpoch: number) =>
+        !disposed && currentEpoch === epoch && session === current;
       const connect = () => {
         if (disposed || binding.config.disabled || binding.config.readOnly) return;
         const currentEpoch = epoch;
@@ -130,16 +134,9 @@ export function createWebAxisInputHost(
               originTargets?.some((part) => !part.isConnected)
             )
               return false;
-            if (binding.config.contactBasis === 'cancel-on-extent-change') {
-              const win = geometryTarget.ownerDocument.defaultView;
-              if (
-                !win ||
-                typeof win.requestAnimationFrame !== 'function' ||
-                typeof win.cancelAnimationFrame !== 'function'
-              )
-                return false;
-            }
-            pending = axisGeometry(geometryTarget, binding.config, travelTarget, deltaBasis);
+            if (binding.config.contactBasis === 'cancel-on-extent-change' && !frameWindow())
+              return false;
+            pending = readGeometry();
             return !!pending && !!normalized(sample, binding.config, pending, 'start');
           },
           onStart(sample) {
@@ -158,7 +155,7 @@ export function createWebAxisInputHost(
                 restart('target-detached');
             });
             observeBasis(current, currentEpoch);
-            if (disposed || currentEpoch !== epoch || session !== current) return;
+            if (!isCurrent(current, currentEpoch)) return;
             current.started = true;
             const layoutProgress = readWebLayoutProgress(geometryTarget);
             current.onSample(
@@ -187,13 +184,13 @@ export function createWebAxisInputHost(
         if (currentEpoch === epoch) connect();
       };
       const validBasis = (current: Session, currentEpoch: number): boolean => {
-        if (disposed || currentEpoch !== epoch || session !== current) return false;
+        if (!isCurrent(current, currentEpoch)) return false;
         if (detached()) {
           restart('target-detached');
           return false;
         }
-        const live = axisGeometry(geometryTarget, binding.config, travelTarget, deltaBasis);
-        if (disposed || currentEpoch !== epoch || session !== current) return false;
+        const live = readGeometry();
+        if (!isCurrent(current, currentEpoch)) return false;
         if (!live) {
           restart('invalid-geometry');
           return false;
@@ -214,18 +211,14 @@ export function createWebAxisInputHost(
       };
       const observeBasis = (current: Session, currentEpoch: number) => {
         if (binding.config.contactBasis !== 'cancel-on-extent-change') return;
-        const win = geometryTarget.ownerDocument.defaultView;
-        if (
-          !win ||
-          typeof win.requestAnimationFrame !== 'function' ||
-          typeof win.cancelAnimationFrame !== 'function'
-        ) {
+        const win = frameWindow();
+        if (!win) {
           restart('invalid-geometry');
           return;
         }
         const tick = () => {
           // A cancelled callback can still arrive; it belongs to this contact, not the next one.
-          if (disposed || currentEpoch !== epoch || session !== current) return;
+          if (!isCurrent(current, currentEpoch)) return;
           basisFrame = null;
           if (!validBasis(current, currentEpoch)) return;
           basisFrame = { window: win, id: win.requestAnimationFrame(tick) };
@@ -250,28 +243,16 @@ export function createWebAxisInputHost(
       return {
         update(next) {
           if (disposed) return;
-          validateContactBasis(next.config);
-          const nextInput = webTarget(next.inputTarget);
-          const nextGeometry = webTarget(next.geometryTarget);
-          const nextTravel =
-            next.travelTarget === undefined ? undefined : webTarget(next.travelTarget);
-          const nextBasis = next.deltaBasisTargets?.map(webTarget);
-          const nextOrigins = next.originTargets?.map(webTarget);
+          const targets = readTargets(next);
           const replaced =
-            input !== nextInput ||
-            geometryTarget !== nextGeometry ||
-            travelTarget !== nextTravel ||
-            (nextBasis?.length ?? 0) !== (deltaBasis?.length ?? 0) ||
-            (nextBasis?.some((part, i) => part !== deltaBasis?.[i]) ?? false) ||
-            (nextOrigins?.length ?? 0) !== (originTargets?.length ?? 0) ||
-            (nextOrigins?.some((part, i) => part !== originTargets?.[i]) ?? false);
+            input !== targets.input ||
+            geometryTarget !== targets.geometryTarget ||
+            travelTarget !== targets.travelTarget ||
+            !sameAxisTargets(targets.deltaBasis, deltaBasis) ||
+            !sameAxisTargets(targets.originTargets, originTargets);
           const changed = !sameConfig(binding.config, next.config);
           binding = next;
-          input = nextInput;
-          geometryTarget = nextGeometry;
-          travelTarget = nextTravel;
-          deltaBasis = nextBasis;
-          originTargets = nextOrigins;
+          ({ input, geometryTarget, travelTarget, deltaBasis, originTargets } = targets);
           if (replaced || changed)
             restart(
               replaced

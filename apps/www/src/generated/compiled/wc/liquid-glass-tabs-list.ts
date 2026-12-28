@@ -339,7 +339,7 @@ class LiquidGlassTabsList extends HTMLElement {
     #view: LiquidGlassTabsListView | undefined;
     #open(): LiquidGlassTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
-        const $part_fam_1 = new PartParticipant<Liquid_glass_barParts, "root">("root", true);
+        const $part_fam_1 = new PartParticipant<Liquid_glass_barParts, "root">("root", true, [LIQUID_GLASS_TABS_LIST_VARIANT]);
         const $ctx = () => {
             return this.#ctx0.read();
         };

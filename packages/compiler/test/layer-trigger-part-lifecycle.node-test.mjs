@@ -269,6 +269,59 @@ test('TriggerRoute tracks participating routes per gesture and ignores already-a
   acC.abort();
 });
 
+test('PartDomain pairs each connected surface with its own current lease across gaps and reordering', (t) => {
+  const { document } = installDom(t);
+  const domain = new PartDomain();
+  const nodes = ['horizontal', 'pending', 'vertical'].map(() => document.createElement('div'));
+  const [x, gap, y] = nodes;
+  document.body.append(...nodes);
+  const leaveX = domain.join('axis', x, () => 'horizontal');
+  domain.join(
+    'axis',
+    gap,
+    () => 'pending',
+    () => null
+  );
+  domain.join(
+    'axis',
+    null,
+    () => 'logical',
+    () => assert.fail('logical members have no physical surface')
+  );
+  domain.join('axis', y, () => 'vertical');
+  const [firstX, firstY] = domain.surfaceEntriesOf('axis');
+  const entries = () =>
+    domain.surfaceEntriesOf('axis').map(({ read, surface }) => [read(), surface]);
+  assert.deepEqual(entries(), [
+    ['horizontal', x],
+    ['vertical', y],
+  ]);
+  assert.deepEqual(
+    domain.partsOf('axis').map((read) => read()),
+    ['horizontal', 'pending', 'logical', 'vertical']
+  );
+  document.body.prepend(y);
+  assert.deepEqual(
+    domain.partsOf('axis').map((read) => read()),
+    ['vertical', 'horizontal', 'logical', 'pending']
+  );
+  assert.deepEqual(entries(), [
+    ['vertical', y],
+    ['horizontal', x],
+  ]);
+  assert.equal(domain.surfaceEntriesOf('axis')[1].signal, firstX.signal);
+  leaveX();
+  assert.equal(firstX.signal.aborted, true);
+  assert.equal(firstY.signal.aborted, false);
+  assert.deepEqual(entries(), [['vertical', y]]);
+  domain.join('axis', x, () => 'new');
+  assert.equal(domain.surfaceEntriesOf('axis')[1].signal.aborted, false);
+  assert.deepEqual(entries(), [
+    ['vertical', y],
+    ['new', x],
+  ]);
+});
+
 test('PartDomain observes ownerDocument for disconnected parts and PartParticipant ignores aborted attach', async (t) => {
   const win = installDom(t);
   const doc = win.document;

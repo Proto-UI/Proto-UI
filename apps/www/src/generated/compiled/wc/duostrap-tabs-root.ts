@@ -228,7 +228,7 @@ class DuostrapTabsRoot extends HTMLElement {
     #view: DuostrapTabsRootView | undefined;
     #open(): DuostrapTabsRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true, [TABS_AUTHORING_CONTEXT, DUOSTRAP_TABS_LIST_VARIANT]);
         const $readInputs = () => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "DuostrapTabsRoot.value")),
             defaultValue: this.#in_defaultValue as unknown === undefined ? "" : readText(this.#in_defaultValue, "DuostrapTabsRoot.defaultValue"),

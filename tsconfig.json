@@ -57,6 +57,9 @@
       "@proto.ui/prototypes-base/scroll-area/thumb/proto": [
         "packages/prototypes/base/src/scroll-area/thumb.proto.ts"
       ],
+      "@proto.ui/prototypes-base/scroll-area/viewport/proto": [
+        "packages/prototypes/base/src/scroll-area/viewport.proto.ts"
+      ],
       "@proto.ui/prototypes-base/async-region/proto": [
         "packages/prototypes/base/src/async-region/root.proto.ts"
       ],

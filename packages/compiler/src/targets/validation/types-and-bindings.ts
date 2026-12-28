@@ -10,6 +10,7 @@ import { isScalarText } from '@proto.ui/core/value-equality';
 import { PREFERENCE_KEYS } from '../../capabilities.ts';
 import {
   bitsToNumber,
+  SCROLL_FACTS,
   INPUT_EVENTS,
   lookupDataType,
   PROTO_TARGETS,
@@ -245,7 +246,9 @@ export function validateBodyBindings(
       );
     const capability = capabilities[0]!;
     if (
-      (capability.kind === 'focus' || capability.kind === 'preferences') &&
+      (capability.kind === 'focus' ||
+        capability.kind === 'preferences' ||
+        capability.kind === 'scroll') &&
       capability.meta?.publish !== undefined
     )
       fail('ir-shape', domain.source, `Domain ${domain.kind} cannot declare its own publisher.`);
@@ -255,6 +258,19 @@ export function validateBodyBindings(
           fail('type-mismatch', binding.source, `Focus domain ${binding.id} must be bool.`);
         domainBindings.push(binding);
       }
+    } else if (domain.kind === 'scroll') {
+      if (capability.mode !== 'both' || domain.entries.length !== SCROLL_FACTS.length)
+        fail(
+          'ir-shape',
+          domain.source,
+          'A dual-axis scroll domain requires the complete fact set.'
+        );
+      domain.entries.forEach(({ key, binding }, index) => {
+        const [name, type] = SCROLL_FACTS[index]!;
+        if (name !== key || binding.type !== type)
+          fail('type-mismatch', binding.source, `Expected scroll fact ${name} of type ${type}.`);
+        domainBindings.push(binding);
+      });
     } else {
       const isRepeatedKey = repeatCheck();
       if (!domain.entries.length)

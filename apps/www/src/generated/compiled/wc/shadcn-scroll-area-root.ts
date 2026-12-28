@@ -94,7 +94,7 @@ class ShadcnScrollAreaRoot extends HTMLElement {
     }
     #view: ShadcnScrollAreaRootView | undefined;
     #open(): ShadcnScrollAreaRootView {
-        const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true, [SCROLL_AREA_CONTEXT, SHADCN_STYLE_SCOPE_04]);
         const $ctx = () => {
             return this.#ctx0.read();
         };
