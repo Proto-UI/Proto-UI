@@ -468,6 +468,8 @@ const targets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/slider/thumb`
         ),
+        'liquid-glass/slider/track',
+        'shadcn/slider/track',
       ],
     },
     compiles: [
@@ -480,9 +482,7 @@ const targets = {
         `${library}/slider/indicator`,
         `${library}/slider/value`,
       ]),
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/slider/track`
-      ),
+      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/label/root`
       ),
