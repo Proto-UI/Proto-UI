@@ -141,6 +141,7 @@ export type TableCoordinates = Ro<{
 export interface PartView<R extends PartRole> {
   id(): string;
   get<K extends keyof RoleStates<R> & string>(name: K): PropValues[RoleStates<R>[K]];
+  getExpose<T = unknown>(name: string): T | undefined;
   request<K extends keyof RoleRequests<R> & string>(
     name: K,
     onResult: ActionHandle<[PartRequestResult<PropValues[RoleRequests<R>[K]['result']]>], void>,
@@ -431,10 +432,17 @@ export type TargetAlignmentRequest = Readonly<{
   sizeMatch?: Readonly<{ reference: PartView<{}>; targets: OrderedParts<{}> }>;
 }>;
 
+export interface ActionContextContext {
+  read<T>(key: ContextKey<T>): T;
+  tryRead<T>(key: ContextKey<T>): T | null;
+  update<T>(key: ContextKey<T>, next: T | ((prev: T) => T)): void;
+  tryUpdate<T>(key: ContextKey<T>, next: T | ((prev: T) => T)): boolean;
+}
 export interface ActionContext extends ReadContext {
   targetAlignment(request: TargetAlignmentRequest | null): void;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
+  readonly context: ActionContextContext;
   set<V>(state: StateHandle<V>, value: V): void;
   emit<P>(event: EventHandle<P>, payload: P): void;
   focusSelf(options?: FocusRequestOptions): void;
@@ -539,6 +547,95 @@ export type WindowSample = Stamped<{
   available: boolean;
 }>;
 export type PresenceSample = Stamped<{ phase: 'absent' | 'mounting' | 'present' | 'unmounting' }>;
+export type PresenceInterrupt = 'reverse' | 'wait' | 'immediate';
+type PresentationEasing = readonly [number, number, number, number];
+type AffineLength = Readonly<{ px: number; rootText: number; ownBox: number }>;
+type ContainingBlockLength = Readonly<{
+  px: number;
+  rootText: number;
+  containingBlock: number;
+}>;
+type PresenceTranslation = readonly [AffineLength, AffineLength];
+type PresenceEndpoint = Readonly<{
+  translate?: PresenceTranslation;
+  opacity?: number;
+  top?: ContainingBlockLength;
+  blockSize?: number | 'intrinsic';
+}>;
+type PresentationOwnerRef = Readonly<{ readonly __presentationOwnerRef: true }>;
+type PresentationOutcome = string;
+type PresentationReceipt = Readonly<{ readonly outcome: PresentationOutcome }>;
+type CompletionRequest = Readonly<{ readonly receipt: PresentationReceipt }>;
+type PresentationOwnerFrameInput = Readonly<{
+  readonly revision: number;
+  readonly phase: 'closed' | 'preparing' | 'entering' | 'entered' | 'leaving';
+  readonly attempt: Readonly<{ readonly ownerEpoch: number; readonly phaseAttempt: number }> | null;
+  readonly completion: 'timer' | 'presentation';
+  readonly durationMs: number;
+  readonly timeoutMs: number | null;
+}>;
+type PresentationOwnerFrame = Readonly<{ readonly owner: PresentationOwnerRef }> &
+  PresentationOwnerFrameInput;
+export interface PresenceOwnerHandle {
+  readonly ref: PresentationOwnerRef;
+  onCompletionRequest(callback: (request: CompletionRequest) => void): void;
+  publish(frame: PresentationOwnerFrameInput): void;
+  settle(outcome: PresentationOutcome): void;
+  isCurrent(receipt: PresentationReceipt): boolean;
+}
+export type PresenceConfigurePatch = {
+  duration?: NumIn;
+  enterDuration?: NumIn;
+  leaveDuration?: NumIn;
+  interrupt?: InputVal<PresenceInterrupt>;
+  easing?: PresentationEasing;
+  closed?: PresenceEndpoint;
+  entered?: PresenceEndpoint;
+};
+export interface PresenceViewHandle {
+  readonly controls: Readonly<{
+    enter(): void;
+    leave(): void;
+    complete(): void;
+  }>;
+  configure(patch: PresenceConfigurePatch): void;
+  interrupt(mode: InputVal<PresenceInterrupt>): void;
+  owner(): PresenceOwnerHandle | undefined;
+}
+type ScrollSurfacePositionRequest =
+  | Readonly<{ kind: 'by'; axis: 'horizontal' | 'vertical'; delta: number }>
+  | Readonly<{
+      kind: 'to';
+      axis: 'horizontal' | 'vertical';
+      position: number;
+      behavior?: 'smooth' | 'instant';
+    }>
+  | Readonly<{
+      kind: 'page';
+      axis: 'horizontal' | 'vertical';
+      direction: 'before' | 'after';
+    }>
+  | Readonly<{
+      kind: 'control-drag';
+      axis: 'horizontal' | 'vertical';
+      position: number;
+      behavior?: 'instant';
+    }>
+  | Readonly<{ kind: 'to-end'; axis: 'horizontal' | 'vertical' }>;
+type ScrollSurfaceRevealRequest = Readonly<{
+  kind: 'reveal';
+  axis: 'vertical';
+  family: AnatomyFamily<PartRoles>;
+  part: PartView<PartRole>;
+}>;
+type ScrollSurfaceRequest = ScrollSurfacePositionRequest | ScrollSurfaceRevealRequest;
+type ScrollSurfaceRequestOutcome =
+  | Readonly<{ kind: 'dispatched' }>
+  | Readonly<{ kind: 'queued' }>
+  | Readonly<{ kind: 'rejected'; reason: 'not-mounted' | 'not-declared' | 'unavailable' }>;
+export interface ScrollViewHandle {
+  request(request: ScrollSurfaceRequest): ScrollSurfaceRequestOutcome;
+}
 export type MaterialIntent = 'liquid-glass' | 'adaptive-blur';
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
 export type MaterialDecision = 'removed' | 'unavailable' | 'opaque-fallback' | 'eligible';
@@ -600,6 +697,28 @@ export interface FocusRoving {
   configure(options: FocusRovingOptions): void;
 }
 export type HitParticipationMode = 'participating' | 'disabled' | 'passthrough';
+type HitInsetLength = Readonly<{ value: number; unit: 'px' | 'rem' }>;
+type HitInsetInput = Readonly<{
+  top?: HitInsetLength;
+  right?: HitInsetLength;
+  bottom?: HitInsetLength;
+  left?: HitInsetLength;
+}>;
+type HitMeta = Readonly<Record<string, unknown>>;
+export type HitParticipationViewHandle = Readonly<{
+  configure(patch: {
+    mode?: HitParticipationMode;
+    meta?: HitMeta;
+    staticHitInset?: HitInsetInput | null;
+    debugLabel?: string;
+  }): void;
+  registerSelfRegion(options?: {
+    role?: string;
+    mode?: HitParticipationMode;
+    meta?: HitMeta;
+    staticHitInset?: HitInsetInput | null;
+  }): () => void;
+}>;
 export declare function asFocusScope(options: FocusScopeOptions): void;
 
 export interface ViewDefinition {
@@ -676,7 +795,7 @@ export interface ViewDefinition {
     preserveAnchor?: BoolIn;
     position?: NumIn;
     onSample?: Handler<ScrollSample>;
-  }): void;
+  }): ScrollViewHandle;
   window(options: {
     keys: ReadHandle<readonly string[]>;
     itemExtent: NumIn;
@@ -689,14 +808,24 @@ export interface ViewDefinition {
     mode?: 'immediate' | 'transition';
     duration?: NumIn;
     until?: 'motion';
+    easing?: PresentationEasing;
+    closed?: PresenceEndpoint;
+    entered?: PresenceEndpoint;
+    interrupt?: InputVal<PresenceInterrupt>;
     onSample?: Handler<PresenceSample>;
-  }): void;
+  }): PresenceViewHandle;
   material(options: {
     source: MaterialSourceRequest;
     content?: 'follows-glass';
     onSample?: Handler<MaterialSample>;
   }): void;
-  hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
+  hitParticipation(options: {
+    mode: InputVal<HitParticipationMode>;
+    role?: string;
+    meta?: HitMeta;
+    staticHitInset?: HitInsetInput | null;
+    debugLabel?: string;
+  }): HitParticipationViewHandle;
   motion(
     options: {
       response: NumIn;
@@ -900,6 +1029,7 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
       ? ReadHandle<AccessibleOrientationValue | ''>
       : ReadHandle<AccessibleStateValues[K]>;
 export interface Accessible {
+  id(value: StrIn): void;
   role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
@@ -1030,7 +1160,9 @@ export interface EventDefinition {
 }
 export interface LifecycleDefinition {
   onMounted(action: ActionHandle<[], void>): void;
+  onUpdated(action: ActionHandle<[], void>): void;
   onUnmounted(action: ActionHandle<[], void>): void;
+  onBeforeDispose(action: ActionHandle<[], void>): void;
   onCreated<Args extends readonly unknown[], Out>(
     action: ActionHandle<Args, Out> & ([] extends Args ? unknown : never)
   ): void;

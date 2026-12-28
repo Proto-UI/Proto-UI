@@ -8,6 +8,9 @@ import type {
   FocusScopeOptions,
   PreferenceHandle,
   PreferenceKey,
+  PresenceConfigurePatch,
+  PresenceInterrupt,
+  PresenceOwnerHandle,
   PresenceSample,
   ReadContext,
   ReadHandle,
@@ -47,6 +50,10 @@ export type AuthoringLayer = {
 } & {
   readonly alignmentHost?: OverlayModuleHandle<PropsBaseType>;
   focusScope(options: FocusScopeOptions): void;
+  presenceControl?(action: 'enter' | 'leave' | 'complete'): void;
+  presenceConfigure?(patch: PresenceConfigurePatch): void;
+  presenceInterrupt?(mode: AuthoringLayerInput<PresenceInterrupt>): void;
+  presenceOwner?(): PresenceOwnerHandle | undefined;
 };
 
 /** Invalidate before releasing so even synchronous host callbacks see the new owner. */

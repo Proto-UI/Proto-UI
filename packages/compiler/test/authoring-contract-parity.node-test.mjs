@@ -150,11 +150,13 @@ import {
   type AccessibleRoleValue,
   type AccessibleStateKey,
   type AccessibleStateValues,
+  type ActionContextContext,
   type AxisSample,
   type DismissReason,
   type FileSelectionFacts,
   type GeometrySample,
   type HitParticipationMode,
+  type HitParticipationViewHandle,
   type ImageStatus,
   type KeyFacts,
   type MaterialSample,
@@ -164,8 +166,12 @@ import {
   type PointerFacts,
   type PositionSample,
   type TargetAlignmentStatus,
+  type PresenceConfigurePatch,
+  type PresenceOwnerHandle,
   type PresenceSample,
+  type PresenceViewHandle,
   type Result,
+  type ScrollViewHandle,
   type ScrollSample,
   type TableCoordinates,
   type TextEditFacts,
@@ -271,6 +277,8 @@ export const ParitySurface = definePrototype({
     a11y.role(dynamicRole);
     a11y.name(props.label);
     a11y.nameFromContent();
+    a11y.id('parity-surface');
+    a11y.id(props.label);
     a11y.state('pressed', selected);
     a11y.state('checked', checked);
     a11y.state('hasPopup', hasPopup);
@@ -353,9 +361,46 @@ export const ParitySurface = definePrototype({
     def.view.boundary({ closeOnEscape: true, onDismiss });
     def.view.geometry({ revision: 1, onSample: onGeo });
     def.view.axis({ mode: 'horizontal', onSample: onAxis });
-    def.view.scroll({ mode: 'vertical', onSample: onScroll });
+    const scrollView: ScrollViewHandle = def.view.scroll({
+      mode: 'vertical',
+      onSample: onScroll,
+    });
+    const scrollOutcome = scrollView.request({ kind: 'by', axis: 'vertical', delta: 12 });
+    if (scrollOutcome.kind === 'rejected') void scrollOutcome.reason;
     def.view.window({ keys: props.keys, itemExtent: 24, onSample: onWin });
-    def.view.presence({ present: selected, mode: 'immediate', onSample: onPres });
+    const presenceView: PresenceViewHandle = def.view.presence({
+      present: selected,
+      mode: 'transition',
+      duration: 120,
+      easing: [0.2, 0, 0, 1],
+      closed: { opacity: 0 },
+      entered: { opacity: 1 },
+      interrupt: 'reverse',
+      onSample: onPres,
+    });
+    const presencePatch: PresenceConfigurePatch = {
+      duration: 80,
+      enterDuration: 60,
+      leaveDuration: 40,
+      interrupt: 'wait',
+      easing: [0.2, 0, 0, 1],
+      closed: { opacity: 0 },
+      entered: { opacity: 1 },
+    };
+    presenceView.configure(presencePatch);
+    presenceView.interrupt('immediate');
+    presenceView.controls.enter();
+    presenceView.controls.leave();
+    presenceView.controls.complete();
+    const presenceOwner: PresenceOwnerHandle | undefined = presenceView.owner();
+    if (presenceOwner) {
+      presenceOwner.onCompletionRequest((request) => {
+        const receipt = request.receipt;
+        void receipt.outcome;
+        presenceOwner.settle(receipt.outcome);
+        if (presenceOwner.isCurrent(receipt)) void presenceOwner.ref;
+      });
+    }
     def.view.material({
       source: { kind: 'in-app-backdrop' },
       content: 'follows-glass',
@@ -364,7 +409,25 @@ export const ParitySurface = definePrototype({
     const hitMode = def.state.define<HitParticipationMode>('hitMode', {
       initialize: () => 'passthrough',
     });
-    def.view.hitParticipation({ mode: hitMode });
+    const hitView: HitParticipationViewHandle = def.view.hitParticipation({
+      mode: hitMode,
+      role: 'mask',
+      meta: { overlayKind: 'mask' },
+      staticHitInset: { top: { value: 4, unit: 'px' } },
+      debugLabel: 'parity-mask',
+    });
+    const disposeHit = hitView.registerSelfRegion({
+      role: 'mask',
+      mode: 'passthrough',
+      meta: { overlayKind: 'mask' },
+    });
+    disposeHit();
+    hitView.configure({
+      mode: 'disabled',
+      meta: { overlayKind: 'mask' },
+      staticHitInset: null,
+      debugLabel: 'parity-mask',
+    });
 
     def.rule({ when: (read) => read.get(selected), style: tw('a', 'b') });
     def.rule({
@@ -392,6 +455,17 @@ export const ParitySurface = definePrototype({
     });
     const runWork = def.action('runWork', (run) => run.start(work));
     def.lifecycle.onCreated(runWork);
+    const syncUpdated = def.action('syncUpdated', (run) => {
+      const context: ActionContextContext = run.context;
+      const current = context.read(ctxKey);
+      const optional = context.tryRead(ctxKey);
+      context.update(ctxKey, current);
+      const updated = context.tryUpdate(ctxKey, (previous) => previous);
+      if (optional !== null && updated) void optional;
+    });
+    const syncBeforeDispose = def.action('syncBeforeDispose', () => undefined);
+    def.lifecycle.onUpdated(syncUpdated);
+    def.lifecycle.onBeforeDispose(syncBeforeDispose);
     def.observe([focus.focused, motion, optConsumed, same], activate);
 
     def.expose.state('selected', selected);

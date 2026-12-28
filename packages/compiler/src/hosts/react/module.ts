@@ -69,7 +69,16 @@ export function createReactModuleBinding(env: ReactHostEnv): Pick<LocalHost, 'mo
   };
   return {
     module(body, view, rootSlot, handle, lifecycle) {
-      const { bind, created, retire } = lifecycle ?? { created: [], retire: [] };
+      const {
+        bind,
+        created,
+        updated = [],
+        beforeDispose = [],
+        retire,
+      } = lifecycle ?? {
+        created: [],
+        retire: [],
+      };
       const end = retire.length ? names.take('$retireTasks') : undefined;
       const setup: ts.Statement[] = [];
       // Retire a still-bound root before releasing its accepted input lease: this
@@ -88,6 +97,15 @@ export function createReactModuleBinding(env: ReactHostEnv): Pick<LocalHost, 'mo
           )
         );
       }
+      if (beforeDispose.length)
+        setup.push(
+          f.createExpressionStatement(
+            call(id(imports.add(retained, 'useBeforeDisposeActions')), [
+              arrow(ownerExpr),
+              arrow(block(beforeDispose)),
+            ])
+          )
+        );
       setup.push(...body);
       if (rootSlot && bind) {
         const view = bind.cleanup ? member(id(bind.name), 'view') : id(bind.name);
@@ -118,6 +136,12 @@ export function createReactModuleBinding(env: ReactHostEnv): Pick<LocalHost, 'mo
               id(imports.add('@proto.ui/compiler/support/react/retained', 'useCreatedActions')),
               [ownerExpr, arrow(block(created))]
             )
+          )
+        );
+      if (updated.length)
+        setup.push(
+          f.createExpressionStatement(
+            call(id(imports.add(retained, 'useUpdatedActions')), [ownerExpr, arrow(block(updated))])
           )
         );
       // A slot root is ReactNode, while retained views require a single ReactElement.

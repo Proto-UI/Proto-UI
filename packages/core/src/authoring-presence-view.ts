@@ -1,0 +1,54 @@
+import { isCoreHandle } from './handle.ts';
+import type { AuthoringLayer } from './authoring-layer.ts';
+import type {
+  PresenceConfigurePatch,
+  PresenceInterrupt,
+  PresenceViewHandle,
+  ViewDefinition,
+} from './authoring-types.ts';
+
+function validateInterrupt(value: unknown): PresenceInterrupt {
+  if (value !== 'reverse' && value !== 'wait' && value !== 'immediate')
+    throw new TypeError(`[Authoring] invalid presence interrupt: ${String(value)}`);
+  return value;
+}
+
+export function createPresenceViewHandle(
+  layer: AuthoringLayer,
+  options: Parameters<ViewDefinition['presence']>[0]
+): PresenceViewHandle {
+  if (typeof options.interrupt === 'string') validateInterrupt(options.interrupt);
+  else if (options.interrupt !== undefined && !isCoreHandle(options.interrupt))
+    throw new TypeError('[Authoring] invalid presence interrupt');
+  layer.presence(options);
+  return Object.freeze({
+    controls: Object.freeze({
+      enter() {
+        layer.presenceControl?.('enter');
+      },
+      leave() {
+        layer.presenceControl?.('leave');
+      },
+      complete() {
+        layer.presenceControl?.('complete');
+      },
+    }),
+    configure(patch: PresenceConfigurePatch) {
+      if (!patch || typeof patch !== 'object')
+        throw new TypeError('[Authoring] view.presence configure requires an object');
+      if (patch.interrupt !== undefined) {
+        if (typeof patch.interrupt === 'string') validateInterrupt(patch.interrupt);
+        else if (!isCoreHandle(patch.interrupt))
+          throw new TypeError('[Authoring] invalid presence interrupt');
+      }
+      layer.presenceConfigure?.(patch);
+    },
+    interrupt(mode: Parameters<PresenceViewHandle['interrupt']>[0]) {
+      const next = isCoreHandle(mode) ? mode : validateInterrupt(mode);
+      layer.presenceInterrupt?.(next as never);
+    },
+    owner() {
+      return layer.presenceOwner?.();
+    },
+  });
+}

@@ -477,6 +477,92 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
     expect(hitRegions.every((r) => r.disposed)).toBe(true);
   });
 
+  it('applies hitParticipation options and exposes configure/registerSelfRegion with idempotent disposers', () => {
+    const configurePatches: Array<Record<string, unknown>> = [];
+    const regions: Array<{ config: Record<string, unknown>; disposed: boolean }> = [];
+    const proto = definePrototype({
+      name: 'hit-surface-options',
+      setup(def) {
+        const mode = def.state.define<HitParticipationMode>('mode', {
+          initialize: () => 'disabled',
+        });
+        const hit = def.view.hitParticipation({
+          mode,
+          role: 'mask',
+          meta: { overlayKind: 'mask' },
+          staticHitInset: { top: { value: 4, unit: 'px' } },
+          debugLabel: 'mask-debug',
+        });
+        hit.configure({
+          mode: 'passthrough',
+          meta: { extra: true },
+          staticHitInset: null,
+          debugLabel: 'mask-debug-2',
+        });
+        const register = def.action('register', () => {
+          const dispose = hit.registerSelfRegion({
+            role: 'custom',
+            mode: 'participating',
+            meta: { custom: 1 },
+          });
+          dispose();
+          dispose();
+        });
+        def.expose.action('register', register);
+        return (r) => r.el('div');
+      },
+    });
+
+    const mounted = createTestHarness({
+      facades: {
+        'hit-participation': {
+          getHitParticipation() {
+            return {
+              configure(patch: Record<string, unknown>) {
+                configurePatches.push(patch);
+              },
+              registerSelfRegion(config: Record<string, unknown>) {
+                const entry = { config, disposed: false };
+                regions.push(entry);
+                return () => {
+                  entry.disposed = true;
+                };
+              },
+            };
+          },
+        },
+      },
+    }).mount(proto);
+
+    expect(configurePatches[0]).toEqual({
+      debugLabel: 'mask-debug',
+      meta: { overlayKind: 'mask' },
+      staticHitInset: { top: { value: 4, unit: 'px' } },
+    });
+    expect(configurePatches[1]).toEqual({
+      mode: 'passthrough',
+      staticHitInset: null,
+      debugLabel: 'mask-debug-2',
+      meta: { extra: true },
+    });
+    expect(regions[0]!.config).toEqual({
+      mode: 'passthrough',
+      role: 'mask',
+      meta: { overlayKind: 'mask', extra: true },
+    });
+
+    mounted.callAction('register');
+    expect(regions[1]!.config).toEqual({
+      role: 'custom',
+      mode: 'participating',
+      meta: { custom: 1 },
+    });
+    expect(regions[1]!.disposed).toBe(true);
+
+    mounted.unmount();
+    expect(regions[0]!.disposed).toBe(true);
+  });
+
   it('fails closed on negative cases: invalid hitParticipation mode, out-of-setup calls, expired-segment part leak, and bad indices', () => {
     // 1. Invalid static hitParticipation mode
     expect(() => {

@@ -613,7 +613,13 @@ function defLifecycle(
   a: unknown[],
   site: ts.CallExpression
 ): void {
-  if (method !== 'onCreated' && method !== 'onMounted' && method !== 'onUnmounted')
+  if (
+    method !== 'onCreated' &&
+    method !== 'onMounted' &&
+    method !== 'onUpdated' &&
+    method !== 'onUnmounted' &&
+    method !== 'onBeforeDispose'
+  )
     rejectSource(
       DIAGNOSTIC_CODES.lifecycleMethod,
       'lifecycle',
@@ -628,17 +634,21 @@ function defLifecycle(
       site,
       `${method} requires an action handle.`
     );
-  if (method === 'onMounted') {
+  if (method === 'onMounted' || method === 'onUpdated' || method === 'onBeforeDispose') {
     const fn = comp.behaviors.find((b) => b.binding.id === action.id);
     if (a.length !== 1 || !fn || fn.params.length || fn.binding.type !== 'unit')
       rejectSource(
         DIAGNOSTIC_CODES.lifecycleAction,
         'lifecycle',
         site,
-        'onMounted requires a nullary unit action.'
+        `${method} requires a nullary unit action.`
       );
-    comp.mounted.push(action.id);
-  } else (method === 'onCreated' ? comp.created : comp.unmounted).push(action.id);
+  }
+  if (method === 'onCreated') comp.created.push(action.id);
+  else if (method === 'onMounted') comp.mounted.push(action.id);
+  else if (method === 'onUpdated') comp.updated.push(action.id);
+  else if (method === 'onUnmounted') comp.unmounted.push(action.id);
+  else comp.beforeDispose.push(action.id);
 }
 
 function defContext(
@@ -849,7 +859,41 @@ function defViewCapability(
           ? `hitParticipation.mode must be one of: ${allowed.join(', ')}.`
           : `hitParticipation.mode requires values in ${allowed.join(' | ')}.`
       );
-    host.lowerCap(comp, 'hitParticipation', site, o);
+    const metaData = val('meta'),
+      insetData = val('staticHitInset'),
+      debugLabel = val('debugLabel');
+    if (
+      metaData !== undefined &&
+      (metaData === null || typeof metaData !== 'object' || Array.isArray(metaData))
+    )
+      rejectSource(
+        DIAGNOSTIC_CODES.hitParticipationMode,
+        'hit-participation',
+        host.at(o, 'meta', site),
+        'hitParticipation.meta must be a plain JSON object.'
+      );
+    if (
+      insetData !== undefined &&
+      insetData !== null &&
+      (typeof insetData !== 'object' || Array.isArray(insetData))
+    )
+      rejectSource(
+        DIAGNOSTIC_CODES.hitParticipationMode,
+        'hit-participation',
+        host.at(o, 'staticHitInset', site),
+        'hitParticipation.staticHitInset must be a plain object or null.'
+      );
+    const meta =
+      metaData !== undefined || insetData !== undefined || debugLabel !== undefined
+        ? {
+            ...(metaData !== undefined ? { meta: metaData as Record<string, unknown> } : {}),
+            ...(insetData !== undefined && insetData !== null
+              ? { staticHitInset: insetData as Record<string, unknown> }
+              : {}),
+            ...(debugLabel !== undefined ? { debugLabel: String(debugLabel) } : {}),
+          }
+        : undefined;
+    host.lowerCap(comp, 'hitParticipation', site, o, meta);
   } else if (method === 'motion') {
     for (const name of AUTHORING_MOTION_INPUTS) {
       const why = motionInputError(name, pick(o, name));

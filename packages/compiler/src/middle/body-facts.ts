@@ -75,7 +75,9 @@ export function buttonCommit(body: ComponentBody) {
     !connection.payload &&
     !connection.response &&
     !body.mounted?.length &&
+    !body.updated?.length &&
     !body.unmounted?.length &&
+    !body.beforeDispose?.length &&
     !body.tasks.some((task) => task.lifetime === 'view') &&
     body.behaviors.find((fn) => fn.binding.id === connection.fn)?.params.length === 0
   )

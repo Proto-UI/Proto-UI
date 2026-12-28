@@ -680,4 +680,75 @@ describe('0.4 Authoring context-envelope interop', () => {
     expect(legacyNode.exposedMethods.snapshot()).toEqual(updated);
     expect(legacyNode.exposedMethods.updates()).toEqual([updated]);
   });
+
+  it('run.context typed read/tryRead/update/tryUpdate unwraps and wraps 0.4 context values', () => {
+    const KEY = createContextKey<{ tone: string }>('typed-runtime-context');
+    const proto = definePrototype({
+      name: 'typed-runtime-provider',
+      setup(def) {
+        const tone = def.state.define<string>('tone', { initialize: () => 'neutral' });
+        def.context.provide(KEY, (read) => ({ tone: read.get(tone) }));
+        const probe = def.action('probe', (run) => {
+          const before = run.context.read(KEY);
+          const optional = run.context.tryRead(KEY);
+          run.context.update(KEY, (previous) => ({ tone: `${previous.tone}-updated` }));
+          const after = run.context.read(KEY);
+          const updated = run.context.tryUpdate(KEY, { tone: 'final' });
+          run.set(tone, `${before.tone}|${optional?.tone ?? 'none'}|${after.tone}|${updated}`);
+        });
+        def.expose.action('probe', probe);
+        def.expose.state('tone', tone);
+        return (r) => r.slot();
+      },
+    });
+    const missing = definePrototype({
+      name: 'typed-runtime-missing',
+      setup(def) {
+        def.context.consumeOptional(KEY);
+        const result = def.state.define<string>('result', { initialize: () => '' });
+        def.expose.state('result', result);
+        def.expose.action(
+          'probe',
+          def.action('probe', (run) => {
+            const value = run.context.tryRead(KEY);
+            const updated = run.context.tryUpdate(KEY, { tone: 'missing' });
+            run.set(result, `${value === null}|${updated}`);
+          })
+        );
+        return (r) => r.el('div');
+      },
+    });
+    const tree = createContextTree();
+    const providerNode = tree.mount('typed-runtime-provider', proto);
+    providerNode.exposedMethods.probe();
+    expect(providerNode.exposedValues.tone!.get()).toBe('neutral|neutral|neutral-updated|true');
+
+    const missingNode = tree.mount('typed-runtime-missing', missing);
+    missingNode.exposedMethods.probe();
+    expect(missingNode.exposedValues.result!.get()).toBe('true|false');
+  });
+
+  it('runs onUpdated actions after updates and onBeforeDispose actions before disposal', () => {
+    const calls: string[] = [];
+    const proto = definePrototype({
+      name: 'lifecycle-updated-dispose',
+      setup(def) {
+        const append = (label: string) =>
+          def.action(`append-${label}`, () => {
+            calls.push(label);
+          });
+        def.lifecycle.onCreated(append('created'));
+        def.lifecycle.onUpdated(append('updated'));
+        def.lifecycle.onBeforeDispose(append('beforeDispose'));
+        return (r) => r.el('div');
+      },
+    });
+    const tree = createContextTree();
+    const node = tree.mount('lifecycle-updated-dispose', proto);
+    expect(calls).toEqual(['created']);
+    node.triggerUpdate();
+    expect(calls).toEqual(['created', 'updated']);
+    node.dispose();
+    expect(calls).toEqual(['created', 'updated', 'beforeDispose']);
+  });
 });

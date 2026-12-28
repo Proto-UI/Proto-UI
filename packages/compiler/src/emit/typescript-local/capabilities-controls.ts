@@ -360,8 +360,16 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
     exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(key)!))]))
   );
   const mounted = ir.mounted?.map((key) => call(id(fnNames.get(key)!))) ?? [];
+  const updated =
+    ir.updated?.map((key) =>
+      exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(key)!))]))
+    ) ?? [];
   const cleanup =
     ir.unmounted?.map((key) => call(id(fnNames.get(key)!), [actions('dispatchViewCleanup')])) ?? [];
+  const beforeDispose =
+    ir.beforeDispose?.map((key) =>
+      exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(key)!))]))
+    ) ?? [];
   const deferDetach = Boolean(
     cleanup.length ||
     mounted.length ||
@@ -441,5 +449,12 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
       : undefined;
   if (bind && mounted.length && created.length && host.reattachableRoot)
     created.push(exprStmt(call(member(id(bind.name), 'created'))));
-  if (bind || created.length || retire.length) ctx.lifecycle = { bind, created, retire };
+  if (bind || created.length || updated.length || beforeDispose.length || retire.length)
+    ctx.lifecycle = {
+      bind,
+      created,
+      ...(updated.length ? { updated } : {}),
+      ...(beforeDispose.length ? { beforeDispose } : {}),
+      retire,
+    };
 }

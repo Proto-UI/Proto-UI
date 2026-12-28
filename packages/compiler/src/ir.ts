@@ -331,6 +331,7 @@ export type { MaterialCandidate };
 export interface CapabilityMetaByKind {
   anatomy: { family: string; role?: string; subscriptions?: PartSubscription[] };
   accessible: {
+    id?: string;
     role?: string;
     nameFromContent?: true;
     parts?: readonly { family: string; role?: string; key: string | { fn: string } }[];
@@ -370,6 +371,11 @@ export interface CapabilityMetaByKind {
     regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };
   };
   material: { material?: MaterialSlot };
+  hitParticipation: {
+    meta?: Record<string, unknown>;
+    staticHitInset?: Record<string, unknown>;
+    debugLabel?: string;
+  };
   'style-rule': { target: string };
   'material-rule': { candidate: MaterialCandidate };
 }
@@ -538,7 +544,9 @@ export interface ComponentBody extends WithSource {
   tasks: readonly TaskIR[];
   created: readonly string[];
   mounted?: readonly string[];
+  updated?: readonly string[];
   unmounted?: readonly string[];
+  beforeDispose?: readonly string[];
   observers?: readonly ChangeObserver[];
   connections?: readonly EventConnection[];
   projections: readonly NamedBehavior[];
@@ -667,7 +675,9 @@ export function rootBehaviorIds(body: ComponentBody): string[] {
   const out: string[] = [
     ...body.created,
     ...(body.mounted ?? []),
+    ...(body.updated ?? []),
     ...(body.unmounted ?? []),
+    ...(body.beforeDispose ?? []),
     ...body.actions.map((a) => a.fn),
     ...body.projections.map((p) => p.fn),
     ...body.provides.map((p) => p.fn),

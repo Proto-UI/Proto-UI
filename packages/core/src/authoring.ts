@@ -37,6 +37,16 @@ import {
   type PrototypeModuleDeclaration,
 } from './prototype.ts';
 import type { ObservedStateHandle } from './state';
+import {
+  CONTEXT_ENVELOPE,
+  CONTEXT_MISSING,
+  createContextSubscriptionTracker,
+  providedContextValue,
+  wrapProvidedContext,
+} from './authoring-context-runtime.ts';
+import { createHitParticipationInstaller } from './authoring-hit-participation.ts';
+import { createPresenceViewHandle } from './authoring-presence-view.ts';
+import { createAccessibleId, createScrollViewHandle } from './authoring-view-handles.ts';
 import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
 import type { TemplateChildrenInput } from './spec/template';
 import type { TextControlEvent, TextControlHandle } from './text-control';
@@ -50,12 +60,10 @@ import {
 import {
   AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
-  AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_PREFERENCE_KEYS,
   AUTHORING_PROP_EMPTY_MODES,
   type AuthoringAccessibleRoleValue,
   type AuthoringAccessibleStateKey,
-  type AuthoringHitParticipationMode,
   type AuthoringPreferenceKey,
 } from './authoring-contract.ts';
 import {
@@ -162,7 +170,13 @@ export type {
   AccessibleStateKey,
   AccessibleStateValues,
   ActionContext,
+  ActionContextContext,
   ActionHandle,
+  PresenceConfigurePatch,
+  PresenceInterrupt,
+  PresenceOwnerHandle,
+  PresenceViewHandle,
+  ScrollViewHandle,
   AnatomyDefinition,
   AnatomyCardinality,
   AnatomyFamilySpec,
@@ -190,6 +204,7 @@ export type {
   FocusScopeOptions,
   GeometrySample,
   HitParticipationMode,
+  HitParticipationViewHandle,
   ImageStatus,
   InputReadContext,
   InputResponse,
@@ -690,26 +705,6 @@ type AxisRuntimeFacade = { declare<P extends PropsBaseType = PropsBaseType>(): A
 
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
-// Private envelope for 0.4 Context values that are not records (primitives, arrays, null).
-// Records travel unchanged so 0.3 consumers read their fields directly and own `value` stays intact.
-const CONTEXT_ENVELOPE = '__proto_ui_authoring_context_envelope__';
-const CONTEXT_MISSING = {};
-
-function wrapProvidedContext(next: unknown): JsonObject {
-  return next !== null && typeof next === 'object' && !Array.isArray(next)
-    ? (next as JsonObject)
-    : ({ [CONTEXT_ENVELOPE]: 1, value: next } as JsonObject);
-}
-
-function providedContextValue(next: unknown): unknown {
-  if (next === null || typeof next !== 'object' || Array.isArray(next)) return CONTEXT_MISSING;
-  if (!Object.hasOwn(next, CONTEXT_ENVELOPE)) return next;
-  const provided = next as Record<string, unknown>;
-  return provided[CONTEXT_ENVELOPE] === 1 && Object.hasOwn(provided, 'value')
-    ? provided.value
-    : CONTEXT_MISSING;
-}
-
 function resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T {
   return isCoreHandle(input) ? (read.get(input as ReadHandle<T>) as T) : (input as T);
 }
@@ -757,6 +752,7 @@ function createAuthoringOwner(
   const observers: { keys: readonly AnyRead[]; signal: Signal; last?: readonly unknown[] }[] = [];
   const created: ActionHandle<any, any>[] = [];
   const mounted: Signal[] = [];
+  const updated: Signal[] = [];
   const cleanup = new Set<object>();
   const tasks = new Map<Handle<'task'>, TaskLifetime>();
   const groups = bindings('task', tasks);
@@ -776,6 +772,7 @@ function createAuthoringOwner(
   let declaredAccessibleTree = false;
   let declaredControlLabel = false;
   const disposers: Effect[] = [];
+  const contextTracker = createContextSubscriptionTracker(def.context, disposers);
   let nativeControlKind: 'text-control' | 'image-view' | 'file-picker' | undefined;
   let textControlMultiline = false;
   let nativeControlHosted = false;
@@ -1257,6 +1254,7 @@ function createAuthoringOwner(
         return performance.now();
       },
       anatomy: Object.freeze({ order: anatomyOrder }),
+      context: contextTracker.actionContext(() => runtime.context as never, check),
       targetAlignment(request) {
         check();
         if (!refs) throw new TypeError('[Authoring] positioning.targetAlignment required');
@@ -1436,6 +1434,7 @@ function createAuthoringOwner(
     assertContextKey(key, op);
     const field = make<ConsumedContext<T>>();
     consumed.set(field, { key, optional });
+    contextTracker.track(key);
     const off = def.context.trySubscribeAncestor(key, (run) => {
       if (!alive) return;
       const next = readConsumed(key, optional, run);
@@ -1683,6 +1682,13 @@ function createAuthoringOwner(
       return bridge;
     };
     return Object.freeze({
+      id: createAccessibleId(
+        a11y,
+        ensureSetup,
+        isOwnedReadHandle,
+        bridgeA11yString,
+        typeof def.state?.string === 'function'
+      ),
       role(value: AccessibleRole | ReadHandle<AccessibleRoleValue>) {
         ensureSetup('asAccessible.role');
         if (declaredAccessibleRole) {
@@ -2138,7 +2144,7 @@ function createAuthoringOwner(
           return scroll.declare(options, fact, rolesOf);
         }
         if (options?.onSample !== undefined) actions.get(options.onSample);
-        return scroll?.declare(options, fact, rolesOf);
+        return createScrollViewHandle(scroll?.getSurface(), options?.mode);
       },
       window(options) {
         claimSingletonCap('window');
@@ -2151,7 +2157,7 @@ function createAuthoringOwner(
         if (!options || options.present === undefined)
           throw new TypeError('[Authoring] view.presence requires present');
         if (options.onSample !== undefined) actions.get(options.onSample);
-        layerOf('presence').presence(options);
+        return createPresenceViewHandle(layerOf('presence'), options);
       },
       material(options) {
         claimSingletonCap('material');
@@ -2167,41 +2173,18 @@ function createAuthoringOwner(
         });
         def.feedback?.material?.declare?.(slot);
       },
-      hitParticipation(options) {
-        claimSingletonCap('hitParticipation');
-        if (!options || options.mode === undefined)
-          throw new TypeError('[Authoring] view.hitParticipation requires mode');
-        const validateMode = (value: unknown): AuthoringHitParticipationMode => {
-          if (
-            typeof value !== 'string' ||
-            !(AUTHORING_HIT_PARTICIPATION_MODES as readonly string[]).includes(value)
-          ) {
-            throw new TypeError(`[Authoring] invalid view.hitParticipation mode: ${String(value)}`);
-          }
-          return value as AuthoringHitParticipationMode;
-        };
-        if (typeof options.mode === 'string') validateMode(options.mode);
-        else if (!isCoreHandle(options.mode))
-          throw new TypeError(
-            `[Authoring] invalid view.hitParticipation mode: ${String(options.mode)}`
-          );
-        const hit = (
-          facades['hit-participation'] as HitParticipationRuntimeFacade | undefined
-        )?.getHitParticipation();
-        let releaseRegion: (() => void) | undefined;
-        disposers.push(() => {
-          releaseRegion?.();
-          releaseRegion = undefined;
-        });
-        addSync(
-          (read) => validateMode(resolveInput(read, options.mode)),
-          (mode) => {
-            if (!hit) return;
-            releaseRegion?.();
-            releaseRegion = hit.registerSelfRegion({ mode: mode as AuthoringHitParticipationMode });
-          }
-        );
-      },
+      hitParticipation: createHitParticipationInstaller({
+        claim: () => claimSingletonCap('hitParticipation'),
+        getHit: () =>
+          (
+            facades['hit-participation'] as HitParticipationRuntimeFacade | undefined
+          )?.getHitParticipation(),
+        disposers,
+        addSync,
+        ensureSetup,
+        lifecycle: def.lifecycle,
+        isAlive: () => alive,
+      }),
       motion(options) {
         claimSingletonCap('motion');
         declareMotion(options, facades.feedback, resolveInput, addSync);
@@ -2675,6 +2658,7 @@ function createAuthoringOwner(
         ensureSetup('context.provide');
         assertContextKey(key, 'context.provide');
         def.context.provide(key, { [CONTEXT_ENVELOPE]: 1 });
+        contextTracker.track(key);
         providers.push({ key, compute });
       },
       consume<T>(key: ContextKey<T>) {
@@ -2798,6 +2782,11 @@ function createAuthoringOwner(
         actions.get(action);
         mounted.push(action);
       },
+      onUpdated(action) {
+        ensureSetup('lifecycle.onUpdated');
+        actions.get(action);
+        updated.push(action);
+      },
       onUnmounted(action) {
         ensureSetup('lifecycle.onUnmounted');
         actions.get(action);
@@ -2805,6 +2794,13 @@ function createAuthoringOwner(
         def.lifecycle.onUnmounted(() => {
           releaseView();
           if (alive) observeDelivery(submit(action));
+        });
+      },
+      onBeforeDispose(action) {
+        ensureSetup('lifecycle.onBeforeDispose');
+        actions.get(action);
+        def.lifecycle.onBeforeDispose(() => {
+          if (alive) observeDelivery(dispatch(() => runSegment<[], void>(undefined, action, [])));
         });
       },
     },
@@ -2916,7 +2912,11 @@ function createAuthoringOwner(
         observeDelivery(dispatch(() => runSegment<[], void>(undefined, signal, [], generation)));
       }
     });
-    def.lifecycle.onUpdated?.(syncConsumed);
+    def.lifecycle.onUpdated?.((run) => {
+      syncConsumed(run);
+      for (const action of updated)
+        if (alive) observeDelivery(dispatch(() => runSegment<[], void>(undefined, action, [])));
+    });
     def.lifecycle.onUnmounted(releaseView);
     if (preferences.size > 0 && typeof rulePort?.registerExtension === 'function') {
       let samplingPreferences = false;

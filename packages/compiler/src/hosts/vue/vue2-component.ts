@@ -139,6 +139,8 @@ export function assembleVue2Module(
     body,
     bind,
     created,
+    updated: preparedUpdated,
+    beforeDispose,
     epoch,
     rootToken,
     rootTokenDecls,
@@ -241,10 +243,10 @@ export function assembleVue2Module(
   const lifecycle = Object.entries({
     mounted: mount,
     beforeUpdate: beforeUpdateGeometry,
-    updated,
+    updated: [...updated, ...preparedUpdated],
     activated: [...activityStep(true), ...bindRoot(true), ...activatedGeometry],
     deactivated: [...activityStep(false), ...bindRoot(false)],
-    beforeDestroy: [...activityStep(false), ...dispose],
+    beforeDestroy: [...activityStep(false), ...beforeDispose, ...dispose],
   }).filter(([, steps]) => steps.length);
   const setup: ts.Statement[] = [];
   let instance: ReturnType<typeof vue2Instance> | undefined;

@@ -225,6 +225,19 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         : isActivationSurface(view, undefined)
     );
   for (const body of bodies) {
+    for (const [kind, keys] of [
+      ['onUpdated', body.updated ?? []],
+      ['onBeforeDispose', body.beforeDispose ?? []],
+    ] as const)
+      for (const id of keys) {
+        const fn = body.behaviors.find((item) => item.binding.id === id);
+        reject(
+          'host-lowering',
+          fn?.binding.source ?? body.source,
+          `GPUI does not lower def.lifecycle.${kind} yet.`,
+          [body.id, id]
+        );
+      }
     for (const connection of body.connections ?? []) {
       const reason = connectionReason(body, connection);
       if (reason)

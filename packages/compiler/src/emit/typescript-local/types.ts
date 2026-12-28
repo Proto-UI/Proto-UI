@@ -169,6 +169,8 @@ export interface NativeLifecycle {
       }
     | undefined;
   created: readonly ts.Statement[];
+  updated?: readonly ts.Statement[];
+  beforeDispose?: readonly ts.Statement[];
   retire: readonly ts.Statement[];
 }
 
