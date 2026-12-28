@@ -29,6 +29,7 @@ import {
   memberIfSet,
   optional,
   priv,
+  release,
   stmt,
   typeRef,
 } from './ast.ts';
@@ -143,7 +144,6 @@ export function lowerDomView(
 
   const ensureConditionalSlot = () => {
     if (slotMarkers) refuseWc('multiple slots');
-    if (!hasOwner) refuseWc('a conditional slot without an owner');
     const start = names.take('slotStart'),
       end = names.take('slotEnd'),
       factory = names.take('slotFragment'),
@@ -583,7 +583,14 @@ export function lowerDomView(
               ])
             )
           );
-        if (withSlot) patch.push(stmt(memberIfSet(priv('#view'), 'unslot')));
+        if (withSlot) {
+          patch.push(
+            ...(hasOwner ? [stmt(memberIfSet(priv('#view'), 'unslot'))] : release(priv('#unslot')))
+          );
+          // Keep an absent slot's boundaries off-document so caller content is
+          // parked, not leaked beside the template. A selected slot moves them.
+          patch.push(stmt(call(id(slotFragment!))));
+        }
         patch.push(
           block([
             variable(shapes, construct(child.expression, viewChoices.has(unwrapped))),
@@ -594,7 +601,19 @@ export function lowerDomView(
             stmt(call(member(id(end), 'before'), [f.createSpreadElement(id(shapes))])),
           ])
         );
-        if (withSlot) patch.push(stmt(memberIfSet(priv('#view'), 'slot')));
+        if (withSlot)
+          patch.push(
+            hasOwner
+              ? stmt(memberIfSet(priv('#view'), 'slot'))
+              : assign(
+                  priv('#unslot'),
+                  call(elementsSupport(state, 'bindContentSlot'), [
+                    f.createThis(),
+                    id(root),
+                    ...slotMarkers!.map((name) => id(name)),
+                  ])
+                )
+          );
       } else {
         const text = names.take('text');
         build.push(

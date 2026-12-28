@@ -219,8 +219,8 @@ const diagnosticOf = (item) => ({
  * @param {object} entry manifest entry
  * @returns {Promise<Map<string, string>>} relative file name -> content
  */
-export async function renderProgram(entry) {
-  const produced = await loadProgram(entry);
+export async function renderProgram(entry, programCache) {
+  const produced = await loadProgram(entry, programCache);
   const files = new Map();
   if (produced.status !== 'produced' || !produced.component) {
     throw new Error(
@@ -255,7 +255,10 @@ export async function renderProgram(entry) {
 /** @returns {Promise<Map<string, Map<string, string>>>} program id -> files */
 export async function renderAll(manifest = MANIFEST) {
   const out = new Map();
-  for (const entry of manifest) out.set(entry.id, await renderProgram(entry));
+  // Capture is read-only: batch exports share one immutable Program, just as
+  // inventory replay does, while every entry still runs all target emitters.
+  const programCache = new Map();
+  for (const entry of manifest) out.set(entry.id, await renderProgram(entry, programCache));
   return out;
 }
 

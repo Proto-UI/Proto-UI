@@ -69,17 +69,22 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
           cond: inactive(self),
           then: { stmts: [stmt({ kind: 'return' })] },
         }),
-        stmt({
-          kind: 'if',
-          cond: {
-            kind: 'unary',
-            op: '!',
-            expr: placed.reduce((left, right) => ({ kind: 'binary', op: '&&', left, right })),
-          },
-          then: {
-            stmts: [stmt(rMethod(cx, 'notify')), stmt({ kind: 'return' })],
-          },
-        }),
+        // Roving-focus entries can wait for a frame without any Anatomy roles.
+        ...(placed.length
+          ? [
+              stmt({
+                kind: 'if',
+                cond: {
+                  kind: 'unary',
+                  op: '!',
+                  expr: placed.reduce((left, right) => ({ kind: 'binary', op: '&&', left, right })),
+                },
+                then: {
+                  stmts: [stmt(rMethod(cx, 'notify')), stmt({ kind: 'return' })],
+                },
+              }),
+            ]
+          : []),
         stmt({
           kind: 'for',
           pat: rIdent('entry'),
