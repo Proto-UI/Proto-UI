@@ -126,37 +126,6 @@ export const SELECT_TRIGGER_SURFACE_BG: Readonly<
   rhea: { dark: null, darkHover: null },
 };
 
-/**
- * cn-select-content combined with cn-menu-translucent on the owned Surface:
- * translucent bg-popover/70, ring/shadow/min-width and radius differ per style.
- */
-export const SELECT_SURFACE_STYLE: Record<SelectTranslucentStyle, StyleHandle> = {
-  vega: tw(
-    'relative isolate z-50 flex flex-col box-border max-h-full overflow-x-hidden overflow-y-auto rounded-md bg-popover/70 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none duration-100 animate-none'
-  ),
-  nova: tw(
-    'relative isolate z-50 flex flex-col box-border max-h-full overflow-x-hidden overflow-y-auto rounded-lg bg-popover/70 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none duration-100 animate-none'
-  ),
-  maia: tw(
-    'relative isolate z-50 flex flex-col box-border max-h-full overflow-x-hidden overflow-y-auto rounded-[var(--pui-radius-2xl)] bg-popover/70 text-popover-foreground shadow-2xl ring-1 ring-foreground/5 outline-none duration-100 animate-none'
-  ),
-  lyra: tw(
-    'relative isolate z-50 flex flex-col box-border max-h-full overflow-x-hidden overflow-y-auto rounded-none bg-popover/70 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none duration-100 animate-none'
-  ),
-  mira: tw(
-    'relative isolate z-50 flex flex-col box-border max-h-full overflow-x-hidden overflow-y-auto rounded-lg bg-popover/70 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none duration-100 animate-none'
-  ),
-  luma: tw(
-    'relative isolate z-50 flex flex-col box-border max-h-full overflow-x-hidden overflow-y-auto rounded-[var(--pui-radius-3xl)] bg-popover/70 text-popover-foreground shadow-lg ring-1 outline-none duration-100 animate-none'
-  ),
-  sera: tw(
-    'relative isolate z-50 flex flex-col box-border max-h-full overflow-x-hidden overflow-y-auto rounded-none bg-popover/70 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none duration-100 animate-none'
-  ),
-  rhea: tw(
-    'relative isolate z-50 flex flex-col box-border max-h-full overflow-x-hidden overflow-y-auto rounded-[var(--pui-radius-2xl)] bg-popover/70 text-popover-foreground shadow-lg ring-1 outline-none duration-100 animate-none'
-  ),
-};
-
 /** cn-select-item geometry per pinned recipe; state colors stay rule-driven. */
 export const SELECT_ITEM_SURFACE: Record<SelectTranslucentStyle, string> = {
   vega: 'gap-2 rounded-sm py-1.5 pe-8 ps-2 text-sm',
